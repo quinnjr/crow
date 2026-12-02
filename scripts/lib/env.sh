@@ -70,7 +70,9 @@ CROW_COMMON_USAGE="Common options:
   -p, --package NAME   Work on one package; the default features are not passed
   -h, --help           Show this help
 
-Anything else is passed to cargo. Set CROW_DRY_RUN=1 to print the commands
+Anything else is passed to cargo. Cargo runs from the repository root, so that
+it uses the pinned toolchain and .cargo/config.toml; relative paths in its
+arguments are relative to the root. Set CROW_DRY_RUN=1 to print the commands
 instead of running them."
 
 crow_die() {
@@ -223,7 +225,9 @@ crow_run() {
 
 # crow_cargo SUBCOMMAND [EXTRA...] runs a cargo subcommand on the `crow` crate
 # with the parsed profile, features and pass-through arguments. EXTRA comes
-# last.
+# last. It runs from the repository root: rustup and cargo find
+# rust-toolchain.toml and .cargo/config.toml from the working directory, not
+# from the manifest path.
 crow_cargo() {
     local subcommand="$1"
     shift
@@ -253,5 +257,5 @@ crow_cargo() {
     if (($# > 0)); then
         command+=("$@")
     fi
-    crow_run "${command[@]}"
+    (cd "$CROW_ROOT" && crow_run "${command[@]}")
 }

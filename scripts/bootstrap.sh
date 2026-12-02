@@ -209,7 +209,9 @@ install_cargo_tools() {
             crow_run cargo binstall --no-confirm taplo-cli
         fi
         # crown is always reinstalled, because it has to match the toolchain.
-        crow_run cargo install --path "$CROW_ROOT/support/crown"
+        # Installing from the repository root builds it with the pinned
+        # toolchain, which has rustc-dev.
+        (cd "$CROW_ROOT" && crow_run cargo install --path "$CROW_ROOT/support/crown")
     fi
 }
 

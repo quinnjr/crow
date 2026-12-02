@@ -214,6 +214,35 @@ try {
     Expect-Contains 'doc: library only' $Out '--lib'
     Expect-Contains 'doc: keeps going' $Out '--keep-going'
 
+    # rustup and cargo find rust-toolchain.toml and .cargo/config.toml from
+    # the working directory, so cargo runs from the repository root even when a
+    # script is called from somewhere else.
+    $cwdDir = New-TempDir
+    $cwdBin = Join-Path $cwdDir 'bin'
+    $cwdElsewhere = Join-Path $cwdDir 'elsewhere'
+    $cwdLog = Join-Path $cwdDir 'log'
+    New-Item -ItemType Directory -Path $cwdBin, $cwdElsewhere | Out-Null
+    function Add-LoggingCargo([string]$Dir, [string]$Log) {
+        if ($Sep -eq '\') {
+            Set-Content -Path (Join-Path $Dir 'cargo.cmd') -Value "@echo %CD% %*>> `"$Log`""
+        } else {
+            Set-Content -Path (Join-Path $Dir 'cargo') -Value "#!/bin/sh`necho `"`$PWD `$*`" >> '$Log'"
+            & chmod +x (Join-Path $Dir 'cargo')
+        }
+    }
+    Add-LoggingCargo $cwdBin $cwdLog
+    foreach ($name in @('build', 'check', 'clippy', 'doc')) {
+        Push-Location $cwdElsewhere
+        try {
+            Invoke-Script "$name.ps1" -Real -Env @{ PATH = ($cwdBin + [IO.Path]::PathSeparator + $env:PATH); CARGO_TARGET_DIR = (Join-Path $cwdDir 'target') }
+        } finally {
+            Pop-Location
+        }
+        $cwdText = ''
+        if (Test-Path $cwdLog) { $cwdText = Get-Content -Raw $cwdLog }
+        Expect-Contains "${name}: runs cargo from the repository root" $cwdText "$Root $name "
+    }
+
     # doc.ps1 copies the static files, including `.nojekyll`.
     $docBin = New-TempDir
     $docTarget = New-TempDir
@@ -373,6 +402,21 @@ try {
     Expect-NotContains 'bootstrap: keeps an installed cargo-binstall' $Out 'cargo-binstall@'
     Expect-NotContains 'bootstrap: keeps an installed nextest' $Out 'cargo-nextest'
     Expect-NotContains 'bootstrap: keeps an installed taplo' $Out 'taplo-cli'
+
+    # crown is installed from the repository root, so that it is built with
+    # the pinned toolchain, which has rustc-dev.
+    $crownBin = New-FakePath @('rustup', 'python')
+    $crownLog = Join-Path $crownBin 'log'
+    Add-LoggingCargo $crownBin $crownLog
+    Push-Location $crownBin
+    try {
+        Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform', '--skip-nextest') -Real -Env @{ CROW_PLATFORM = 'windows'; PATH = $crownBin; PYTHON3 = $null }
+    } finally {
+        Pop-Location
+    }
+    $crownText = ''
+    if (Test-Path $crownLog) { $crownText = Get-Content -Raw $crownLog }
+    Expect-Contains 'bootstrap: installs crown from the repository root' $crownText "$Root install --path $([IO.Path]::Combine($Root, 'support', 'crown'))"
 
     Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = (New-FakePath @('rustup', 'cargo')) }
     Expect-Status 'bootstrap: fails without Python' 1

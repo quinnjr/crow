@@ -86,7 +86,9 @@ Common options:
   -h, --help           Show this help
 
 Anything else is passed to cargo. In a PowerShell session, quote a bare '--'
-(as '--'), or PowerShell removes it. Set CROW_DRY_RUN=1 to print the commands
+(as '--'), or PowerShell removes it. Cargo runs from the repository root, so
+that it uses the pinned toolchain and .cargo/config.toml; relative paths in its
+arguments are relative to the root. Set CROW_DRY_RUN=1 to print the commands
 instead of running them.
 '@
 
@@ -413,5 +415,12 @@ function Invoke-CrowCargo([string]$Subcommand, [string[]]$Extra = @()) {
     $arguments += $script:CrowFeatureArgs
     $arguments += $script:CrowCargoArgs
     $arguments += $Extra
-    Invoke-CrowCommand 'cargo' $arguments
+    # From the repository root: rustup and cargo find rust-toolchain.toml and
+    # .cargo/config.toml from the working directory, not from the manifest path.
+    Push-Location $CrowRoot
+    try {
+        Invoke-CrowCommand 'cargo' $arguments
+    } finally {
+        Pop-Location
+    }
 }

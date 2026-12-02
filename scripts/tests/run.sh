@@ -99,6 +99,21 @@ expect_contains "check: works from another directory" "$(cat "$ERR_FILE")" "$ROO
 (cd "$S/lib" && env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 ../check.sh) >"$ERR_FILE" 2>/dev/null
 expect_contains "check: works through a relative path" "$(cat "$ERR_FILE")" "$ROOT/components/servo/Cargo.toml"
 
+# rustup and cargo find rust-toolchain.toml and .cargo/config.toml from the
+# working directory, so cargo runs from the repository root even when a script
+# is called from somewhere else.
+CWD_DIR="$(mktemp -d)"
+TMP_DIRS+=("$CWD_DIR")
+mkdir "$CWD_DIR/bin" "$CWD_DIR/elsewhere"
+printf '#!/bin/sh\necho "$PWD $*" >>"%s"\n' "$CWD_DIR/log" >"$CWD_DIR/bin/cargo"
+chmod +x "$CWD_DIR/bin/cargo"
+for script in build check clippy doc; do
+    (cd "$CWD_DIR/elsewhere" &&
+        PATH="$CWD_DIR/bin:$PATH" CARGO_TARGET_DIR="$CWD_DIR/target" env -u CROW_DRY_RUN -u CARGO_BUILD_RUSTC \
+            "$S/$script.sh" >/dev/null 2>&1)
+    expect_contains "$script: runs cargo from the repository root" "$(cat "$CWD_DIR/log" 2>/dev/null)" "$ROOT $script "
+done
+
 dry "$S/check.sh" --help
 expect_status "check --help: exits 0" 0
 expect_contains "check --help: prints usage" "$OUT" "Usage"
@@ -348,6 +363,14 @@ bootstrap "$MAC_PATH"
 expect_status "bootstrap macOS: without --yes, skips GStreamer but succeeds" 0
 expect_not_contains "bootstrap macOS: without --yes, nothing runs as root" "$OUT" "sudo"
 expect_contains "bootstrap macOS: without --yes, says GStreamer was skipped" "$ERR" "GStreamer was not installed"
+
+# crown is installed from the repository root, so that it is built with the
+# pinned toolchain, which has rustc-dev.
+CROWN_PATH="$(make_path python3)"
+printf '#!/bin/sh\necho "$PWD $*" >>"%s"\n' "$CROWN_PATH/log" >"$CROWN_PATH/cargo"
+chmod +x "$CROWN_PATH/cargo"
+(cd "$CROWN_PATH" && env -u CROW_DRY_RUN PATH="$CROWN_PATH" "$CROWN_PATH/bash" "$S/bootstrap.sh" --yes --skip-platform --skip-nextest </dev/null >/dev/null 2>&1)
+expect_contains "bootstrap: installs crown from the repository root" "$(cat "$CROWN_PATH/log" 2>/dev/null)" "$ROOT install --path $ROOT/support/crown"
 
 bootstrap "$(make_path apt-get apt-cache sudo cargo)" --yes --skip-platform
 expect_status "bootstrap: fails without Python" 1

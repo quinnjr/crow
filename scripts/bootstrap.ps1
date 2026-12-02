@@ -200,7 +200,14 @@ function Install-CargoTools {
             if ($LASTEXITCODE -ne 0) { Stop-Crow 'installing taplo failed.' }
         }
         # crown is always reinstalled, because it has to match the toolchain.
-        Invoke-CrowCommand 'cargo' @('install', '--path', [IO.Path]::Combine($CrowRoot, 'support', 'crown'))
+        # Installing from the repository root builds it with the pinned
+        # toolchain, which has rustc-dev.
+        Push-Location $CrowRoot
+        try {
+            Invoke-CrowCommand 'cargo' @('install', '--path', [IO.Path]::Combine($CrowRoot, 'support', 'crown'))
+        } finally {
+            Pop-Location
+        }
         if ($LASTEXITCODE -ne 0) { Stop-Crow 'installing crown failed.' }
     }
 }
