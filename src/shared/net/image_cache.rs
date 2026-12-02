@@ -10,7 +10,6 @@ use malloc_size_of_derive::MallocSizeOf;
 use paint_api::CrossProcessPaintApi;
 use pixels::{CorsStatus, ImageMetadata, RasterImage};
 use profile_traits::mem::Report;
-use resvg::usvg::{Font, fontdb};
 use serde::{Deserialize, Serialize};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{PipelineId, WebViewId};
@@ -26,19 +25,33 @@ use crate::request::CorsSettings;
 // Aux structs and enums.
 // ======================================================================
 
-/// An interface for resolving font families and styles for SVG images.
+/// What an SVG `<text>` element asks of a font.
+#[derive(Clone, Debug, Eq, Hash, MallocSizeOf, PartialEq)]
+pub struct SvgFontRequest {
+    /// The `font-family` list in priority order, without quotes. Generic families
+    /// (`serif`, `sans-serif`, ...) appear as written.
+    pub families: Vec<String>,
+    /// The `font-weight` (400 is normal, 700 is bold).
+    pub weight: u16,
+    /// Whether `font-style` is `italic` or `oblique`.
+    pub italic: bool,
+}
+
+/// A font face found for an [`SvgFontRequest`].
+#[derive(Clone)]
+pub struct SvgFontFace {
+    /// The contents of the font file (TrueType, OpenType or a collection of them),
+    /// shared with the font system rather than copied. Requests that resolve to the
+    /// same face should share the same `data`, so that it is loaded once.
+    pub data: Arc<dyn AsRef<[u8]> + Send + Sync>,
+    /// The index of the face within `data` when it is a font collection, otherwise 0.
+    pub index: u32,
+}
+
+/// Resolves the fonts used by text in SVG images.
 pub trait FontResolver: Sync + Send + MallocSizeOf {
-    /// Attempt to resolve a font reference using the provided database of fonts.
-    /// Adding new fonts to the database is allowed. Return an index into the database
-    /// if the font resolves to an entry, otherwise return None.
-    fn resolve(&self, font: &Font, database: &mut Arc<fontdb::Database>) -> Option<fontdb::ID>;
-    /// Backup resolve. Find a font that can represent `char` and is not in `excluded`.
-    fn resolve_fallback(
-        &self,
-        char: char,
-        excluded: &[fontdb::ID],
-        database: &mut Arc<fontdb::Database>,
-    ) -> Option<fontdb::ID>;
+    /// The font face that best matches `request`, or `None` if no font matches.
+    fn resolve(&self, request: &SvgFontRequest) -> Option<SvgFontFace>;
 }
 
 pub type VectorImageId = PendingImageId;

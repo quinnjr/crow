@@ -47,6 +47,10 @@ hyper = { workspace = true, features = ["client", "http1", "http2"] }
 hyper-rustls = { workspace = true }
 hyper-util = { workspace = true }
 hyper_serde = { workspace = true }
+skia-rs-canvas = { workspace = true }
+skia-rs-core = { workspace = true }
+skia-rs-svg = { workspace = true }
+skia-rs-text = { workspace = true }
 imsz = { workspace = true }
 ipc-channel = { workspace = true }
 itertools = { workspace = true }
@@ -66,7 +70,6 @@ postcard = { workspace = true }
 quick_cache = { workspace = true }
 rand = { workspace = true }
 regex = { workspace = true }
-resvg = { workspace = true }
 rustc-hash = { workspace = true }
 rustls = { workspace = true }
 rustls-pki-types = { workspace = true }

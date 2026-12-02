@@ -63,6 +63,22 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
+- SVG images are parsed and rasterized by
+  [skia-rs](https://github.com/quinnjr/skia-rs) in place of `resvg`, `usvg`
+  and `tiny-skia`. Visible differences: an SVG with no size and no `viewBox`
+  is 300x150, as in other browsers; SVG text has no shaping or per-character
+  font fallback; filter primitives other than `feGaussianBlur`, `feOffset`
+  and `feDropShadow` are ignored, as is a filter with more than 16
+  primitives; gzipped `.svgz` is not decoded; an SVG whose width or height
+  is 0 is not drawn; elements nested deeper than 128 levels make the image
+  fail to load; an embedded `<image>` is drawn only when it is a PNG, JPEG
+  or GIF of at most 2^25 pixels; and a `<style>` sheet keeps at most 1024
+  rules, ignoring selectors with more than 32 parts. Rasterizing one SVG image stops after two seconds or a fixed
+  amount of pixel work, leaving out the elements not drawn by then, so a
+  hostile document cannot occupy the engine indefinitely.
+- `FontResolver` in `servo-net-traits` no longer uses `usvg` types. It takes
+  an `SvgFontRequest` and returns an `SvgFontFace`: the font file, shared
+  rather than copied, and the face's index in it.
 - The engine crates moved from `components/` to `src/`, each at the same
   relative path, so `components/script` is now `src/script`. Crate names are
   unchanged. Upstream Servo still uses `components/`.

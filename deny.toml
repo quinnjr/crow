@@ -31,7 +31,7 @@ ignore = [
     # See the comment above `bincode` entry in Cargo.toml.
     "RUSTSEC-2025-0141",
     # The crate `ttf-parser` is unmaintained.
-    # This is a dependency of `usvg`, `rustybuzz`, `fontdb`.
+    # This is a dependency of `skia-rs-text`.
     # We will need to wait for upstream actions.
     "RUSTSEC-2026-0192",
     # The crate `zvariant` is unmaintained. Wait for `atspi-common` to start
@@ -155,9 +155,6 @@ skip = [
     "read-fonts",
     "skrifa",
 
-    # Duplicated by resvg/image
-    "roxmltree",
-
     # Duplicated by content-security-policy
     "sha2",
 
@@ -199,3 +196,8 @@ github = [
 # so explicitly allow unused allow-org entries to avoid errors.
 [sources]
 unused-allowed-org = "allow"
+# skia-rs rasterizes SVG images. Its SVG web-content support is not on
+# crates.io yet, so it comes from a pinned git revision.
+allow-git = [
+    "https://github.com/quinnjr/skia-rs",
+]
