@@ -50,6 +50,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `./mach bootstrap` after
   updating to rebuild `crown` for the new toolchain.
+- The engine crates moved from `components/` to `src/`, each at the same
+  relative path, so `components/script` is now `src/script`. Crate names are
+  unchanged. Upstream Servo still uses `components/`.
 
 ### Removed
 

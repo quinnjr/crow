@@ -432,9 +432,7 @@ class MachCommands(CommandBase):
     )
     def update_net_cookies(self) -> int:
         cache_dir = path.join(self.config["tools"]["cache-dir"], "tests")
-        run_file = path.abspath(
-            path.join(PROJECT_TOPLEVEL_PATH, "src", "net", "tests", "cookie_http_state_utils.py")
-        )
+        run_file = path.abspath(path.join(PROJECT_TOPLEVEL_PATH, "src", "net", "tests", "cookie_http_state_utils.py"))
         run_globals: dict[str, Any] = {"__file__": run_file}
         exec(compile(open(run_file).read(), run_file, "exec"), run_globals)
         return run_globals["update_test_file"](cache_dir)
