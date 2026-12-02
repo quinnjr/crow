@@ -2,9 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-// Do not edit:
-// Generated via: https://www.unicode.org/Public/UNIDATA/Blocks.txt.
-// $ ./generate-unicode-block.py Blocks.txt > unicode_block.rs
+// Originally generated from https://www.unicode.org/Public/UNIDATA/Blocks.txt.
+// The script that generated it has been removed, so this file is now maintained by hand.
 
 use malloc_size_of_derive::MallocSizeOf;
 

@@ -6,13 +6,12 @@
 //!
 //! The list is a file located on the `resources` folder and loaded once on first need.
 //!
-//! The list can be updated with `./mach update-pub-domains` from this source:
-//! <https://publicsuffix.org/list/>
+//! The list comes from <https://publicsuffix.org/list/>. This fork has no command that updates it.
 //!
 //! This implementation is not strictly following the specification of the list. Wildcards are not
 //! restricted to appear only in the leftmost position, but the current list has no such cases so
-//! we don't need to make the code more complex for it. The `mach` update command makes sure that
-//! those cases are not present.
+//! we don't need to make the code more complex for it. Check that no such cases are present when
+//! updating the list.
 
 use std::iter::FromIterator;
 use std::sync::LazyLock;

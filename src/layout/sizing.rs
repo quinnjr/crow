@@ -282,7 +282,7 @@ pub(crate) fn outer_inline(
     // should be 100px, but it's just zero on other browsers, so we do the same.
     if is_replaced {
         let has_percentage = |size: Size<LengthPercentage>| {
-            // We need a comment here to avoid breaking `./mach test-tidy`.
+            // Only a numeric size can have a percentage. Keywords like `auto` never do.
             matches!(size, Size::Numeric(numeric) if numeric.has_percentage())
         };
         let writing_mode = containing_block.style.writing_mode;

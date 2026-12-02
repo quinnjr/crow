@@ -22,10 +22,6 @@ on:
         required: false
         type: boolean
         default: false
-      coverage:
-        required: false
-        default: false
-        type: boolean
       capi:
         required: false
         default: false
@@ -73,6 +69,5 @@ jobs:
       build-args: ${{ inputs.build-args }}
       unit-tests: ${{ inputs.unit-tests }}
       build-libservo: ${{ inputs.build-libservo }}
-      coverage: ${{ inputs.coverage }}
       capi: ${{ inputs.capi }}
 

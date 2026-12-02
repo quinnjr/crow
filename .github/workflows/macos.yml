@@ -130,16 +130,22 @@ jobs:
         env:
           RUSTFLAGS: ${{ inputs.profile == 'checked-release' && '-D warnings' || '' }}
         run: |
-          ./mach build --use-crown --locked --profile ${{ inputs.profile }}  ${{ inputs.build-args }}
+          scripts/build.sh --use-crown --locked --profile ${{ inputs.profile }} ${{ inputs.build-args }}
           mv target/cargo-timings target/cargo-timings-${{ env.NAME }}
       - name: Script tests
-        run: ./mach test-scripts
+        run: |
+          bash scripts/tests/run.sh
+          if command -v pwsh >/dev/null; then
+            pwsh -NoProfile -File scripts/tests/run.ps1
+          else
+            echo "::warning::pwsh not found, so the PowerShell scripts were not tested."
+          fi
       - name: Unit tests
         if: ${{ inputs.unit-tests }}
         id: run_unit_tests
         env:
           NEXTEST_RETRIES: 3 # https://github.com/servo/servo/issues/30683
-        run: ./mach test-unit --profile ${{ inputs.profile }} --nextest-profile ci
+        run: scripts/test-unit.sh --profile ${{ inputs.profile }} --nextest-profile ci
       # We upload the test-results to Codecov to help us identify flaky unit-tests.
       - name: Upload test results to Codecov
         # Upload test results to Codecov, also for failed unit-tests, but only
@@ -169,8 +175,6 @@ jobs:
       - name: Fetch submodules
         shell: bash
         run: git submodule update --init --recursive --depth 1
-      - name: Setup Python
-        uses: ./.github/actions/setup-python
       - name: Determine MSRV
         id: msrv
         uses: ./.github/actions/parse_msrv

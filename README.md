@@ -39,7 +39,7 @@ own application. `src/servo/examples` has a minimal example.
 
 Only the embedding crate and the user-visible branding have been renamed so
 far. The internal `servo-*` crates, the `Servo` and `ServoBuilder` types, and
-the build tooling keep their upstream names.
+the C API symbols keep their upstream names.
 
 For more detailed build instructions, see the Servo Book under [Getting the Code] and [Building Servo].
 
@@ -49,11 +49,10 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
 ### macOS
 
 - Download and install [Xcode](https://developer.apple.com/xcode/) and [`brew`](https://brew.sh/).
-- Install `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh` 
 - Install `rustup`: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 - Restart your shell to make sure `cargo` is available
-- Install the other dependencies: `./mach bootstrap`
-- Build the Crow library: `./mach build`
+- Install the other dependencies: `scripts/bootstrap.sh`
+- Build the Crow library: `scripts/build.sh`
 
 ### Linux
 
@@ -62,53 +61,37 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
   - Debian, Ubuntu: `sudo apt install curl`
   - Fedora: `sudo dnf install curl`
   - Gentoo: `sudo emerge net-misc/curl`
-- Install `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh` 
 - Install `rustup`: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 - Restart your shell to make sure `cargo` is available
-- Install the other dependencies: `./mach bootstrap`
-- Build the Crow library: `./mach build`
+- Install the other dependencies: `scripts/bootstrap.sh`
+- Build the Crow library: `scripts/build.sh`
 
 ### Windows
 
-- Download [`uv`](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer), and [`rustup`](https://win.rustup.rs/)
+- Download [`rustup`](https://win.rustup.rs/)
   - Be sure to select *Quick install via the Visual Studio Community installer*
 - Ensure that [`winget`](https://learn.microsoft.com/en-us/windows/package-manager/winget/) is available. It should be preinstalled on Windows 10 1809+ and Windows 11, otherwise can be [`manually installed`](https://github.com/microsoft/winget-cli#installing-the-client).
 - In the Visual Studio Installer, ensure the following components are installed:
   - **Windows 10/11 SDK (anything >= 10.0.19041.0)** (`Microsoft.VisualStudio.Component.Windows{10, 11}SDK.{>=19041}`)
   - **MSVC v143 - VS 2022 C++ x64/x86 build tools (Latest)** (`Microsoft.VisualStudio.Component.VC.Tools.x86.x64`)
   - **C++ ATL for latest v143 build tools (x86 & x64)** (`Microsoft.VisualStudio.Component.VC.ATL`)
+- Install [Python](https://www.python.org/downloads/windows/) 3.10 or newer, and add it to `PATH`
 - Restart your shell to make sure `cargo` is available
-- Install the other dependencies: `.\mach bootstrap`
-- Build the Crow library: `.\mach build`
+- Install the other dependencies: `.\scripts\bootstrap.ps1`
+- Build the Crow library: `.\scripts\build.ps1`
 
-### Android
+If PowerShell refuses to run the scripts, allow local scripts once with
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or run one with
+`powershell -ExecutionPolicy Bypass -File scripts\build.ps1`.
 
-- Ensure that the following environment variables are set:
-  - `ANDROID_SDK_ROOT`
-  - `ANDROID_NDK_ROOT`: `$ANDROID_SDK_ROOT/ndk/28.2.13676358/`
- `ANDROID_SDK_ROOT` can be any directory (such as `~/android-sdk`).
-  All of the Android build dependencies will be installed there.
-- Install the latest version of the [Android command-line
-  tools](https://developer.android.com/studio#command-tools) to
-  `$ANDROID_SDK_ROOT/cmdline-tools/latest`.
-- Run the following command to install the necessary components:
-  ```shell
-  sudo $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install \
-   "ndk;29.0.14206865" \
-   "platforms;android-37.2"
-  ```
-- Follow the instructions above for the platform you are building on
-- Cross-compile the library with `./mach build --android`. This fork has no
-  Android app project, so no `.apk` is produced.
+The PowerShell scripts take the same flags as the bash ones. Inside a
+PowerShell session, quote a bare `--` as `'--'`, because PowerShell removes it
+otherwise. CI does not build on Windows, and the PowerShell scripts have so
+far only been tested with PowerShell 7 on Linux, not on Windows itself.
 
-### OpenHarmony
+### Notes
 
-- Follow the instructions above for the platform you are building on to prepare the environment.
-- Depending on the target distribution (e.g. `HarmonyOS NEXT` vs pure `OpenHarmony`) the build configuration will differ slightly.
-- Ensure that the following environment variables are set
-  - `DEVECO_SDK_HOME` (Required when targeting `HarmonyOS NEXT`)
-  - `OHOS_BASE_SDK_HOME` (Required when targeting `OpenHarmony`)
-  - `OHOS_SDK_NATIVE` (e.g. `${DEVECO_SDK_HOME}/default/openharmony/native` or `${OHOS_BASE_SDK_HOME}/${API_VERSION}/native`)
-- Review the detailed instructions at [Building for OpenHarmony].
-- Cross-compile the library with `./mach build --ohos`. This fork has no
-  OpenHarmony app project, so no `.hap` is produced.
+The build scripts are bash for Linux, macOS, and WSL, and PowerShell for
+Windows. Building also needs Python 3.10 or newer on `PATH`, which
+`scripts/bootstrap.sh` installs on Linux. Android and OpenHarmony builds are
+not supported by the scripts.

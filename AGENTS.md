@@ -13,8 +13,8 @@ Guidance for AI coding agents working in the Crow repository.
 Crow is a web browser engine written in Rust, forked from
 [Servo](https://github.com/servo/servo). This fork builds it as a
 library only (the `crow` crate in `src/servo`). Only that crate and the
-user-visible branding are renamed: the internal `servo-*` crates, the `Servo`
-Rust types, and the tooling keep their upstream names. **servoshell, the
+user-visible branding are renamed: the internal `servo-*` crates and the `Servo`
+Rust types keep their upstream names. **servoshell, the
 browser application, has been removed**, so there is no binary to run and no
 way to run the Web Platform Tests. Most documentation lives in the
 [Servo Book](https://book.servo.org); the files in `docs/` mostly redirect there.
@@ -33,7 +33,7 @@ way to run the Web Platform Tests. Most documentation lives in the
 | `src/shared/` | Shared types and traits used across components |
 | `src/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
 | `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-servo-js` crate. Make changes in the Spacey repository, not here. |
-| `python/` | `mach` build system, `tidy` linter, WPT tooling |
+| `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
 | `support/` | Platform packaging, `crown` (custom lint plugin) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
 | `tests/unit/` | Rust unit tests for some components |
@@ -41,31 +41,46 @@ way to run the Web Platform Tests. Most documentation lives in the
 
 ## Building and running
 
-Always use `./mach` rather than invoking `cargo` directly. It configures the
-environment, the toolchain (pinned in `rust-toolchain.toml`), and the features.
+Use the scripts in `scripts/` rather than invoking `cargo` directly. They pass
+the manifest path of the `crow` crate and the feature set it is built with.
+The toolchain is pinned in `rust-toolchain.toml`.
 
 ```sh
-./mach bootstrap               # install system dependencies (first time)
-./mach build --dev             # debug build of the `crow` library (-d)
-./mach build --release         # optimized build (-r)
-./mach check                   # fast type check without producing build artifacts
+scripts/bootstrap.sh           # install system dependencies (first time)
+scripts/build.sh --dev         # debug build of the `crow` library (-d)
+scripts/build.sh --release     # optimized build (-r)
+scripts/check.sh               # fast type check without producing build artifacts
 ```
 
 Other build profiles: `--profile checked-release`, `production`, `profiling`.
-A full build is slow, so prefer `./mach check` for quick iteration and build
-only what you need.
+A full build is slow, so prefer `scripts/check.sh` for quick iteration and
+build only what you need. Arguments the scripts don't know go to cargo, and
+`CROW_DRY_RUN=1` prints the cargo command instead of running it.
 
-There is no `./mach run`, `./mach package`, or `./mach test-wpt`. Don't try to
-launch a browser to check a change. Verify with `./mach check`, unit tests, and
-the embedding tests in `src/servo/tests`.
+The scripts are bash, for Linux, macOS, and WSL. Each one has a PowerShell
+version with the same name and flags (`scripts\build.ps1` and so on) for
+Windows; it also runs under `pwsh` elsewhere. When you change a script, change
+both versions, and run both test suites: `bash scripts/tests/run.sh` and
+`pwsh scripts/tests/run.ps1`. The PowerShell suite checks that the two
+versions pass cargo the same features and options.
+
+There is no Python tooling, but the build still needs Python 3.10 or newer on `PATH`: the
+WebIDL bindings generator in `src/script_bindings/codegen` and Stylo's
+build script both run it.
+
+There is no script to run a browser, package one, or run the Web Platform
+Tests. Don't try to launch a browser to check a change. Verify with
+`scripts/check.sh`, unit tests, and the embedding tests in
+`src/servo/tests`.
 
 ## Testing
 
 ```sh
-./mach test-unit                       # Rust unit tests
-./mach test-unit -p <crate>            # unit tests for one crate
-./mach test-tidy                       # lint (formatting, licenses, style)
-./mach test-scripts                    # tests for Python build tooling
+scripts/test-unit.sh                   # Rust unit tests
+scripts/test-unit.sh -p <crate>        # unit tests for one crate
+scripts/lint.sh                        # lint (rustfmt, taplo, clippy)
+bash scripts/tests/run.sh              # tests for the bash scripts
+pwsh scripts/tests/run.ps1             # tests for the PowerShell scripts
 ```
 
 - The Web Platform Tests and their expectations are still in `tests/wpt/`, but
@@ -81,10 +96,12 @@ the embedding tests in `src/servo/tests`.
 Before committing, run:
 
 ```sh
-./mach fmt          # formats Rust, Python, and TOML
-./mach test-tidy    # repo-wide style checks
-./mach clippy       # clippy with Servo's configuration
+scripts/fmt.sh      # formats Rust and TOML
+scripts/lint.sh     # checks formatting, then runs clippy
 ```
+
+`scripts/lint.sh` runs `cargo fmt --check`, `taplo fmt --check`, and
+`scripts/clippy.sh`. Clippy runs with `-D warnings`, so a warning fails it.
 
 - Every source file needs the MPL 2.0 license header.
   - **New files** use the fork header, which adds a copyright line for
@@ -96,7 +113,8 @@ Before committing, run:
      * License, v. 2.0. If a copy of the MPL was not distributed with this
      * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
     ```
-    Use `#` comments for Python, TOML, and shell files. See `CONTRIBUTING.md`.
+    Use `#` comments for TOML and shell files. See `CONTRIBUTING.md`.
+  - No tool checks the header, so check it yourself.
   - **Existing upstream files** keep their header unchanged. Never add the
     copyright line to a file you are only modifying.
 - Follow the [Servo style guide](https://book.servo.org/contributing/style-guide.html).
@@ -176,7 +194,7 @@ uncommitted changes with yours.
   `develop`, and it can't delete a branch that a worktree still has checked
   out. Remove the worktree first, or merge by hand.
 - Each worktree has its own `target/` directory, so a first build there is a
-  full build. Prefer `./mach check` for quick verification.
+  full build. Prefer `scripts/check.sh` for quick verification.
 
 ## Commits and pull requests
 

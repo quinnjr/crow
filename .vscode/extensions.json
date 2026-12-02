@@ -16,8 +16,6 @@
         // IDL language support
         "mythmon.idl",
         // TOML files
-        "tamasfe.even-better-toml",
-        // Python files
-        "charliermarsh.ruff"
+        "tamasfe.even-better-toml"
     ]
 }

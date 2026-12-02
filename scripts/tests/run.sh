@@ -1,0 +1,427 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Tests for the scripts in `scripts/`. Most of them run a script with
+# `CROW_DRY_RUN=1`, which prints the commands instead of running them, and
+# check what was printed.
+
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+S="$ROOT/scripts"
+PASSED=0
+FAILED=0
+OUT=""
+ERR=""
+STATUS=0
+ERR_FILE="$(mktemp)"
+TMP_DIRS=()
+cleanup() { rm -rf "$ERR_FILE" "${TMP_DIRS[@]}"; }
+trap cleanup EXIT
+
+pass() { PASSED=$((PASSED + 1)); }
+fail() {
+    FAILED=$((FAILED + 1))
+    printf 'FAIL: %s\n' "$1"
+    shift
+    printf '      %s\n' "$@"
+}
+
+# Runs a command in dry-run mode. Fills OUT, ERR and STATUS.
+dry() {
+    OUT="$(env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 "$@" 2>"$ERR_FILE")"
+    STATUS=$?
+    ERR="$(cat "$ERR_FILE")"
+}
+
+expect_contains() {
+    if [[ "$2" == *"$3"* ]]; then pass; else fail "$1" "expected to find: $3" "in: $2"; fi
+}
+expect_not_contains() {
+    if [[ "$2" != *"$3"* ]]; then pass; else fail "$1" "expected not to find: $3" "in: $2"; fi
+}
+expect_ends_with() {
+    if [[ "$2" == *"$3" ]]; then pass; else fail "$1" "expected to end with: $3" "in: $2"; fi
+}
+expect_status() {
+    if [[ "$STATUS" == "$2" ]]; then pass; else fail "$1" "expected exit status $2, got $STATUS" "stderr: $ERR"; fi
+}
+# expect_count NAME HAYSTACK NEEDLE COUNT
+expect_count() {
+    local rest="$2" count=0
+    while [[ "$rest" == *"$3"* ]]; do
+        rest="${rest#*"$3"}"
+        count=$((count + 1))
+    done
+    if [[ "$count" == "$4" ]]; then pass; else fail "$1" "expected $4 of: $3 (found $count)" "in: $2"; fi
+}
+
+DEFAULT_FEATURES='background_hang_monitor\ bluetooth\ default_web_features\ gamepad\ testbinding\ media-gstreamer'
+
+# --- check.sh ---------------------------------------------------------------
+
+dry "$S/check.sh"
+expect_contains "check: runs cargo check" "$OUT" "cargo check --manifest-path"
+expect_contains "check: uses the crow manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
+expect_contains "check: default features" "$OUT" "--features $DEFAULT_FEATURES"
+
+dry "$S/check.sh" --no-media
+expect_not_contains "check --no-media: drops media-gstreamer" "$OUT" "media-gstreamer"
+expect_contains "check --no-media: keeps the other features" "$OUT" "gamepad\\ testbinding"
+
+dry "$S/check.sh" --features "a b"
+expect_contains "check --features: appends to the defaults" "$OUT" 'testbinding\ media-gstreamer\ a\ b'
+
+dry "$S/check.sh" --features=c
+expect_contains "check --features=: appends to the defaults" "$OUT" 'media-gstreamer\ c'
+
+dry "$S/check.sh" -p servo-url
+expect_contains "check -p: passes the package" "$OUT" "-p servo-url"
+expect_not_contains "check -p: no default features" "$OUT" "--features"
+
+dry "$S/check.sh" -p servo-url --features x
+expect_contains "check -p --features: keeps the given feature" "$OUT" "--features x"
+expect_not_contains "check -p --features: no default features" "$OUT" "bluetooth"
+
+# With -p, features can only be given for the crow crate, so when crow is one
+# of the packages its features are named crow/<feature>.
+dry "$S/check.sh" -p crow -p servo-url
+expect_contains "check -p crow: the engine features, for crow" "$OUT" '--features crow/background_hang_monitor\ crow/bluetooth'
+expect_contains "check -p crow: all the default features" "$OUT" "crow/media-gstreamer"
+
+dry "$S/check.sh" -p servo-url --package=crow --no-media --features foo
+expect_contains "check --package=crow: the caller's features, for crow" "$OUT" "crow/foo"
+expect_not_contains "check -p crow --no-media: no media feature" "$OUT" "media-gstreamer"
+
+# crown is a feature of crow and servo-script only, so with -p and no crow
+# --use-crown adds no feature, as mach did. It still compiles with crown.
+OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p servo-url 2>/dev/null)"
+expect_not_contains "check --use-crown -p: no crown feature for another crate" "$OUT" "--features"
+
+dry "$S/test-unit.sh" -p servo-url --use-crown
+expect_not_contains "test-unit --use-crown -p: no crown feature for another crate" "$OUT" "--features"
+
+dry "$S/check.sh" --manifest-path /tmp/Cargo.toml
+expect_count "check --manifest-path: only the caller's manifest" "$OUT" "--manifest-path" 1
+
+dry "$S/check.sh" "a path/with spaces"
+expect_contains "check: arguments with spaces stay one argument" "$OUT" 'a\ path/with\ spaces'
+
+(cd /tmp && env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 "$S/check.sh") >"$ERR_FILE" 2>/dev/null
+expect_contains "check: works from another directory" "$(cat "$ERR_FILE")" "$ROOT/src/servo/Cargo.toml"
+
+(cd "$S/lib" && env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 ../check.sh) >"$ERR_FILE" 2>/dev/null
+expect_contains "check: works through a relative path" "$(cat "$ERR_FILE")" "$ROOT/src/servo/Cargo.toml"
+
+# rustup and cargo find rust-toolchain.toml and .cargo/config.toml from the
+# working directory, so cargo runs from the repository root even when a script
+# is called from somewhere else.
+CWD_DIR="$(mktemp -d)"
+TMP_DIRS+=("$CWD_DIR")
+mkdir "$CWD_DIR/bin" "$CWD_DIR/elsewhere"
+printf '#!/bin/sh\necho "$PWD $*" >>"%s"\n' "$CWD_DIR/log" >"$CWD_DIR/bin/cargo"
+chmod +x "$CWD_DIR/bin/cargo"
+for script in build check clippy doc; do
+    (cd "$CWD_DIR/elsewhere" &&
+        PATH="$CWD_DIR/bin:$PATH" CARGO_TARGET_DIR="$CWD_DIR/target" env -u CROW_DRY_RUN -u CARGO_BUILD_RUSTC \
+            "$S/$script.sh" >/dev/null 2>&1)
+    expect_contains "$script: runs cargo from the repository root" "$(cat "$CWD_DIR/log" 2>/dev/null)" "$ROOT $script "
+done
+
+dry "$S/check.sh" --help
+expect_status "check --help: exits 0" 0
+expect_contains "check --help: prints usage" "$OUT" "Usage"
+expect_not_contains "check --help: does not run cargo" "$OUT" "--manifest-path"
+
+# --- build.sh ---------------------------------------------------------------
+
+dry "$S/build.sh"
+expect_contains "build: runs cargo build" "$OUT" "cargo build"
+expect_contains "build: records timings" "$OUT" "--timings"
+expect_not_contains "build: dev profile by default" "$OUT" "--release"
+expect_contains "build: says crown is disabled" "$ERR" "crown disabled"
+
+dry "$S/build.sh" -r
+expect_contains "build -r: release profile" "$OUT" "--release"
+
+dry "$S/build.sh" --profile production
+expect_contains "build --profile: named profile" "$OUT" "--profile production"
+
+dry "$S/build.sh" --profile=production
+expect_contains "build --profile=: named profile" "$OUT" "--profile production"
+
+dry "$S/build.sh" --use-crown
+expect_contains "build --use-crown: adds the crown feature" "$OUT" 'media-gstreamer\ crown'
+expect_contains "build --use-crown: says crown is enabled" "$ERR" "crown enabled"
+
+OUT="$(CARGO_BUILD_RUSTC=other CROW_DRY_RUN=1 "$S/build.sh" --use-crown 2>"$ERR_FILE")"
+STATUS=$?
+ERR="$(cat "$ERR_FILE")"
+expect_status "build --use-crown: conflicting CARGO_BUILD_RUSTC fails" 1
+expect_contains "build --use-crown: names the variable" "$ERR" "CARGO_BUILD_RUSTC"
+expect_not_contains "build --use-crown: conflict does not run cargo" "$OUT" "cargo build"
+
+dry "$S/build.sh" --locked -j 4
+expect_contains "build: passes other arguments to cargo" "$OUT" "--locked -j 4"
+
+# --- clippy.sh --------------------------------------------------------------
+
+CLIPPY_FLAGS='--deny=clippy::disallowed_types --warn=clippy::redundant-clone -D warnings'
+
+dry "$S/clippy.sh"
+expect_contains "clippy: runs cargo clippy" "$OUT" "cargo clippy"
+expect_ends_with "clippy: denies warnings" "${OUT% }" "-- $CLIPPY_FLAGS"
+
+dry "$S/clippy.sh" -- -A clippy::foo
+expect_contains "clippy --: keeps the caller's lint flags first" "$OUT" "-- -A clippy::foo $CLIPPY_FLAGS"
+expect_count "clippy --: one separator" "$OUT" " -- " 1
+
+# --- doc.sh and clean.sh ----------------------------------------------------
+
+dry "$S/doc.sh"
+expect_contains "doc: runs cargo doc" "$OUT" "cargo doc"
+expect_contains "doc: library only" "$OUT" "--lib"
+expect_contains "doc: keeps going" "$OUT" "--keep-going"
+
+# doc.sh copies the static files, including `.nojekyll`, which stops GitHub
+# Pages from running Jekyll over the documentation.
+DOC_BIN="$(mktemp -d)"
+DOC_TARGET="$(mktemp -d)"
+TMP_DIRS+=("$DOC_BIN" "$DOC_TARGET")
+printf '#!/bin/sh\nexit 0\n' >"$DOC_BIN/cargo"
+chmod +x "$DOC_BIN/cargo"
+PATH="$DOC_BIN:$PATH" CARGO_TARGET_DIR="$DOC_TARGET" env -u CROW_DRY_RUN "$S/doc.sh" >/dev/null 2>&1
+if [[ -f "$DOC_TARGET/doc/.nojekyll" && -f "$DOC_TARGET/doc/index.html" ]]; then pass; else
+    fail "doc: copies the static files, including .nojekyll" "found: $(ls -A "$DOC_TARGET/doc" 2>/dev/null | tr '\n' ' ')"
+fi
+
+dry "$S/clean.sh"
+expect_contains "clean: runs cargo clean on the workspace" "$OUT" "cargo clean --manifest-path $ROOT/Cargo.toml"
+
+# --- fmt.sh and lint.sh -----------------------------------------------------
+
+RUSTFMT_ARGS='--config unstable_features=true --config binop_separator=Back --config imports_granularity=Module --config group_imports=StdExternalCrate'
+
+dry "$S/fmt.sh"
+expect_contains "fmt: formats Rust with the unstable options" "$OUT" "cargo fmt -- $RUSTFMT_ARGS"
+expect_contains "fmt: formats TOML" "$OUT" "taplo fmt"
+expect_not_contains "fmt: writes changes" "$OUT" "--check"
+# `--all` would also format path dependencies, such as the Spacey submodule.
+expect_not_contains "fmt: only formats workspace members" "$OUT" "--all"
+expect_contains "fmt: formats the engine crates' TOML" "$OUT" 'src/\*/\*.toml'
+expect_not_contains "fmt: no globs for the old components/ directory" "$OUT" "components/"
+
+dry "$S/lint.sh"
+expect_contains "lint: checks Rust formatting" "$OUT" "cargo fmt -- $RUSTFMT_ARGS --check"
+expect_contains "lint: checks TOML formatting" "$OUT" "taplo fmt --check"
+expect_not_contains "lint: only checks workspace members" "$OUT" "--all"
+expect_contains "lint: runs clippy" "$OUT" "cargo clippy"
+expect_contains "lint: denies warnings" "$OUT" "-D warnings"
+expect_not_contains "lint: no globs for deleted Python" "$OUT" "python"
+
+dry "$S/lint.sh" --locked
+expect_contains "lint: passes arguments to clippy" "$OUT" "--locked -- --deny"
+
+# All three checks run even when the first one fails, and the failure is
+# reported. Uses a fake `cargo` and `taplo` that log how they were called.
+FAKE_BIN="$(mktemp -d)"
+TMP_DIRS+=("$FAKE_BIN")
+cat >"$FAKE_BIN/cargo" <<FAKE
+#!/usr/bin/env bash
+echo "cargo \$*" >>"$FAKE_BIN/log"
+[[ "\$1" != "fmt" ]]
+FAKE
+cat >"$FAKE_BIN/taplo" <<FAKE
+#!/usr/bin/env bash
+echo "taplo \$*" >>"$FAKE_BIN/log"
+FAKE
+chmod +x "$FAKE_BIN/cargo" "$FAKE_BIN/taplo"
+OUT="$(PATH="$FAKE_BIN:$PATH" env -u CARGO_BUILD_RUSTC -u CROW_DRY_RUN "$S/lint.sh" 2>&1)"
+STATUS=$?
+ERR="$OUT"
+LOG="$(cat "$FAKE_BIN/log" 2>/dev/null)"
+expect_status "lint: fails when rustfmt fails" 1
+expect_contains "lint: ran rustfmt" "$LOG" "cargo fmt"
+expect_contains "lint: still ran taplo" "$LOG" "taplo fmt --check"
+expect_contains "lint: still ran clippy" "$LOG" "cargo clippy"
+expect_contains "lint: reports the failed step" "$OUT" "rustfmt: FAILED"
+expect_contains "lint: reports the passing steps" "$OUT" "clippy: ok"
+
+# --- test-unit.sh -----------------------------------------------------------
+
+dry "$S/test-unit.sh" -p servo-url
+expect_contains "test-unit -p: runs nextest" "$OUT" "cargo nextest run"
+expect_contains "test-unit -p: self-contained crate keeps its name" "$OUT" "-p servo-url "
+expect_contains "test-unit -p: does not stop at the first failure" "$OUT" "--no-fail-fast"
+expect_not_contains "test-unit -p: no _tests suffix" "$OUT" "servo-url_tests"
+expect_not_contains "test-unit -p: no features" "$OUT" "--features"
+
+dry "$S/test-unit.sh" -p script
+expect_contains "test-unit -p: tests/unit crate gets the _tests suffix" "$OUT" "-p script_tests"
+
+dry "$S/test-unit.sh"
+expect_contains "test-unit: includes the crow crate" "$OUT" "-p crow "
+expect_contains "test-unit: includes self-contained crates" "$OUT" "-p servo-net "
+expect_contains "test-unit: includes tests/unit crates" "$OUT" "-p style_tests"
+expect_contains "test-unit: the engine features, for crow" "$OUT" "--features crow/background_hang_monitor"
+
+dry "$S/test-unit.sh" --doc -p servo-url
+expect_contains "test-unit --doc: runs cargo test --doc" "$OUT" "cargo test --doc"
+expect_not_contains "test-unit --doc: does not use nextest" "$OUT" "nextest"
+
+dry "$S/test-unit.sh" --profile checked-release --nextest-profile ci
+expect_contains "test-unit --profile: cargo profile for nextest" "$OUT" "--cargo-profile checked-release"
+expect_contains "test-unit --nextest-profile: nextest profile" "$OUT" "--profile ci"
+
+dry "$S/test-unit.sh" --profile checked-release --doc
+expect_contains "test-unit --doc --profile: cargo profile" "$OUT" "--profile checked-release"
+
+dry "$S/test-unit.sh" -r -p servo-url
+expect_contains "test-unit -r: release profile" "$OUT" "--release"
+
+dry "$S/test-unit.sh" -p crow --features "foo bar"
+expect_contains "test-unit --features: passes the caller's features" "$OUT" 'crow/foo\ crow/bar'
+
+dry "$S/test-unit.sh" -p crow --use-crown
+expect_contains "test-unit --use-crown: adds the crown feature" "$OUT" "crow/crown"
+
+dry "$S/test-unit.sh" -p servo-url --features foo
+expect_contains "test-unit -p without crow: the caller's features" "$OUT" "--features foo"
+expect_not_contains "test-unit -p without crow: no engine features" "$OUT" "bluetooth"
+
+dry "$S/test-unit.sh" --no-run
+expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
+
+# --- bootstrap.sh -----------------------------------------------------------
+
+# Makes a directory to use as the whole PATH, so that the tests decide which
+# package managers and tools bootstrap.sh can find. Arguments are the names of
+# fake commands to add; they all succeed and print nothing.
+make_path() {
+    local dir tool
+    dir="$(mktemp -d)"
+    TMP_DIRS+=("$dir")
+    for tool in bash dirname basename grep sed cat tr id mktemp rm; do
+        ln -s "$(command -v "$tool")" "$dir/$tool"
+    done
+    printf '#!/bin/sh\necho Linux\n' >"$dir/uname"
+    chmod +x "$dir/uname"
+    for tool in "$@"; do
+        printf '#!/bin/sh\nexit 0\n' >"$dir/$tool"
+        chmod +x "$dir/$tool"
+    done
+    echo "$dir"
+}
+
+# bootstrap PATH_DIR [ARGS...] runs bootstrap.sh in dry-run mode with that PATH
+# and no terminal on stdin.
+bootstrap() {
+    local path="$1"
+    shift
+    OUT="$(PATH="$path" CROW_DRY_RUN=1 "$path/bash" "$S/bootstrap.sh" "$@" 2>"$ERR_FILE" </dev/null)"
+    STATUS=$?
+    ERR="$(cat "$ERR_FILE")"
+}
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3)" --yes
+expect_status "bootstrap apt: succeeds" 0
+expect_contains "bootstrap apt: installs with apt-get" "$OUT" "sudo apt-get install -y --no-install-recommends"
+expect_contains "bootstrap apt: installs the listed packages" "$OUT" "build-essential"
+expect_contains "bootstrap apt: installs python3" "$OUT" " python3"
+expect_not_contains "bootstrap apt: no WPT-only packages" "$OUT" "fonts-lato"
+
+bootstrap "$(make_path dnf sudo cargo python3)" --yes
+expect_contains "bootstrap dnf: installs with dnf" "$OUT" "sudo dnf install -y"
+expect_contains "bootstrap dnf: installs the listed packages" "$OUT" "gstreamer1-devel"
+
+bootstrap "$(make_path pacman sudo cargo python3)" --yes
+expect_contains "bootstrap pacman: installs with pacman" "$OUT" "sudo pacman -S --needed --noconfirm"
+expect_contains "bootstrap pacman: installs the listed packages" "$OUT" "base-devel"
+
+bootstrap "$(make_path xbps-install sudo cargo python3)" --yes
+expect_contains "bootstrap xbps: installs with xbps-install" "$OUT" "sudo xbps-install -y"
+
+bootstrap "$(make_path cargo python3)" --yes
+expect_status "bootstrap: unsupported system fails" 1
+expect_contains "bootstrap: unsupported system says so" "$ERR" "Unsupported system"
+expect_contains "bootstrap: unsupported system lists the packages" "$ERR" "build-essential"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3)"
+expect_status "bootstrap: needs --yes without a terminal" 1
+expect_contains "bootstrap: names the --yes flag" "$ERR" "--yes"
+expect_not_contains "bootstrap: installs nothing unconfirmed" "$OUT" "sudo"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3)" --yes --skip-platform --skip-lints --skip-nextest
+expect_status "bootstrap --skip-*: succeeds" 0
+expect_not_contains "bootstrap --skip-platform: no system packages" "$OUT" "sudo"
+expect_not_contains "bootstrap --skip-lints: no taplo" "$OUT" "taplo"
+expect_not_contains "bootstrap --skip-lints: no crown" "$OUT" "crown"
+expect_not_contains "bootstrap --skip-nextest: no nextest" "$OUT" "nextest"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3)" --yes --skip-platform
+expect_contains "bootstrap: installs cargo-binstall" "$OUT" "cargo install --locked cargo-binstall@1.27.0"
+expect_contains "bootstrap: installs the pinned nextest" "$OUT" "cargo binstall --no-confirm cargo-nextest@0.9.140"
+expect_contains "bootstrap: installs taplo" "$OUT" "cargo binstall --no-confirm taplo-cli"
+expect_contains "bootstrap: installs crown" "$OUT" "cargo install --path $ROOT/support/crown"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3 cargo-binstall cargo-nextest taplo)" --yes --skip-platform
+expect_not_contains "bootstrap: keeps an installed cargo-binstall" "$OUT" "cargo-binstall@"
+expect_not_contains "bootstrap: keeps an installed nextest" "$OUT" "cargo-nextest"
+expect_not_contains "bootstrap: keeps an installed taplo" "$OUT" "taplo-cli"
+
+# On macOS, GStreamer comes from the official packages, which need sudo.
+MAC_PATH="$(make_path brew sudo curl installer cargo python3)"
+printf '#!/bin/sh\necho Darwin\n' >"$MAC_PATH/uname"
+bootstrap "$MAC_PATH" --yes
+expect_status "bootstrap macOS: succeeds" 0
+expect_contains "bootstrap macOS: installs the Brewfile" "$OUT" "brew bundle install --file"
+expect_contains "bootstrap macOS: downloads GStreamer" "$OUT" "gstreamer-1.0-1.22.3-universal.pkg"
+expect_contains "bootstrap macOS: downloads the GStreamer development files" "$OUT" "gstreamer-1.0-devel-1.22.3-universal.pkg"
+expect_count "bootstrap macOS: installs both packages" "$OUT" "sudo installer -pkg" 2
+
+bootstrap "$MAC_PATH"
+expect_status "bootstrap macOS: without --yes, skips GStreamer but succeeds" 0
+expect_not_contains "bootstrap macOS: without --yes, nothing runs as root" "$OUT" "sudo"
+expect_contains "bootstrap macOS: without --yes, says GStreamer was skipped" "$ERR" "GStreamer was not installed"
+
+# crown is installed from the repository root, so that it is built with the
+# pinned toolchain, which has rustc-dev.
+CROWN_PATH="$(make_path python3)"
+printf '#!/bin/sh\necho "$PWD $*" >>"%s"\n' "$CROWN_PATH/log" >"$CROWN_PATH/cargo"
+chmod +x "$CROWN_PATH/cargo"
+(cd "$CROWN_PATH" && env -u CROW_DRY_RUN PATH="$CROWN_PATH" "$CROWN_PATH/bash" "$S/bootstrap.sh" --yes --skip-platform --skip-nextest </dev/null >/dev/null 2>&1)
+expect_contains "bootstrap: installs crown from the repository root" "$(cat "$CROWN_PATH/log" 2>/dev/null)" "$ROOT install --path $ROOT/support/crown"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo)" --yes --skip-platform
+expect_status "bootstrap: fails without Python" 1
+expect_contains "bootstrap: explains why Python is needed" "$ERR" "required at build time"
+
+# old_python DIR NAME adds a fake Python 3.9 to DIR: it runs, but fails the
+# version test, which bootstrap.sh runs with -c.
+old_python() {
+    printf '#!/bin/sh\nif [ "$1" = -c ]; then exit 1; fi\necho Python 3.9.6\n' >"$1/$2"
+    chmod +x "$1/$2"
+}
+
+OLD_PATH="$(make_path apt-get apt-cache sudo cargo)"
+old_python "$OLD_PATH" python3
+bootstrap "$OLD_PATH" --yes --skip-platform
+expect_status "bootstrap: fails with Python older than 3.10" 1
+expect_contains "bootstrap: says which Python is too old" "$ERR" "Python 3.9.6"
+expect_contains "bootstrap: asks for Python 3.10 or newer" "$ERR" "3.10 or newer"
+expect_not_contains "bootstrap: checks Python before installing the tools" "$OUT" "cargo install"
+
+PY_DIR="$(make_path)"
+printf '#!/bin/sh\nexit 0\n' >"$PY_DIR/my-python"
+chmod +x "$PY_DIR/my-python"
+OLD_PATH="$(make_path apt-get apt-cache sudo cargo)"
+old_python "$OLD_PATH" python3
+PYTHON3="$PY_DIR/my-python" bootstrap "$OLD_PATH" --yes --skip-platform
+expect_status "bootstrap: uses the Python that PYTHON3 names" 0
+
+printf '%s passed, %s failed\n' "$PASSED" "$FAILED"
+[[ "$FAILED" == 0 ]]
