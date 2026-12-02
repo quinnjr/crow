@@ -33,9 +33,9 @@ or contribute to the engine itself, go to [servo.org](https://servo.org).
 ## Getting started
 
 This repository builds the Crow engine as a library (the `crow` crate in
-`components/servo`). It does not include a browser application, so there is
+`src/servo`). It does not include a browser application, so there is
 nothing to run after building. To display web pages, embed the library in your
-own application. `components/servo/examples` has a minimal example.
+own application. `src/servo/examples` has a minimal example.
 
 Only the embedding crate and the user-visible branding have been renamed so
 far. The internal `servo-*` crates, the `Servo` and `ServoBuilder` types, and

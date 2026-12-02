@@ -42,8 +42,8 @@ skippable_patterns = [
     re.compile("/rustc/[0-9a-f]+/library/"),
     "/rust/deps/",
     "???:0",
-    "/components/shared/",
-    "/components/",
+    "/src/shared/",
+    "/src/",
     "/ports/",
 ]
 

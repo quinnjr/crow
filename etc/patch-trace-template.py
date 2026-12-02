@@ -16,16 +16,16 @@ from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
 
 if len(sys.argv) < 3:
-    sys.stderr.write("""usage: patch-trace-template.py components/profile_traits/time.rs path/to/my.tracetemplate
+    sys.stderr.write("""usage: patch-trace-template.py src/profile_traits/time.rs path/to/my.tracetemplate
 
-`time.rs` is usually located in `components/profile_traits/time.rs`.
+`time.rs` is usually located in `src/profile_traits/time.rs`.
 Trace templates are typically located in `~/Library/Application Support/Instruments/Templates`.
 The supplied trace template must contain the "Points of Interest" instrument.
 Output is written to standard output and should typically be piped to a new `.tracetemplate` file.
 
 Example:
     patch-trace-template.py \\
-    components/profile_traits/time.rs \\
+    src/profile_traits/time.rs \\
         ~/Library/Application\\ Support/Instruments/Templates/MyTemplate.tracetemplate > \\
         ~/Library/Application\\ Support/Instruments/Templates/MyServoTemplate.tracetemplate
 """)

@@ -59,6 +59,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   elements nested deeper than 128 levels make the image fail to load.
 - `FontResolver` in `servo-net-traits` no longer uses `usvg` types. It takes
   an `SvgFontRequest` and returns the font's bytes.
+- The engine crates moved from `components/` to `src/`, each at the same
+  relative path, so `components/script` is now `src/script`. Crate names are
+  unchanged. Upstream Servo still uses `components/`.
 
 ### Removed
 
@@ -69,5 +72,14 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - `.github/FUNDING.yml` and `.github/CODEOWNERS`, which named the Servo
   project's funding accounts and reviewers.
 - Unused license, duplicate-crate, and advisory exceptions in `deny.toml`.
+
+### Fixed
+
+- `./mach test-unit` passes the same engine features when the `crow` crate is
+  among the packages under test, so unit tests cover WebGL, WebGPU and the
+  other optional features again.
+- Code that clippy rejects under Rust 1.100.1: redundant clones, `if` blocks
+  that only return `true` or `false`, two index loops, and lint expectations
+  that no longer apply. Behaviour is unchanged.
 
 [Unreleased]: https://github.com/quinnjr/crow/compare/main...develop

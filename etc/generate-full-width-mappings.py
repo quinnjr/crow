@@ -52,7 +52,7 @@ print(
 //! Do not edit directly. Update it with:
 //!
 //! ```sh
-//! etc/generate_full_width_mappings.py > components/layout/flow/inline/full_width.rs
+//! etc/generate_full_width_mappings.py > src/layout/flow/inline/full_width.rs
 //! ```
 
 /// <https://drafts.csswg.org/css-text-4/#full-width>
