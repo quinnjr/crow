@@ -1,6 +1,7 @@
-# Contributing to quinnjr/servo
+# Contributing to Crow
 
-This repository is a **fork** of [Servo](https://github.com/servo/servo), a web
+Crow, developed in [quinnjr/servo](https://github.com/quinnjr/servo), is a
+**fork** of [Servo](https://github.com/servo/servo), a web
 browser engine written in Rust. It is developed separately from the Servo
 project and isn't affiliated with or endorsed by it.
 

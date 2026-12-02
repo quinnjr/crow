@@ -7,7 +7,7 @@ mod common;
 
 use std::rc::Rc;
 
-use servo::{
+use crow::{
     EmbedderControl, InputEvent, MouseLeftViewportEvent, MouseMoveEvent, TooltipControl, WebView,
     WebViewBuilder, WebViewPoint,
 };

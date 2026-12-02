@@ -6,7 +6,7 @@ language = "C"
 
 [parse]
 parse_deps = true
-include = ["servo", "servo-config", "servo-embedder-traits"]
+include = ["crow", "servo-config", "servo-embedder-traits"]
 
 [enum]
 rename_variants = "ScreamingSnakeCase"

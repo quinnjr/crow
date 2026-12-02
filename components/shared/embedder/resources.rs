@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 ///     resource_dir: OnceLock::new(),
 /// };
 ///
-/// servo::submit_resource_reader!(&RESOURCE_READER);
+/// crow::submit_resource_reader!(&RESOURCE_READER);
 ///
 /// /// This can be called during initialization, e.g. after parsing commandline flags.
 /// pub(crate) fn set_resource_dir(resource_dir: PathBuf) {

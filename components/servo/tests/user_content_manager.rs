@@ -8,12 +8,12 @@ mod common;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use net::test_util::{make_body, make_server};
-use servo::user_contents::UserStyleSheet;
-use servo::{
+use crow::user_contents::UserStyleSheet;
+use crow::{
     CreateNewWebViewRequest, JSValue, LoadStatus, RenderingContext, Servo, UserContentManager,
     UserScript, WebView, WebViewBuilder, WebViewDelegate,
 };
+use net::test_util::{make_body, make_server};
 use url::Url;
 
 use crate::common::{ServoTest, evaluate_javascript};
