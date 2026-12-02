@@ -1945,8 +1945,7 @@ fn build_tree(tree_updates: Vec<TreeUpdate>) -> accesskit_consumer::Tree {
     // We need to make a graft node so that we have a non-graft node to set as the initial focused
     // node for the tree.
     //
-    // This stands in for the node an embedder builds to graft in a WebView's tree (see
-    // `ports/servoshell/desktop/gui.rs`). It deliberately has no transform: the WebView is at the
+    // This stands in for the node an embedder builds to graft in a WebView's tree. It deliberately has no transform: the WebView is at the
     // origin of the window and the HiDPI scale factor is 1.0 in tests, so composed bounds are
     // equal to the viewport-relative CSS pixel bounds that layout produces. It also sets no
     // bounds, matching the embedder, as AccessKit consumers exclude graft nodes from the

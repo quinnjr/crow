@@ -10,23 +10,17 @@
 from __future__ import annotations
 
 import contextlib
-import functools
-import gzip
-import itertools
 import locale
 import os
 import shutil
 import subprocess
 import sys
-import tarfile
-import zipfile
 from collections.abc import Callable, Generator
 from dataclasses import dataclass
 from enum import Enum
 from glob import glob
 from os import path
 from subprocess import CompletedProcess
-from tarfile import TarInfo
 from typing import Any, List, Optional, Union, cast
 
 import toml
@@ -138,57 +132,6 @@ def find_dep_path_newest(package: str, bin_path: str) -> str | None:
     return None
 
 
-def archive_deterministically(dir_to_archive: str, dest_archive: str, prepend_path: str | None = None) -> None:
-    """Create a .tar.gz archive in a deterministic (reproducible) manner.
-
-    See https://reproducible-builds.org/docs/archives/ for more details."""
-
-    def reset(tarinfo: TarInfo) -> TarInfo:
-        """Helper to reset owner/group and modification time for tar entries"""
-        tarinfo.uid = tarinfo.gid = 0
-        tarinfo.uname = tarinfo.gname = "root"
-        tarinfo.mtime = 0
-        return tarinfo
-
-    dest_archive = os.path.abspath(dest_archive)
-    with cd(dir_to_archive):
-        current_dir = "."
-        file_list = []
-        for root, dirs, files in os.walk(current_dir):
-            if dest_archive.endswith(".zip"):
-                for f in files:
-                    file_list.append(os.path.join(root, f))
-            else:
-                for name in itertools.chain(dirs, files):
-                    file_list.append(os.path.join(root, name))
-
-        # Sort file entries with the fixed locale
-        with setlocale("C"):
-            file_list.sort(key=functools.cmp_to_key(locale.strcoll))
-
-        # Use a temporary file and atomic rename to avoid partially-formed
-        # packaging (in case of exceptional situations like running out of disk space).
-        # TODO do this in a temporary folder after #11983 is fixed
-        temp_file = "{}.temp~".format(dest_archive)
-        with os.fdopen(os.open(temp_file, os.O_WRONLY | os.O_CREAT, 0o644), "wb") as out_file:
-            if dest_archive.endswith(".zip"):
-                with zipfile.ZipFile(temp_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
-                    for entry in file_list:
-                        arcname = entry
-                        if prepend_path is not None:
-                            arcname = os.path.normpath(os.path.join(prepend_path, arcname))
-                        zip_file.write(entry, arcname=arcname)
-            else:
-                with gzip.GzipFile(mode="wb", fileobj=out_file, mtime=0) as gzip_file:
-                    with tarfile.open(fileobj=gzip_file, mode="w:") as tar_file:
-                        for entry in file_list:
-                            arcname = entry
-                            if prepend_path is not None:
-                                arcname = os.path.normpath(os.path.join(prepend_path, arcname))
-                            tar_file.add(entry, filter=reset, recursive=False, arcname=arcname)
-        os.rename(temp_file, dest_archive)
-
-
 def call(*args: Any, **kwargs: Any) -> int:
     """Wrap `subprocess.call`, printing the command if verbose=True."""
     verbose = kwargs.pop("verbose", False)
@@ -252,14 +195,6 @@ def is_linux() -> bool:
 
 def is_freebsd() -> bool:
     return sys.platform.startswith("freebsd")
-
-
-class BuildNotFound(Exception):
-    def __init__(self, message: str) -> None:
-        self.message = message
-
-    def __str__(self) -> str:
-        return self.message
 
 
 class CommandBase(object):
@@ -349,21 +284,6 @@ class CommandBase(object):
     def get_top_dir(self) -> str:
         return self.context.topdir
 
-    def get_binary_path(self, build_type: BuildType, sanitizer: SanitizerKind = SanitizerKind.NONE) -> str:
-        base_path = util.get_target_dir()
-        if sanitizer.is_some() or self.target.is_cross_build() or self.enable_code_coverage:
-            base_path = path.join(base_path, self.target.triple())
-        binary_name = self.target.binary_name()
-        binary_path = path.join(base_path, build_type.directory_name(), binary_name)
-
-        if not path.exists(binary_path):
-            raise BuildNotFound("No Servo binary found. Perhaps you forgot to run `./mach build`?")
-
-        return binary_path
-
-    def msvc_package_dir(self, package: str) -> str:
-        return servo.platform.windows.get_dependency_dir(package)
-
     def build_env(self) -> dict[str, str]:
         """Return an extended environment dictionary."""
         env = os.environ.copy()
@@ -377,8 +297,7 @@ class CommandBase(object):
                 util.prepend_paths_to_env(env, "PATH", os.path.join(gstreamer_root, "bin"))
 
                 # FIXME: This is necessary to run unit tests, because they depend on dylibs from the
-                # GStreamer distribution (such as harfbuzz), but we only modify the rpath of the
-                # target binary (servoshell / libsimpleservo).
+                # GStreamer distribution (such as harfbuzz), and nothing sets an rpath for them.
                 if platform.is_macos:
                     util.prepend_paths_to_env(env, "DYLD_FALLBACK_LIBRARY_PATH", os.path.join(gstreamer_root, "lib"))
 
@@ -420,12 +339,10 @@ class CommandBase(object):
     def common_command_arguments(
         build_configuration: bool = False,
         build_type: bool = False,
-        binary_selection: bool = False,
-        package_configuration: bool = False,
         coverage_report: bool = False,
     ) -> Callable:
         decorators = []
-        if build_type or binary_selection:
+        if build_type:
             decorators += [
                 CommandArgumentGroup("Build Type"),
                 CommandArgument(
@@ -527,36 +444,19 @@ class CommandBase(object):
                     "--use-crown", default=False, action="store_true", help="Enable Servo's `crown` linter tool"
                 ),
             ]
-        if package_configuration:
-            decorators += [
-                CommandArgumentGroup("Packaging options"),
-                CommandArgument(
-                    "--flavor",
-                    default=None,
-                    group="Packaging options",
-                    help="Product flavor to be used when packaging with Gradle/Hvigor (android/ohos).",
-                ),
-            ]
-
-        if binary_selection:
-            decorators += [
-                CommandArgumentGroup("Binary selection"),
-                CommandArgument("--bin", default=None, help="Launch with specific binary"),
-                CommandArgument("--nightly", "-n", default=None, help="Specify a YYYY-MM-DD nightly build to run"),
-            ]
-        if build_configuration or binary_selection:
+        if build_configuration:
             decorators += [
                 CommandArgument(
                     "--coverage",
                     default=False,
                     action="store_true",
-                    help="Build / Run with code coverage instrumentation",
+                    help="Build with code coverage instrumentation",
                 ),
             ]
 
         def decorator_function(original_function: Callable) -> Callable:
             def configuration_decorator(self: CommandBase, *args: Any, **kwargs: Any) -> Callable:
-                if build_type or binary_selection:
+                if build_type:
                     # If `build_type` already exists in kwargs we are doing a recursive dispatch.
                     if "build_type" not in kwargs:
                         kwargs["build_type"] = self.configure_build_type(
@@ -575,7 +475,7 @@ class CommandBase(object):
                     self.features = kwargs.get("features", None) or []
                     self.enable_media = self.is_media_enabled(kwargs["media_stack"])
 
-                if build_configuration or binary_selection:
+                if build_configuration:
                     self.enable_code_coverage = kwargs.pop("coverage", False)
                     # In coverage report mode force-enable, so that the user doesn't need to
                     # additionally specify `--coverage`.
@@ -586,27 +486,6 @@ class CommandBase(object):
                         # The other variables are only required when creating a coverage report.
                         os.environ["LLVM_PROFILE_FILE"] = f"{target_dir}/servo-%p-%14m.profraw"
 
-                if binary_selection:
-                    if "servo_binary" not in kwargs:
-                        # For packaged targets (Android, OpenHarmony) the binary is not important,
-                        # since we can't run it directly. We could return the shared library object,
-                        # but that doesn't seem very useful.
-                        if self.target.needs_packaging():
-                            if kwargs.get("bin") is not None:
-                                print(f"`--bin` cannot be used with the '{self.target.triple()}' target.")
-                                sys.exit(1)
-                            kwargs["servo_binary"] = None
-                        else:
-                            kwargs["servo_binary"] = kwargs.get("bin") or self.get_binary_path(
-                                cast(BuildType, kwargs.get("build_type")),
-                                sanitizer=cast(SanitizerKind, kwargs.get("sanitizer")),
-                            )
-                    kwargs.pop("bin")
-                    kwargs.pop("nightly")
-                    if not build_type:
-                        kwargs.pop("build_type")
-                        kwargs.pop("sanitizer")
-
                 return original_function(self, *args, **kwargs)
 
             decorators.reverse()
@@ -616,18 +495,6 @@ class CommandBase(object):
             return configuration_decorator
 
         return decorator_function
-
-    @staticmethod
-    def allow_target_configuration(original_function: Callable) -> Callable:
-        @functools.wraps(original_function)
-        def target_configuration_decorator(self: CommandBase, *args: Any, **kwargs: Any) -> Callable:
-            self.configure_build_target(kwargs, suppress_log=True)
-            kwargs.pop("target", False)
-            kwargs.pop("android", False)
-            kwargs.pop("ohos", False)
-            return original_function(self, *args, **kwargs)
-
-        return target_configuration_decorator
 
     def configure_build_type(self, release: bool, dev: bool, prod: bool, profile: str) -> BuildType:
         option_count = release + dev + prod + (profile is not None)
@@ -750,16 +617,11 @@ class CommandBase(object):
         if "--manifest-path" not in cargo_args:
             args += [
                 "--manifest-path",
-                path.join(self.context.topdir, "ports", "servoshell", "Cargo.toml"),
+                path.join(self.context.topdir, "components", "servo", "Cargo.toml"),
             ]
 
         if self.target.is_cross_build():
             args += ["--target", self.target.triple()]
-            if type(self.target) in [AndroidTarget, OpenHarmonyTarget]:
-                # Note: in practice `cargo rustc` should just be used unconditionally.
-                assert command != "build", "For Android / OpenHarmony `cargo rustc` must be used instead of cargo build"
-                if command == "rustc":
-                    args += ["--lib", "--crate-type=cdylib"]
         elif target_override:
             args += ["--target", target_override]
 
@@ -785,16 +647,9 @@ class CommandBase(object):
         if "-p" not in cargo_args:  # We're building specific package, that may not have features
             features += list(self.features)
 
-            if not self.enable_media:
-                if "--no-default-features" not in cargo_args:
-                    cargo_args.insert(0, "--no-default-features")
-                    features.append("default_base")
-                else:
-                    print(
-                        "Info: Explicit `--no-default-features` passed in a `--media-stack dummy` build."
-                        " Skipping `mach` override of default features. If you are not sure what"
-                        " you are doing, consider removing `--no-default-features` from your invocation."
-                    )
+            # The `servo` crate does not enable GStreamer by default.
+            if self.enable_media and type(self.target) not in [AndroidTarget, OpenHarmonyTarget]:
+                features.append("media-gstreamer")
 
             if self.config["build"]["debug-mozjs"] or debug_mozjs:
                 features.append("debugmozjs")
@@ -803,7 +658,7 @@ class CommandBase(object):
                 env["RUSTFLAGS"] = env.get("RUSTFLAGS", "") + " -C force-frame-pointers=yes"
                 features.append("profilemozjs")
             if self.config["build"]["webgl-backtrace"]:
-                features.append("webgl-backtrace")
+                features.append("webgl_backtrace")
             if self.config["build"]["dom-backtrace"]:
                 features.append("js_backtrace")
             args += ["--features", " ".join(features)]
@@ -823,20 +678,6 @@ class CommandBase(object):
             return subprocess.run(["cargo"] + command_args + args + cargo_args, env=env, capture_output=capture_output)
 
         return call(["cargo"] + command_args + args + cargo_args, env=env, verbose=verbose)
-
-    def android_adb_path(self, env: dict[str, Any]) -> str:
-        if "ANDROID_SDK_ROOT" in env:
-            sdk_adb = path.join(env["ANDROID_SDK_ROOT"], "platform-tools", "adb")
-            if path.exists(sdk_adb):
-                return sdk_adb
-        return "adb"
-
-    def android_emulator_path(self, env: dict[str, Any]) -> str:
-        if "ANDROID_SDK_ROOT" in env:
-            sdk_adb = path.join(env["ANDROID_SDK_ROOT"], "emulator", "emulator")
-            if path.exists(sdk_adb):
-                return sdk_adb
-        return "emulator"
 
     def ensure_bootstrapped(self) -> None:
         if self.context.bootstrapped:

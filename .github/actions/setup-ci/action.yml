@@ -16,9 +16,6 @@ inputs:
   lints:
     description: Install Lint Tooling
     default: 'false'
-  ohos:
-    description: Install OpenHarmony Dependencies
-    default: 'false'
 runs:
   using: composite
   steps:
@@ -54,5 +51,4 @@ runs:
           sudo apt update
         fi
         ./mach bootstrap --yes --skip-nextest \
-          ${{ inputs.lints != 'true' && '--skip-lints' || '' }} \
-          ${{ inputs.ohos == 'true' && '--ohos' || '' }}
+          ${{ inputs.lints != 'true' && '--skip-lints' || '' }}

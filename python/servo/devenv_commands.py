@@ -75,7 +75,7 @@ class MachCommands(CommandBase):
         status = self.run_cargo_build_like_command("check", params, **kwargs)
         assert isinstance(status, int)
         if status == 0:
-            print("Finished checking, binary NOT updated. Consider ./mach build before ./mach run")
+            print("Finished checking. No build artifacts were updated.")
 
         return status
 

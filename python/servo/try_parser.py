@@ -26,30 +26,22 @@ class Workflow(str, Enum):
     MACOS = "macos"
     MACOS_ARM = "macos-arm64"
     WINDOWS = "windows"
-    ANDROID = "android"
-    OHOS = "ohos"
     LINT = "lint"
-    PERF_ANALYSIS = "perf-analysis"
 
 
 @dataclass
 class JobConfig(object):
     name: str
     workflow: Workflow = Workflow.LINUX
-    wpt: bool = False
     profile: str = "checked-release"
     unit_tests: bool = False
-    devtools_tests: bool = False
     build_libservo: bool = False
-    bencher: bool = False
     coverage: bool = False
     capi: bool = False
     build_args: str = ""
-    wpt_args: str = ""
-    number_of_wpt_chunks: int = 20
     # These are the fields that must match in between two JobConfigs for them to be able to be
     # merged. If you modify any of the fields above, make sure to update this line as well.
-    merge_compatibility_fields: ClassVar[list[str]] = ["workflow", "profile", "wpt_args", "build_args"]
+    merge_compatibility_fields: ClassVar[list[str]] = ["workflow", "profile", "build_args"]
 
     def merge(self, other: JobConfig) -> bool:
         """Try to merge another job with this job. Returns True if merging is successful
@@ -58,14 +50,10 @@ class JobConfig(object):
             if getattr(self, field) != getattr(other, field):
                 return False
 
-        self.wpt |= other.wpt
         self.unit_tests |= other.unit_tests
-        self.devtools_tests |= other.devtools_tests
         self.build_libservo |= other.build_libservo
-        self.bencher |= other.bencher
         self.coverage |= other.coverage
         self.capi |= other.capi
-        self.number_of_wpt_chunks = max(self.number_of_wpt_chunks, other.number_of_wpt_chunks)
         self.update_name()
         return True
 
@@ -80,12 +68,6 @@ class JobConfig(object):
             self.name = "macOS arm64"
         elif self.workflow is Workflow.WINDOWS:
             self.name = "Windows"
-        elif self.workflow is Workflow.ANDROID:
-            self.name = "Android"
-        elif self.workflow is Workflow.OHOS:
-            self.name = "OpenHarmony"
-        elif self.workflow is Workflow.PERF_ANALYSIS:
-            self.name = "Perf analysis"
         modifier = []
         if self.profile != "checked-release":
             modifier.append(self.profile.title())
@@ -93,14 +75,8 @@ class JobConfig(object):
             modifier.append("Debug Mozjs")
         if self.unit_tests:
             modifier.append("Unit Tests")
-        if self.devtools_tests:
-            modifier.append("Devtools Tests")
         if self.build_libservo:
             modifier.append("Build libservo")
-        if self.wpt:
-            modifier.append("WPT")
-        if self.bencher:
-            modifier.append("Bencher")
         if self.coverage:
             modifier.append("Coverage")
         if self.capi:
@@ -122,47 +98,8 @@ def handle_preset(s: str) -> Optional[JobConfig]:
         return JobConfig("macOS", Workflow.MACOS)
     elif any(word in s for word in ["win", "windows"]):
         return JobConfig("Windows", Workflow.WINDOWS)
-    elif any(word in s for word in ["android"]):
-        return JobConfig("Android", Workflow.ANDROID)
-    elif any(word in s for word in ["ohos", "openharmony"]):
-        return JobConfig("OpenHarmony", Workflow.OHOS)
-    elif any(word in s for word in ["webgpu"]):
-        return JobConfig(
-            "WebGPU CTS",
-            Workflow.LINUX,
-            wpt=True,
-            wpt_args="_webgpu --processes 1",  # run only webgpu cts
-            profile="production",  # WebGPU works to slow with debug assert
-            unit_tests=False,
-            number_of_wpt_chunks=20,
-        )  # production profile does not work with unit-tests
-    elif any(word in s for word in ["webdriver", "wd"]):
-        return JobConfig(
-            "WebDriver",
-            Workflow.LINUX,
-            wpt=True,
-            wpt_args="./tests/wpt/tests/webdriver/tests/classic/",
-            unit_tests=False,
-            number_of_wpt_chunks=1,
-        )
-    elif any(word in s for word in ["vello"]):
-        return JobConfig(
-            "Vello WPT",
-            Workflow.LINUX,
-            wpt=True,
-            wpt_args=" ".join(
-                [
-                    "--subsuite-file ./tests/wpt/vello_canvas_subsuite.json",
-                    "--subsuite vello_canvas",
-                    "--processes 1",
-                ]
-            ),
-            build_args="--features 'vello'",
-        )
     elif any(word in s for word in ["lint", "tidy"]):
         return JobConfig("Lint", Workflow.LINT)
-    elif any(word in s for word in ["perf-analysis", "perfanalysis"]):
-        return JobConfig("Perf analysis", Workflow.PERF_ANALYSIS, profile="release")
     else:
         return None
 
@@ -173,8 +110,6 @@ def handle_modifier(config: Optional[JobConfig], s: str) -> Optional[JobConfig]:
     s = s.lower()
     if "unit-tests" in s:
         config.unit_tests = True
-    if "devtools" in s:
-        config.devtools_tests = True
     if "build-libservo" in s:
         config.build_libservo = True
     if "debugmozjs" in s:
@@ -188,14 +123,10 @@ def handle_modifier(config: Optional[JobConfig], s: str) -> Optional[JobConfig]:
         config.profile = "release"
     elif "debug" in s:
         config.profile = "dev"
-    if "bencher" in s:
-        config.bencher = True
     if "coverage" in s:
         config.coverage = True
     if "capi" in s:
         config.capi = True
-    elif "wpt" in s:
-        config.wpt = True
     config.update_name()
     return config
 
@@ -228,36 +159,11 @@ class Config(object):
             if word in ["fail-fast", "failfast", "fail_fast"]:
                 self.fail_fast = True
                 continue  # skip over keyword
-            if word == "wpt":
-                words.extend(["linux-wpt"])
-                continue  # skip over keyword
             if word == "full":
                 words.extend(["linux-unit-tests", "windows-unit-tests", "macos-arm-unit-tests"])
-                words.extend(["linux-wpt", "linux-bencher"])
-                words.extend(["android", "ohos", "lint"])
+                words.extend(["lint"])
                 words.extend(["linux-build-libservo", "windows-build-libservo"])
                 words.extend(["linux-capi", "macos-arm-capi", "windows-capi"])
-                continue  # skip over keyword
-            if word == "bencher":
-                words.extend(
-                    [
-                        "linux-bencher",
-                        "macos-arm-bencher",
-                        "windows-bencher",
-                        "android-bencher",
-                        "ohos-bencher",
-                    ]
-                )
-                continue  # skip over keyword
-            if word == "production-bencher":
-                words.extend(
-                    [
-                        "linux-production-bencher",
-                        "macos-arm-production-bencher",
-                        "windows-production-bencher",
-                        "ohos-production-bencher",
-                    ]
-                )
                 continue  # skip over keyword
             if word in ["cov", "coverage", "test-coverage"]:
                 words.extend(["linux-coverage"])
@@ -300,17 +206,12 @@ class TestParser(unittest.TestCase):
                 "fail_fast": True,
                 "matrix": [
                     {
-                        "bencher": False,
                         "capi": False,
                         "name": "Linux (Unit Tests)",
-                        "number_of_wpt_chunks": 20,
                         "profile": "checked-release",
                         "unit_tests": True,
-                        "devtools_tests": False,
                         "build_libservo": False,
                         "workflow": "linux",
-                        "wpt": False,
-                        "wpt_args": "",
                         "build_args": "",
                         "coverage": False,
                     }
@@ -325,124 +226,50 @@ class TestParser(unittest.TestCase):
                 "fail_fast": False,
                 "matrix": [
                     {
-                        "name": "Linux (Unit Tests, Build libservo, WPT, Bencher, C API)",
+                        "name": "Linux (Unit Tests, Build libservo, C API)",
                         "workflow": "linux",
-                        "wpt": True,
                         "profile": "checked-release",
                         "unit_tests": True,
-                        "devtools_tests": False,
                         "build_libservo": True,
-                        "bencher": True,
                         "build_args": "",
                         "capi": True,
                         "coverage": False,
-                        "wpt_args": "",
-                        "number_of_wpt_chunks": 20,
                     },
                     {
                         "name": "Windows (Unit Tests, Build libservo, C API)",
                         "workflow": "windows",
-                        "wpt": False,
                         "profile": "checked-release",
                         "unit_tests": True,
-                        "devtools_tests": False,
                         "build_libservo": True,
-                        "bencher": False,
                         "build_args": "",
                         "capi": True,
                         "coverage": False,
-                        "wpt_args": "",
-                        "number_of_wpt_chunks": 20,
                     },
                     {
                         "name": "macOS arm64 (Unit Tests, C API)",
                         "workflow": "macos-arm64",
-                        "wpt": False,
                         "profile": "checked-release",
                         "unit_tests": True,
-                        "devtools_tests": False,
                         "build_libservo": False,
-                        "bencher": False,
                         "build_args": "",
                         "capi": True,
                         "coverage": False,
-                        "wpt_args": "",
-                        "number_of_wpt_chunks": 20,
-                    },
-                    {
-                        "name": "Android",
-                        "workflow": "android",
-                        "wpt": False,
-                        "profile": "checked-release",
-                        "unit_tests": False,
-                        "devtools_tests": False,
-                        "build_libservo": False,
-                        "bencher": False,
-                        "build_args": "",
-                        "capi": False,
-                        "coverage": False,
-                        "wpt_args": "",
-                        "number_of_wpt_chunks": 20,
-                    },
-                    {
-                        "name": "OpenHarmony",
-                        "workflow": "ohos",
-                        "wpt": False,
-                        "profile": "checked-release",
-                        "unit_tests": False,
-                        "devtools_tests": False,
-                        "build_libservo": False,
-                        "bencher": False,
-                        "build_args": "",
-                        "capi": False,
-                        "coverage": False,
-                        "wpt_args": "",
-                        "number_of_wpt_chunks": 20,
                     },
                     {
                         "name": "Lint",
                         "workflow": "lint",
-                        "wpt": False,
                         "profile": "checked-release",
                         "unit_tests": False,
-                        "devtools_tests": False,
                         "build_libservo": False,
-                        "bencher": False,
                         "build_args": "",
                         "capi": False,
                         "coverage": False,
-                        "wpt_args": "",
-                        "number_of_wpt_chunks": 20,
                     },
                 ],
             },
         )
 
     def test_job_merging(self) -> None:
-        self.assertDictEqual(
-            json.loads(Config("linux-wpt").to_json()),
-            {
-                "fail_fast": False,
-                "matrix": [
-                    {
-                        "bencher": False,
-                        "capi": False,
-                        "name": "Linux (WPT)",
-                        "number_of_wpt_chunks": 20,
-                        "profile": "checked-release",
-                        "devtools_tests": False,
-                        "unit_tests": False,
-                        "build_libservo": False,
-                        "workflow": "linux",
-                        "wpt": True,
-                        "wpt_args": "",
-                        "build_args": "",
-                        "coverage": False,
-                    }
-                ],
-            },
-        )
-
         a = JobConfig("Linux (Unit Tests)", Workflow.LINUX, unit_tests=True)
         b = JobConfig("Linux", Workflow.LINUX, unit_tests=False)
         self.assertTrue(a.merge(b), "Should merge jobs that have different unit test configurations.")
@@ -450,12 +277,12 @@ class TestParser(unittest.TestCase):
 
         a = handle_preset("linux-unit-tests")
         a = handle_modifier(a, "linux-unit-tests")
-        b = handle_preset("linux-wpt")
-        b = handle_modifier(b, "linux-wpt")
+        b = handle_preset("linux-capi")
+        b = handle_modifier(b, "linux-capi")
         assert a is not None
         assert b is not None
         self.assertTrue(a.merge(b), "Should merge jobs that have different unit test configurations.")
-        self.assertEqual(a, JobConfig("Linux (Unit Tests, WPT)", Workflow.LINUX, unit_tests=True, wpt=True))
+        self.assertEqual(a, JobConfig("Linux (Unit Tests, C API)", Workflow.LINUX, unit_tests=True, capi=True))
 
         a = JobConfig("Linux (Unit Tests)", Workflow.LINUX, unit_tests=True)
         b = JobConfig("Mac", Workflow.MACOS, unit_tests=True)
@@ -465,11 +292,6 @@ class TestParser(unittest.TestCase):
         a = JobConfig("Linux (Unit Tests)", Workflow.LINUX, unit_tests=True)
         b = JobConfig("Linux (Unit Tests, Production)", Workflow.LINUX, unit_tests=True, profile="production")
         self.assertFalse(a.merge(b), "Should not merge jobs with different profiles.")
-        self.assertEqual(a, JobConfig("Linux (Unit Tests)", Workflow.LINUX, unit_tests=True))
-
-        a = JobConfig("Linux (Unit Tests)", Workflow.LINUX, unit_tests=True)
-        b = JobConfig("Linux (Unit Tests)", Workflow.LINUX, unit_tests=True, wpt_args="/css")
-        self.assertFalse(a.merge(b), "Should not merge jobs that run different WPT tests.")
         self.assertEqual(a, JobConfig("Linux (Unit Tests)", Workflow.LINUX, unit_tests=True))
 
         a = JobConfig("Linux (Unit Tests)", Workflow.LINUX, unit_tests=True)
@@ -487,26 +309,18 @@ class TestParser(unittest.TestCase):
                 "fail_fast": False,
                 "matrix": [
                     {
-                        "bencher": False,
                         "capi": True,
                         "name": "Linux (C API)",
-                        "number_of_wpt_chunks": 20,
                         "profile": "checked-release",
                         "unit_tests": False,
-                        "devtools_tests": False,
                         "build_libservo": False,
                         "workflow": "linux",
-                        "wpt": False,
-                        "wpt_args": "",
                         "build_args": "",
                         "coverage": False,
                     }
                 ],
             },
         )
-
-    def test_wpt_alias(self) -> None:
-        self.assertDictEqual(json.loads(Config("wpt").to_json()), json.loads(Config("linux-wpt").to_json()))
 
     def test_debugmozjs(self) -> None:
         matrix_result = json.loads(Config("linux-debugmozjs").to_json())["matrix"][0]
@@ -517,27 +331,16 @@ class TestParser(unittest.TestCase):
         # `debugmozjs` should not force the `dev` profile.
         self.assertEqual(matrix_result["profile"], "checked-release")
 
-        matrix_result = json.loads(Config("linux-debugmozjs-wpt").to_json())["matrix"][0]
-        self.assertEqual(matrix_result["name"], "Linux (Debug Mozjs, WPT)")
+        matrix_result = json.loads(Config("linux-debugmozjs-unit-tests").to_json())["matrix"][0]
+        self.assertEqual(matrix_result["name"], "Linux (Debug Mozjs, Unit Tests)")
         self.assertEqual(matrix_result["build_args"], "--debug-mozjs")
         self.assertEqual(matrix_result["profile"], "checked-release")
-        self.assertTrue(matrix_result["wpt"])
+        self.assertTrue(matrix_result["unit_tests"])
 
-    def test_devtools_tests(self) -> None:
-        matrix_result = json.loads(Config("linux-devtools").to_json())["matrix"][0]
-
-        self.assertEqual(matrix_result["name"], "Linux (Devtools Tests)")
-        self.assertEqual(matrix_result["workflow"], "linux")
-        self.assertTrue(matrix_result["devtools_tests"])
-        self.assertFalse(matrix_result["unit_tests"])
-        self.assertFalse(matrix_result["wpt"])
-
-    def test_perf_analysis(self) -> None:
-        matrix_result = json.loads(Config("perf-analysis").to_json())["matrix"][0]
-
-        self.assertEqual(matrix_result["name"], "Perf analysis (Release)")
-        self.assertEqual(matrix_result["workflow"], "perf-analysis")
-        self.assertEqual(matrix_result["profile"], "release")
+    def test_removed_presets(self) -> None:
+        for word in ["wpt", "bencher", "production-bencher", "android", "ohos", "perf-analysis"]:
+            with self.assertRaises(ValueError):
+                Config(word)
 
 
 def run_tests() -> bool:

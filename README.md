@@ -16,6 +16,12 @@ Coordination of Servo development happens:
 
 ## Getting started
 
+This fork builds the Servo engine as a library (the `servo` crate in
+`components/servo`). It does not include servoshell or any other browser
+application, so there is nothing to run after building. To display web pages,
+embed the library in your own application. `components/servo/examples` has a
+minimal example.
+
 For more detailed build instructions, see the Servo Book under [Getting the Code] and [Building Servo].
 
 [Getting the Code]: https://book.servo.org/building/getting-the-code.html
@@ -28,7 +34,7 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
 - Install `rustup`: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 - Restart your shell to make sure `cargo` is available
 - Install the other dependencies: `./mach bootstrap`
-- Build servoshell: `./mach build`
+- Build the Servo library: `./mach build`
 
 ### Linux
 
@@ -41,7 +47,7 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
 - Install `rustup`: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 - Restart your shell to make sure `cargo` is available
 - Install the other dependencies: `./mach bootstrap`
-- Build servoshell: `./mach build`
+- Build the Servo library: `./mach build`
 
 ### Windows
 
@@ -54,7 +60,7 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
   - **C++ ATL for latest v143 build tools (x86 & x64)** (`Microsoft.VisualStudio.Component.VC.ATL`)
 - Restart your shell to make sure `cargo` is available
 - Install the other dependencies: `.\mach bootstrap`
-- Build servoshell: `.\mach build`
+- Build the Servo library: `.\mach build`
 
 ### Android
 
@@ -69,14 +75,12 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
 - Run the following command to install the necessary components:
   ```shell
   sudo $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install \
-   "build-tools;36.0.0" \
-   "emulator" \
    "ndk;29.0.14206865" \
-   "platform-tools" \
-   "platforms;android-37.2" \
-   "system-images;android-37;google_apis;x86_64"
+   "platforms;android-37.2"
   ```
 - Follow the instructions above for the platform you are building on
+- Cross-compile the library with `./mach build --android`. This fork has no
+  Android app project, so no `.apk` is produced.
 
 ### OpenHarmony
 
@@ -86,6 +90,6 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
   - `DEVECO_SDK_HOME` (Required when targeting `HarmonyOS NEXT`)
   - `OHOS_BASE_SDK_HOME` (Required when targeting `OpenHarmony`)
   - `OHOS_SDK_NATIVE` (e.g. `${DEVECO_SDK_HOME}/default/openharmony/native` or `${OHOS_BASE_SDK_HOME}/${API_VERSION}/native`)
-  - `SERVO_OHOS_SIGNING_CONFIG`: Path to json file containing a valid signing configuration for the demo app.
 - Review the detailed instructions at [Building for OpenHarmony].
-- The target distribution can be modified by passing `--flavor=<default|harmonyos>` to `mach <build|package|install>`.
+- Cross-compile the library with `./mach build --ohos`. This fork has no
+  OpenHarmony app project, so no `.hap` is produced.

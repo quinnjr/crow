@@ -19,7 +19,7 @@
 #
 # To use it, launch Servo or Firefox in devtools mode:
 #
-# Servo: ./mach run --devtools 6080
+# Servo: start an application embedding Servo with devtools listening on port 6080
 # Firefox: firefox --new-instance --start-debugger-server 6080 --profile PROFILE
 #
 # Then run this tool in capture mode, specifying the same port as before:

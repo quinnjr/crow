@@ -1,18 +1,11 @@
 name: Linux Common
 on:
   workflow_call:
-    outputs:
-      artifact_ids:
-        value: ${{ jobs.build.outputs.artifact_ids }}
-        description: Comma-separated list of artifact IDs for the release artifacts
     inputs:
       arch:
         required: true
         type: string
       github-runner-label:
-        required: true
-        type: string
-      uploaded-artifact-name:
         required: true
         type: string
       self-hosted-image-name:
@@ -26,26 +19,7 @@ on:
         default: ""
         required: false
         type: string
-      wpt-args:
-        default: ""
-        required: false
-        type: string
-      wpt-sync-from-upstream:
-        required: false
-        default: false
-        type: boolean
-      wpt:
-        required: false
-        type: boolean
-      number-of-wpt-chunks:
-        default: 20
-        required: false
-        type: number
       unit-tests:
-        required: false
-        default: false
-        type: boolean
-      devtools-tests:
         required: false
         default: false
         type: boolean
@@ -57,19 +31,11 @@ on:
         required: false
         type: boolean
         default: false
-      bencher:
-        required: false
-        default: false
-        type: boolean
       coverage:
         required: false
         default: false
         type: boolean
       capi:
-        required: false
-        default: false
-        type: boolean
-      perf-analysis:
         required: false
         default: false
         type: boolean
@@ -106,8 +72,6 @@ jobs:
       - runner-select
     name: Linux Build (${{ inputs.arch }}) [${{ needs.runner-select.outputs.unique-id }}]
     runs-on: ${{ needs.runner-select.outputs.selected-runner-label }}
-    outputs:
-      artifact_ids: ${{ steps.artifact_ids.outputs.artifact_ids }}
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
       - name: Free Disk Space (Ubuntu)
@@ -122,17 +86,16 @@ jobs:
         with:
           llvm: true
           nextest: ${{ inputs.unit-tests }}
-      - name: Install tshark and shellcheck
+      - name: Install shellcheck
         if: ${{ runner.environment != 'self-hosted' }}
         timeout-minutes: 30
         run: |
-          echo "wireshark-common wireshark-common/install-setuid boolean true" | sudo debconf-set-selections
-          sudo apt install -qy tshark shellcheck
+          sudo apt install -qy shellcheck
 
       # Only enable `sccache` on forks. On the main repository we suffer from too much cache-trashing,
       # and also don't need it for builds running on our self-hosted runners (cached cargo target directory).
       # On forks expected activity is much lower, so the 10GB cache will be sufficient for the expected
-      # use-case of running `./mach try linux-wpt`.
+      # use-case of running `./mach try linux`.
       # `sccache` can be turned off by adding a repository-level variable SCCACHE_GHA_ENABLED and
       # setting the value to `false`. See <https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository>.
       - name: Install sccache
@@ -163,8 +126,6 @@ jobs:
         run: |
           ./mach build --use-crown --locked --profile ${{ inputs.profile }} ${{ inputs.build-args }}
           mv target/cargo-timings target/cargo-timings-linux
-      - name: Smoketest
-        run: xvfb-run ./mach smoketest --profile ${{ inputs.profile  }}
       - name: Script tests
         run: ./mach test-scripts
       - name: Unit tests
@@ -189,9 +150,6 @@ jobs:
           disable_search: true
           flags: unittests,unittests-linux,unittests-linux-${{ inputs.profile }}
           token: ${{ secrets.CODECOV_TOKEN }}
-      - name: Devtools tests
-        if: ${{ inputs.devtools-tests }}
-        run: ./mach test-devtools --profile ${{ inputs.profile }}
       - name: Archive build timing
         uses: actions/upload-artifact@v7
         with:
@@ -199,40 +157,6 @@ jobs:
           # Using a wildcard here ensures that the archive includes the path.
           path: target/cargo-timings-*
           if-no-files-found: error
-      - name: Build mach package
-        run: ./mach package --profile ${{ inputs.profile }}
-      - name: Upload artifact for mach package
-        uses: actions/upload-artifact@v7
-        id: upload-tarball
-        with:
-          name: ${{ inputs.uploaded-artifact-name }}
-          path: target/${{ inputs.profile }}/servo-tech-demo.tar.gz
-          if-no-files-found: error
-      # Rebuild with `tracing-perfetto` for perf-analysis. This reuses the cargo
-      # cache from the build above, so only the crates affected by the feature are
-      # recompiled. It is kept separate from the packaged artifact so that the
-      # speedometer/dromaeo benchmarks do not run with tracing compiled in.
-      - name: Build with Perfetto tracing (${{ inputs.profile }})
-        if: ${{ inputs.perf-analysis }}
-        env:
-          RUSTFLAGS: ${{ inputs.profile == 'checked-release' && '-D warnings' || '' }}
-        run: |
-          ./mach build --use-crown --locked --profile ${{ inputs.profile }} ${{ inputs.build-args }} --features tracing-perfetto
-      - name: Package with Perfetto tracing
-        if: ${{ inputs.perf-analysis }}
-        run: ./mach package --profile ${{ inputs.profile }}
-      - name: Upload Perfetto package for perf-analysis
-        if: ${{ inputs.perf-analysis }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ inputs.profile }}-binary-linux-tracing
-          path: target/${{ inputs.profile }}/servo-tech-demo.tar.gz
-          if-no-files-found: error
-      - name: Collect artifact IDs needed by the release workflow
-        id: artifact_ids
-        shell: bash
-        run: |
-          echo "artifact_ids=${{steps.upload-tarball.outputs.artifact-id}}" >> $GITHUB_OUTPUT
 
   build-libservo:
     if: ${{ inputs.build-libservo }}
