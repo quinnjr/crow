@@ -8,6 +8,7 @@ use std::collections::hash_map::Entry::{Occupied, Vacant};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use std::{mem, thread_local};
 
 use embedder_traits::resources::ResourceBytes;
@@ -72,6 +73,11 @@ const FALLBACK_RIPPY: &[u8] = include_bytes!("resources/rippy.png");
 /// test uses very large values for viewBox. Hence, we just clamp the maximum
 /// width/height of the pixmap allocated for rasterization.
 const MAX_SVG_PIXMAP_DIMENSION: u32 = 5000;
+
+/// The longest rasterizing one SVG image may take. Past it, the elements not drawn
+/// yet are left out, so a hostile document cannot occupy a rasterization thread
+/// indefinitely.
+const SVG_RASTERIZATION_TIME_LIMIT: Duration = Duration::from_secs(2);
 
 //
 // TODO(gw): Remaining work on image cache:
@@ -1233,6 +1239,7 @@ impl ImageCache for ImageCacheImpl {
                 // premultiplied RGBA.
                 let options = SvgRenderOptions {
                     font_provider: Some(&*svg_fonts),
+                    deadline: Some(Instant::now() + SVG_RASTERIZATION_TIME_LIMIT),
                     ..SvgRenderOptions::default()
                 };
                 render_svg_with_options(&vector_image.svg_dom, &mut surface.canvas(), &options);
