@@ -5,7 +5,7 @@ It is a fork of [Servo](https://github.com/servo/servo), developed separately
 from the Servo project and not affiliated with or endorsed by it. The name is a
 nod to its origin: Servo is named after Tom Servo, and Crow is his fellow robot.
 
-Crow is developed in the [quinnjr/servo](https://github.com/quinnjr/servo)
+Crow is developed in the [quinnjr/crow](https://github.com/quinnjr/crow)
 repository. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute.
 Most of the engine documentation still lives upstream, in the
 [Servo Book](https://book.servo.org).
