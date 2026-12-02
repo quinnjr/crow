@@ -134,6 +134,41 @@ Pull requests for `feature/*` and `bugfix/*` branches target `develop` on
 To sync with `servo/servo`, fetch `upstream` and merge or rebase it into
 `develop` on a feature branch. Never push it straight to `main`.
 
+## Worktrees: always
+
+Always work in a [git worktree](https://git-scm.com/docs/git-worktree). Never
+edit files or switch branches in the main checkout. Other sessions and people
+may be working there at the same time, and a shared checkout mixes their
+uncommitted changes with yours.
+
+- Keep worktrees in a `servo-worktrees` directory next to the main checkout,
+  one per branch, named after the branch without its prefix.
+- Create the git-flow branch and its worktree together, from the main checkout:
+
+  ```sh
+  git worktree add -b feature/my-change ../servo-worktrees/my-change develop
+  cd ../servo-worktrees/my-change
+  ```
+
+  Don't use `git flow feature start`. It switches the branch of the checkout
+  you are in.
+- Do all edits, builds, tests, and commits inside the worktree.
+- If the main checkout already has someone else's uncommitted changes, leave
+  them alone. Don't stash, commit, or revert them.
+- To finish, merge the branch into `develop` as git-flow describes, then remove
+  the worktree and delete the branch:
+
+  ```sh
+  git worktree remove ../servo-worktrees/my-change
+  git branch -d feature/my-change
+  ```
+
+  `git flow feature finish` only works from a checkout that can switch to
+  `develop`, and it can't delete a branch that a worktree still has checked
+  out. Remove the worktree first, or merge by hand.
+- Each worktree has its own `target/` directory, so a first build there is a
+  full build. Prefer `./mach check` for quick verification.
+
 ## Commits and pull requests
 
 - **Upstream for this checkout is `quinnjr/servo`.** Push branches and open
