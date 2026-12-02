@@ -1,7 +1,7 @@
 # System packages
 
-The packages that `scripts/bootstrap.sh` installs before Crow can be built,
-one file per package manager:
+The packages that `scripts/bootstrap.sh` and `scripts/bootstrap.ps1` install
+before Crow can be built, one file per package manager:
 
 | File | Package manager | Systems |
 |------|-----------------|---------|
@@ -10,6 +10,7 @@ one file per package manager:
 | `pacman.txt` | `pacman` | Arch Linux and its derivatives |
 | `xbps.txt` | `xbps-install` | Void Linux |
 | `Brewfile` | Homebrew | macOS |
+| `winget.json` | `winget import` | Windows (used by `bootstrap.ps1`) |
 
 The text files have one package per line. Lines that start with `#` are
 comments.

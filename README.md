@@ -66,7 +66,31 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
 - Install the other dependencies: `scripts/bootstrap.sh`
 - Build the Crow library: `scripts/build.sh`
 
-The build scripts are bash and support Linux, macOS, and WSL. Building also
-needs `python3` (3.11 or newer) on `PATH`, which `scripts/bootstrap.sh`
-installs on Linux. Windows, Android, and OpenHarmony builds are not supported
-by the scripts.
+### Windows
+
+- Download [`rustup`](https://win.rustup.rs/)
+  - Be sure to select *Quick install via the Visual Studio Community installer*
+- Ensure that [`winget`](https://learn.microsoft.com/en-us/windows/package-manager/winget/) is available. It should be preinstalled on Windows 10 1809+ and Windows 11, otherwise can be [`manually installed`](https://github.com/microsoft/winget-cli#installing-the-client).
+- In the Visual Studio Installer, ensure the following components are installed:
+  - **Windows 10/11 SDK (anything >= 10.0.19041.0)** (`Microsoft.VisualStudio.Component.Windows{10, 11}SDK.{>=19041}`)
+  - **MSVC v143 - VS 2022 C++ x64/x86 build tools (Latest)** (`Microsoft.VisualStudio.Component.VC.Tools.x86.x64`)
+  - **C++ ATL for latest v143 build tools (x86 & x64)** (`Microsoft.VisualStudio.Component.VC.ATL`)
+- Install [Python](https://www.python.org/downloads/windows/) 3.11 or newer, and add it to `PATH`
+- Restart your shell to make sure `cargo` is available
+- Install the other dependencies: `.\scripts\bootstrap.ps1`
+- Build the Crow library: `.\scripts\build.ps1`
+
+If PowerShell refuses to run the scripts, allow local scripts once with
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or run one with
+`powershell -ExecutionPolicy Bypass -File scripts\build.ps1`.
+
+The PowerShell scripts take the same flags as the bash ones. Inside a
+PowerShell session, quote a bare `--` as `'--'`, because PowerShell removes it
+otherwise. CI does not build on Windows.
+
+### Notes
+
+The build scripts are bash for Linux, macOS, and WSL, and PowerShell for
+Windows. Building also needs Python 3.11 or newer on `PATH`, which
+`scripts/bootstrap.sh` installs on Linux. Android and OpenHarmony builds are
+not supported by the scripts.

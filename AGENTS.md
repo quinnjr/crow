@@ -57,10 +57,16 @@ A full build is slow, so prefer `scripts/check.sh` for quick iteration and
 build only what you need. Arguments the scripts don't know go to cargo, and
 `CROW_DRY_RUN=1` prints the cargo command instead of running it.
 
-The scripts are bash and support Linux, macOS, and WSL. There is no Python
-tooling, but the build still needs `python3` on `PATH`: the WebIDL bindings
-generator in `components/script_bindings/codegen` and Stylo's build script
-both run it.
+The scripts are bash, for Linux, macOS, and WSL. Each one has a PowerShell
+version with the same name and flags (`scripts\build.ps1` and so on) for
+Windows; it also runs under `pwsh` elsewhere. When you change a script, change
+both versions, and run both test suites: `bash scripts/tests/run.sh` and
+`pwsh scripts/tests/run.ps1`. The PowerShell suite checks that the two
+versions pass cargo the same features and options.
+
+There is no Python tooling, but the build still needs Python 3 on `PATH`: the
+WebIDL bindings generator in `components/script_bindings/codegen`, Stylo's
+build script, and on Windows mozjs all run it.
 
 There is no script to run a browser, package one, or run the Web Platform
 Tests. Don't try to launch a browser to check a change. Verify with
@@ -73,7 +79,8 @@ Tests. Don't try to launch a browser to check a change. Verify with
 scripts/test-unit.sh                   # Rust unit tests
 scripts/test-unit.sh -p <crate>        # unit tests for one crate
 scripts/lint.sh                        # lint (rustfmt, taplo, clippy)
-bash scripts/tests/run.sh              # tests for the scripts themselves
+bash scripts/tests/run.sh              # tests for the bash scripts
+pwsh scripts/tests/run.ps1             # tests for the PowerShell scripts
 ```
 
 - The Web Platform Tests and their expectations are still in `tests/wpt/`, but

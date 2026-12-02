@@ -26,7 +26,14 @@ Replace it with small bash scripts in `scripts/`, and delete the Python.
   21,000 lines of Python including the vendored parser) and Stylo's
   `style/build.rs` (an external git dependency). Porting the generator to Rust
   is a possible follow-up project. Forking Stylo is not planned.
-- Windows, Android and OpenHarmony support in the scripts.
+- Android and OpenHarmony support in the scripts.
+- Windows CI.
+
+Amended during implementation, at the user's request: each script also has a
+PowerShell (`.ps1`) version with the same flags, so Windows is supported
+again. `bootstrap.ps1` does what mach's Windows bootstrap did (winget
+packages, MozTools, GStreamer). See the PS1 rulings in the ledger and the
+commit "build: Add PowerShell versions of the scripts".
 - Feature parity with every mach flag.
 
 ## Anti-goals

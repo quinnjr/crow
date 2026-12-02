@@ -133,6 +133,10 @@ scripts/lint.sh         # check formatting and run clippy (warnings are errors)
 scripts/test-unit.sh    # unit tests (use -p <crate> to narrow)
 ```
 
+On Windows, use the PowerShell versions (`scripts\fmt.ps1` and so on), which
+take the same flags. If you change a script, change both versions, and run
+`bash scripts/tests/run.sh` and `pwsh scripts/tests/run.ps1`.
+
 - This fork builds the engine as a library only. servoshell has been removed,
   so there is no browser to run and the Web Platform Tests can't be run here.
 - Don't edit `tests/wpt/tests/`. It mirrors upstream WPT. Put fork-specific

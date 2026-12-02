@@ -48,7 +48,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - Builds, checks, lints, and tests run through bash scripts in `scripts/`
   (`build.sh`, `check.sh`, `clippy.sh`, `fmt.sh`, `lint.sh`, `test-unit.sh`,
   `doc.sh`, `clean.sh`, `bootstrap.sh`) in place of `./mach`. They support
-  Linux, macOS, and WSL.
+  Linux, macOS, and WSL. Each has a PowerShell version (`build.ps1` and so on)
+  with the same flags, for Windows. `bootstrap.ps1` installs the winget
+  packages, MozTools, and GStreamer that `./mach bootstrap` installed.
 - `scripts/lint.sh` replaces `./mach test-tidy`. It checks formatting with
   `cargo fmt` and `taplo`, and runs clippy with `-D warnings`.
 - The `script_bindings` build script finds Python through the `PYTHON3`
@@ -69,8 +71,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   WebIDL bindings generator and Stylo.
 - The tidy linter's checks for license headers, WebIDL files, `Cargo.lock`,
   specification links, shell scripts, and `cargo deny`.
-- Windows CI, and the build instructions for Windows, Android, and
-  OpenHarmony. The scripts don't set up cross-compilation.
+- Windows CI, and the build instructions for Android and OpenHarmony. The
+  scripts don't set up cross-compilation.
 - The `try` workflows, the coverage job, and the book export workflow.
 - The mach commands `update-wpt`, `update-webgl`, `update-webgpu`,
   `update-hsts-preload`, `update-pub-domains`, `clean-nightlies`,
