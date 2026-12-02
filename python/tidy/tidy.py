@@ -108,7 +108,7 @@ FILE_PATTERNS_TO_CHECK = [
 # File patterns that are ignored for all tidy and lint checks.
 FILE_PATTERNS_TO_IGNORE = ["*.#*", "*.pyc", "*.ogv", "*.webm", "license.html"]
 
-SPEC_BASE_PATH = "components/script/dom/"
+SPEC_BASE_PATH = "src/script/dom/"
 
 WEBIDL_STANDARDS = [
     b"//www.khronos.org/registry/webgl/extensions",

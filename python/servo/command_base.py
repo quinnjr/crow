@@ -617,7 +617,7 @@ class CommandBase(object):
         if "--manifest-path" not in cargo_args:
             args += [
                 "--manifest-path",
-                path.join(self.context.topdir, "components", "servo", "Cargo.toml"),
+                path.join(self.context.topdir, "src", "servo", "Cargo.toml"),
             ]
 
         if self.target.is_cross_build():

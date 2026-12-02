@@ -11,7 +11,7 @@ Guidance for AI coding agents working in the Servo repository.
 ## Overview
 
 Servo is a web browser engine written in Rust. This fork builds it as a
-library only (the `servo` crate in `components/servo`). **servoshell, the
+library only (the `servo` crate in `src/servo`). **servoshell, the
 browser application, has been removed**, so there is no binary to run and no
 way to run the Web Platform Tests. Most documentation lives in the
 [Servo Book](https://book.servo.org); the files in `docs/` mostly redirect there.
@@ -20,15 +20,15 @@ way to run the Web Platform Tests. Most documentation lives in the
 
 | Path | Contents |
 |------|----------|
-| `components/` | Engine crates (one crate per directory) |
-| `components/script/` | DOM implementation, JS integration, event loop (`dom/` holds the DOM interfaces) |
-| `components/script_bindings/` | WebIDL bindings, codegen, and `webidls/*.webidl` |
-| `components/layout/` | Layout engine |
-| `components/constellation/` | Manages pipelines, browsing contexts, and inter-process messaging |
-| `components/net/` | Networking, fetch, caching, cookies |
-| `components/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
-| `components/shared/` | Shared types and traits used across components |
-| `components/servo/` | The `libservo` embedding API |
+| `src/` | The Servo engine crates (one crate per directory). Upstream Servo calls this directory `components/`. |
+| `src/script/` | DOM implementation, JS integration, event loop (`dom/` holds the DOM interfaces) |
+| `src/script_bindings/` | WebIDL bindings, codegen, and `webidls/*.webidl` |
+| `src/layout/` | Layout engine |
+| `src/constellation/` | Manages pipelines, browsing contexts, and inter-process messaging |
+| `src/net/` | Networking, fetch, caching, cookies |
+| `src/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
+| `src/shared/` | Shared types and traits used across components |
+| `src/servo/` | The `libservo` embedding API |
 | `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Servo's `js` dependency is its `spacey-servo-js` crate. Make changes in the Spacey repository, not here. |
 | `python/` | `mach` build system, `tidy` linter, WPT tooling |
 | `support/` | Platform packaging, `crown` (custom lint plugin) |
@@ -54,7 +54,7 @@ only what you need.
 
 There is no `./mach run`, `./mach package`, or `./mach test-wpt`. Don't try to
 launch a browser to check a change. Verify with `./mach check`, unit tests, and
-the embedding tests in `components/servo/tests`.
+the embedding tests in `src/servo/tests`.
 
 ## Testing
 
@@ -105,14 +105,14 @@ Before committing, run:
 ## Implementing web platform features
 
 1. Add or update the interface in
-   `components/script_bindings/webidls/<Interface>.webidl`. Mark it with the
+   `src/script_bindings/webidls/<Interface>.webidl`. Mark it with the
    `[Pref="..."]` attribute if it should be gated behind a preference.
-2. Implement it in `components/script/dom/<interface>.rs`. Look at the existing
+2. Implement it in `src/script/dom/<interface>.rs`. Look at the existing
    DOM types for the `#[dom_struct]`, `reflect_dom_object`, and `*Methods` trait
    patterns.
 3. Follow the specification closely. Name methods and steps after the spec, and
    add the spec URL and step comments, for example `// Step 3. ...`.
-4. Add unit tests or embedding tests (`components/servo/tests`) for the
+4. Add unit tests or embedding tests (`src/servo/tests`) for the
    behaviour. The matching WPT directory can't be run in this fork.
 
 ## Branching: git-flow only

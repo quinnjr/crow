@@ -56,10 +56,10 @@ UNSTABLE_RUSTFMT_ARGUMENTS = [
 TOML_GLOBS = [
     "*.toml",
     ".cargo/*.toml",
-    "components/*/*.toml",
-    "components/*/*/*.toml",
-    "components/media/backends/*/*.toml",
-    "components/media/*/*/*/*.toml",
+    "src/*/*.toml",
+    "src/*/*/*.toml",
+    "src/media/backends/*/*.toml",
+    "src/media/*/*/*/*.toml",
     "etc/ci/scenario/*.toml",
     "support/*/*.toml",
     "python/tidy/tests/*.toml",
@@ -369,7 +369,7 @@ class MachCommands(CommandBase):
         print("Verifying integrity of WebIDL parser...")
         try:
             result = subprocess.run(
-                ["components/script_bindings/third_party/WebIDL/manage.py", "verify"], check=True, capture_output=True
+                ["src/script_bindings/third_party/WebIDL/manage.py", "verify"], check=True, capture_output=True
             )
             print("OK")
         except subprocess.CalledProcessError as e:
@@ -382,7 +382,7 @@ class MachCommands(CommandBase):
             print("Running WebIDL tests...")
 
             test_file_dir = path.abspath(
-                path.join(PROJECT_TOPLEVEL_PATH, "components", "script_bindings", "third_party", "WebIDL", "parser")
+                path.join(PROJECT_TOPLEVEL_PATH, "src", "script_bindings", "third_party", "WebIDL", "parser")
             )
             # For the `import WebIDL` in runtests.py
             sys.path.insert(0, test_file_dir)
@@ -433,7 +433,7 @@ class MachCommands(CommandBase):
     def update_net_cookies(self) -> int:
         cache_dir = path.join(self.config["tools"]["cache-dir"], "tests")
         run_file = path.abspath(
-            path.join(PROJECT_TOPLEVEL_PATH, "components", "net", "tests", "cookie_http_state_utils.py")
+            path.join(PROJECT_TOPLEVEL_PATH, "src", "net", "tests", "cookie_http_state_utils.py")
         )
         run_globals: dict[str, Any] = {"__file__": run_file}
         exec(compile(open(run_file).read(), run_file, "exec"), run_globals)

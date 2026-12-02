@@ -56,7 +56,7 @@ fn main() {
     let root_dir = crate_dir.parent().unwrap().parent().unwrap();
     println!(
         "cargo:rerun-if-changed={}",
-        root_dir.join("components").display()
+        root_dir.join("src").display()
     );
     println!("cargo:rerun-if-changed={}", root_dir.join("ffi").display());
 

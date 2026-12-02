@@ -17,9 +17,9 @@ Coordination of Servo development happens:
 ## Getting started
 
 This fork builds the Servo engine as a library (the `servo` crate in
-`components/servo`). It does not include servoshell or any other browser
+`src/servo`). It does not include servoshell or any other browser
 application, so there is nothing to run after building. To display web pages,
-embed the library in your own application. `components/servo/examples` has a
+embed the library in your own application. `src/servo/examples` has a
 minimal example.
 
 For more detailed build instructions, see the Servo Book under [Getting the Code] and [Building Servo].
