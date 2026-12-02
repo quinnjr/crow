@@ -126,7 +126,13 @@ jobs:
           scripts/build.sh --use-crown --locked --profile ${{ inputs.profile }} ${{ inputs.build-args }}
           mv target/cargo-timings target/cargo-timings-linux
       - name: Script tests
-        run: bash scripts/tests/run.sh
+        run: |
+          bash scripts/tests/run.sh
+          if command -v pwsh >/dev/null; then
+            pwsh -NoProfile -File scripts/tests/run.ps1
+          else
+            echo "::warning::pwsh not found, so the PowerShell scripts were not tested."
+          fi
       - name: Unit tests
         id: run_unit_tests
         if: ${{ inputs.unit-tests }}
