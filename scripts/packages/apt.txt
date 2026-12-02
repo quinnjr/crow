@@ -41,5 +41,9 @@ m4
 xorg-dev
 libxkbcommon0
 libxkbcommon-x11-0
+# Ubuntu 26.04 replaced libgstreamer-plugins-good1.0-dev with
+# libgstreamer-plugins-extra1.0-dev. Each system gets whichever of the two
+# it has.
 libgstreamer-plugins-good1.0-dev
+libgstreamer-plugins-extra1.0-dev
 python3

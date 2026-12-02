@@ -350,6 +350,24 @@ expect_status "bootstrap: unsupported system fails" 1
 expect_contains "bootstrap: unsupported system says so" "$ERR" "Unsupported system"
 expect_contains "bootstrap: unsupported system lists the packages" "$ERR" "build-essential"
 
+# A package that apt knows the name of but can't install, because nothing in
+# the index provides it any more, is skipped; `apt-cache show` still succeeds
+# for it. Ubuntu 26.04 replaced libgstreamer-plugins-good1.0-dev this way. A
+# virtual package, such as libfreetype6-dev there, has no version of its own
+# (`apt-cache policy` shows no candidate), but apt-get installs it through the
+# package that provides it, so it is kept. The fake apt-get fails a simulated
+# install (-s) of the first and accepts everything else.
+NO_CANDIDATE_PATH="$(make_path sudo cargo python3)"
+printf '#!/bin/sh\nif [ "$1 $2" = "install -s" ]; then for p; do [ "$p" = libgstreamer-plugins-good1.0-dev ] && exit 100; done; fi\nexit 0\n' >"$NO_CANDIDATE_PATH/apt-get"
+printf '#!/bin/sh\ncase "$2" in libgstreamer-plugins-good1.0-dev|libfreetype6-dev) echo "  Candidate: (none)" ;; *) echo "  Candidate: 1.0" ;; esac\n' >"$NO_CANDIDATE_PATH/apt-cache"
+chmod +x "$NO_CANDIDATE_PATH/apt-get" "$NO_CANDIDATE_PATH/apt-cache"
+bootstrap "$NO_CANDIDATE_PATH" --yes
+expect_status "bootstrap apt: succeeds when a package has no candidate" 0
+expect_not_contains "bootstrap apt: leaves out a package with no candidate" "$OUT" "libgstreamer-plugins-good1.0-dev"
+expect_contains "bootstrap apt: says which package it skipped" "$ERR" "Skipping libgstreamer-plugins-good1.0-dev"
+expect_contains "bootstrap apt: installs the replacement on newer Ubuntu" "$OUT" "libgstreamer-plugins-extra1.0-dev"
+expect_contains "bootstrap apt: keeps a virtual package that apt can install" "$OUT" "libfreetype6-dev"
+
 bootstrap "$(make_path apt-get apt-cache sudo cargo python3)"
 expect_status "bootstrap: needs --yes without a terminal" 1
 expect_contains "bootstrap: names the --yes flag" "$ERR" "--yes"

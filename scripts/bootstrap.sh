@@ -146,13 +146,17 @@ install_platform_packages() {
         while IFS= read -r package; do packages+=("$package"); done < <(read_packages "$PACKAGES_DIR/apt.txt")
         confirm apt-get install "${packages[@]}"
         as_root apt-get update
-        # Debian doesn't have every package that Ubuntu has, so leave out the
-        # ones that the package index doesn't know.
+        # Debian doesn't have every package that Ubuntu has, and newer releases
+        # drop or rename some, so leave out the ones that apt can't install.
+        # A simulated install answers that directly, without root: it accepts
+        # a virtual package that another package provides, and rejects a name
+        # that other packages still mention but nothing provides any more
+        # (for which `apt-cache show` succeeds).
         for package in "${packages[@]}"; do
-            if apt-cache show "$package" >/dev/null 2>&1; then
+            if apt-get install -s --no-install-recommends "$package" >/dev/null 2>&1; then
                 known+=("$package")
             else
-                echo "Skipping $package: this system doesn't have it." >&2
+                echo "Skipping $package: apt can't install it on this system." >&2
             fi
         done
         ((${#known[@]} > 0)) || crow_die "apt doesn't know any of the packages in $PACKAGES_DIR/apt.txt"
