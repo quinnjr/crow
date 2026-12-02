@@ -213,18 +213,27 @@ install_cargo_tools() {
     fi
 }
 
+# check_python fails unless the Python that the build will use is 3.10 or
+# newer. Stylo's build script runs $PYTHON3, or else `python3`, so that is the
+# one checked. Keep the version in sync with components/script_bindings/build.rs.
 check_python() {
-    if ! has python3; then
-        crow_die "python3 is required at build time by the WebIDL bindings generator and Stylo." \
-            "Install Python 3.10 or newer."
+    local python="${PYTHON3:-python3}"
+    if ! "$python" --version >/dev/null 2>&1; then
+        crow_die "Python is required at build time by the WebIDL bindings generator and Stylo." \
+            "Install Python 3.10 or newer as python3, or set PYTHON3."
+    fi
+    if ! "$python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
+        crow_die "$python is $("$python" --version 2>&1), which is too old for the build." \
+            "Install Python 3.10 or newer as python3, or set PYTHON3."
     fi
 }
 
 if ((skip_platform == 0)); then
     install_platform_packages
 fi
+# Before the long cargo installs, so that a missing Python is found early.
+check_python
 install_rust_toolchain
 install_cargo_tools
-check_python
 
 echo "Bootstrap finished." >&2

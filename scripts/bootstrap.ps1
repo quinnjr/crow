@@ -205,17 +205,34 @@ function Install-CargoTools {
     }
 }
 
+# Test-Python fails unless there is a Python 3.10 or newer for the build to use:
+# the one PYTHON3 names, or else `python3` or `python`.
 function Test-Python {
-    if (-not (Test-CrowPython 'python3') -and -not (Test-CrowPython 'python')) {
-        Stop-Crow ('Python is required at build time by the WebIDL bindings generator and Stylo. ' +
-            'Install Python 3.10 or newer.')
+    $candidates = @('python3', 'python')
+    if ($env:PYTHON3) { $candidates = @($env:PYTHON3) }
+    foreach ($python in $candidates) {
+        if (Test-CrowPython $python) { return }
     }
+    foreach ($python in $candidates) {
+        if (-not (Test-CrowCommand $python)) { continue }
+        $ErrorActionPreference = 'Continue'
+        $version = (& $python --version 2>&1 | Out-String).Trim()
+        $ran = ($LASTEXITCODE -eq 0)
+        $ErrorActionPreference = 'Stop'
+        if ($ran -and $version) {
+            Stop-Crow ("$python is $version, which is too old for the build. " +
+                'Install Python 3.10 or newer, or set PYTHON3.')
+        }
+    }
+    Stop-Crow ('Python is required at build time by the WebIDL bindings generator and Stylo. ' +
+        'Install Python 3.10 or newer, or set PYTHON3.')
 }
 
 if (-not $skipPlatform) { Install-PlatformPackages }
+# Before the long cargo installs, so that a missing Python is found early.
+Test-Python
 Install-RustToolchain
 Install-CargoTools
-Test-Python
 
 Write-CrowMessage 'Bootstrap finished.'
 exit 0

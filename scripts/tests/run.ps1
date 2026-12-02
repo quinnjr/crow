@@ -390,6 +390,29 @@ try {
     Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = $storeStub }
     Expect-Status 'bootstrap: a python3 that does not run is not Python' 1
 
+    # A fake Python 3.9: it runs, but fails the version test, which is run
+    # with -c.
+    function Add-OldPython([string]$Dir, [string]$Name) {
+        if ($Sep -eq '\') {
+            Set-Content -Path (Join-Path $Dir "$Name.cmd") -Value @('@if "%1"=="-c" exit /b 1', '@echo Python 3.9.6')
+        } else {
+            Set-Content -Path (Join-Path $Dir $Name) -Value "#!/bin/sh`nif [ `"`$1`" = -c ]; then exit 1; fi`necho Python 3.9.6"
+            & chmod +x (Join-Path $Dir $Name)
+        }
+    }
+    $oldPy = New-FakePath @('rustup', 'cargo')
+    Add-OldPython $oldPy 'python3'
+    Add-OldPython $oldPy 'python'
+    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = $oldPy; PYTHON3 = $null }
+    Expect-Status 'bootstrap: fails with Python older than 3.10' 1
+    Expect-Contains 'bootstrap: asks for Python 3.10 or newer' $Err '3.10 or newer'
+    Expect-Contains 'bootstrap: says which Python is too old' $Err 'Python 3.9.6'
+    Expect-NotContains 'bootstrap: checks Python before installing the toolchain' $Out 'rustup'
+
+    $goodPy = New-FakePath @('my-python')
+    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = $oldPy; PYTHON3 = (Join-Path $goodPy 'my-python') }
+    Expect-Status 'bootstrap: uses the Python that PYTHON3 names' 0
+
     # When `python3` doesn't run but `python` does, the build uses `python`.
     $pyBin = New-TempDir
     $pyLog = Join-Path $pyBin 'log'
@@ -407,6 +430,15 @@ try {
     $pyText = ''
     if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
     Expect-Contains 'check: uses python when python3 does not run' $pyText 'PYTHON3=python'
+
+    # When `python3` is too old but `python` is new enough, the build uses `python`.
+    Remove-Item -Force (Join-Path $pyBin ('python3' + $(if ($Sep -eq '\') { '.cmd' } else { '' })))
+    Add-OldPython $pyBin 'python3'
+    Remove-Item -Force -ErrorAction SilentlyContinue $pyLog
+    Invoke-Script 'check.ps1' @('-p', 'servo-url') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
+    $pyText = ''
+    if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
+    Expect-Contains 'check: uses python when python3 is too old' $pyText 'PYTHON3=python'
 
     # --- The PowerShell and bash scripts agree ------------------------------
 

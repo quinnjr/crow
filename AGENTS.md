@@ -64,7 +64,7 @@ both versions, and run both test suites: `bash scripts/tests/run.sh` and
 `pwsh scripts/tests/run.ps1`. The PowerShell suite checks that the two
 versions pass cargo the same features and options.
 
-There is no Python tooling, but the build still needs Python 3 on `PATH`: the
+There is no Python tooling, but the build still needs Python 3.10 or newer on `PATH`: the
 WebIDL bindings generator in `components/script_bindings/codegen` and Stylo's
 build script both run it.
 

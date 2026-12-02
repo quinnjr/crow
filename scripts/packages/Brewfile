@@ -1,3 +1,4 @@
 # Packages needed to build Crow on macOS, for `brew bundle`.
 brew "cmake"
 brew "pkg-config"
+brew "python"

@@ -80,31 +80,29 @@ impl phf_shared::PhfHash for Bytes<'_> {
     }
 }
 
-/// Tests if a python command works by running it with --version.
-/// Returns Ok(()) if it works, Err with message if not.
-fn try_python_command(program: &str, args: &[&str]) -> Result<(), String> {
-    let mut command = Command::new(program);
-    command.args(args);
-    command.arg("--version");
-    command.stdin(Stdio::null());
-
-    let command_result = command.output();
-
-    if let Ok(output) = command_result {
-        return if output.status.success() {
-            Ok(())
-        } else {
-            Err(format!(
-                "`{} {:?}` failed with {}",
-                program,
-                args,
-                String::from_utf8_lossy(&output.stderr)
-            ))
-        };
+/// Tests whether a python command runs and is new enough for the bindings generator, which needs
+/// Python 3.10 or newer. Returns Ok(()) if so, Err with a message if not.
+fn try_python_command(program: &str) -> Result<(), String> {
+    let output = Command::new(program)
+        .args([
+            "-c",
+            "import sys; print(sys.version.split()[0]); sys.exit(sys.version_info < (3, 10))",
+        ])
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|_| format!("`{program}` failed to run (is it installed?)"))?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let version = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if output.status.code() == Some(1) && !version.is_empty() {
+        return Err(format!(
+            "`{program}` is Python {version}, but the build needs Python 3.10 or newer"
+        ));
     }
     Err(format!(
-        "`{} {:?}` failed to run (is it installed?)",
-        program, args
+        "`{program}` failed with {}",
+        String::from_utf8_lossy(&output.stderr)
     ))
 }
 
@@ -114,18 +112,18 @@ fn try_python_command(program: &str, args: &[&str]) -> Result<(), String> {
 /// script. Without it we try `python3` and `python` in that order.
 fn find_python() -> Command {
     if let Some(python) = env::var("PYTHON3").ok().filter(|python| !python.is_empty()) {
-        if let Err(error) = try_python_command(&python, &[]) {
+        if let Err(error) = try_python_command(&python) {
             panic!("The python that the PYTHON3 environment variable names does not work: {error}");
         }
         return Command::new(python);
     }
 
-    let python3_result = try_python_command("python3", &[]);
+    let python3_result = try_python_command("python3");
     if python3_result.is_ok() {
         return Command::new("python3");
     }
 
-    let python_result = try_python_command("python", &[]);
+    let python_result = try_python_command("python");
     if python_result.is_ok() {
         return Command::new("python");
     }

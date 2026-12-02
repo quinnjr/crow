@@ -350,8 +350,31 @@ expect_not_contains "bootstrap macOS: without --yes, nothing runs as root" "$OUT
 expect_contains "bootstrap macOS: without --yes, says GStreamer was skipped" "$ERR" "GStreamer was not installed"
 
 bootstrap "$(make_path apt-get apt-cache sudo cargo)" --yes --skip-platform
-expect_status "bootstrap: fails without python3" 1
-expect_contains "bootstrap: explains why python3 is needed" "$ERR" "python3 is required at build time"
+expect_status "bootstrap: fails without Python" 1
+expect_contains "bootstrap: explains why Python is needed" "$ERR" "required at build time"
+
+# old_python DIR NAME adds a fake Python 3.9 to DIR: it runs, but fails the
+# version test, which bootstrap.sh runs with -c.
+old_python() {
+    printf '#!/bin/sh\nif [ "$1" = -c ]; then exit 1; fi\necho Python 3.9.6\n' >"$1/$2"
+    chmod +x "$1/$2"
+}
+
+OLD_PATH="$(make_path apt-get apt-cache sudo cargo)"
+old_python "$OLD_PATH" python3
+bootstrap "$OLD_PATH" --yes --skip-platform
+expect_status "bootstrap: fails with Python older than 3.10" 1
+expect_contains "bootstrap: says which Python is too old" "$ERR" "Python 3.9.6"
+expect_contains "bootstrap: asks for Python 3.10 or newer" "$ERR" "3.10 or newer"
+expect_not_contains "bootstrap: checks Python before installing the tools" "$OUT" "cargo install"
+
+PY_DIR="$(make_path)"
+printf '#!/bin/sh\nexit 0\n' >"$PY_DIR/my-python"
+chmod +x "$PY_DIR/my-python"
+OLD_PATH="$(make_path apt-get apt-cache sudo cargo)"
+old_python "$OLD_PATH" python3
+PYTHON3="$PY_DIR/my-python" bootstrap "$OLD_PATH" --yes --skip-platform
+expect_status "bootstrap: uses the Python that PYTHON3 names" 0
 
 printf '%s passed, %s failed\n' "$PASSED" "$FAILED"
 [[ "$FAILED" == 0 ]]

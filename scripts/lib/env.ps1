@@ -159,12 +159,14 @@ function ConvertTo-CrowQuoted([string]$Argument) {
     return $Argument
 }
 
-# Test-CrowPython NAME tells whether a Python interpreter runs. On Windows,
-# `python3.exe` may be a placeholder that only opens the Microsoft Store.
+# Test-CrowPython NAME tells whether NAME is a Python that runs and is new
+# enough for the build: 3.10 or newer, as in components/script_bindings/build.rs.
+# On Windows, `python3.exe` may be a placeholder that only opens the Microsoft
+# Store, and it fails this test.
 function Test-CrowPython([string]$Name) {
     if (-not (Test-CrowCommand $Name)) { return $false }
     $ErrorActionPreference = 'Continue'
-    & $Name --version *> $null
+    & $Name -c 'import sys; sys.exit(sys.version_info < (3, 10))' *> $null
     return ($LASTEXITCODE -eq 0)
 }
 
