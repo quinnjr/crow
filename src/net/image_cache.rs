@@ -19,7 +19,7 @@ use mime::Mime;
 use net_traits::image_cache::{
     FontResolver, Image, ImageCache, ImageCacheFactory, ImageCacheResponseCallback,
     ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener, ImageOrMetadataAvailable,
-    ImageResponse, PendingImageId, RasterizationCompleteResponse, RasterizationResult,
+    ImageResponse, PendingImageId, RasterizationCompleteResponse, RasterizationResult, SvgFontFace,
     SvgFontRequest, VectorImage,
 };
 use net_traits::request::CorsSettings;
@@ -119,14 +119,19 @@ fn parse_svg_document_in_memory(bytes: &[u8]) -> Result<SvgDom, &'static str> {
     }
 }
 
-/// The natural size of an SVG document in whole pixels, with each dimension at least 1.
+/// The natural size of an SVG document in whole pixels. A dimension is 0 when the
+/// document sets it to 0; any other size is at least 1 pixel.
 fn svg_natural_size(svg_dom: &SvgDom) -> (u32, u32) {
     let (width, height) = svg_dom.intrinsic_size();
-    // `as` saturates, so NaN and negative lengths become 0 and are then clamped to 1.
-    (
-        (width.round() as u32).max(1),
-        (height.round() as u32).max(1),
-    )
+    // `as` saturates, so NaN and negative lengths become 0.
+    let pixels = |length: f32| {
+        if length > 0.0 {
+            (length.round() as u32).max(1)
+        } else {
+            0
+        }
+    };
+    (pixels(width), pixels(height))
 }
 
 fn decode_bytes_sync(
@@ -876,10 +881,7 @@ impl ImageCacheFactory for ImageCacheFactoryImpl {
             svg_id_image_id_map: Arc::new(Mutex::new(FxHashMap::default())),
             broken_image_icon_data: self.broken_image_icon_data.clone(),
             thread_pool: self.thread_pool.clone(),
-            svg_fonts: Arc::new(SvgFonts {
-                resolver: font_resolver,
-                typefaces: Mutex::new(FxHashMap::default()),
-            }),
+            svg_fonts: Arc::new(SvgFonts::new(font_resolver)),
         })
     }
 }
@@ -898,12 +900,54 @@ pub struct ImageCacheImpl {
     svg_fonts: Arc<SvgFonts>,
 }
 
+/// How many distinct font requests [`SvgFonts`] remembers before it starts over. Each
+/// request is small, but a page can make arbitrarily many of them.
+const MAX_REMEMBERED_SVG_FONT_REQUESTS: usize = 1024;
+
+/// How many font faces [`SvgFonts`] keeps before it starts over. A typeface shares its
+/// font file rather than copying it, but keeps it alive, and a page can load
+/// arbitrarily many web fonts.
+const MAX_REMEMBERED_SVG_FONT_FACES: usize = 64;
+
+/// Identifies a font face by where its font file is in memory, its length and the
+/// face's index in it. [`SvgFonts`] keeps the file alive while the key is in use, so
+/// the address cannot be reused by another file.
+type SvgFontFaceKey = (usize, usize, u32);
+
 /// Supplies the SVG renderer with typefaces from a [`FontResolver`], keeping the ones
 /// already resolved.
 struct SvgFonts {
     resolver: Arc<dyn FontResolver>,
-    /// The typeface for each request seen so far, or `None` if it did not resolve.
-    typefaces: Mutex<FxHashMap<SvgFontRequest, Option<TypefaceRef>>>,
+    /// The typeface for each request seen recently, or `None` if it did not resolve.
+    requests: Mutex<FxHashMap<SvgFontRequest, Option<TypefaceRef>>>,
+    /// The typeface for each font face seen recently, or `None` if the face could not
+    /// be read. Requests that resolve to the same face share its typeface.
+    faces: Mutex<FxHashMap<SvgFontFaceKey, (SvgFontFace, Option<TypefaceRef>)>>,
+}
+
+impl SvgFonts {
+    fn new(resolver: Arc<dyn FontResolver>) -> Self {
+        Self {
+            resolver,
+            requests: Default::default(),
+            faces: Default::default(),
+        }
+    }
+
+    fn typeface_for_face(&self, face: SvgFontFace) -> Option<TypefaceRef> {
+        let bytes = (*face.data).as_ref();
+        let key = (bytes.as_ptr() as usize, bytes.len(), face.index);
+        if let Some((_, typeface)) = self.faces.lock().get(&key) {
+            return typeface.clone();
+        }
+        let typeface = Typeface::from_shared_data(face.data.clone(), face.index).map(Arc::new);
+        let mut faces = self.faces.lock();
+        if faces.len() >= MAX_REMEMBERED_SVG_FONT_FACES {
+            faces.clear();
+        }
+        // The entry holds `face`, which keeps the font file, and so the key, valid.
+        faces.entry(key).or_insert((face, typeface)).1.clone()
+    }
 }
 
 impl SvgFontProvider for SvgFonts {
@@ -913,17 +957,20 @@ impl SvgFontProvider for SvgFonts {
             weight: query.weight,
             italic: query.italic,
         };
-        if let Some(typeface) = self.typefaces.lock().get(&request) {
+        if let Some(typeface) = self.requests.lock().get(&request) {
             return typeface.clone();
         }
-        // Resolved without holding the lock: the resolver may take a while, and SVGs
+        // Resolved without holding a lock: the resolver may take a while, and SVGs
         // are rasterized on several threads.
         let typeface = self
             .resolver
             .resolve(&request)
-            .and_then(Typeface::from_data)
-            .map(Arc::new);
-        self.typefaces.lock().insert(request, typeface.clone());
+            .and_then(|face| self.typeface_for_face(face));
+        let mut requests = self.requests.lock();
+        if requests.len() >= MAX_REMEMBERED_SVG_FONT_REQUESTS {
+            requests.clear();
+        }
+        requests.insert(request, typeface.clone());
         typeface
     }
 }
@@ -933,19 +980,13 @@ impl ImageCache for ImageCacheImpl {
         let store_size = self.store.lock().size_of(ops);
         let broken_image_size = self.broken_image_icon_data.conditional_size_of(ops);
         let svg_id_map = self.svg_id_image_id_map.conditional_size_of(ops);
-        // Each cached typeface holds a copy of its font file.
+        // Typefaces share their font files with the font system, which reports them.
         let svg_fonts_size = self.svg_fonts.resolver.size_of(ops) +
             self.svg_fonts
-                .typefaces
+                .requests
                 .lock()
-                .iter()
-                .map(|(request, typeface)| {
-                    request.size_of(ops) +
-                        typeface
-                            .as_ref()
-                            .and_then(|typeface| typeface.font_data())
-                            .map_or(0, <[u8]>::len)
-                })
+                .keys()
+                .map(|request| request.size_of(ops))
                 .sum::<usize>();
         vec![
             Report {
@@ -1132,6 +1173,10 @@ impl ImageCache for ImageCacheImpl {
         }
 
         let natural_size = svg_natural_size(&vector_image.svg_dom);
+        // An SVG whose width or height is 0 does not render, whatever size it is drawn at.
+        if natural_size.0 == 0 || natural_size.1 == 0 {
+            return RasterizationResult::InvalidSvgParameters;
+        }
         let clamp = |dimension: u32| dimension.min(MAX_SVG_PIXMAP_DIMENSION);
         let non_empty =
             |(width, height): (u32, u32)| (width > 0 && height > 0).then_some((width, height));
@@ -1180,10 +1225,11 @@ impl ImageCache for ImageCacheImpl {
                 // premultiplied RGBA.
                 let options = SvgRenderOptions {
                     font_provider: Some(&*svg_fonts),
+                    ..SvgRenderOptions::default()
                 };
                 render_svg_with_options(&vector_image.svg_dom, &mut surface.canvas(), &options);
 
-                let bytes = surface.pixels().to_vec();
+                let bytes = surface.into_pixels();
                 let frame = ImageFrame {
                     delay: None,
                     byte_range: 0..bytes.len(),

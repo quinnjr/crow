@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
@@ -12,7 +13,7 @@ use net::image_cache::ImageCacheFactoryImpl;
 use net_traits::image_cache::{
     FontResolver, ImageCache, ImageCacheFactory, ImageCacheResponseMessage, ImageCacheResult,
     ImageLoadListener, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-    PendingImageResponse, RasterizationResult, SvgFontRequest,
+    PendingImageResponse, RasterizationResult, SvgFontFace, SvgFontRequest,
 };
 use net_traits::request::RequestId;
 use net_traits::{
@@ -33,27 +34,45 @@ use crate::mock_origin;
 struct DummyFontResolver;
 
 impl FontResolver for DummyFontResolver {
-    fn resolve(&self, _: &SvgFontRequest) -> Option<Vec<u8>> {
+    fn resolve(&self, _: &SvgFontRequest) -> Option<SvgFontFace> {
         None
     }
 }
 
+/// Resolves every request to the same test font and counts the requests.
+#[derive(Default, MallocSizeOf)]
+struct OneFontResolver {
+    #[ignore_malloc_size_of = "Only a counter"]
+    requests: AtomicUsize,
+}
+
+const TEST_FONT: &[u8] = include_bytes!("../../fonts/tests/support/CSSTest/csstest-ascii.ttf");
+
+impl FontResolver for OneFontResolver {
+    fn resolve(&self, _: &SvgFontRequest) -> Option<SvgFontFace> {
+        self.requests.fetch_add(1, Ordering::Relaxed);
+        Some(SvgFontFace {
+            data: Arc::new(TEST_FONT),
+            index: 0,
+        })
+    }
+}
+
 fn create_test_image_cache() -> (Arc<dyn ImageCache>, Receiver<PipelineId>) {
+    create_test_image_cache_with_fonts(Arc::new(DummyFontResolver))
+}
+
+fn create_test_image_cache_with_fonts(
+    font_resolver: Arc<dyn FontResolver>,
+) -> (Arc<dyn ImageCache>, Receiver<PipelineId>) {
     let (sender, receiver) = unbounded();
     let paint_api = CrossProcessPaintApi::dummy_with_callback(Some(Box::new(move |msg| {
         if let PaintMessage::GenerateImageKeysForPipeline(_, pipeline_id) = msg {
             let _ = sender.send(pipeline_id);
         }
     })));
-    let dummy_resolver = Arc::new(DummyFontResolver);
-
     let factory = ImageCacheFactoryImpl::new(ResourceBytes::from_vec(vec![]));
-    let cache = factory.create(
-        TEST_WEBVIEW_ID,
-        TEST_PIPELINE_ID,
-        &paint_api,
-        dummy_resolver.clone(),
-    );
+    let cache = factory.create(TEST_WEBVIEW_ID, TEST_PIPELINE_ID, &paint_api, font_resolver);
     (cache, receiver)
 }
 
@@ -786,7 +805,46 @@ fn load_and_rasterize_svg(
     svg: &str,
     size: webrender_api::units::DeviceIntSize,
 ) -> (ImageMetadata, RasterImage) {
-    let (cache, key_receiver) = create_test_image_cache();
+    load_and_rasterize_svg_with_fonts(svg, size, Arc::new(DummyFontResolver))
+}
+
+/// [`load_and_rasterize_svg`] with fonts from `font_resolver`.
+fn load_and_rasterize_svg_with_fonts(
+    svg: &str,
+    size: webrender_api::units::DeviceIntSize,
+    font_resolver: Arc<dyn FontResolver>,
+) -> (ImageMetadata, RasterImage) {
+    let (cache, key_receiver, vector_image) = load_svg(svg, font_resolver);
+
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    let raster_image = loop {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "SVG was not rasterized"
+        );
+        handle_pending_key_requests(&cache, &key_receiver);
+        match cache.rasterize_vector_image(vector_image.id, size, None) {
+            RasterizationResult::Image(image) => break image,
+            RasterizationResult::PendingRasterization => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            },
+            RasterizationResult::InvalidSvgParameters => panic!("Invalid SVG parameters"),
+        }
+    };
+    (vector_image.metadata, raster_image)
+}
+
+/// Load `svg` into a new image cache with fonts from `font_resolver`, returning the
+/// cache and the loaded vector image.
+fn load_svg(
+    svg: &str,
+    font_resolver: Arc<dyn FontResolver>,
+) -> (
+    Arc<dyn ImageCache>,
+    Receiver<PipelineId>,
+    net_traits::image_cache::VectorImage,
+) {
+    let (cache, key_receiver) = create_test_image_cache_with_fonts(font_resolver);
     let url = ServoUrl::parse("http://example.com/image.svg").unwrap();
     let origin = mock_origin();
 
@@ -823,22 +881,7 @@ fn load_and_rasterize_svg(
             break vector_image;
         }
     };
-
-    let raster_image = loop {
-        assert!(
-            std::time::Instant::now() < deadline,
-            "SVG was not rasterized"
-        );
-        handle_pending_key_requests(&cache, &key_receiver);
-        match cache.rasterize_vector_image(vector_image.id, size, None) {
-            RasterizationResult::Image(image) => break image,
-            RasterizationResult::PendingRasterization => {
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            },
-            RasterizationResult::InvalidSvgParameters => panic!("Invalid SVG parameters"),
-        }
-    };
-    (vector_image.metadata, raster_image)
+    (cache, key_receiver, vector_image)
 }
 
 /// The premultiplied RGBA pixel at (`x`, `y`) of the first frame of `image`.
@@ -988,8 +1031,52 @@ fn test_svg_nested_to_the_supported_depth() {
     );
     let (_, image) = load_and_rasterize_svg(&svg, size);
 
-    assert_eq!(pixel_at(&image, 5, 5)[0..3], [image.bytes[3], 0, 0]);
-    assert!(image.bytes[3] > 0);
+    let pixel = pixel_at(&image, 5, 5);
+    assert_eq!(pixel[0..3], [pixel[3], 0, 0]);
+    assert!(pixel[3] > 0);
+}
+
+#[test]
+fn test_svg_with_zero_size_is_not_rasterized() {
+    // With or without a viewBox, an SVG whose width or height is 0 does not render.
+    for svg in [
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0">
+            <rect width="10" height="10" fill="red"/>
+        </svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="0" height="10" viewBox="0 0 10 10">
+            <rect width="10" height="10" fill="red"/>
+        </svg>"#,
+    ] {
+        let (cache, key_receiver, vector_image) = load_svg(svg, Arc::new(DummyFontResolver));
+        assert_eq!(vector_image.metadata.width, 0);
+        handle_pending_key_requests(&cache, &key_receiver);
+        let size = webrender_api::units::DeviceIntSize::new(10, 10);
+        assert!(matches!(
+            cache.rasterize_vector_image(vector_image.id, size, None),
+            RasterizationResult::InvalidSvgParameters
+        ));
+    }
+}
+
+#[test]
+fn test_svg_text_uses_resolved_fonts() {
+    let size = webrender_api::units::DeviceIntSize::new(200, 40);
+    let font_resolver = Arc::new(OneFontResolver::default());
+    let texts: String = (0..20)
+        .map(|n| format!(r#"<text x="0" y="30" font-size="30" font-family="family{n}">AB</text>"#))
+        .collect();
+    let (_, image) = load_and_rasterize_svg_with_fonts(
+        &format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40">{texts}</svg>"#),
+        size,
+        font_resolver.clone(),
+    );
+
+    assert!(
+        image.bytes.chunks_exact(4).any(|pixel| pixel[3] > 0),
+        "the text was drawn"
+    );
+    // Each distinct request is resolved once.
+    assert_eq!(font_resolver.requests.load(Ordering::Relaxed), 20);
 }
 
 #[test]

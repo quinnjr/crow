@@ -58,7 +58,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   and `feDropShadow` are ignored; gzipped `.svgz` is not decoded; and
   elements nested deeper than 128 levels make the image fail to load.
 - `FontResolver` in `servo-net-traits` no longer uses `usvg` types. It takes
-  an `SvgFontRequest` and returns the font's bytes.
+  an `SvgFontRequest` and returns an `SvgFontFace`: the font file, shared
+  rather than copied, and the face's index in it.
 - The engine crates moved from `components/` to `src/`, each at the same
   relative path, so `components/script` is now `src/script`. Crate names are
   unchanged. Upstream Servo still uses `components/`.

@@ -9462,7 +9462,7 @@ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 [[package]]
 name = "skia-rs-canvas"
 version = "0.5.1"
-source = "git+https://github.com/quinnjr/skia-rs?rev=701234c058785e80428459bd4e82d83fd9d102d2#701234c058785e80428459bd4e82d83fd9d102d2"
+source = "git+https://github.com/quinnjr/skia-rs?rev=b08bd7db9f2fade5cdf138a1d85913259c4ba5a3#b08bd7db9f2fade5cdf138a1d85913259c4ba5a3"
 dependencies = [
  "skia-rs-codec",
  "skia-rs-core",
@@ -9476,7 +9476,7 @@ dependencies = [
 [[package]]
 name = "skia-rs-codec"
 version = "0.5.1"
-source = "git+https://github.com/quinnjr/skia-rs?rev=701234c058785e80428459bd4e82d83fd9d102d2#701234c058785e80428459bd4e82d83fd9d102d2"
+source = "git+https://github.com/quinnjr/skia-rs?rev=b08bd7db9f2fade5cdf138a1d85913259c4ba5a3#b08bd7db9f2fade5cdf138a1d85913259c4ba5a3"
 dependencies = [
  "gif",
  "jpeg-decoder",
@@ -9490,7 +9490,7 @@ dependencies = [
 [[package]]
 name = "skia-rs-core"
 version = "0.5.1"
-source = "git+https://github.com/quinnjr/skia-rs?rev=701234c058785e80428459bd4e82d83fd9d102d2#701234c058785e80428459bd4e82d83fd9d102d2"
+source = "git+https://github.com/quinnjr/skia-rs?rev=b08bd7db9f2fade5cdf138a1d85913259c4ba5a3#b08bd7db9f2fade5cdf138a1d85913259c4ba5a3"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
@@ -9501,7 +9501,7 @@ dependencies = [
 [[package]]
 name = "skia-rs-paint"
 version = "0.5.1"
-source = "git+https://github.com/quinnjr/skia-rs?rev=701234c058785e80428459bd4e82d83fd9d102d2#701234c058785e80428459bd4e82d83fd9d102d2"
+source = "git+https://github.com/quinnjr/skia-rs?rev=b08bd7db9f2fade5cdf138a1d85913259c4ba5a3#b08bd7db9f2fade5cdf138a1d85913259c4ba5a3"
 dependencies = [
  "bitflags 2.13.2",
  "skia-rs-core",
@@ -9512,7 +9512,7 @@ dependencies = [
 [[package]]
 name = "skia-rs-path"
 version = "0.5.1"
-source = "git+https://github.com/quinnjr/skia-rs?rev=701234c058785e80428459bd4e82d83fd9d102d2#701234c058785e80428459bd4e82d83fd9d102d2"
+source = "git+https://github.com/quinnjr/skia-rs?rev=b08bd7db9f2fade5cdf138a1d85913259c4ba5a3#b08bd7db9f2fade5cdf138a1d85913259c4ba5a3"
 dependencies = [
  "geo",
  "skia-rs-core",
@@ -9522,7 +9522,7 @@ dependencies = [
 [[package]]
 name = "skia-rs-svg"
 version = "0.5.1"
-source = "git+https://github.com/quinnjr/skia-rs?rev=701234c058785e80428459bd4e82d83fd9d102d2#701234c058785e80428459bd4e82d83fd9d102d2"
+source = "git+https://github.com/quinnjr/skia-rs?rev=b08bd7db9f2fade5cdf138a1d85913259c4ba5a3#b08bd7db9f2fade5cdf138a1d85913259c4ba5a3"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -9539,7 +9539,7 @@ dependencies = [
 [[package]]
 name = "skia-rs-text"
 version = "0.5.1"
-source = "git+https://github.com/quinnjr/skia-rs?rev=701234c058785e80428459bd4e82d83fd9d102d2#701234c058785e80428459bd4e82d83fd9d102d2"
+source = "git+https://github.com/quinnjr/skia-rs?rev=b08bd7db9f2fade5cdf138a1d85913259c4ba5a3#b08bd7db9f2fade5cdf138a1d85913259c4ba5a3"
 dependencies = [
  "skia-rs-core",
  "skia-rs-path",

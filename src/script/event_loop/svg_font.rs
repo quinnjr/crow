@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use app_units::Au;
 use fonts::{FontContext, FontDescriptor, FontFamilyDescriptor, FontSearchScope};
-use net_traits::image_cache::{FontResolver, SvgFontRequest};
+use net_traits::image_cache::{FontResolver, SvgFontFace, SvgFontRequest};
 use style::computed_values::font_optical_sizing::T as FontOpticalSizing;
 use style::properties::longhands::font_variant_caps::computed_value::T as FontVariantCaps;
 use style::values::computed::font::{
@@ -64,15 +64,20 @@ fn single_font_family(family: &str) -> SingleFontFamily {
     SingleFontFamily::Generic(generic)
 }
 
+/// The most families of a request that are looked up.
+const MAX_FAMILIES: usize = 16;
+
 impl FontResolver for SvgFontResolver {
-    fn resolve(&self, request: &SvgFontRequest) -> Option<Vec<u8>> {
+    fn resolve(&self, request: &SvgFontRequest) -> Option<SvgFontFace> {
         let font_descriptor = font_descriptor(request);
 
         // Text that names no family, or only families that are not available, uses the
         // default sans-serif font.
+        // Each family is a font lookup, so a long list is cut short.
         let families = request
             .families
             .iter()
+            .take(MAX_FAMILIES)
             .map(String::as_str)
             .chain(std::iter::once("sans-serif"));
 
@@ -97,13 +102,10 @@ impl FontResolver for SvgFontResolver {
             let Ok(data_and_index) = font_ref.font_data_and_index() else {
                 continue;
             };
-            // The SVG renderer reads the first font of a file, so a font further into
-            // a collection cannot be used.
-            if data_and_index.index != 0 {
-                log::debug!("Skipping font {family:?} at index {}", data_and_index.index);
-                continue;
-            }
-            return Some(data_and_index.data.as_ref().to_vec());
+            return Some(SvgFontFace {
+                data: Arc::new(data_and_index.data.clone()),
+                index: data_and_index.index,
+            });
         }
 
         None

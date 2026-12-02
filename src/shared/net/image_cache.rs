@@ -37,11 +37,21 @@ pub struct SvgFontRequest {
     pub italic: bool,
 }
 
+/// A font face found for an [`SvgFontRequest`].
+#[derive(Clone)]
+pub struct SvgFontFace {
+    /// The contents of the font file (TrueType, OpenType or a collection of them),
+    /// shared with the font system rather than copied. Requests that resolve to the
+    /// same face should share the same `data`, so that it is loaded once.
+    pub data: Arc<dyn AsRef<[u8]> + Send + Sync>,
+    /// The index of the face within `data` when it is a font collection, otherwise 0.
+    pub index: u32,
+}
+
 /// Resolves the fonts used by text in SVG images.
 pub trait FontResolver: Sync + Send + MallocSizeOf {
-    /// The contents of the font file (TrueType or OpenType) that best matches `request`,
-    /// or `None` if no font matches. The font must be the first one in the file.
-    fn resolve(&self, request: &SvgFontRequest) -> Option<Vec<u8>>;
+    /// The font face that best matches `request`, or `None` if no font matches.
+    fn resolve(&self, request: &SvgFontRequest) -> Option<SvgFontFace>;
 }
 
 pub type VectorImageId = PendingImageId;
