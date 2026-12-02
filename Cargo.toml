@@ -144,7 +144,10 @@ ipc-channel = "0.23"
 itertools = "0.15"
 jiff = "1.0.0"
 jni = "0.22"
-js = { package = "mozjs", version = "=0.28.0", default-features = false, features = ["intl", "libz-sys"] }
+# The JavaScript engine is provided by the Spacey repository, which is expected to be checked
+# out next to this one. Its `spacey-servo-js` crate re-exports SpiderMonkey's JSAPI for the DOM
+# bindings and adds the Spacey engine, which runs scripts when `js_spacey_enabled` is set.
+js = { package = "spacey-servo-js", path = "../spacey/crates/spacey-servo-js", default-features = false, features = ["intl", "libz-sys"] }
 k12 = "0.5"
 keccak = "0.2"
 keyboard-types = { version = "0.8.3", features = ["serde", "webdriver"] }

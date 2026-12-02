@@ -59,6 +59,7 @@ use js::jsapi::{GCReason, JSContext as UnsafeJSContext};
 use js::jsval::UndefinedValue;
 use js::rust::ParentRuntime;
 use js::rust::wrappers2::{JS_AddInterruptCallback, JS_GC, SetWindowProxyClass};
+use js::spacey::{RealmId, discard_realm};
 use layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
 use media::WindowGLContext;
 use metrics::MAX_TASK_NS;
@@ -3274,6 +3275,9 @@ impl ScriptThread {
         discard_browsing_context: DiscardBrowsingContext,
     ) {
         debug!("{pipeline_id}: Starting pipeline exit.");
+
+        // Drop the global state that the Spacey engine holds for this pipeline, if any.
+        discard_realm(RealmId(pipeline_id.into()));
 
         // Abort the parser, if any,
         // to prevent any further incoming networking messages from being handled.

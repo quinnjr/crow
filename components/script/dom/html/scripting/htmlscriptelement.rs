@@ -422,7 +422,8 @@ impl FetchResponseListener for ClassicContext {
 
         let fetch_options = self.fetch_options.clone();
 
-        if pref!(dom_script_asynch) {
+        // Spacey does not compile scripts ahead of time, so it has no off-thread compilation.
+        if pref!(dom_script_asynch) && !pref!(js_spacey_enabled) {
             let options = fill_compile_options(
                 cx,
                 final_url.as_str(),

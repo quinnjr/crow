@@ -418,7 +418,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -1718,6 +1718,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "crossbeam"
+version = "0.8.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e71406cd8807725f7ac2f999a4cdd32e98f829fdf65f528343cebf945e41df1e"
+dependencies = [
+ "crossbeam-channel",
+ "crossbeam-deque",
+ "crossbeam-epoch",
+ "crossbeam-queue",
+ "crossbeam-utils",
+]
+
+[[package]]
 name = "crossbeam-channel"
 version = "0.5.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1741,6 +1754,15 @@ name = "crossbeam-epoch"
 version = "0.9.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-queue"
+version = "0.3.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "03e8bd762f7479489c70ed6c768ddca99d7296857de437a68dcb2a94365b3fae"
 dependencies = [
  "crossbeam-utils",
 ]
@@ -2585,7 +2607,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3163,7 +3185,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6539,7 +6561,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d8fae84b431384b68627d0f9b3b1245fcf9f46f6c0e3dc902e9dce64edd1967"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7797,7 +7819,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7854,7 +7876,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9498,7 +9520,6 @@ dependencies = [
  "mime",
  "mime_guess",
  "mozangle",
- "mozjs",
  "nom-rfc8288",
  "num-traits",
  "num_cpus",
@@ -9551,6 +9572,7 @@ dependencies = [
  "servo-xpath",
  "servo_arc",
  "smallvec",
+ "spacey-servo-js",
  "strum",
  "stylo",
  "stylo_atoms",
@@ -9588,7 +9610,6 @@ dependencies = [
  "libc",
  "log",
  "malloc_size_of_derive",
- "mozjs",
  "num-traits",
  "parking_lot",
  "phf 0.14.0",
@@ -9610,6 +9631,7 @@ dependencies = [
  "servo-webxr-api",
  "servo_arc",
  "smallvec",
+ "spacey-servo-js",
  "string_cache",
  "strum",
  "stylo",
@@ -9684,7 +9706,6 @@ dependencies = [
  "malloc_size_of_derive",
  "ml-dsa",
  "ml-kem",
- "mozjs",
  "ocb3",
  "p256",
  "p384",
@@ -9705,6 +9726,7 @@ dependencies = [
  "sha1 0.11.0",
  "sha2 0.11.1",
  "sha3",
+ "spacey-servo-js",
  "sponge-cursor",
  "strum",
  "trait-set",
@@ -9724,7 +9746,6 @@ dependencies = [
  "indexmap 2.14.2",
  "log",
  "malloc_size_of_derive",
- "mozjs",
  "num-traits",
  "serde_core",
  "servo-base",
@@ -9737,6 +9758,7 @@ dependencies = [
  "servo-script-bindings",
  "servo-url",
  "servo-webgpu-traits",
+ "spacey-servo-js",
  "stylo_atoms",
  "trait-set",
 ]
@@ -10319,6 +10341,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "spacey-macros"
+version = "0.1.0"
+
+[[package]]
+name = "spacey-servo"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "parking_lot",
+ "spacey-macros",
+ "spacey-spidermonkey",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "spacey-servo-js"
+version = "0.1.0"
+dependencies = [
+ "mozjs",
+ "spacey-servo",
+ "spacey-spidermonkey",
+]
+
+[[package]]
+name = "spacey-spidermonkey"
+version = "0.1.0"
+dependencies = [
+ "bumpalo",
+ "crossbeam",
+ "futures",
+ "num-bigint",
+ "num-traits",
+ "parking_lot",
+ "rayon",
+ "rustc-hash 2.1.3",
+ "tokio",
+ "unicode-xid",
+]
+
+[[package]]
 name = "speexdsp-resampler"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10770,7 +10833,7 @@ dependencies = [
  "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -12372,7 +12435,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

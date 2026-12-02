@@ -9,12 +9,14 @@ use std::rc::Rc;
 use bitflags::bitflags;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use js::context::JSContext;
+use js::conversions::ToJSValConvertible;
+use js::error::throw_type_error;
 use js::gc::Handle;
 use js::jsapi::{
     ExceptionStackBehavior, HadFrontendErrors, Heap, JSObject, JSScript, ModuleErrorBehaviour,
     SetScriptPrivate,
 };
-use js::jsval::{JSVal, PrivateValue, UndefinedValue};
+use js::jsval::{BooleanValue, DoubleValue, JSVal, NullValue, PrivateValue, UndefinedValue};
 use js::offthread::CompilationResult;
 use js::panic::maybe_resume_unwind;
 use js::rust::wrappers2::{
@@ -25,10 +27,12 @@ use js::rust::wrappers2::{
 use js::rust::{
     CompileOptionsWrapper, HandleValue, MutableHandleValue, transform_str_to_source_text,
 };
+use js::spacey::{Completion, RealmId, evaluate_in_realm};
 use script_bindings::cformat;
 use script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
 use script_bindings::settings_stack::run_a_script;
 use script_bindings::trace::RootedTraceableBox;
+use servo_config::pref;
 use servo_url::ServoUrl;
 
 use crate::DomTypeHolder;
@@ -70,6 +74,19 @@ pub(crate) struct ClassicScript {
     error_to_rethrow: Option<Heap<JSVal>>,
     /// The options that were used when compiling this script.
     options: ScriptOptions,
+    /// The source of this script when it is evaluated by the Spacey engine instead of
+    /// SpiderMonkey, which is the case when the `js_spacey_enabled` preference is set.
+    /// Such a script has neither a record nor an error to rethrow.
+    spacey_script: Option<SpaceyScript>,
+}
+
+/// A classic script that is evaluated by the Spacey engine. Spacey parses and runs a script
+/// in one step, so the source is kept until the script is run.
+#[derive(JSTraceable, MallocSizeOf)]
+struct SpaceyScript {
+    source: String,
+    url: String,
+    line_number: u32,
 }
 
 impl ClassicScript {
@@ -103,6 +120,7 @@ impl ClassicScript {
             record: None,
             error_to_rethrow: None,
             options: script_options,
+            spacey_script: None,
         });
 
         let CompilationResult {
@@ -176,6 +194,21 @@ impl GlobalScope {
         if let Some(unminified_js_dir) = self.unminified_js_dir() {
             unminify_js(&mut script_source, unminified_js_dir);
         }
+
+        // When Spacey is the engine, the script is parsed when it is run.
+        if pref!(js_spacey_enabled) {
+            return RootedTraceableBox::new(ClassicScript {
+                record: None,
+                error_to_rethrow: None,
+                options,
+                spacey_script: Some(SpaceyScript {
+                    source: script_source.source.into_owned(),
+                    url: url.into_string(),
+                    line_number,
+                }),
+            });
+        }
+
         let mut source = transform_str_to_source_text(&script_source.source);
 
         // TODO Step 1. If mutedErrors is true, then set baseURL to about:blank.
@@ -189,6 +222,7 @@ impl GlobalScope {
             record: None,
             error_to_rethrow: None,
             options,
+            spacey_script: None,
         });
 
         // TODO Step 4. Set script's settings object to settings.
@@ -260,6 +294,16 @@ impl GlobalScope {
         // Step 4. Prepare to run script given settings.
         // Once dropped this will run "Step 9. Clean up after running script" steps
         run_a_script::<DomTypeHolder, _, _>(cx, self, |cx| {
+            if let Some(spacey_script) = script.spacey_script.as_ref() {
+                return self.run_a_classic_script_with_spacey(
+                    cx,
+                    spacey_script,
+                    script.options,
+                    rethrow_errors,
+                    return_value,
+                );
+            }
+
             // Step 5. Let evaluationStatus be null.
             let mut result = false;
 
@@ -329,6 +373,77 @@ impl GlobalScope {
                 requested: None,
             })
         })
+    }
+
+    /// The part of <https://html.spec.whatwg.org/multipage/#run-a-classic-script> that evaluates
+    /// the script, for a script that is evaluated by the Spacey engine.
+    ///
+    /// Every global has its own Spacey realm, which is separate from its SpiderMonkey realm:
+    /// the script can not reach the DOM, and only primitive completion values are returned.
+    fn run_a_classic_script_with_spacey(
+        &self,
+        cx: &mut JSContext,
+        script: &SpaceyScript,
+        options: ScriptOptions,
+        rethrow_errors: RethrowErrors,
+        return_value: Option<MutableHandleValue>,
+    ) -> ErrorResult {
+        let realm = RealmId(self.pipeline_id().into());
+
+        // Step 7. Otherwise, set evaluationStatus to ScriptEvaluation(script's record).
+        let error = match evaluate_in_realm(realm, &script.source) {
+            Ok(completion) => {
+                if let Some(mut return_value) = return_value {
+                    match completion {
+                        Completion::Undefined => return_value.set(UndefinedValue()),
+                        Completion::Null => return_value.set(NullValue()),
+                        Completion::Boolean(boolean) => return_value.set(BooleanValue(boolean)),
+                        Completion::Number(number) => return_value.set(DoubleValue(number)),
+                        Completion::String(string) | Completion::Object(string) => {
+                            string.to_jsval(cx, return_value)
+                        },
+                    }
+                }
+                // Step 10. If evaluationStatus is a normal completion, then return evaluationStatus.
+                return Ok(());
+            },
+            Err(error) => error,
+        };
+
+        // Step 8. If evaluationStatus is an abrupt completion, then:
+        warn!("Error evaluating script with Spacey: {error}");
+        let muted_errors = options.contains(ScriptOptions::MutedErrors);
+        match rethrow_errors {
+            // Step 8.1. If rethrow errors is true and script's muted errors is false, then:
+            // Rethrow evaluationStatus.[[Value]].
+            RethrowErrors::Yes if !muted_errors => {
+                throw_type_error(cx, &cformat!("{error}"));
+                Err(Error::JSFailed)
+            },
+            // Step 8.2. If rethrow errors is true and script's muted errors is true, then:
+            // Throw a "NetworkError" DOMException.
+            RethrowErrors::Yes => Err(Error::Network(None)),
+            // Step 8.3. Otherwise, rethrow errors is false. Perform the following steps:
+            // Report an exception given by evaluationStatus.[[Value]] for script's
+            // settings object's global object.
+            RethrowErrors::No => {
+                let error_info = if muted_errors {
+                    ErrorInfo {
+                        message: String::from("Script error."),
+                        ..Default::default()
+                    }
+                } else {
+                    ErrorInfo {
+                        message: error.to_string(),
+                        filename: script.url.clone(),
+                        lineno: script.line_number,
+                        column: 0,
+                    }
+                };
+                self.report_an_error(cx, error_info, HandleValue::null());
+                Err(Error::JSFailed)
+            },
+        }
     }
 
     /// <https://html.spec.whatwg.org/multipage/#run-a-module-script>
