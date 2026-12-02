@@ -78,9 +78,6 @@ support/macos/Brewfile.lock.json
 # Justfiles
 justfile
 
-# devcontainer
-devcontainer-lock.json
-
 # WPT Manifest files (cached and generated)
 tests/wpt/meta/MANIFEST.json
 tests/wpt/webgpu/meta/MANIFEST.json
