@@ -26,6 +26,7 @@ fn main() {
     println!("cargo::rerun-if-changed={}", css_properties_json.display());
     println!("cargo::rerun-if-changed=third_party/WebIDL/parser/WebIDL.py");
     println!("cargo::rerun-if-changed=third_party/ply");
+    println!("cargo::rerun-if-env-changed=PYTHON3");
 
     let status = find_python()
         .arg("codegen/run.py")
@@ -107,25 +108,17 @@ fn try_python_command(program: &str, args: &[&str]) -> Result<(), String> {
     ))
 }
 
-/// Tries to find a suitable python, which in Servo is always `uv run python`.
+/// Finds a suitable python.
 ///
-/// To be accommodating to different environments, which may manage python differently, we fallback
-/// to `python3` and `python` in that order.
+/// The `PYTHON3` environment variable names the interpreter to use, as it does for Stylo's build
+/// script. Without it we try `python3` and `python` in that order.
 fn find_python() -> Command {
-    // Test uv first - if it works, create a FRESH command to return
-    let uv_result = try_python_command("uv", &["run", "--frozen", "python"])
-        .inspect_err(|e| println!("cargo:warning={e}"));
-    if uv_result.is_ok() {
-        let mut cmd = Command::new("uv");
-        cmd.args(["run", "--frozen", "python"]);
-        return cmd;
+    if let Some(python) = env::var("PYTHON3").ok().filter(|python| !python.is_empty()) {
+        if let Err(error) = try_python_command(&python, &[]) {
+            panic!("The python that the PYTHON3 environment variable names does not work: {error}");
+        }
+        return Command::new(python);
     }
-
-    println!(
-        "cargo:warning=`uv` not found - Falling back to the default python! \
-        If the build fails, please install uv and make sure it is in your PATH or make sure \
-        to provision a python environment >= python 3.11."
-    );
 
     let python3_result = try_python_command("python3", &[]);
     if python3_result.is_ok() {
@@ -137,10 +130,11 @@ fn find_python() -> Command {
         return Command::new("python");
     }
 
-    // We first try `python` before printing an error for `python3`, since python3 is often missing
-    // provided via python on Windows (but not necessarily on linux).
     println!("cargo:warning={}", python3_result.unwrap_err());
     println!("cargo:warning={}", python_result.unwrap_err());
 
-    panic!("No suitable python found! Tried: `uv run python`, `python3`, `python`.");
+    panic!(
+        "No suitable python found! Tried: `python3`, `python`. \
+        Install Python 3.11 or newer, or set PYTHON3."
+    );
 }
