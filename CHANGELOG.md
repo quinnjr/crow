@@ -39,20 +39,48 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   Servo that is not intended to be upstreamed.
 - Contributor documentation is rewritten for the fork: git-flow branching,
   one git worktree per branch, and pull requests against `develop`.
-- `./mach test-tidy` accepts commits with a `Co-Authored-By: Claude` trailer.
 - The `js` dependency is Spacey's `spacey-servo-js` crate in place of `mozjs`.
   It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
   engine.
-- `./mach` builds the `crow` crate with the engine features that servoshell
-  used to enable (`background_hang_monitor`, `bluetooth`,
-  `default_web_features`, `gamepad`, `testbinding`, and `no-wgl` on Windows).
+- The build scripts build the `crow` crate with the engine features that
+  servoshell used to enable (`background_hang_monitor`, `bluetooth`,
+  `default_web_features`, `gamepad`, `testbinding`, and `media-gstreamer`).
+- Builds, checks, lints, and tests run through bash scripts in `scripts/`
+  (`build.sh`, `check.sh`, `clippy.sh`, `fmt.sh`, `lint.sh`, `test-unit.sh`,
+  `doc.sh`, `clean.sh`, `bootstrap.sh`) in place of `./mach`. They support
+  Linux, macOS, and WSL.
+- `scripts/lint.sh` replaces `./mach test-tidy`. It checks formatting with
+  `cargo fmt` and `taplo`, and runs clippy with `-D warnings`.
+- The `script_bindings` build script finds Python through the `PYTHON3`
+  environment variable, then `python3`, then `python`. It no longer uses `uv`.
+- CI runs the Linux unit tests and the lints on pull requests and pushes. The
+  merge queue and manual runs add macOS arm64, the MSRV build, and the C API
+  tests.
 - CI fetches submodules and runs on pushes to `develop` as well as `main`.
 - The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
-  pinned toolchain is 1.100.1, up from 1.99.1. Run `./mach bootstrap` after
+  pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
 
 ### Removed
 
+- `./mach` and all Python build tooling: the `python/` directory, the `uv`
+  environment (`pyproject.toml`, `uv.lock`, `.python-version`), and the Python
+  scripts in `etc/`. A system `python3` is still needed at build time, for the
+  WebIDL bindings generator and Stylo.
+- The tidy linter's checks for license headers, WebIDL files, `Cargo.lock`,
+  specification links, shell scripts, and `cargo deny`.
+- Windows CI, and the build instructions for Windows, Android, and
+  OpenHarmony. The scripts don't set up cross-compilation.
+- The `try` workflows, the coverage job, and the book export workflow.
+- The mach commands `update-wpt`, `update-webgl`, `update-webgpu`,
+  `update-hsts-preload`, `update-pub-domains`, `clean-nightlies`,
+  `clean-cargo-cache`, `coverage-report`, `rustc`, `cargo-fix`, `fetch`, and
+  `try`, and the sanitizer and coverage build modes.
+- The `.servobuild` configuration file. Set `RUSTFLAGS` or pass cargo
+  arguments to the scripts instead.
+- The scripts that generated `unicode_block.rs`, `full_width.rs`, and the
+  cookie tests in `components/net/tests`. Those files are now maintained by
+  hand.
 - servoshell, the browser application, and everything that existed only for
   it. The repository builds the engine as a library, and the Web Platform
   Tests can no longer be run here.
