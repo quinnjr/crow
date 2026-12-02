@@ -4,11 +4,7 @@
 
 //! Generated from <https://www.unicode.org/Public/UCD/latest/ucd/UnicodeData.txt> version 17.0.0
 //!
-//! Do not edit directly. Update it with:
-//!
-//! ```sh
-//! etc/generate_full_width_mappings.py > components/layout/flow/inline/full_width.rs
-//! ```
+//! The script that generated it has been removed, so this file is now maintained by hand.
 
 /// <https://drafts.csswg.org/css-text-4/#full-width>
 pub(crate) static FULL_WIDTH_MAPPINGS: phf::Map<char, char> = phf::phf_map! {
