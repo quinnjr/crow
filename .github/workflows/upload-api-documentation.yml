@@ -26,7 +26,7 @@ jobs:
         with:
           llvm: true
       - name: Build
-        run: ./mach doc
+        run: scripts/doc.sh
         env:
           RUSTDOCFLAGS: --document-private-items
       - name: Upload

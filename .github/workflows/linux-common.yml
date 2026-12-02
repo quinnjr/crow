@@ -31,10 +31,6 @@ on:
         required: false
         type: boolean
         default: false
-      coverage:
-        required: false
-        default: false
-        type: boolean
       capi:
         required: false
         default: false
@@ -98,7 +94,7 @@ jobs:
       # Only enable `sccache` on forks. On the main repository we suffer from too much cache-trashing,
       # and also don't need it for builds running on our self-hosted runners (cached cargo target directory).
       # On forks expected activity is much lower, so the 10GB cache will be sufficient for the expected
-      # use-case of running `./mach try linux`.
+      # use-case of running the Linux workflow by hand.
       # `sccache` can be turned off by adding a repository-level variable SCCACHE_GHA_ENABLED and
       # setting the value to `false`. See <https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository>.
       - name: Install sccache
@@ -127,10 +123,10 @@ jobs:
         env:
           RUSTFLAGS: ${{ inputs.profile == 'checked-release' && '-D warnings' || '' }}
         run: |
-          ./mach build --use-crown --locked --profile ${{ inputs.profile }} ${{ inputs.build-args }}
+          scripts/build.sh --use-crown --locked --profile ${{ inputs.profile }} ${{ inputs.build-args }}
           mv target/cargo-timings target/cargo-timings-linux
       - name: Script tests
-        run: ./mach test-scripts
+        run: bash scripts/tests/run.sh
       - name: Unit tests
         id: run_unit_tests
         if: ${{ inputs.unit-tests }}
@@ -138,8 +134,8 @@ jobs:
           NEXTEST_RETRIES: 2 # https://github.com/servo/servo/issues/30683
           LANG: en-US
         run: |
-          ./mach test-unit --profile ${{ inputs.profile }} --nextest-profile ci
-          ./mach test-unit --profile ${{ inputs.profile }} --doc
+          scripts/test-unit.sh --profile ${{ inputs.profile }} --nextest-profile ci
+          scripts/test-unit.sh --profile ${{ inputs.profile }} --doc
       # We upload the test-results to Codecov to help us identify flaky unit-tests.
       - name: Upload test results to Codecov
         # Upload test results to Codecov, also for failed unit-tests, but only
@@ -178,8 +174,6 @@ jobs:
           large-packages: false
           swap-storage: false
       - uses: $/.github/actions/setup-llvm
-      - name: Setup Python
-        uses: ./.github/actions/setup-python
       - name: Determine MSRV
         id: msrv
         uses: ./.github/actions/parse_msrv
@@ -216,8 +210,6 @@ jobs:
           large-packages: false
           swap-storage: false
       - uses: $/.github/actions/setup-llvm
-      - name: Setup Python
-        uses: ./.github/actions/setup-python
       - name: Change Mirror Priorities
         uses: ./.github/actions/apt-mirrors
       - name: Install EGL library and headers

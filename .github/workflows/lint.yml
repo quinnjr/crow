@@ -44,8 +44,7 @@ jobs:
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
         with:
-          # Fetch all commits, for `mach test-tidy`
-          fetch-depth: 0
+          fetch-depth: 1
       - name: Fetch submodules
         shell: bash
         run: git submodule update --init --recursive --depth 1
@@ -54,10 +53,5 @@ jobs:
         with:
           llvm: true
           lints: true
-      - name: Clippy
-        run: |
-          ./mach clippy --locked --github-annotations -- -- --deny warnings
-      - name: Tidy
-        env:
-          CI_PULL_REQUEST_BODY: ${{ github.event.pull_request.body }}
-        run: ./mach test-tidy --no-progress --all --github-annotations
+      - name: Lint
+        run: scripts/lint.sh --locked

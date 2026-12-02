@@ -19,37 +19,43 @@ concurrency:
 
 jobs:
   decision:
-    name: Generate Try Configuration
+    name: Choose Jobs
     runs-on: ubuntu-22.04
     outputs:
       configuration: ${{ steps.configuration.outputs.result }}
     steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 1
-          sparse-checkout: |
-            python/servo/try_parser.py
-            .github/actions/setup-python
-            .python-version
-            uv.lock
-          sparse-checkout-cone-mode: false
-      - name: Setup Python
-        uses: ./.github/actions/setup-python
       - name: Get Configuration
         id: configuration
+        env:
+          # Pull requests and pushes run the Linux unit tests and the lints.
+          QUICK: >-
+            {"fail_fast": false, "matrix": [
+            {"name": "Linux (Unit Tests)", "workflow": "linux", "profile": "checked-release",
+            "unit_tests": true, "build_libservo": false, "capi": false, "build_args": ""},
+            {"name": "Lint", "workflow": "lint", "profile": "checked-release",
+            "unit_tests": false, "build_libservo": false, "capi": false, "build_args": ""}
+            ]}
+          # The merge queue and manual runs also build with the MSRV, test the C API and run on macOS.
+          FULL: >-
+            {"fail_fast": true, "matrix": [
+            {"name": "Linux (Unit Tests, Build libservo, C API)", "workflow": "linux", "profile": "checked-release",
+            "unit_tests": true, "build_libservo": true, "capi": true, "build_args": ""},
+            {"name": "macOS arm64 (Unit Tests, C API)", "workflow": "macos-arm64", "profile": "checked-release",
+            "unit_tests": true, "build_libservo": false, "capi": true, "build_args": ""},
+            {"name": "Lint", "workflow": "lint", "profile": "checked-release",
+            "unit_tests": false, "build_libservo": false, "capi": false, "build_args": ""}
+            ]}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            ARGS="linux-unit-tests lint"
-          elif [ "${{ github.event_name }}" = "push" ]; then
-            ARGS="coverage"
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.event_name }}" = "push" ]; then
+            CONFIGURATION="$QUICK"
           else
-            ARGS="fail-fast full"
+            CONFIGURATION="$FULL"
           fi
           {
             echo 'result<<EOF'
-            python ./python/servo/try_parser.py $ARGS
+            echo "$CONFIGURATION"
             echo EOF
-           } >> $GITHUB_OUTPUT
+          } >> $GITHUB_OUTPUT
 
   build:
     needs: ["decision"]
@@ -67,7 +73,6 @@ jobs:
       unit-tests: ${{ matrix.unit_tests }}
       build-libservo: ${{ matrix.build_libservo }}
       build-args: ${{ matrix.build_args }}
-      coverage: ${{ matrix.coverage }}
       capi: ${{ matrix.capi }}
 
   build-result:
