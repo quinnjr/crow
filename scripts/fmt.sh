@@ -20,7 +20,7 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 fi
 
 cd "$CROW_ROOT"
-crow_run cargo fmt --all -- "${CROW_RUSTFMT_ARGS[@]}"
+crow_run cargo fmt -- "${CROW_RUSTFMT_ARGS[@]}"
 if ! command -v taplo >/dev/null 2>&1 && [[ "${CROW_DRY_RUN:-0}" != "1" ]]; then
     crow_die "taplo not found. Run scripts/bootstrap.sh"
 fi

@@ -28,7 +28,7 @@ taplo_result="ok"
 clippy_result="ok"
 
 echo "==> rustfmt" >&2
-crow_run cargo fmt --all -- "${CROW_RUSTFMT_ARGS[@]}" --check || rustfmt_result="FAILED"
+crow_run cargo fmt -- "${CROW_RUSTFMT_ARGS[@]}" --check || rustfmt_result="FAILED"
 
 echo "==> taplo" >&2
 if command -v taplo >/dev/null 2>&1 || [[ "${CROW_DRY_RUN:-0}" == "1" ]]; then

@@ -162,13 +162,16 @@ expect_contains "clean: runs cargo clean on the workspace" "$OUT" "cargo clean -
 RUSTFMT_ARGS='--config unstable_features=true --config binop_separator=Back --config imports_granularity=Module --config group_imports=StdExternalCrate'
 
 dry "$S/fmt.sh"
-expect_contains "fmt: formats Rust with the unstable options" "$OUT" "cargo fmt --all -- $RUSTFMT_ARGS"
+expect_contains "fmt: formats Rust with the unstable options" "$OUT" "cargo fmt -- $RUSTFMT_ARGS"
 expect_contains "fmt: formats TOML" "$OUT" "taplo fmt"
 expect_not_contains "fmt: writes changes" "$OUT" "--check"
+# `--all` would also format path dependencies, such as the Spacey submodule.
+expect_not_contains "fmt: only formats workspace members" "$OUT" "--all"
 
 dry "$S/lint.sh"
-expect_contains "lint: checks Rust formatting" "$OUT" "cargo fmt --all -- $RUSTFMT_ARGS --check"
+expect_contains "lint: checks Rust formatting" "$OUT" "cargo fmt -- $RUSTFMT_ARGS --check"
 expect_contains "lint: checks TOML formatting" "$OUT" "taplo fmt --check"
+expect_not_contains "lint: only checks workspace members" "$OUT" "--all"
 expect_contains "lint: runs clippy" "$OUT" "cargo clippy"
 expect_contains "lint: denies warnings" "$OUT" "-D warnings"
 expect_not_contains "lint: no globs for deleted Python" "$OUT" "python"
