@@ -87,7 +87,8 @@ Common options:
       --no-media       Leave out the media-gstreamer feature
       --use-crown      Compile with the crown lint plugin (support/crown)
   -p, --package NAME   Work on one package. The features go to the crow crate
-                       (as crow/FEATURE) only if it is one of the packages
+                       (as crow/FEATURE, unless FEATURE names its crate) only
+                       if it is one of the packages
   -h, --help           Show this help
 
 Anything else is passed to cargo. In a PowerShell session, quote a bare '--'
@@ -286,6 +287,16 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
                 $script:CrowCargoArgs += @($arg)
                 break
             }
+            '^-p.' {
+                # Cargo also takes the package joined to the flag, as -pNAME or
+                # -p=NAME. Pass it on as `-p NAME`, the form the other scripts read.
+                $package = $arg.Substring(2)
+                if ($package.StartsWith('=')) { $package = $package.Substring(1) }
+                $script:CrowHasPackage = $true
+                $script:CrowPackages += $package
+                $script:CrowCargoArgs += @('-p', $package)
+                break
+            }
             '^--$' {
                 $script:CrowCargoArgs += @($Arguments[$i..($Arguments.Count - 1)])
                 $i = $Arguments.Count
@@ -329,7 +340,9 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
     if (-not $script:CrowHasPackage) {
         $features = $engine
     } elseif ($script:CrowPackages -contains 'crow') {
-        $features = @($engine | ForEach-Object { "crow/$_" })
+        # A feature that already names its crate, like servo-script/foo, is
+        # passed as it is.
+        $features = @($engine | ForEach-Object { if ($_ -like '*/*') { $_ } else { "crow/$_" } })
     } else {
         $features = $script:CrowExtraFeatures
     }

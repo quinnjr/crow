@@ -97,6 +97,16 @@ dry "$S/check.sh" -p servo-url --package=crow --no-media --features foo
 expect_contains "check --package=crow: the caller's features, for crow" "$OUT" "crow/foo"
 expect_not_contains "check -p crow --no-media: no media feature" "$OUT" "media-gstreamer"
 
+# Cargo's -pNAME form selects a package too.
+dry "$S/check.sh" -pcrow
+expect_contains "check -pcrow: the engine features, for crow" "$OUT" "crow/bluetooth"
+expect_contains "check -pcrow: passed to cargo as -p crow" "$OUT" "-p crow"
+
+# A feature that already names its crate keeps its name.
+dry "$S/check.sh" -p crow --features servo-script/foo
+expect_contains "check -p crow --features crate/feature: kept as it is" "$OUT" "\\ servo-script/foo"
+expect_not_contains "check -p crow --features crate/feature: no crow/ prefix" "$OUT" "crow/servo-script/foo"
+
 # crown is a feature of crow and servo-script only, so with -p and no crow
 # --use-crown adds no feature, as mach did. It still compiles with crown.
 OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p servo-url 2>/dev/null)"
@@ -262,6 +272,13 @@ expect_not_contains "test-unit -p: no features" "$OUT" "--features"
 
 dry "$S/test-unit.sh" -p script
 expect_contains "test-unit -p: tests/unit crate gets the _tests suffix" "$OUT" "-p script_tests"
+
+dry "$S/test-unit.sh" -p=script
+expect_contains "test-unit -p=NAME: tests/unit crate gets the _tests suffix" "$OUT" "-p script_tests"
+
+dry "$S/test-unit.sh" -pscript
+expect_contains "test-unit -pNAME: tests/unit crate gets the _tests suffix" "$OUT" "-p script_tests"
+expect_not_contains "test-unit -pNAME: only that package" "$OUT" "-p crow "
 
 dry "$S/test-unit.sh"
 expect_contains "test-unit: includes the crow crate" "$OUT" "-p crow "

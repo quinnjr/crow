@@ -72,7 +72,8 @@ CROW_COMMON_USAGE="Common options:
       --no-media       Leave out the media-gstreamer feature
       --use-crown      Compile with the crown lint plugin (support/crown)
   -p, --package NAME   Work on one package. The features go to the crow crate
-                       (as crow/FEATURE) only if it is one of the packages
+                       (as crow/FEATURE, unless FEATURE names its crate) only
+                       if it is one of the packages
   -h, --help           Show this help
 
 Anything else is passed to cargo. Cargo runs from the repository root, so that
@@ -99,6 +100,7 @@ crow_parse_args() {
     local extra_features=()
     local features=()
     local feature
+    local package
 
     CROW_PROFILE_ARGS=()
     CROW_FEATURE_ARGS=()
@@ -163,6 +165,15 @@ crow_parse_args() {
                 CROW_PACKAGES+=("${1#--package=}")
                 CROW_CARGO_ARGS+=("$1")
                 ;;
+            -p?*)
+                # Cargo also takes the package joined to the flag, as -pNAME or
+                # -p=NAME. Pass it on as `-p NAME`, the form the other scripts read.
+                package="${1#-p}"
+                package="${package#=}"
+                CROW_HAS_PACKAGE=1
+                CROW_PACKAGES+=("$package")
+                CROW_CARGO_ARGS+=(-p "$package")
+                ;;
             --)
                 CROW_CARGO_ARGS+=("$@")
                 break
@@ -204,7 +215,15 @@ crow_parse_args() {
     if ((CROW_HAS_PACKAGE == 0)); then
         features=("${CROW_ENGINE_FEATURES[@]}")
     elif crow_has_crow "${CROW_PACKAGES[@]}"; then
-        features=("${CROW_ENGINE_FEATURES[@]/#/crow/}")
+        # A feature that already names its crate, like servo-script/foo, is
+        # passed as it is.
+        for feature in "${CROW_ENGINE_FEATURES[@]}"; do
+            if [[ "$feature" == */* ]]; then
+                features+=("$feature")
+            else
+                features+=("crow/$feature")
+            fi
+        done
     elif ((${#CROW_EXTRA_FEATURES[@]} > 0)); then
         features=("${CROW_EXTRA_FEATURES[@]}")
     fi
