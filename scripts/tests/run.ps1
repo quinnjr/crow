@@ -92,6 +92,7 @@ try {
 
     Invoke-Script 'check.ps1' -Env @{ CROW_PLATFORM = 'windows' }
     Expect-Contains 'check on Windows: adds no-wgl' $Out "media-gstreamer no-wgl'"
+    Expect-NotContains 'check on Windows: does not ask for MozTools' $Err 'MozTools'
 
     Invoke-Script 'check.ps1' @('--no-media') -Env @{ CROW_PLATFORM = 'linux' }
     Expect-NotContains 'check --no-media: drops media-gstreamer' $Out 'media-gstreamer'
@@ -311,8 +312,7 @@ try {
     Expect-Contains 'bootstrap windows: imports the winget packages' $Out 'winget import'
     Expect-Contains 'bootstrap windows: uses the package list' $Out ([IO.Path]::Combine('scripts', 'packages', 'winget.json'))
     Expect-Contains 'bootstrap windows: --yes disables prompts' $Out '--disable-interactivity'
-    Expect-Contains 'bootstrap windows: downloads moztools' $Out 'moztools-4.0.zip'
-    Expect-Contains 'bootstrap windows: installs moztools in the target directory' $Out ([IO.Path]::Combine('target', 'dependencies', 'moztools', '4.0'))
+    Expect-NotContains 'bootstrap windows: does not install MozTools' $Out 'moztools'
     Expect-Contains 'bootstrap windows: installs GStreamer' $Out 'gstreamer-1.0-msvc-x86_64-1.22.8.msi'
     Expect-Contains 'bootstrap windows: installs GStreamer development files' $Out 'gstreamer-1.0-devel-msvc-x86_64-1.22.8.msi'
     Expect-Contains 'bootstrap windows: installs the toolchain' $Out 'rustup toolchain install'

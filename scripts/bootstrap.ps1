@@ -5,7 +5,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 # Installs what is needed to build, lint and test Crow on Windows: the system
-# packages, MozTools, GStreamer, the Rust toolchain, and the cargo tools the
+# packages, GStreamer, the Rust toolchain, and the cargo tools the
 # other scripts use. The PowerShell version of bootstrap.sh, which handles
 # Linux and macOS.
 
@@ -14,8 +14,6 @@
 
 $PackagesDir = Join-Path $PSScriptRoot 'packages'
 $DepsUrl = 'https://github.com/servo/servo-build-deps/releases/download/msvc-deps'
-# The MozTools version that mozjs expects.
-$MozToolsVersion = '4.0'
 $GStreamerVersion = '1.22.8'
 # cargo-binstall 1.28.0 needs a newer Rust than older toolchains have.
 $CargoBinstallVersion = '1.27.0'
@@ -37,13 +35,13 @@ foreach ($arg in $args) {
             Write-Output @'
 Usage: scripts\bootstrap.ps1 [options]
 
-Install the system packages, MozTools, GStreamer, the Rust toolchain and the
+Install the system packages, GStreamer, the Rust toolchain and the
 cargo tools that are needed to build, lint and test Crow on Windows. On Linux
 and macOS, use scripts/bootstrap.sh.
 
 Options:
   -y, --yes          Install system packages without asking first
-      --skip-platform  Don't install system packages, MozTools or GStreamer
+      --skip-platform  Don't install system packages or GStreamer
       --skip-lints   Don't install taplo and crown
       --skip-nextest Don't install cargo-nextest
   -h, --help         Show this help
@@ -107,25 +105,6 @@ function Add-LlvmToPath {
     }
 }
 
-# MozTools provides the build tools that mozjs needs to build SpiderMonkey.
-# mozjs looks for it in <target>\dependencies\moztools\<version>.
-function Install-MozTools {
-    $dependencies = Join-Path (Get-CrowTargetDir) 'dependencies'
-    $parent = Join-Path $dependencies 'moztools'
-    $destination = Join-Path $parent $MozToolsVersion
-    if ((Test-Path $destination) -and -not (Test-CrowDryRun)) { return }
-
-    $name = "moztools-$MozToolsVersion"
-    $zip = Join-Path $parent "$name.zip"
-    Invoke-CrowStep "create $parent" { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
-    Get-CrowDownload "$DepsUrl/$name.zip" $zip
-    Invoke-CrowStep "extract $zip -> $destination" {
-        Expand-Archive -Path $zip -DestinationPath $parent -Force
-        Move-Item -Path (Join-Path $parent $name) -Destination $destination
-        Remove-Item -Path $zip
-    }
-}
-
 # Installs GStreamer's libraries and development files into
 # <target>\dependencies, where the other scripts look for it first.
 function Install-GStreamer {
@@ -170,7 +149,6 @@ function Install-PlatformPackages {
     Confirm-Crow 'install CMake, LLVM, Ninja and the WiX Toolset with winget, and GStreamer'
     Install-WingetPackages
     Add-LlvmToPath
-    Install-MozTools
     Install-GStreamer
 }
 
@@ -226,7 +204,7 @@ function Install-CargoTools {
 
 function Test-Python {
     if (-not (Test-CrowCommand 'python3') -and -not (Test-CrowCommand 'python')) {
-        Stop-Crow ('Python is required at build time by the WebIDL bindings generator, Stylo and mozjs. ' +
+        Stop-Crow ('Python is required at build time by the WebIDL bindings generator and Stylo. ' +
             'Install Python 3.11 or newer.')
     }
 }

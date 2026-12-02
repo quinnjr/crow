@@ -32,7 +32,7 @@ Replace it with small bash scripts in `scripts/`, and delete the Python.
 Amended during implementation, at the user's request: each script also has a
 PowerShell (`.ps1`) version with the same flags, so Windows is supported
 again. `bootstrap.ps1` does what mach's Windows bootstrap did (winget
-packages, MozTools, GStreamer). See the PS1 rulings in the ledger and the
+packages and GStreamer; not MozTools, which the user said isn't needed). See the PS1 rulings in the ledger and the
 commit "build: Add PowerShell versions of the scripts".
 - Feature parity with every mach flag.
 

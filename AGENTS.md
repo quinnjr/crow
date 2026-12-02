@@ -65,8 +65,8 @@ both versions, and run both test suites: `bash scripts/tests/run.sh` and
 versions pass cargo the same features and options.
 
 There is no Python tooling, but the build still needs Python 3 on `PATH`: the
-WebIDL bindings generator in `components/script_bindings/codegen`, Stylo's
-build script, and on Windows mozjs all run it.
+WebIDL bindings generator in `components/script_bindings/codegen` and Stylo's
+build script both run it.
 
 There is no script to run a browser, package one, or run the Web Platform
 Tests. Don't try to launch a browser to check a change. Verify with

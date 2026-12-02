@@ -332,7 +332,7 @@ function Initialize-CrowEnv {
     $suppressions = [IO.Path]::Combine($CrowRoot, 'support', 'suppressed_leaks_for_asan.txt')
     Set-CrowEnv 'LSAN_OPTIONS' "$($env:LSAN_OPTIONS):suppressions=$suppressions"
 
-    # The WebIDL bindings generator, Stylo and mozjs run Python at build time
+    # The WebIDL bindings generator and Stylo run Python at build time
     # and look for `python3`. Windows usually only has `python`.
     if (-not $env:PYTHON3 -and -not (Test-CrowCommand 'python3') -and (Test-CrowCommand 'python')) {
         Set-CrowEnv 'PYTHON3' 'python'
@@ -358,13 +358,6 @@ function Initialize-CrowEnv {
         } elseif ($script:CrowFeatureArgs -match 'media-gstreamer') {
             Write-CrowMessage ('warning: GStreamer not found. Run scripts\bootstrap.ps1, ' +
                 'or pass --no-media to build without it.')
-        }
-
-        # mozjs builds SpiderMonkey with the MozTools that bootstrap.ps1 puts
-        # in the target directory, unless MOZTOOLS_PATH points elsewhere.
-        $moztools = [IO.Path]::Combine((Get-CrowTargetDir), 'dependencies', 'moztools', '4.0')
-        if (-not $env:MOZTOOLS_PATH -and -not $env:MOZILLABUILD -and -not (Test-Path $moztools)) {
-            Write-CrowMessage 'warning: MozTools not found. Run scripts\bootstrap.ps1.'
         }
     }
 }
