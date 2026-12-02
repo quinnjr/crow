@@ -86,7 +86,8 @@ If PowerShell refuses to run the scripts, allow local scripts once with
 
 The PowerShell scripts take the same flags as the bash ones. Inside a
 PowerShell session, quote a bare `--` as `'--'`, because PowerShell removes it
-otherwise. CI does not build on Windows.
+otherwise. CI does not build on Windows, and the PowerShell scripts have so
+far only been tested with PowerShell 7 on Linux, not on Windows itself.
 
 ### Notes
 

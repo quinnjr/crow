@@ -26,5 +26,7 @@ RUSTC=rustc crow_cargo doc --lib --keep-going
 if [[ "${CROW_DRY_RUN:-0}" != "1" ]]; then
     docs="${CARGO_TARGET_DIR:-$CROW_ROOT/target}/doc"
     mkdir -p "$docs"
-    cp "$CROW_ROOT"/etc/doc.servo.org/* "$docs/"
+    # Copy the directory's contents, including `.nojekyll`, which a `*` glob
+    # would miss.
+    cp -R "$CROW_ROOT/etc/doc.servo.org/." "$docs/"
 fi

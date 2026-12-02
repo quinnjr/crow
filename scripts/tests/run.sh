@@ -154,6 +154,18 @@ expect_contains "doc: runs cargo doc" "$OUT" "cargo doc"
 expect_contains "doc: library only" "$OUT" "--lib"
 expect_contains "doc: keeps going" "$OUT" "--keep-going"
 
+# doc.sh copies the static files, including `.nojekyll`, which stops GitHub
+# Pages from running Jekyll over the documentation.
+DOC_BIN="$(mktemp -d)"
+DOC_TARGET="$(mktemp -d)"
+TMP_DIRS+=("$DOC_BIN" "$DOC_TARGET")
+printf '#!/bin/sh\nexit 0\n' >"$DOC_BIN/cargo"
+chmod +x "$DOC_BIN/cargo"
+PATH="$DOC_BIN:$PATH" CARGO_TARGET_DIR="$DOC_TARGET" env -u CROW_DRY_RUN "$S/doc.sh" >/dev/null 2>&1
+if [[ -f "$DOC_TARGET/doc/.nojekyll" && -f "$DOC_TARGET/doc/index.html" ]]; then pass; else
+    fail "doc: copies the static files, including .nojekyll" "found: $(ls -A "$DOC_TARGET/doc" 2>/dev/null | tr '\n' ' ')"
+fi
+
 dry "$S/clean.sh"
 expect_contains "clean: runs cargo clean on the workspace" "$OUT" "cargo clean --manifest-path $ROOT/Cargo.toml"
 
@@ -236,6 +248,12 @@ expect_contains "test-unit --doc --profile: cargo profile" "$OUT" "--profile che
 dry "$S/test-unit.sh" -r -p servo-url
 expect_contains "test-unit -r: release profile" "$OUT" "--release"
 
+dry "$S/test-unit.sh" -p crow --features "foo bar"
+expect_contains "test-unit --features: passes the caller's features" "$OUT" '--features foo\ bar'
+
+dry "$S/test-unit.sh" -p crow --use-crown
+expect_contains "test-unit --use-crown: adds the crown feature" "$OUT" "--features crown"
+
 dry "$S/test-unit.sh" --no-run
 expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
 
@@ -248,7 +266,7 @@ make_path() {
     local dir tool
     dir="$(mktemp -d)"
     TMP_DIRS+=("$dir")
-    for tool in bash dirname basename grep sed cat tr id; do
+    for tool in bash dirname basename grep sed cat tr id mktemp rm; do
         ln -s "$(command -v "$tool")" "$dir/$tool"
     done
     printf '#!/bin/sh\necho Linux\n' >"$dir/uname"
@@ -315,6 +333,21 @@ bootstrap "$(make_path apt-get apt-cache sudo cargo python3 cargo-binstall cargo
 expect_not_contains "bootstrap: keeps an installed cargo-binstall" "$OUT" "cargo-binstall@"
 expect_not_contains "bootstrap: keeps an installed nextest" "$OUT" "cargo-nextest"
 expect_not_contains "bootstrap: keeps an installed taplo" "$OUT" "taplo-cli"
+
+# On macOS, GStreamer comes from the official packages, which need sudo.
+MAC_PATH="$(make_path brew sudo curl installer cargo python3)"
+printf '#!/bin/sh\necho Darwin\n' >"$MAC_PATH/uname"
+bootstrap "$MAC_PATH" --yes
+expect_status "bootstrap macOS: succeeds" 0
+expect_contains "bootstrap macOS: installs the Brewfile" "$OUT" "brew bundle install --file"
+expect_contains "bootstrap macOS: downloads GStreamer" "$OUT" "gstreamer-1.0-1.22.3-universal.pkg"
+expect_contains "bootstrap macOS: downloads the GStreamer development files" "$OUT" "gstreamer-1.0-devel-1.22.3-universal.pkg"
+expect_count "bootstrap macOS: installs both packages" "$OUT" "sudo installer -pkg" 2
+
+bootstrap "$MAC_PATH"
+expect_status "bootstrap macOS: without --yes, skips GStreamer but succeeds" 0
+expect_not_contains "bootstrap macOS: without --yes, nothing runs as root" "$OUT" "sudo"
+expect_contains "bootstrap macOS: without --yes, says GStreamer was skipped" "$ERR" "GStreamer was not installed"
 
 bootstrap "$(make_path apt-get apt-cache sudo cargo)" --yes --skip-platform
 expect_status "bootstrap: fails without python3" 1

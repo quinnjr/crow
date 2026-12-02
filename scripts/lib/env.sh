@@ -52,6 +52,9 @@ CROW_TOML_GLOBS=(
 
 CROW_PROFILE_ARGS=()
 CROW_FEATURE_ARGS=()
+# The features the caller asked for, and `crown` with --use-crown, without the
+# default ones. For commands that pick their own packages, like test-unit.sh.
+CROW_EXTRA_FEATURES=()
 CROW_CARGO_ARGS=()
 CROW_PROFILE_NAME="dev"
 CROW_HAS_PACKAGE=0
@@ -81,7 +84,7 @@ crow_usage() {
 }
 
 # crow_parse_args "$@" reads the common flags. It fills CROW_PROFILE_ARGS,
-# CROW_FEATURE_ARGS and CROW_CARGO_ARGS, and sets CROW_PROFILE_NAME,
+# CROW_FEATURE_ARGS, CROW_EXTRA_FEATURES and CROW_CARGO_ARGS, and sets CROW_PROFILE_NAME,
 # CROW_HAS_PACKAGE and CROW_USE_CROWN.
 crow_parse_args() {
     local media=1
@@ -91,6 +94,7 @@ crow_parse_args() {
 
     CROW_PROFILE_ARGS=()
     CROW_FEATURE_ARGS=()
+    CROW_EXTRA_FEATURES=()
     CROW_CARGO_ARGS=()
     CROW_PROFILE_NAME="dev"
     CROW_HAS_PACKAGE=0
@@ -170,6 +174,7 @@ crow_parse_args() {
     fi
     if ((${#extra_features[@]} > 0)); then
         features+=("${extra_features[@]}")
+        CROW_EXTRA_FEATURES+=("${extra_features[@]}")
     fi
 
     if ((CROW_USE_CROWN == 1)); then
@@ -182,6 +187,7 @@ crow_parse_args() {
         # used to invalidate its caches and lint again.
         # See https://github.com/servo/servo/issues/35072#issuecomment-2600749483
         features+=(crown)
+        CROW_EXTRA_FEATURES+=(crown)
     fi
 
     if ((${#features[@]} > 0)); then

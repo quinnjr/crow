@@ -50,7 +50,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `doc.sh`, `clean.sh`, `bootstrap.sh`) in place of `./mach`. They support
   Linux, macOS, and WSL. Each has a PowerShell version (`build.ps1` and so on)
   with the same flags, for Windows. `bootstrap.ps1` installs the winget
-  packages and GStreamer that `./mach bootstrap` installed.
+  packages and GStreamer that `./mach bootstrap` installed. The PowerShell
+  scripts have not been tested on Windows yet.
 - `scripts/lint.sh` replaces `./mach test-tidy`. It checks formatting with
   `cargo fmt` and `taplo`, and runs clippy with `-D warnings`.
 - The `script_bindings` build script finds Python through the `PYTHON3`

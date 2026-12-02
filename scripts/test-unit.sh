@@ -112,6 +112,11 @@ case "$mode" in
 esac
 
 command+=("${packages[@]}")
+# The default engine features are left out, because most of these crates don't
+# have them, but the ones the caller asked for are passed on.
+if ((${#CROW_EXTRA_FEATURES[@]} > 0)); then
+    command+=(--features "${CROW_EXTRA_FEATURES[*]}")
+fi
 if ((no_run == 0)); then
     command+=(--no-fail-fast)
 fi

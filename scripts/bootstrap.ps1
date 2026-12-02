@@ -162,7 +162,10 @@ function Install-RustToolchain {
         # Newer versions of rustup don't install the toolchain on their own.
         $installed = $false
         if (-not (Test-CrowDryRun)) {
+            # See Invoke-CrowCommand: stderr must not end the script.
+            $ErrorActionPreference = 'Continue'
             & rustup show active-toolchain *> $null
+            $ErrorActionPreference = 'Stop'
             $installed = ($LASTEXITCODE -eq 0)
         }
         if (-not $installed) {
@@ -203,7 +206,7 @@ function Install-CargoTools {
 }
 
 function Test-Python {
-    if (-not (Test-CrowCommand 'python3') -and -not (Test-CrowCommand 'python')) {
+    if (-not (Test-CrowPython 'python3') -and -not (Test-CrowPython 'python')) {
         Stop-Crow ('Python is required at build time by the WebIDL bindings generator and Stylo. ' +
             'Install Python 3.11 or newer.')
     }

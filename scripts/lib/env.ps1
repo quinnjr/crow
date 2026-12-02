@@ -16,7 +16,8 @@
 # Set `CROW_PLATFORM` to `windows`, `macos` or `linux` to override the
 # detected system; the tests use this.
 #
-# The scripts work in Windows PowerShell 5.1 and in PowerShell 7.
+# The scripts are written for Windows PowerShell 5.1 and PowerShell 7. So far
+# they have only been run with PowerShell 7 on Linux, not on Windows.
 
 Set-StrictMode -Version 3
 $ErrorActionPreference = 'Stop'
@@ -60,6 +61,9 @@ $CrowTomlGlobs = @(
 
 $CrowProfileArgs = @()
 $CrowFeatureArgs = @()
+# The features the caller asked for, and `crown` with --use-crown, without the
+# default ones. For commands that pick their own packages, like test-unit.ps1.
+$CrowExtraFeatures = @()
 $CrowCargoArgs = @()
 $CrowProfileName = 'dev'
 $CrowHasPackage = $false
@@ -114,14 +118,21 @@ function Set-CrowEnv([string]$Name, [string]$Value) {
     if (-not $script:CrowSavedEnv.ContainsKey($Name)) {
         $script:CrowSavedEnv[$Name] = [Environment]::GetEnvironmentVariable($Name)
     }
-    [Environment]::SetEnvironmentVariable($Name, $Value)
+    Set-Item -Path "env:$Name" -Value $Value
 }
 
 # Restore-CrowEnv puts back the environment variables that Set-CrowEnv changed.
-# Every script calls it in a `finally` block.
+# Every script calls it in a `finally` block. A variable that was not set
+# before is removed: [Environment]::SetEnvironmentVariable would leave it set
+# to an empty string, and cargo fails when RUSTC is empty.
 function Restore-CrowEnv {
     foreach ($name in @($script:CrowSavedEnv.Keys)) {
-        [Environment]::SetEnvironmentVariable($name, $script:CrowSavedEnv[$name])
+        $value = $script:CrowSavedEnv[$name]
+        if ($null -eq $value) {
+            Remove-Item -Path "env:$name" -ErrorAction SilentlyContinue
+        } else {
+            Set-Item -Path "env:$name" -Value $value
+        }
     }
     $script:CrowSavedEnv = @{}
 }
@@ -148,6 +159,15 @@ function ConvertTo-CrowQuoted([string]$Argument) {
     return $Argument
 }
 
+# Test-CrowPython NAME tells whether a Python interpreter runs. On Windows,
+# `python3.exe` may be a placeholder that only opens the Microsoft Store.
+function Test-CrowPython([string]$Name) {
+    if (-not (Test-CrowCommand $Name)) { return $false }
+    $ErrorActionPreference = 'Continue'
+    & $Name --version *> $null
+    return ($LASTEXITCODE -eq 0)
+}
+
 # Invoke-CrowCommand COMMAND ARGS... runs a program. Its exit status is in
 # $LASTEXITCODE afterwards. With CROW_DRY_RUN=1 it prints the command on one
 # line instead, and sets $LASTEXITCODE to 0.
@@ -160,6 +180,10 @@ function Invoke-CrowCommand([string]$Command, [string[]]$Arguments = @()) {
         $global:LASTEXITCODE = 0
         return
     }
+    # In Windows PowerShell 5.1, a program's output on stderr becomes an error
+    # when stderr is redirected, and with 'Stop' that error would end the
+    # script. Only the exit status decides whether the program failed.
+    $ErrorActionPreference = 'Continue'
     & $Command @Arguments
 }
 
@@ -174,7 +198,7 @@ function Invoke-CrowStep([string]$Description, [scriptblock]$Action) {
 }
 
 # ConvertFrom-CrowArgs ARGS reads the common flags. It fills CrowProfileArgs,
-# CrowFeatureArgs and CrowCargoArgs, and sets CrowProfileName, CrowHasPackage
+# CrowFeatureArgs, CrowExtraFeatures and CrowCargoArgs, and sets CrowProfileName, CrowHasPackage
 # and CrowUseCrown.
 function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
     $media = $true
@@ -182,6 +206,7 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
     $features = @()
     $script:CrowProfileArgs = @()
     $script:CrowFeatureArgs = @()
+    $script:CrowExtraFeatures = @()
     $script:CrowCargoArgs = @()
     $script:CrowProfileName = 'dev'
     $script:CrowHasPackage = $false
@@ -271,6 +296,7 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
         if ((Get-CrowPlatform) -eq 'windows') { $features += 'no-wgl' }
     }
     $features += $extraFeatures
+    $script:CrowExtraFeatures = @($extraFeatures)
 
     if ($script:CrowUseCrown) {
         $current = $env:CARGO_BUILD_RUSTC
@@ -283,6 +309,7 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
         # used to invalidate its caches and lint again.
         # See https://github.com/servo/servo/issues/35072#issuecomment-2600749483
         $features += 'crown'
+        $script:CrowExtraFeatures += 'crown'
     }
 
     if ($features.Count -gt 0) {
@@ -334,7 +361,7 @@ function Initialize-CrowEnv {
 
     # The WebIDL bindings generator and Stylo run Python at build time
     # and look for `python3`. Windows usually only has `python`.
-    if (-not $env:PYTHON3 -and -not (Test-CrowCommand 'python3') -and (Test-CrowCommand 'python')) {
+    if (-not $env:PYTHON3 -and -not (Test-CrowPython 'python3') -and (Test-CrowPython 'python')) {
         Set-CrowEnv 'PYTHON3' 'python'
     }
 

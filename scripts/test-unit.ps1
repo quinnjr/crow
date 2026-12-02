@@ -99,6 +99,9 @@ try {
     }
 
     $arguments += $packages
+    # The default engine features are left out, because most of these crates
+    # don't have them, but the ones the caller asked for are passed on.
+    if ($CrowExtraFeatures.Count -gt 0) { $arguments += @('--features', ($CrowExtraFeatures -join ' ')) }
     if (-not $noRun) { $arguments += '--no-fail-fast' }
     if ($nocapture -and $mode -eq 'nextest') { $arguments += '--nocapture' }
     $arguments += $rest

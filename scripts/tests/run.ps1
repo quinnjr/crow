@@ -55,6 +55,16 @@ function Expect-Equal([string]$Name, [string]$Actual, [string]$Expected) {
     if ($Actual -ceq $Expected) { Pass } else { Fail $Name @("expected: $Expected", "actual:   $Actual") }
 }
 
+# Set-TestEnv NAME VALUE sets an environment variable, or removes it when VALUE
+# is $null. ([Environment]::SetEnvironmentVariable would set it to empty.)
+function Set-TestEnv([string]$Name, $Value) {
+    if ($null -eq $Value) {
+        Remove-Item -Path "env:$Name" -ErrorAction SilentlyContinue
+    } else {
+        Set-Item -Path "env:$Name" -Value $Value
+    }
+}
+
 # Invoke-Script NAME [ARGS...] runs scripts/NAME in a child PowerShell. Fills
 # Out, Err and Status. Environment variables in $Env (a hashtable) are set for
 # the run; a $null value removes the variable.
@@ -65,14 +75,14 @@ function Invoke-Script([string]$Name, [string[]]$Arguments = @(), [hashtable]$En
     foreach ($key in $Env.Keys) { $all[$key] = $Env[$key] }
     foreach ($key in $all.Keys) {
         $saved[$key] = [Environment]::GetEnvironmentVariable($key)
-        [Environment]::SetEnvironmentVariable($key, $all[$key])
+        Set-TestEnv $key $all[$key]
     }
     $errFile = Join-Path (New-TempDir) 'stderr'
     try {
         $output = & $PowerShell -NoProfile -NonInteractive -File (Join-Path $Scripts $Name) @Arguments 2>$errFile
         $script:Status = $LASTEXITCODE
     } finally {
-        foreach ($key in $saved.Keys) { [Environment]::SetEnvironmentVariable($key, $saved[$key]) }
+        foreach ($key in $saved.Keys) { Set-TestEnv $key $saved[$key] }
     }
     $script:Out = ($output | Out-String)
     $script:Err = (Get-Content -Raw -Path $errFile -ErrorAction SilentlyContinue)
@@ -126,20 +136,23 @@ try {
     # The scripts must not change the environment of the session that runs
     # them, because PowerShell runs a script in the caller's process.
     $probe = Join-Path (New-TempDir) 'probe.ps1'
-    Set-Content -Path $probe -Value @(
+    # A variable that was unset must be unset again, not empty: cargo fails
+    # when RUSTC or CARGO_BUILD_RUSTC is set to an empty string.
+    $unset = @('CARGO_BUILD_RUSTC', 'LSAN_OPTIONS', 'RUSTC', 'RUST_LOG', 'PYTHON3')
+    Set-Content -Path $probe -Value (@(
+        ('foreach ($name in @(''' + ($unset -join "', '") + ''')) { Remove-Item -Path "env:$name" -ErrorAction SilentlyContinue }'),
         '$env:CROW_DRY_RUN = "1"',
         '$before = $env:PATH',
         "& '$(Join-Path $Scripts 'build.ps1')' --use-crown | Out-Null",
-        '"rustc=[$env:CARGO_BUILD_RUSTC]"',
-        '"lsan=[$env:LSAN_OPTIONS]"',
+        "& '$(Join-Path $Scripts 'doc.ps1')' | Out-Null",
+        "& '$(Join-Path $Scripts 'fmt.ps1')' | Out-Null",
+        "& '$(Join-Path $Scripts 'lint.ps1')' | Out-Null",
         '"path-same=$($before -eq $env:PATH)"'
-    )
-    $saved = $env:CARGO_BUILD_RUSTC
-    $env:CARGO_BUILD_RUSTC = $null
+    ) + @($unset | ForEach-Object { "`"$_-exists=`$(Test-Path env:$_)`"" }))
     $probeOut = (& $PowerShell -NoProfile -NonInteractive -File $probe 2>$null | Out-String)
-    $env:CARGO_BUILD_RUSTC = $saved
-    Expect-Contains 'session: CARGO_BUILD_RUSTC is restored' $probeOut 'rustc=[]'
-    Expect-Contains 'session: LSAN_OPTIONS is restored' $probeOut 'lsan=[]'
+    foreach ($name in $unset) {
+        Expect-Contains "session: $name is unset again" $probeOut "$name-exists=False"
+    }
     Expect-Contains 'session: PATH is restored' $probeOut 'path-same=True'
 
     # A real run passes on cargo's exit status.
@@ -200,6 +213,21 @@ try {
     Expect-Contains 'doc: runs cargo doc' $Out 'cargo doc'
     Expect-Contains 'doc: library only' $Out '--lib'
     Expect-Contains 'doc: keeps going' $Out '--keep-going'
+
+    # doc.ps1 copies the static files, including `.nojekyll`.
+    $docBin = New-TempDir
+    $docTarget = New-TempDir
+    if ($Sep -eq '\') {
+        Set-Content -Path (Join-Path $docBin 'cargo.cmd') -Value '@exit /b 0'
+    } else {
+        Set-Content -Path (Join-Path $docBin 'cargo') -Value "#!/bin/sh`nexit 0"
+        & chmod +x (Join-Path $docBin 'cargo')
+    }
+    Invoke-Script 'doc.ps1' -Real -Env @{ PATH = ($docBin + [IO.Path]::PathSeparator + $env:PATH); CARGO_TARGET_DIR = $docTarget }
+    $docDir = Join-Path $docTarget 'doc'
+    if ((Test-Path (Join-Path $docDir '.nojekyll')) -and (Test-Path (Join-Path $docDir 'index.html'))) { Pass } else {
+        Fail 'doc: copies the static files, including .nojekyll' @("status: $Status", "stderr: $Err")
+    }
 
     Invoke-Script 'clean.ps1'
     Expect-Contains 'clean: runs cargo clean on the workspace' $Out ("cargo clean --manifest-path " + (Join-Path $Root 'Cargo.toml'))
@@ -284,6 +312,12 @@ try {
     Invoke-Script 'test-unit.ps1' @('-r', '-p', 'servo-url')
     Expect-Contains 'test-unit -r: release profile' $Out '--release'
 
+    Invoke-Script 'test-unit.ps1' @('-p', 'crow', '--features', 'foo bar')
+    Expect-Contains 'test-unit --features: passes the caller''s features' $Out "--features 'foo bar'"
+
+    Invoke-Script 'test-unit.ps1' @('-p', 'crow', '--use-crown')
+    Expect-Contains 'test-unit --use-crown: adds the crown feature' $Out '--features crown'
+
     Invoke-Script 'test-unit.ps1' @('--no-run')
     Expect-NotContains 'test-unit --no-run: no --no-fail-fast' $Out '--no-fail-fast'
 
@@ -343,6 +377,36 @@ try {
     Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = (New-FakePath @('rustup', 'cargo')) }
     Expect-Status 'bootstrap: fails without Python' 1
     Expect-Contains 'bootstrap: explains why Python is needed' $Err 'required at build time'
+
+    # Windows has a `python3.exe` that only opens the Microsoft Store. A
+    # `python3` that doesn't run doesn't count.
+    $storeStub = New-FakePath @('rustup', 'cargo')
+    if ($Sep -eq '\') {
+        Set-Content -Path (Join-Path $storeStub 'python3.cmd') -Value '@exit /b 9009'
+    } else {
+        Set-Content -Path (Join-Path $storeStub 'python3') -Value "#!/bin/sh`nexit 9009"
+        & chmod +x (Join-Path $storeStub 'python3')
+    }
+    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = $storeStub }
+    Expect-Status 'bootstrap: a python3 that does not run is not Python' 1
+
+    # When `python3` doesn't run but `python` does, the build uses `python`.
+    $pyBin = New-TempDir
+    $pyLog = Join-Path $pyBin 'log'
+    if ($Sep -eq '\') {
+        Set-Content -Path (Join-Path $pyBin 'python3.cmd') -Value '@exit /b 9009'
+        Set-Content -Path (Join-Path $pyBin 'python.cmd') -Value '@exit /b 0'
+        Set-Content -Path (Join-Path $pyBin 'cargo.cmd') -Value "@echo PYTHON3=%PYTHON3%>> `"$pyLog`""
+    } else {
+        Set-Content -Path (Join-Path $pyBin 'python3') -Value "#!/bin/sh`nexit 9009"
+        Set-Content -Path (Join-Path $pyBin 'python') -Value "#!/bin/sh`nexit 0"
+        Set-Content -Path (Join-Path $pyBin 'cargo') -Value "#!/bin/sh`necho `"PYTHON3=`$PYTHON3`" >> '$pyLog'"
+        & chmod +x (Join-Path $pyBin 'python3') (Join-Path $pyBin 'python') (Join-Path $pyBin 'cargo')
+    }
+    Invoke-Script 'check.ps1' @('-p', 'servo-url') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
+    $pyText = ''
+    if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
+    Expect-Contains 'check: uses python when python3 does not run' $pyText 'PYTHON3=python'
 
     # --- The PowerShell and bash scripts agree ------------------------------
 

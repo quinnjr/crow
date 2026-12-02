@@ -18,6 +18,10 @@ PACKAGES_DIR="$CROW_ROOT/scripts/packages"
 CARGO_BINSTALL_VERSION="1.27.0"
 # Keep in sync with .github/actions/setup-ci/action.yml.
 CARGO_NEXTEST_VERSION="0.9.140"
+# On macOS only the official GStreamer distribution is supported.
+GSTREAMER_MACOS_URL="https://github.com/servo/servo-build-deps/releases/download/macOS"
+GSTREAMER_MACOS_VERSION="1.22.3"
+GSTREAMER_MACOS_ROOT="/Library/Frameworks/GStreamer.framework/Versions/1.0"
 
 assume_yes=0
 skip_platform=0
@@ -91,6 +95,38 @@ as_root() {
     fi
 }
 
+# install_macos_gstreamer installs the official GStreamer packages, which need
+# root. Without --yes and without a terminal to ask on, it says how to install
+# them by hand and carries on.
+install_macos_gstreamer() {
+    local libs="gstreamer-1.0-$GSTREAMER_MACOS_VERSION-universal.pkg"
+    local devel="gstreamer-1.0-devel-$GSTREAMER_MACOS_VERSION-universal.pkg"
+    local dir package
+
+    if [[ -d "$GSTREAMER_MACOS_ROOT" ]] && [[ "${CROW_DRY_RUN:-0}" != "1" ]]; then
+        return 0
+    fi
+    if ((assume_yes == 0)) && [[ ! -t 0 ]]; then
+        {
+            echo "warning: GStreamer was not installed, because it needs root. Either run"
+            echo "scripts/bootstrap.sh --yes, or install it yourself:"
+            echo "  curl -L -o /tmp/$libs $GSTREAMER_MACOS_URL/$libs"
+            echo "  curl -L -o /tmp/$devel $GSTREAMER_MACOS_URL/$devel"
+            echo "  sudo installer -pkg /tmp/$libs -target / && sudo installer -pkg /tmp/$devel -target /"
+            echo "Or build without it with --no-media."
+        } >&2
+        return 0
+    fi
+    confirm "install GStreamer $GSTREAMER_MACOS_VERSION into /Library/Frameworks"
+
+    dir="$(mktemp -d)"
+    for package in "$libs" "$devel"; do
+        crow_run curl -L --fail -o "$dir/$package" "$GSTREAMER_MACOS_URL/$package"
+        crow_run sudo installer -pkg "$dir/$package" -target /
+    done
+    rm -rf "$dir"
+}
+
 install_platform_packages() {
     local packages=() known=() package
 
@@ -102,6 +138,7 @@ install_platform_packages() {
     if [[ "$(uname -s)" == "Darwin" ]]; then
         has brew || crow_die "Homebrew not found. Install it from https://brew.sh and run this again."
         crow_run brew bundle install --file "$PACKAGES_DIR/Brewfile"
+        install_macos_gstreamer
         return 0
     fi
 
