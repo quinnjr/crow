@@ -148,18 +148,26 @@ install_platform_packages() {
         as_root apt-get update
         # Debian doesn't have every package that Ubuntu has, and newer releases
         # drop or rename some, so leave out the ones that apt can't install.
-        # A simulated install answers that directly, without root: it accepts
-        # a virtual package that another package provides, and rejects a name
-        # that other packages still mention but nothing provides any more
-        # (for which `apt-cache show` succeeds).
+        # A simulated install answers that without root: it accepts a virtual
+        # package that another package provides, and says "no installation
+        # candidate" for a name that other packages still mention but nothing
+        # provides any more (for which `apt-cache show` succeeds). Only those
+        # two answers skip a package. Any other failure, such as a dependency
+        # problem or a broken system, keeps it, so that the real install below
+        # shows apt's own error instead of the package going missing quietly.
+        echo "Checking which packages apt can install..." >&2
+        local answer
         for package in "${packages[@]}"; do
-            if apt-get install -s --no-install-recommends "$package" >/dev/null 2>&1; then
+            if answer="$(LC_ALL=C apt-get install -s --no-install-recommends "$package" 2>&1)"; then
                 known+=("$package")
-            else
+            elif [[ "$answer" == *"has no installation candidate"* || "$answer" == *"Unable to locate package"* ]]; then
                 echo "Skipping $package: apt can't install it on this system." >&2
+            else
+                known+=("$package")
             fi
         done
-        ((${#known[@]} > 0)) || crow_die "apt doesn't know any of the packages in $PACKAGES_DIR/apt.txt"
+        ((${#known[@]} > 0)) || crow_die "apt can't install any of the packages in $PACKAGES_DIR/apt.txt." \
+            "Run \`sudo apt-get update\` to fetch the package lists, and try again."
         as_root apt-get install -y --no-install-recommends "${known[@]}"
     elif has dnf; then
         while IFS= read -r package; do packages+=("$package"); done < <(read_packages "$PACKAGES_DIR/dnf.txt")
