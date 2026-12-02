@@ -55,8 +55,13 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   and `tiny-skia`. Visible differences: an SVG with no size and no `viewBox`
   is 300x150, as in other browsers; SVG text has no shaping or per-character
   font fallback; filter primitives other than `feGaussianBlur`, `feOffset`
-  and `feDropShadow` are ignored; gzipped `.svgz` is not decoded; and
-  elements nested deeper than 128 levels make the image fail to load.
+  and `feDropShadow` are ignored, as is a filter with more than 16
+  primitives; gzipped `.svgz` is not decoded; an SVG whose width or height
+  is 0 is not drawn; elements nested deeper than 128 levels make the image
+  fail to load; and an embedded `<image>` larger than 2^25 pixels is not
+  drawn. Rasterizing one SVG image stops after two seconds or a fixed
+  amount of pixel work, leaving out the elements not drawn by then, so a
+  hostile document cannot occupy the engine indefinitely.
 - `FontResolver` in `servo-net-traits` no longer uses `usvg` types. It takes
   an `SvgFontRequest` and returns an `SvgFontFace`: the font file, shared
   rather than copied, and the face's index in it.

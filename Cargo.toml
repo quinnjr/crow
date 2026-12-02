@@ -217,10 +217,10 @@ sha3 = "0.12"
 skrifa = "0.49.0"
 # skia-rs SVG web-content support is not on crates.io yet; pin the merge of
 # quinnjr/skia-rs#32 until a release includes it.
-skia-rs-canvas = { git = "https://github.com/quinnjr/skia-rs", rev = "af5e22409aa9cd0d0016827449c63e9d5546eead" }
-skia-rs-core = { git = "https://github.com/quinnjr/skia-rs", rev = "af5e22409aa9cd0d0016827449c63e9d5546eead" }
-skia-rs-svg = { git = "https://github.com/quinnjr/skia-rs", rev = "af5e22409aa9cd0d0016827449c63e9d5546eead" }
-skia-rs-text = { git = "https://github.com/quinnjr/skia-rs", rev = "af5e22409aa9cd0d0016827449c63e9d5546eead", default-features = false }
+skia-rs-canvas = { git = "https://github.com/quinnjr/skia-rs", rev = "e11e2b5725b53f61b51f12806aa1a7f6169ed25e" }
+skia-rs-core = { git = "https://github.com/quinnjr/skia-rs", rev = "e11e2b5725b53f61b51f12806aa1a7f6169ed25e" }
+skia-rs-svg = { git = "https://github.com/quinnjr/skia-rs", rev = "e11e2b5725b53f61b51f12806aa1a7f6169ed25e" }
+skia-rs-text = { git = "https://github.com/quinnjr/skia-rs", rev = "e11e2b5725b53f61b51f12806aa1a7f6169ed25e", default-features = false }
 smallvec = { version = "1.15", features = ["serde", "union"] }
 speexdsp-resampler = "0.1.0"
 sponge-cursor = "0.1"
