@@ -85,9 +85,6 @@ class Windows(Base):
         super().__init__(triple)
         self.is_windows = True
 
-    def executable_suffix(self) -> str:
-        return ".exe"
-
     @classmethod
     def download_and_extract_dependency(cls, zip_path: str, full_spec: str) -> None:
         if not os.path.isfile(zip_path):

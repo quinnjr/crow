@@ -18,11 +18,9 @@ from enum import Enum
 from os import path
 from typing import Any, List, Optional, Tuple, TypeGuard
 
-import toml
 from packaging.version import parse as parse_version
 
 import servo.platform
-import servo.util as util
 
 
 class SanitizerKind(Enum):
@@ -66,16 +64,10 @@ class BuildTarget(object):
     def triple(self) -> str:
         return self.target_triple
 
-    def binary_name(self) -> str:
-        return f"servoshell{servo.platform.get().executable_suffix()}"
-
     def configure_build_environment(self, env: dict[str, str], config: dict[str, Any], topdir: pathlib.Path) -> None:
         pass
 
     def is_cross_build(self) -> bool:
-        return False
-
-    def needs_packaging(self) -> bool:
         return False
 
 
@@ -87,11 +79,13 @@ class CrossBuildTarget(BuildTarget):
 class AndroidTarget(CrossBuildTarget):
     DEFAULT_TRIPLE = "aarch64-linux-android"
 
+    # Minimum supported Android API level.
+    MIN_SDK = 29
+
     @staticmethod
     def min_sdk() -> int:
         """Minimum supported Android API level"""
-        version_catalog_file = path.join(util.SERVO_ROOT, "support", "android", "apk", "gradle", "libs.versions.toml")
-        return int(toml.load(version_catalog_file)["versions"]["android-sdk-min"])
+        return AndroidTarget.MIN_SDK
 
     def ndk_configuration(self) -> dict[str, str]:
         target = self.triple()
@@ -237,7 +231,7 @@ class AndroidTarget(CrossBuildTarget):
 
         # Needed for tikv-jemalloc, which doesn't respect TARGET_AR and co.
         # On macos this lead to it falling back to `ar` and missing jemalloc
-        # symbols in libservoshell.so.
+        # symbols in the final library.
         env["AR"] = to_ndk_bin("llvm-ar")
         env["RANLIB"] = to_ndk_bin("llvm-ranlib")
 
@@ -266,20 +260,8 @@ class AndroidTarget(CrossBuildTarget):
         env["ANDROID_NDK_HOME"] = env["ANDROID_NDK_ROOT"]
         env["TARGET_PKG_CONFIG_SYSROOT_DIR"] = path.join(llvm_toolchain, "sysroot")
 
-    def binary_name(self) -> str:
-        return "libservoshell.so"
-
     def is_cross_build(self) -> bool:
         return True
-
-    def needs_packaging(self) -> bool:
-        return True
-
-    def get_package_path(self, build_type_directory: str) -> str:
-        base_path = util.get_target_dir()
-        base_path = path.join(base_path, self.triple())
-        apk_name = "servoapp.apk"
-        return path.join(base_path, build_type_directory, apk_name)
 
 
 class OpenHarmonyTarget(CrossBuildTarget):
@@ -489,32 +471,6 @@ class OpenHarmonyTarget(CrossBuildTarget):
             for flag_name in ("CFLAGS", "CXXFLAGS"):
                 target_var = f"{flag_name}_{triple}"
                 env[target_var] = env.get(target_var, "") + " " + " ".join(san_compile_flags)
-
-    def runtime_libraries(self) -> List[pathlib.Path]:
-        if self.cargo_ohos_info is None:
-            # This shouldn't be possible, but if it does, then `build_env()` is not called on some path.
-            raise RuntimeError("Internal Error: cargo_ohos_info field not initialized yet")
-        required_libraries = self.cargo_ohos_info["runtime_libraries"]
-        return [pathlib.Path(lib["path"]) for lib in required_libraries]
-
-    def binary_name(self) -> str:
-        return "libservoshell.so"
-
-    def needs_packaging(self) -> bool:
-        return True
-
-    def get_package_path(self, build_type_directory: str, flavor: Optional[str] = None) -> str:
-        base_path = util.get_target_dir()
-        base_path = path.join(base_path, "openharmony", self.triple())
-        hap_name = "servoshell-default-signed.hap"
-        if not flavor:
-            flavor = "default"
-        build_output_path = path.join("entry", "build", flavor, "outputs", "default")
-        return path.join(base_path, build_type_directory, build_output_path, hap_name)
-
-    def abi_string(self) -> str:
-        abi_map = {"aarch64-unknown-linux-ohos": "arm64-v8a", "x86_64-unknown-linux-ohos": "x86_64"}
-        return abi_map[self.triple()]
 
 
 def is_android(target: BuildTarget) -> TypeGuard[AndroidTarget]:

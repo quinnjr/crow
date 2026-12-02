@@ -125,10 +125,6 @@ jobs:
       # We should find a nother way to handle that to avoid needing to hand-out this
       # permission.
       actions: write
-      # The following two are used by the code that uploads a comment and check run
-      # when processing WPT results.
-      checks: write
-      pull-requests: write
     strategy:
       fail-fast: ${{ fromJson(needs.parse-comment.outputs.configuration).fail_fast }}
       matrix:
@@ -138,15 +134,10 @@ jobs:
     secrets: inherit
     with:
       workflow: ${{ matrix.workflow }}
-      wpt: ${{ matrix.wpt }}
       profile: ${{ matrix.profile }}
       unit-tests: ${{ matrix.unit_tests }}
-      devtools-tests: ${{ matrix.devtools_tests }}
       build-libservo: ${{ matrix.build_libservo }}
-      wpt-args: ${{ matrix.wpt_args }}
       build-args: ${{ matrix.build_args }}
-      number-of-wpt-chunks: ${{ matrix.number_of_wpt_chunks }}
-      bencher: ${{ matrix.bencher }}
       coverage: ${{ matrix.coverage }}
       capi: ${{ matrix.capi }}
 
@@ -165,17 +156,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           REQUIRED_MQ_JOBS_SUCCEEDED=${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
-          # Using `contains()` on the output object doesn't seem to work, so we convert to JSON and use
-          # jq at runtime to check the fields of the optional jobs.
-          OPTIONAL_JOB_STATUS_JSON="${{toJSON(needs.run-try.outputs.ohos_optional_job_status)}}"
-          OPTIONAL_JOBS_SUCCEEDED=$(echo "${OPTIONAL_JOB_STATUS_JSON}" | jq 'all(.[].result == "success"; .)')
           # The variables expand to `true` or `false`, which can be directly run to evaluate the condition.
-          if ${REQUIRED_MQ_JOBS_SUCCEEDED} && ${OPTIONAL_JOBS_SUCCEEDED} ; then
+          if ${REQUIRED_MQ_JOBS_SUCCEEDED} ; then
             RESULT_EMOJI="✨"
             TRY_RESULT="succeeded."
-          elif ${REQUIRED_MQ_JOBS_SUCCEEDED} ; then
-            RESULT_EMOJI="⚠️"
-            TRY_RESULT="succeeded with failures of jobs that don't block the Merge Queue. Please check the workflow run for details."
           elif ${{ contains(needs.*.result, 'failure') }} ; then
             RESULT_EMOJI="⚠️"
             TRY_RESULT="failed!"

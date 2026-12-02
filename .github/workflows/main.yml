@@ -41,7 +41,7 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             ARGS="linux-unit-tests lint"
           elif [ "${{ github.event_name }}" = "push" ]; then
-            ARGS="bencher production-bencher coverage"
+            ARGS="coverage"
           else
             ARGS="fail-fast full"
           fi
@@ -63,15 +63,10 @@ jobs:
     secrets: inherit
     with:
       workflow: ${{ matrix.workflow }}
-      wpt: ${{ matrix.wpt }}
       profile: ${{ matrix.profile }}
       unit-tests: ${{ matrix.unit_tests }}
-      devtools-tests: ${{ matrix.devtools_tests }}
       build-libservo: ${{ matrix.build_libservo }}
-      wpt-args: ${{ matrix.wpt_args }}
       build-args: ${{ matrix.build_args }}
-      number-of-wpt-chunks: ${{ matrix.number_of_wpt_chunks }}
-      bencher: ${{ matrix.bencher }}
       coverage: ${{ matrix.coverage }}
       capi: ${{ matrix.capi }}
 

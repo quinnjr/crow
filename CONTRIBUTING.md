@@ -119,12 +119,12 @@ Don't stash, commit, or revert them.
 ./mach test-tidy    # repo-wide style and license checks
 ./mach clippy       # lints
 ./mach test-unit    # unit tests (use -p <crate> to narrow)
-./mach test-wpt <path>   # relevant Web Platform Tests
 ```
 
+- This fork builds the engine as a library only. servoshell has been removed,
+  so there is no browser to run and the Web Platform Tests can't be run here.
 - Don't edit `tests/wpt/tests/`. It mirrors upstream WPT. Put fork-specific
-  tests in `tests/wpt/mozilla/tests/` and update expectations in
-  `tests/wpt/meta/` with `./mach update-wpt`.
+  tests in `tests/wpt/mozilla/tests/`.
 - Follow the [Servo style guide](https://book.servo.org/contributing/style-guide.html).
   New source files need the MPL 2.0 license header.
 
