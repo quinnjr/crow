@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI coding agents working in the Servo repository.
+Guidance for AI coding agents working in the Crow repository.
 
 > **Project policy:** Servo's contribution guidelines in the
 > [Servo Book](https://book.servo.org/contributing/getting-started) restrict
@@ -10,8 +10,11 @@ Guidance for AI coding agents working in the Servo repository.
 
 ## Overview
 
-Servo is a web browser engine written in Rust. This fork builds it as a
-library only (the `servo` crate in `components/servo`). **servoshell, the
+Crow is a web browser engine written in Rust, forked from
+[Servo](https://github.com/servo/servo). This fork builds it as a
+library only (the `crow` crate in `components/servo`). Only that crate and the
+user-visible branding are renamed: the internal `servo-*` crates, the `Servo`
+Rust types, and the tooling keep their upstream names. **servoshell, the
 browser application, has been removed**, so there is no binary to run and no
 way to run the Web Platform Tests. Most documentation lives in the
 [Servo Book](https://book.servo.org); the files in `docs/` mostly redirect there.
@@ -28,7 +31,7 @@ way to run the Web Platform Tests. Most documentation lives in the
 | `components/net/` | Networking, fetch, caching, cookies |
 | `components/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
 | `components/shared/` | Shared types and traits used across components |
-| `components/servo/` | The `libservo` embedding API |
+| `components/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
 | `python/` | `mach` build system, `tidy` linter, WPT tooling |
 | `support/` | Platform packaging, `crown` (custom lint plugin) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
@@ -42,7 +45,7 @@ environment, the toolchain (pinned in `rust-toolchain.toml`), and the features.
 
 ```sh
 ./mach bootstrap               # install system dependencies (first time)
-./mach build --dev             # debug build of the `servo` library (-d)
+./mach build --dev             # debug build of the `crow` library (-d)
 ./mach build --release         # optimized build (-r)
 ./mach check                   # fast type check without producing build artifacts
 ```

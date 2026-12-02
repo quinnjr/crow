@@ -14,7 +14,7 @@ mod common;
 use std::rc::Rc;
 
 use common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
-use servo::{JSValue, WebViewBuilder, run_content_process};
+use crow::{JSValue, WebViewBuilder, run_content_process};
 use servo_config::{opts, prefs};
 
 fn test_multiprocess_preference_observer() {

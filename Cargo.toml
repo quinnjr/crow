@@ -14,10 +14,10 @@ exclude = [".cargo", "support/crown"]
 
 [workspace.package]
 version = "0.9.0"
-authors = ["The Servo Project Developers"]
-repository = "https://github.com/servo/servo"
+authors = ["The Crow Developers", "The Servo Project Developers"]
+repository = "https://github.com/quinnjr/servo"
 # A generic description for packages that don't have a meaningful description yet.
-description = "A component of the servo web-engine."
+description = "A component of the Crow web engine."
 license = "MPL-2.0"
 edition = "2024"
 publish = true
@@ -312,7 +312,7 @@ script_bindings = { package = "servo-script-bindings", version = "=0.9.0", path 
 script_traits = { package = "servo-script-traits", version = "=0.9.0", path = "components/shared/script" }
 script_webcrypto = { package = "servo-script-webcrypto", version = "=0.9.0", path = "components/script_webcrypto" }
 script_webgpu = { package = "servo-script-webgpu", version = "=0.9.0", path = "components/script_webgpu" }
-servo = { version = "=0.9.0", path = "components/servo", default-features = false }
+crow = { version = "=0.9.0", path = "components/servo", default-features = false }
 servo-allocator = { version = "=0.9.0", path = "components/allocator" }
 servo-background-hang-monitor = { version = "=0.9.0", path = "components/background_hang_monitor" }
 servo-background-hang-monitor-api = { version = "=0.9.0", path = "components/shared/background_hang_monitor" }
