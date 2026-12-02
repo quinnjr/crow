@@ -644,7 +644,10 @@ class CommandBase(object):
             # See https://github.com/servo/servo/issues/35072#issuecomment-2600749483
             features += ["crown"]
 
-        if "-p" not in cargo_args:  # We're building specific package, that may not have features
+        # When specific packages are selected, features can only be given for the `crow` crate,
+        # and only when it is one of them.
+        selected_packages = [cargo_args[i + 1] for i, arg in enumerate(cargo_args[:-1]) if arg == "-p"]
+        if not selected_packages or "crow" in selected_packages:
             features += list(self.features)
 
             # The engine features that servoshell used to turn on. Without them a large part of
@@ -667,6 +670,8 @@ class CommandBase(object):
                 features.append("webgl_backtrace")
             if self.config["build"]["dom-backtrace"]:
                 features.append("js_backtrace")
+            if selected_packages:
+                features = [f"crow/{feature}" for feature in features]
             args += ["--features", " ".join(features)]
 
         if with_debug_assertions or self.config["build"]["debug-assertions"]:

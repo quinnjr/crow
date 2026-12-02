@@ -162,7 +162,7 @@ impl WGPU {
                     } => {
                         let glob = Arc::clone(&self.global);
                         let buffers = Arc::clone(&self.buffers);
-                        let resp_sender = sender.clone();
+                        let resp_sender = sender;
                         let token = self.poller.token();
                         let callback = Box::from(move |result: BufferAccessResult| {
                             drop(token);
