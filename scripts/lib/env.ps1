@@ -361,9 +361,14 @@ function Initialize-CrowEnv {
     $suppressions = [IO.Path]::Combine($CrowRoot, 'support', 'suppressed_leaks_for_asan.txt')
     Set-CrowEnv 'LSAN_OPTIONS' "$($env:LSAN_OPTIONS):suppressions=$suppressions"
 
-    # The WebIDL bindings generator and Stylo run Python at build time
-    # and look for `python3`. Windows usually only has `python`.
-    if (-not $env:PYTHON3 -and -not (Test-CrowPython 'python3') -and (Test-CrowPython 'python')) {
+    # Outside Windows, Stylo's build script runs `python3` unless PYTHON3 names
+    # another Python, so point it at `python` when that is the only one. On
+    # Windows, Stylo runs python.exe and build.rs falls back to `python` by
+    # itself. PYTHON3 is left alone there, because build.rs reruns when it
+    # changes: setting it here would rebuild the bindings whenever the build
+    # alternates with plain cargo or rust-analyzer.
+    if ((Get-CrowPlatform) -ne 'windows' -and -not $env:PYTHON3 -and
+        -not (Test-CrowPython 'python3') -and (Test-CrowPython 'python')) {
         Set-CrowEnv 'PYTHON3' 'python'
     }
 

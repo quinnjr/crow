@@ -440,6 +440,16 @@ try {
     if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
     Expect-Contains 'check: uses python when python3 is too old' $pyText 'PYTHON3=python'
 
+    # On Windows, Stylo runs python.exe and build.rs falls back to `python`, so
+    # PYTHON3 is left alone. Setting it would make cargo rerun the bindings
+    # generator whenever the build alternates with plain cargo or rust-analyzer.
+    Remove-Item -Force -ErrorAction SilentlyContinue $pyLog
+    Invoke-Script 'check.ps1' @('-p', 'servo-url') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null; CROW_PLATFORM = 'windows' }
+    $pyText = ''
+    if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
+    Expect-Contains 'check on Windows: runs cargo' $pyText 'PYTHON3='
+    Expect-NotContains 'check on Windows: leaves PYTHON3 unset' $pyText 'PYTHON3=python'
+
     # --- The PowerShell and bash scripts agree ------------------------------
 
     if (Get-Command bash -ErrorAction SilentlyContinue) {
