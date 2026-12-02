@@ -216,7 +216,7 @@ install_cargo_tools() {
 check_python() {
     if ! has python3; then
         crow_die "python3 is required at build time by the WebIDL bindings generator and Stylo." \
-            "Install Python 3.11 or newer."
+            "Install Python 3.10 or newer."
     fi
 }
 

@@ -135,6 +135,6 @@ fn find_python() -> Command {
 
     panic!(
         "No suitable python found! Tried: `python3`, `python`. \
-        Install Python 3.11 or newer, or set PYTHON3."
+        Install Python 3.10 or newer, or set PYTHON3."
     );
 }

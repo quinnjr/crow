@@ -75,7 +75,7 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
   - **Windows 10/11 SDK (anything >= 10.0.19041.0)** (`Microsoft.VisualStudio.Component.Windows{10, 11}SDK.{>=19041}`)
   - **MSVC v143 - VS 2022 C++ x64/x86 build tools (Latest)** (`Microsoft.VisualStudio.Component.VC.Tools.x86.x64`)
   - **C++ ATL for latest v143 build tools (x86 & x64)** (`Microsoft.VisualStudio.Component.VC.ATL`)
-- Install [Python](https://www.python.org/downloads/windows/) 3.11 or newer, and add it to `PATH`
+- Install [Python](https://www.python.org/downloads/windows/) 3.10 or newer, and add it to `PATH`
 - Restart your shell to make sure `cargo` is available
 - Install the other dependencies: `.\scripts\bootstrap.ps1`
 - Build the Crow library: `.\scripts\build.ps1`
@@ -92,6 +92,6 @@ far only been tested with PowerShell 7 on Linux, not on Windows itself.
 ### Notes
 
 The build scripts are bash for Linux, macOS, and WSL, and PowerShell for
-Windows. Building also needs Python 3.11 or newer on `PATH`, which
+Windows. Building also needs Python 3.10 or newer on `PATH`, which
 `scripts/bootstrap.sh` installs on Linux. Android and OpenHarmony builds are
 not supported by the scripts.

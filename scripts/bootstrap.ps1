@@ -208,7 +208,7 @@ function Install-CargoTools {
 function Test-Python {
     if (-not (Test-CrowPython 'python3') -and -not (Test-CrowPython 'python')) {
         Stop-Crow ('Python is required at build time by the WebIDL bindings generator and Stylo. ' +
-            'Install Python 3.11 or newer.')
+            'Install Python 3.10 or newer.')
     }
 }
 
