@@ -26,7 +26,7 @@ cd crow
 git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
 git flow init -d                               # main / develop, default prefixes
-./mach bootstrap
+scripts/bootstrap.sh
 ```
 
 Leave this main checkout on `develop` and don't edit files in it. All work
@@ -87,14 +87,14 @@ are in.
 **Build, test, and commit inside the worktree.**
 
 ```sh
-./mach build --dev
+scripts/build.sh --dev
 # ...edit, test, commit...
 git push -u origin feature/my-change
 # open a PR against develop on quinnjr/crow
 ```
 
 Each worktree has its own `target/` directory, so the first build in a new
-worktree is a full build. Use `./mach check` when you only need a quick check.
+worktree is a full build. Use `scripts/check.sh` when you only need a quick check.
 
 **Clean up** once the pull request is merged. From the main checkout:
 
@@ -128,11 +128,14 @@ Don't stash, commit, or revert them.
 ## Before opening a pull request
 
 ```sh
-./mach fmt          # format Rust, Python, and TOML
-./mach test-tidy    # repo-wide style and license checks
-./mach clippy       # lints
-./mach test-unit    # unit tests (use -p <crate> to narrow)
+scripts/fmt.sh          # format Rust and TOML
+scripts/lint.sh         # check formatting and run clippy (warnings are errors)
+scripts/test-unit.sh    # unit tests (use -p <crate> to narrow)
 ```
+
+On Windows, use the PowerShell versions (`scripts\fmt.ps1` and so on), which
+take the same flags. If you change a script, change both versions, and run
+`bash scripts/tests/run.sh` and `pwsh scripts/tests/run.ps1`.
 
 - This fork builds the engine as a library only. servoshell has been removed,
   so there is no browser to run and the Web Platform Tests can't be run here.
@@ -157,9 +160,9 @@ git push -u origin feature/sync-upstream-YYYY-MM-DD
 # open a PR against develop on quinnjr/crow
 ```
 
-Upstream keeps the engine crates in `src/`. This fork keeps them in
+Upstream keeps the engine crates in `components/`. This fork keeps them in
 `src/`. Git follows the rename when merging, but a crate that is new upstream
-arrives under `src/`. Move it to `src/` and add it to the workspace
+arrives under `components/`. Move it to `src/` and add it to the workspace
 `Cargo.toml` as part of the sync.
 
 ## AI-assisted contributions
@@ -193,9 +196,9 @@ All code in this repository is licensed under the
    * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
   ```
 
-  and in Python, TOML, or shell:
+  and in TOML or shell:
 
-  ```python
+  ```sh
   # Copyright (c) 2026 Joseph Quinn
   #
   # This Source Code Form is subject to the terms of the Mozilla Public
@@ -203,4 +206,4 @@ All code in this repository is licensed under the
   # file, You can obtain one at https://mozilla.org/MPL/2.0/.
   ```
 
-  Use the year the file was created. `./mach test-tidy` accepts this header.
+  Use the year the file was created. No tool checks the header.

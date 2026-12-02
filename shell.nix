@@ -1,4 +1,4 @@
-# This provides a shell with all the necesarry packages required to run mach and build servo
+# This provides a shell with all the necessary packages required to build Crow
 # NOTE: This does not work offline or for nix-build
 
 {
@@ -55,19 +55,7 @@ let
   };
   androidSdk = androidComposition.androidsdk;
 
-  # FHS wrappers for Python tools installed via venv (e.g ruff, pyrefly)
-  # These allow running dynamically linked binaries on NixOS without patching them.
-  # The wrappers provide an FHS environment at runtime.
-  mkVenvFhsWrapper =
-    name:
-    buildFHSEnv {
-      inherit name;
-      runScript = writeShellScript "${name}-fhs" ''
-        exec "${toString ./.}/.venv/bin/${name}" "$@"
-      '';
-    };
-
-  # Required by ./mach build --android
+  # Required when cross-compiling for Android
   androidEnvironment = lib.optionalAttrs buildAndroid rec {
     ANDROID_SDK_ROOT = "${androidSdk}/libexec/android-sdk";
     ANDROID_NDK_ROOT = "${ANDROID_SDK_ROOT}/ndk-bundle";
@@ -103,11 +91,8 @@ stdenv.mkDerivation (androidEnvironment // {
     # Build utilities
     cmake dbus gcc git pkg-config which llvm perl yasm m4
 
-    # Ensure the Python version is same as the one in `.python-version` file so
-    # that `uv` will just symlink to the one in nix store. Otherwise `uv` will
-    # download a pre-built binary that won't work on nix.
+    # The WebIDL bindings generator and Stylo run Python at build time.
     python311
-    uv
 
     # This pins gnumake to 4.3 since 4.4 breaks jobserver
     # functionality in mozjs and causes builds to be extremely
@@ -205,15 +190,6 @@ stdenv.mkDerivation (androidEnvironment // {
       # get patched in a way that makes them dependent on the Nix store.
       repo_root=$(git rev-parse --show-toplevel)
       export RUSTUP_HOME=$repo_root/.rustup
-    else
-      # On NixOS, export FHS wrapper paths so mach can prepend them to PATH at runtime
-      # This ensures the FHS-wrapped binaries take precedence over .venv/bin
-      export SERVO_NIX_BIN_DIR="${
-        lib.makeBinPath [
-          (mkVenvFhsWrapper "ruff")
-          (mkVenvFhsWrapper "pyrefly")
-        ]
-      }"
     fi
   '';
 })

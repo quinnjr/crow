@@ -17,26 +17,11 @@ on:
       build-libservo:
         required: true
         type: boolean
-      coverage:
-        required: true
-        type: boolean
       capi:
         required: true
         type: boolean
 
 jobs:
-  win:
-    if: ${{ inputs.workflow == 'windows' }}
-    name: Windows
-    uses: ./.github/workflows/windows.yml
-    secrets: inherit
-    with:
-      profile: ${{ inputs.profile }}
-      build-args: ${{ inputs.build-args }}
-      unit-tests: ${{ inputs.unit-tests }}
-      build-libservo: ${{ inputs.build-libservo }}
-      capi: ${{ inputs.capi }}
-
   macos:
     if: ${{ inputs.workflow == 'macos' }}
     name: macOS (x86_64)
@@ -73,7 +58,6 @@ jobs:
       build-args: ${{ inputs.build-args }}
       unit-tests: ${{ inputs.unit-tests }}
       build-libservo: ${{ inputs.build-libservo }}
-      coverage: ${{ inputs.coverage }}
       capi: ${{ inputs.capi }}
 
   linux-arm64:
@@ -86,7 +70,6 @@ jobs:
       build-args: ${{ inputs.build-args }}
       unit-tests: ${{ inputs.unit-tests }}
       build-libservo: ${{ inputs.build-libservo }}
-      coverage: ${{ inputs.coverage }}
       capi: ${{ inputs.capi }}
 
   lint:

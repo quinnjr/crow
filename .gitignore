@@ -2,14 +2,10 @@
 /.cargo/*
 !/.cargo/config.*
 /.rustup
-/.servobuild
 /.wpt
 /.vs
 /target
 /tests/wpt/reftests-report/report.html
-/python/_virtualenv*
-/python/_venv*
-/python/tidy/servo_tidy.egg-info
 /tests/wpt/sync
 /tests/wpt/**/**/.cache/
 *.pkl
@@ -28,9 +24,6 @@ servo.pftrace
 webrender-captures/
 /screenshots
 /etc/notarization/
-
-# Python setuptools
-/servo.egg-info
 
 # Allow CSV files to be used as resources in tests
 !/tests/**/*.csv
