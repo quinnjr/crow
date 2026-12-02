@@ -422,7 +422,9 @@ impl GlobalScope {
             },
             // Step 8.2. If rethrow errors is true and script's muted errors is true, then:
             // Throw a "NetworkError" DOMException.
-            RethrowErrors::Yes => Err(Error::Network(None)),
+            RethrowErrors::Yes => Err(Error::Network(Some(
+                "Script evaluation failed and its errors are muted".into(),
+            ))),
             // Step 8.3. Otherwise, rethrow errors is false. Perform the following steps:
             // Report an exception given by evaluationStatus.[[Value]] for script's
             // settings object's global object.

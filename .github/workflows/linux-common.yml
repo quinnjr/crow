@@ -74,6 +74,9 @@ jobs:
     runs-on: ${{ needs.runner-select.outputs.selected-runner-label }}
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
         if: ${{ runner.environment != 'self-hosted' }}
@@ -164,6 +167,9 @@ jobs:
     runs-on: ${{ inputs.github-runner-label }}
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
         if: ${{ runner.environment != 'self-hosted' }}
@@ -200,6 +206,9 @@ jobs:
     runs-on: ${{ inputs.github-runner-label }}
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
         with:

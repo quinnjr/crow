@@ -90,6 +90,9 @@ jobs:
     runs-on: ${{ needs.runner-select.outputs.selected-runner-label }}
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
 
       - name: ccache
         # FIXME: “Error: Restoring cache failed: Error: Unable to locate executable file: sh.”
@@ -173,6 +176,9 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
       - name: Setup Python
         uses: ./.github/actions/setup-python
       - name: Determine MSRV
@@ -195,6 +201,9 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
       - name: Install cargo-c # required by servo-capi-tests's build.rs
         uses: taiki-e/install-action@v2
         with:
