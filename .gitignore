@@ -12,7 +12,6 @@
 /python/tidy/servo_tidy.egg-info
 /tests/wpt/sync
 /tests/wpt/**/**/.cache/
-/tests/dromaeo/dromaeo
 *.pkl
 *.pyc
 *.swp
@@ -69,17 +68,11 @@ Sessionx.vim
 # Layout debugger trace files
 layout_trace*
 
-# Package managers
-support/macos/Brewfile.lock.json
-
 # direnv
 .envrc
 
 # Justfiles
 justfile
-
-# devcontainer
-devcontainer-lock.json
 
 # WPT Manifest files (cached and generated)
 tests/wpt/meta/MANIFEST.json

@@ -173,14 +173,9 @@ skip = [
     # avoided.
     "libloading",
 
-    # Duplicated by wgpu/egui+dependencies
-    "objc2-ui-kit",
+    # Duplicated by wgpu+dependencies
     "read-fonts",
-    "font-types",
     "skrifa",
-    "vello_common",
-    "vello_cpu",
-    "fearless_simd",
 
     # Duplicated by resvg/image
     "roxmltree",
@@ -207,12 +202,6 @@ skip = [
     "toml",
     "toml_datetime",
     "winnow",
-
-    # Duplicated by cssparser which brings in new versions
-    "phf",
-    "phf_generator",
-    "phf_macros",
-    "phf_shared",
 
     # Duplicated by serde_with crate (proc macro helpers, so no binary size increase)
     "darling",

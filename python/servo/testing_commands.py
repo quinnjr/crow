@@ -7,7 +7,6 @@
 # option. This file may not be copied, modified, or distributed
 # except according to those terms.
 
-import argparse
 import json
 import logging
 import os
@@ -15,19 +14,13 @@ import os.path as path
 import shutil
 import subprocess
 import sys
-import tempfile
 import textwrap
-import threading
-import time
-from argparse import ArgumentParser
 from contextlib import chdir
-from pathlib import Path
 from typing import Any, List, Optional
 
 import tidy
 import wpt
 import wpt.manifestupdate
-import wpt.run
 import wpt.update
 from mach.decorators import (
     Command,
@@ -35,11 +28,8 @@ from mach.decorators import (
     CommandProvider,
 )
 
-import servo.devtools_tests
 import servo.try_parser
-from servo.command_base import BuildType, CommandBase, call, check_call
-from servo.platform.build_target import AndroidTarget, is_android, is_openharmony
-from servo.post_build_commands import ANDROID_APP_NAME, PostBuildCommands, shell_quote
+from servo.command_base import BuildType, CommandBase, call
 from servo.util import delete
 
 SCRIPT_PATH = os.path.split(__file__)[0]
@@ -71,7 +61,6 @@ TOML_GLOBS = [
     "components/media/backends/*/*.toml",
     "components/media/*/*/*/*.toml",
     "etc/ci/scenario/*.toml",
-    "ports/*/*.toml",
     "support/*/*.toml",
     "python/tidy/tests/*.toml",
     "python/tidy/tests/*/*.toml",
@@ -140,28 +129,10 @@ def pretty_print_json_decode_error(error: json.decoder.JSONDecodeError) -> None:
 
 @CommandProvider
 class MachCommands(CommandBase):
-    DEFAULT_RENDER_MODE = "cpu"
-    HELP_RENDER_MODE = "Value can be 'cpu', 'gpu' or 'both' (default " + DEFAULT_RENDER_MODE + ")"
-
     def __init__(self, context: Any) -> None:
         CommandBase.__init__(self, context)
         if not hasattr(self.context, "built_tests"):
             self.context.built_tests = False
-
-    @Command("test-perf", description="Run the page load performance test", category="testing")
-    @CommandArgument("--base", default=None, help="the base URL for testcases")
-    @CommandArgument("--date", default=None, help="the datestamp for the data")
-    @CommandArgument("--submit", "-a", default=False, action="store_true", help="submit the data to perfherder")
-    def test_perf(self, base: str | None = None, date: str | None = None, submit: bool = False) -> int:
-        env = self.build_env()
-        cmd = ["bash", "test_perf.sh"]
-        if base:
-            cmd += ["--base", base]
-        if date:
-            cmd += ["--date", date]
-        if submit:
-            cmd += ["--submit"]
-        return call(cmd, env=env, cwd=path.join("etc", "ci", "performance"))
 
     @Command("test-unit", description="Run unit tests", category="testing")
     @CommandArgument("--package", "-p", default=None, help="Specific package to test")
@@ -214,7 +185,6 @@ class MachCommands(CommandBase):
             "servo-script-bindings",
             "selectors",
             "servo-config",
-            "servoshell",
             "servo-url",
             "servo-storage",
             "servo-storage-traits",
@@ -227,12 +197,6 @@ class MachCommands(CommandBase):
         if not packages:
             packages = set(os.listdir(path.join(self.context.topdir, "tests", "unit"))) - set([".DS_Store"])
             packages |= set(self_contained_tests)
-
-        # Servoshell is meant as an app library and links in NAPI, which
-        # is not available when running unit-tests.
-        if is_openharmony(self.target) and "servoshell" in packages:
-            print("Skipping servoshell unit tests on OpenHarmony.")
-            packages.remove("servoshell")
 
         in_crate_packages = []
         for crate in self_contained_tests:
@@ -429,93 +393,6 @@ class MachCommands(CommandBase):
 
         return 0 if passed else 1
 
-    @Command("test-devtools", description="Run tests for devtools.", category="testing")
-    @CommandArgument("test_names", nargs=argparse.REMAINDER, help="Only run tests that match these patterns")
-    @CommandArgument(
-        "-N",
-        "--num-threads",
-        default="auto",
-        help="Number of parallel workers: auto, logical, or a number; 0 to disable",
-    )
-    @CommandBase.common_command_arguments(binary_selection=True)
-    def test_devtools(self, servo_binary: str, test_names: list[str], num_threads: str, **kwargs: Any) -> int:
-        import pytest
-
-        args = [
-            os.path.join(SCRIPT_PATH, "devtools_tests"),
-            "--servo-binary",
-            servo_binary,
-            "--script-path",
-            SCRIPT_PATH,
-            "-n",
-            num_threads,
-            "-v",
-        ]
-        if test_names:
-            args.extend(["-k", " or ".join(test_names)])
-
-        print("Running devtools tests...")
-        return pytest.main(args)
-
-    @Command(
-        "test-wpt-failure",
-        description="Run the tests harness that verifies that the test failures are reported correctly",
-        category="testing",
-        parser=wpt.create_parser,
-    )
-    @CommandBase.common_command_arguments(build_configuration=False, build_type=True)
-    def test_wpt_failure(self, build_type: BuildType, **kwargs: Any) -> bool:
-        kwargs["pause_after_test"] = False
-        kwargs["include"] = ["infrastructure/failing-test.html"]
-        return not self._test_wpt(build_type=build_type, **kwargs)
-
-    @Command(
-        "test-wpt", description="Run the regular web platform test suite", category="testing", parser=wpt.create_parser
-    )
-    @CommandArgument("--multiprocess", "-M", default=False, action="store_true", help="Run in multiprocess mode")
-    @CommandArgument(
-        "--update-expectations",
-        "-u",
-        default=False,
-        action="store_true",
-        help="Update test expectations after test run",
-    )
-    # Keep `allow_target_configuration` above `common_command_arguments`: binary_selection requires the
-    # target to be configured already.
-    @CommandBase.allow_target_configuration
-    @CommandBase.common_command_arguments(binary_selection=True)
-    def test_wpt(
-        self, servo_binary: Optional[str], multiprocess: bool, update_expectations: bool, **kwargs: Any
-    ) -> int:
-        if update_expectations:
-            if kwargs["log_raw"]:
-                print("Do not specify --log-raw when updating tests directly")
-                return 1
-            with tempfile.TemporaryDirectory() as temp_dir:
-                kwargs["log_raw"] = [os.path.join(temp_dir, "wpt.log")]
-
-        if self.target.is_cross_build():
-            print("test-wpt doesn't support any cross build targets (yet).")
-            return 1
-        else:
-            assert servo_binary is not None, "servo_binary should only be none on Android / OpenHarmony"
-            test_return_value = self._test_wpt(servo_binary, multiprocess, **kwargs)
-
-        # We should only update when the tests actually failed. In any other case
-        # such as incorrect command parameters, we shouldn't run the update command.
-        # Confusingly, the test command has an exit command of 0 when its command
-        # parameters are invalid (for example a non-existent test file).
-        if update_expectations and test_return_value == 1:
-            update_arguments = wpt.update.parse_args_update(kwargs["log_raw"])
-            return self.update_wpt(**vars(update_arguments))
-
-        return test_return_value
-
-    @CommandBase.allow_target_configuration
-    def _test_wpt(self, servo_binary: str, multiprocess: bool, **kwargs: Any) -> int:
-        return_value = wpt.run.run_tests(servo_binary, multiprocess, **kwargs)
-        return return_value if not kwargs["always_succeed"] else 0
-
     @Command(
         "update-manifest",
         description="Update the cached MANIFEST.json files",
@@ -547,256 +424,6 @@ class MachCommands(CommandBase):
             print("Are you sure you don't want a patch?")
             return 1
         return wpt.update.update_tests(**kwargs)
-
-    @Command("test-ohos-wpt", description="Run a single WPT test on OHOS device using WebDriver", category="testing")
-    @CommandArgument("--test", required=True, help="Path to WPT test (relative to tests/wpt/tests/)")
-    @CommandArgument("--webdriver-port", type=int, default=7000, help="WebDriver server port on OHOS device")
-    @CommandArgument("--wpt-server-port", type=int, default=8000, help="WPT server port on desktop")
-    @CommandArgument("--verbose", action="store_true", help="Enable verbose logging")
-    def test_ohos_wpt(self, **kwargs: Any) -> int:
-        """Run a single WPT test on OHOS device."""
-        script_path = Path(__file__).parent.parent / "wpt" / "ohos_webdriver_test.py"
-
-        cmd = [
-            sys.executable,
-            str(script_path),
-            "--test",
-            kwargs["test"],
-            "--webdriver-port",
-            str(kwargs["webdriver_port"]),
-            "--wpt-server-port",
-            str(kwargs["wpt_server_port"]),
-        ]
-
-        if kwargs.get("verbose"):
-            cmd.append("--verbose")
-
-        print(f"Running OHOS WPT test: {kwargs['test']}")
-        print("Make sure:")
-        print("1. OHOS device is connected and running Servo with WebDriver enabled")
-        print("2. WPT server is running on desktop")
-        print("3. HDC is available in PATH")
-
-        return subprocess.call(cmd)
-
-    @Command("test-jquery", description="Run the jQuery test suite", category="testing")
-    @CommandBase.common_command_arguments(binary_selection=True)
-    def test_jquery(self, servo_binary: str) -> int:
-        return self.jquery_test_runner("test", servo_binary)
-
-    @Command("test-dromaeo", description="Run the Dromaeo test suite", category="testing")
-    @CommandArgument("tests", default=["recommended"], nargs="...", help="Specific tests to run")
-    @CommandArgument("--bmf-output", default=None, help="Specify BMF JSON output file")
-    @CommandBase.common_command_arguments(build_type=True, binary_selection=True)
-    def test_dromaeo(
-        self, tests: list[str], build_type: BuildType, servo_binary: str, bmf_output: str | None = None, **kwargs: Any
-    ) -> None:
-        return self.dromaeo_test_runner(tests, servo_binary, bmf_output, build_type.profile)
-
-    @Command("test-speedometer", description="Run servo's speedometer", category="testing")
-    @CommandArgument("--bmf-output", default=None, help="Specify BMF JSON output file")
-    @CommandBase.common_command_arguments(build_type=True, binary_selection=True)
-    def test_speedometer(
-        self, build_type: BuildType, servo_binary: str, bmf_output: str | None = None, **kwargs: Any
-    ) -> None:
-        return self.speedometer_runner(servo_binary, bmf_output, build_type.profile)
-
-    @Command("update-jquery", description="Update the jQuery test suite expected results", category="testing")
-    @CommandBase.common_command_arguments(binary_selection=True)
-    def update_jquery(self, servo_binary: str) -> int:
-        return self.jquery_test_runner("update", servo_binary)
-
-    @Command(
-        "compare_dromaeo", description="Compare outputs of two runs of ./mach test-dromaeo command", category="testing"
-    )
-    @CommandArgument(
-        "params", default=None, nargs="...", help=" filepaths of output files of two runs of dromaeo test "
-    )
-    def compare_dromaeo(self, params: list[str]) -> None:
-        prev_op_filename = params[0]
-        cur_op_filename = params[1]
-        result = {"Test": [], "Prev_Time": [], "Cur_Time": [], "Difference(%)": []}
-        with open(prev_op_filename, "r") as prev_op, open(cur_op_filename, "r") as cur_op:
-            l1 = prev_op.readline()
-            l2 = cur_op.readline()
-
-            while l1.find("[dromaeo] Saving...") and l2.find("[dromaeo] Saving..."):
-                l1 = prev_op.readline()
-                l2 = cur_op.readline()
-
-            reach = 3
-            while reach > 0:
-                l1 = prev_op.readline()
-                l2 = cur_op.readline()
-                reach -= 1
-
-            while True:
-                l1 = prev_op.readline()
-                l2 = cur_op.readline()
-                if not l1:
-                    break
-                result["Test"].append(l1.split("|")[0].strip())
-                result["Prev_Time"].append(float(l1.split("|")[1].strip()))
-                result["Cur_Time"].append(float(l2.split("|")[1].strip()))
-                a = float(l1.split("|")[1].strip())
-                b = float(l2.split("|")[1].strip())
-                result["Difference(%)"].append(((b - a) / a) * 100)
-
-            width_col1 = max([len(x) for x in result["Test"]])
-            width_col2 = max([len(str(x)) for x in result["Prev_Time"]])
-            width_col3 = max([len(str(x)) for x in result["Cur_Time"]])
-            width_col4 = max([len(str(x)) for x in result["Difference(%)"]])
-
-            for p, q, r, s in zip(["Test"], ["First Run"], ["Second Run"], ["Difference(%)"]):
-                print(
-                    "\033[1m"
-                    + "{}|{}|{}|{}".format(
-                        p.ljust(width_col1), q.ljust(width_col2), r.ljust(width_col3), s.ljust(width_col4)
-                    )
-                    + "\033[0m"
-                    + "\n"
-                    + "--------------------------------------------------"
-                    + "-------------------------------------------------------------------------"
-                )
-
-            for a1, b1, c1, d1 in zip(result["Test"], result["Prev_Time"], result["Cur_Time"], result["Difference(%)"]):
-                if d1 > 0:
-                    print(
-                        "\033[91m"
-                        + "{}|{}|{}|{}".format(
-                            a1.ljust(width_col1),
-                            str(b1).ljust(width_col2),
-                            str(c1).ljust(width_col3),
-                            str(d1).ljust(width_col4),
-                        )
-                        + "\033[0m"
-                    )
-                elif d1 < 0:
-                    print(
-                        "\033[92m"
-                        + "{}|{}|{}|{}".format(
-                            a1.ljust(width_col1),
-                            str(b1).ljust(width_col2),
-                            str(c1).ljust(width_col3),
-                            str(d1).ljust(width_col4),
-                        )
-                        + "\033[0m"
-                    )
-                else:
-                    print(
-                        "{}|{}|{}|{}".format(
-                            a1.ljust(width_col1),
-                            str(b1).ljust(width_col2),
-                            str(c1).ljust(width_col3),
-                            str(d1).ljust(width_col4),
-                        )
-                    )
-
-    def jquery_test_runner(self, cmd: str, binary: str) -> int:
-        base_dir = path.abspath(path.join("tests", "jquery"))
-        jquery_dir = path.join(base_dir, "jquery")
-        run_file = path.join(base_dir, "run_jquery.py")
-
-        # Clone the jQuery repository if it doesn't exist
-        if not os.path.isdir(jquery_dir):
-            check_call(["git", "clone", "-b", "servo", "--depth", "1", "https://github.com/servo/jquery", jquery_dir])
-
-        # Run pull in case the jQuery repo was updated since last test run
-        check_call(["git", "-C", jquery_dir, "pull"])
-
-        # Check that a release servo build exists
-        bin_path = path.abspath(binary)
-
-        return call([run_file, cmd, bin_path, base_dir])
-
-    def dromaeo_test_runner(self, tests: list[str], binary: str, bmf_output: str | None, profile: str) -> None:
-        base_dir = path.abspath(path.join("tests", "dromaeo"))
-        dromaeo_dir = path.join(base_dir, "dromaeo")
-        run_file = path.join(base_dir, "run_dromaeo.py")
-        if bmf_output:
-            bmf_output = path.abspath(bmf_output)
-        else:
-            bmf_output = ""
-
-        # Clone the Dromaeo repository if it doesn't exist
-        if not os.path.isdir(dromaeo_dir):
-            check_call(
-                ["git", "clone", "-b", "servo", "--depth", "1", "https://github.com/notriddle/dromaeo", dromaeo_dir]
-            )
-
-        # Run pull in case the Dromaeo repo was updated since last test run
-        check_call(["git", "-C", dromaeo_dir, "pull"])
-
-        # Compile test suite
-        check_call(["make", "-C", dromaeo_dir, "web"])
-
-        # Check that a release servo build exists
-        bin_path = path.abspath(binary)
-
-        args = [run_file, "|".join(tests), bin_path, base_dir]
-        if bmf_output is not None:
-            args.append(bmf_output)
-            args.append(profile)
-
-        return check_call(args)
-
-    def speedometer_to_bmf(self, speedometer: dict[str, Any], bmf_output: str, profile: str | None = None) -> None:
-        output = dict()
-        profile = "" if profile is None else profile + "/"
-
-        def parse_speedometer_result(result: dict[str, Any]) -> None:
-            if result["unit"] == "ms":
-                output[profile + f"Speedometer/{result['name']}"] = {
-                    "latency": {  # speedometer has ms we need to convert to ns
-                        "value": float(result["mean"]) * 1000000.0,
-                        "lower_value": float(result["min"]) * 1000000.0,
-                        "upper_value": float(result["max"]) * 1000000.0,
-                    }
-                }
-            elif result["unit"] == "score":
-                output[profile + f"Speedometer/{result['name']}"] = {
-                    "score": {
-                        "value": float(result["mean"]),
-                        "lower_value": float(result["min"]),
-                        "upper_value": float(result["max"]),
-                    }
-                }
-            else:
-                raise Exception("Unknown unit!")
-
-            for child in result["children"]:
-                parse_speedometer_result(child)
-
-        for v in speedometer.values():
-            parse_speedometer_result(v)
-        with open(bmf_output, "w", encoding="utf-8") as f:
-            json.dump(output, f, indent=4)
-
-    def speedometer_runner(self, binary: str, bmf_output: str | None, profile: str) -> None:
-        output = subprocess.check_output(
-            [
-                binary,
-                "https://servospeedometer.netlify.app?headless=1",
-                "--pref",
-                "dom_allow_scripts_to_close_windows",
-                "--window-size=1100x900",
-                "--headless",
-            ],
-            encoding="utf-8",
-            timeout=120,
-        )
-        try:
-            speedometer = json.loads(output)
-        except json.decoder.JSONDecodeError as e:
-            pretty_print_json_decode_error(e)
-            print("Error: Failed to parse speedometer results")
-            print("This can happen if other log messages are printed while running servo...")
-            exit(1)
-
-        print(f"Score: {speedometer['Score']['mean']} ± {speedometer['Score']['delta']}")
-
-        if bmf_output:
-            self.speedometer_to_bmf(speedometer, bmf_output, profile)
 
     @Command(
         "update-net-cookies",
@@ -887,160 +514,40 @@ class MachCommands(CommandBase):
         return self.context.commands.dispatch("update-manifest", self.context)
 
     @Command(
-        "smoketest", description="Load a simple page in Servo and ensure that it closes properly", category="testing"
-    )
-    @CommandArgument("params", nargs="...", help="Command-line arguments to be passed through to Servo")
-    @CommandArgument("--multiprocess", "-M", default=False, action="store_true", help="Run in multiprocess mode")
-    @CommandArgument(
-        "--android",
-        default=None,
-        action="store_true",
-        help="Run the smoketest on a connected Android device or emulator "
-        f"(defaults to the `{AndroidTarget.DEFAULT_TRIPLE}` target).",
-    )
-    @CommandArgument(
-        "--target",
-        "-t",
-        default=None,
-        help="Run the smoketest for the given cross-compilation target (e.g. `x86_64-linux-android`).",
-    )
-    # Keep `allow_target_configuration` above `common_command_arguments`: binary_selection requires the
-    # target to be configured already.
-    @CommandBase.allow_target_configuration
-    @CommandBase.common_command_arguments(binary_selection=True, build_type=True)
-    def smoketest(
-        self, servo_binary: Optional[str], build_type: BuildType, multiprocess: bool, params: list[str], **kwargs: Any
-    ) -> int | None:
-        if is_android(self.target):
-            return self.android_smoketest(self.target, build_type)
-        elif is_openharmony(self.target):
-            print(f"mach smoketest is not implemented yet for OpenHarmony targets ({self.target.triple()})")
-            return 1
-
-        assert servo_binary is not None, "servo_binary may only be None on cross-builds (Android / OpenHarmony)"
-        # We pass `-f` here so that any thread panic will cause Servo to exit,
-        # preventing a panic from hanging execution. This means that these kind
-        # of panics won't cause timeouts on CI.
-        args = ["-f", "tests/manual/close-on-load.html"]
-        if multiprocess:
-            args.append("-M")
-        return PostBuildCommands(self.context)._run(servo_binary, params + args)
-
-    def android_smoketest(self, target: AndroidTarget, build_type: BuildType) -> int:
-        adb = self.android_adb_path(dict(os.environ))
-        apk_path = target.get_package_path(build_type.directory_name())
-        if not path.exists(apk_path):
-            print(f"APK not found at {apk_path}. Did you forget to run `./mach build --target {target.triple()}`?")
-            return 1
-
-        # `adb wait-for-device` blocks forever if nothing ever connects
-        device_wait_secs = 5
-        try:
-            subprocess.run([adb, "wait-for-device"], timeout=device_wait_secs, check=True)
-        except subprocess.TimeoutExpired:
-            print(f"No Android device or emulator found within {device_wait_secs}s.")
-            return 1
-        check_call([adb, "install", "-r", apk_path])
-
-        marker = "SERVO_ANDROID_SMOKETEST_OK"
-        url = f"data:text/html,<script>console.log('{marker}')</script>"
-
-        call([adb, "shell", "am", "force-stop", ANDROID_APP_NAME])
-        check_call([adb, "logcat", "-c"])
-
-        component = f"{ANDROID_APP_NAME}/{ANDROID_APP_NAME}.MainActivity"
-        check_call([adb, "shell", f"am start -a android.intent.action.VIEW -d {shell_quote(url)} {component}"])
-
-        # The timeout should be long enough for CI. 30s is a bit arbitrary,
-        # but we can adjust that in the future.
-        timeout_secs = 30
-        # Besides `servoshell` we also log error / fatal levels of things potentially
-        # relevant for a crash. `*:S` silences everything else.
-        logcat = subprocess.Popen(
-            [adb, "logcat", "--format=raw", "servoshell:D", "AndroidRuntime:E", "libc:F", "DEBUG:F", "*:S"],
-            stdout=subprocess.PIPE,
-            text=True,
-        )
-        watchdog = threading.Timer(timeout_secs, logcat.terminate)
-        watchdog.start()
-
-        crash_markers = ("Panic in Rust code", "FATAL EXCEPTION", "Fatal signal")
-        passed = False
-        crashed = False
-        try:
-            assert logcat.stdout is not None
-            for line in logcat.stdout:
-                sys.stdout.write(line)
-                if marker in line:
-                    passed = True
-                    break
-                if any(crash_marker in line for crash_marker in crash_markers):
-                    crashed = True
-                    # Wait a moment for relevant logs to appear in logcat.
-                    time.sleep(1)
-                    logcat.terminate()
-                    sys.stdout.write(logcat.stdout.read())
-                    break
-        finally:
-            watchdog.cancel()
-            if logcat.poll() is None:
-                logcat.terminate()
-            call([adb, "shell", "am", "force-stop", ANDROID_APP_NAME])
-
-        if passed:
-            print("Android smoketest passed.")
-            return 0
-        if crashed:
-            print("Android smoketest failed: Servo crashed during startup (see logcat output above).")
-        else:
-            print(f"Android smoketest failed: did not observe '{marker}' in logcat output within {timeout_secs}s.")
-        return 1
-
-    @Command(
         "try",
         description="""
         Runs try jobs by force pushing to try branch.
 
         Try strings:
 
-          Platforms (combine with modifiers, e.g. linux-wpt, default: linux):
+          Platforms (combine with modifiers, e.g. linux-unit-tests, default: linux):
             linux
+            linux-arm64
             mac/macos
             mac-arm/macos-arm64
             win/windows
-            android
-            ohos/openharmony
             lint/tidy
 
           Modifiers (runs on checked-release if no profile given):
             unit-tests          Run unit tests
             build-libservo      Build libservo library
-            wpt                 Run web-platform-tests
-            bencher             Run benchmarking
             coverage            Run code coverage
             capi                Run C API build
-            perf-analysis       Page load benchmarks via perf-analysis-tools (default: release)
+            debugmozjs          Build with a debug SpiderMonkey
             production          Use production build profile
             release             Use release build profile
             debug               Use dev build profile
           e.g. linux-unit-tests
 
-          Special presets:
-            webgpu              WebGPU CTS (linux, production)
-            webdriver/wd        WebDriver classic tests (linux)
-            vello               Vello canvas WPT subsuite (linux)
-
           Meta keywords:
             full                Run all jobs (default)
             fail-fast           Cancel remaining jobs on first failure
-            bencher             All platform bencher jobs
-            production-bencher  All platform production-profile bencher jobs
+            coverage            Run code coverage
 
           Examples:
             ./mach try full
             ./mach try coverage
-            ./mach try linux-bencher-capi-production
-            ./mach try webgpu
+            ./mach try linux-unit-tests-capi-production
         """,
         category="testing",
     )
@@ -1115,31 +622,3 @@ class MachCommands(CommandBase):
             if result != 0:
                 print("Could not clean up try commit. Sorry! Please try to reset to the previous commit.")
             return result
-
-
-def create_parser_create() -> ArgumentParser:
-    import argparse
-
-    p = argparse.ArgumentParser()
-    p.add_argument("--no-editor", action="store_true", help="Don't try to open the test in an editor")
-    p.add_argument("-e", "--editor", action="store", help="Editor to use")
-    p.add_argument(
-        "--no-run", action="store_true", help="Don't try to update the wpt manifest or open the test in a browser"
-    )
-    p.add_argument("--release", action="store_true", help="Run with a release build of servo")
-    p.add_argument(
-        "--long-timeout",
-        action="store_true",
-        help="Test should be given a long timeout (typically 60s rather than 10s,but varies depending on environment)",
-    )
-    p.add_argument("--overwrite", action="store_true", help="Allow overwriting an existing test file")
-    (
-        p.add_argument(
-            "-r", "--reftest", action="store_true", help="Create a reftest rather than a testharness (js) test"
-        ),
-    )
-    p.add_argument("-ref", "--reference", dest="ref", help="Path to the reference file")
-    p.add_argument("--mismatch", action="store_true", help="Create a mismatch reftest")
-    p.add_argument("--wait", action="store_true", help="Create a reftest that waits until takeScreenshot() is called")
-    p.add_argument("path", action="store", help="Path to the test file")
-    return p

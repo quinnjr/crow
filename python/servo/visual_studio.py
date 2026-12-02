@@ -13,7 +13,6 @@ import dataclasses
 import json
 import os
 import subprocess
-import sys
 from collections.abc import Generator
 from typing import Optional
 
@@ -129,54 +128,3 @@ def find_msvc_installations() -> list[VisualStudioInstallation]:
         "Can't find a Visual Studio installation. "
         "Please set the VSINSTALLDIR and VisualStudioVersion environment variables"
     )
-
-
-def find_msvc_redist_dirs(vs_platform: str) -> Generator[str, None, None]:
-    installations = sorted(set(list(find_msvc_installations())), reverse=True)
-
-    tried = []
-    for installation in installations:
-        redist_dir = os.path.join(installation.vc_install_path, "Redist", "MSVC")
-        if not os.path.isdir(redist_dir):
-            tried.append(redist_dir)
-            continue
-
-        for subdirectory in os.listdir(redist_dir)[::-1]:
-            redist_path = os.path.join(redist_dir, subdirectory)
-            for redist_version in MSVC_REDIST_VERSIONS:
-                # there are two possible paths
-                # `x64\Microsoft.VC*.CRT` or `onecore\x64\Microsoft.VC*.CRT`
-                path1 = os.path.join(vs_platform, "Microsoft.{}.CRT".format(redist_version))
-                path2 = os.path.join("onecore", vs_platform, "Microsoft.{}.CRT".format(redist_version))
-                for path in [path1, path2]:
-                    full_path = os.path.join(redist_path, path)
-                    if os.path.isdir(full_path):
-                        yield full_path
-                    else:
-                        tried.append(full_path)
-
-    print("Couldn't locate MSVC redistributable directory. Tried:", file=sys.stderr)
-    for path in tried:
-        print(f"  * {path}", file=sys.stderr)
-    raise Exception("Can't find a MSVC redistributatable directory.")
-
-
-def find_windows_sdk_installation_path() -> str:
-    """Try to find the Windows SDK installation path using the Windows registry.
-    Raises an Exception if the path cannot be found in the registry."""
-
-    # This module must be imported here, because other platforms also
-    # load this file and the module is platform-specific.
-    import winreg
-
-    # This is based on the advice from
-    # https://stackoverflow.com/questions/35119223/how-to-programmatically-detect-and-locate-the-windows-10-sdk
-    key_path = r"SOFTWARE\Wow6432Node\Microsoft\Microsoft SDKs\Windows\v10.0"
-    try:
-        if sys.platform == "win32":
-            with winreg.OpenKeyEx(winreg.HKEY_LOCAL_MACHINE, key_path) as key:
-                return str(winreg.QueryValueEx(key, "InstallationFolder")[0])
-        else:
-            raise EnvironmentError("Couldn't locate HKEY_LOCAL_MACHINE because it's only available on Windows system")
-    except FileNotFoundError:
-        raise Exception(f"Couldn't find Windows SDK installation path in registry at path ({key_path})")

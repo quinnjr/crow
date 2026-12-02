@@ -10,8 +10,10 @@ Guidance for AI coding agents working in the Servo repository.
 
 ## Overview
 
-Servo is a web browser engine written in Rust. The reference embedder is
-**servoshell** (`ports/servoshell`). Most documentation lives in the
+Servo is a web browser engine written in Rust. This fork builds it as a
+library only (the `servo` crate in `components/servo`). **servoshell, the
+browser application, has been removed**, so there is no binary to run and no
+way to run the Web Platform Tests. Most documentation lives in the
 [Servo Book](https://book.servo.org); the files in `docs/` mostly redirect there.
 
 ## Repository layout
@@ -27,7 +29,6 @@ Servo is a web browser engine written in Rust. The reference embedder is
 | `components/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
 | `components/shared/` | Shared types and traits used across components |
 | `components/servo/` | The `libservo` embedding API |
-| `ports/servoshell/` | Desktop, Android, and OpenHarmony shell |
 | `python/` | `mach` build system, `tidy` linter, WPT tooling |
 | `support/` | Platform packaging, `crown` (custom lint plugin) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
@@ -41,36 +42,35 @@ environment, the toolchain (pinned in `rust-toolchain.toml`), and the features.
 
 ```sh
 ./mach bootstrap               # install system dependencies (first time)
-./mach build --dev             # debug build (-d)
+./mach build --dev             # debug build of the `servo` library (-d)
 ./mach build --release         # optimized build (-r)
-./mach check                   # fast type check without producing binaries
-./mach run --dev <url>         # run servoshell
-./mach run --release -- --headless <url>
+./mach check                   # fast type check without producing build artifacts
 ```
 
 Other build profiles: `--profile checked-release`, `production`, `profiling`.
 A full build is slow, so prefer `./mach check` for quick iteration and build
 only what you need.
 
+There is no `./mach run`, `./mach package`, or `./mach test-wpt`. Don't try to
+launch a browser to check a change. Verify with `./mach check`, unit tests, and
+the embedding tests in `components/servo/tests`.
+
 ## Testing
 
 ```sh
 ./mach test-unit                       # Rust unit tests
 ./mach test-unit -p <crate>            # unit tests for one crate
-./mach test-wpt <path-under-tests/wpt> # run specific Web Platform Tests
-./mach test-wpt --release <path>       # match the build profile you built with
-./mach update-wpt <log>                # update expectations from a raw log
 ./mach test-tidy                       # lint (formatting, licenses, style)
 ./mach test-scripts                    # tests for Python build tooling
 ```
 
-- Run tests with `--log-raw <file>` to record a raw log that you can pass to
-  `./mach update-wpt` to refresh expectations in `tests/wpt/meta/`.
+- The Web Platform Tests and their expectations are still in `tests/wpt/`, but
+  nothing in this fork can run them, because that needs a browser binary. The
+  expectation files in `tests/wpt/meta/` record the state when servoshell was
+  removed. Don't edit them by hand to claim a test passes.
 - **Do not edit files in `tests/wpt/tests/`**. They are synced from upstream
   WPT. Add Servo-only tests under `tests/wpt/mozilla/tests/`. Changes to the
   upstream tests should go to the WPT repository.
-- If a change makes WPT tests pass, delete or update the matching `.ini`
-  expectation files in `tests/wpt/meta/`.
 
 ## Code style and linting
 
@@ -111,7 +111,8 @@ Before committing, run:
    patterns.
 3. Follow the specification closely. Name methods and steps after the spec, and
    add the spec URL and step comments, for example `// Step 3. ...`.
-4. Run the relevant WPT directory and update expectations.
+4. Add unit tests or embedding tests (`components/servo/tests`) for the
+   behaviour. The matching WPT directory can't be run in this fork.
 
 ## Branching: git-flow only
 
@@ -133,6 +134,41 @@ Pull requests for `feature/*` and `bugfix/*` branches target `develop` on
 `quinnjr/servo`. Only `release/*` and `hotfix/*` branches merge into `main`.
 To sync with `servo/servo`, fetch `upstream` and merge or rebase it into
 `develop` on a feature branch. Never push it straight to `main`.
+
+## Worktrees: always
+
+Always work in a [git worktree](https://git-scm.com/docs/git-worktree). Never
+edit files or switch branches in the main checkout. Other sessions and people
+may be working there at the same time, and a shared checkout mixes their
+uncommitted changes with yours.
+
+- Keep worktrees in a `servo-worktrees` directory next to the main checkout,
+  one per branch, named after the branch without its prefix.
+- Create the git-flow branch and its worktree together, from the main checkout:
+
+  ```sh
+  git worktree add -b feature/my-change ../servo-worktrees/my-change develop
+  cd ../servo-worktrees/my-change
+  ```
+
+  Don't use `git flow feature start`. It switches the branch of the checkout
+  you are in.
+- Do all edits, builds, tests, and commits inside the worktree.
+- If the main checkout already has someone else's uncommitted changes, leave
+  them alone. Don't stash, commit, or revert them.
+- To finish, merge the branch into `develop` as git-flow describes, then remove
+  the worktree and delete the branch:
+
+  ```sh
+  git worktree remove ../servo-worktrees/my-change
+  git branch -d feature/my-change
+  ```
+
+  `git flow feature finish` only works from a checkout that can switch to
+  `develop`, and it can't delete a branch that a worktree still has checked
+  out. Remove the worktree first, or merge by hand.
+- Each worktree has its own `target/` directory, so a first build there is a
+  full build. Prefer `./mach check` for quick verification.
 
 ## Commits and pull requests
 
@@ -161,4 +197,3 @@ To sync with `servo/servo`, fetch `upstream` and merge or rebase it into
 - Servo Book: https://book.servo.org
 - Debugging: `docs/debugging.md` and the debugging section of the Servo Book
 - Glossary: `docs/glossary.md`
-- Command line options: `./mach run -- --help`

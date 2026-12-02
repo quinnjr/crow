@@ -24,8 +24,10 @@ git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
 git flow init -d                               # main / develop, default prefixes
 ./mach bootstrap
-./mach build --dev
 ```
+
+Leave this main checkout on `develop` and don't edit files in it. All work
+happens in worktrees (see [Working in worktrees](#working-in-worktrees)).
 
 See the [README](README.md) for per-platform prerequisites and the
 [Servo Book](https://book.servo.org/building/building.html) for detailed build
@@ -49,12 +51,54 @@ exclusively.
 - Pull requests for `feature/*` and `bugfix/*` branches target `develop`.
 - Only `release/*` and `hotfix/*` branches merge into `main`.
 
+## Working in worktrees
+
+Always work in a [git worktree](https://git-scm.com/docs/git-worktree), one per
+branch. Never edit files or switch branches in the main checkout. Several
+people and AI sessions may use the same clone at once, and a shared checkout
+mixes their uncommitted changes together.
+
+Worktrees live in a `servo-worktrees` directory next to the main checkout, named
+after the branch without its prefix.
+
+**Start work.** From the main checkout, create the git-flow branch and its
+worktree together:
+
 ```sh
-git flow feature start my-change
-# ...commit...
+git fetch origin
+git worktree add -b feature/my-change ../servo-worktrees/my-change origin/develop
+cd ../servo-worktrees/my-change
+```
+
+Use `bugfix/<name>` for fixes, and branch `hotfix/<version>` from `origin/main`.
+Don't use `git flow feature start`. It switches the branch of the checkout you
+are in.
+
+**Build, test, and commit inside the worktree.**
+
+```sh
+./mach build --dev
+# ...edit, test, commit...
 git push -u origin feature/my-change
 # open a PR against develop on quinnjr/servo
 ```
+
+Each worktree has its own `target/` directory, so the first build in a new
+worktree is a full build. Use `./mach check` when you only need a quick check.
+
+**Clean up** once the pull request is merged. From the main checkout:
+
+```sh
+git worktree remove ../servo-worktrees/my-change
+git branch -d feature/my-change
+git pull                      # update develop
+```
+
+If `git branch -d` says the branch is not fully merged, the main checkout is not
+on an up-to-date `develop`. Pull first, then try again.
+
+If the main checkout has uncommitted changes you didn't make, leave them alone.
+Don't stash, commit, or revert them.
 
 ## Commits and pull requests
 
@@ -75,12 +119,12 @@ git push -u origin feature/my-change
 ./mach test-tidy    # repo-wide style and license checks
 ./mach clippy       # lints
 ./mach test-unit    # unit tests (use -p <crate> to narrow)
-./mach test-wpt <path>   # relevant Web Platform Tests
 ```
 
+- This fork builds the engine as a library only. servoshell has been removed,
+  so there is no browser to run and the Web Platform Tests can't be run here.
 - Don't edit `tests/wpt/tests/`. It mirrors upstream WPT. Put fork-specific
-  tests in `tests/wpt/mozilla/tests/` and update expectations in
-  `tests/wpt/meta/` with `./mach update-wpt`.
+  tests in `tests/wpt/mozilla/tests/`.
 - Follow the [Servo style guide](https://book.servo.org/contributing/style-guide.html).
   New source files need the MPL 2.0 license header.
 
@@ -91,7 +135,10 @@ into `main`:
 
 ```sh
 git fetch upstream
-git flow feature start sync-upstream-YYYY-MM-DD
+git fetch origin
+git worktree add -b feature/sync-upstream-YYYY-MM-DD \
+    ../servo-worktrees/sync-upstream-YYYY-MM-DD origin/develop
+cd ../servo-worktrees/sync-upstream-YYYY-MM-DD
 git merge upstream/main          # resolve conflicts, build, test
 git push -u origin feature/sync-upstream-YYYY-MM-DD
 # open a PR against develop on quinnjr/servo

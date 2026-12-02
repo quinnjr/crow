@@ -82,7 +82,7 @@ pub use paint::WebRenderDebugOption;
 pub use paint_api::rendering_context::{
     OffscreenRenderingContext, RenderingContext, SoftwareRenderingContext, WindowRenderingContext,
 };
-// Expose our profile traits for servoshell, so we can instrument code there, but don't
+// Expose our profile traits for embedders, so they can instrument their code, but don't
 // add it as an official API.
 #[doc(hidden)]
 pub use profile_traits;

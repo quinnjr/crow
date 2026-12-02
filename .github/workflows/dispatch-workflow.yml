@@ -11,25 +11,10 @@ on:
       build-args:
         required: true
         type: string
-      wpt-args:
-        required: true
-        type: string
-      wpt:
-        required: true
-        type: boolean
-      number-of-wpt-chunks:
-        required: true
-        type: number
       unit-tests:
         required: true
         type: boolean
-      devtools-tests:
-        required: true
-        type: boolean
       build-libservo:
-        required: true
-        type: boolean
-      bencher:
         required: true
         type: boolean
       coverage:
@@ -38,10 +23,6 @@ on:
       capi:
         required: true
         type: boolean
-    outputs:
-      ohos_optional_job_status:
-        description: "The status of the optional jobs in the ohos workflow"
-        value: ${{ jobs.ohos.outputs.optional_job_status }}
 
 jobs:
   win:
@@ -54,7 +35,6 @@ jobs:
       build-args: ${{ inputs.build-args }}
       unit-tests: ${{ inputs.unit-tests }}
       build-libservo: ${{ inputs.build-libservo }}
-      bencher: ${{ inputs.bencher }}
       capi: ${{ inputs.capi }}
 
   macos:
@@ -66,11 +46,8 @@ jobs:
       arch: "x86_64"
       profile: ${{ inputs.profile }}
       build-args: ${{ inputs.build-args }}
-      wpt: ${{ inputs.wpt }}
       unit-tests: ${{ inputs.unit-tests }}
       build-libservo: ${{ inputs.build-libservo }}
-      wpt-args: ${{ inputs.wpt-args }}
-      bencher: ${{ inputs.bencher }}
       capi: ${{ inputs.capi }}
 
   macos-arm64:
@@ -82,11 +59,8 @@ jobs:
       arch: "arm64"
       profile: ${{ inputs.profile }}
       build-args: ${{ inputs.build-args }}
-      wpt: ${{ inputs.wpt }}
       unit-tests: ${{ inputs.unit-tests }}
       build-libservo: ${{ inputs.build-libservo }}
-      wpt-args: ${{ inputs.wpt-args }}
-      bencher: ${{ inputs.bencher }}
       capi: ${{ inputs.capi }}
 
   linux:
@@ -97,13 +71,8 @@ jobs:
     with:
       profile: ${{ inputs.profile }}
       build-args: ${{ inputs.build-args }}
-      wpt: ${{ inputs.wpt }}
-      number-of-wpt-chunks: ${{ inputs.number-of-wpt-chunks }}
       unit-tests: ${{ inputs.unit-tests }}
-      devtools-tests: ${{ inputs.devtools-tests }}
       build-libservo: ${{ inputs.build-libservo }}
-      wpt-args: ${{ inputs.wpt-args }}
-      bencher: ${{ inputs.bencher }}
       coverage: ${{ inputs.coverage }}
       capi: ${{ inputs.capi }}
 
@@ -115,13 +84,8 @@ jobs:
     with:
       profile: ${{ inputs.profile }}
       build-args: ${{ inputs.build-args }}
-      wpt: ${{ inputs.wpt }}
-      number-of-wpt-chunks: ${{ inputs.number-of-wpt-chunks }}
       unit-tests: ${{ inputs.unit-tests }}
-      devtools-tests: ${{ inputs.devtools-tests }}
       build-libservo: ${{ inputs.build-libservo }}
-      wpt-args: ${{ inputs.wpt-args }}
-      bencher: ${{ inputs.bencher }}
       coverage: ${{ inputs.coverage }}
       capi: ${{ inputs.capi }}
 
@@ -130,30 +94,3 @@ jobs:
     name: Lint
     # Note: The lint workflow does not need access to any secrets.
     uses: ./.github/workflows/lint.yml
-
-  perf-analysis:
-    if: ${{ inputs.workflow == 'perf-analysis' }}
-    name: Perf analysis
-    uses: ./.github/workflows/perf-analysis.yml
-    secrets: inherit
-    with:
-      profile: ${{ inputs.profile }}
-      build-args: ${{ inputs.build-args }}
-
-  android:
-    if: ${{ inputs.workflow == 'android' }}
-    name: Android
-    uses: ./.github/workflows/android.yml
-    secrets: inherit
-    with:
-      profile: ${{ inputs.profile }}
-      bencher: ${{ inputs.bencher }}
-
-  ohos:
-    if: ${{ inputs.workflow == 'ohos' }}
-    name: OpenHarmony
-    uses: ./.github/workflows/ohos.yml
-    secrets: inherit
-    with:
-      profile: ${{ inputs.profile }}
-      bencher: ${{ inputs.bencher }}

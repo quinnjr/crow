@@ -50,9 +50,9 @@ thread_local! {
 /// Returns `true` if embedder's custom panic hook handler should *not* treat the panic
 /// as a fatal error that requires termination of the engine.
 ///
-/// This is needed to catch and silence panics in `resvg` crate. `servoshell
-/// registers a custom panic hook that aborts the process in `hard_fail` mode
-/// even when using `catch_unwind`.
+/// This is needed to catch and silence panics in `resvg` crate. An embedder may
+/// register a custom panic hook that aborts the process even when using
+/// `catch_unwind`.
 pub fn should_panic_hook_suppress_termination() -> bool {
     SUPPRESS_ABORT_IN_PANIC_HOOK.get()
 }
@@ -1150,8 +1150,8 @@ impl ImageCache for ImageCacheImpl {
             // added for this request will never get called.
             //
             // We also need to set `SUPPRESS_ABORT_IN_PANIC_HOOK` for the duration of the call
-            // because servoshell registers a custom hook that intercepts the panic and crashes
-            // the process when run in hard_fail mode.
+            // because an embedder may register a custom hook that intercepts the panic and
+            // crashes the process.
             //
             // `AssertUnwindSafe` should be safe here since we will remove the `vector_image`
             // from `store.vector_images` and won't use it again. This assumes `resvg::render`
