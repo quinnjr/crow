@@ -128,6 +128,16 @@ try {
     Expect-Contains 'check --package=crow: the caller''s features, for crow' $Out 'crow/foo'
     Expect-NotContains 'check -p crow --no-media: no media feature' $Out 'media-gstreamer'
 
+    # Cargo's -pNAME form selects a package too.
+    Invoke-Script 'check.ps1' @('-pcrow') -Env @{ CROW_PLATFORM = 'linux' }
+    Expect-Contains 'check -pcrow: the engine features, for crow' $Out 'crow/bluetooth'
+    Expect-Contains 'check -pcrow: passed to cargo as -p crow' $Out '-p crow'
+
+    # A feature that already names its crate keeps its name.
+    Invoke-Script 'check.ps1' @('-p', 'crow', '--features', 'servo-script/foo') -Env @{ CROW_PLATFORM = 'linux' }
+    Expect-Contains 'check -p crow --features crate/feature: kept as it is' $Out ' servo-script/foo'
+    Expect-NotContains 'check -p crow --features crate/feature: no crow/ prefix' $Out 'crow/servo-script/foo'
+
     # crown is a feature of crow and servo-script only, so with -p and no
     # crow --use-crown adds no feature, as mach did.
     Invoke-Script 'check.ps1' @('--use-crown', '-p', 'servo-url')
@@ -339,6 +349,13 @@ try {
 
     Invoke-Script 'test-unit.ps1' @('-p', 'script')
     Expect-Contains 'test-unit -p: tests/unit crate gets the _tests suffix' $Out '-p script_tests'
+
+    Invoke-Script 'test-unit.ps1' @('-p=script')
+    Expect-Contains 'test-unit -p=NAME: tests/unit crate gets the _tests suffix' $Out '-p script_tests'
+
+    Invoke-Script 'test-unit.ps1' @('-pscript')
+    Expect-Contains 'test-unit -pNAME: tests/unit crate gets the _tests suffix' $Out '-p script_tests'
+    Expect-NotContains 'test-unit -pNAME: only that package' $Out '-p crow '
 
     Invoke-Script 'test-unit.ps1'
     Expect-Contains 'test-unit: includes the crow crate' $Out '-p crow '
