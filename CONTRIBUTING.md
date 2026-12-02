@@ -1,5 +1,141 @@
-# Contributing to Servo
+# Contributing to quinnjr/servo
 
-Moved to the Servo book:
+This repository is a **fork** of [Servo](https://github.com/servo/servo), a web
+browser engine written in Rust. It is developed separately from the Servo
+project and isn't affiliated with or endorsed by it.
 
-- [Contributing to Servo](https://book.servo.org/contributing/getting-started)
+## Where contributions go
+
+- Open issues and pull requests **only** on
+  [quinnjr/servo](https://github.com/quinnjr/servo).
+- **Do not** open issues or pull requests on `servo/servo` for work done in this
+  fork. Upstream has its own process and policies. See the
+  [Servo Book](https://book.servo.org/contributing/getting-started) if you
+  want to contribute to Servo itself.
+- Changes from `servo/servo` are merged into this fork from time to time
+  (see [Syncing with upstream](#syncing-with-upstream)).
+
+## Getting set up
+
+```sh
+git clone https://github.com/quinnjr/servo.git
+cd servo
+git remote add upstream https://github.com/servo/servo.git
+git remote set-url --push upstream DISABLED   # upstream is fetch-only
+git flow init -d                               # main / develop, default prefixes
+./mach bootstrap
+./mach build --dev
+```
+
+See the [README](README.md) for per-platform prerequisites and the
+[Servo Book](https://book.servo.org/building/building.html) for detailed build
+instructions.
+
+## Branching model: git-flow
+
+This fork uses [git-flow](https://nvie.com/posts/a-successful-git-branching-model/)
+exclusively.
+
+| Branch | Branches from | Merges into | Purpose |
+|--------|---------------|-------------|---------|
+| `main` | — | — | Released, production-ready history |
+| `develop` | `main` | — | Integration branch for the next release |
+| `feature/<name>` | `develop` | `develop` | New work |
+| `bugfix/<name>` | `develop` | `develop` | Non-urgent fixes |
+| `release/<version>` | `develop` | `main` and `develop` | Release preparation, then tagged |
+| `hotfix/<version>` | `main` | `main` and `develop` | Urgent fixes to a release, then tagged |
+
+- Never commit directly to `main` or `develop`.
+- Pull requests for `feature/*` and `bugfix/*` branches target `develop`.
+- Only `release/*` and `hotfix/*` branches merge into `main`.
+
+```sh
+git flow feature start my-change
+# ...commit...
+git push -u origin feature/my-change
+# open a PR against develop on quinnjr/servo
+```
+
+## Commits and pull requests
+
+- Subject line: `component: Short imperative summary`, for example
+  `script: Fix custom element name validation` or `layout: ...`.
+- Sign off every commit for the
+  [Developer Certificate of Origin](https://developercertificate.org/)
+  (`git commit -s`).
+- Fill in the [pull request template](PULL_REQUEST_TEMPLATE.md). Include a
+  description, a `Testing:` line, and a `Fixes: #NNNN` line when the PR
+  closes an issue in this fork.
+- Keep pull requests focused. Don't mix in unrelated refactors or reformatting.
+
+## Before opening a pull request
+
+```sh
+./mach fmt          # format Rust, Python, and TOML
+./mach test-tidy    # repo-wide style and license checks
+./mach clippy       # lints
+./mach test-unit    # unit tests (use -p <crate> to narrow)
+./mach test-wpt <path>   # relevant Web Platform Tests
+```
+
+- Don't edit `tests/wpt/tests/`. It mirrors upstream WPT. Put fork-specific
+  tests in `tests/wpt/mozilla/tests/` and update expectations in
+  `tests/wpt/meta/` with `./mach update-wpt`.
+- Follow the [Servo style guide](https://book.servo.org/contributing/style-guide.html).
+  New source files need the MPL 2.0 license header.
+
+## Syncing with upstream
+
+Upstream changes come into `develop` through a feature branch, never straight
+into `main`:
+
+```sh
+git fetch upstream
+git flow feature start sync-upstream-YYYY-MM-DD
+git merge upstream/main          # resolve conflicts, build, test
+git push -u origin feature/sync-upstream-YYYY-MM-DD
+# open a PR against develop on quinnjr/servo
+```
+
+## AI-assisted contributions
+
+AI coding agents working in this repository must follow [AGENTS.md](AGENTS.md).
+The human who opens a pull request is responsible for reviewing, testing, and
+understanding every change in it.
+
+## Code of conduct and security
+
+- This fork follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Report security issues in this fork privately through
+  [GitHub security advisories](https://github.com/quinnjr/servo/security/advisories/new).
+  Don't file public issues for them.
+
+## License
+
+All code in this repository is licensed under the
+[Mozilla Public License 2.0](LICENSE).
+
+- **Existing files** from upstream Servo keep their current header. Don't add a
+  copyright line to them. Under the MPL, changes you make to them stay MPL 2.0.
+- **New files** created in this fork use the MPL 2.0 header with a copyright
+  line for Joseph Quinn, for example in Rust:
+
+  ```rust
+  /* Copyright (c) 2026 Joseph Quinn
+   *
+   * This Source Code Form is subject to the terms of the Mozilla Public
+   * License, v. 2.0. If a copy of the MPL was not distributed with this
+   * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+  ```
+
+  and in Python, TOML, or shell:
+
+  ```python
+  # Copyright (c) 2026 Joseph Quinn
+  #
+  # This Source Code Form is subject to the terms of the Mozilla Public
+  # License, v. 2.0. If a copy of the MPL was not distributed with this
+  # file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  ```
+
+  Use the year the file was created. `./mach test-tidy` accepts this header.

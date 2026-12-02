@@ -82,8 +82,19 @@ Before committing, run:
 ./mach clippy       # clippy with Servo's configuration
 ```
 
-- Every source file needs the MPL 2.0 license header. Copy it from a
-  neighbouring file.
+- Every source file needs the MPL 2.0 license header.
+  - **New files** use the fork header, which adds a copyright line for
+    Joseph Quinn above the MPL text, with the year the file was created:
+    ```rust
+    /* Copyright (c) 2026 Joseph Quinn
+     *
+     * This Source Code Form is subject to the terms of the Mozilla Public
+     * License, v. 2.0. If a copy of the MPL was not distributed with this
+     * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+    ```
+    Use `#` comments for Python, TOML, and shell files. See `CONTRIBUTING.md`.
+  - **Existing upstream files** keep their header unchanged. Never add the
+    copyright line to a file you are only modifying.
 - Follow the [Servo style guide](https://book.servo.org/contributing/style-guide.html).
 - `support/crown` enforces DOM safety rules (for example, rooting of
   `DomRoot`/`Dom` values). Don't work around these lints. Fix the rooting instead.
