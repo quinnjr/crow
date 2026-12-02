@@ -19,6 +19,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - A Credits section in the README that attributes the engine to the Servo
   Project Developers.
 - This changelog.
+- The [Spacey](https://github.com/quinnjr/spacey) JavaScript engine, as a git
+  submodule at `third_party/spacey`. Clone with `--recurse-submodules`, or run
+  `git submodule update --init` in an existing checkout or new worktree.
+- The `js_spacey_enabled` preference, off by default. When it is set, classic
+  scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
+  Spacey cannot reach the DOM yet.
 
 ### Changed
 
@@ -34,6 +40,13 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - Contributor documentation is rewritten for the fork: git-flow branching,
   one git worktree per branch, and pull requests against `develop`.
 - `./mach test-tidy` accepts commits with a `Co-Authored-By: Claude` trailer.
+- The `js` dependency is Spacey's `spacey-servo-js` crate in place of `mozjs`.
+  It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
+  engine.
+- `./mach` builds the `crow` crate with the engine features that servoshell
+  used to enable (`background_hang_monitor`, `bluetooth`,
+  `default_web_features`, `gamepad`, `testbinding`, and `no-wgl` on Windows).
+- CI fetches submodules and runs on pushes to `develop` as well as `main`.
 - The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `./mach bootstrap` after
   updating to rebuild `crown` for the new toolchain.
