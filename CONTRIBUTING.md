@@ -18,7 +18,7 @@ project and isn't affiliated with or endorsed by it.
 ## Getting set up
 
 ```sh
-git clone https://github.com/quinnjr/servo.git
+git clone --recurse-submodules https://github.com/quinnjr/servo.git
 cd servo
 git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
@@ -68,7 +68,14 @@ worktree together:
 git fetch origin
 git worktree add -b feature/my-change ../servo-worktrees/my-change origin/develop
 cd ../servo-worktrees/my-change
+git submodule update --init
 ```
+
+The JavaScript engine lives in a git submodule at `third_party/spacey`
+([quinnjr/spacey](https://github.com/quinnjr/spacey)). A new worktree starts
+with it empty, and the build fails without it, so run
+`git submodule update --init` in every new worktree. If you cloned without
+`--recurse-submodules`, run it in the main checkout too.
 
 Use `bugfix/<name>` for fixes, and branch `hotfix/<version>` from `origin/main`.
 Don't use `git flow feature start`. It switches the branch of the checkout you
