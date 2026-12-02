@@ -17,6 +17,19 @@ repository. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute.
 Most of the engine documentation still lives upstream, in the
 [Servo Book](https://book.servo.org).
 
+## Credits
+
+Crow exists because of the Servo project. The engine in this repository,
+including its architecture, DOM implementation, layout, networking, and
+graphics code, is the work of
+[the Servo Project Developers](https://github.com/servo/servo/graphs/contributors)
+and the organizations that have supported them over more than a decade. The
+changes made in this fork are small next to that work.
+
+Servo is licensed under the [Mozilla Public License 2.0](LICENSE), and Crow
+keeps that license and the original copyright notices. If you want to support
+or contribute to the engine itself, go to [servo.org](https://servo.org).
+
 ## Getting started
 
 This repository builds the Crow engine as a library (the `crow` crate in
