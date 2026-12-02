@@ -7,7 +7,7 @@ mod common;
 
 use std::rc::Rc;
 
-use servo::{JSValue, WebViewBuilder};
+use crow::{JSValue, WebViewBuilder};
 use servo_config::prefs::Preferences;
 use url::Url;
 

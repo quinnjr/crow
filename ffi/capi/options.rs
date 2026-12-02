@@ -18,9 +18,9 @@ use log::warn;
 /// `ServoOptions` has no internal synchronization, so the embedder is
 /// responsible for serializing access if the handle is shared between threads.
 // cbindgen:no-export
-pub type ServoOptions = servo::Opts;
+pub type ServoOptions = crow::Opts;
 
-pub use servo::DiagnosticsLoggingOption;
+pub use crow::DiagnosticsLoggingOption;
 
 /// Creates a handle to new [`ServoOptions`] object populated with
 /// the default values.
@@ -30,7 +30,7 @@ pub use servo::DiagnosticsLoggingOption;
 /// must free it using [`servo_options_free`].
 #[unsafe(no_mangle)]
 pub extern "C" fn servo_options_create() -> *mut ServoOptions {
-    let options = Box::new(servo::Opts::default());
+    let options = Box::new(crow::Opts::default());
     Box::into_raw(options)
 }
 
@@ -70,7 +70,7 @@ pub unsafe extern "C" fn servo_options_enable_time_profiling_to_file(
 
     // SAFETY: The caller is assumed to uphold the safety requirements
     // for `options` documented above.
-    unsafe { &mut *options }.time_profiling = Some(servo::OutputOptions::FileName(filename));
+    unsafe { &mut *options }.time_profiling = Some(crow::OutputOptions::FileName(filename));
 }
 
 /// Sets the path to dump a self-contained HTML file visualizing the
@@ -134,7 +134,7 @@ pub unsafe extern "C" fn servo_options_enable_time_profiling_to_stdout(
 
     // SAFETY: The caller is assumed to uphold the safety requirements
     // for `options` documented above.
-    unsafe { &mut *options }.time_profiling = Some(servo::OutputOptions::Stdout(interval_seconds));
+    unsafe { &mut *options }.time_profiling = Some(crow::OutputOptions::Stdout(interval_seconds));
 }
 
 /// Enables or diables the hard fail option. When enabled Servo exits

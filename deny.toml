@@ -47,8 +47,6 @@ ignore = [
     "RUSTSEC-2026-0372",
     # rusqlite can not be independently updated as sea-query-rusqlite needs update.
     "RUSTSEC-2026-0459",
-    # The crate `chrono` is unmaintained. This is used by `tracing-perfetto`
-    "RUSTSEC-2026-0543",
     # The crate `cookie` 0.16 is used by `webdriver` 0.54.0,
     # which still requires `cookie` 0.16 and has no patched version.
     "RUSTSEC-2026-0594",
@@ -72,8 +70,6 @@ allow = [
     "ISC",
     "MIT",
     "MPL-2.0",
-    "OFL-1.1",
-    "Ubuntu-font-1.0",
     "Unicode-3.0",
     "Zlib",
 ]
@@ -110,7 +106,6 @@ skip = [
     "base64",
     "bitflags",
     "cookie",
-    "redox_syscall",
 
     # New versions of these dependencies is pulled in by GStreamer / GLib.
     "itertools",
@@ -120,9 +115,6 @@ skip = [
 
     # Duplicated by egui
     "foldhash",
-
-    # Duplicated by winit.
-    "windows-sys",
 
     # Duplicated by gilrs.
     "core-foundation",
@@ -134,12 +126,6 @@ skip = [
     "thiserror",
     "thiserror-impl",
 
-    # duplicated by winit
-    "block2",
-    "objc2-app-kit",
-    "objc2-foundation",
-    "objc2",
-
     # duplicated by tungstenite
     "getrandom",
     "rand",
@@ -148,12 +134,6 @@ skip = [
 
     # duplicated by blurz/blurmock
     "hex",
-
-    # duplciated by rustix
-    "linux-raw-sys",
-
-    # duplicated by async-io
-    "rustix",
 
     # duplicated by sea-query
     "heck",
@@ -179,8 +159,6 @@ skip = [
 
     # Duplicated by resvg/image
     "roxmltree",
-    "tiny-skia",
-    "tiny-skia-path",
 
     # Duplicated by content-security-policy
     "sha2",

@@ -26,14 +26,14 @@ libc = { workspace = true }
 log = { workspace = true }
 # TODO: We need 'baked-in-resources' as the `inventory` based `ResourceReader`
 # doesn't work when libservo is a cdylib.
-servo = { workspace = true, features = ["aws-lc-rs", "baked-in-resources", "bundled_freetype", "harfrust", "js_jit"] }
+crow = { workspace = true, features = ["aws-lc-rs", "baked-in-resources", "bundled_freetype", "harfrust", "js_jit"] }
 url = { workspace = true }
 
 # TODO: ANGLE is needed on Windows to provide libEGL.dll and libGLESv2.dll
 # for surfman's EGL backend. WGL doesn't work at least on CI.
 # This should be eventually be exposed as a feature of this crate.
 [target.'cfg(target_os = "windows")'.dependencies]
-servo = { workspace = true, features = ["no-wgl"] }
+crow = { workspace = true, features = ["no-wgl"] }
 
 [package.metadata.capi.header]
 subdirectory = "servo"

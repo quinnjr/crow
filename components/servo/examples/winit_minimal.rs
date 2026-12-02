@@ -6,11 +6,11 @@ use std::cell::RefCell;
 use std::error::Error;
 use std::rc::Rc;
 
-use euclid::{Scale, Size2D};
-use servo::{
+use crow::{
     InputEvent, Modifiers, RenderingContext, Servo, ServoBuilder, WebView, WebViewBuilder,
     WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
+use euclid::{Scale, Size2D};
 use tracing::warn;
 use url::Url;
 use webrender_api::units::{DevicePixel, DevicePoint};
@@ -40,7 +40,7 @@ struct AppState {
     webviews: RefCell<Vec<WebView>>,
 }
 
-impl ::servo::WebViewDelegate for AppState {
+impl ::crow::WebViewDelegate for AppState {
     fn notify_new_frame_ready(&self, _: WebView) {
         self.window.request_redraw();
     }

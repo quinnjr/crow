@@ -12,7 +12,7 @@ runs:
       id: parse_version
       shell: bash
       run:  |
-        msrv=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "servo") | .rust_version')
+        msrv=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "crow") | .rust_version')
         if [[ "${msrv}" == "null" ]]; then
           echo "Failed to determine MSRV of servo"
           exit 1
