@@ -157,5 +157,84 @@ expect_contains "doc: keeps going" "$OUT" "--keep-going"
 dry "$S/clean.sh"
 expect_contains "clean: runs cargo clean on the workspace" "$OUT" "cargo clean --manifest-path $ROOT/Cargo.toml"
 
+# --- fmt.sh and lint.sh -----------------------------------------------------
+
+RUSTFMT_ARGS='--config unstable_features=true --config binop_separator=Back --config imports_granularity=Module --config group_imports=StdExternalCrate'
+
+dry "$S/fmt.sh"
+expect_contains "fmt: formats Rust with the unstable options" "$OUT" "cargo fmt --all -- $RUSTFMT_ARGS"
+expect_contains "fmt: formats TOML" "$OUT" "taplo fmt"
+expect_not_contains "fmt: writes changes" "$OUT" "--check"
+
+dry "$S/lint.sh"
+expect_contains "lint: checks Rust formatting" "$OUT" "cargo fmt --all -- $RUSTFMT_ARGS --check"
+expect_contains "lint: checks TOML formatting" "$OUT" "taplo fmt --check"
+expect_contains "lint: runs clippy" "$OUT" "cargo clippy"
+expect_contains "lint: denies warnings" "$OUT" "-D warnings"
+expect_not_contains "lint: no globs for deleted Python" "$OUT" "python"
+
+dry "$S/lint.sh" --locked
+expect_contains "lint: passes arguments to clippy" "$OUT" "--locked -- --deny"
+
+# All three checks run even when the first one fails, and the failure is
+# reported. Uses a fake `cargo` and `taplo` that log how they were called.
+FAKE_BIN="$(mktemp -d)"
+TMP_DIRS+=("$FAKE_BIN")
+cat >"$FAKE_BIN/cargo" <<FAKE
+#!/usr/bin/env bash
+echo "cargo \$*" >>"$FAKE_BIN/log"
+[[ "\$1" != "fmt" ]]
+FAKE
+cat >"$FAKE_BIN/taplo" <<FAKE
+#!/usr/bin/env bash
+echo "taplo \$*" >>"$FAKE_BIN/log"
+FAKE
+chmod +x "$FAKE_BIN/cargo" "$FAKE_BIN/taplo"
+OUT="$(PATH="$FAKE_BIN:$PATH" env -u CARGO_BUILD_RUSTC -u CROW_DRY_RUN "$S/lint.sh" 2>&1)"
+STATUS=$?
+ERR="$OUT"
+LOG="$(cat "$FAKE_BIN/log" 2>/dev/null)"
+expect_status "lint: fails when rustfmt fails" 1
+expect_contains "lint: ran rustfmt" "$LOG" "cargo fmt"
+expect_contains "lint: still ran taplo" "$LOG" "taplo fmt --check"
+expect_contains "lint: still ran clippy" "$LOG" "cargo clippy"
+expect_contains "lint: reports the failed step" "$OUT" "rustfmt: FAILED"
+expect_contains "lint: reports the passing steps" "$OUT" "clippy: ok"
+
+# --- test-unit.sh -----------------------------------------------------------
+
+dry "$S/test-unit.sh" -p servo-url
+expect_contains "test-unit -p: runs nextest" "$OUT" "cargo nextest run"
+expect_contains "test-unit -p: self-contained crate keeps its name" "$OUT" "-p servo-url "
+expect_contains "test-unit -p: does not stop at the first failure" "$OUT" "--no-fail-fast"
+expect_not_contains "test-unit -p: no _tests suffix" "$OUT" "servo-url_tests"
+expect_not_contains "test-unit -p: no features" "$OUT" "--features"
+
+dry "$S/test-unit.sh" -p script
+expect_contains "test-unit -p: tests/unit crate gets the _tests suffix" "$OUT" "-p script_tests"
+
+dry "$S/test-unit.sh"
+expect_contains "test-unit: includes the crow crate" "$OUT" "-p crow "
+expect_contains "test-unit: includes self-contained crates" "$OUT" "-p servo-net "
+expect_contains "test-unit: includes tests/unit crates" "$OUT" "-p style_tests"
+expect_not_contains "test-unit: no features" "$OUT" "--features"
+
+dry "$S/test-unit.sh" --doc -p servo-url
+expect_contains "test-unit --doc: runs cargo test --doc" "$OUT" "cargo test --doc"
+expect_not_contains "test-unit --doc: does not use nextest" "$OUT" "nextest"
+
+dry "$S/test-unit.sh" --profile checked-release --nextest-profile ci
+expect_contains "test-unit --profile: cargo profile for nextest" "$OUT" "--cargo-profile checked-release"
+expect_contains "test-unit --nextest-profile: nextest profile" "$OUT" "--profile ci"
+
+dry "$S/test-unit.sh" --profile checked-release --doc
+expect_contains "test-unit --doc --profile: cargo profile" "$OUT" "--profile checked-release"
+
+dry "$S/test-unit.sh" -r -p servo-url
+expect_contains "test-unit -r: release profile" "$OUT" "--release"
+
+dry "$S/test-unit.sh" --no-run
+expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
+
 printf '%s passed, %s failed\n' "$PASSED" "$FAILED"
 [[ "$FAILED" == 0 ]]

@@ -28,6 +28,28 @@ CROW_DEFAULT_FEATURES=(
     media-gstreamer
 )
 
+# The code style depends on several `rustfmt` options that are unstable. Stable
+# `rustfmt` still accepts them when they are given on the command line.
+CROW_RUSTFMT_ARGS=(
+    --config unstable_features=true
+    --config binop_separator=Back
+    --config imports_granularity=Module
+    --config group_imports=StdExternalCrate
+)
+
+# The TOML files that `taplo` formats, relative to the repository root. They
+# are listed because `taplo` is very slow on macOS when it has to find them.
+CROW_TOML_GLOBS=(
+    '*.toml'
+    '.cargo/*.toml'
+    'components/*/*.toml'
+    'components/*/*/*.toml'
+    'components/media/backends/*/*.toml'
+    'components/media/*/*/*/*.toml'
+    'support/*/*.toml'
+    'tests/unit/*/*.toml'
+)
+
 CROW_PROFILE_ARGS=()
 CROW_FEATURE_ARGS=()
 CROW_CARGO_ARGS=()
