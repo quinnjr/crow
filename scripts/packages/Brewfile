@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Packages needed to build Crow on macOS, for `brew bundle`.
+brew "cmake"
+brew "pkg-config"

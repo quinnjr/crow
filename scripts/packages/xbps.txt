@@ -1,0 +1,40 @@
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Packages needed to build Crow on Void Linux. One package per line.
+libtool
+gcc
+libXi-devel
+freetype-devel
+libunwind-devel
+MesaLib-devel
+glib-devel
+pkg-config
+libX11-devel
+libXrandr-devel
+gperf
+bzip2-devel
+fontconfig-devel
+cabextract
+expat-devel
+cmake
+libXcursor-devel
+libXmu-devel
+dbus-devel
+ncurses-devel
+harfbuzz-devel
+ccache
+glu-devel
+clang
+gstreamer1-devel
+gst-plugins-base1-devel
+gst-plugins-good1
+gst-plugins-bad1-devel
+gst-plugins-ugly1
+vulkan-loader
+libxkbcommon
+libxkbcommon-x11
+python3

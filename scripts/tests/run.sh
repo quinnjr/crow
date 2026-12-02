@@ -236,5 +236,86 @@ expect_contains "test-unit -r: release profile" "$OUT" "--release"
 dry "$S/test-unit.sh" --no-run
 expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
 
+# --- bootstrap.sh -----------------------------------------------------------
+
+# Makes a directory to use as the whole PATH, so that the tests decide which
+# package managers and tools bootstrap.sh can find. Arguments are the names of
+# fake commands to add; they all succeed and print nothing.
+make_path() {
+    local dir tool
+    dir="$(mktemp -d)"
+    TMP_DIRS+=("$dir")
+    for tool in bash dirname basename grep sed cat tr id; do
+        ln -s "$(command -v "$tool")" "$dir/$tool"
+    done
+    printf '#!/bin/sh\necho Linux\n' >"$dir/uname"
+    chmod +x "$dir/uname"
+    for tool in "$@"; do
+        printf '#!/bin/sh\nexit 0\n' >"$dir/$tool"
+        chmod +x "$dir/$tool"
+    done
+    echo "$dir"
+}
+
+# bootstrap PATH_DIR [ARGS...] runs bootstrap.sh in dry-run mode with that PATH
+# and no terminal on stdin.
+bootstrap() {
+    local path="$1"
+    shift
+    OUT="$(PATH="$path" CROW_DRY_RUN=1 "$path/bash" "$S/bootstrap.sh" "$@" 2>"$ERR_FILE" </dev/null)"
+    STATUS=$?
+    ERR="$(cat "$ERR_FILE")"
+}
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3)" --yes
+expect_status "bootstrap apt: succeeds" 0
+expect_contains "bootstrap apt: installs with apt-get" "$OUT" "sudo apt-get install -y --no-install-recommends"
+expect_contains "bootstrap apt: installs the listed packages" "$OUT" "build-essential"
+expect_contains "bootstrap apt: installs python3" "$OUT" " python3"
+expect_not_contains "bootstrap apt: no WPT-only packages" "$OUT" "fonts-lato"
+
+bootstrap "$(make_path dnf sudo cargo python3)" --yes
+expect_contains "bootstrap dnf: installs with dnf" "$OUT" "sudo dnf install -y"
+expect_contains "bootstrap dnf: installs the listed packages" "$OUT" "gstreamer1-devel"
+
+bootstrap "$(make_path pacman sudo cargo python3)" --yes
+expect_contains "bootstrap pacman: installs with pacman" "$OUT" "sudo pacman -S --needed --noconfirm"
+expect_contains "bootstrap pacman: installs the listed packages" "$OUT" "base-devel"
+
+bootstrap "$(make_path xbps-install sudo cargo python3)" --yes
+expect_contains "bootstrap xbps: installs with xbps-install" "$OUT" "sudo xbps-install -y"
+
+bootstrap "$(make_path cargo python3)" --yes
+expect_status "bootstrap: unsupported system fails" 1
+expect_contains "bootstrap: unsupported system says so" "$ERR" "Unsupported system"
+expect_contains "bootstrap: unsupported system lists the packages" "$ERR" "build-essential"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3)"
+expect_status "bootstrap: needs --yes without a terminal" 1
+expect_contains "bootstrap: names the --yes flag" "$ERR" "--yes"
+expect_not_contains "bootstrap: installs nothing unconfirmed" "$OUT" "sudo"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3)" --yes --skip-platform --skip-lints --skip-nextest
+expect_status "bootstrap --skip-*: succeeds" 0
+expect_not_contains "bootstrap --skip-platform: no system packages" "$OUT" "sudo"
+expect_not_contains "bootstrap --skip-lints: no taplo" "$OUT" "taplo"
+expect_not_contains "bootstrap --skip-lints: no crown" "$OUT" "crown"
+expect_not_contains "bootstrap --skip-nextest: no nextest" "$OUT" "nextest"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3)" --yes --skip-platform
+expect_contains "bootstrap: installs cargo-binstall" "$OUT" "cargo install --locked cargo-binstall@1.27.0"
+expect_contains "bootstrap: installs the pinned nextest" "$OUT" "cargo binstall --no-confirm cargo-nextest@0.9.140"
+expect_contains "bootstrap: installs taplo" "$OUT" "cargo binstall --no-confirm taplo-cli"
+expect_contains "bootstrap: installs crown" "$OUT" "cargo install --path $ROOT/support/crown"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo python3 cargo-binstall cargo-nextest taplo)" --yes --skip-platform
+expect_not_contains "bootstrap: keeps an installed cargo-binstall" "$OUT" "cargo-binstall@"
+expect_not_contains "bootstrap: keeps an installed nextest" "$OUT" "cargo-nextest"
+expect_not_contains "bootstrap: keeps an installed taplo" "$OUT" "taplo-cli"
+
+bootstrap "$(make_path apt-get apt-cache sudo cargo)" --yes --skip-platform
+expect_status "bootstrap: fails without python3" 1
+expect_contains "bootstrap: explains why python3 is needed" "$ERR" "python3 is required at build time"
+
 printf '%s passed, %s failed\n' "$PASSED" "$FAILED"
 [[ "$FAILED" == 0 ]]

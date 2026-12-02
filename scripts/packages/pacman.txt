@@ -1,0 +1,40 @@
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Packages needed to build Crow on Arch Linux. One package per line.
+# This list was derived from apt.txt and has not been tested on a clean
+# Arch install.
+base-devel
+clang
+cmake
+curl
+git
+gperf
+python
+dbus
+freetype2
+mesa
+glib2
+gstreamer
+gst-plugins-base
+gst-plugins-good
+gst-plugins-bad
+gst-plugins-ugly
+gst-libav
+gst-rtsp-server
+gst-editing-services
+harfbuzz
+xz
+systemd-libs
+libunwind
+vulkan-icd-loader
+libx11
+libxcb
+libxmu
+llvm
+m4
+libxkbcommon
+libxkbcommon-x11
