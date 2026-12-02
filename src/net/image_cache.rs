@@ -904,9 +904,10 @@ pub struct ImageCacheImpl {
 /// request is small, but a page can make arbitrarily many of them.
 const MAX_REMEMBERED_SVG_FONT_REQUESTS: usize = 1024;
 
-/// How many font faces [`SvgFonts`] keeps before it starts over. A typeface shares its
-/// font file rather than copying it, but keeps it alive, and a page can load
-/// arbitrarily many web fonts.
+/// How many font faces [`SvgFonts`] keeps before it starts over, forgetting every
+/// request too. A typeface shares its font file rather than copying it, but keeps it
+/// alive, and a page can load arbitrarily many web fonts; starting over bounds how
+/// many files the remembered typefaces keep alive.
 const MAX_REMEMBERED_SVG_FONT_FACES: usize = 64;
 
 /// Identifies a font face by where its font file is in memory, its length and the
@@ -942,11 +943,18 @@ impl SvgFonts {
         }
         let typeface = Typeface::from_shared_data(face.data.clone(), face.index).map(Arc::new);
         let mut faces = self.faces.lock();
-        if faces.len() >= MAX_REMEMBERED_SVG_FONT_FACES {
+        let start_over = faces.len() >= MAX_REMEMBERED_SVG_FONT_FACES;
+        if start_over {
             faces.clear();
         }
         // The entry holds `face`, which keeps the font file, and so the key, valid.
-        faces.entry(key).or_insert((face, typeface)).1.clone()
+        let typeface = faces.entry(key).or_insert((face, typeface)).1.clone();
+        drop(faces);
+        if start_over {
+            // Remembered requests hold typefaces too, which keep their files alive.
+            self.requests.lock().clear();
+        }
+        typeface
     }
 }
 
