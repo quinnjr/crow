@@ -12,7 +12,7 @@ use net::image_cache::ImageCacheFactoryImpl;
 use net_traits::image_cache::{
     FontResolver, ImageCache, ImageCacheFactory, ImageCacheResponseMessage, ImageCacheResult,
     ImageLoadListener, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-    PendingImageResponse, RasterizationResult,
+    PendingImageResponse, RasterizationResult, SvgFontRequest,
 };
 use net_traits::request::RequestId;
 use net_traits::{
@@ -20,8 +20,8 @@ use net_traits::{
     ResourceTimingType,
 };
 use paint_api::{CrossProcessPaintApi, PaintMessage};
+use pixels::{ImageMetadata, PixelFormat, RasterImage};
 // For dummy Font Resolver
-use resvg::usvg::{Font, fontdb};
 use servo_base::id::{PipelineId, TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
 use servo_url::ServoUrl;
 use uuid::Uuid;
@@ -33,16 +33,7 @@ use crate::mock_origin;
 struct DummyFontResolver;
 
 impl FontResolver for DummyFontResolver {
-    fn resolve(&self, _: &Font, _: &mut Arc<fontdb::Database>) -> Option<fontdb::ID> {
-        None
-    }
-
-    fn resolve_fallback(
-        &self,
-        _: char,
-        _: &[fontdb::ID],
-        _: &mut Arc<fontdb::Database>,
-    ) -> Option<fontdb::ID> {
+    fn resolve(&self, _: &SvgFontRequest) -> Option<Vec<u8>> {
         None
     }
 }
@@ -787,4 +778,261 @@ fn test_svg_rasterize_zero_size_fallback() {
         cache.rasterize_vector_image(net_traits::image_cache::PendingImageId(99999), size, None),
         RasterizationResult::InvalidSvgParameters
     ));
+}
+
+/// Load `svg` into a new image cache and rasterize it at `size`, returning the vector
+/// image's metadata and the rasterized image.
+fn load_and_rasterize_svg(
+    svg: &str,
+    size: webrender_api::units::DeviceIntSize,
+) -> (ImageMetadata, RasterImage) {
+    let (cache, key_receiver) = create_test_image_cache();
+    let url = ServoUrl::parse("http://example.com/image.svg").unwrap();
+    let origin = mock_origin();
+
+    let id = match cache.get_cached_image_status(url.clone(), &origin, None) {
+        ImageCacheResult::ReadyForRequest(id) => id,
+        _ => panic!("Expected ReadyForRequest"),
+    };
+    cache.notify_pending_response(
+        id,
+        FetchResponseMsg::ProcessResponse(
+            create_request_id(),
+            Ok(create_test_metadata(Some(mime::IMAGE_SVG))),
+        ),
+    );
+    cache.notify_pending_response(
+        id,
+        FetchResponseMsg::ProcessResponseChunk(create_request_id(), svg.as_bytes().to_vec().into()),
+    );
+    cache.notify_pending_response(
+        id,
+        FetchResponseMsg::ProcessResponseEOF(create_request_id(), Ok(()), create_timing()),
+    );
+
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    let vector_image = loop {
+        assert!(std::time::Instant::now() < deadline, "SVG did not load");
+        handle_pending_key_requests(&cache, &key_receiver);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        if let ImageCacheResult::Available(ImageOrMetadataAvailable::ImageAvailable {
+            image: net_traits::image_cache::Image::Vector(vector_image),
+            ..
+        }) = cache.get_cached_image_status(url.clone(), &origin, None)
+        {
+            break vector_image;
+        }
+    };
+
+    let raster_image = loop {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "SVG was not rasterized"
+        );
+        handle_pending_key_requests(&cache, &key_receiver);
+        match cache.rasterize_vector_image(vector_image.id, size, None) {
+            RasterizationResult::Image(image) => break image,
+            RasterizationResult::PendingRasterization => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            },
+            RasterizationResult::InvalidSvgParameters => panic!("Invalid SVG parameters"),
+        }
+    };
+    (vector_image.metadata, raster_image)
+}
+
+/// The premultiplied RGBA pixel at (`x`, `y`) of the first frame of `image`.
+fn pixel_at(image: &RasterImage, x: u32, y: u32) -> [u8; 4] {
+    let offset = ((y * image.metadata.width + x) * 4) as usize;
+    image.bytes[offset..offset + 4].try_into().unwrap()
+}
+
+const RED: [u8; 4] = [255, 0, 0, 255];
+const TRANSPARENT: [u8; 4] = [0, 0, 0, 0];
+
+#[test]
+fn test_svg_rasterization_pixels() {
+    let size = webrender_api::units::DeviceIntSize::new(100, 100);
+    let svg = String::from_utf8(svg_image_bytes()).unwrap();
+    let (metadata, image) = load_and_rasterize_svg(&svg, size);
+
+    assert_eq!((metadata.width, metadata.height), (100, 100));
+    assert_eq!((image.metadata.width, image.metadata.height), (100, 100));
+    assert_eq!(image.format, PixelFormat::RGBA8);
+    assert_eq!(pixel_at(&image, 50, 50), RED);
+    assert_eq!(pixel_at(&image, 50, 12), RED);
+    assert_eq!(pixel_at(&image, 2, 2), TRANSPARENT);
+    assert_eq!(pixel_at(&image, 50, 7), TRANSPARENT);
+}
+
+#[test]
+fn test_svg_natural_size_comes_from_view_box() {
+    let size = webrender_api::units::DeviceIntSize::new(200, 50);
+    let (metadata, image) = load_and_rasterize_svg(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50">
+            <rect width="100" height="50" fill="red"/>
+        </svg>"#,
+        size,
+    );
+
+    assert_eq!((metadata.width, metadata.height), (200, 50));
+    assert_eq!(pixel_at(&image, 50, 25), RED);
+    assert_eq!(pixel_at(&image, 150, 25), TRANSPARENT);
+}
+
+#[test]
+fn test_svg_without_size_or_view_box_is_300_by_150() {
+    let size = webrender_api::units::DeviceIntSize::new(300, 150);
+    let (metadata, image) = load_and_rasterize_svg(
+        r#"<svg xmlns="http://www.w3.org/2000/svg">
+            <rect width="50" height="50" fill="red"/>
+        </svg>"#,
+        size,
+    );
+
+    assert_eq!((metadata.width, metadata.height), (300, 150));
+    assert_eq!(pixel_at(&image, 25, 25), RED);
+    assert_eq!(pixel_at(&image, 75, 25), TRANSPARENT);
+}
+
+#[test]
+fn test_svg_without_view_box_stretches_to_the_requested_size() {
+    // Without a `viewBox` the image scales as if its `viewBox` were its natural size
+    // with `preserveAspectRatio="none"`.
+    let size = webrender_api::units::DeviceIntSize::new(200, 50);
+    let (_, image) = load_and_rasterize_svg(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+            <rect width="50" height="100" fill="red"/>
+        </svg>"#,
+        size,
+    );
+
+    assert_eq!((image.metadata.width, image.metadata.height), (200, 50));
+    assert_eq!(pixel_at(&image, 5, 25), RED);
+    assert_eq!(pixel_at(&image, 95, 45), RED);
+    assert_eq!(pixel_at(&image, 105, 25), TRANSPARENT);
+}
+
+#[test]
+fn test_svg_with_view_box_keeps_its_aspect_ratio() {
+    let size = webrender_api::units::DeviceIntSize::new(200, 50);
+    let (_, image) = load_and_rasterize_svg(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+            <rect width="100" height="100" fill="red"/>
+        </svg>"#,
+        size,
+    );
+
+    // The square content is centred in the wider image.
+    assert_eq!(pixel_at(&image, 100, 25), RED);
+    assert_eq!(pixel_at(&image, 20, 25), TRANSPARENT);
+    assert_eq!(pixel_at(&image, 180, 25), TRANSPARENT);
+}
+
+#[test]
+fn test_svg_with_doctype_and_entities() {
+    let size = webrender_api::units::DeviceIntSize::new(10, 10);
+    let (_, image) = load_and_rasterize_svg(
+        r#"<?xml version="1.0"?>
+        <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+            "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [<!ENTITY paint "red">]>
+        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+            <rect width="10" height="10" fill="&paint;"/>
+        </svg>"#,
+        size,
+    );
+
+    assert_eq!(pixel_at(&image, 5, 5), RED);
+}
+
+#[test]
+fn test_svg_mask_pattern_and_nested_svg() {
+    let size = webrender_api::units::DeviceIntSize::new(60, 20);
+    let (_, image) = load_and_rasterize_svg(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20">
+            <mask id="m" maskUnits="userSpaceOnUse" width="20" height="20">
+                <rect width="10" height="20" fill="white"/>
+            </mask>
+            <pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">
+                <rect width="5" height="10" fill="red"/>
+            </pattern>
+            <rect width="20" height="20" fill="red" mask="url(#m)"/>
+            <rect x="20" width="20" height="20" fill="url(#p)"/>
+            <svg x="40" width="20" height="20" viewBox="0 0 2 2">
+                <rect width="1" height="2" fill="red"/>
+            </svg>
+        </svg>"##,
+        size,
+    );
+
+    // Masked rect: only the half under the white part of the mask shows.
+    assert_eq!(pixel_at(&image, 5, 10), RED);
+    assert_eq!(pixel_at(&image, 15, 10), TRANSPARENT);
+    // Pattern: 5px red stripes every 10px.
+    assert_eq!(pixel_at(&image, 22, 10), RED);
+    assert_eq!(pixel_at(&image, 27, 10), TRANSPARENT);
+    assert_eq!(pixel_at(&image, 32, 10), RED);
+    // Nested viewport: its left half is red.
+    assert_eq!(pixel_at(&image, 45, 10), RED);
+    assert_eq!(pixel_at(&image, 55, 10), TRANSPARENT);
+}
+
+#[test]
+fn test_svg_nested_to_the_supported_depth() {
+    // A stack overflow while rasterizing would abort the process.
+    let size = webrender_api::units::DeviceIntSize::new(10, 10);
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">{}<rect width="10" height="10" fill="red"/>{}</svg>"#,
+        "<g opacity='0.99'>".repeat(120),
+        "</g>".repeat(120)
+    );
+    let (_, image) = load_and_rasterize_svg(&svg, size);
+
+    assert_eq!(pixel_at(&image, 5, 5)[0..3], [image.bytes[3], 0, 0]);
+    assert!(image.bytes[3] > 0);
+}
+
+#[test]
+fn test_deeply_nested_svg_does_not_crash() {
+    let (cache, key_receiver) = create_test_image_cache();
+    let url = ServoUrl::parse("http://example.com/image.svg").unwrap();
+    let origin = mock_origin();
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg">{}{}</svg>"#,
+        "<g>".repeat(100_000),
+        "</g>".repeat(100_000)
+    );
+
+    let id = match cache.get_cached_image_status(url.clone(), &origin, None) {
+        ImageCacheResult::ReadyForRequest(id) => id,
+        _ => panic!("Expected ReadyForRequest"),
+    };
+    cache.notify_pending_response(
+        id,
+        FetchResponseMsg::ProcessResponse(
+            create_request_id(),
+            Ok(create_test_metadata(Some(mime::IMAGE_SVG))),
+        ),
+    );
+    cache.notify_pending_response(
+        id,
+        FetchResponseMsg::ProcessResponseChunk(create_request_id(), svg.into_bytes().into()),
+    );
+    cache.notify_pending_response(
+        id,
+        FetchResponseMsg::ProcessResponseEOF(create_request_id(), Ok(()), create_timing()),
+    );
+
+    // The document is rejected, so the load completes as a failed image.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        assert!(std::time::Instant::now() < deadline, "load did not finish");
+        handle_pending_key_requests(&cache, &key_receiver);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        match cache.get_cached_image_status(url.clone(), &origin, None) {
+            ImageCacheResult::FailedToLoadOrDecode => break,
+            ImageCacheResult::Available(_) => panic!("Deeply nested SVG should not load"),
+            _ => {},
+        }
+    }
 }

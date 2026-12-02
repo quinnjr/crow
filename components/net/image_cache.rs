@@ -19,7 +19,8 @@ use mime::Mime;
 use net_traits::image_cache::{
     FontResolver, Image, ImageCache, ImageCacheFactory, ImageCacheResponseCallback,
     ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener, ImageOrMetadataAvailable,
-    ImageResponse, PendingImageId, RasterizationCompleteResponse, RasterizationResult, VectorImage,
+    ImageResponse, PendingImageId, RasterizationCompleteResponse, RasterizationResult,
+    SvgFontRequest, VectorImage,
 };
 use net_traits::request::CorsSettings;
 use net_traits::{FetchResponseMsg, Metadata, NetworkError};
@@ -28,20 +29,22 @@ use parking_lot::Mutex;
 use pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, load_from_memory};
 use profile_traits::mem::{Report, ReportKind};
 use profile_traits::path;
-use resvg::tiny_skia;
-use resvg::usvg::{self, fontdb};
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{PipelineId, WebViewId};
 use servo_base::threadpool::ThreadPool;
 use servo_url::{ImmutableOrigin, ServoUrl};
+use skia_rs_canvas::Surface;
+use skia_rs_core::Rect;
+use skia_rs_svg::{
+    SvgDom, SvgFontProvider, SvgFontQuery, SvgRenderOptions, parse_svg, render_svg_with_options,
+};
+use skia_rs_text::{Typeface, TypefaceRef};
 use uuid::Uuid;
 use webrender_api::ImageKey as WebRenderImageKey;
 use webrender_api::units::DeviceIntSize;
 
 use crate::image_cache::KeyCacheState::PipelineClosed;
-
-const MAX_SVG_DEPTH: u32 = 500;
 
 thread_local! {
     pub static SUPPRESS_ABORT_IN_PANIC_HOOK: Cell<bool> = const { Cell::new(false) };
@@ -50,7 +53,7 @@ thread_local! {
 /// Returns `true` if embedder's custom panic hook handler should *not* treat the panic
 /// as a fatal error that requires termination of the engine.
 ///
-/// This is needed to catch and silence panics in `resvg` crate. An embedder may
+/// This is needed to catch and silence panics in the SVG parser and renderer. An embedder may
 /// register a custom panic hook that aborts the process even when using
 /// `catch_unwind`.
 pub fn should_panic_hook_suppress_termination() -> bool {
@@ -62,9 +65,8 @@ pub fn should_panic_hook_suppress_termination() -> bool {
 // something of higher resolution.
 const FALLBACK_RIPPY: &[u8] = include_bytes!("resources/rippy.png");
 
-/// The current SVG stack relies on `resvg` to provide the natural dimensions of
-/// the SVG, which it automatically infers from the width/height/viewBox properties
-/// of the SVG. Since these can be arbitrarily large, this can cause us to allocate
+/// The natural dimensions of an SVG are inferred from its width/height/viewBox
+/// properties. Since these can be arbitrarily large, this can cause us to allocate
 /// a pixmap with very large dimensions leading to the process being killed due to
 /// memory exhaustion. For example, the `/css/css-transforms/perspective-svg-001.html`
 /// test uses very large values for viewBox. Hence, we just clamp the maximum
@@ -85,15 +87,46 @@ const MAX_SVG_PIXMAP_DIMENSION: u32 = 5000;
 // Helper functions.
 // ======================================================================
 
-fn parse_svg_document_in_memory(
-    bytes: &[u8],
-    usvg_options: Arc<usvg::Options>,
-) -> Result<usvg::Tree, &'static str> {
-    usvg::Tree::from_data(bytes, &usvg_options)
-        .inspect_err(|error| {
+/// Parse an SVG document.
+fn parse_svg_document_in_memory(bytes: &[u8]) -> Result<SvgDom, &'static str> {
+    let text = std::str::from_utf8(bytes).map_err(|_| "SVG document is not valid UTF-8")?;
+
+    // The parser has not been hardened against arbitrary web content, so treat a panic
+    // as a parse failure, the same way panics during rasterization are handled.
+    SUPPRESS_ABORT_IN_PANIC_HOOK.set(true);
+    let result = std::panic::catch_unwind(|| parse_svg(text));
+    SUPPRESS_ABORT_IN_PANIC_HOOK.set(false);
+
+    match result {
+        Ok(Ok(mut dom)) => {
+            // An SVG image without a `viewBox` is scaled to the size it is drawn at as if
+            // it had `viewBox="0 0 width height"` and `preserveAspectRatio="none"`.
+            if dom.view_box.is_none() {
+                let (width, height) = dom.intrinsic_size();
+                dom.view_box = Some(Rect::from_xywh(0.0, 0.0, width, height));
+                dom.preserve_aspect_ratio.align = None;
+            }
+            Ok(dom)
+        },
+        Ok(Err(error)) => {
             warn!("Error when parsing SVG data: {error}");
-        })
-        .map_err(|_| "Not a valid SVG document")
+            Err("Not a valid SVG document")
+        },
+        Err(_) => {
+            warn!("skia-rs panicked while parsing SVG data");
+            Err("Not a valid SVG document")
+        },
+    }
+}
+
+/// The natural size of an SVG document in whole pixels, with each dimension at least 1.
+fn svg_natural_size(svg_dom: &SvgDom) -> (u32, u32) {
+    let (width, height) = svg_dom.intrinsic_size();
+    // `as` saturates, so NaN and negative lengths become 0 and are then clamped to 1.
+    (
+        (width.round() as u32).max(1),
+        (height.round() as u32).max(1),
+    )
 }
 
 fn decode_bytes_sync(
@@ -101,7 +134,6 @@ fn decode_bytes_sync(
     bytes: &[u8],
     cors: CorsStatus,
     content_type: Option<Mime>,
-    usvg_options: Arc<usvg::Options>,
 ) -> DecoderMsg {
     let is_svg_document = content_type.is_some_and(|content_type| {
         (
@@ -112,14 +144,12 @@ fn decode_bytes_sync(
     });
 
     let image = if is_svg_document {
-        parse_svg_document_in_memory(bytes, usvg_options)
-            .ok()
-            .map(|svg_tree| {
-                DecodedImage::Vector(VectorImageData {
-                    svg_tree: Arc::new(svg_tree),
-                    cors_status: cors,
-                })
+        parse_svg_document_in_memory(bytes).ok().map(|svg_dom| {
+            DecodedImage::Vector(VectorImageData {
+                svg_dom: Arc::new(svg_dom),
+                cors_status: cors,
             })
+        })
     } else {
         load_from_memory(bytes, cors).map(DecodedImage::Raster)
     };
@@ -250,8 +280,8 @@ impl CompletedLoad {
 
 #[derive(Clone, MallocSizeOf)]
 struct VectorImageData {
-    #[conditional_malloc_size_of]
-    svg_tree: Arc<usvg::Tree>,
+    #[ignore_malloc_size_of = "skia-rs types do not implement MallocSizeOf"]
+    svg_dom: Arc<SvgDom>,
     cors_status: CorsStatus,
 }
 
@@ -690,11 +720,8 @@ impl ImageCacheStore {
             },
             LoadResult::LoadedVectorImage(vector_image) => {
                 self.vector_images.insert(key, vector_image.clone());
-                let natural_dimensions = vector_image.svg_tree.size().to_int_size();
-                let metadata = ImageMetadata {
-                    width: natural_dimensions.width(),
-                    height: natural_dimensions.height(),
-                };
+                let (width, height) = svg_natural_size(&vector_image.svg_dom);
+                let metadata = ImageMetadata { width, height };
 
                 let vector_image = VectorImage {
                     id: key,
@@ -833,30 +860,6 @@ impl ImageCacheFactory for ImageCacheFactoryImpl {
         paint_api: &CrossProcessPaintApi,
         font_resolver: Arc<dyn FontResolver>,
     ) -> Arc<dyn ImageCache> {
-        let image_string_href_resolver = Box::new(move |_: &str, _: &usvg::Options| {
-            // Do not try to load `href` in <image> as local file path.
-            None
-        });
-        let font_resolver2 = font_resolver.clone();
-        let font_resolver3 = font_resolver.clone();
-        let usvg_font_resolver = usvg::FontResolver {
-            select_font: Box::new(move |font, database| font_resolver2.resolve(font, database)),
-            select_fallback: Box::new(move |char, ids, database| {
-                font_resolver3.resolve_fallback(char, ids, database)
-            }),
-        };
-
-        let opt = usvg::Options {
-            image_href_resolver: usvg::ImageHrefResolver {
-                resolve_data: usvg::ImageHrefResolver::default_data_resolver(),
-                resolve_string: image_string_href_resolver,
-            },
-            font_resolver: usvg_font_resolver,
-            fontdb: Arc::new(fontdb::Database::new()),
-            max_depth: MAX_SVG_DEPTH,
-            ..usvg::Options::default()
-        };
-
         Arc::new(ImageCacheImpl {
             store: Arc::new(Mutex::new(ImageCacheStore {
                 pending_loads: AllPendingLoads::new(),
@@ -873,8 +876,10 @@ impl ImageCacheFactory for ImageCacheFactoryImpl {
             svg_id_image_id_map: Arc::new(Mutex::new(FxHashMap::default())),
             broken_image_icon_data: self.broken_image_icon_data.clone(),
             thread_pool: self.thread_pool.clone(),
-            usvg_options: Arc::new(opt),
-            usvg_font_resolver: font_resolver.clone(),
+            svg_fonts: Arc::new(SvgFonts {
+                resolver: font_resolver,
+                typefaces: Mutex::new(FxHashMap::default()),
+            }),
         })
     }
 }
@@ -889,21 +894,59 @@ pub struct ImageCacheImpl {
     /// Thread pool for image decoding. This is shared with other [`ImageCache`]s in the
     /// same process.
     thread_pool: Arc<ThreadPool>,
-    /// The options for usvg. Contains a fontdb::Database and fontresolver.
-    usvg_options: Arc<usvg::Options<'static>>,
-    /// A font resolve used for resolving fonts when rasterizing SVGs.
-    ///
-    /// This is only used inside `usvg::Options` but is here so we can measure it.
-    usvg_font_resolver: Arc<dyn FontResolver>,
+    /// The fonts used for text when rasterizing SVGs.
+    svg_fonts: Arc<SvgFonts>,
+}
+
+/// Supplies the SVG renderer with typefaces from a [`FontResolver`], keeping the ones
+/// already resolved.
+struct SvgFonts {
+    resolver: Arc<dyn FontResolver>,
+    /// The typeface for each request seen so far, or `None` if it did not resolve.
+    typefaces: Mutex<FxHashMap<SvgFontRequest, Option<TypefaceRef>>>,
+}
+
+impl SvgFontProvider for SvgFonts {
+    fn typeface(&self, query: &SvgFontQuery) -> Option<TypefaceRef> {
+        let request = SvgFontRequest {
+            families: query.families.clone(),
+            weight: query.weight,
+            italic: query.italic,
+        };
+        if let Some(typeface) = self.typefaces.lock().get(&request) {
+            return typeface.clone();
+        }
+        // Resolved without holding the lock: the resolver may take a while, and SVGs
+        // are rasterized on several threads.
+        let typeface = self
+            .resolver
+            .resolve(&request)
+            .and_then(Typeface::from_data)
+            .map(Arc::new);
+        self.typefaces.lock().insert(request, typeface.clone());
+        typeface
+    }
 }
 
 impl ImageCache for ImageCacheImpl {
     fn memory_reports(&self, prefix: &str, ops: &mut MallocSizeOfOps) -> Vec<Report> {
         let store_size = self.store.lock().size_of(ops);
-        let fontdb_size = self.usvg_options.conditional_size_of(ops);
         let broken_image_size = self.broken_image_icon_data.conditional_size_of(ops);
         let svg_id_map = self.svg_id_image_id_map.conditional_size_of(ops);
-        let svg_font_resolver = self.usvg_font_resolver.size_of(ops);
+        // Each cached typeface holds a copy of its font file.
+        let svg_fonts_size = self.svg_fonts.resolver.size_of(ops) +
+            self.svg_fonts
+                .typefaces
+                .lock()
+                .iter()
+                .map(|(request, typeface)| {
+                    request.size_of(ops) +
+                        typeface
+                            .as_ref()
+                            .and_then(|typeface| typeface.font_data())
+                            .map_or(0, <[u8]>::len)
+                })
+                .sum::<usize>();
         vec![
             Report {
                 path: path![prefix, "image-cache", "cache"],
@@ -921,14 +964,9 @@ impl ImageCache for ImageCacheImpl {
                 size: broken_image_size,
             },
             Report {
-                path: path![prefix, "image-cache", "svg_font_resolver"],
+                path: path![prefix, "image-cache", "svg_fonts"],
                 kind: ReportKind::ExplicitSystemHeapSize,
-                size: svg_font_resolver,
-            },
-            Report {
-                path: path![prefix, "image-cache", "usvg_options"],
-                kind: ReportKind::ExplicitSystemHeapSize,
-                size: fontdb_size,
+                size: svg_fonts_size,
             },
         ]
     }
@@ -1093,37 +1131,23 @@ impl ImageCache for ImageCacheImpl {
                 .remove_all_for_id(old_mapped_image_id);
         }
 
-        let natural_size = vector_image.svg_tree.size().to_int_size();
-        let natural_tinyskia_size = {
-            let width = natural_size.width().min(MAX_SVG_PIXMAP_DIMENSION);
-            let height = natural_size.height().min(MAX_SVG_PIXMAP_DIMENSION);
-            tiny_skia::IntSize::from_wh(width, height)
-        };
-        let tinyskia_requested_size = {
-            let width = requested_size
-                .width
-                .try_into()
-                .unwrap_or(0)
-                .min(MAX_SVG_PIXMAP_DIMENSION);
-            let height = requested_size
-                .height
-                .try_into()
-                .unwrap_or(0)
-                .min(MAX_SVG_PIXMAP_DIMENSION);
-            tiny_skia::IntSize::from_wh(width, height).or(natural_tinyskia_size)
-        };
-        let Some(tinyskia_requested_size) = tinyskia_requested_size else {
+        let natural_size = svg_natural_size(&vector_image.svg_dom);
+        let clamp = |dimension: u32| dimension.min(MAX_SVG_PIXMAP_DIMENSION);
+        let non_empty =
+            |(width, height): (u32, u32)| (width > 0 && height > 0).then_some((width, height));
+        let clamped_natural_size = non_empty((clamp(natural_size.0), clamp(natural_size.1)));
+        let surface_size = non_empty((
+            clamp(requested_size.width.try_into().unwrap_or(0)),
+            clamp(requested_size.height.try_into().unwrap_or(0)),
+        ))
+        .or(clamped_natural_size);
+        let Some((surface_width, surface_height)) = surface_size else {
             debug!(
                 "Asked for requested size {:?} which has zero size, and natural size {:?} has zero dimension. Not returning image",
                 requested_size, natural_size
             );
             return RasterizationResult::InvalidSvgParameters;
         };
-
-        if natural_tinyskia_size.is_none() {
-            debug!("SVG natural size has zero dimension. Not returning image");
-            return RasterizationResult::InvalidSvgParameters;
-        }
 
         if store
             .svg_rasterization_task_store
@@ -1133,45 +1157,44 @@ impl ImageCache for ImageCacheImpl {
         }
 
         let store = self.store.clone();
+        let svg_fonts = self.svg_fonts.clone();
         self.thread_pool.spawn(move || {
-            let transform = tiny_skia::Transform::from_scale(
-                tinyskia_requested_size.width() as f32 / natural_size.width() as f32,
-                tinyskia_requested_size.height() as f32 / natural_size.height() as f32,
-            );
-            let mut pixmap = tiny_skia::Pixmap::new(
-                tinyskia_requested_size.width(),
-                tinyskia_requested_size.height(),
-            )
-            .unwrap();
-
-            // Some SVG documents, primarily ones created by fuzzers, can cause resvg to fail
-            // assertions and panic. We catch any panics in `resvg::render` here so that we don't
-            // crash the whole engine for such cases. In case of a panic, the completion listeners
-            // added for this request will never get called.
+            // The renderer has not been hardened against arbitrary web content. We catch any
+            // panics here so that we don't crash the whole engine for such cases. In case of
+            // a panic, the completion listeners added for this request will never get called.
             //
             // We also need to set `SUPPRESS_ABORT_IN_PANIC_HOOK` for the duration of the call
             // because an embedder may register a custom hook that intercepts the panic and
             // crashes the process.
             //
             // `AssertUnwindSafe` should be safe here since we will remove the `vector_image`
-            // from `store.vector_images` and won't use it again. This assumes `resvg::render`
-            // doesn't use internal global state that could become invalid after the panic.
+            // from `store.vector_images` and won't use it again.
             SUPPRESS_ABORT_IN_PANIC_HOOK.set(true);
-            let resvg_result = std::panic::catch_unwind(AssertUnwindSafe(|| {
-                resvg::render(&vector_image.svg_tree, transform, &mut pixmap.as_mut());
+            let render_result = std::panic::catch_unwind(AssertUnwindSafe(|| {
+                // `MAX_SVG_PIXMAP_DIMENSION` keeps both dimensions well inside `i32`.
+                let mut surface =
+                    Surface::new_raster_n32_premul(surface_width as i32, surface_height as i32)?;
 
-                let bytes = pixmap.take();
+                // This maps the document's `viewBox` onto the whole surface, honouring
+                // `preserveAspectRatio`. The surface starts out transparent and holds
+                // premultiplied RGBA.
+                let options = SvgRenderOptions {
+                    font_provider: Some(&*svg_fonts),
+                };
+                render_svg_with_options(&vector_image.svg_dom, &mut surface.canvas(), &options);
+
+                let bytes = surface.pixels().to_vec();
                 let frame = ImageFrame {
                     delay: None,
                     byte_range: 0..bytes.len(),
-                    width: tinyskia_requested_size.width(),
-                    height: tinyskia_requested_size.height(),
+                    width: surface_width,
+                    height: surface_height,
                 };
 
-                RasterImage {
+                Some(RasterImage {
                     metadata: ImageMetadata {
-                        width: tinyskia_requested_size.width(),
-                        height: tinyskia_requested_size.height(),
+                        width: surface_width,
+                        height: surface_height,
                     },
                     format: PixelFormat::RGBA8,
                     frames: vec![frame],
@@ -1181,12 +1204,12 @@ impl ImageCache for ImageCacheImpl {
                     load_time: None,
                     is_opaque: false,
                     loop_count: None,
-                }
+                })
             }));
             SUPPRESS_ABORT_IN_PANIC_HOOK.set(false);
 
-            match resvg_result {
-                Ok(rasterized_image) => {
+            match render_result {
+                Ok(Some(rasterized_image)) => {
                     let mut store = store.lock();
                     store.load_image_with_keycache(PendingKey::Svg((
                         image_id,
@@ -1194,8 +1217,10 @@ impl ImageCache for ImageCacheImpl {
                         requested_size,
                     )));
                 },
-                Err(_) => {
-                    warn!("resvg panicked while rasterizing SVG image {image_id:?} at {requested_size:?}");
+                Ok(None) | Err(_) => {
+                    warn!(
+                        "skia-rs failed to rasterize SVG image {image_id:?} at {requested_size:?}"
+                    );
                     let mut store = store.lock();
                     // Clean up data for this rasterization request.
                     store
@@ -1208,7 +1233,7 @@ impl ImageCache for ImageCacheImpl {
                     // Remove the `image_id` from `vector_images` so the check at the top of this
                     // method will fail for subsequent calls and won't trigger rasterization
                     // again. Note, however, this means subsequent rasterization requests for
-                    // a different `requested_size` will also fail, but the panics in resvg so far
+                    // a different `requested_size` will also fail, but the panics so far
                     // seem indepenent of the size, so this should be good enough.
                     store.vector_images.remove(&image_id);
                 },
@@ -1329,15 +1354,8 @@ impl ImageCache for ImageCacheImpl {
                         };
 
                         let local_store = self.store.clone();
-                        let usvg_options = self.usvg_options.clone();
                         self.thread_pool.spawn(move || {
-                            let msg = decode_bytes_sync(
-                                key,
-                                &bytes,
-                                cors_status,
-                                content_type,
-                                usvg_options,
-                            );
+                            let msg = decode_bytes_sync(key, &bytes, cors_status, content_type);
                             local_store.lock().handle_decoder(msg);
                         });
                     },

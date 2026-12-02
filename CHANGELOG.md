@@ -50,6 +50,15 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `./mach bootstrap` after
   updating to rebuild `crown` for the new toolchain.
+- SVG images are parsed and rasterized by
+  [skia-rs](https://github.com/quinnjr/skia-rs) in place of `resvg`, `usvg`
+  and `tiny-skia`. Visible differences: an SVG with no size and no `viewBox`
+  is 300x150, as in other browsers; SVG text has no shaping or per-character
+  font fallback; filter primitives other than `feGaussianBlur`, `feOffset`
+  and `feDropShadow` are ignored; gzipped `.svgz` is not decoded; and
+  elements nested deeper than 128 levels make the image fail to load.
+- `FontResolver` in `servo-net-traits` no longer uses `usvg` types. It takes
+  an `SvgFontRequest` and returns the font's bytes.
 
 ### Removed
 
