@@ -192,6 +192,12 @@ uncommitted changes with yours.
 - Commits must carry a DCO `Signed-off-by:` line (`git commit -s`).
 - Keep pull requests focused. Don't make unrelated refactors or reformat
   unrelated code.
+- Keep `CHANGELOG.md` up to date. In the same pull request, add an entry under
+  "Unreleased" (Added, Changed, Deprecated, Removed, Fixed, or Security) for
+  any change that users, embedders, or contributors would notice. Internal
+  refactors and test-only changes don't need one. When cutting a
+  `release/<version>` branch, rename "Unreleased" to the version and date and
+  start a new empty "Unreleased" section.
 - Don't change `Cargo.lock` or dependency versions unless the task needs it.
   `deny.toml` governs which licenses and crates are allowed.
 

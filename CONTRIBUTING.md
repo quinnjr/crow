@@ -114,6 +114,9 @@ Don't stash, commit, or revert them.
   description, a `Testing:` line, and a `Fixes: #NNNN` line when the PR
   closes an issue in this fork.
 - Keep pull requests focused. Don't mix in unrelated refactors or reformatting.
+- Add an entry to the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) for
+  any change that users, embedders, or contributors would notice. Internal
+  refactors and test-only changes don't need one.
 
 ## Before opening a pull request
 
