@@ -128,6 +128,14 @@ try {
     Expect-Contains 'check --package=crow: the caller''s features, for crow' $Out 'crow/foo'
     Expect-NotContains 'check -p crow --no-media: no media feature' $Out 'media-gstreamer'
 
+    # crown is a feature of crow and servo-script only, so with -p and no
+    # crow --use-crown adds no feature, as mach did.
+    Invoke-Script 'check.ps1' @('--use-crown', '-p', 'servo-url')
+    Expect-NotContains 'check --use-crown -p: no crown feature for another crate' $Out '--features'
+
+    Invoke-Script 'test-unit.ps1' @('-p', 'servo-url', '--use-crown')
+    Expect-NotContains 'test-unit --use-crown -p: no crown feature for another crate' $Out '--features'
+
     Invoke-Script 'check.ps1' @('-p', 'servo-url', '--features', 'x')
     Expect-Contains 'check -p --features: keeps the given feature' $Out '--features x'
     Expect-NotContains 'check -p --features: no default features' $Out 'bluetooth'

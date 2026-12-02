@@ -97,6 +97,14 @@ dry "$S/check.sh" -p servo-url --package=crow --no-media --features foo
 expect_contains "check --package=crow: the caller's features, for crow" "$OUT" "crow/foo"
 expect_not_contains "check -p crow --no-media: no media feature" "$OUT" "media-gstreamer"
 
+# crown is a feature of crow and servo-script only, so with -p and no crow
+# --use-crown adds no feature, as mach did. It still compiles with crown.
+OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p servo-url 2>/dev/null)"
+expect_not_contains "check --use-crown -p: no crown feature for another crate" "$OUT" "--features"
+
+dry "$S/test-unit.sh" -p servo-url --use-crown
+expect_not_contains "test-unit --use-crown -p: no crown feature for another crate" "$OUT" "--features"
+
 dry "$S/check.sh" --manifest-path /tmp/Cargo.toml
 expect_count "check --manifest-path: only the caller's manifest" "$OUT" "--manifest-path" 1
 

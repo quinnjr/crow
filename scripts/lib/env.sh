@@ -52,8 +52,8 @@ CROW_TOML_GLOBS=(
 
 CROW_PROFILE_ARGS=()
 CROW_FEATURE_ARGS=()
-# The features the caller asked for, and `crown` with --use-crown, without the
-# default ones. For commands that pick their own packages, like test-unit.sh.
+# The features the caller asked for, without the default ones or `crown`, for
+# packages other than `crow`, which may not have the engine features.
 CROW_EXTRA_FEATURES=()
 # Every feature for the `crow` crate: the defaults, the caller's, and `crown`.
 CROW_ENGINE_FEATURES=()
@@ -195,12 +195,12 @@ crow_parse_args() {
         # used to invalidate its caches and lint again.
         # See https://github.com/servo/servo/issues/35072#issuecomment-2600749483
         CROW_ENGINE_FEATURES+=(crown)
-        CROW_EXTRA_FEATURES+=(crown)
     fi
 
     # With -p, features can only be given for the `crow` crate, as
     # crow/<feature>, and only when it is one of the packages. Other packages
-    # may not have the engine features, so they get only the caller's.
+    # may not have the engine features or `crown`, so they get only the
+    # caller's, as with mach. --use-crown still compiles them with crown.
     if ((CROW_HAS_PACKAGE == 0)); then
         features=("${CROW_ENGINE_FEATURES[@]}")
     elif crow_has_crow "${CROW_PACKAGES[@]}"; then

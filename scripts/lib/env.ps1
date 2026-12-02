@@ -61,8 +61,8 @@ $CrowTomlGlobs = @(
 
 $CrowProfileArgs = @()
 $CrowFeatureArgs = @()
-# The features the caller asked for, and `crown` with --use-crown, without the
-# default ones. For commands that pick their own packages, like test-unit.ps1.
+# The features the caller asked for, without the default ones or `crown`, for
+# packages other than `crow`, which may not have the engine features.
 $CrowExtraFeatures = @()
 # Every feature for the `crow` crate: the defaults, the caller's, and `crown`.
 $CrowEngineFeatures = @()
@@ -319,13 +319,13 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
         # used to invalidate its caches and lint again.
         # See https://github.com/servo/servo/issues/35072#issuecomment-2600749483
         $engine += 'crown'
-        $script:CrowExtraFeatures += 'crown'
     }
     $script:CrowEngineFeatures = @($engine)
 
     # With -p, features can only be given for the `crow` crate, as
     # crow/<feature>, and only when it is one of the packages. Other packages
-    # may not have the engine features, so they get only the caller's.
+    # may not have the engine features or `crown`, so they get only the
+    # caller's, as with mach. --use-crown still compiles them with crown.
     if (-not $script:CrowHasPackage) {
         $features = $engine
     } elseif ($script:CrowPackages -contains 'crow') {
