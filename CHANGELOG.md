@@ -99,8 +99,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 - `scripts/bootstrap.sh` no longer stops on Ubuntu 26.04, where apt still
   knows `libgstreamer-plugins-good1.0-dev` but can't install it. It now leaves
-  out every package that apt can't install, and installs
-  `libgstreamer-plugins-extra1.0-dev`, which replaces it, where that exists.
+  out the packages that apt says it has no candidate for or can't find, and
+  installs `libgstreamer-plugins-extra1.0-dev`, which replaces it, where that
+  exists. Any other apt problem, such as a dependency conflict, still stops
+  the install with apt's own error.
 - Unit tests pass the engine features when the `crow` crate is among the
   packages under test, so they cover WebGL, WebGPU and the other optional
   features again. The other scripts do the same: with `-p`, the features go to
