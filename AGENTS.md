@@ -134,7 +134,7 @@ exclusively. Do not use any other branching model.
   into both `main` and `develop`, then tag the hotfix.
 
 Pull requests for `feature/*` and `bugfix/*` branches target `develop` on
-`quinnjr/servo`. Only `release/*` and `hotfix/*` branches merge into `main`.
+`quinnjr/crow`. Only `release/*` and `hotfix/*` branches merge into `main`.
 To sync with `servo/servo`, fetch `upstream` and merge or rebase it into
 `develop` on a feature branch. Never push it straight to `main`.
 
@@ -175,11 +175,11 @@ uncommitted changes with yours.
 
 ## Commits and pull requests
 
-- **Upstream for this checkout is `quinnjr/servo`.** Push branches and open
-  pull requests only against `quinnjr/servo`. **Never** push to or open pull
+- **Upstream for this checkout is `quinnjr/crow`.** Push branches and open
+  pull requests only against `quinnjr/crow`. **Never** push to or open pull
   requests against `servo/servo`. When using `gh`, pass
-  `--repo quinnjr/servo` explicitly.
-- Git remotes: `origin` is `quinnjr/servo` (push here). The remote named
+  `--repo quinnjr/crow` explicitly.
+- Git remotes: `origin` is `quinnjr/crow` (push here). The remote named
   `upstream` points to `servo/servo` and is **fetch-only**: you may fetch or
   rebase from it, but never `git push upstream`. Its push URL is set to
   `DISABLED` on purpose. Do not change it.
@@ -192,6 +192,12 @@ uncommitted changes with yours.
 - Commits must carry a DCO `Signed-off-by:` line (`git commit -s`).
 - Keep pull requests focused. Don't make unrelated refactors or reformat
   unrelated code.
+- Keep `CHANGELOG.md` up to date. In the same pull request, add an entry under
+  "Unreleased" (Added, Changed, Deprecated, Removed, Fixed, or Security) for
+  any change that users, embedders, or contributors would notice. Internal
+  refactors and test-only changes don't need one. When cutting a
+  `release/<version>` branch, rename "Unreleased" to the version and date and
+  start a new empty "Unreleased" section.
 - Don't change `Cargo.lock` or dependency versions unless the task needs it.
   `deny.toml` governs which licenses and crates are allowed.
 

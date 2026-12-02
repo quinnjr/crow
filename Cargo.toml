@@ -15,7 +15,7 @@ exclude = [".cargo", "support/crown"]
 [workspace.package]
 version = "0.9.0"
 authors = ["The Crow Developers", "The Servo Project Developers"]
-repository = "https://github.com/quinnjr/servo"
+repository = "https://github.com/quinnjr/crow"
 # A generic description for packages that don't have a meaningful description yet.
 description = "A component of the Crow web engine."
 license = "MPL-2.0"

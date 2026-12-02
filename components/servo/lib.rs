@@ -39,7 +39,7 @@
 //!
 //! For a minimal working example, refer to the [`winit_minimal`] code.
 //!
-//! [`winit_minimal`]: https://github.com/quinnjr/servo/blob/main/components/servo/examples/winit_minimal.rs
+//! [`winit_minimal`]: https://github.com/quinnjr/crow/blob/main/components/servo/examples/winit_minimal.rs
 
 mod clipboard_delegate;
 #[cfg(feature = "gamepad")]
