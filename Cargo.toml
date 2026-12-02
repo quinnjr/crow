@@ -21,13 +21,10 @@ description = "A component of the Crow web engine."
 license = "MPL-2.0"
 edition = "2024"
 publish = true
-# We have yet to decide on a policy for updating the minimum supported Rust version.
-# Before increasing this, please open a discussion on Zulip explaining the reason
-# why we should consider increasing our minimum supported Rust version.
+# The minimum supported Rust version. Record any increase in CHANGELOG.md.
 # Please also note, that the **default** Rust version in rust-toolchain.toml may be
 # bumped freely.
-# Skip 1.90 which causes mis-compilation: https://github.com/rust-lang/rust/issues/147265
-rust-version = "1.88.0"
+rust-version = "1.100.1"
 
 [workspace.dependencies]
 accesskit = { version = "0.24.0", features = ["serde"] }

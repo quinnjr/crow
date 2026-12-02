@@ -15,7 +15,7 @@ with import (builtins.fetchTarball {
       # Bumped the channel in rust-toolchain.toml? Bump this commit too!
       # Use the latest commit hash for the manifest associated with the relevant version number in
       # https://github.com/oxalica/rust-overlay/tree/master/manifests
-      url = "https://github.com/oxalica/rust-overlay/archive/87ffb7f777aef2e2647fd8fd718a5b3cbc825588.tar.gz";
+      url = "https://github.com/oxalica/rust-overlay/archive/5543c39be2dcdd4e126736a764789e7ed7af4f74.tar.gz";
     }))
   ];
   config = {
