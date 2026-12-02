@@ -3,7 +3,9 @@
 Crow, developed in [quinnjr/crow](https://github.com/quinnjr/crow), is a
 **fork** of [Servo](https://github.com/servo/servo), a web
 browser engine written in Rust. It is developed separately from the Servo
-project and isn't affiliated with or endorsed by it.
+project and isn't affiliated with or endorsed by it. Crow is an AI-assisted
+fork: much of its code is written with AI coding agents (see
+[AI-assisted contributions](#ai-assisted-contributions)).
 
 ## Where contributions go
 
