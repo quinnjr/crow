@@ -8,11 +8,17 @@ use std::sync::LazyLock;
 
 use compiletest_rs as compiletest;
 
+/// The path of the `crown` binary that Cargo built for this test run.
+const CROWN_PATH: &str = env!("CARGO_BIN_EXE_crown");
+
+/// The directory that contains the `crown` binary. This is derived from the binary and
+/// not from the path of the test executable, because where Cargo places test executables
+/// relative to the profile directory differs between Cargo versions.
 static PROFILE_PATH: LazyLock<PathBuf> = LazyLock::new(|| {
-    let current_exe_path = env::current_exe().unwrap();
-    let deps_path = current_exe_path.parent().unwrap();
-    let profile_path = deps_path.parent().unwrap();
-    profile_path.into()
+    PathBuf::from(CROWN_PATH)
+        .parent()
+        .expect("crown binary should be in a directory")
+        .into()
 });
 
 fn run_mode(mode: &'static str, bless: bool) {
@@ -26,7 +32,7 @@ fn run_mode(mode: &'static str, bless: bool) {
     let cfg_mode = mode.parse().expect("Invalid mode");
     config.mode = cfg_mode;
     config.src_base = PathBuf::from("tests").join(mode);
-    config.rustc_path = PROFILE_PATH.join("crown");
+    config.rustc_path = PathBuf::from(CROWN_PATH);
     config.target_rustcflags = Some(format!(
         "-L {} -L {} -Zcrate-attr=feature(register_tool) -Zcrate-attr=register_tool(crown)",
         PROFILE_PATH.display(),

@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to Crow are recorded in this file. It covers changes made
+in this fork only. For the history of the engine before the fork, see
+[Servo's releases](https://github.com/servo/servo/releases).
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Crow has not made a release yet, so everything so far is under "Unreleased".
+
+## [Unreleased]
+
+Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01).
+
+### Added
+
+- `AGENTS.md`, with guidance for AI coding agents working in the repository.
+- `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
+  features recorded before AI-assisted development began.
+- A Credits section in the README that attributes the engine to the Servo
+  Project Developers.
+- This changelog.
+
+### Changed
+
+- The project is now called Crow. The embedding crate `servo` is renamed to
+  `crow`, so embedders write `use crow::{...}`. The internal `servo-*` crates,
+  the `Servo` and `ServoBuilder` types, and the C API symbols keep their names.
+- The default user-agent string reports `Crow/<version>` in place of
+  `Servo/<version>`, and devtools reports the brand name `Crow`.
+- The GitHub repository moved from `quinnjr/servo` to `quinnjr/crow`, and its
+  default branch is `develop`.
+- The README and `CONTRIBUTING.md` describe Crow as an AI-assisted fork of
+  Servo that is not intended to be upstreamed.
+- Contributor documentation is rewritten for the fork: git-flow branching,
+  one git worktree per branch, and pull requests against `develop`.
+- `./mach test-tidy` accepts commits with a `Co-Authored-By: Claude` trailer.
+- The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
+  pinned toolchain is 1.100.1, up from 1.99.1. Run `./mach bootstrap` after
+  updating to rebuild `crown` for the new toolchain.
+
+### Removed
+
+- servoshell, the browser application, and everything that existed only for
+  it. The repository builds the engine as a library, and the Web Platform
+  Tests can no longer be run here.
+- The dev container setup.
+- `.github/FUNDING.yml` and `.github/CODEOWNERS`, which named the Servo
+  project's funding accounts and reviewers.
+- Unused license, duplicate-crate, and advisory exceptions in `deny.toml`.
+
+[Unreleased]: https://github.com/quinnjr/crow/compare/main...develop

@@ -173,7 +173,7 @@ class MachCommands(CommandBase):
             "servo-hyper-serde",
             "servo-layout",
             "servo-layout-api",
-            "servo",
+            "crow",
             "servo-metrics",
             "servo-media-gstreamer",
             "servo-net",

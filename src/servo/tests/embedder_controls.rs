@@ -7,11 +7,11 @@ mod common;
 
 use std::rc::Rc;
 
-use euclid::Point2D;
-use servo::{
+use crow::{
     DeviceIntPoint, EmbedderControl, InputMethodType, MouseButton, Scroll, WebViewBuilder,
     WebViewPoint, WebViewVector,
 };
+use euclid::Point2D;
 use url::Url;
 use webrender_api::units::{DeviceIntSize, DevicePoint};
 

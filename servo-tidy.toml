@@ -6,8 +6,6 @@ disallowed-coauthors = [
     "gemini-cli@users.noreply.github.com",
     "gemini-code-assist[bot]@users.noreply.github.com",
     "gemini-code-assist@google.com",
-    "noreply@anthropic.com",
-    "claude@anthropic.com",
 ]
 
 [ignore]

@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! Servo, the mighty web browser engine from the future.
+//! Crow, a web browser engine forked from [Servo](https://servo.org).
 //!
-//! This crate wires all of Servo's components together as type [`Servo`], along with
+//! This crate wires all of the engine's components together as type [`Servo`], along with
 //! a Webview implementation, [`WebView`], to create a working web engine.
 //!
 //! To embed Servo in your application, you need to:
@@ -39,7 +39,7 @@
 //!
 //! For a minimal working example, refer to the [`winit_minimal`] code.
 //!
-//! [`winit_minimal`]: https://github.com/servo/servo/blob/main/components/servo/examples/winit_minimal.rs
+//! [`winit_minimal`]: https://github.com/quinnjr/crow/blob/main/components/servo/examples/winit_minimal.rs
 
 mod clipboard_delegate;
 #[cfg(feature = "gamepad")]

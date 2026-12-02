@@ -10,11 +10,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crow::{InputEvent, JSValue, MouseMoveEvent, RenderingContext, WebView, WebViewBuilder};
 use dpi::PhysicalSize;
 use embedder_traits::RefreshDriver;
 use euclid::default::Size2D as UntypedSize2D;
 use image::RgbaImage;
-use servo::{InputEvent, JSValue, MouseMoveEvent, RenderingContext, WebView, WebViewBuilder};
 use surfman::{Error, Surface, SurfaceTexture};
 use url::Url;
 use webrender_api::units::{DeviceIntRect, DevicePoint};

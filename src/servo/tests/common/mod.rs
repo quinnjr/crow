@@ -8,15 +8,15 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use dpi::PhysicalSize;
-use embedder_traits::EventLoopWaker;
-use paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
-use servo::{
+use crow::{
     ConsoleLogLevel, DeviceIntRect, EmbedderControl, InputEvent, InputEventId, InputEventResult,
     JSValue, JavaScriptEvaluationError, LoadStatus, MouseButton, MouseButtonAction,
     MouseButtonEvent, MouseMoveEvent, Preferences, Servo, ServoBuilder, SimpleDialog, WebView,
     WebViewDelegate,
 };
+use dpi::PhysicalSize;
+use embedder_traits::EventLoopWaker;
+use paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
 use webrender_api::units::DevicePoint;
 
 pub struct ServoTest {
@@ -139,11 +139,11 @@ impl WebViewDelegateImpl {
 }
 
 impl WebViewDelegate for WebViewDelegateImpl {
-    fn notify_url_changed(&self, _webview: servo::WebView, _url: url::Url) {
+    fn notify_url_changed(&self, _webview: crow::WebView, _url: url::Url) {
         self.url_changed.set(true);
     }
 
-    fn notify_cursor_changed(&self, _webview: WebView, _: servo::Cursor) {
+    fn notify_cursor_changed(&self, _webview: WebView, _: crow::Cursor) {
         self.cursor_changed.set(true);
     }
 
@@ -172,7 +172,7 @@ impl WebViewDelegate for WebViewDelegateImpl {
             .set(self.number_of_controls_shown.get() + 1);
     }
 
-    fn hide_embedder_control(&self, _webview: WebView, _control_id: servo::EmbedderControlId) {
+    fn hide_embedder_control(&self, _webview: WebView, _control_id: crow::EmbedderControlId) {
         self.number_of_controls_hidden
             .set(self.number_of_controls_hidden.get() + 1);
     }

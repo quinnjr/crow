@@ -13,11 +13,11 @@ use std::rc::Rc;
 use accesskit::Role::{self, GenericContainer};
 use accesskit::{Action, ActionRequest, Affine, NodeId, Rect, TreeId, TreeUpdate};
 use accesskit_consumer::TreeChangeHandler;
-use euclid::Scale;
-use servo::{
+use crow::{
     DiagnosticsLoggingOption, InputEvent, Key, KeyState, KeyboardEvent, LoadStatus, NamedKey, Opts,
     Preferences, Scroll, WebView, WebViewBuilder, WebViewPoint, WebViewVector,
 };
+use euclid::Scale;
 use url::Url;
 use webrender_api::units::{DevicePoint, DeviceVector2D};
 
@@ -1881,7 +1881,7 @@ fn build_webview_and_tree(
 ) -> (
     ServoTest,
     Rc<WebViewDelegateImpl>,
-    servo::WebView,
+    crow::WebView,
     accesskit_consumer::Tree,
 ) {
     let servo_test = build_test();
@@ -2060,7 +2060,7 @@ fn wait_for_webview_scene_to_be_up_to_date(servo_test: &ServoTest, webview: &Web
     servo_test.spin(|| waiting.get());
 }
 
-fn press_tab_key(webview: &servo::WebView) {
+fn press_tab_key(webview: &crow::WebView) {
     webview.notify_input_event(InputEvent::Keyboard(KeyboardEvent::from_state_and_key(
         KeyState::Down,
         Key::Named(NamedKey::Tab),

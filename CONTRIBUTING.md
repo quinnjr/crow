@@ -1,13 +1,16 @@
-# Contributing to quinnjr/servo
+# Contributing to Crow
 
-This repository is a **fork** of [Servo](https://github.com/servo/servo), a web
+Crow, developed in [quinnjr/crow](https://github.com/quinnjr/crow), is a
+**fork** of [Servo](https://github.com/servo/servo), a web
 browser engine written in Rust. It is developed separately from the Servo
-project and isn't affiliated with or endorsed by it.
+project and isn't affiliated with or endorsed by it. Crow is an AI-assisted
+fork: much of its code is written with AI coding agents (see
+[AI-assisted contributions](#ai-assisted-contributions)).
 
 ## Where contributions go
 
 - Open issues and pull requests **only** on
-  [quinnjr/servo](https://github.com/quinnjr/servo).
+  [quinnjr/crow](https://github.com/quinnjr/crow).
 - **Do not** open issues or pull requests on `servo/servo` for work done in this
   fork. Upstream has its own process and policies. See the
   [Servo Book](https://book.servo.org/contributing/getting-started) if you
@@ -18,8 +21,8 @@ project and isn't affiliated with or endorsed by it.
 ## Getting set up
 
 ```sh
-git clone --recurse-submodules https://github.com/quinnjr/servo.git
-cd servo
+git clone --recurse-submodules https://github.com/quinnjr/crow.git
+cd crow
 git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
 git flow init -d                               # main / develop, default prefixes
@@ -87,7 +90,7 @@ are in.
 ./mach build --dev
 # ...edit, test, commit...
 git push -u origin feature/my-change
-# open a PR against develop on quinnjr/servo
+# open a PR against develop on quinnjr/crow
 ```
 
 Each worktree has its own `target/` directory, so the first build in a new
@@ -118,6 +121,9 @@ Don't stash, commit, or revert them.
   description, a `Testing:` line, and a `Fixes: #NNNN` line when the PR
   closes an issue in this fork.
 - Keep pull requests focused. Don't mix in unrelated refactors or reformatting.
+- Add an entry to the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) for
+  any change that users, embedders, or contributors would notice. Internal
+  refactors and test-only changes don't need one.
 
 ## Before opening a pull request
 
@@ -148,12 +154,12 @@ git worktree add -b feature/sync-upstream-YYYY-MM-DD \
 cd ../servo-worktrees/sync-upstream-YYYY-MM-DD
 git merge upstream/main          # resolve conflicts, build, test
 git push -u origin feature/sync-upstream-YYYY-MM-DD
-# open a PR against develop on quinnjr/servo
+# open a PR against develop on quinnjr/crow
 ```
 
-Upstream keeps the engine crates in `components/`. This fork keeps them in
+Upstream keeps the engine crates in `src/`. This fork keeps them in
 `src/`. Git follows the rename when merging, but a crate that is new upstream
-arrives under `components/`. Move it to `src/` and add it to the workspace
+arrives under `src/`. Move it to `src/` and add it to the workspace
 `Cargo.toml` as part of the sync.
 
 ## AI-assisted contributions
@@ -166,7 +172,7 @@ understanding every change in it.
 
 - This fork follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security issues in this fork privately through
-  [GitHub security advisories](https://github.com/quinnjr/servo/security/advisories/new).
+  [GitHub security advisories](https://github.com/quinnjr/crow/security/advisories/new).
   Don't file public issues for them.
 
 ## License

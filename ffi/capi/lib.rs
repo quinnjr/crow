@@ -10,7 +10,7 @@ mod servo;
 mod webview;
 mod webview_delegate;
 
-extern crate servo as servo_api;
+extern crate crow as servo_api;
 
 use options::ServoOptions;
 use preferences::ServoPreferences;

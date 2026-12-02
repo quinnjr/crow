@@ -193,7 +193,7 @@ jobs:
         run: .\mach fetch
       - name: Compile libservo with MSRV
         run: |
-          cargo +${{ steps.msrv.outputs.rust_version }} build -p servo --locked
+          cargo +${{ steps.msrv.outputs.rust_version }} build -p crow --locked
 
   capi:
     if: ${{ inputs.capi }}

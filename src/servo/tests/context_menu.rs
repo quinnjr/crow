@@ -8,7 +8,7 @@ mod common;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use servo::{
+use crow::{
     ClipboardDelegate, ContextMenu, ContextMenuAction, ContextMenuElementInformation,
     ContextMenuElementInformationFlags, ContextMenuItem, EmbedderControl, JSValue, MouseButton,
     StringRequest, WebView, WebViewBuilder,
