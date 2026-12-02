@@ -647,6 +647,12 @@ class CommandBase(object):
         if "-p" not in cargo_args:  # We're building specific package, that may not have features
             features += list(self.features)
 
+            # The engine features that servoshell used to turn on. Without them a large part of
+            # the engine is not built, linted or tested.
+            features += ["background_hang_monitor", "bluetooth", "default_web_features", "gamepad", "testbinding"]
+            if "windows" in self.target.triple():
+                features.append("no-wgl")
+
             # The `servo` crate does not enable GStreamer by default.
             if self.enable_media and type(self.target) not in [AndroidTarget, OpenHarmonyTarget]:
                 features.append("media-gstreamer")
