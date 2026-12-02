@@ -26,9 +26,9 @@ extend-exclude = [
     # upstream
     "third_party/**",
     "python/mach/**",
-    "components/net/**",
-    "components/shared/**",
-    "components/script_bindings/third_party/**",
+    "src/net/**",
+    "src/shared/**",
+    "src/script_bindings/third_party/**",
     "tests/**",
 ]
 
@@ -59,6 +59,9 @@ ignore = [
 
 [tool.pyrefly]
 search-path = [
+    # Listed explicitly because pyrefly otherwise takes a top-level `src` directory as the
+    # import root, and the engine crates live there.
+    ".",
     "python",
     "tests/wpt/tests",
     "tests/wpt/tests/tools",
@@ -67,12 +70,12 @@ search-path = [
     "tests/wpt/tests/tools/wptserve",
     "python/mach",
     "python/wpt",
-    "components/script_bindings/third_party/WebIDL/parser",
-    "components/script_bindings/codegen",
+    "src/script_bindings/third_party/WebIDL/parser",
+    "src/script_bindings/codegen",
 ]
 project-includes = [
     "python/**/*.py",
-    "components/script_bindings",
+    "src/script_bindings",
     "etc/ci/*.py",
 ]
 project-excludes = [
@@ -83,7 +86,7 @@ project-excludes = [
     "**/*_tests.py",
     "**/tests/**",
     "python/mach/**/*.py",
-    "components/script_bindings/third_party/**",
+    "src/script_bindings/third_party/**",
 ]
 
 [tool.uv]

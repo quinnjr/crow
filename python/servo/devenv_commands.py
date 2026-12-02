@@ -137,7 +137,7 @@ class MachCommands(CommandBase):
         # Arguments to be passed through to clippy (as opposed to the cargo clippy wrapper)
         # Prefer to specify these in the `lints.clippy` section in `/Cargo.toml`. Note that
         # to enable linter warnings in a specific package, the `[lints]` section must inherit
-        # from the workspace. Example `components/X/Cargo.toml`:
+        # from the workspace. Example `src/X/Cargo.toml`:
         #
         # ```
         # [lints]
