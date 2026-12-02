@@ -116,9 +116,6 @@ skip = [
     # Duplicated by egui
     "foldhash",
 
-    # Duplicated by winit.
-    "windows-sys",
-
     # Duplicated by gilrs.
     "core-foundation",
 

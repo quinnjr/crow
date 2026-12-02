@@ -1,0 +1,4 @@
+[submodule "third_party/spacey"]
+	path = third_party/spacey
+	url = https://github.com/quinnjr/spacey.git
+	branch = develop

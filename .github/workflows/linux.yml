@@ -113,6 +113,9 @@ jobs:
     continue-on-error: true
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
         if: ${{ runner.environment != 'self-hosted' }}
@@ -149,6 +152,9 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
       - name: Change Mirror Priorities
         uses: ./.github/actions/apt-mirrors
       - name: Install Dependencies

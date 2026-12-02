@@ -32,6 +32,7 @@ way to run the Web Platform Tests. Most documentation lives in the
 | `components/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
 | `components/shared/` | Shared types and traits used across components |
 | `components/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
+| `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-servo-js` crate. Make changes in the Spacey repository, not here. |
 | `python/` | `mach` build system, `tidy` linter, WPT tooling |
 | `support/` | Platform packaging, `crown` (custom lint plugin) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
@@ -152,7 +153,11 @@ uncommitted changes with yours.
   ```sh
   git worktree add -b feature/my-change ../servo-worktrees/my-change develop
   cd ../servo-worktrees/my-change
+  git submodule update --init
   ```
+
+  A new worktree starts with empty submodule directories. The build needs
+  `third_party/spacey`, so always run `git submodule update --init` in it.
 
   Don't use `git flow feature start`. It switches the branch of the checkout
   you are in.
