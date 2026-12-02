@@ -99,9 +99,14 @@ try {
     }
 
     $arguments += $packages
-    # The default engine features are left out, because most of these crates
-    # don't have them, but the ones the caller asked for are passed on.
-    if ($CrowExtraFeatures.Count -gt 0) { $arguments += @('--features', ($CrowExtraFeatures -join ' ')) }
+    # Features can only be given for the `crow` crate, as crow/<feature>. When
+    # it is tested, it gets the engine features, as in a build. Otherwise only
+    # the caller's features are passed on.
+    if ($requested.Count -eq 0 -or $requested -contains 'crow') {
+        $arguments += @('--features', (($CrowEngineFeatures | ForEach-Object { "crow/$_" }) -join ' '))
+    } elseif ($CrowExtraFeatures.Count -gt 0) {
+        $arguments += @('--features', ($CrowExtraFeatures -join ' '))
+    }
     if (-not $noRun) { $arguments += '--no-fail-fast' }
     if ($nocapture -and $mode -eq 'nextest') { $arguments += '--nocapture' }
     $arguments += $rest

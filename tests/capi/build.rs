@@ -54,10 +54,7 @@ fn main() {
     // [artifact dependencies][1] once that feature is stabilized.
     // [1]: https://doc.rust-lang.org/nightly/cargo/reference/unstable.html#artifact-dependencies
     let root_dir = crate_dir.parent().unwrap().parent().unwrap();
-    println!(
-        "cargo:rerun-if-changed={}",
-        root_dir.join("components").display()
-    );
+    println!("cargo:rerun-if-changed={}", root_dir.join("src").display());
     println!("cargo:rerun-if-changed={}", root_dir.join("ffi").display());
 
     let target = env::var("TARGET").expect("TARGET should be set by cargo");

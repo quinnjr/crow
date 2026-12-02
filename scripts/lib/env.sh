@@ -42,10 +42,10 @@ CROW_RUSTFMT_ARGS=(
 CROW_TOML_GLOBS=(
     '*.toml'
     '.cargo/*.toml'
-    'components/*/*.toml'
-    'components/*/*/*.toml'
-    'components/media/backends/*/*.toml'
-    'components/media/*/*/*/*.toml'
+    'src/*/*.toml'
+    'src/*/*/*.toml'
+    'src/media/backends/*/*.toml'
+    'src/media/*/*/*/*.toml'
     'support/*/*.toml'
     'tests/unit/*/*.toml'
 )
@@ -55,6 +55,10 @@ CROW_FEATURE_ARGS=()
 # The features the caller asked for, and `crown` with --use-crown, without the
 # default ones. For commands that pick their own packages, like test-unit.sh.
 CROW_EXTRA_FEATURES=()
+# Every feature for the `crow` crate: the defaults, the caller's, and `crown`.
+CROW_ENGINE_FEATURES=()
+# The packages given with -p or --package.
+CROW_PACKAGES=()
 CROW_CARGO_ARGS=()
 CROW_PROFILE_NAME="dev"
 CROW_HAS_PACKAGE=0
@@ -67,7 +71,8 @@ CROW_COMMON_USAGE="Common options:
       --features LIST  Space-separated features to add to the default set
       --no-media       Leave out the media-gstreamer feature
       --use-crown      Compile with the crown lint plugin (support/crown)
-  -p, --package NAME   Work on one package; the default features are not passed
+  -p, --package NAME   Work on one package. The features go to the crow crate
+                       (as crow/FEATURE) only if it is one of the packages
   -h, --help           Show this help
 
 Anything else is passed to cargo. Cargo runs from the repository root, so that
@@ -86,8 +91,9 @@ crow_usage() {
 }
 
 # crow_parse_args "$@" reads the common flags. It fills CROW_PROFILE_ARGS,
-# CROW_FEATURE_ARGS, CROW_EXTRA_FEATURES and CROW_CARGO_ARGS, and sets CROW_PROFILE_NAME,
-# CROW_HAS_PACKAGE and CROW_USE_CROWN.
+# CROW_FEATURE_ARGS, CROW_EXTRA_FEATURES, CROW_ENGINE_FEATURES, CROW_PACKAGES and
+# CROW_CARGO_ARGS, and sets CROW_PROFILE_NAME, CROW_HAS_PACKAGE and
+# CROW_USE_CROWN.
 crow_parse_args() {
     local media=1
     local extra_features=()
@@ -97,6 +103,8 @@ crow_parse_args() {
     CROW_PROFILE_ARGS=()
     CROW_FEATURE_ARGS=()
     CROW_EXTRA_FEATURES=()
+    CROW_ENGINE_FEATURES=()
+    CROW_PACKAGES=()
     CROW_CARGO_ARGS=()
     CROW_PROFILE_NAME="dev"
     CROW_HAS_PACKAGE=0
@@ -146,11 +154,13 @@ crow_parse_args() {
             -p | --package)
                 (($# >= 2)) || crow_die "$1 needs a package name"
                 CROW_HAS_PACKAGE=1
+                CROW_PACKAGES+=("$2")
                 CROW_CARGO_ARGS+=("$1" "$2")
                 shift
                 ;;
             --package=*)
                 CROW_HAS_PACKAGE=1
+                CROW_PACKAGES+=("${1#--package=}")
                 CROW_CARGO_ARGS+=("$1")
                 ;;
             --)
@@ -164,18 +174,14 @@ crow_parse_args() {
         shift
     done
 
-    # A single package may not have the engine features, so they are only
-    # passed when the whole `crow` crate is the target.
-    if ((CROW_HAS_PACKAGE == 0)); then
-        for feature in "${CROW_DEFAULT_FEATURES[@]}"; do
-            if [[ "$feature" == "media-gstreamer" ]] && ((media == 0)); then
-                continue
-            fi
-            features+=("$feature")
-        done
-    fi
+    for feature in "${CROW_DEFAULT_FEATURES[@]}"; do
+        if [[ "$feature" == "media-gstreamer" ]] && ((media == 0)); then
+            continue
+        fi
+        CROW_ENGINE_FEATURES+=("$feature")
+    done
     if ((${#extra_features[@]} > 0)); then
-        features+=("${extra_features[@]}")
+        CROW_ENGINE_FEATURES+=("${extra_features[@]}")
         CROW_EXTRA_FEATURES+=("${extra_features[@]}")
     fi
 
@@ -188,13 +194,33 @@ crow_parse_args() {
         # Changing the compiler does not make cargo rebuild, so a feature is
         # used to invalidate its caches and lint again.
         # See https://github.com/servo/servo/issues/35072#issuecomment-2600749483
-        features+=(crown)
+        CROW_ENGINE_FEATURES+=(crown)
         CROW_EXTRA_FEATURES+=(crown)
+    fi
+
+    # With -p, features can only be given for the `crow` crate, as
+    # crow/<feature>, and only when it is one of the packages. Other packages
+    # may not have the engine features, so they get only the caller's.
+    if ((CROW_HAS_PACKAGE == 0)); then
+        features=("${CROW_ENGINE_FEATURES[@]}")
+    elif crow_has_crow "${CROW_PACKAGES[@]}"; then
+        features=("${CROW_ENGINE_FEATURES[@]/#/crow/}")
+    elif ((${#CROW_EXTRA_FEATURES[@]} > 0)); then
+        features=("${CROW_EXTRA_FEATURES[@]}")
     fi
 
     if ((${#features[@]} > 0)); then
         CROW_FEATURE_ARGS=(--features "${features[*]}")
     fi
+}
+
+# crow_has_crow PACKAGE... tells whether `crow` is one of the packages.
+crow_has_crow() {
+    local package
+    for package in "$@"; do
+        [[ "$package" == "crow" ]] && return 0
+    done
+    return 1
 }
 
 # crow_setup_env exports the environment that builds and tests need.
@@ -243,7 +269,7 @@ crow_cargo() {
         done
     fi
     if ((has_manifest == 0)); then
-        command+=(--manifest-path "$CROW_ROOT/components/servo/Cargo.toml")
+        command+=(--manifest-path "$CROW_ROOT/src/servo/Cargo.toml")
     fi
     if ((${#CROW_PROFILE_ARGS[@]} > 0)); then
         command+=("${CROW_PROFILE_ARGS[@]}")

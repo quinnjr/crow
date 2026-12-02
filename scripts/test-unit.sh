@@ -112,9 +112,12 @@ case "$mode" in
 esac
 
 command+=("${packages[@]}")
-# The default engine features are left out, because most of these crates don't
-# have them, but the ones the caller asked for are passed on.
-if ((${#CROW_EXTRA_FEATURES[@]} > 0)); then
+# Features can only be given for the `crow` crate, as crow/<feature>. When it is
+# tested, it gets the engine features, as in a build. Otherwise only the
+# caller's features are passed on.
+if ((${#requested[@]} == 0)) || crow_has_crow "${requested[@]}"; then
+    command+=(--features "${CROW_ENGINE_FEATURES[*]/#/crow/}")
+elif ((${#CROW_EXTRA_FEATURES[@]} > 0)); then
     command+=(--features "${CROW_EXTRA_FEATURES[*]}")
 fi
 if ((no_run == 0)); then

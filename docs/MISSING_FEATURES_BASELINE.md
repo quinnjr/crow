@@ -1,5 +1,8 @@
 # Missing features: baseline before AI-assisted development
 
+> **Note:** This document is pinned to the commit it audited. Paths in it use the
+> `components/` directory, which has since been renamed to `src/`.
+
 This document records what the engine was missing for HTML compatibility at the
 point where this fork started using AI coding agents. It is a fixed reference
 point. Later work can be measured against it, so don't edit the findings as

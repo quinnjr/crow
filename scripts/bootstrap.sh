@@ -217,7 +217,7 @@ install_cargo_tools() {
 
 # check_python fails unless the Python that the build will use is 3.10 or
 # newer. Stylo's build script runs $PYTHON3, or else `python3`, so that is the
-# one checked. Keep the version in sync with components/script_bindings/build.rs.
+# one checked. Keep the version in sync with src/script_bindings/build.rs.
 check_python() {
     local python="${PYTHON3:-python3}"
     if ! "$python" --version >/dev/null 2>&1; then

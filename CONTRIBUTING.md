@@ -160,6 +160,11 @@ git push -u origin feature/sync-upstream-YYYY-MM-DD
 # open a PR against develop on quinnjr/crow
 ```
 
+Upstream keeps the engine crates in `src/`. This fork keeps them in
+`src/`. Git follows the rename when merging, but a crate that is new upstream
+arrives under `src/`. Move it to `src/` and add it to the workspace
+`Cargo.toml` as part of the sync.
+
 ## AI-assisted contributions
 
 AI coding agents working in this repository must follow [AGENTS.md](AGENTS.md).

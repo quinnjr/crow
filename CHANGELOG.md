@@ -63,6 +63,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
+- The engine crates moved from `components/` to `src/`, each at the same
+  relative path, so `components/script` is now `src/script`. Crate names are
+  unchanged. Upstream Servo still uses `components/`.
 
 ### Removed
 
@@ -82,7 +85,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The `.servobuild` configuration file. Set `RUSTFLAGS` or pass cargo
   arguments to the scripts instead.
 - The scripts that generated `unicode_block.rs`, `full_width.rs`, and the
-  cookie tests in `components/net/tests`. Those files are now maintained by
+  cookie tests in `src/net/tests`. Those files are now maintained by
   hand.
 - servoshell, the browser application, and everything that existed only for
   it. The repository builds the engine as a library, and the Web Platform
@@ -91,5 +94,15 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - `.github/FUNDING.yml` and `.github/CODEOWNERS`, which named the Servo
   project's funding accounts and reviewers.
 - Unused license, duplicate-crate, and advisory exceptions in `deny.toml`.
+
+### Fixed
+
+- Unit tests pass the engine features when the `crow` crate is among the
+  packages under test, so they cover WebGL, WebGPU and the other optional
+  features again. The other scripts do the same: with `-p`, the features go to
+  the `crow` crate as `crow/<feature>` when it is one of the packages.
+- Code that clippy rejects under Rust 1.100.1: redundant clones, `if` blocks
+  that only return `true` or `false`, two index loops, and lint expectations
+  that no longer apply. Behaviour is unchanged.
 
 [Unreleased]: https://github.com/quinnjr/crow/compare/main...develop

@@ -51,10 +51,10 @@ $CrowRustfmtArgs = @(
 $CrowTomlGlobs = @(
     '*.toml',
     '.cargo/*.toml',
-    'components/*/*.toml',
-    'components/*/*/*.toml',
-    'components/media/backends/*/*.toml',
-    'components/media/*/*/*/*.toml',
+    'src/*/*.toml',
+    'src/*/*/*.toml',
+    'src/media/backends/*/*.toml',
+    'src/media/*/*/*/*.toml',
     'support/*/*.toml',
     'tests/unit/*/*.toml'
 )
@@ -64,6 +64,10 @@ $CrowFeatureArgs = @()
 # The features the caller asked for, and `crown` with --use-crown, without the
 # default ones. For commands that pick their own packages, like test-unit.ps1.
 $CrowExtraFeatures = @()
+# Every feature for the `crow` crate: the defaults, the caller's, and `crown`.
+$CrowEngineFeatures = @()
+# The packages given with -p or --package.
+$CrowPackages = @()
 $CrowCargoArgs = @()
 $CrowProfileName = 'dev'
 $CrowHasPackage = $false
@@ -82,7 +86,8 @@ Common options:
       --features LIST  Space-separated features to add to the default set
       --no-media       Leave out the media-gstreamer feature
       --use-crown      Compile with the crown lint plugin (support/crown)
-  -p, --package NAME   Work on one package; the default features are not passed
+  -p, --package NAME   Work on one package. The features go to the crow crate
+                       (as crow/FEATURE) only if it is one of the packages
   -h, --help           Show this help
 
 Anything else is passed to cargo. In a PowerShell session, quote a bare '--'
@@ -162,7 +167,7 @@ function ConvertTo-CrowQuoted([string]$Argument) {
 }
 
 # Test-CrowPython NAME tells whether NAME is a Python that runs and is new
-# enough for the build: 3.10 or newer, as in components/script_bindings/build.rs.
+# enough for the build: 3.10 or newer, as in src/script_bindings/build.rs.
 # On Windows, `python3.exe` may be a placeholder that only opens the Microsoft
 # Store, and it fails this test.
 function Test-CrowPython([string]$Name) {
@@ -202,8 +207,8 @@ function Invoke-CrowStep([string]$Description, [scriptblock]$Action) {
 }
 
 # ConvertFrom-CrowArgs ARGS reads the common flags. It fills CrowProfileArgs,
-# CrowFeatureArgs, CrowExtraFeatures and CrowCargoArgs, and sets CrowProfileName, CrowHasPackage
-# and CrowUseCrown.
+# CrowFeatureArgs, CrowExtraFeatures, CrowEngineFeatures, CrowPackages and
+# CrowCargoArgs, and sets CrowProfileName, CrowHasPackage and CrowUseCrown.
 function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
     $media = $true
     $extraFeatures = @()
@@ -211,6 +216,8 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
     $script:CrowProfileArgs = @()
     $script:CrowFeatureArgs = @()
     $script:CrowExtraFeatures = @()
+    $script:CrowEngineFeatures = @()
+    $script:CrowPackages = @()
     $script:CrowCargoArgs = @()
     $script:CrowProfileName = 'dev'
     $script:CrowHasPackage = $false
@@ -268,12 +275,14 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
             '^(-p|--package)$' {
                 if ($i + 1 -ge $Arguments.Count) { Stop-Crow "$arg needs a package name" }
                 $script:CrowHasPackage = $true
+                $script:CrowPackages += $Arguments[$i + 1]
                 $script:CrowCargoArgs += @($arg, $Arguments[$i + 1])
                 $i++
                 break
             }
             '^--package=' {
                 $script:CrowHasPackage = $true
+                $script:CrowPackages += $arg.Substring('--package='.Length)
                 $script:CrowCargoArgs += @($arg)
                 break
             }
@@ -289,17 +298,14 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
         $i++
     }
 
-    # A single package may not have the engine features, so they are only
-    # passed when the whole `crow` crate is the target.
-    if (-not $script:CrowHasPackage) {
-        foreach ($feature in $CrowDefaultFeatures) {
-            if ($feature -eq 'media-gstreamer' -and -not $media) { continue }
-            $features += $feature
-        }
-        # Windows has no WGL-based GL context in this build.
-        if ((Get-CrowPlatform) -eq 'windows') { $features += 'no-wgl' }
+    $engine = @()
+    foreach ($feature in $CrowDefaultFeatures) {
+        if ($feature -eq 'media-gstreamer' -and -not $media) { continue }
+        $engine += $feature
     }
-    $features += $extraFeatures
+    # Windows has no WGL-based GL context in this build.
+    if ((Get-CrowPlatform) -eq 'windows') { $engine += 'no-wgl' }
+    $engine += $extraFeatures
     $script:CrowExtraFeatures = @($extraFeatures)
 
     if ($script:CrowUseCrown) {
@@ -312,8 +318,20 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
         # Changing the compiler does not make cargo rebuild, so a feature is
         # used to invalidate its caches and lint again.
         # See https://github.com/servo/servo/issues/35072#issuecomment-2600749483
-        $features += 'crown'
+        $engine += 'crown'
         $script:CrowExtraFeatures += 'crown'
+    }
+    $script:CrowEngineFeatures = @($engine)
+
+    # With -p, features can only be given for the `crow` crate, as
+    # crow/<feature>, and only when it is one of the packages. Other packages
+    # may not have the engine features, so they get only the caller's.
+    if (-not $script:CrowHasPackage) {
+        $features = $engine
+    } elseif ($script:CrowPackages -contains 'crow') {
+        $features = @($engine | ForEach-Object { "crow/$_" })
+    } else {
+        $features = $script:CrowExtraFeatures
     }
 
     if ($features.Count -gt 0) {
@@ -409,7 +427,7 @@ function Invoke-CrowCargo([string]$Subcommand, [string[]]$Extra = @()) {
         if ($arg -eq '--manifest-path' -or $arg.StartsWith('--manifest-path=')) { $hasManifest = $true }
     }
     if (-not $hasManifest) {
-        $arguments += @('--manifest-path', [IO.Path]::Combine($CrowRoot, 'components', 'servo', 'Cargo.toml'))
+        $arguments += @('--manifest-path', [IO.Path]::Combine($CrowRoot, 'src', 'servo', 'Cargo.toml'))
     }
     $arguments += $script:CrowProfileArgs
     $arguments += $script:CrowFeatureArgs

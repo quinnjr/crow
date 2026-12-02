@@ -66,7 +66,7 @@ DEFAULT_FEATURES='background_hang_monitor\ bluetooth\ default_web_features\ game
 
 dry "$S/check.sh"
 expect_contains "check: runs cargo check" "$OUT" "cargo check --manifest-path"
-expect_contains "check: uses the crow manifest" "$OUT" "$ROOT/components/servo/Cargo.toml"
+expect_contains "check: uses the crow manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
 expect_contains "check: default features" "$OUT" "--features $DEFAULT_FEATURES"
 
 dry "$S/check.sh" --no-media
@@ -87,6 +87,16 @@ dry "$S/check.sh" -p servo-url --features x
 expect_contains "check -p --features: keeps the given feature" "$OUT" "--features x"
 expect_not_contains "check -p --features: no default features" "$OUT" "bluetooth"
 
+# With -p, features can only be given for the crow crate, so when crow is one
+# of the packages its features are named crow/<feature>.
+dry "$S/check.sh" -p crow -p servo-url
+expect_contains "check -p crow: the engine features, for crow" "$OUT" '--features crow/background_hang_monitor\ crow/bluetooth'
+expect_contains "check -p crow: all the default features" "$OUT" "crow/media-gstreamer"
+
+dry "$S/check.sh" -p servo-url --package=crow --no-media --features foo
+expect_contains "check --package=crow: the caller's features, for crow" "$OUT" "crow/foo"
+expect_not_contains "check -p crow --no-media: no media feature" "$OUT" "media-gstreamer"
+
 dry "$S/check.sh" --manifest-path /tmp/Cargo.toml
 expect_count "check --manifest-path: only the caller's manifest" "$OUT" "--manifest-path" 1
 
@@ -94,10 +104,10 @@ dry "$S/check.sh" "a path/with spaces"
 expect_contains "check: arguments with spaces stay one argument" "$OUT" 'a\ path/with\ spaces'
 
 (cd /tmp && env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 "$S/check.sh") >"$ERR_FILE" 2>/dev/null
-expect_contains "check: works from another directory" "$(cat "$ERR_FILE")" "$ROOT/components/servo/Cargo.toml"
+expect_contains "check: works from another directory" "$(cat "$ERR_FILE")" "$ROOT/src/servo/Cargo.toml"
 
 (cd "$S/lib" && env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 ../check.sh) >"$ERR_FILE" 2>/dev/null
-expect_contains "check: works through a relative path" "$(cat "$ERR_FILE")" "$ROOT/components/servo/Cargo.toml"
+expect_contains "check: works through a relative path" "$(cat "$ERR_FILE")" "$ROOT/src/servo/Cargo.toml"
 
 # rustup and cargo find rust-toolchain.toml and .cargo/config.toml from the
 # working directory, so cargo runs from the repository root even when a script
@@ -194,6 +204,8 @@ expect_contains "fmt: formats TOML" "$OUT" "taplo fmt"
 expect_not_contains "fmt: writes changes" "$OUT" "--check"
 # `--all` would also format path dependencies, such as the Spacey submodule.
 expect_not_contains "fmt: only formats workspace members" "$OUT" "--all"
+expect_contains "fmt: formats the engine crates' TOML" "$OUT" 'src/\*/\*.toml'
+expect_not_contains "fmt: no globs for the old components/ directory" "$OUT" "components/"
 
 dry "$S/lint.sh"
 expect_contains "lint: checks Rust formatting" "$OUT" "cargo fmt -- $RUSTFMT_ARGS --check"
@@ -247,7 +259,7 @@ dry "$S/test-unit.sh"
 expect_contains "test-unit: includes the crow crate" "$OUT" "-p crow "
 expect_contains "test-unit: includes self-contained crates" "$OUT" "-p servo-net "
 expect_contains "test-unit: includes tests/unit crates" "$OUT" "-p style_tests"
-expect_not_contains "test-unit: no features" "$OUT" "--features"
+expect_contains "test-unit: the engine features, for crow" "$OUT" "--features crow/background_hang_monitor"
 
 dry "$S/test-unit.sh" --doc -p servo-url
 expect_contains "test-unit --doc: runs cargo test --doc" "$OUT" "cargo test --doc"
@@ -264,10 +276,14 @@ dry "$S/test-unit.sh" -r -p servo-url
 expect_contains "test-unit -r: release profile" "$OUT" "--release"
 
 dry "$S/test-unit.sh" -p crow --features "foo bar"
-expect_contains "test-unit --features: passes the caller's features" "$OUT" '--features foo\ bar'
+expect_contains "test-unit --features: passes the caller's features" "$OUT" 'crow/foo\ crow/bar'
 
 dry "$S/test-unit.sh" -p crow --use-crown
-expect_contains "test-unit --use-crown: adds the crown feature" "$OUT" "--features crown"
+expect_contains "test-unit --use-crown: adds the crown feature" "$OUT" "crow/crown"
+
+dry "$S/test-unit.sh" -p servo-url --features foo
+expect_contains "test-unit -p without crow: the caller's features" "$OUT" "--features foo"
+expect_not_contains "test-unit -p without crow: no engine features" "$OUT" "bluetooth"
 
 dry "$S/test-unit.sh" --no-run
 expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"

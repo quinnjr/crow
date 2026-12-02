@@ -89,7 +89,7 @@ function Invoke-Script([string]$Name, [string[]]$Arguments = @(), [hashtable]$En
     if ($null -eq $script:Err) { $script:Err = '' }
 }
 
-$Manifest = [IO.Path]::Combine($Root, 'components', 'servo', 'Cargo.toml')
+$Manifest = [IO.Path]::Combine($Root, 'src', 'servo', 'Cargo.toml')
 $DefaultFeatures = "--features 'background_hang_monitor bluetooth default_web_features gamepad testbinding media-gstreamer'"
 
 try {
@@ -117,6 +117,16 @@ try {
     Invoke-Script 'check.ps1' @('-p', 'servo-url')
     Expect-Contains 'check -p: passes the package' $Out '-p servo-url'
     Expect-NotContains 'check -p: no default features' $Out '--features'
+
+    # With -p, features can only be given for the crow crate, so when crow is
+    # one of the packages its features are named crow/<feature>.
+    Invoke-Script 'check.ps1' @('-p', 'crow', '-p', 'servo-url') -Env @{ CROW_PLATFORM = 'linux' }
+    Expect-Contains 'check -p crow: the engine features, for crow' $Out "--features 'crow/background_hang_monitor crow/bluetooth"
+    Expect-Contains 'check -p crow: all the default features' $Out 'crow/media-gstreamer'
+
+    Invoke-Script 'check.ps1' @('-p', 'servo-url', '--package=crow', '--no-media', '--features', 'foo') -Env @{ CROW_PLATFORM = 'linux' }
+    Expect-Contains 'check --package=crow: the caller''s features, for crow' $Out 'crow/foo'
+    Expect-NotContains 'check -p crow --no-media: no media feature' $Out 'media-gstreamer'
 
     Invoke-Script 'check.ps1' @('-p', 'servo-url', '--features', 'x')
     Expect-Contains 'check -p --features: keeps the given feature' $Out '--features x'
@@ -270,6 +280,7 @@ try {
     Expect-Contains 'fmt: formats TOML' $Out 'taplo fmt'
     Expect-NotContains 'fmt: writes changes' $Out '--check'
     Expect-NotContains 'fmt: only formats workspace members' $Out '--all'
+    Expect-NotContains 'fmt: no globs for the old components/ directory' $Out 'components/'
 
     Invoke-Script 'lint.ps1'
     Expect-Contains 'lint: checks Rust formatting' $Out "cargo fmt -- $RustfmtArgs --check"
@@ -325,7 +336,7 @@ try {
     Expect-Contains 'test-unit: includes the crow crate' $Out '-p crow '
     Expect-Contains 'test-unit: includes self-contained crates' $Out '-p servo-net '
     Expect-Contains 'test-unit: includes tests/unit crates' $Out '-p style_tests'
-    Expect-NotContains 'test-unit: no features' $Out '--features'
+    Expect-Contains 'test-unit: the engine features, for crow' $Out "--features 'crow/background_hang_monitor"
 
     Invoke-Script 'test-unit.ps1' @('--doc', '-p', 'servo-url')
     Expect-Contains 'test-unit --doc: runs cargo test --doc' $Out 'cargo test --doc'
@@ -342,10 +353,14 @@ try {
     Expect-Contains 'test-unit -r: release profile' $Out '--release'
 
     Invoke-Script 'test-unit.ps1' @('-p', 'crow', '--features', 'foo bar')
-    Expect-Contains 'test-unit --features: passes the caller''s features' $Out "--features 'foo bar'"
+    Expect-Contains 'test-unit --features: passes the caller''s features' $Out 'crow/foo crow/bar'
 
     Invoke-Script 'test-unit.ps1' @('-p', 'crow', '--use-crown')
-    Expect-Contains 'test-unit --use-crown: adds the crown feature' $Out '--features crown'
+    Expect-Contains 'test-unit --use-crown: adds the crown feature' $Out 'crow/crown'
+
+    Invoke-Script 'test-unit.ps1' @('-p', 'servo-url', '--features', 'foo')
+    Expect-Contains 'test-unit -p without crow: the caller''s features' $Out '--features foo'
+    Expect-NotContains 'test-unit -p without crow: no engine features' $Out 'bluetooth'
 
     Invoke-Script 'test-unit.ps1' @('--no-run')
     Expect-NotContains 'test-unit --no-run: no --no-fail-fast' $Out '--no-fail-fast'

@@ -12,8 +12,8 @@ Guidance for AI coding agents working in the Crow repository.
 
 Crow is a web browser engine written in Rust, forked from
 [Servo](https://github.com/servo/servo). This fork builds it as a
-library only (the `crow` crate in `components/servo`). Only that crate and the
-user-visible branding are renamed: the internal `servo-*` crates, the `Servo`
+library only (the `crow` crate in `src/servo`). Only that crate and the
+user-visible branding are renamed: the internal `servo-*` crates and the `Servo`
 Rust types keep their upstream names. **servoshell, the
 browser application, has been removed**, so there is no binary to run and no
 way to run the Web Platform Tests. Most documentation lives in the
@@ -23,15 +23,15 @@ way to run the Web Platform Tests. Most documentation lives in the
 
 | Path | Contents |
 |------|----------|
-| `components/` | Engine crates (one crate per directory) |
-| `components/script/` | DOM implementation, JS integration, event loop (`dom/` holds the DOM interfaces) |
-| `components/script_bindings/` | WebIDL bindings, codegen, and `webidls/*.webidl` |
-| `components/layout/` | Layout engine |
-| `components/constellation/` | Manages pipelines, browsing contexts, and inter-process messaging |
-| `components/net/` | Networking, fetch, caching, cookies |
-| `components/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
-| `components/shared/` | Shared types and traits used across components |
-| `components/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
+| `src/` | The engine crates (one crate per directory). Upstream Servo calls this directory `components/`. |
+| `src/script/` | DOM implementation, JS integration, event loop (`dom/` holds the DOM interfaces) |
+| `src/script_bindings/` | WebIDL bindings, codegen, and `webidls/*.webidl` |
+| `src/layout/` | Layout engine |
+| `src/constellation/` | Manages pipelines, browsing contexts, and inter-process messaging |
+| `src/net/` | Networking, fetch, caching, cookies |
+| `src/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
+| `src/shared/` | Shared types and traits used across components |
+| `src/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
 | `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-servo-js` crate. Make changes in the Spacey repository, not here. |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
 | `support/` | Platform packaging, `crown` (custom lint plugin) |
@@ -65,13 +65,13 @@ both versions, and run both test suites: `bash scripts/tests/run.sh` and
 versions pass cargo the same features and options.
 
 There is no Python tooling, but the build still needs Python 3.10 or newer on `PATH`: the
-WebIDL bindings generator in `components/script_bindings/codegen` and Stylo's
+WebIDL bindings generator in `src/script_bindings/codegen` and Stylo's
 build script both run it.
 
 There is no script to run a browser, package one, or run the Web Platform
 Tests. Don't try to launch a browser to check a change. Verify with
 `scripts/check.sh`, unit tests, and the embedding tests in
-`components/servo/tests`.
+`src/servo/tests`.
 
 ## Testing
 
@@ -126,14 +126,14 @@ scripts/lint.sh     # checks formatting, then runs clippy
 ## Implementing web platform features
 
 1. Add or update the interface in
-   `components/script_bindings/webidls/<Interface>.webidl`. Mark it with the
+   `src/script_bindings/webidls/<Interface>.webidl`. Mark it with the
    `[Pref="..."]` attribute if it should be gated behind a preference.
-2. Implement it in `components/script/dom/<interface>.rs`. Look at the existing
+2. Implement it in `src/script/dom/<interface>.rs`. Look at the existing
    DOM types for the `#[dom_struct]`, `reflect_dom_object`, and `*Methods` trait
    patterns.
 3. Follow the specification closely. Name methods and steps after the spec, and
    add the spec URL and step comments, for example `// Step 3. ...`.
-4. Add unit tests or embedding tests (`components/servo/tests`) for the
+4. Add unit tests or embedding tests (`src/servo/tests`) for the
    behaviour. The matching WPT directory can't be run in this fork.
 
 ## Branching: git-flow only
