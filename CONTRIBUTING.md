@@ -171,8 +171,10 @@ AI coding agents working in this repository must follow [AGENTS.md](AGENTS.md).
 The human who opens a pull request is responsible for reviewing, testing, and
 understanding every change in it.
 
-## Code of conduct and security
+## Governance, code of conduct, and security
 
+- The maintainer makes the final call on every change. See
+  [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made.
 - This fork follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security issues in this fork privately through
   [GitHub security advisories](https://github.com/quinnjr/crow/security/advisories/new).
