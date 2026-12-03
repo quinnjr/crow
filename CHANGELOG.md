@@ -19,6 +19,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - A Credits section in the README that attributes the engine to the Servo
   Project Developers.
 - This changelog.
+- `GOVERNANCE.md`, which states that Crow is run by a single maintainer acting
+  as benevolent dictator, with no committees, voting, RFC process, or public
+  comment periods.
 - The [Spacey](https://github.com/quinnjr/spacey) JavaScript engine, as a git
   submodule at `third_party/spacey`. Clone with `--recurse-submodules`, or run
   `git submodule update --init` in an existing checkout or new worktree.
