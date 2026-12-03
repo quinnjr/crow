@@ -32,9 +32,10 @@ Crow keeps its process as small as the project needs. It has:
 - **No public comment periods.** Changes are not held open for a fixed time to
   collect feedback before they can land. A change is ready when the maintainer
   says it is.
-- **No RFC process.** Nobody has to write a formal proposal and get it approved
-  before starting work. For a large change, open an issue or a draft pull
-  request and say what you plan to do. That is enough.
+- **No mandatory RFC process.** Nobody has to write a formal proposal and get
+  it approved before starting work. For a large change, open an issue or a
+  draft pull request and say what you plan to do. That is enough. If you want
+  to write an RFC anyway, see [RFCs](#rfcs).
 - **No voting.** Discussion helps the maintainer decide. It doesn't replace the
   decision, and the number of people for or against something doesn't settle it.
 - **No consensus requirement.** Work doesn't wait for everyone to agree.
@@ -56,12 +57,31 @@ If you disagree with a decision, say so once, clearly, with your reasons. The
 maintainer may change course. If not, the decision stands. Repeating
 the same argument, or rallying others to repeat it, won't change it.
 
+## RFCs
+
+You can file a request for comments (RFC) as a
+[GitHub issue](https://github.com/quinnjr/crow/issues/new) when you want
+feedback on a design before you build it. RFCs are optional, and they are
+just issues:
+
+- Put `RFC:` at the start of the title, for example
+  `RFC: Run module scripts in Spacey`.
+- Say what problem you are solving, what you propose, and what alternatives
+  you considered. Keep it as short as the idea allows.
+- Discussion happens in the issue's comments. There is no fixed comment
+  period, no vote, and no separate repository or template.
+- The maintainer accepts, rejects, or asks for changes, and closes the issue
+  with the decision. An RFC can be decided as soon as the answer is clear.
+
+An accepted RFC is a go-ahead, not a merge guarantee. The pull request that
+implements it is reviewed like any other.
+
 ## Delegation
 
 The maintainer may give other people commit access, review rights, or
-responsibility for part of the code. They act on the maintainer's behalf, and the
-maintainer can review, overrule, or revoke what they do at any time. Delegation doesn't create a
-committee or a vote.
+responsibility for part of the code. They act on the maintainer's behalf, and
+the maintainer can review, overrule, or revoke what they do at any time.
+Delegation doesn't create a committee or a vote.
 
 ## Forking
 
