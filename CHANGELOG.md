@@ -13,6 +13,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Added
 
+- Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
+  `pre-commit` checks formatting, `commit-msg` checks the sign-off and runs
+  commitlint, and `pre-push` runs `scripts/check.sh`.
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
   features recorded before AI-assisted development began.

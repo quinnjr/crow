@@ -34,7 +34,7 @@ way to run the Web Platform Tests. Most documentation lives in the
 | `src/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
 | `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-servo-js` crate. Make changes in the Spacey repository, not here. |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
-| `support/` | Platform packaging, `crown` (custom lint plugin) |
+| `support/` | Platform packaging, `crown` (custom lint plugin), `git-hooks` (installs `.cargo-husky/hooks` with cargo-husky) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
 | `tests/unit/` | Rust unit tests for some components |
 | `resources/` | Runtime resources (prefs, UA stylesheets, etc.) |
@@ -102,6 +102,12 @@ scripts/lint.sh     # checks formatting, then runs clippy
 
 `scripts/lint.sh` runs `cargo fmt --check`, `taplo fmt --check`, and
 `scripts/clippy.sh`. Clippy runs with `-D warnings`, so a warning fails it.
+
+The git hooks in `.cargo-husky/hooks` check formatting on commit, the commit
+message (sign-off and commitlint) and `scripts/check.sh` on push. They are
+installed by `cargo test -p crow-git-hooks` in the main checkout (see
+CONTRIBUTING.md, "Git hooks"). Don't bypass a failing hook with `--no-verify`;
+fix what it reports.
 
 - Every source file needs the MPL 2.0 license header.
   - **New files** use the fork header, which adds a copyright line for

@@ -27,6 +27,7 @@ git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
 git flow init -d                               # main / develop, default prefixes
 scripts/bootstrap.sh
+cargo test -p crow-git-hooks                   # installs the git hooks
 ```
 
 Leave this main checkout on `develop` and don't edit files in it. All work
@@ -124,6 +125,34 @@ Don't stash, commit, or revert them.
 - Add an entry to the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) for
   any change that users, embedders, or contributors would notice. Internal
   refactors and test-only changes don't need one.
+
+## Git hooks
+
+[cargo-husky](https://github.com/rhysd/cargo-husky) installs the hooks in
+`.cargo-husky/hooks` into `.git/hooks`:
+
+| Hook | Checks |
+|------|--------|
+| `pre-commit` | Formatting, as `scripts/lint.sh` does: `cargo fmt --check` and `taplo fmt --check` |
+| `commit-msg` | A `Signed-off-by:` line, and commitlint with `commitlint.config.mjs` (needs `npx`; skipped with a warning without it) |
+| `pre-push` | `scripts/check.sh` |
+
+Install them from the main checkout, which holds the `.git` directory every
+worktree shares, so one install covers all of them:
+
+```sh
+cargo test -p crow-git-hooks
+```
+
+`crow-git-hooks` (`support/git-hooks`) is an empty crate that depends on
+cargo-husky, so this builds almost nothing. Running it in a worktree only
+prints a cargo-husky warning: cargo-husky does not follow a worktree's `.git`
+file. cargo-husky copies the hooks once, when its build script runs, so after
+the files in `.cargo-husky/hooks` change, reinstall from an up-to-date main
+checkout with
+`cargo clean -p cargo-husky && cargo test -p crow-git-hooks`.
+
+Skip the hooks for one command with `--no-verify`.
 
 ## Before opening a pull request
 
