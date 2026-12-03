@@ -39,6 +39,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   Servo that is not intended to be upstreamed.
 - Contributor documentation is rewritten for the fork: git-flow branching,
   one git worktree per branch, and pull requests against `develop`.
+- Worktrees now live in `.worktrees/` at the root of the main checkout, in
+  place of a `servo-worktrees` directory next to it. Git ignores `.worktrees/`.
 - The `js` dependency is Spacey's `spacey-servo-js` crate in place of `mozjs`.
   It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
   engine.

@@ -164,13 +164,14 @@ edit files or switch branches in the main checkout. Other sessions and people
 may be working there at the same time, and a shared checkout mixes their
 uncommitted changes with yours.
 
-- Keep worktrees in a `servo-worktrees` directory next to the main checkout,
-  one per branch, named after the branch without its prefix.
+- Worktrees go only in `${PROJECT_ROOT}/.worktrees`, where `${PROJECT_ROOT}`
+  is the main checkout. Never create one anywhere else. Make one per branch,
+  named after the branch without its prefix. `.worktrees/` is in `.gitignore`.
 - Create the git-flow branch and its worktree together, from the main checkout:
 
   ```sh
-  git worktree add -b feature/my-change ../servo-worktrees/my-change develop
-  cd ../servo-worktrees/my-change
+  git worktree add -b feature/my-change .worktrees/my-change develop
+  cd .worktrees/my-change
   git submodule update --init
   ```
 
@@ -186,7 +187,7 @@ uncommitted changes with yours.
   the worktree and delete the branch:
 
   ```sh
-  git worktree remove ../servo-worktrees/my-change
+  git worktree remove .worktrees/my-change
   git branch -d feature/my-change
   ```
 
