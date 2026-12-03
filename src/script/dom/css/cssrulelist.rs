@@ -7,10 +7,6 @@ use std::cell::RefCell;
 use dom_struct::dom_struct;
 use itertools::izip;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::str::DOMString;
 use servo_arc::Arc;
 use style::shared_lock::{Locked, SharedRwLockReadGuard};
 use style::stylesheets::{
@@ -30,6 +26,10 @@ use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 use crate::script::dom::cssgroupingrule::CSSGroupingRule;
 use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::str::DOMString;
 
 unsafe_no_jsmanaged_fields!(RulesSource);
 

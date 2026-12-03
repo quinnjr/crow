@@ -9,8 +9,6 @@ use embedder_traits::EmbedderMsg;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
-use script_bindings::cell::DomRefCell;
-use script_bindings::dom::UnrootedDom;
 use style::Atom;
 use style::dom::OpaqueNode;
 use stylo_dom::ElementState;
@@ -32,6 +30,8 @@ use crate::script::dom::html::interactive::htmldialogelement::HTMLDialogElement;
 use crate::script::dom::node::NodeTraits;
 use crate::script::dom::promise::Promise;
 use crate::script::dom::{Node, RootedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::dom::UnrootedDom;
 
 /// The [`DocumentOverlayHandler`] is a structure responsible for overlays for
 /// the [`crate::script::Document`] and storing data related to overlays. It exists to

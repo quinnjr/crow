@@ -4,18 +4,18 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::UIEventBinding::UIEventMethods;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::str::DOMString;
 
 use crate::script::dom::bindings::codegen::Bindings::TextEventBinding::TextEventMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::event::Event;
 use crate::script::dom::uievent::UIEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::UIEventBinding::UIEventMethods;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
 /// <https://w3c.github.io/uievents/#textevent>

@@ -9,9 +9,6 @@ use std::cmp;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{DomObject as _, reflect_dom_object};
-use script_bindings::weakref::WeakRef;
 use servo_canvas_traits::webgl::{
     TexDataType, TexFormat, TexParameter, TexParameterBool, TexParameterInt, WebGLCommand,
     WebGLError, WebGLResult, WebGLTextureId, WebGLVersion, webgl_channel,
@@ -29,6 +26,9 @@ use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRendering
 use crate::script::dom::webglrenderingcontext::capture_webgl_backtrace;
 #[cfg(feature = "webxr")]
 use crate::script::dom::xrsession::XRSession;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{DomObject as _, reflect_dom_object};
+use crate::script_bindings::weakref::WeakRef;
 
 pub(crate) enum TexParameterValue {
     Float(f32),

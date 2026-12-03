@@ -18,12 +18,12 @@ use serde_json::{Map, Value};
 use servo_base::generic_channel;
 use servo_url::ServoUrl;
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::browsing_context::{BrowsingContextActor, BrowsingContextActorMsg};
-use crate::actors::root::{DescriptorTraits, RootActor};
-use crate::actors::watcher::{WatcherActor, WatcherActorMsg};
-use crate::protocol::ClientRequest;
-use crate::{EmptyReplyMsg, StreamId};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::browsing_context::{BrowsingContextActor, BrowsingContextActorMsg};
+use crate::devtools::actors::root::{DescriptorTraits, RootActor};
+use crate::devtools::actors::watcher::{WatcherActor, WatcherActorMsg};
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{EmptyReplyMsg, StreamId};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

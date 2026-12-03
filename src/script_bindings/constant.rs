@@ -11,7 +11,7 @@ use js::jsval::{BooleanValue, DoubleValue, Int32Value, JSVal, NullValue, UInt32V
 use js::rooted;
 use js::rust::HandleObject;
 
-use crate::js::{JS_DefineProperty, PropertyFlags};
+use crate::script_bindings::js::{JS_DefineProperty, PropertyFlags};
 
 /// Representation of an IDL constant.
 #[derive(Clone)]

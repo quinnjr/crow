@@ -7,8 +7,6 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, HandleValue, MutableHandleValue};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::ExtendableEventBinding::ExtendableEventMethods;
@@ -29,6 +27,8 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::messageport::MessagePort;
 use crate::script::dom::serviceworker::ServiceWorker;
 use crate::script::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// <https://w3c.github.io/ServiceWorker/#dom-extendablemessageevent-source>
 #[derive(JSTraceable, MallocSizeOf)]

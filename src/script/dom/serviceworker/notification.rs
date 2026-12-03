@@ -23,9 +23,6 @@ use net_traits::request::{Destination, RequestBuilder, RequestId};
 use net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
 use pixels::RasterImage;
 use rustc_hash::FxHashSet;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
@@ -61,6 +58,9 @@ use crate::script::fetch::fetch::{
 };
 use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 // TODO: Service Worker API (persistent notification)
 // https://notifications.spec.whatwg.org/#service-worker-api
 

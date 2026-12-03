@@ -11,9 +11,6 @@ use js::jsapi::{ExceptionStackBehavior, Heap, JSObject};
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::callback::{ExceptionHandling, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::TransformStreamDefaultControllerBinding::TransformStreamDefaultControllerMethods;
@@ -41,6 +38,9 @@ use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
 use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
 use crate::script::dom::types::{DecompressionStream, TransformStream};
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 impl js::gc::Rootable for TransformTransformPromiseRejection {}
 

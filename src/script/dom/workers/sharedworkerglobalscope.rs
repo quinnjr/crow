@@ -26,17 +26,14 @@ use net_traits::request::{
     CredentialsMode, Destination, InsecureRequestsPolicy, Origin, PreloadedResources, Referrer,
     RequestClient,
 };
-use script_bindings::cell::DomRefCell;
-use script_bindings::interfaces::HasOrigin;
-use script_bindings::trace::RootedTraceableBox;
 use servo_base::generic_channel::{GenericReceiver, RoutedReceiver};
 use servo_base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
-use servo_constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit, WorkerScriptLoadOrigin};
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit, WorkerScriptLoadOrigin};
 use crate::script::dom::abstractworker::{SimpleWorkerErrorHandler, WorkerScriptMsg};
 use crate::script::dom::abstractworkerglobalscope::{
     WorkerEventLoopMethods, run_worker_event_loop,
@@ -73,6 +70,9 @@ use crate::script::runtime::script_runtime::{IntroductionType, Runtime};
 use crate::script::scripting::script_module::fetch_a_module_script_graph;
 use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
 use crate::script::tasks::task_source::TaskSourceName;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[derive(MallocSizeOf)]
 pub(crate) enum SharedWorkerScriptMsg {

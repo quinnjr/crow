@@ -9,10 +9,6 @@ use std::fmt::Debug;
 
 use html5ever::{LocalName, Namespace, Prefix};
 use js::context::JSContext;
-use script_bindings::callback::{ExceptionHandling, RootedCallback};
-use script_bindings::codegen::GenericBindings::AttrBinding::AttrMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::{GetRootNodeOptions, NodeMethods};
-use script_bindings::str::DOMString;
 use style::Atom;
 use style::dom::OpaqueNode;
 
@@ -29,6 +25,12 @@ use crate::script::dom::iterators::{PrecedingNodeIterator, ShadowIncluding};
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::processinginstruction::ProcessingInstruction;
 use crate::script::dom::text::Text;
+use crate::script_bindings::callback::{ExceptionHandling, RootedCallback};
+use crate::script_bindings::codegen::GenericBindings::AttrBinding::AttrMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::{
+    GetRootNodeOptions, NodeMethods,
+};
+use crate::script_bindings::str::DOMString;
 
 pub(crate) type Value = xpath::Value<XPathWrapper<DomRoot<Node>>>;
 

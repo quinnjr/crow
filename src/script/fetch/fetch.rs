@@ -27,9 +27,6 @@ use net_traits::{
 };
 use pixels::CorsStatus;
 use rustc_hash::FxHashMap;
-use script_bindings::cformat;
-use script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
-use script_bindings::root::Dom;
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::GenericCallback;
 use servo_base::id::WebViewId;
@@ -69,6 +66,9 @@ use crate::script::fetch::network_listener::{
     self, FetchResponseListener, NetworkListener, ResourceTimingListener, submit_timing_data,
 };
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cformat;
+use crate::script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
+use crate::script_bindings::root::Dom;
 
 /// An id to differentiate one deferred fetch record from another.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize)]

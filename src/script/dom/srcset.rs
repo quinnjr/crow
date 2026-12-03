@@ -6,11 +6,6 @@ use app_units::Au;
 use cssparser::Parser;
 use js::context::NoGC;
 use rustc_hash::{FxBuildHasher, FxHashSet};
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::is_valid_floating_point_number_string;
-use script_bindings::inheritance::Castable;
-use script_bindings::str::USVString;
 use smallvec::{SmallVec, smallvec};
 use style::attr::parse_unsigned_integer;
 use style::stylesheets::CssRuleType;
@@ -26,6 +21,11 @@ use crate::script::dom::htmlsourceelement::HTMLSourceElement;
 use crate::script::dom::medialist::MediaList;
 use crate::script::dom::node::NodeTraits;
 use crate::script::dom::{Document, Element, Node};
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::is_valid_floating_point_number_string;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::str::USVString;
 
 /// Supported image MIME types as defined by
 /// <https://mimesniff.spec.whatwg.org/#image-mime-type>.

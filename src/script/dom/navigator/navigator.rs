@@ -22,9 +22,6 @@ use net_traits::request::{
 };
 use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use regex::Regex;
-#[cfg(feature = "gamepad")]
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel;
 use servo_config::pref;
 use servo_url::ServoUrl;
@@ -71,6 +68,9 @@ use crate::script::fetch::fetch::RequestWithGlobalScope;
 use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
+#[cfg(feature = "gamepad")]
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 pub(crate) fn hardware_concurrency() -> u64 {
     static CPUS: LazyLock<u64> = LazyLock::new(|| num_cpus::get().try_into().unwrap_or(1));
@@ -426,7 +426,7 @@ impl NavigatorMethods<crate::script::DomTypeHolder> for Navigator {
     /// <https://www.w3.org/TR/gamepad/#dom-navigator-getgamepads>
     #[cfg(feature = "gamepad")]
     fn GetGamepads(&self, cx: &mut JSContext) -> Fallible<Vec<Option<DomRoot<Gamepad>>>> {
-        use script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMethods;
+        use crate::script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMethods;
 
         // Step 1. Let doc be the current global object's associated Document.
         let global = self.global();

@@ -8,8 +8,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::GenericCallback;
 use servo_base::id::PipelineId;
 use servo_config::pref;
@@ -34,6 +32,8 @@ use crate::script::dom::window::Window;
 use crate::script::dom::xrsession::XRSession;
 use crate::script::dom::xrtest::XRTest;
 use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct XRSystem {

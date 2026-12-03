@@ -5,13 +5,13 @@
 use dom_struct::dom_struct;
 use embedder_traits::{EmbedderMsg, ScreenMetrics};
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel;
 
 use crate::script::dom::bindings::codegen::Bindings::ScreenBinding::ScreenMethods;
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct Screen {

@@ -10,9 +10,6 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use net_traits::image_cache::ImageCache;
 use net_traits::request::InsecureRequestsPolicy;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::reflector::reflect_dom_object;
-use script_traits::DocumentActivity;
 use servo_url::{MutableOrigin, ServoUrl};
 
 use crate::script::dom::animations::documenttimeline::DocumentTimeline;
@@ -29,6 +26,9 @@ use crate::script::dom::location::Location;
 use crate::script::dom::node::Node;
 use crate::script::dom::window::Window;
 use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_traits::DocumentActivity;
 
 // https://dom.spec.whatwg.org/#xmldocument
 #[dom_struct]

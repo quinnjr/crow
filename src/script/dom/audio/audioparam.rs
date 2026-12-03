@@ -7,8 +7,6 @@ use std::sync::mpsc;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_media::audio::audio_node::{AudioNodeMessage, AudioNodeType};
 use servo_media::audio::graph::NodeId;
 use servo_media::audio::param::{ParamRate, ParamType, RampKind, UserAutomationEvent};
@@ -22,6 +20,8 @@ use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::window::Window;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct AudioParam {

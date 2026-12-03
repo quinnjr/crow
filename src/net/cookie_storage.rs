@@ -25,7 +25,7 @@ use servo_base::generic_channel::GenericCallback;
 use servo_base::id::CookieStoreId;
 use servo_url::ServoUrl;
 
-use crate::cookie::ServoCookie;
+use crate::net::cookie::ServoCookie;
 
 #[derive(Clone, Debug, Deserialize, Serialize, MallocSizeOf)]
 pub struct CookieStorage {

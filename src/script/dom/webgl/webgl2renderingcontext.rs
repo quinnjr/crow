@@ -16,8 +16,6 @@ use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, U
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
 use pixels::{Alpha, Snapshot};
-use script_bindings::interfaces::WebGL2RenderingContextHelpers;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{self, GenericSharedMemory};
 use servo_canvas_traits::webgl::WebGLError::*;
 use servo_canvas_traits::webgl::{
@@ -81,6 +79,8 @@ use crate::script::dom::webgl::webgltransformfeedback::WebGLTransformFeedback;
 use crate::script::dom::webgl::webgluniformlocation::WebGLUniformLocation;
 use crate::script::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
 use crate::script::dom::window::Window;
+use crate::script_bindings::interfaces::WebGL2RenderingContextHelpers;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable, MallocSizeOf)]

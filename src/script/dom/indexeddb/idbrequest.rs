@@ -13,7 +13,6 @@ use js::jsapi::Heap;
 use js::jsval::{DoubleValue, JSVal, NullValue, ObjectValue, UndefinedValue};
 use js::rust::HandleValue;
 use profile_traits::generic_callback::GenericCallback;
-use script_bindings::reflector::{DomObject, reflect_dom_object};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{GenericSend, SendError};
 use storage_traits::indexeddb::{
@@ -42,6 +41,7 @@ use crate::script::dom::indexeddb::idbobjectstore::IDBObjectStore;
 use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
 use crate::script::dom::indexeddb::key::key_type_to_jsval;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::{DomObject, reflect_dom_object};
 
 #[derive(Clone)]
 struct RequestListener {

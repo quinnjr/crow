@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use webxr_api::{FingerJoint, Hand, Joint};
 
 use crate::script::dom::bindings::codegen::Bindings::XRHandBinding::{XRHandJoint, XRHandMethods};
@@ -13,6 +12,7 @@ use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::xrinputsource::XRInputSource;
 use crate::script::dom::xrjointspace::XRJointSpace;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 const JOINT_SPACE_MAP: [(XRHandJoint, Joint); 25] = [
     (XRHandJoint::Wrist, Joint::Wrist),

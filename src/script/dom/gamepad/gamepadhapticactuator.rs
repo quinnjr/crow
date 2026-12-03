@@ -9,8 +9,6 @@ use embedder_traits::{DualRumbleEffectParams, EmbedderMsg, GamepadSupportedHapti
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::MutableHandleValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericCallback;
 
 use crate::script::dom::bindings::codegen::Bindings::GamepadHapticActuatorBinding::{
@@ -26,6 +24,8 @@ use crate::script::dom::bindings::utils::to_frozen_array;
 use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
 use crate::script::dom::window::Window;
 use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 struct HapticEffectListener {
     task_source: SendableTaskSource,

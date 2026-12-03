@@ -18,7 +18,7 @@ mod disabled {
     use net_traits::request::Request;
     use net_traits::response::Response;
 
-    use crate::fetch::methods::FetchContext;
+    use crate::net::fetch::methods::FetchContext;
 
     pub(crate) struct DevtoolsHttpResponseBody;
 
@@ -66,7 +66,7 @@ mod enabled {
     use servo_url::ServoUrl;
     use uuid::Uuid;
 
-    use crate::fetch::methods::FetchContext;
+    use crate::net::fetch::methods::FetchContext;
 
     #[derive(Default)]
     pub(crate) struct DevtoolsBodyBuffer {

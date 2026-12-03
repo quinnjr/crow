@@ -32,25 +32,31 @@ pub(crate) mod base {
         HeapUint8ClampedArray,
     };
 
-    pub(crate) use crate::callback::{
+    pub(crate) use crate::script_bindings::callback::{
         CallbackContainer, CallbackFunction, CallbackInterface, CallbackObject, ExceptionHandling,
         HasCallbackHolder, OwnerWindow, RootedCallback, ThisReflector, TracedCallback, call_setup,
         create_callback_rooted, wrap_call_this_value,
     };
-    pub(crate) use crate::codegen::DomTypes::DomTypes;
-    pub(crate) use crate::codegen::GenericUnionTypes;
-    pub(crate) use crate::conversions::{StringificationBehavior, root_from_handlevalue};
-    pub(crate) use crate::error::Error::JSFailed;
-    pub(crate) use crate::error::Fallible;
-    pub(crate) use crate::interfaces::*;
-    pub(crate) use crate::js::JS_NewObject;
-    pub(crate) use crate::lock::ThreadUnsafeOnceLock;
-    pub(crate) use crate::num::Finite;
-    pub(crate) use crate::proxyhandler::{CrossOriginProperties, is_platform_object_same_origin};
-    pub(crate) use crate::root::{Dom, DomRoot};
-    pub(crate) use crate::str::{ByteString, DOMString, USVString};
-    pub(crate) use crate::trace::RootedTraceableBox;
-    pub(crate) use crate::utils::{get_dictionary_property, set_dictionary_property};
+    pub(crate) use crate::script_bindings::codegen::DomTypes::DomTypes;
+    pub(crate) use crate::script_bindings::codegen::GenericUnionTypes;
+    pub(crate) use crate::script_bindings::conversions::{
+        StringificationBehavior, root_from_handlevalue,
+    };
+    pub(crate) use crate::script_bindings::error::Error::JSFailed;
+    pub(crate) use crate::script_bindings::error::Fallible;
+    pub(crate) use crate::script_bindings::interfaces::*;
+    pub(crate) use crate::script_bindings::js::JS_NewObject;
+    pub(crate) use crate::script_bindings::lock::ThreadUnsafeOnceLock;
+    pub(crate) use crate::script_bindings::num::Finite;
+    pub(crate) use crate::script_bindings::proxyhandler::{
+        CrossOriginProperties, is_platform_object_same_origin,
+    };
+    pub(crate) use crate::script_bindings::root::{Dom, DomRoot};
+    pub(crate) use crate::script_bindings::str::{ByteString, DOMString, USVString};
+    pub(crate) use crate::script_bindings::trace::RootedTraceableBox;
+    pub(crate) use crate::script_bindings::utils::{
+        get_dictionary_property, set_dictionary_property,
+    };
 }
 
 pub(crate) mod module {
@@ -92,47 +98,49 @@ pub(crate) mod module {
     pub(crate) use servo_config::pref;
 
     pub(crate) use super::base::*;
-    pub(crate) use crate::codegen::Globals::Globals;
-    pub(crate) use crate::codegen::{PrototypeList, RegisterBindings};
-    pub(crate) use crate::constant::{ConstantSpec, ConstantVal};
-    pub(crate) use crate::constructor::{
+    pub(crate) use crate::script_bindings::codegen::Globals::Globals;
+    pub(crate) use crate::script_bindings::codegen::{PrototypeList, RegisterBindings};
+    pub(crate) use crate::script_bindings::constant::{ConstantSpec, ConstantVal};
+    pub(crate) use crate::script_bindings::constructor::{
         CallbackInit, InitType, InterfaceInit, NamespaceInit, call_default_constructor,
         create_callback_interface_objects, create_interface, create_namespace_interface_objects,
     };
     #[cfg(feature = "testbinding")]
-    pub(crate) use crate::conversions::native_from_handlevalue;
-    pub(crate) use crate::conversions::{
+    pub(crate) use crate::script_bindings::conversions::native_from_handlevalue;
+    pub(crate) use crate::script_bindings::conversions::{
         StringificationBehavior, is_array_like, jsid_to_string, native_from_object_static,
     };
-    pub(crate) use crate::error::{Error, ErrorResult};
-    pub(crate) use crate::finalize::{
+    pub(crate) use crate::script_bindings::error::{Error, ErrorResult};
+    pub(crate) use crate::script_bindings::finalize::{
         finalize_common, finalize_global, finalize_weak_referenceable,
     };
-    pub(crate) use crate::guard::{Condition, Guard};
-    pub(crate) use crate::inheritance::Castable;
-    pub(crate) use crate::interface::{
+    pub(crate) use crate::script_bindings::guard::{Condition, Guard};
+    pub(crate) use crate::script_bindings::inheritance::Castable;
+    pub(crate) use crate::script_bindings::interface::{
         ConstructorClassHook, InterfaceConstructorBehavior, NonCallbackInterfaceObjectClass,
         ProtoOrIfaceIndex, create_global_object, create_named_constructors,
         create_noncallback_interface_object, define_dom_interface, define_guarded_methods,
         define_guarded_properties, get_per_interface_object_handle, is_exposed_in,
     };
-    pub(crate) use crate::iterable::{Iterable, IterableIterator, IteratorType};
-    pub(crate) use crate::js::{JS_DefineProperty, JS_GetProperty, PropertyFlags};
-    pub(crate) use crate::like::{Maplike, Setlike};
-    pub(crate) use crate::mem::{
+    pub(crate) use crate::script_bindings::iterable::{Iterable, IterableIterator, IteratorType};
+    pub(crate) use crate::script_bindings::js::{JS_DefineProperty, JS_GetProperty, PropertyFlags};
+    pub(crate) use crate::script_bindings::like::{Maplike, Setlike};
+    pub(crate) use crate::script_bindings::mem::{
         malloc_size_of_including_raw_self, malloc_size_of_including_raw_self_in_rc,
     };
-    pub(crate) use crate::namespace::NamespaceObjectClass;
-    pub(crate) use crate::proxyhandler::{get_expando_object, set_property_descriptor};
+    pub(crate) use crate::script_bindings::namespace::NamespaceObjectClass;
+    pub(crate) use crate::script_bindings::proxyhandler::{
+        get_expando_object, set_property_descriptor,
+    };
     #[cfg(feature = "testbinding")]
-    pub(crate) use crate::root::{Dom, DomSlice};
-    pub(crate) use crate::root::{MaybeUnreflectedDom, Root};
-    pub(crate) use crate::utils::{
+    pub(crate) use crate::script_bindings::root::{Dom, DomSlice};
+    pub(crate) use crate::script_bindings::root::{MaybeUnreflectedDom, Root};
+    pub(crate) use crate::script_bindings::utils::{
         DOM_PROTO_UNFORGEABLE_HOLDER_SLOT, DOMClass, DOMJSClass, JSCLASS_DOM_GLOBAL,
         ProtoOrIfaceArray, call_policies, enumerate_global, enumerate_window, exception_to_promise,
         generic_getter, generic_method, generic_setter, generic_static_promise_method,
         get_array_index_from_id, get_property_on_prototype, has_property_on_prototype,
         may_resolve_global, may_resolve_window, resolve_global, resolve_window, trace_global,
     };
-    pub(crate) use crate::{JSTraceable, proxyhandler};
+    pub(crate) use crate::script_bindings::{JSTraceable, proxyhandler};
 }

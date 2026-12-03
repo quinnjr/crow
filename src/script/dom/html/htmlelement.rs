@@ -9,11 +9,6 @@ use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashSet;
-use script_bindings::callback::RootedCallback;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
-use script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
-use script_bindings::dom::UnrootedDom;
 use style::attr::AttrValue;
 use stylo_dom::ElementState;
 
@@ -85,6 +80,11 @@ use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::text::Text;
 use crate::script::dom::toggleevent::ToggleEvent;
 use crate::script::dom::window::scrolling_box::{ScrollAxisState, ScrollRequirement};
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
+use crate::script_bindings::dom::UnrootedDom;
 
 /// <https://html.spec.whatwg.org/multipage/#attr-popover>
 #[derive(Clone, Copy, Debug, Eq, MallocSizeOf, PartialEq)]

@@ -47,27 +47,27 @@ use servo_base::generic_channel::{
 use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::async_runtime::{init_async_runtime, spawn_task};
-use crate::connector::{
+use crate::net::async_runtime::{init_async_runtime, spawn_task};
+use crate::net::connector::{
     CACertificates, CertificateErrorOverrideManager, create_http_client, create_tls_config,
 };
-use crate::cookie::ServoCookie;
-use crate::cookie_storage::CookieStorage;
-use crate::embedder::NetToEmbedderMsg;
-use crate::fetch::cors_cache::CorsCache;
-use crate::fetch::fetch_params::{FetchParams, SharedPreloadedResources};
-use crate::fetch::methods::{
+use crate::net::cookie::ServoCookie;
+use crate::net::cookie_storage::CookieStorage;
+use crate::net::embedder::NetToEmbedderMsg;
+use crate::net::fetch::cors_cache::CorsCache;
+use crate::net::fetch::fetch_params::{FetchParams, SharedPreloadedResources};
+use crate::net::fetch::methods::{
     AutoRequestBodyStreamCloser, CancellationListener, FetchContext,
     SharedInflightKeepAliveRecords, WebSocketChannel, fetch,
     transfers_request_body_stream_to_later_manual_redirect,
 };
-use crate::filemanager_thread::FileManager;
-use crate::hsts::{self, HstsList};
-use crate::http_cache::{HttpCache, HttpCacheAssignment};
-use crate::http_loader::{HttpState, http_redirect_fetch};
-use crate::protocols::ProtocolRegistry;
-use crate::request_interceptor::RequestInterceptor;
-use crate::websocket_loader::create_handshake_request;
+use crate::net::filemanager_thread::FileManager;
+use crate::net::hsts::{self, HstsList};
+use crate::net::http_cache::{HttpCache, HttpCacheAssignment};
+use crate::net::http_loader::{HttpState, http_redirect_fetch};
+use crate::net::protocols::ProtocolRegistry;
+use crate::net::request_interceptor::RequestInterceptor;
+use crate::net::websocket_loader::create_handshake_request;
 
 /// Load a file with CA certificate and produce a RootCertStore with the results.
 fn load_root_cert_store_from_file(file_path: String) -> io::Result<Vec<CertificateDer<'static>>> {

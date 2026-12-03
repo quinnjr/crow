@@ -5,11 +5,11 @@
 use std::cell::Cell;
 
 use dom_struct::dom_struct;
-use script_bindings::num::Finite;
-use script_bindings::reflector::Reflector;
 use time::Duration;
 
 use crate::script::dom::bindings::codegen::Bindings::AnimationTimelineBinding::AnimationTimelineMethods;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::Reflector;
 
 /// <https://drafts.csswg.org/web-animations-1/#animationtimeline>
 #[dom_struct]

@@ -7,7 +7,6 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use euclid::{Scale, Size2D};
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_url::ServoUrl;
 use style_traits::CSSPixel;
 use webrender_api::ImageKey;
@@ -34,6 +33,7 @@ use crate::script::dom::canvaspattern::CanvasPattern;
 use crate::script::dom::dommatrix::DOMMatrix;
 use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
 use crate::script::dom::path2d::Path2D;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct PaintRenderingContext2D {

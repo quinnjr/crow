@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::reflect_dom_object;
 use style::properties::{LonghandId, PropertyId, ShorthandId};
 use style::selector_parser::PseudoElement;
 
@@ -17,6 +16,7 @@ use crate::script::dom::css::cssstyledeclaration::{
     CSSModificationAccess, CSSStyleDeclaration, CSSStyleOwner,
 };
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// <https://drafts.csswg.org/cssom/#cssstyleproperties>
 #[dom_struct]

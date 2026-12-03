@@ -8,9 +8,6 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
-use script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
-use script_bindings::str::DOMString;
 use style::parser::ParserContext;
 use style::properties::{PropertyDeclaration, longhands};
 use style::stylesheets::{CssRuleType, Origin, UrlExtraData};
@@ -31,6 +28,9 @@ use crate::script::dom::node::focus::FocusTrigger;
 use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::window::scrolling_box::{ScrollAxisState, ScrollRequirement};
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
 pub(crate) struct MathMLElement {

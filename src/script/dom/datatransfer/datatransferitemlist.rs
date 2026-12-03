@@ -8,7 +8,6 @@ use std::rc::Rc;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::DataTransferItemListBinding::DataTransferItemListMethods;
 use crate::script::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
@@ -26,6 +25,7 @@ use crate::script::dom::filesystementry::FileSystemEntry;
 use crate::script::dom::filesystemfileentry::FileSystemFileEntry;
 use crate::script::dom::window::Window;
 use crate::script::drag::drag_data_store::{DragDataStore, Kind, Mode};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct DataTransferItemList {

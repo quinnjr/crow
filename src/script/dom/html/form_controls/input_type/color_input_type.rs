@@ -7,9 +7,6 @@ use cssparser::Parser;
 use embedder_traits::{EmbedderControlRequest, RgbColor};
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use script_bindings::root::{Dom, DomRoot};
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
 use style::selector_parser::PseudoElement;
 use style::stylesheets::CssRuleType;
@@ -34,6 +31,9 @@ use crate::script::dom::input_type::text_input_widget::TextInputWidget;
 use crate::script::dom::node::{Node, NodeTraits, UnbindContext};
 use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 #[derive(Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

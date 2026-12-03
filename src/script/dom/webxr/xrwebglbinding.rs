@@ -5,7 +5,7 @@
 use dom_struct::dom_struct;
 use js::rust::HandleObject;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
 use crate::script::dom::bindings::codegen::Bindings::XRWebGLBindingBinding::XRWebGLBinding_Binding::XRWebGLBindingMethods;

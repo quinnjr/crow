@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_media::audio::audio_node::AudioNodeType;
 use servo_media::audio::param::{ParamDir, ParamType};
 
@@ -18,6 +17,7 @@ use crate::script::dom::bindings::error::Fallible;
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct AudioListener {

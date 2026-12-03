@@ -79,11 +79,6 @@ use profile_traits::time_profile;
 use rand::TryRng;
 use rand::rngs::SysRng;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::cell::DomRefCell;
-use script_traits::{
-    ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, InitialScriptState,
-    NewPipelineInfo, Painter, ScriptThreadMessage, UpdatePipelineIdReason, WebViewState,
-};
 use servo_arc::Arc as ServoArc;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::generic_channel::GenericSender;
@@ -97,16 +92,6 @@ use servo_base::{Epoch, generic_channel};
 use servo_canvas_traits::webgl::WebGLPipeline;
 use servo_config::opts::{self, DiagnosticsLoggingOption};
 use servo_config::{pref, prefs};
-#[cfg(feature = "devtools")]
-use servo_constellation_traits::{
-    HistoryTraversalSource, SessionHistoryTraversalRequest, TraversalDirection,
-};
-use servo_constellation_traits::{
-    LoadData, LoadOrigin, NavigationHistoryBehavior, PaintMetricEvent, RemoteFocusOperation,
-    ScreenshotReadinessResponse, ScriptToConstellationChan, ScriptToConstellationMessage,
-    ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData, TargetSnapshotParams,
-    WindowSizeType,
-};
 use servo_url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
 use smallvec::SmallVec;
 use storage_traits::StorageThreads;
@@ -123,6 +108,16 @@ use url::Position;
 #[cfg(feature = "webgpu")]
 use webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
+#[cfg(feature = "devtools")]
+use crate::constellation_traits::{
+    HistoryTraversalSource, SessionHistoryTraversalRequest, TraversalDirection,
+};
+use crate::constellation_traits::{
+    LoadData, LoadOrigin, NavigationHistoryBehavior, PaintMetricEvent, RemoteFocusOperation,
+    ScreenshotReadinessResponse, ScriptToConstellationChan, ScriptToConstellationMessage,
+    ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData, TargetSnapshotParams,
+    WindowSizeType,
+};
 use crate::layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
 use crate::metrics::MAX_TASK_NS;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
@@ -179,6 +174,11 @@ use crate::script::runtime::script_runtime::{
 use crate::script::scripting::fetching_options::ScriptFetchOptions;
 use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
 use crate::script::tasks::task_queue::TaskQueue;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_traits::{
+    ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, InitialScriptState,
+    NewPipelineInfo, Painter, ScriptThreadMessage, UpdatePipelineIdReason, WebViewState,
+};
 
 struct RealmPrerequisites {
     user_scripts: Rc<Vec<UserScript>>,

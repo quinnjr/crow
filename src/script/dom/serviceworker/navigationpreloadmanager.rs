@@ -6,7 +6,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use net_traits::trim_http_whitespace;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::NavigationPreloadManagerBinding::{
     NavigationPreloadManagerMethods, NavigationPreloadState,
@@ -17,6 +16,7 @@ use crate::script::dom::bindings::str::ByteString;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::{Promise, RootedPromise};
 use crate::script::dom::serviceworkerregistration::ServiceWorkerRegistration;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct NavigationPreloadManager {

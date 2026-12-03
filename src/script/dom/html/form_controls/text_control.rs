@@ -12,9 +12,6 @@ use std::cell::Ref;
 use atomic_refcell::{AtomicRef, AtomicRefMut};
 use embedder_traits::EditingAction;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::refcounted::Trusted;
 use servo_base::text::Utf16CodeUnits;
 use stylo_atoms::Atom;
 
@@ -34,6 +31,9 @@ use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::text_input::{EmbedderClipboardProvider, InputEventType, KeyReaction};
 use crate::script::dom::types::CompositionEvent;
 use crate::script::dom::{Element, Event};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::refcounted::Trusted;
 
 pub(crate) trait TextControlElement {
     fn as_element(&self) -> &Element;

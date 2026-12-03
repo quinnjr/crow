@@ -8,8 +8,6 @@ use js::error::throw_type_error;
 use js::jsapi::CallArgs;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::HandleObject;
-use script_bindings::callback::RootedCallback;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
 use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
@@ -21,6 +19,8 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::types::GlobalScope;
 use crate::script::native_fn;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct ByteLengthQueuingStrategy {

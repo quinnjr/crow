@@ -4,8 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::rust::HandleValue;
-use script_bindings::callback::TracedCallback;
-use script_bindings::reflector::{DomObject, Reflector, reflect_dom_object};
 use strum::AsRefStr;
 
 use crate::script::dom::bindings::callback::ExceptionHandling;
@@ -23,6 +21,8 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
 use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
 use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script_bindings::callback::TracedCallback;
+use crate::script_bindings::reflector::{DomObject, Reflector, reflect_dom_object};
 
 #[dom_struct]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

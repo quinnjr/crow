@@ -19,14 +19,9 @@ use js::rust::{
     CustomAutoRooterGuard, HandleObject, HandleValue, MutableHandleObject, MutableHandleValue,
 };
 use js::typedarray::{self, HeapUint8ClampedArray};
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::cformat;
-use script_bindings::interfaces::TestBindingHelpers;
-use script_bindings::record::Record;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use servo_config::prefs;
-use servo_constellation_traits::BlobImpl;
 
+use crate::constellation_traits::BlobImpl;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::callback::ExceptionHandling;
@@ -60,6 +55,11 @@ use crate::script::dom::promise::Promise;
 use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
 use crate::script::dom::url::URL;
 use crate::script::event_loop::timers::OneshotTimerCallback;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::cformat;
+use crate::script_bindings::interfaces::TestBindingHelpers;
+use crate::script_bindings::record::Record;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct TestBinding {

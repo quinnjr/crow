@@ -11,9 +11,6 @@ use dom_struct::dom_struct;
 use euclid::{Rect, SideOffsets2D, Size2D, Vector2D};
 use js::context::{JSContext, NoGC};
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_geometry::f32_rect_to_au_rect;
 use style::parser::Parse;
@@ -45,6 +42,9 @@ use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
 use crate::script::dom::intersectionobserverentry::IntersectionObserverEntry;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::window::Window;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// The spec leaves the "lazy load scroll margin" implementation-defined.
 /// 600px on every side is the value Firefox uses.
@@ -1179,4 +1179,7 @@ impl IntersectionObservationOutput {
     }
 }
 
-impl script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder> for IntersectionObserver {}
+impl crate::script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder>
+    for IntersectionObserver
+{
+}

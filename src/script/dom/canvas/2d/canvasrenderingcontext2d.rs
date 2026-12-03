@@ -6,7 +6,6 @@ use dom_struct::dom_struct;
 use euclid::default::Size2D;
 use js::context::{JSContext, NoGC};
 use pixels::Snapshot;
-use script_bindings::reflector::{AssociatedMemory, Reflector, reflect_dom_object};
 use servo_base::{Epoch, generic_channel};
 use servo_canvas_traits::canvas::{CanvasCommand, CanvasId};
 use webrender_api::ImageKey;
@@ -39,6 +38,7 @@ use crate::script::dom::html::htmlcanvaselement::HTMLCanvasElement;
 use crate::script::dom::imagedata::ImageData;
 use crate::script::dom::path2d::Path2D;
 use crate::script::dom::textmetrics::TextMetrics;
+use crate::script_bindings::reflector::{AssociatedMemory, Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#canvasrenderingcontext2d>
 #[dom_struct]

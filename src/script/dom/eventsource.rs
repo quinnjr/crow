@@ -23,9 +23,6 @@ use net_traits::fetch::fetch_controller::FetchController;
 use net_traits::request::{CacheMode, CorsSettings, Destination, RequestBuilder, RequestId};
 use net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
 use pixels::CorsStatus;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
@@ -48,6 +45,9 @@ use crate::script::event_loop::timers::OneshotTimerCallback;
 use crate::script::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
 use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
 const DEFAULT_RECONNECTION_TIME: Duration = Duration::from_millis(5000);
 

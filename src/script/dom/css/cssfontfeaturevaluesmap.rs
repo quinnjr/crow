@@ -5,9 +5,6 @@
 use dom_struct::dom_struct;
 use indexmap::IndexMap;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::like::Maplike;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use style::stylesheets::font_feature_values_rule::{
     FFVDeclaration, PairValues, SingleValue, VectorValues,
 };
@@ -17,6 +14,9 @@ use crate::script::dom::bindings::codegen::Bindings::CSSFontFeatureValuesRuleBin
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::maplike;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::like::Maplike;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://drafts.csswg.org/css-fonts/#cssfontfeaturevaluesmap>
 #[dom_struct]

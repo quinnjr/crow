@@ -4,10 +4,10 @@
 
 use std::net::IpAddr;
 
-use net::connector::CACertificates;
-use net::protocols::ProtocolRegistry;
-use net::resource_thread::new_core_resource_thread;
-use net::test::parse_hostsfile;
+use crow::net::connector::CACertificates;
+use crow::net::protocols::ProtocolRegistry;
+use crow::net::resource_thread::new_core_resource_thread;
+use crow::net::test::parse_hostsfile;
 use net_traits::CoreResourceMsg;
 use profile_traits::mem::ProfilerChan as MemProfilerChan;
 use profile_traits::time::ProfilerChan;

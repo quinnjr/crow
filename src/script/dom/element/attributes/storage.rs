@@ -10,9 +10,6 @@ use html5ever::{LocalName, Namespace, Prefix, ns};
 use itertools::Either;
 use js::context::JSContext;
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::{Dom, DomRoot};
-use script_bindings::str::DOMString;
 use servo_arc::{Arc, HeaderSlice, UniqueArc};
 use style::attr::{AttrIdentifier, AttrValue};
 use style::properties::PropertyDeclarationBlock;
@@ -23,6 +20,9 @@ use crate::script::dom::attr::Attr;
 use crate::script::dom::bindings::root::{LayoutDom, ToLayout};
 use crate::script::dom::element::Element;
 use crate::script::dom::node::node::NodeTraits;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::{Dom, DomRoot};
+use crate::script_bindings::str::DOMString;
 
 /// The empty namespace, so that [`AttrName::namespace`] can hand out a reference
 /// for unqualified attributes without storing one per attribute.

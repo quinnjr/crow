@@ -4,13 +4,13 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use super::{WebGLExtension, WebGLExtensionSpec, WebGLExtensions};
 use crate::script::dom::bindings::codegen::Bindings::OESTextureHalfFloatBinding::OESTextureHalfFloatConstants;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct OESTextureHalfFloatLinear {

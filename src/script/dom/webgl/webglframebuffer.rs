@@ -9,9 +9,6 @@ use dom_struct::dom_struct;
 #[cfg(feature = "webxr")]
 use euclid::Size2D;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::weakref::WeakRef;
 use servo_canvas_traits::webgl::{
     TexComponentType, TexFormat, WebGLCommand, WebGLError, WebGLFramebufferBindingRequest,
     WebGLFramebufferId, WebGLRenderbufferId, WebGLResult, WebGLTextureId, WebGLVersion,
@@ -32,6 +29,9 @@ use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRendering
 use crate::script::dom::webgl::webgltexture::WebGLTexture;
 #[cfg(feature = "webxr")]
 use crate::script::dom::xrsession::XRSession;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::weakref::WeakRef;
 
 pub(crate) enum CompleteForRendering {
     Complete,

@@ -5,9 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::{Dom, DomRoot};
 use servo_url::ServoUrl;
 
 use crate::script::dom::RootedPromise;
@@ -22,6 +19,9 @@ use crate::script::dom::promise::Promise;
 use crate::script::dom::serviceworker::serviceworkerregistration::{
     ServiceWorkerRegistration, longest_prefix_match,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// <https://cookiestore.spec.whatwg.org/#cookie-store-manager-interface>
 #[dom_struct]

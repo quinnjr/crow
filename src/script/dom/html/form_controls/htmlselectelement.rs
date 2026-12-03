@@ -14,8 +14,8 @@ use embedder_traits::{SelectElementOption, SelectElementOptionOrOptgroup};
 use html5ever::{local_name, LocalName, Prefix};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::dom::UnrootedDom;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::dom::UnrootedDom;
 use style::attr::AttrValue;
 use stylo_dom::ElementState;
 

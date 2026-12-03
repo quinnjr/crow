@@ -4,8 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::Reflector;
 use xml5ever::local_name;
 
 use super::cssstylesheet::CSSStyleSheet;
@@ -16,6 +14,8 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::element::Element;
 use crate::script::dom::medialist::MediaList;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::Reflector;
 
 #[dom_struct]
 pub(crate) struct StyleSheet {

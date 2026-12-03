@@ -9,22 +9,13 @@
 # Read by scripts/test-unit.sh and scripts/test-unit.ps1.
 servo-background-hang-monitor
 servo-base
-servo-constellation
-servo-devtools
 servo-fonts
 servo-hyper-serde
-servo-layout
-servo-layout-api
 crow
-servo-metrics
 servo-media-gstreamer
-servo-net
 servo-net-traits
-servo-paint
 servo-paint-api
 servo-pixels
-servo-script-traits
-servo-script-bindings
 selectors
 servo-config
 servo-url

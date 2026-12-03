@@ -11,11 +11,11 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use servo_base::generic_channel::channel;
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::environment::{EnvironmentActor, EnvironmentActorMsg};
-use crate::actors::source::SourceActor;
-use crate::protocol::{ClientRequest, JsonPacketStream};
-use crate::{StreamId, debugger_value_to_json};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::environment::{EnvironmentActor, EnvironmentActorMsg};
+use crate::devtools::actors::source::SourceActor;
+use crate::devtools::protocol::{ClientRequest, JsonPacketStream};
+use crate::devtools::{StreamId, debugger_value_to_json};
 
 #[derive(Serialize)]
 struct FrameEnvironmentReply {

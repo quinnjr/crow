@@ -5,10 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
@@ -22,6 +18,10 @@ use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::node::Node;
 use crate::script::dom::types::Window;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct ToggleEvent {

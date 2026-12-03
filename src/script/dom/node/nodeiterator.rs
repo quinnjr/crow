@@ -6,8 +6,6 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::callback::ExceptionHandling::Rethrow;
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
@@ -20,6 +18,8 @@ use crate::script::dom::bindings::root::{Dom, DomRoot, MutDom};
 use crate::script::dom::document::Document;
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::Node;
+use crate::script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct NodeIterator {

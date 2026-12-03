@@ -5,9 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
@@ -20,6 +17,9 @@ use crate::script::dom::bindings::str::{DOMString, USVString};
 use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 use crate::script::dom::storage::Storage;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct StorageEvent {

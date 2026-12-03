@@ -8,12 +8,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::str::DOMString;
 use servo_url::ServoUrl;
 
 use crate::script::dom::bindings::callback::ExceptionHandling;
@@ -30,6 +24,11 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::window::Window;
 use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
 pub(crate) struct ReportingObserver {

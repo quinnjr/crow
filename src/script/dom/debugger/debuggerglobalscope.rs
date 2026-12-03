@@ -19,13 +19,13 @@ use js::rust::HandleValue;
 use js::rust::wrappers2::JS_DefineDebuggerObject;
 use net_traits::ResourceThreads;
 use profile_traits::{mem, time};
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::interfaces::HasOrigin;
-use script_bindings::reflector::DomObject;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::script_bindings::reflector::DomObject;
 use servo_base::generic_channel::{GenericCallback, GenericSender, channel};
 use servo_base::id::{Index, PipelineId, PipelineNamespaceId, WorkerId};
-use servo_constellation_traits::ScriptToConstellationSender;
+use crate::constellation_traits::ScriptToConstellationSender;
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use storage_traits::StorageThreads;
 

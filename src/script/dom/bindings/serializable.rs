@@ -5,8 +5,9 @@
 //! Trait representing the concept of [serializable objects]
 //! (<https://html.spec.whatwg.org/multipage/#serializable-objects>).
 
-use script_bindings::serializable::Serializable;
 use servo_base::id::{Index, NamespaceIndex, PipelineNamespaceId};
+
+use crate::script_bindings::serializable::Serializable;
 
 /// The key corresponding to the storage location
 /// of a serialized platform object stored in a StructuredDataHolder.

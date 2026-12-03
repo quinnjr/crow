@@ -19,8 +19,8 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use servo_base::id::PipelineId;
 
-use crate::StreamId;
-use crate::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::devtools::StreamId;
+use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
 
 /// Error replies.
 ///

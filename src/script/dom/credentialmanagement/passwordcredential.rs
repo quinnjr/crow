@@ -5,10 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
-use script_bindings::codegen::GenericBindings::PasswordCredentialBinding::PasswordCredentialData;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::str::{DOMString, USVString};
 
 use crate::script::dom::bindings::codegen::Bindings::PasswordCredentialBinding::PasswordCredentialMethods;
 use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
@@ -17,6 +13,10 @@ use crate::script::dom::credentialmanagement::credential::Credential;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::htmlformelement::HTMLFormElement;
 use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::PasswordCredentialBinding::PasswordCredentialData;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::str::{DOMString, USVString};
 
 #[dom_struct]
 pub(crate) struct PasswordCredential {

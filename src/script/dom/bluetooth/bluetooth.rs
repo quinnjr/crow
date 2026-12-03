@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::gc::HandleValue;
-use script_bindings::reflector::{DomObject, reflect_dom_object};
+use crate::script_bindings::reflector::{DomObject, reflect_dom_object};
 use servo_base::generic_channel::{GenericCallback, GenericSender};
 use servo_base::text::Utf8CodeUnits;
 use servo_bluetooth_traits::{BluetoothError, BluetoothRequest, GATTType};
@@ -12,11 +12,11 @@ use servo_bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
 use servo_bluetooth_traits::scanfilter::{BluetoothScanfilter, BluetoothScanfilterSequence};
 use servo_bluetooth_traits::scanfilter::{RequestDeviceoptions, ServiceUUIDSequence};
 use js::realm::CurrentRealm;
-use script_bindings::cformat;
-use script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::cformat;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
 use js::context::JSContext;
 use crate::script::conversions::Convert;
-use script_bindings::cell::{Ref, DomRefCell};
+use crate::script_bindings::cell::{Ref, DomRefCell};
 use crate::script::dom::bindings::buffer_source::get_buffer_source_copy;
 use crate::script::dom::bindings::codegen::Bindings::BluetoothBinding::BluetoothDataFilterInit;
 use crate::script::dom::bindings::codegen::Bindings::BluetoothBinding::{BluetoothMethods, RequestDeviceOptions};

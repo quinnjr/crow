@@ -25,18 +25,18 @@ use js::rust::{
 use keyboard_types::Modifiers;
 use num_traits::Float;
 
-use crate::JSTraceable;
-use crate::codegen::GenericBindings::EventModifierInitBinding::EventModifierInit;
-use crate::codegen::PrototypeList;
-use crate::error::{Error, Fallible};
-use crate::inheritance::Castable;
-use crate::js::JS_GetProperty;
-use crate::num::Finite;
-use crate::reflector::{DomObject, Reflector};
-use crate::root::{Dom, DomRoot};
-use crate::str::{ByteString, DOMString, USVString};
-use crate::trace::RootedTraceableBox;
-use crate::utils::{DOMClass, DOMJSClass};
+use crate::script_bindings::JSTraceable;
+use crate::script_bindings::codegen::GenericBindings::EventModifierInitBinding::EventModifierInit;
+use crate::script_bindings::codegen::PrototypeList;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::js::JS_GetProperty;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::{DomObject, Reflector};
+use crate::script_bindings::root::{Dom, DomRoot};
+use crate::script_bindings::str::{ByteString, DOMString, USVString};
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_bindings::utils::{DOMClass, DOMJSClass};
 
 /// A trait to check whether a given `JSObject` implements an IDL interface.
 pub trait IDLInterface {
@@ -530,7 +530,10 @@ where
 /// Returns whether `value` is an array-like object (Array, FileList,
 /// HTMLCollection, HTMLFormControlsCollection, HTMLOptionsCollection,
 /// NodeList, DOMTokenList).
-pub fn is_array_like<D: crate::DomTypes>(cx: &mut JSContext, value: HandleValue) -> bool {
+pub fn is_array_like<D: crate::script_bindings::DomTypes>(
+    cx: &mut JSContext,
+    value: HandleValue,
+) -> bool {
     let mut is_array = false;
     assert!(unsafe { IsArrayObject(cx, value, &mut is_array) });
     if is_array {
@@ -569,7 +572,7 @@ pub fn is_array_like<D: crate::DomTypes>(cx: &mut JSContext, value: HandleValue)
 
 /// Get a `DomRoot<T>` for a WindowProxy accessible from a `HandleValue`.
 /// Caller is responsible for throwing a JS exception if needed in case of error.
-pub(crate) unsafe fn windowproxy_from_handlevalue<D: crate::DomTypes>(
+pub(crate) unsafe fn windowproxy_from_handlevalue<D: crate::script_bindings::DomTypes>(
     v: HandleValue,
 ) -> Result<DomRoot<D::WindowProxy>, ()> {
     if !v.get().is_object() {
@@ -588,7 +591,7 @@ pub(crate) unsafe fn windowproxy_from_handlevalue<D: crate::DomTypes>(
 }
 
 #[allow(deprecated)]
-impl<D: crate::DomTypes> EventModifierInit<D> {
+impl<D: crate::script_bindings::DomTypes> EventModifierInit<D> {
     pub fn modifiers(&self) -> Modifiers {
         let mut modifiers = Modifiers::empty();
         if self.altKey {

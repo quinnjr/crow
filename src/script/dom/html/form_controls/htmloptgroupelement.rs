@@ -8,7 +8,6 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::str::DOMString;
 use stylo_dom::ElementState;
 
 use crate::script::dom::MoveContext;
@@ -27,6 +26,7 @@ use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::node::{BindContext, Node, UnbindContext};
 use crate::script::dom::validation::Validatable;
 use crate::script::dom::validitystate::ValidationFlags;
+use crate::script_bindings::str::DOMString;
 
 /// <https://html.spec.whatwg.org/multipage/#htmloptgroupelement>
 #[dom_struct]

@@ -12,8 +12,6 @@ use js::jsapi::{Heap, JSObject};
 use js::jsval::{JSVal, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategySize;
@@ -35,6 +33,8 @@ use crate::script::dom::readablestreamdefaultcontroller::{
 use crate::script::dom::stream::writablestream::WritableStream;
 use crate::script::dom::types::{AbortController, AbortSignal, TransformStream};
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 impl js::gc::Rootable for CloseAlgorithmFulfillmentHandler {}
 

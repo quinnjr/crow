@@ -11,8 +11,8 @@ use indexmap::{IndexMap, IndexSet};
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 
-use crate::cell::DomRefCell;
-use crate::iterable::Iterable;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::iterable::Iterable;
 
 /// Every Setlike dom_struct must implement this to provide access to underlying storage
 /// so codegen can automatically generate all setlike methods

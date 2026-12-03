@@ -20,7 +20,7 @@ use rustc_hash::FxHashMap;
 use servo_url::ServoUrl;
 use url::Position;
 
-use crate::fetch::methods::{DoneChannel, FetchContext, RangeRequestBounds, fetch};
+use crate::net::fetch::methods::{DoneChannel, FetchContext, RangeRequestBounds, fetch};
 
 mod blob;
 mod data;

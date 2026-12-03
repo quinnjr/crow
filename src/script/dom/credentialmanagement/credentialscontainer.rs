@@ -4,12 +4,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::codegen::GenericBindings::CredentialsContainerBinding::{
-    CredentialCreationOptions, CredentialRequestOptions,
-};
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::CredentialsContainerBinding::CredentialsContainerMethods;
 use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
@@ -17,6 +11,12 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::credentialmanagement::credential::Credential;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::codegen::GenericBindings::CredentialsContainerBinding::{
+    CredentialCreationOptions, CredentialRequestOptions,
+};
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct CredentialsContainer {

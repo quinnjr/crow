@@ -19,7 +19,6 @@ use js::rust::wrappers2::{
 };
 use js::rust::{HandleId, HandleObject, HandleValue, MutableHandleId, MutableHandleValue};
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use script_bindings::js::{JS_GetPropertyById, JS_NewObject};
 use storage_traits::indexeddb::{BackendError, IndexedDBKeyRange, IndexedDBKeyType};
 
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
@@ -34,6 +33,7 @@ use crate::script::dom::blob::Blob;
 use crate::script::dom::file::File;
 use crate::script::dom::idbkeyrange::IDBKeyRange;
 use crate::script::dom::idbobjectstore::KeyPath;
+use crate::script_bindings::js::{JS_GetPropertyById, JS_NewObject};
 
 // https://www.w3.org/TR/IndexedDB-3/#convert-key-to-value
 #[expect(unsafe_code)]

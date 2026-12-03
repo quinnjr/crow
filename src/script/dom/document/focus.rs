@@ -10,17 +10,11 @@ use embedder_traits::FocusSequenceNumber;
 use js::context::{JSContext, NoGC};
 use js::gc::RootedGuard;
 use keyboard_types::{KeyboardEvent as KeyboardTypesEvent, Modifiers};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
-use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::{Dom, DomRoot};
 use servo_base::id::BrowsingContextId;
-use servo_constellation_traits::{
+
+use crate::constellation_traits::{
     RemoteFocusOperation, ScriptToConstellationMessage, SequentialFocusDirection,
 };
-
 use crate::script::dom::bindings::root::MutNullableDom;
 use crate::script::dom::focusevent::FocusEventType;
 use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
@@ -33,6 +27,12 @@ use crate::script::dom::types::{
 };
 use crate::script::dom::{Document, Event, EventBubbles, EventCancelable, Node, NodeTraits};
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
+use crate::script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// The kind of focusable area a [`FocusableArea`] is. A [`FocusableArea`] may be click focusable,
 /// sequentially focusable, or both.

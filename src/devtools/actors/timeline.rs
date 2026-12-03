@@ -18,11 +18,11 @@ use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
 use servo_base::id::PipelineId;
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorError, ActorRegistry};
-use crate::actors::framerate::FramerateActor;
-use crate::actors::memory::{MemoryActor, TimelineMemoryReply};
-use crate::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry};
+use crate::devtools::actors::framerate::FramerateActor;
+use crate::devtools::actors::memory::{MemoryActor, TimelineMemoryReply};
+use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
 
 #[derive(MallocSizeOf)]
 pub(crate) struct TimelineActor {

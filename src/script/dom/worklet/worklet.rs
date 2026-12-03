@@ -30,8 +30,6 @@ use malloc_size_of::malloc_size_of_is_0;
 use net_traits::policy_container::PolicyContainer;
 use net_traits::request::{Destination, Origin, PreloadedResources, RequestClient};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::id::PipelineId;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
@@ -65,6 +63,8 @@ use crate::script::runtime::script_runtime::{
 use crate::script::scripting::script_module::fetch_a_module_script_graph;
 use crate::script::tasks::task_source::TaskSourceName;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 // Magic numbers
 const WORKLET_THREAD_POOL_SIZE: u32 = 3;

@@ -10,8 +10,8 @@ use malloc_size_of_derive::MallocSizeOf;
 use servo_base::generic_channel::GenericSender;
 use servo_base::id::PipelineId;
 
-use crate::actor::{Actor, ActorRegistry, new_actor_name};
-use crate::actors::timeline::HighResolutionStamp;
+use crate::devtools::actor::{Actor, ActorRegistry, new_actor_name};
+use crate::devtools::actors::timeline::HighResolutionStamp;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct FramerateActor {

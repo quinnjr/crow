@@ -6,8 +6,6 @@ use std::ops::Deref;
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::TextTrackCueListBinding::TextTrackCueListMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot, MutDom, UnrootedDom};
@@ -15,6 +13,8 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::texttrack::TextTrack;
 use crate::script::dom::texttrackcue::TextTrackCue;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct TextTrackCueList {

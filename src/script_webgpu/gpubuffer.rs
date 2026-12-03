@@ -11,23 +11,25 @@ use js::typedarray::HeapArrayBuffer;
 use jstraceable_derive::JSTraceable;
 use log::{error, warn};
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUBufferDescriptor, GPUBufferMapState, GPUBufferMethods, GPUBufferWrap, GPUFlagsConstant,
-    GPUMapModeConstants, GPUMapModeFlags, GPUSize64,
-};
-use script_bindings::error::{Error, Fallible};
-use script_bindings::interfaces::{PromiseHelpers, StackRootPromiseHelpers};
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use script_bindings::routed_promise::RoutedPromiseListener;
-use script_bindings::trace::RootedTraceableBox;
 use servo_base::generic_channel::GenericSharedMemory;
 use webgpu_traits::{
     BufferAccessError, BufferAddress, BufferDescriptor, BufferUpdate, BufferUsages,
     COPY_BUFFER_ALIGNMENT, HostMap, MAP_ALIGNMENT, Mapping, WebGPU, WebGPUBuffer, WebGPURequest,
 };
 
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUBufferDescriptor, GPUBufferMapState, GPUBufferMethods, GPUBufferWrap, GPUFlagsConstant,
+    GPUMapModeConstants, GPUMapModeFlags, GPUSize64,
+};
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::interfaces::{PromiseHelpers, StackRootPromiseHelpers};
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_bindings::routed_promise::RoutedPromiseListener;
+use crate::script_bindings::trace::RootedTraceableBox;
 use crate::script_webgpu::datablock::DataBlock;
 use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
 use crate::script_webgpu::dom::bindings::str::USVString;

@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::audio::audiotrack::AudioTrack;
@@ -21,6 +20,7 @@ use crate::script::dom::event::Event;
 use crate::script::dom::texttrack::TextTrack;
 use crate::script::dom::videotrack::VideoTrack;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable, MallocSizeOf)]

@@ -6,8 +6,6 @@ use std::cell::{Cell, Ref};
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::DataTransferItemBinding::{
@@ -24,6 +22,8 @@ use crate::script::dom::filesystementry::FileSystemEntry;
 use crate::script::dom::filesystemfileentry::FileSystemFileEntry;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::drag::drag_data_store::{Kind, Mode};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct DataTransferItem {

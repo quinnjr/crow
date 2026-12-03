@@ -9,8 +9,6 @@ use euclid::default::Size2D;
 use js::context::JSContext;
 use paint_api::SerializableImageData;
 use pixels::Snapshot;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::Epoch;
 use webrender_api::units::DeviceIntSize;
 use webrender_api::{ImageDescriptor, ImageFormat, ImageKey};
@@ -27,6 +25,8 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::html::htmlcanvaselement::HTMLCanvasElement;
 use crate::script::dom::imagebitmap::ImageBitmap;
 use crate::script::dom::node::node::NodeTraits;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#imagebitmaprenderingcontext>
 #[dom_struct]

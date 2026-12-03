@@ -12,9 +12,6 @@ use embedder_traits::{EmbedderControlRequest, InputMethodRequest, InputMethodTyp
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::domstring::TracedDOMString;
 use servo_base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 use style::attr::AttrValue;
 use stylo_dom::ElementState;
@@ -49,6 +46,9 @@ use crate::script::dom::text_input::EmbedderClipboardProvider;
 use crate::script::dom::types::FocusEvent;
 use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
 use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::domstring::TracedDOMString;
 
 #[dom_struct]
 pub(crate) struct HTMLTextAreaElement {

@@ -4,7 +4,6 @@
 
 use html5ever::{LocalName, local_name, ns};
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
 use style::attr::AttrValue;
 use style::properties::{LonghandId, PropertyDeclaration, PropertyDeclarationId, ShorthandId};
 use style::values::specified::TextDecorationLine;
@@ -21,6 +20,7 @@ use crate::script::dom::execcommand::contenteditable::node::move_preserving_rang
 use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
 use crate::script::dom::html::htmlfontelement::HTMLFontElement;
 use crate::script::dom::node::node::{Node, NodeTraits};
+use crate::script_bindings::inheritance::Castable;
 
 impl Element {
     pub(crate) fn resolved_display_value(&self, cx: &mut JSContext) -> Option<DisplayOutside> {

@@ -5,13 +5,13 @@
 use dom_struct::dom_struct;
 use embedder_traits::GeolocationPositionData;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::GeolocationPositionBinding::GeolocationPositionMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::{Dom, DomRoot};
 
 use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
 use crate::script::dom::geolocationcoordinates::GeolocationCoordinates;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::GeolocationPositionBinding::GeolocationPositionMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::{Dom, DomRoot};
 
 #[dom_struct]
 pub struct GeolocationPosition {

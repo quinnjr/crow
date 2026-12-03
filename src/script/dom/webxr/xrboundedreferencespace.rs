@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::reflect_dom_object;
 
 use crate::script::dom::bindings::codegen::Bindings::XRBoundedReferenceSpaceBinding::XRBoundedReferenceSpaceMethods;
 use crate::script::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::XRReferenceSpaceType;
@@ -18,6 +17,7 @@ use crate::script::dom::window::Window;
 use crate::script::dom::xrreferencespace::XRReferenceSpace;
 use crate::script::dom::xrrigidtransform::XRRigidTransform;
 use crate::script::dom::xrsession::XRSession;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct XRBoundedReferenceSpace {

@@ -16,18 +16,15 @@ use js::rust::HandleObject;
 use net_traits::ReferrerPolicy;
 use net_traits::request::Destination;
 use profile_traits::generic_channel::channel;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_traits::{NewPipelineInfo, UpdatePipelineIdReason};
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_constellation_traits::{
-    IFrameLoadInfo, IFrameLoadInfoWithData, LoadData, LoadOrigin, NavigationHistoryBehavior,
-    ScriptToConstellationMessage, TargetSnapshotParams,
-};
 use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use stylo_atoms::Atom;
 
+use crate::constellation_traits::{
+    IFrameLoadInfo, IFrameLoadInfoWithData, LoadData, LoadOrigin, NavigationHistoryBehavior,
+    ScriptToConstellationMessage, TargetSnapshotParams,
+};
 use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;
@@ -55,6 +52,9 @@ use crate::script::fetch::network_listener::ResourceTimingListener;
 use crate::script::navigation::{
     determine_creation_sandboxing_flags, determine_iframe_element_referrer_policy,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_traits::{NewPipelineInfo, UpdatePipelineIdReason};
 
 #[derive(PartialEq)]
 enum PipelineType {

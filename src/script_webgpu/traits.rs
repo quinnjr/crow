@@ -9,11 +9,6 @@ use std::sync::Arc;
 use euclid::default::Size2D;
 use js::context::NoGC;
 use pixels::Snapshot;
-use script_bindings::DomTypes;
-use script_bindings::callback::{CallbackContainer, HasCallbackHolder, RootedCallback};
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::{DomGlobalGeneric, DomObject};
-use script_bindings::tasks::TaskOnce;
 use serde_core::Serialize;
 use servo_base::generic_channel::GenericCallback;
 use servo_url::MutableOrigin;
@@ -23,6 +18,11 @@ use webgpu_traits::{
     WebGPURenderPipelineResponse,
 };
 
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::callback::{CallbackContainer, HasCallbackHolder, RootedCallback};
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::{DomGlobalGeneric, DomObject};
+use crate::script_bindings::tasks::TaskOnce;
 use crate::script_webgpu::gpu::GPU;
 use crate::script_webgpu::gpuadapter::GPUAdapter;
 use crate::script_webgpu::gpuadapterinfo::GPUAdapterInfo;

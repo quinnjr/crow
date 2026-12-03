@@ -13,9 +13,6 @@ use euclid::Rect;
 use js::context::{JSContext, NoGC};
 use js::jsapi::JSTracer;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::dom::{MutDom, UnrootedDom};
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 use smallvec::SmallVec;
 use style_traits::CSSPixel;
 
@@ -47,6 +44,9 @@ use crate::script::dom::selection::{Selection, SelectionLiveRangeNotification};
 use crate::script::dom::text::Text;
 use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::dom::{MutDom, UnrootedDom};
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct Range {

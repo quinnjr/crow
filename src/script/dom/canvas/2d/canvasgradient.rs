@@ -6,8 +6,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_canvas_traits::canvas::{
     CanvasGradientStop, FillOrStrokeStyle, LinearGradientStyle, RadialGradientStyle,
 };
@@ -19,6 +17,8 @@ use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#canvasgradient>
 #[dom_struct]

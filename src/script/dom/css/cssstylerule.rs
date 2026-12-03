@@ -8,7 +8,6 @@ use std::mem;
 use cssparser::{Parser as CssParser, ToCss};
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::reflect_dom_object;
 use selectors::parser::{ParseRelative, SelectorList};
 use servo_arc::Arc;
 use style::selector_parser::SelectorParser;
@@ -27,6 +26,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::cssgroupingrule::CSSGroupingRule;
 use crate::script::dom::types::CSSRule;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct CSSStyleRule {

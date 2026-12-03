@@ -4,13 +4,13 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::HTMLDocumentBinding::HTMLDocumentMethods;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
 
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::NamedPropertyValue;
 use crate::script::dom::types::{Document, Location};
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLDocumentBinding::HTMLDocumentMethods;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
 
 /// <https://html.spec.whatwg.org/multipage/#htmldocument>
 #[dom_struct]

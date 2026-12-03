@@ -12,8 +12,8 @@ use js::jsapi::{JS_DropPrincipals, JS_HoldPrincipals, JSPrincipals};
 use js::rust::Runtime;
 use servo_url::MutableOrigin;
 
-use crate::DomTypes;
-use crate::interfaces::DomHelpers;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::interfaces::DomHelpers;
 
 /// An owned reference to Servo's `JSPrincipals` instance.
 #[repr(transparent)]

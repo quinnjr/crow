@@ -7,9 +7,6 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use log::warn;
-use script_bindings::codegen::InheritTypes::{
-    AudioNodeTypeId, AudioScheduledSourceNodeTypeId, EventTargetTypeId,
-};
 use servo_media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, ChannelCountMode as ServoMediaChannelCountMode, ChannelInfo,
     ChannelInterpretation as ServoMediaChannelInterpretation,
@@ -28,6 +25,9 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::console::Console;
 use crate::script::dom::eventtarget::EventTarget;
+use crate::script_bindings::codegen::InheritTypes::{
+    AudioNodeTypeId, AudioScheduledSourceNodeTypeId, EventTargetTypeId,
+};
 
 // 32 is the minimum required by the spec for createBuffer() and the deprecated
 // createScriptProcessor() and matches what is used by Blink and Gecko.

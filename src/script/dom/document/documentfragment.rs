@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::dom::UnrootedDom;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::DocumentFragmentBinding::DocumentFragmentMethods;
@@ -23,6 +22,7 @@ use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::nodelist::NodeList;
 use crate::script::dom::window::Window;
+use crate::script_bindings::dom::UnrootedDom;
 
 /// <https://dom.spec.whatwg.org/#documentfragment>
 #[dom_struct]

@@ -6,7 +6,6 @@ use dom_struct::dom_struct;
 use html5ever::LocalName;
 use js::context::{JSContext, NoGC};
 use rustc_hash::FxHashSet;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::attr::Attr;
 use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
@@ -17,6 +16,7 @@ use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::element::Element;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct NamedNodeMap {

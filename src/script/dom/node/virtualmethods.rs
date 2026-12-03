@@ -4,7 +4,6 @@
 
 use html5ever::LocalName;
 use js::context::JSContext;
-use script_bindings::root::DomRoot;
 use style::attr::AttrValue;
 
 use crate::script::dom::bindings::inheritance::{
@@ -91,6 +90,7 @@ use crate::script::dom::svg::svgsymbolelement::SVGSymbolElement;
 use crate::script::dom::svg::svgtextelement::SVGTextElement;
 use crate::script::dom::svg::svgtspanelement::SVGTSpanElement;
 use crate::script::dom::svg::svguseelement::SVGUseElement;
+use crate::script_bindings::root::DomRoot;
 
 /// Trait to allow DOM nodes to opt-in to overriding (or adding to) common
 /// behaviours. Replicates the effect of C++ virtual methods.

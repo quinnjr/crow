@@ -8,7 +8,7 @@ use std::f64::consts::{FRAC_PI_2, PI};
 use std::rc::Rc;
 use std::{mem, ptr};
 
-use script_bindings::reflector::reflect_weak_referenceable_dom_object;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
@@ -18,8 +18,8 @@ use js::rust::MutableHandleValue;
 use js::typedarray::HeapFloat32Array;
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use rustc_hash::FxBuildHasher;
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::trace::RootedTraceableBox;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::trace::RootedTraceableBox;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use stylo_atoms::Atom;
 use webxr_api::{
@@ -34,7 +34,7 @@ use crate::script::dom::{RootedPromise, TracedPromise};
 use crate::script::dom::bindings::trace::HashMapTracedValues;
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::callback::ExceptionHandling;
-use script_bindings::cell::DomRefCell;
+use crate::script_bindings::cell::DomRefCell;
 use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::Navigator_Binding::NavigatorMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
 use crate::script::dom::bindings::codegen::Bindings::XRHitTestSourceBinding::{

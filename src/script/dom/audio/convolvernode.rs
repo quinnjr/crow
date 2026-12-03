@@ -6,13 +6,6 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::AudioBufferBinding::AudioBufferMethods;
-use script_bindings::codegen::GenericBindings::AudioNodeBinding::{
-    AudioNodeMethods, ChannelCountMode, ChannelInterpretation,
-};
-use script_bindings::codegen::GenericBindings::BaseAudioContextBinding::BaseAudioContextMethods;
-use script_bindings::codegen::GenericBindings::ConvolverNodeBinding::ConvolverNodeMethods;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
 use servo_media::audio::convolver_node::{ConvolverNodeMessage, ConvolverNodeOptions};
 use servo_media::audio::graph::NodeId;
@@ -26,6 +19,13 @@ use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
 use crate::script::dom::types::{AudioBuffer, AudioNode};
 use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::AudioBufferBinding::AudioBufferMethods;
+use crate::script_bindings::codegen::GenericBindings::AudioNodeBinding::{
+    AudioNodeMethods, ChannelCountMode, ChannelInterpretation,
+};
+use crate::script_bindings::codegen::GenericBindings::BaseAudioContextBinding::BaseAudioContextMethods;
+use crate::script_bindings::codegen::GenericBindings::ConvolverNodeBinding::ConvolverNodeMethods;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct ConvolverNode {

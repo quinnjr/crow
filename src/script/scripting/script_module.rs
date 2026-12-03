@@ -44,8 +44,6 @@ use net_traits::request::{
     RequestId, RequestMode,
 };
 use net_traits::{FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::DomObject;
 use servo_config::pref;
 use servo_url::ServoUrl;
 
@@ -79,6 +77,8 @@ use crate::script::scripting::module_loading::{
 use crate::script::scripting::script_execution::{ScriptOptions, fill_compile_options};
 use crate::script::tasks::task::NonSendTaskBox;
 use crate::script::unminify::{ScriptSource, unminify_js};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::DomObject;
 
 #[derive(JSTraceable)]
 pub(crate) struct ModuleObject(RootedTraceableBox<Heap<*mut JSObject>>);

@@ -4,9 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::DomSlice;
 use webxr_api::{InputId, InputSource};
 
 use crate::script::dom::bindings::codegen::Bindings::XRInputSourceArrayBinding::XRInputSourceArrayMethods;
@@ -18,6 +15,9 @@ use crate::script::dom::window::Window;
 use crate::script::dom::xrinputsource::XRInputSource;
 use crate::script::dom::xrinputsourceschangeevent::XRInputSourcesChangeEvent;
 use crate::script::dom::xrsession::XRSession;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::DomSlice;
 
 #[dom_struct]
 pub(crate) struct XRInputSourceArray {

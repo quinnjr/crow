@@ -6,8 +6,6 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::Reflector;
 
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::FileSystemEntryBinding::{
@@ -21,6 +19,8 @@ use crate::script::dom::domexception::{DOMErrorName, DOMException};
 use crate::script::dom::filesystem::FileSystem;
 use crate::script::dom::filesystem::path::{evaluate_path, resolve_relative_path};
 use crate::script::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::Reflector;
 
 #[dom_struct]
 pub(crate) struct FileSystemEntry {

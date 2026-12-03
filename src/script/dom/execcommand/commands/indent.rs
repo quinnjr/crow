@@ -5,9 +5,6 @@
 use std::collections::{HashSet, VecDeque};
 
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::inheritance::Castable;
 
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::document::Document;
@@ -20,6 +17,9 @@ use crate::script::dom::html::htmlolistelement::HTMLOListElement;
 use crate::script::dom::html::htmlulistelement::HTMLUListElement;
 use crate::script::dom::node::Node;
 use crate::script::dom::selection::Selection;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#indent>
 pub(crate) fn indent(

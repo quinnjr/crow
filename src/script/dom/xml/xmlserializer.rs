@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use xml5ever::serialize::{SerializeOpts, TraversalScope, serialize};
 
 use crate::script::dom::bindings::codegen::Bindings::XMLSerializerBinding::XMLSerializerMethods;
@@ -15,6 +14,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::node::Node;
 use crate::script::dom::servoparser::html::HtmlSerialize;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct XMLSerializer {

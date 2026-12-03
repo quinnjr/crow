@@ -17,13 +17,6 @@ use js::context::JSContext;
 use net_traits::CoreResourceMsg;
 use net_traits::filemanager_thread::FileManagerThreadMsg;
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLAnchorElementBinding::HTMLAnchorElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLImageElementBinding::HTMLImageElementMethods;
-use script_bindings::codegen::GenericBindings::HistoryBinding::HistoryMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::{Dom, DomRoot};
 use servo_base::Epoch;
 use servo_base::generic_channel::GenericSend;
 use servo_url::ServoUrl;
@@ -40,6 +33,13 @@ use crate::script::dom::types::{
     Window,
 };
 use crate::script::messaging::MainThreadScriptMsg;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLAnchorElementBinding::HTMLAnchorElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLImageElementBinding::HTMLImageElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HistoryBinding::HistoryMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

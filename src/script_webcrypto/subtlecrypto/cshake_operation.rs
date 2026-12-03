@@ -4,8 +4,8 @@
 
 use cshake::digest::{ExtendableOutput, Update};
 use cshake::{CShake128, CShake256};
-use script_bindings::error::Error;
 
+use crate::script_bindings::error::Error;
 use crate::script_webcrypto::subtlecrypto::{
     CShakeParams, CryptoAlgorithm, truncate_keccak_bit_string,
 };

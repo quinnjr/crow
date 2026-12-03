@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use html5ever::LocalName;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use style::str::HTML_SPACE_CHARACTERS;
 use stylo_atoms::Atom;
 
@@ -15,6 +14,7 @@ use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::element::Element;
 use crate::script::dom::node::NodeTraits;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct DOMTokenList {

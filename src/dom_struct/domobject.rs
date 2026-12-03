@@ -37,12 +37,12 @@ pub(crate) fn expand_dom_object(
         quote! {}
     } else {
         quote! {
-            impl #impl_generics script_bindings::reflector::HasPrototype for #name #ty_generics #where_clause {
-                const PROTOTYPE_ID: script_bindings::codegen::PrototypeList::ID = script_bindings::codegen::PrototypeList::ID::#name;
+            impl #impl_generics crate::script_bindings::reflector::HasPrototype for #name #ty_generics #where_clause {
+                const PROTOTYPE_ID: crate::script_bindings::codegen::PrototypeList::ID = crate::script_bindings::codegen::PrototypeList::ID::#name;
             }
 
-            impl #impl_generics script_bindings::reflector::PrototypeInitializer for #name #ty_generics #where_clause {
-                fn set_proto_id(&mut self, id: script_bindings::codegen::PrototypeList::ID) {
+            impl #impl_generics crate::script_bindings::reflector::PrototypeInitializer for #name #ty_generics #where_clause {
+                fn set_proto_id(&mut self, id: crate::script_bindings::codegen::PrototypeList::ID) {
                     self.#first_field_name.set_proto_id(id);
                 }
             }

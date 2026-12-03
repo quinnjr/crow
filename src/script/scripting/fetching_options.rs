@@ -4,10 +4,10 @@
 
 use net_traits::ReferrerPolicy;
 use net_traits::request::{CredentialsMode, ParserMetadata};
-use script_bindings::str::DOMString;
 use servo_url::ServoUrl;
 
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::str::DOMString;
 
 #[derive(Clone, Debug, Default, MallocSizeOf)]
 pub(crate) enum ScriptFetchPriority {

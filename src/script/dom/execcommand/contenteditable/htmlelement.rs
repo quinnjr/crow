@@ -4,8 +4,6 @@
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
-use script_bindings::inheritance::Castable;
 use style::computed_values::white_space_collapse::T as WhiteSpaceCollapse;
 use style::properties::{LonghandId, PropertyDeclarationId, ShorthandId};
 
@@ -24,6 +22,8 @@ use crate::script::dom::html::htmlfontelement::HTMLFontElement;
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::node::{Node, NodeTraits};
 use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
+use crate::script_bindings::inheritance::Castable;
 
 impl HTMLElement {
     pub(crate) fn local_name(&self) -> &str {

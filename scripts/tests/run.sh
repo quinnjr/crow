@@ -282,7 +282,7 @@ expect_not_contains "test-unit -pNAME: only that package" "$OUT" "-p crow "
 
 dry "$S/test-unit.sh"
 expect_contains "test-unit: includes the crow crate" "$OUT" "-p crow "
-expect_contains "test-unit: includes self-contained crates" "$OUT" "-p servo-net "
+expect_contains "test-unit: includes self-contained crates" "$OUT" "-p selectors "
 expect_contains "test-unit: includes tests/unit crates" "$OUT" "-p style_tests"
 expect_contains "test-unit: the engine features, for crow" "$OUT" "--features crow/background_hang_monitor"
 

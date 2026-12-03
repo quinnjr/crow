@@ -8,7 +8,6 @@ use std::cell::LazyCell;
 use atomic_refcell::{AtomicRef, AtomicRefCell};
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId, TextTypeId};
 use servo_base::text::{AssumeUnder4GB, RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
@@ -29,6 +28,7 @@ use crate::script::dom::node::virtualmethods::vtable_for;
 use crate::script::dom::node::{ChildrenMutation, Node, NodeDamage};
 use crate::script::dom::processinginstruction::ProcessingInstruction;
 use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId, TextTypeId};
 
 // https://dom.spec.whatwg.org/#characterdata
 #[dom_struct]

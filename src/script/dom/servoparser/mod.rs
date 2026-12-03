@@ -37,18 +37,14 @@ use profile_traits::time::{
     ProfilerCategory, ProfilerChan, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
 };
 use profile_traits::time_profile;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::script_runtime::temp_cx;
-use script_traits::DocumentActivity;
 use servo_base::id::{PipelineId, WebViewId};
 use servo_config::pref;
-use servo_constellation_traits::TargetSnapshotParams;
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::context::QuirksMode as ServoQuirksMode;
 use tendril::stream::LossyDecoder;
 use tendril::{ByteTendril, TendrilSink};
 
+use crate::constellation_traits::TargetSnapshotParams;
 use crate::script::dom::SuppressObserver;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, DocumentReadyState,
@@ -105,6 +101,10 @@ use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::navigation::determine_the_origin;
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::script_runtime::IntroductionType;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::script_runtime::temp_cx;
+use crate::script_traits::DocumentActivity;
 
 mod async_html;
 pub(crate) mod encoding;
@@ -851,7 +851,7 @@ where
 
     #[expect(unsafe_code)]
     fn next(&mut self) -> Option<DomRoot<Node>> {
-        let mut cx = unsafe { script_bindings::script_runtime::temp_cx() };
+        let mut cx = unsafe { crate::script_bindings::script_runtime::temp_cx() };
         let cx = &mut cx;
 
         let next = self.inner.next()?;

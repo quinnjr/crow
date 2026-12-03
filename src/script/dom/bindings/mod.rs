@@ -135,7 +135,7 @@
 #![deny(non_snake_case)]
 
 pub(crate) mod buffer_source {
-    pub(crate) use script_bindings::buffer_source::{
+    pub(crate) use crate::script_bindings::buffer_source::{
         Constructor, HeapBufferSource, byte_size, create_array_buffer_with_size,
         create_buffer_source, create_buffer_source_with_constructor,
         create_heap_buffer_source_with_length, get_buffer_source_copy, get_buffer_source_slice,
@@ -165,7 +165,7 @@ pub(crate) mod utils;
 pub(crate) mod weakref;
 pub(crate) mod xmlname;
 
-pub(crate) use script_bindings::{callback, iterable, num};
+pub(crate) use crate::script_bindings::{callback, iterable, num};
 
 /// Generated JS-Rust bindings.
 #[allow(missing_docs, non_snake_case)]
@@ -174,7 +174,7 @@ pub(crate) mod codegen {
     pub(crate) mod DomTypeHolder {
         include!(concat!(env!("OUT_DIR"), "/script/DomTypeHolder.rs"));
     }
-    pub(crate) use script_bindings::codegen::GenericBindings;
+    pub(crate) use crate::script_bindings::codegen::GenericBindings;
     #[expect(dead_code)]
     #[expect(non_camel_case_types)]
     #[expect(clippy::upper_case_acronyms)]
@@ -187,7 +187,7 @@ pub(crate) mod codegen {
     pub(crate) mod ConcreteInheritTypes {
         include!(concat!(env!("OUT_DIR"), "/script/ConcreteInheritTypes.rs"));
     }
-    pub(crate) use script_bindings::codegen::{PrototypeList, RegisterBindings};
+    pub(crate) use crate::script_bindings::codegen::{PrototypeList, RegisterBindings};
     #[expect(dead_code)]
     pub(crate) mod UnionTypes {
         include!(concat!(env!("OUT_DIR"), "/script/UnionTypes.rs"));

@@ -14,13 +14,10 @@ use js::rust::HandleObject;
 use js::typedarray::{ArrayBufferU8, Uint8};
 use net_traits::filemanager_thread::RelativePos;
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::{Reflector, reflect_weak_referenceable_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{BlobId, BlobIndex};
-use servo_constellation_traits::{BlobData, BlobImpl};
 use uuid::Uuid;
 
+use crate::constellation_traits::{BlobData, BlobImpl};
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding;
@@ -36,6 +33,11 @@ use crate::script::dom::encoding::textdecoderstream::TextDecoderStream;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::Promise;
 use crate::script::dom::stream::readablestream::{ReadableStream, pipe_through};
+use crate::script_bindings::reflector::{
+    Reflector, reflect_weak_referenceable_dom_object_with_proto,
+};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 /// <https://w3c.github.io/FileAPI/#dfn-Blob>
 #[dom_struct]

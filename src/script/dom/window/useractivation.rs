@@ -6,8 +6,6 @@ use std::ops::Add;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::UserActivationBinding::UserActivationMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
@@ -17,6 +15,8 @@ use crate::script::dom::document::{
     Document, LocalAncestorNavigablesIterator, LocalDescendantNavigablesIterator,
 };
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::UserActivationBinding::UserActivationMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#the-useractivation-interface>
 #[dom_struct]

@@ -4,7 +4,7 @@
 
 use serde::Serialize;
 
-use crate::protocol::JsonPacketStream;
+use crate::devtools::protocol::JsonPacketStream;
 
 pub enum ResourceArrayType {
     Available,

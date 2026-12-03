@@ -20,8 +20,8 @@ use js::rust::{
     HandleValue as SafeHandleValue, MutableHandleString as SafeMutableHandleString, ToString,
 };
 
-pub use crate::domstring::DOMString;
-use crate::error::Error;
+pub use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::error::Error;
 
 /// Encapsulates the IDL `ByteString` type.
 #[derive(Clone, Debug, Default, Eq, JSTraceable, MallocSizeOf, PartialEq)]

@@ -67,16 +67,16 @@ use profile_traits::generic_channel as ProfiledGenericChannel;
 use profile_traits::mem::ProfilerChan as MemProfilerChan;
 use profile_traits::time::ProfilerChan as TimeProfilerChan;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::interfaces::{HasOrigin, WindowHelpers};
-use script_bindings::js::{JS_DefineProperty, PropertyFlags};
-use script_bindings::like::Setlike;
-use script_bindings::principals::ServoJSPrincipals;
-use script_bindings::reflector::DomObject;
-use script_bindings::root::Root;
-use script_traits::{ConstellationInputEvent, ScriptThreadMessage, WebViewState};
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::interfaces::{HasOrigin, WindowHelpers};
+use crate::script_bindings::js::{JS_DefineProperty, PropertyFlags};
+use crate::script_bindings::like::Setlike;
+use crate::script_bindings::principals::ServoJSPrincipals;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::root::Root;
+use crate::script_traits::{ConstellationInputEvent, ScriptThreadMessage, WebViewState};
 use selectors::Parser;
 use selectors::attr::CaseSensitivity;
 use selectors::parser::is_css2_pseudo_element;
@@ -90,7 +90,7 @@ use servo_bluetooth_traits::BluetoothRequest;
 #[cfg(feature = "webgl")]
 use servo_canvas_traits::webgl::WebGLChan;
 use servo_config::pref;
-use servo_constellation_traits::{
+use crate::constellation_traits::{
     LoadData, LoadOrigin, ScreenshotReadinessResponse, ScriptToConstellationMessage,
     ScriptToConstellationSender, StructuredSerializedData, WindowSizeType,
 };
@@ -3135,7 +3135,7 @@ impl Window {
     #[expect(unsafe_code)]
     pub(crate) fn layout_reflow_deprecated(&self, query_msg: QueryMsg) {
         // TODO https://github.com/servo/servo/issues/44499
-        let mut cx = unsafe { script_bindings::script_runtime::temp_cx() };
+        let mut cx = unsafe { crate::script_bindings::script_runtime::temp_cx() };
         self.reflow(&mut cx, ReflowGoal::LayoutQuery(query_msg));
     }
 

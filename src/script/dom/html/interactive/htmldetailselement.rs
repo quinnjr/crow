@@ -11,8 +11,8 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
 use style::selector_parser::PseudoElement;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLDetailsElementBinding::HTMLDetailsElementMethods;

@@ -48,8 +48,8 @@ use strum::IntoStaticStr;
 #[cfg(feature = "webgpu")]
 use webgpu_traits::{WebGPU, WebGPUAdapterResponse};
 
-use crate::structured_data::{BroadcastChannelMsg, StructuredSerializedData};
-use crate::{
+use crate::constellation_traits::structured_data::{BroadcastChannelMsg, StructuredSerializedData};
+use crate::constellation_traits::{
     LogEntry, MessagePortMsg, PortMessageTask, PortTransferInfo, SessionHistoryTraversalRequest,
     WindowSizeType,
 };

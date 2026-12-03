@@ -7,7 +7,6 @@ use std::rc::Rc;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
 use crate::script::dom::abstractrange::AbstractRange;
 use crate::script::dom::bindings::codegen::Bindings::StaticRangeBinding::{
@@ -20,6 +19,7 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::document::Document;
 use crate::script::dom::node::Node;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct StaticRange {

@@ -58,7 +58,6 @@ use profile_traits::mem::Report;
 use profile_traits::time;
 pub use pseudo_element_chain::PseudoElementChain;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_traits::{InitialScriptState, Painter, ScriptThreadMessage};
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc as ServoArc;
 use servo_base::Epoch;
@@ -89,6 +88,7 @@ use webrender_api::units::{DeviceIntSize, LayoutPoint, LayoutVector2D};
 use webrender_api::{ExternalScrollId, ImageKey};
 
 pub use crate::layout_api::writing_mode_ext::WritingModeExt;
+use crate::script_traits::{InitialScriptState, Painter, ScriptThreadMessage};
 
 pub trait GenericLayoutDataTrait: Any + MallocSizeOfTrait + Send + Sync + 'static {
     fn as_any(&self) -> &dyn Any;

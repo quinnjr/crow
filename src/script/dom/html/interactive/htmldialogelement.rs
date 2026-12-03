@@ -10,12 +10,6 @@ use euclid::Point2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
-use script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::error::{Error, ErrorResult};
-use script_bindings::root::Dom;
 use stylo_dom::ElementState;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLDialogElementBinding::HTMLDialogElementMethods;
@@ -40,6 +34,12 @@ use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
 use crate::script::dom::pointerevent::PointerEvent;
 use crate::script::dom::toggleevent::ToggleEvent;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::error::{Error, ErrorResult};
+use crate::script_bindings::root::Dom;
 
 #[dom_struct]
 pub(crate) struct HTMLDialogElement {

@@ -7,9 +7,9 @@ use std::ffi::CString;
 use js::context::JSContext;
 use js::error::throw_type_error;
 
-use crate::codegen::PrototypeList::proto_id_to_name;
-use crate::js::JS_IsExceptionPending;
-use crate::num::Finite;
+use crate::script_bindings::codegen::PrototypeList::proto_id_to_name;
+use crate::script_bindings::js::JS_IsExceptionPending;
+use crate::script_bindings::num::Finite;
 
 /// DOM exceptions that can be thrown by a native DOM method.
 /// <https://webidl.spec.whatwg.org/#dfn-error-names-table>

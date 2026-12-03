@@ -10,7 +10,7 @@ use net_traits::request::Request;
 use net_traits::response::{Response, ResponseBody};
 use net_traits::{NetworkError, ResourceFetchTimingContainer};
 
-use crate::embedder::NetToEmbedderMsg;
+use crate::net::embedder::NetToEmbedderMsg;
 
 #[derive(Clone)]
 pub struct RequestInterceptor {

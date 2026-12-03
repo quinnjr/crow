@@ -20,9 +20,6 @@ use html5ever::local_name;
 use js::context::JSContext;
 use markup5ever::{LocalName, ns};
 use rustc_hash::FxHashMap;
-use script_bindings::codegen::GenericBindings::CSSRuleBinding::CSSRuleMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::root::Dom;
 use servo_base::generic_channel::GenericSender;
 use servo_base::id::PipelineId;
 use servo_config::pref;
@@ -59,6 +56,9 @@ use crate::script::dom::types::{
 };
 use crate::script::event_loop::document_collection::DocumentCollection;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::codegen::GenericBindings::CSSRuleBinding::CSSRuleMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::root::Dom;
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable)]

@@ -12,9 +12,6 @@ use euclid::num::Zero;
 use html5ever::ns;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use style::logical_geometry::WritingMode;
 
 use crate::layout_api::BoxAreaType;
@@ -31,6 +28,9 @@ use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::resizeobserverentry::ResizeObserverEntry;
 use crate::script::dom::resizeobserversize::{ResizeObserverSize, ResizeObserverSizeImpl};
 use crate::script::dom::window::Window;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://drafts.csswg.org/resize-observer/#calculate-depth-for-node>
 #[derive(Debug, Default, PartialEq, PartialOrd)]
@@ -464,4 +464,7 @@ fn calculate_box_size(
     }
 }
 
-impl script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder> for ResizeObserver {}
+impl crate::script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder>
+    for ResizeObserver
+{
+}

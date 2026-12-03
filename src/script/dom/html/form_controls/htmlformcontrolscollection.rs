@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::reflect_dom_object;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
@@ -24,6 +23,7 @@ use crate::script::dom::node::Node;
 use crate::script::dom::radionodelist::RadioNodeList;
 use crate::script::dom::types::{HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement};
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct HTMLFormControlsCollection {

@@ -5,9 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::str::DOMString;
 use style::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::ClipboardEventBinding::{
@@ -20,6 +17,8 @@ use crate::script::dom::datatransfer::DataTransfer;
 use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 use crate::script::dom::window::Window;
 use crate::script::drag::drag_data_store::Kind;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::str::DOMString;
 
 /// The types of clipboard events in the Clipboard APIs specification:
 /// <https://www.w3.org/TR/clipboard-apis/#clipboard-actions>.

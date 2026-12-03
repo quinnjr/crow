@@ -9,14 +9,13 @@ use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue, MutableHandleValue};
-use script_bindings::interfaces::HasOrigin;
 use servo_base::generic_channel;
 use servo_base::id::PipelineId;
-use servo_constellation_traits::{
-    RemoteFocusOperation, ScriptToConstellationMessage, StructuredSerializedData,
-};
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
+use crate::constellation_traits::{
+    RemoteFocusOperation, ScriptToConstellationMessage, StructuredSerializedData,
+};
 use crate::script::dom::bindings::codegen::Bindings::DissimilarOriginWindowBinding;
 use crate::script::dom::bindings::codegen::Bindings::DissimilarOriginWindowBinding::DissimilarOriginWindowMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowPostMessageOptions;
@@ -27,6 +26,7 @@ use crate::script::dom::bindings::structuredclone;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::location::Location;
 use crate::script::dom::windowproxy::WindowProxy;
+use crate::script_bindings::interfaces::HasOrigin;
 
 /// Represents a dissimilar-origin `Window` that exists in another script thread.
 ///

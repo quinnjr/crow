@@ -5,8 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use paint_api::display_list::PaintTimingInfo;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
@@ -22,6 +20,8 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::element::Element;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::node::Node;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct LargestContentfulPaint {

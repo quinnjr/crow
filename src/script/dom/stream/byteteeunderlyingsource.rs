@@ -12,7 +12,6 @@ use js::jsapi::{Heap, Value};
 use js::jsval::UndefinedValue;
 use js::rust::HandleValue as SafeHandleValue;
 use js::typedarray::ArrayBufferViewU8;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use super::byteteereadintorequest::ByteTeeReadIntoRequest;
 use super::readablestream::ReaderType;
@@ -26,6 +25,7 @@ use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
 use crate::script::dom::stream::byteteereadrequest::ByteTeeReadRequest;
 use crate::script::dom::stream::readablestreamdefaultreader::ReadRequest;
 use crate::script::dom::types::ReadableStream;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 pub(crate) enum ByteTeeCancelAlgorithm {

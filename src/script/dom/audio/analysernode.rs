@@ -8,8 +8,6 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Uint8Array};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_base::generic_channel::GenericCallback;
 use servo_media::audio::analyser_node::AnalysisEngine;
 use servo_media::audio::audio_node::AudioNodeInit;
@@ -30,6 +28,8 @@ use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::refcounted::Trusted;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct AnalyserNode {

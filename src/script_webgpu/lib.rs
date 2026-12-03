@@ -71,7 +71,7 @@ impl PipelineLayout {
 pub(crate) mod dom {
     pub(crate) mod types {}
     pub(crate) mod bindings {
-        pub(crate) use script_bindings::*;
+        pub(crate) use crate::script_bindings::*;
     }
 }
 
@@ -84,15 +84,15 @@ pub(crate) mod codegen {
 
         use js::context::JSContext;
         use js::gc::HandleObject;
-        pub(crate) use script_bindings::DomTypes;
-        use script_bindings::codegen::PrototypeList;
-        use script_bindings::conversions::IDLInterface;
-        use script_bindings::reflector::DomObjectWrap;
-        pub(crate) use script_bindings::reflector::Reflector;
-        use script_bindings::root::{Dom, DomRoot, Root};
-        use script_bindings::utils::DOMClass;
-        use script_bindings::weakref::WeakReferenceable;
 
+        pub(crate) use crate::script_bindings::DomTypes;
+        use crate::script_bindings::codegen::PrototypeList;
+        use crate::script_bindings::conversions::IDLInterface;
+        use crate::script_bindings::reflector::DomObjectWrap;
+        pub(crate) use crate::script_bindings::reflector::Reflector;
+        use crate::script_bindings::root::{Dom, DomRoot, Root};
+        use crate::script_bindings::utils::DOMClass;
+        use crate::script_bindings::weakref::WeakReferenceable;
         use crate::script_webgpu::gpu::GPU;
         use crate::script_webgpu::gpuadapter::GPUAdapter;
         use crate::script_webgpu::gpuadapterinfo::GPUAdapterInfo;

@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use profile_traits::generic_channel;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericSender;
 use servo_bluetooth_traits::BluetoothRequest;
 
@@ -16,6 +15,7 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 // https://webbluetoothcg.github.io/web-bluetooth/tests#test-runner
 #[dom_struct]

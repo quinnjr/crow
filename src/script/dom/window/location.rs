@@ -5,11 +5,9 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use net_traits::request::Referrer;
-use script_bindings::dom::MutNullableDom;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
 use servo_url::ServoUrl;
 
+use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
 use crate::script::dom::bindings::codegen::Bindings::LocationBinding::LocationMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
@@ -23,6 +21,8 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::urlhelper::UrlHelper;
 use crate::script::dom::window::Window;
 use crate::script::navigation::navigate;
+use crate::script_bindings::dom::MutNullableDom;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(PartialEq)]
 pub(crate) enum NavigationType {

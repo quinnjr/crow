@@ -8,9 +8,6 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, QualName, local_name, namespace_url, ns};
 use js::context::{JSContext, NoGC};
 use malloc_size_of::MallocSizeOf;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use style::str::split_html_space_chars;
 use stylo_atoms::Atom;
 
@@ -24,6 +21,9 @@ use crate::script::dom::element::Element;
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::window::Window;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 pub(crate) trait CollectionFilter: JSTraceable + MallocSizeOf {
     fn filter<'a>(&self, elem: &'a Element, root: &'a Node) -> bool;

@@ -4,8 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_traits::DocumentActivity;
 
 use crate::script::dom::bindings::codegen::Bindings::DOMParserBinding;
 use crate::script::dom::bindings::codegen::Bindings::DOMParserBinding::DOMParserMethods;
@@ -22,6 +20,8 @@ use crate::script::dom::servoparser::ServoParser;
 use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
 use crate::script::dom::window::Window;
 use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_traits::DocumentActivity;
 
 #[dom_struct]
 pub(crate) struct DOMParser {

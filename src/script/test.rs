@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 // For compile-fail tests only.
-// pub use script_bindings::cell::DomRefCell;
+// pub use crate::script_bindings::cell::DomRefCell;
 // pub use crate::script::dom::bindings::root::Dom;
 pub use crate::script::dom::bindings::str::{ByteString, DOMString};
 // pub use crate::script::dom::node::Node;

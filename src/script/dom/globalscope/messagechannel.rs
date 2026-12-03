@@ -5,12 +5,12 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::codegen::Bindings::MessageChannelBinding::MessageChannelMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::messageport::MessagePort;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct MessageChannel {

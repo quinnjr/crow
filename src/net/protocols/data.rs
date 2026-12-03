@@ -12,8 +12,8 @@ use net_traits::request::Request;
 use net_traits::response::{Response, ResponseBody};
 use net_traits::{NetworkError, ResourceFetchTiming};
 
-use crate::fetch::methods::{DoneChannel, FetchContext};
-use crate::protocols::ProtocolHandler;
+use crate::net::fetch::methods::{DoneChannel, FetchContext};
+use crate::net::protocols::ProtocolHandler;
 
 #[derive(Default)]
 pub struct DataProtocolHander {}

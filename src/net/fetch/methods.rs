@@ -45,20 +45,22 @@ use servo_url::{Host, ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::mpsc::{UnboundedReceiver as TokioReceiver, UnboundedSender as TokioSender};
 
-use crate::connector::CACertificates;
+use crate::net::connector::CACertificates;
 #[cfg(feature = "devtools")]
-use crate::devtools::{DevtoolsBodyBuffer, body_for_devtools};
-use crate::devtools::{
+use crate::net::devtools::{DevtoolsBodyBuffer, body_for_devtools};
+use crate::net::devtools::{
     send_early_httprequest_to_devtools, send_response_to_devtools, send_security_info_to_devtools,
 };
-use crate::fetch::fetch_params::{
+use crate::net::fetch::fetch_params::{
     ConsumePreloadedResources, FetchParams, SharedPreloadedResources,
 };
-use crate::filemanager_thread::FileManager;
-use crate::http_loader::{HttpState, determine_requests_referrer, http_fetch, set_default_accept};
-use crate::protocols::{ProtocolRegistry, is_url_potentially_trustworthy};
-use crate::request_interceptor::RequestInterceptor;
-use crate::subresource_integrity::is_response_integrity_valid;
+use crate::net::filemanager_thread::FileManager;
+use crate::net::http_loader::{
+    HttpState, determine_requests_referrer, http_fetch, set_default_accept,
+};
+use crate::net::protocols::{ProtocolRegistry, is_url_potentially_trustworthy};
+use crate::net::request_interceptor::RequestInterceptor;
+use crate::net::subresource_integrity::is_response_integrity_valid;
 
 pub type Target<'a> = &'a mut (dyn FetchTaskTarget + Send);
 

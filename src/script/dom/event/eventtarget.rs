@@ -20,16 +20,11 @@ use js::rust::wrappers2::CompileFunction;
 use js::rust::{CompileOptionsWrapper, HandleObject, transform_u16_to_source_text};
 use libc::c_char;
 use rustc_hash::{FxBuildHasher, FxHashSet};
-use script_bindings::callback::{HasCallbackHolder, OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::reflector::{DomObject, Reflector, reflect_dom_object_with_proto};
-use script_bindings::trace::RootedTraceableBox;
-use servo_constellation_traits::ConstellationInterest;
 use servo_url::ServoUrl;
 use style::str::HTML_SPACE_CHARACTERS;
 use stylo_atoms::Atom;
 
+use crate::constellation_traits::ConstellationInterest;
 use crate::script::conversions::Convert;
 use crate::script::dom::abortsignal::{AbortAlgorithm, RemovableDomEventListener};
 use crate::script::dom::beforeunloadevent::BeforeUnloadEvent;
@@ -78,6 +73,13 @@ use crate::script::dom::window::Window;
 use crate::script::dom::workerglobalscope::WorkerGlobalScope;
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::script_runtime::IntroductionType;
+use crate::script_bindings::callback::{
+    HasCallbackHolder, OwnerWindow, RootedCallback, TracedCallback,
+};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{DomObject, Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 /// <https://html.spec.whatwg.org/multipage/#event-handler-content-attributes>
 /// Generated from WebIDL definitions of EventHandler attributes on interfaces

@@ -6,14 +6,14 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUValidationErrorMethods, GPUValidationErrorWrap,
 };
-use script_bindings::conversions::DerivedFrom;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object_with_proto_and_wrap;
-
+use crate::script_bindings::conversions::DerivedFrom;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto_and_wrap;
 use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::dom::bindings::str::DOMString;

@@ -7,7 +7,6 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericSender;
 use servo_bluetooth_traits::{BluetoothRequest, BluetoothResponse, GATTType};
 
@@ -21,6 +20,7 @@ use crate::script::dom::bluetoothdevice::BluetoothDevice;
 use crate::script::dom::bluetoothuuid::{BluetoothServiceUUID, BluetoothUUID};
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 // https://webbluetoothcg.github.io/web-bluetooth/#bluetoothremotegattserver
 #[dom_struct]

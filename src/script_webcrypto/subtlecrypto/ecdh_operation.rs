@@ -11,14 +11,14 @@ use p384::NistP384;
 use p384::ecdh::diffie_hellman as p384_diffie_hellman;
 use p521::NistP521;
 use p521::ecdh::diffie_hellman as p521_diffie_hellman;
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
+
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
     CryptoKeyPair, KeyType, KeyUsage,
 };
-use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
-use script_bindings::error::Error;
-use script_bindings::root::DomRoot;
-use script_bindings::trace::RootedTraceableBox;
-
+use crate::script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::trace::RootedTraceableBox;
 use crate::script_webcrypto::cryptokey::{CryptoKey, Handle};
 use crate::script_webcrypto::subtlecrypto::ec_common::EcAlgorithm;
 use crate::script_webcrypto::subtlecrypto::{

@@ -33,27 +33,17 @@ use net_traits::request::{
 };
 use net_traits::{FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
 use profile_traits::mem::{ProcessReports, perform_memory_report};
-use script_bindings::callback::RootedCallback;
-use script_bindings::cell::{DomRefCell, Ref};
-#[cfg(feature = "devtools")]
-use script_bindings::conversions::root_from_handlevalue;
-use script_bindings::domstring::TracedDOMString;
-#[cfg(feature = "devtools")]
-use script_bindings::reflector::DomObject;
-#[cfg(feature = "devtools")]
-use script_bindings::root::rooted_heap_handle;
-use script_bindings::trace::CustomTraceable;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::generic_channel::{GenericSend, GenericSender, RoutedReceiver};
 use servo_base::id::{PipelineId, PipelineNamespace, WorkerId};
 #[cfg(feature = "webgl")]
 use servo_canvas_traits::webgl::WebGLChan;
-use servo_constellation_traits::WorkerGlobalScopeInit;
 use servo_url::{MutableOrigin, ServoUrl};
 use style::Atom;
 use timers::TimerScheduler;
 use uuid::Uuid;
 
+use crate::constellation_traits::WorkerGlobalScopeInit;
 use crate::script::dom::Window;
 use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
     ImageBitmapOptions, ImageBitmapSource,
@@ -118,6 +108,16 @@ use crate::script::scripting::script_module::{ModuleRequest, ModuleStatus};
 use crate::script::tasks::task::TaskCanceller;
 use crate::script::tasks::task_manager::TaskManager;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+#[cfg(feature = "devtools")]
+use crate::script_bindings::conversions::root_from_handlevalue;
+use crate::script_bindings::domstring::TracedDOMString;
+#[cfg(feature = "devtools")]
+use crate::script_bindings::reflector::DomObject;
+#[cfg(feature = "devtools")]
+use crate::script_bindings::root::rooted_heap_handle;
+use crate::script_bindings::trace::CustomTraceable;
 
 #[cfg(feature = "devtools")]
 pub(crate) type WorkerDevtoolsControlMsg = DevtoolScriptControlMsg;

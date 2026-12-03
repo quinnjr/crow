@@ -15,17 +15,17 @@ use js::realm::CurrentRealm;
 use js::rust::{HandleObject, MutableHandleObject};
 use malloc_size_of::MallocSizeOf;
 use servo_base::id::PipelineId;
-use servo_constellation_traits::ScriptToConstellationChan;
 use servo_url::{MutableOrigin, ServoUrl};
 
-use crate::DomTypes;
-use crate::codegen::PrototypeList;
-use crate::conversions::DerivedFrom;
-use crate::error::Error;
-use crate::reflector::{DomObject, DomObjectWrap};
-use crate::root::DomRoot;
-use crate::settings_stack::StackEntry;
-use crate::utils::ProtoOrIfaceArray;
+use crate::constellation_traits::ScriptToConstellationChan;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::PrototypeList;
+use crate::script_bindings::conversions::DerivedFrom;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::reflector::{DomObject, DomObjectWrap};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::settings_stack::StackEntry;
+use crate::script_bindings::utils::ProtoOrIfaceArray;
 
 /// Operations that can be invoked for a WebIDL interface against
 /// a global object.

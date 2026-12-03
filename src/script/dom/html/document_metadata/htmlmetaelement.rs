@@ -13,7 +13,6 @@ use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use net_traits::ReferrerPolicy;
 use paint_api::viewport_description::ViewportDescription;
-use script_bindings::dom::UnrootedDom;
 use servo_config::pref;
 use style::str::HTML_SPACE_CHARACTERS;
 
@@ -30,6 +29,7 @@ use crate::script::dom::html::htmlheadelement::HTMLHeadElement;
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
+use crate::script_bindings::dom::UnrootedDom;
 
 #[dom_struct]
 pub(crate) struct HTMLMetaElement {

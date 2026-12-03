@@ -14,10 +14,6 @@ use js::jsval::{self, JSVal};
 use js::rust::HandleObject;
 use js::typedarray::ArrayBufferU8;
 use mime::{self, Mime};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::num::Finite;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
@@ -41,6 +37,10 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::progressevent::ProgressEvent;
 use crate::script::realms::enter_auto_realm;
 use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 pub(crate) enum FileReadingTask {
     ProcessRead(TrustedFileReader, GenerationId),

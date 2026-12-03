@@ -5,13 +5,13 @@
 use std::cell::Cell;
 
 use js::context::JSContext;
-use script_bindings::callback::ExceptionHandling;
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::{Dom, DomRoot};
 
 use crate::script::dom::types::{EventTarget, HTMLSlotElement, MutationObserver, MutationRecord};
 use crate::script::runtime::job_queue::NotifyMutationObserversMicrotask;
+use crate::script_bindings::callback::ExceptionHandling;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// A helper struct for mutation observers used in `ScriptThread`
 /// Since the Rc is always stored in ScriptThread, it's always reachable by the GC.

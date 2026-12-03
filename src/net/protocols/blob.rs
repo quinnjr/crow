@@ -15,8 +15,8 @@ use net_traits::response::{Response, ResponseBody};
 use net_traits::{NetworkError, ResourceFetchTiming};
 use tokio::sync::mpsc::unbounded_channel;
 
-use crate::fetch::methods::{Data, DoneChannel, FetchContext};
-use crate::protocols::{ProtocolHandler, partial_content, range_not_satisfiable_error};
+use crate::net::fetch::methods::{Data, DoneChannel, FetchContext};
+use crate::net::protocols::{ProtocolHandler, partial_content, range_not_satisfiable_error};
 
 #[derive(Default)]
 pub struct BlobProtocolHander {}

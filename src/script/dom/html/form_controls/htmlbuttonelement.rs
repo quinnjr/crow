@@ -10,7 +10,6 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
 use style::selector_parser::PseudoElement;
 use stylo_dom::ElementState;
 
@@ -36,6 +35,7 @@ use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::nodelist::NodeList;
 use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
 use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum ButtonType {

@@ -6,18 +6,18 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::MediaElementAudioSourceNodeBinding::{
+use crate::script_bindings::codegen::GenericBindings::MediaElementAudioSourceNodeBinding::{
     MediaElementAudioSourceNodeMethods, MediaElementAudioSourceOptions,
 };
-use script_bindings::codegen::GenericBindings::MediaStreamAudioDestinationNodeBinding::MediaStreamAudioDestinationNodeMethods;
-use script_bindings::codegen::GenericBindings::MediaStreamAudioSourceNodeBinding::{
+use crate::script_bindings::codegen::GenericBindings::MediaStreamAudioDestinationNodeBinding::MediaStreamAudioDestinationNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::MediaStreamAudioSourceNodeBinding::{
     MediaStreamAudioSourceNodeMethods, MediaStreamAudioSourceOptions,
 };
-use script_bindings::codegen::GenericBindings::MediaStreamTrackAudioSourceNodeBinding::{
+use crate::script_bindings::codegen::GenericBindings::MediaStreamTrackAudioSourceNodeBinding::{
     MediaStreamTrackAudioSourceNodeMethods, MediaStreamTrackAudioSourceOptions,
 };
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::trace::RootedTraceableBox;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::trace::RootedTraceableBox;
 use servo_base::id::PipelineId;
 use servo_media::audio::context::{LatencyCategory, ProcessingState, RealTimeAudioContextOptions};
 

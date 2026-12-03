@@ -9,7 +9,6 @@ use euclid::{Point2D, Point3D, Rect, RigidTransform3D, Rotation3D, Size2D, Trans
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericSender;
 use webxr_api::{
     EntityType, Handedness, InputId, InputSource, MockDeviceMsg, MockInputInit, MockRegion,
@@ -36,6 +35,7 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::fakexrinputcontroller::{FakeXRInputController, init_to_mock_buttons};
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::Promise;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct FakeXRDevice {

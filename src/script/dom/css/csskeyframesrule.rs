@@ -7,8 +7,6 @@ use std::cell::RefCell;
 use cssparser::Parser;
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
 use servo_arc::Arc;
 use style::shared_lock::{Locked, SharedRwLockReadGuard, ToCssWithGuard};
 use style::stylesheets::keyframes_rule::{Keyframe, KeyframeSelectors, KeyframesRule};
@@ -27,6 +25,8 @@ use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::cssgroupingrule::CSSGroupingRule;
 use crate::script::dom::window::Window;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct CSSKeyframesRule {

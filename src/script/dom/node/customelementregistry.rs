@@ -20,12 +20,6 @@ use js::realm::{AutoRealm, CurrentRealm};
 use js::rust::wrappers2::{Construct1, SameValue};
 use js::rust::{HandleObject, MutableHandleValue};
 use rustc_hash::{FxBuildHasher, FxHashSet};
-use script_bindings::callback::HasCallbackHolder;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::js::JS_GetProperty;
-use script_bindings::reflector::{DomObject, Reflector, reflect_dom_object_with_proto};
-use script_bindings::settings_stack::{run_a_callback, run_a_script};
 use style::attr::AttrValue;
 
 use crate::script::DomTypeHolder;
@@ -63,6 +57,12 @@ use crate::script::dom::{RootedPromise, TracedPromise};
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::CustomElementReactionMicrotask;
+use crate::script_bindings::callback::HasCallbackHolder;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::js::JS_GetProperty;
+use crate::script_bindings::reflector::{DomObject, Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::settings_stack::{run_a_callback, run_a_script};
 
 /// <https://dom.spec.whatwg.org/#concept-element-custom-element-state>
 #[derive(Clone, Copy, Default, Eq, JSTraceable, MallocSizeOf, PartialEq)]

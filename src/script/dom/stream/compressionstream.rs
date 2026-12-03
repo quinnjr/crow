@@ -21,7 +21,6 @@ use js::typedarray::Uint8;
 #[cfg(feature = "brotli-compression-stream")]
 use malloc_size_of::MallocShallowSizeOf;
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
 use crate::script::dom::bindings::codegen::Bindings::CompressionStreamBinding::{
@@ -35,6 +34,7 @@ use crate::script::dom::stream::transformstreamdefaultcontroller::TransformerTyp
 use crate::script::dom::types::{
     GlobalScope, ReadableStream, TransformStream, TransformStreamDefaultController, WritableStream,
 };
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[cfg(feature = "brotli-compression-stream")]
 pub(crate) const BROTLI_BUFFER_SIZE: usize = 4096;

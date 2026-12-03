@@ -10,10 +10,9 @@ use embedder_traits::EmbedderMsg;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleValue as SafeHandleValue;
-use script_bindings::reflector::reflect_dom_object;
-use servo_constellation_traits::BlobImpl;
 
 use super::clipboarditem::Representation;
+use crate::constellation_traits::BlobImpl;
 use crate::script::dom::bindings::codegen::Bindings::ClipboardBinding::{
     ClipboardMethods, PresentationStyle,
 };
@@ -30,6 +29,7 @@ use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
 use crate::script::dom::window::Window;
 use crate::script::realms::enter_auto_realm;
 use crate::script::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// The fulfillment handler for the reacting to representationDataPromise part of
 /// <https://w3c.github.io/clipboard-apis/#dom-clipboard-readtext>.

@@ -7,9 +7,6 @@ use std::cell::{Cell, RefMut};
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use super::performanceentry::{EntryType, PerformanceEntry};
 use super::performanceobserverentrylist::PerformanceObserverEntryList;
@@ -22,6 +19,9 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::console::Console;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 enum ObserverType {

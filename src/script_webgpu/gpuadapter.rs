@@ -8,22 +8,24 @@ use js::realm::CurrentRealm;
 use jstraceable_derive::JSTraceable;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::callback::CallbackContainer;
-use script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUAdapterMethods, GPUAdapterWrap, GPUDeviceDescriptor, GPUDeviceLostReason,
-};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::interfaces::{GlobalScopeHelpers, PromiseHelpers};
-use script_bindings::like::Setlike;
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use script_bindings::routed_promise::RoutedPromiseListener;
-use script_bindings::{DomTypes, cformat};
 use webgpu_traits::{
     AdapterInfo, DeviceDescriptor, DeviceType, ExperimentalFeatures, Features, Limits, MemoryHints,
     RequestDeviceError, Trace, WebGPU, WebGPUAdapter, WebGPUDeviceResponse, WebGPURequest,
 };
 
+use crate::script_bindings::callback::CallbackContainer;
+use crate::script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUAdapterMethods, GPUAdapterWrap, GPUDeviceDescriptor, GPUDeviceLostReason,
+};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::interfaces::{GlobalScopeHelpers, PromiseHelpers};
+use crate::script_bindings::like::Setlike;
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_bindings::routed_promise::RoutedPromiseListener;
+use crate::script_bindings::{DomTypes, cformat};
 use crate::script_webgpu::dom::bindings::error::Error;
 use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
 use crate::script_webgpu::dom::bindings::str::DOMString;

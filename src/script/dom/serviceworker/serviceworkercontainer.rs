@@ -9,16 +9,13 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::GenericCallback;
-use servo_constellation_traits::{
+use servo_url::{ImmutableOrigin, ServoUrl};
+
+use crate::constellation_traits::{
     Job, JobError, JobResult, JobResultValue, JobType, ScriptToConstellationMessage,
     ServiceWorkerAlgorithm, ServiceWorkerAlgorithmResult, ServiceWorkerRegistrationInfo,
 };
-use servo_url::{ImmutableOrigin, ServoUrl};
-
 use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerContainerBinding::{
     RegistrationOptions, ServiceWorkerContainerMethods,
 };
@@ -35,6 +32,9 @@ use crate::script::dom::serviceworker::ServiceWorker;
 use crate::script::dom::serviceworkerregistration::ServiceWorkerRegistration;
 use crate::script::dom::types::MessageEvent;
 use crate::script::dom::{RootedPromise, TracedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// <https://w3c.github.io/ServiceWorker/#serviceworkercontainer>
 #[dom_struct]

@@ -6,8 +6,6 @@ use std::collections::VecDeque;
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
 
 use crate::script::dom::Node;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
@@ -26,6 +24,8 @@ use crate::script::dom::html::htmlbrelement::HTMLBRElement;
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::selection::Selection;
 use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-insertparagraph-command>
 pub(crate) fn execute_insert_paragraph_command(

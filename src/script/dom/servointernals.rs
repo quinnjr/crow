@@ -11,13 +11,9 @@ use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use profile_traits::mem::MemoryReportResult;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::interfaces::ServoInternalsHelpers;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::str::USVString;
 use servo_config::prefs::{self, PrefValue, Preferences};
-use servo_constellation_traits::ScriptToConstellationMessage;
 
+use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::script::dom::bindings::codegen::Bindings::ServoInternalsBinding::ServoInternalsMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
@@ -25,6 +21,10 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::{Promise, RootedPromise};
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::interfaces::ServoInternalsHelpers;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::str::USVString;
 
 fn pref_to_jsval(cx: &mut js::context::JSContext, pref: &PrefValue, rval: MutableHandleValue) {
     match pref {

@@ -6,8 +6,6 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::FileSystemDirectoryReaderBinding::{
@@ -20,6 +18,8 @@ use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 use crate::script::dom::domexception::{DOMErrorName, DOMException};
 use crate::script::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// Maximum number of entries returned by a single `readEntries()` call,
 /// matching Chromium's limit.

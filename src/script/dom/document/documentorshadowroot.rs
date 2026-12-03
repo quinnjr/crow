@@ -8,10 +8,6 @@ use std::fmt;
 
 use embedder_traits::UntrustedNodeAddress;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::error::{Error, ErrorResult};
 use servo_arc::Arc;
 use servo_config::pref;
 use style::media_queries::MediaList;
@@ -34,6 +30,10 @@ use crate::script::dom::element::Element;
 use crate::script::dom::node::{self, Node};
 use crate::script::dom::types::{CSSStyleSheet, EventTarget, ShadowRoot};
 use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::error::{Error, ErrorResult};
 
 /// Stylesheet could be constructed by a CSSOM object CSSStylesheet or parsed
 /// from HTML element such as `<style>` or `<link>`.

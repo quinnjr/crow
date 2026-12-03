@@ -10,8 +10,6 @@ use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 use servo_media::ServoMedia;
 use servo_media::streams::MediaStreamType;
 use servo_media::streams::registry::MediaStreamId;
@@ -56,6 +54,8 @@ use crate::script::dom::window::Window;
 use crate::script::dom::{Promise, RootedPromise, TracedPromise};
 use crate::script::realms::enter_auto_realm;
 use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct RTCPeerConnection {

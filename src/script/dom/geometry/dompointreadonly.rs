@@ -8,12 +8,9 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{DomPointId, DomPointIndex};
-use servo_constellation_traits::DomPoint;
 
+use crate::constellation_traits::DomPoint;
 use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrixInit;
 use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
 use crate::script::dom::bindings::codegen::Bindings::DOMPointReadOnlyBinding::DOMPointReadOnlyMethods;
@@ -23,6 +20,9 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::dommatrixreadonly::dommatrixinit_to_matrix;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::types::DOMPoint;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 /// <http://dev.w3.org/csswg/geometry/Overview.html#dompointreadonly>
 #[dom_struct]

@@ -7,7 +7,6 @@ use js::context::JSContext;
 use js::jsapi::CallArgs;
 use js::jsval::{Int32Value, JSVal};
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::callback::RootedCallback;
 use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
@@ -19,6 +18,7 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::types::GlobalScope;
 use crate::script::{native_fn, native_raw_obj_fn};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct CountQueuingStrategy {

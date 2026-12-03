@@ -45,7 +45,7 @@ use uuid::Uuid;
 use webrender_api::ImageKey as WebRenderImageKey;
 use webrender_api::units::DeviceIntSize;
 
-use crate::image_cache::KeyCacheState::PipelineClosed;
+use crate::net::image_cache::KeyCacheState::PipelineClosed;
 
 thread_local! {
     pub static SUPPRESS_ABORT_IN_PANIC_HOOK: Cell<bool> = const { Cell::new(false) };

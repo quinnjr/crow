@@ -19,11 +19,10 @@ use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::describe_scripted_caller;
 use log::warn;
-use script_bindings::str::DOMString;
-use servo_constellation_traits::{LoadData, LoadOrigin};
 use url::Url;
 
 use super::csppolicyviolationreport::CSPViolationReportBuilder;
+use crate::constellation_traits::{LoadData, LoadOrigin};
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
 use crate::script::dom::bindings::inheritance::Castable;
@@ -37,6 +36,7 @@ use crate::script::dom::security::cspviolationreporttask::CSPViolationReportTask
 use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
 use crate::script::dom::window::Window;
 use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::str::DOMString;
 
 pub(crate) trait CspReporting {
     fn is_js_evaluation_allowed(

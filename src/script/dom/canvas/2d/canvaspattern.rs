@@ -8,8 +8,6 @@ use dom_struct::dom_struct;
 use euclid::default::{Size2D, Transform2D};
 use js::context::JSContext;
 use pixels::{SharedSnapshot, Snapshot};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_canvas_traits::canvas::{FillOrStrokeStyle, RepetitionStyle, SurfaceStyle};
 
 use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasPatternMethods;
@@ -19,6 +17,8 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::canvasgradient::ToFillOrStrokeStyle;
 use crate::script::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#canvaspattern>
 #[dom_struct]

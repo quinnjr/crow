@@ -28,10 +28,6 @@ use js::rust::{
     CompileOptionsWrapper, HandleValue, MutableHandleValue, transform_str_to_source_text,
 };
 use js::spacey::{Completion, RealmId, evaluate_in_realm};
-use script_bindings::cformat;
-use script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
-use script_bindings::settings_stack::run_a_script;
-use script_bindings::trace::RootedTraceableBox;
 use servo_config::pref;
 use servo_url::ServoUrl;
 
@@ -47,6 +43,10 @@ use crate::script::realms::enter_auto_realm;
 use crate::script::scripting::fetching_options::{BaseScript, ScriptFetchOptions};
 use crate::script::scripting::script_module::{ModuleTree, RethrowError};
 use crate::script::unminify::{ScriptSource, unminify_js};
+use crate::script_bindings::cformat;
+use crate::script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
+use crate::script_bindings::settings_stack::run_a_script;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 /// Options that were used when creating a script.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf)]

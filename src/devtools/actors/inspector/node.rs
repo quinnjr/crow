@@ -17,12 +17,12 @@ use serde::Serialize;
 use serde_json::{self, Map, Value};
 use servo_base::generic_channel;
 
-use crate::actor::{
+use crate::devtools::actor::{
     Actor, ActorEncode, ActorError, ActorRegistry, DowncastableActorArc, new_actor_name,
 };
-use crate::actors::inspector::walker::WalkerActor;
-use crate::protocol::ClientRequest;
-use crate::{EmptyReplyMsg, StreamId};
+use crate::devtools::actors::inspector::walker::WalkerActor;
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{EmptyReplyMsg, StreamId};
 
 /// Text node type constant. This is defined again to avoid depending on `script`, where it is defined originally.
 /// See `crow::script::dom::bindings::codegen::Bindings::NodeBinding::NodeConstants`.

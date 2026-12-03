@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_arc::Arc;
 use style::stylesheets::Stylesheet;
 
@@ -17,6 +16,7 @@ use crate::script::dom::documentorshadowroot::StylesheetSource;
 use crate::script::dom::element::Element;
 use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(Clone, JSTraceable, MallocSizeOf, PartialEq)]

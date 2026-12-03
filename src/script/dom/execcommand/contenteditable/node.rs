@@ -9,8 +9,6 @@ use std::ops::Deref;
 use cssparser::color::OPAQUE;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
-use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
-use script_bindings::inheritance::Castable;
 use style::attr::parse_legacy_color;
 use style::values::specified::box_::DisplayOutside;
 
@@ -38,6 +36,8 @@ use crate::script::dom::html::htmlulistelement::HTMLUListElement;
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
+use crate::script_bindings::inheritance::Castable;
 
 pub(crate) enum NodeOrString<'a> {
     String(String),

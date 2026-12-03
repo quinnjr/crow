@@ -17,14 +17,12 @@ use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleObject, HandleValue};
 use net_traits::request::Referrer;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 #[cfg(feature = "devtools")]
 use servo_base::generic_channel;
 use servo_base::id::WorkerId;
-use servo_constellation_traits::{StructuredSerializedData, WorkerScriptLoadOrigin};
 use uuid::Uuid;
 
+use crate::constellation_traits::{StructuredSerializedData, WorkerScriptLoadOrigin};
 use crate::script::dom::abstractworker::{MessageData, SimpleWorkerErrorHandler, WorkerScriptMsg};
 use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
 use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::{
@@ -52,6 +50,8 @@ use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::script_runtime::ThreadSafeJSContext;
 use crate::script::tasks::task::TaskOnce;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 pub(crate) type TrustedWorkerAddress = Trusted<Worker>;
 

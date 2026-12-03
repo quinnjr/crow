@@ -5,9 +5,6 @@
 use std::cell::Ref;
 
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::CharacterDataBinding::CharacterDataMethods;
-use script_bindings::root::Dom;
 
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::DomRoot;
@@ -17,6 +14,9 @@ use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
 use crate::script::dom::text::Text;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script_bindings::root::Dom;
 
 #[derive(Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

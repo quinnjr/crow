@@ -11,19 +11,11 @@ use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue};
 use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::{DomRefCell, Ref};
-#[cfg(feature = "webgl")]
-use script_bindings::inheritance::Castable;
-#[cfg(feature = "webgl")]
-use script_bindings::reflector::DomObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::structuredclone::StructuredData;
-use script_bindings::weakref::WeakRef;
 use servo_base::id::{OffscreenCanvasId, OffscreenCanvasIndex};
 #[cfg(feature = "webgl")]
 use servo_canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
-use servo_constellation_traits::{BlobImpl, TransferableOffscreenCanvas};
 
+use crate::constellation_traits::{BlobImpl, TransferableOffscreenCanvas};
 use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext};
 #[cfg(feature = "webgl")]
 use crate::script::conversions::Convert;
@@ -54,6 +46,14 @@ use crate::script::dom::promise::Promise;
 use crate::script::dom::types::{WebGLRenderingContext, Window};
 #[cfg(feature = "webgl")]
 use crate::script::dom::webgl::webgl2renderingcontext::WebGL2RenderingContext;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+#[cfg(feature = "webgl")]
+use crate::script_bindings::inheritance::Castable;
+#[cfg(feature = "webgl")]
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::weakref::WeakRef;
 
 /// <https://html.spec.whatwg.org/multipage/#offscreencanvas>
 #[dom_struct]

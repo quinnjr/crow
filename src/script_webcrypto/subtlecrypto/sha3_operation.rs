@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use script_bindings::error::Error;
 use sha3::digest::Digest;
 use sha3::{Sha3_256, Sha3_384, Sha3_512};
 
+use crate::script_bindings::error::Error;
 use crate::script_webcrypto::subtlecrypto::{Algorithm, CryptoAlgorithm};
 
 /// <https://wicg.github.io/webcrypto-modern-algos/#sha3-operations-digest>

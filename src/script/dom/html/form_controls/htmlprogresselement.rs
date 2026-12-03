@@ -9,7 +9,6 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
 use style::selector_parser::PseudoElement;
 use stylo_dom::ElementState;
 
@@ -28,6 +27,7 @@ use crate::script::dom::node::{BindContext, Node};
 use crate::script::dom::nodelist::NodeList;
 use crate::script::dom::shadowroot::ShadowRoot;
 use crate::script::dom::shadowroot::ua_shadowroot::{CreateUAShadowRootForSelf, UAShadowRoot};
+use crate::script_bindings::cell::DomRefCell;
 
 #[dom_struct]
 pub(crate) struct HTMLProgressElement {

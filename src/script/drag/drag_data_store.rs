@@ -7,8 +7,8 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use js::context::JSContext;
 use pixels::RasterImage;
-use servo_constellation_traits::BlobImpl;
 
+use crate::constellation_traits::BlobImpl;
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;

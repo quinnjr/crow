@@ -23,8 +23,6 @@ use net_traits::{
     CoreResourceThread, FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming,
 };
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
-use script_bindings::cell::DomRefCell;
-use script_bindings::error::Fallible;
 use servo_media::player::video::VideoFrame;
 use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
@@ -50,6 +48,8 @@ use crate::script::event_loop::document_loader::{LoadBlocker, LoadType};
 use crate::script::fetch::fetch::RequestWithGlobalScope;
 use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::error::Fallible;
 
 #[dom_struct]
 pub(crate) struct HTMLVideoElement {
@@ -179,7 +179,7 @@ impl HTMLVideoElement {
         use crate::script::dom::gpuexternaltexture::PlanarTexture;
         // 1. If source is not origin-clean, throw a SecurityError and return.
         if !self.origin_is_clean() {
-            return Err(script_bindings::error::Error::Security(Some(
+            return Err(crate::script_bindings::error::Error::Security(Some(
                 "Source is not origin-clean".to_string(),
             )));
         }

@@ -12,15 +12,11 @@ use js::jsval::{JSVal, ObjectValue, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use rustc_hash::FxHashMap;
-use script_bindings::callback::ExceptionHandling;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{MessagePortId, MessagePortIndex};
-use servo_constellation_traits::TransformStreamData;
 
 use super::readablestream::CrossRealmTransformReadable;
 use super::writablestream::CrossRealmTransformWritable;
+use crate::constellation_traits::TransformStreamData;
 use crate::script::dom::bindings::callback::RootedCallback;
 use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
     QueuingStrategy, QueuingStrategySize,
@@ -48,6 +44,10 @@ use crate::script::dom::types::{
     PromiseNativeHandler, TransformStreamDefaultController, WritableStream,
 };
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::callback::ExceptionHandling;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::structuredclone::StructuredData;
 
 impl js::gc::Rootable for TransformBackPressureChangePromiseFulfillment {}
 

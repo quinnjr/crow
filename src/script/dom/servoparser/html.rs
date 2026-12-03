@@ -14,8 +14,6 @@ use html5ever::tokenizer::{Tokenizer as HtmlTokenizer, TokenizerOpts};
 use html5ever::tree_builder::{QuirksMode as HTML5EverQuirksMode, TreeBuilder, TreeBuilderOpts};
 use html5ever::{QualName, local_name, ns};
 use markup5ever::TokenizerResult;
-use script_bindings::script_runtime::temp_cx;
-use script_bindings::trace::CustomTraceable;
 use servo_url::ServoUrl;
 use smallvec::SmallVec;
 use style::attr::AttrValue;
@@ -38,6 +36,8 @@ use crate::script::dom::node::Node;
 use crate::script::dom::processinginstruction::ProcessingInstruction;
 use crate::script::dom::servoparser::{ParsingAlgorithm, Sink};
 use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script_bindings::script_runtime::temp_cx;
+use crate::script_bindings::trace::CustomTraceable;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

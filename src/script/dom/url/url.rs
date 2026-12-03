@@ -13,9 +13,6 @@ use net_traits::CoreResourceMsg;
 use net_traits::blob_url_store::parse_blob_url;
 use net_traits::filemanager_thread::FileManagerThreadMsg;
 use profile_traits::generic_channel;
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_weak_referenceable_dom_object_with_proto};
 use servo_base::generic_channel::GenericSend;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use url::Url;
@@ -30,6 +27,11 @@ use crate::script::dom::blob::Blob;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::url::urlhelper::UrlHelper;
 use crate::script::dom::url::urlsearchparams::URLSearchParams;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{
+    Reflector, reflect_weak_referenceable_dom_object_with_proto,
+};
 
 /// <https://url.spec.whatwg.org/#url>
 #[dom_struct]

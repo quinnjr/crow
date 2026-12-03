@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
@@ -17,6 +16,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::event::Event;
 use crate::script::dom::window::Window;
 use crate::script::dom::xrlayer::XRLayer;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 // https://w3c.github.io/uievents/#interface-uievent
 #[dom_struct]

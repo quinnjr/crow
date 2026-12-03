@@ -8,7 +8,6 @@ use dom_struct::dom_struct;
 use euclid::{Rect, Size2D};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLTextureId};
 use webxr_api::{ContextId as WebXRContextId, LayerId, LayerInit, Viewport};
 
@@ -34,6 +33,7 @@ use crate::script::dom::xrlayer::XRLayer;
 use crate::script::dom::xrsession::XRSession;
 use crate::script::dom::xrview::XRView;
 use crate::script::dom::xrviewport::XRViewport;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 impl Convert<LayerInit> for XRWebGLLayerInit {
     fn convert(self) -> LayerInit {

@@ -4,8 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::Ref;
-use script_bindings::reflector::reflect_dom_object;
 use servo_canvas_traits::webgl::{ActiveAttribInfo, WebGLResult, WebGLVertexArrayId};
 
 use crate::script::dom::bindings::reflector::DomGlobal;
@@ -16,6 +14,8 @@ use crate::script::dom::webgl::vertexarrayobject::{
 use crate::script::dom::webgl::webglbuffer::WebGLBuffer;
 use crate::script::dom::webgl::webglobject::WebGLObject;
 use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script_bindings::cell::Ref;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct WebGLVertexArrayObject {

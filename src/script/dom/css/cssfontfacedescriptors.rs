@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 use style::font_face::DescriptorId;
 
 use crate::script::dom::GlobalScope;
@@ -14,6 +13,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::css::cssfontfacerule::CSSFontFaceRule;
 use crate::script::dom::css::cssstyledeclaration::CSSStyleDeclaration;
 use crate::script::dom::cssstyledeclaration::{CSSModificationAccess, CSSStyleOwner};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct CSSFontFaceDescriptors {

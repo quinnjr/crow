@@ -23,12 +23,6 @@ use net_traits::fetch::fetch_controller::FetchController;
 use net_traits::request::{Destination, RequestId};
 use net_traits::{CoreResourceThread, FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
 use pixels::{CorsStatus, RasterImage};
-use script_bindings::assert::assert_in_script;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::InheritTypes::{
-    ElementTypeId, HTMLElementTypeId, HTMLMediaElementTypeId, NodeTypeId,
-};
-use script_bindings::weakref::WeakRef;
 use servo_base::generic_channel::{self};
 use servo_config::pref;
 use servo_media::player::audio::AudioRenderer;
@@ -114,6 +108,12 @@ use crate::script::fetch::network_listener::{self, FetchResponseListener, Resour
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::assert::assert_in_script;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::InheritTypes::{
+    ElementTypeId, HTMLElementTypeId, HTMLMediaElementTypeId, NodeTypeId,
+};
+use crate::script_bindings::weakref::WeakRef;
 
 /// A CSS file to style the media controls.
 static MEDIA_CONTROL_CSS: &str = include_str!("../../../resources/media-controls.css");

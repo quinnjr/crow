@@ -10,8 +10,8 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::dom::MutNullableDom;
-use script_bindings::root::Dom;
+use crate::script_bindings::dom::MutNullableDom;
+use crate::script_bindings::root::Dom;
 use style::str::{split_html_space_chars, str_join};
 use stylo_dom::ElementState;
 

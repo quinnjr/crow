@@ -12,24 +12,6 @@ use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBuffer, ArrayBufferU8};
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::codegen::GenericBindings::AnalyserNodeBinding::AnalyserNodeMethods;
-use script_bindings::codegen::GenericBindings::AudioBufferSourceNodeBinding::AudioBufferSourceNodeMethods;
-use script_bindings::codegen::GenericBindings::BiquadFilterNodeBinding::BiquadFilterNodeMethods;
-use script_bindings::codegen::GenericBindings::ChannelMergerNodeBinding::ChannelMergerNodeMethods;
-use script_bindings::codegen::GenericBindings::ChannelSplitterNodeBinding::ChannelSplitterNodeMethods;
-use script_bindings::codegen::GenericBindings::ConstantSourceNodeBinding::ConstantSourceNodeMethods;
-use script_bindings::codegen::GenericBindings::ConvolverNodeBinding::{
-    ConvolverNodeMethods, ConvolverOptions,
-};
-use script_bindings::codegen::GenericBindings::DelayNodeBinding::{DelayNodeMethods, DelayOptions};
-use script_bindings::codegen::GenericBindings::GainNodeBinding::GainNodeMethods;
-use script_bindings::codegen::GenericBindings::IIRFilterNodeBinding::IIRFilterNodeMethods;
-use script_bindings::codegen::GenericBindings::OscillatorNodeBinding::OscillatorNodeMethods;
-use script_bindings::codegen::GenericBindings::PannerNodeBinding::PannerNodeMethods;
-use script_bindings::codegen::GenericBindings::PeriodicWaveBinding::PeriodicWaveMethods;
-use script_bindings::codegen::GenericBindings::StereoPannerNodeBinding::StereoPannerNodeMethods;
 use servo_base::id::PipelineId;
 use servo_media::audio::context::{
     AudioContext, AudioContextOptions, OfflineAudioContextOptions, ProcessingState,
@@ -91,6 +73,26 @@ use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
 use crate::script::dom::domexception::{DOMErrorName, DOMException};
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::codegen::GenericBindings::AnalyserNodeBinding::AnalyserNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::AudioBufferSourceNodeBinding::AudioBufferSourceNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::BiquadFilterNodeBinding::BiquadFilterNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::ChannelMergerNodeBinding::ChannelMergerNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::ChannelSplitterNodeBinding::ChannelSplitterNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::ConstantSourceNodeBinding::ConstantSourceNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::ConvolverNodeBinding::{
+    ConvolverNodeMethods, ConvolverOptions,
+};
+use crate::script_bindings::codegen::GenericBindings::DelayNodeBinding::{
+    DelayNodeMethods, DelayOptions,
+};
+use crate::script_bindings::codegen::GenericBindings::GainNodeBinding::GainNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::IIRFilterNodeBinding::IIRFilterNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::OscillatorNodeBinding::OscillatorNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::PannerNodeBinding::PannerNodeMethods;
+use crate::script_bindings::codegen::GenericBindings::PeriodicWaveBinding::PeriodicWaveMethods;
+use crate::script_bindings::codegen::GenericBindings::StereoPannerNodeBinding::StereoPannerNodeMethods;
 
 pub(crate) enum BaseAudioContextOptions {
     AudioContext(RealTimeAudioContextOptions),

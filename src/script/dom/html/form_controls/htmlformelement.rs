@@ -18,18 +18,12 @@ use mime::{self, Mime};
 use net_traits::request::Referrer;
 use rand::random;
 use rustc_hash::FxBuildHasher;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::DocumentFragmentBinding::DocumentFragmentMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::DomObject;
-use servo_constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
 use style::attr::AttrValue;
 use style::str::split_html_space_chars;
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
+use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
@@ -93,6 +87,11 @@ use crate::script::dom::window::Window;
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::fetch::body::Extractable;
 use crate::script::navigation::navigate;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::DocumentFragmentBinding::DocumentFragmentMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::DomObject;
 
 /// <https://html.spec.whatwg.org/multipage/#the-form-element>
 #[dom_struct]

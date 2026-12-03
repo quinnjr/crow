@@ -24,16 +24,15 @@ use net_traits::request::{
     CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, Referrer, RequestBuilder,
 };
 use rand::random;
-use script_bindings::interfaces::HasOrigin;
 use servo_base::generic_channel::{GenericReceiver, GenericSend, GenericSender, RoutedReceiver};
 use servo_base::id::{PipelineId, ServiceWorkerId};
 use servo_config::pref;
-use servo_constellation_traits::{
-    ScopeThings, ServiceWorkerMsg, WorkerGlobalScopeInit, WorkerScriptLoadOrigin,
-};
 use servo_url::{MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 
+use crate::constellation_traits::{
+    ScopeThings, ServiceWorkerMsg, WorkerGlobalScopeInit, WorkerScriptLoadOrigin,
+};
 use crate::script::dom::abstractworker::WorkerScriptMsg;
 use crate::script::dom::abstractworkerglobalscope::{
     WorkerEventLoopMethods, run_worker_event_loop,
@@ -72,6 +71,7 @@ use crate::script::runtime::script_runtime::{IntroductionType, Runtime, ThreadSa
 use crate::script::scripting::fetching_options::ScriptFetchOptions;
 use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
 use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script_bindings::interfaces::HasOrigin;
 
 /// Messages used to control service worker event loop
 #[derive(MallocSizeOf)]

@@ -8,18 +8,20 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::{Reflector, reflect_dom_object, reflect_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{DomRectId, DomRectIndex};
-use servo_constellation_traits::DomRect;
 
+use crate::constellation_traits::DomRect;
 use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::{
     DOMRectInit, DOMRectReadOnlyMethods,
 };
 use crate::script::dom::bindings::error::Fallible;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{
+    Reflector, reflect_dom_object, reflect_dom_object_with_proto,
+};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 pub(crate) struct DOMRectReadOnly {

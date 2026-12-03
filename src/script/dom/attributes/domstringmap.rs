@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use html5ever::{LocalName, ns};
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::DOMStringMapBinding::DOMStringMapMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult};
@@ -14,6 +13,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::bindings::xmlname::matches_name_production;
 use crate::script::dom::element::Element;
 use crate::script::dom::node::NodeTraits;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct DOMStringMap {

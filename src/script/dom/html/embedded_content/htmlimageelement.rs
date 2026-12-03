@@ -23,7 +23,6 @@ use net_traits::{
 };
 use num_traits::ToPrimitive;
 use pixels::{CorsStatus, ImageMetadata, Snapshot};
-use script_bindings::cell::DomRefCell;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_url::ServoUrl;
 use servo_url::origin::MutableOrigin;
@@ -81,6 +80,7 @@ use crate::script::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cor
 use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script_bindings::cell::DomRefCell;
 
 /// <https://html.spec.whatwg.org/multipage/#img-req-state>
 #[derive(Clone, Copy, Default, JSTraceable, MallocSizeOf)]

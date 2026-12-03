@@ -5,7 +5,6 @@
 #![expect(unsafe_code)]
 #![deny(missing_docs)]
 
-use script_bindings::error::Fallible;
 use servo_arc::Arc;
 use style;
 use style::dom::{NodeInfo, TNode};
@@ -22,6 +21,7 @@ use crate::script::dom::node::{Node, NodeFlags};
 use crate::script::layout_dom::{
     ServoDangerousStyleElement, ServoLayoutDomTypeBundle, ServoLayoutNode,
 };
+use crate::script_bindings::error::Fallible;
 
 /// A wrapper around [`LayoutDom<_, Node>`] to be used with `stylo` and `selectors`.
 ///

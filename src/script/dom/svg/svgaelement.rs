@@ -10,7 +10,6 @@ use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use net_traits::blob_url_store::UrlWithBlobClaim;
-use script_bindings::cell::DomRefCell;
 use style::attr::AttrValue;
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
@@ -30,6 +29,7 @@ use crate::script::dom::links::relations::LinkRelations;
 use crate::script::dom::node::Node;
 use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::svg::svggraphicselement::SVGGraphicsElement;
+use crate::script_bindings::cell::DomRefCell;
 
 #[dom_struct]
 pub(crate) struct SVGAElement {

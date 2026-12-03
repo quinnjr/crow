@@ -9,9 +9,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use profile_traits::generic_channel;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::{DOMString, TracedDOMString};
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::GenericSender;
 use servo_bluetooth_traits::{
     BluetoothCharacteristicMsg, BluetoothDescriptorMsg, BluetoothRequest, BluetoothResponse,
@@ -34,6 +31,9 @@ use crate::script::dom::bluetoothremotegattservice::BluetoothRemoteGATTService;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable, MallocSizeOf)]

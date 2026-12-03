@@ -4,7 +4,6 @@
 
 use cssparser::{Parser, serialize_identifier};
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::CSSBinding::PropertyDefinition;
 use style::stylesheets::supports_rule::{Declaration, parse_condition_or_declaration};
 use style::stylesheets::{CssRuleType, UrlExtraData};
 use style::stylist::RegisterCustomPropertyResult;
@@ -18,6 +17,7 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::window::Window;
 use crate::script::dom::worklet::Worklet;
+use crate::script_bindings::codegen::GenericBindings::CSSBinding::PropertyDefinition;
 
 #[expect(clippy::upper_case_acronyms)]
 pub(crate) struct CSS {}

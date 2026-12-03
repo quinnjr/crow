@@ -7,9 +7,6 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, HandleValue, MutableHandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
@@ -28,6 +25,9 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::messageport::MessagePort;
 use crate::script::dom::serviceworker::ServiceWorker;
 use crate::script::dom::windowproxy::WindowProxy;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable, MallocSizeOf)]

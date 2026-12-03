@@ -8,12 +8,12 @@ use std::iter::FromIterator;
 use js::context::JSContext;
 use malloc_size_of::MallocSizeOf;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::str::DOMString;
 use servo_canvas_traits::webgl::{GlType, TexFormat, WebGLSLVersion, WebGLVersion};
+
+use crate::script_bindings::str::DOMString;
 type GLenum = u32;
 
 use js::rust::MutableHandleObject;
-use script_bindings::cell::DomRefCell;
 
 use super::wrapper::{TypedWebGLExtensionWrapper, WebGLExtensionWrapper};
 use super::{WebGLExtension, WebGLExtensionSpec, ext};
@@ -32,6 +32,7 @@ use crate::script::dom::webgl::extensions::oestexturehalffloat::OESTextureHalfFl
 use crate::script::dom::webgl::extensions::webglcolorbufferfloat::WEBGLColorBufferFloat;
 use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
 use crate::script::dom::webgl::webgltexture::TexCompression;
+use crate::script_bindings::cell::DomRefCell;
 
 // Data types that are implemented for texImage2D and texSubImage2D in a WebGL 1.0 context
 // but must trigger a InvalidValue error until the related WebGL Extensions are enabled.

@@ -19,16 +19,14 @@ use net_traits::ResourceThreads;
 use net_traits::image_cache::ImageCache;
 use net_traits::request::UpgradeInsecureNavigations;
 use profile_traits::{mem, time};
-use script_bindings::cell::DomRefCell;
-use script_traits::Painter;
 #[cfg(feature = "devtools")]
 use servo_base::generic_channel::GenericCallback;
 use servo_base::id::PipelineId;
-use servo_constellation_traits::ScriptToConstellationSender;
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use storage_traits::StorageThreads;
 use stylo_atoms::Atom;
 
+use crate::constellation_traits::ScriptToConstellationSender;
 use crate::script::dom::Window;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::DomRoot;
@@ -47,6 +45,8 @@ use crate::script::runtime::job_queue::job_queue_microtask_checkpoint;
 use crate::script::scripting::script_module::{ModuleRequest, ModuleStatus};
 use crate::script::tasks::task::TaskCanceller;
 use crate::script::tasks::task_manager::TaskManager;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_traits::Painter;
 
 #[dom_struct]
 /// <https://drafts.css-houdini.org/worklets/#workletglobalscope>

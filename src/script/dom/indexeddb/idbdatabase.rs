@@ -6,9 +6,6 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::{GenericSend, GenericSender};
 use storage_traits::indexeddb::{AsyncSchemaOperation, IndexedDBThreadMsg, KeyPath, SyncOperation};
 use stylo_atoms::Atom;
@@ -31,6 +28,9 @@ use crate::script::dom::indexeddb::idbobjectstore::{IDBObjectStore, IDBObjectSto
 use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
 use crate::script::dom::indexeddb::idbversionchangeevent::IDBVersionChangeEvent;
 use crate::script::dom::indexeddb::key::is_valid_key_path;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub struct IDBDatabase {

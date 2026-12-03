@@ -38,16 +38,11 @@ use net_traits::{
     FetchMetadata, FilteredMetadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
     trim_http_whitespace,
 };
-use script_bindings::cell::DomRefCell;
-use script_bindings::num::Finite;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::trace::RootedTraceableBox;
-use script_traits::DocumentActivity;
-use servo_constellation_traits::BlobImpl;
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use url::Position;
 
+use crate::constellation_traits::BlobImpl;
 use crate::script::dom::bindings::buffer_source::{HeapBufferSource, get_buffer_source_copy};
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -88,6 +83,11 @@ use crate::script::fetch::network_listener::{self, FetchResponseListener, Resour
 use crate::script::mime::{APPLICATION, CHARSET, HTML, MimeExt, TEXT, XML};
 use crate::script::tasks::task_source::{SendableTaskSource, TaskSourceName};
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_traits::DocumentActivity;
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum XMLHttpRequestState {

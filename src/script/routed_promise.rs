@@ -3,8 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use script_bindings::reflector::DomObject;
-pub(crate) use script_bindings::routed_promise::RoutedPromiseListener;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use servo_base::generic_channel::GenericCallback;
@@ -12,6 +10,8 @@ use servo_base::generic_channel::GenericCallback;
 use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
 use crate::script::dom::promise::RootedPromise;
 use crate::script::tasks::task_source::TaskSource;
+use crate::script_bindings::reflector::DomObject;
+pub(crate) use crate::script_bindings::routed_promise::RoutedPromiseListener;
 
 pub(crate) struct RoutedPromiseContext<
     R: Serialize + DeserializeOwned + Send,

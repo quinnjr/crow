@@ -36,7 +36,6 @@ use servo_base::generic_channel::{GenericReceiver, GenericSharedMemory};
 use servo_base::id::{PainterId, PipelineId, WebViewId};
 use servo_base::threadboost::{BoostAffinity, ThreadPriority};
 use servo_config::{opts, pref};
-use servo_constellation_traits::{EmbedderToConstellationMessage, PaintMetricEvent};
 use servo_geometry::DeviceIndependentPixel;
 use smallvec::SmallVec;
 use style_traits::CSSPixel;
@@ -57,15 +56,18 @@ use webrender_api::{
 };
 use wr_malloc_size_of::MallocSizeOfOps;
 
-use crate::Paint;
-use crate::paint::{RepaintReason, WebRenderDebugOption};
-use crate::refresh_driver::{AnimationRefreshDriverObserver, BaseRefreshDriver};
-use crate::render_notifier::RenderNotifier;
-use crate::screenshot::ScreenshotTaker;
-use crate::web_content_animation::WebContentAnimator;
+use crate::constellation_traits::{EmbedderToConstellationMessage, PaintMetricEvent};
+use crate::paint::Paint;
+use crate::paint::paint::{RepaintReason, WebRenderDebugOption};
+use crate::paint::refresh_driver::{AnimationRefreshDriverObserver, BaseRefreshDriver};
+use crate::paint::render_notifier::RenderNotifier;
+use crate::paint::screenshot::ScreenshotTaker;
+use crate::paint::web_content_animation::WebContentAnimator;
 #[cfg(feature = "webgl")]
-use crate::webrender_external_images::WebGLExternalImages;
-use crate::webview_renderer::{PinchZoomResult, ScrollResult, UnknownWebView, WebViewRenderer};
+use crate::paint::webrender_external_images::WebGLExternalImages;
+use crate::paint::webview_renderer::{
+    PinchZoomResult, ScrollResult, UnknownWebView, WebViewRenderer,
+};
 
 /// A [`Painter`] is responsible for all of the painting to a particular [`RenderingContext`].
 /// This holds all of the WebRender specific data structures and state necessary for painting

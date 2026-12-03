@@ -5,7 +5,7 @@
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 
-use crate::actor::{Actor, ActorRegistry, new_actor_name};
+use crate::devtools::actor::{Actor, ActorRegistry, new_actor_name};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -10,7 +10,6 @@ use net_traits::request::{
     CredentialsMode, Destination, RequestBody, RequestId, create_request_body_with_content,
 };
 use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
-use script_bindings::str::DOMString;
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
@@ -35,6 +34,7 @@ use crate::script::fetch::network_listener::{
 };
 use crate::script::tasks::task::TaskOnce;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::str::DOMString;
 
 pub(crate) struct CSPViolationReportTask {
     global: Trusted<GlobalScope>,

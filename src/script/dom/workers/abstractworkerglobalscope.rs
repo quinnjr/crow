@@ -8,10 +8,9 @@ use crossbeam_channel::{Receiver, Select};
 #[cfg(feature = "devtools")]
 use devtools_traits::DevtoolScriptControlMsg;
 use rustc_hash::FxHashSet;
-use script_bindings::reflector::DomObject;
 use servo_base::generic_channel::RoutedReceiver;
-use servo_constellation_traits::WorkerAnimationFrameTick;
 
+use crate::constellation_traits::WorkerAnimationFrameTick;
 use crate::script::dom::bindings::conversions::DerivedFrom;
 use crate::script::dom::dedicatedworkerglobalscope::AutoWorkerReset;
 use crate::script::dom::globalscope::GlobalScope;
@@ -19,6 +18,7 @@ use crate::script::dom::worker::TrustedWorkerAddress;
 use crate::script::dom::workerglobalscope::WorkerGlobalScope;
 use crate::script::realms::enter_auto_realm;
 use crate::script::tasks::task_queue::{QueuedTaskConversion, TaskQueue};
+use crate::script_bindings::reflector::DomObject;
 
 pub(crate) trait WorkerEventLoopMethods {
     type WorkerMsg: QueuedTaskConversion + Send;

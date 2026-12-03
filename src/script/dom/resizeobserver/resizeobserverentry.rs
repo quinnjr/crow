@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::codegen::Bindings::ResizeObserverEntryBinding::ResizeObserverEntryMethods;
 use crate::script::dom::bindings::frozenarray::CachedFrozenArray;
@@ -14,6 +13,7 @@ use crate::script::dom::domrectreadonly::DOMRectReadOnly;
 use crate::script::dom::element::Element;
 use crate::script::dom::resizeobserversize::ResizeObserverSize;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://drafts.csswg.org/resize-observer/#resize-observer-entry-interface>
 #[dom_struct]

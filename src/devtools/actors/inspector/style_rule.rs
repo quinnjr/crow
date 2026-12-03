@@ -18,11 +18,11 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use servo_base::generic_channel;
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::inspector::node::NodeActor;
-use crate::actors::inspector::walker::WalkerActor;
-use crate::protocol::ClientRequest;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::inspector::node::NodeActor;
+use crate::devtools::actors::inspector::walker::WalkerActor;
+use crate::devtools::protocol::ClientRequest;
 
 const ELEMENT_STYLE_TYPE: u32 = 100;
 

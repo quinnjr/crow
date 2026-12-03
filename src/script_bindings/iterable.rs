@@ -15,22 +15,22 @@ use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue, MutableHandleObject};
 
-use crate::codegen::GenericBindings::IterableIteratorBinding::{
+use crate::script_bindings::codegen::GenericBindings::IterableIteratorBinding::{
     IterableKeyAndValueResult, IterableKeyOrValueResult,
 };
-use crate::codegen::PrototypeList;
-use crate::conversions::IDLInterface;
-use crate::error::Fallible;
-use crate::interfaces::{DomHelpers, GlobalScopeHelpers};
-use crate::js::JS_NewObject;
-use crate::reflector::{
+use crate::script_bindings::codegen::PrototypeList;
+use crate::script_bindings::conversions::IDLInterface;
+use crate::script_bindings::error::Fallible;
+use crate::script_bindings::interfaces::{DomHelpers, GlobalScopeHelpers};
+use crate::script_bindings::js::JS_NewObject;
+use crate::script_bindings::reflector::{
     DomGlobalGeneric, DomObjectIteratorWrap, DomObjectWrap, HasPrototype, PrototypeInitializer,
     Reflector,
 };
-use crate::root::{Dom, DomRoot, Root};
-use crate::trace::NoTrace;
-use crate::utils::DOMClass;
-use crate::{DomTypes, JSTraceable};
+use crate::script_bindings::root::{Dom, DomRoot, Root};
+use crate::script_bindings::trace::NoTrace;
+use crate::script_bindings::utils::DOMClass;
+use crate::script_bindings::{DomTypes, JSTraceable};
 
 /// The values that an iterator will iterate over.
 #[derive(JSTraceable, MallocSizeOf)]
@@ -115,7 +115,8 @@ impl<
         <T as IteratorDerives>::derives(class)
     }
 
-    const PROTO_ID: crate::codegen::PrototypeList::ID = crate::codegen::PrototypeList::ID::Last;
+    const PROTO_ID: crate::script_bindings::codegen::PrototypeList::ID =
+        crate::script_bindings::codegen::PrototypeList::ID::Last;
 }
 
 impl<D: DomTypes, T: DomObjectIteratorWrap<D> + JSTraceable + Iterable + DomGlobalGeneric<D>>

@@ -15,7 +15,6 @@ use js::realm::CurrentRealm;
 use js::rust::wrappers2::JS_GetPendingException;
 use js::rust::{HandleObject, HandleValue as SafeHandleValue, HandleValue, MutableHandleValue};
 use js::typedarray::Uint8;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
@@ -35,6 +34,7 @@ use crate::script::dom::stream::underlyingsourcecontainer::{
     UnderlyingSourceContainer, UnderlyingSourceType,
 };
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// The fulfillment handler for
 /// <https://streams.spec.whatwg.org/#readable-stream-default-controller-call-pull-if-needed>

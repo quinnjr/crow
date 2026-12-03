@@ -11,7 +11,7 @@ use servo_canvas_traits::canvas::{
 };
 use webrender_api::ImageDescriptor;
 
-use crate::canvas_data::Filter;
+use crate::canvas::canvas_data::Filter;
 
 pub(crate) struct CanvasStoreSizesPerType {
     pub name: &'static str,

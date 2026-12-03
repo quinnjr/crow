@@ -26,30 +26,15 @@ use keyboard_types::{
     Code, Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey,
 };
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
-use script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
-#[cfg(feature = "gamepad")]
-use script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingType;
-use script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLLabelElementBinding::HTMLLabelElementMethods;
-use script_bindings::codegen::GenericBindings::TouchBinding::TouchMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::{ScrollBehavior, WindowMethods};
-use script_bindings::inheritance::Castable;
-use script_bindings::num::Finite;
-use script_bindings::root::{Dom, DomRoot, DomSlice};
-use script_bindings::str::DOMString;
-use script_traits::{ConstellationInputEvent, MouseButtons};
 use servo_config::pref;
-use servo_constellation_traits::{
-    KeyboardScroll, LoadData, NavigationHistoryBehavior, ScriptToConstellationMessage,
-};
 use servo_url::ServoUrl;
 use style::Atom;
 use style_traits::CSSPixel;
 use webrender_api::ExternalScrollId;
 
+use crate::constellation_traits::{
+    KeyboardScroll, LoadData, NavigationHistoryBehavior, ScriptToConstellationMessage,
+};
 use crate::layout_api::{HitTestFlags, ScrollContainerQueryFlags, node_id_from_scroll_id};
 #[cfg(feature = "gamepad")]
 use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::PermissionName;
@@ -87,6 +72,23 @@ use crate::script::dom::window::windowproxy::WindowOpenType;
 use crate::script::drag::drag_gesture::DragGesture;
 use crate::script::navigation::navigate;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
+#[cfg(feature = "gamepad")]
+use crate::script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingType;
+use crate::script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLLabelElementBinding::HTMLLabelElementMethods;
+use crate::script_bindings::codegen::GenericBindings::TouchBinding::TouchMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::{
+    ScrollBehavior, WindowMethods,
+};
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::root::{Dom, DomRoot, DomSlice};
+use crate::script_bindings::str::DOMString;
+use crate::script_traits::{ConstellationInputEvent, MouseButtons};
 
 /// A data structure used for tracking the state of a particular mouse button's clicks.
 /// This is used to determine when to fire click events and for click counting. Click
@@ -2296,7 +2298,7 @@ impl DocumentEventHandler {
         gamepad_index: usize,
         update_type: GamepadUpdateType,
     ) {
-        use script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMethods;
+        use crate::script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMethods;
         // Step 1. Let now be the current high resolution time given
         //         gamepad's relevant global object.
         let now = *self.window.Performance(cx).Now();

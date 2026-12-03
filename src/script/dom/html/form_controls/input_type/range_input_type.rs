@@ -9,10 +9,6 @@ use euclid::num::Zero;
 use euclid::{Point2D, Rect};
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use script_bindings::domstring::parse_floating_point_number;
-use script_bindings::root::{Dom, DomRoot};
 use style::attr::AttrValue;
 use style::logical_geometry::PhysicalSide;
 use style::selector_parser::PseudoElement;
@@ -34,6 +30,10 @@ use crate::script::dom::pointerevent::PointerEvent;
 use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
 use crate::script::dom::types::MouseEvent;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script_bindings::domstring::parse_floating_point_number;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 #[derive(Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

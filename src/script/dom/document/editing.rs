@@ -13,14 +13,6 @@ use js::context::{JSContext, NoGC};
 use keyboard_types::{
     Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey, ShortcutMatcher,
 };
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::codegen::GenericBindings::UIEventBinding::UIEventMethods as _;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
 use servo_base::generic_channel::GenericCallback;
 
 use crate::layout_api::{QueryMsg, SegmentGranularity};
@@ -41,6 +33,14 @@ use crate::script::drag::document_selection_drag::{
 };
 use crate::script::drag::drag_data_store::{DragDataStore, Kind, Mode};
 use crate::script::drag::drag_gesture::{DragGesture, DragHandler};
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::codegen::GenericBindings::UIEventBinding::UIEventMethods as _;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
 
 #[cfg(target_os = "macos")]
 pub(crate) const CMD_OR_CONTROL: Modifiers = Modifiers::META;

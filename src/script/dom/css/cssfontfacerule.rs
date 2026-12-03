@@ -6,8 +6,6 @@ use std::cell::RefCell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::dom::MutNullableDom;
-use script_bindings::reflector::reflect_dom_object;
 use servo_arc::Arc;
 use style::font_face::DescriptorId;
 use style::shared_lock::{Locked, ToCssWithGuard};
@@ -22,6 +20,8 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::css::cssfontfacedescriptors::CSSFontFaceDescriptors;
 use crate::script::dom::cssgroupingrule::CSSGroupingRule;
 use crate::script::dom::window::Window;
+use crate::script_bindings::dom::MutNullableDom;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct CSSFontFaceRule {

@@ -25,9 +25,6 @@ use js::rust::wrappers2::{
 };
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::request::{Destination, Referrer, RequestClient};
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::settings_stack::run_a_callback;
 
 use crate::script::DomTypeHolder;
 use crate::script::dom::bindings::error::throw_dom_exception;
@@ -46,6 +43,9 @@ use crate::script::scripting::script_module::{
     module_script_from_reference_private,
 };
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::settings_stack::run_a_callback;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

@@ -17,7 +17,6 @@ use net_traits::request::{
     CorsSettings, CredentialsMode, Destination, ParserMetadata, Referrer, RequestClient,
 };
 use net_traits::{CoreResourceMsg, FetchChannels, ReferrerPolicy, ResourceThreads};
-use script_bindings::root::Dom;
 use servo_base::generic_channel::GenericSend;
 use servo_base::id::{PipelineId, WebViewId};
 use servo_url::ServoUrl;
@@ -31,6 +30,7 @@ use crate::script::dom::processingoptions::determine_cors_settings_for_token;
 use crate::script::fetch::fetch::create_a_potential_cors_request;
 use crate::script::scripting::fetching_options::ScriptFetchOptions;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::root::Dom;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

@@ -26,17 +26,15 @@ use net_traits::{
     BoxedFetchCallback, CoreResourceThread, DOCUMENT_ACCEPT_HEADER_VALUE, FetchResponseMsg,
     Metadata, ReferrerPolicy, fetch_async, set_default_accept_language,
 };
-use script_bindings::inheritance::Castable;
-use script_traits::{DocumentActivity, NewPipelineInfo, WebViewState};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_constellation_traits::{
-    LoadData, LoadOrigin, NavigationHistoryBehavior, ScriptToConstellationMessage,
-    TargetSnapshotParams,
-};
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use url::Position;
 
+use crate::constellation_traits::{
+    LoadData, LoadOrigin, NavigationHistoryBehavior, ScriptToConstellationMessage,
+    TargetSnapshotParams,
+};
 use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::refcounted::Trusted;
@@ -48,6 +46,8 @@ use crate::script::dom::window::Window;
 use crate::script::dom::windowproxy::WindowProxy;
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::messaging::MainThreadScriptMsg;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_traits::{DocumentActivity, NewPipelineInfo, WebViewState};
 
 #[derive(Clone)]
 pub struct NavigationListener {

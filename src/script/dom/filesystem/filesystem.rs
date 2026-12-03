@@ -4,13 +4,13 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::FileSystemBinding::FileSystemMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::bindings::str::USVString;
 use crate::script::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct FileSystem {

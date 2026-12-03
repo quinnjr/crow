@@ -7,10 +7,6 @@ use std::cell::RefCell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::Trace;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::num::Finite;
-use script_bindings::reflector::Reflector;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_url::ServoUrl;
 use strum::VariantArray;
@@ -25,6 +21,10 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::performance::performancenavigationtiming::PerformanceNavigationTiming;
 use crate::script::dom::performance::performanceresourcetiming::PerformanceResourceTiming;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::Reflector;
 
 /// All supported entry types, in alphabetical order.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq, VariantArray)]

@@ -6,17 +6,17 @@ use std::slice::Iter;
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{FileListId, FileListIndex};
-use servo_constellation_traits::SerializableFileList;
 
+use crate::constellation_traits::SerializableFileList;
 use crate::script::dom::bindings::codegen::Bindings::FileListBinding::FileListMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::file::File;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 // https://w3c.github.io/FileAPI/#dfn-filelist
 #[dom_struct]

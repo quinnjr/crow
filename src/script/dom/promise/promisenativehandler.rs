@@ -7,11 +7,11 @@ use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleValue;
 use malloc_size_of::MallocSizeOf;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::trace::JSTraceable;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// Types that implement the `Callback` trait follow the same rooting requirements
 /// as types that use the `#[dom_struct]` attribute.

@@ -3,8 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use html5ever::local_name;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
 
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
 use crate::script::dom::document::Document;
@@ -21,6 +19,8 @@ use crate::script::dom::html::htmllielement::HTMLLIElement;
 use crate::script::dom::html::htmltableelement::HTMLTableElement;
 use crate::script::dom::selection::Selection;
 use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-delete-command>
 pub(crate) fn execute_delete_command(

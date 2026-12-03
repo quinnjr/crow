@@ -7,8 +7,6 @@ use js::gc::HandleValue;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue};
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMarkOptions;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
@@ -22,6 +20,8 @@ use crate::script::dom::bindings::structuredclone;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::performance::performanceentry::{EntryType, PerformanceEntry};
 use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMarkOptions;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct PerformanceMark {

@@ -8,20 +8,22 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUIndexFormat, GPURenderBundleDescriptor, GPURenderBundleEncoderDescriptor,
-    GPURenderBundleEncoderMethods, GPURenderBundleEncoderWrap,
-};
-use script_bindings::interfaces::PromiseHelpers;
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
 use webgpu_traits::{
     BindingCommand, BufferSize, DebugCommand, RenderBundleDepthStencil, RenderBundleDescriptor,
     RenderBundleEncoderCommand, RenderBundleEncoderDescriptor, RenderCommand, WebGPU,
     WebGPURenderBundle, WebGPURenderBundleEncoder, WebGPURequest,
 };
 
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUIndexFormat, GPURenderBundleDescriptor, GPURenderBundleEncoderDescriptor,
+    GPURenderBundleEncoderMethods, GPURenderBundleEncoderWrap,
+};
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
 use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::error::Fallible;
 use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};

@@ -35,10 +35,10 @@ use tokio::task::yield_now;
 use uuid::Uuid;
 use walkdir::WalkDir;
 
-use crate::async_runtime::spawn_task;
-use crate::embedder::NetToEmbedderMsg;
-use crate::fetch::methods::{CancellationListener, Data, RangeRequestBounds};
-use crate::protocols::get_range_request_bounds;
+use crate::net::async_runtime::spawn_task;
+use crate::net::embedder::NetToEmbedderMsg;
+use crate::net::fetch::methods::{CancellationListener, Data, RangeRequestBounds};
+use crate::net::protocols::get_range_request_bounds;
 
 pub const FILE_CHUNK_SIZE: usize = 32768; // 32 KB
 

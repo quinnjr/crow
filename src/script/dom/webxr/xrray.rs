@@ -7,8 +7,6 @@ use euclid::{Angle, RigidTransform3D, Rotation3D, Vector3D};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use js::typedarray::{Float32, HeapFloat32Array};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::trace::RootedTraceableBox;
 use webxr_api::{ApiSpace, Ray};
 
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
@@ -22,6 +20,8 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::dompointreadonly::DOMPointReadOnly;
 use crate::script::dom::window::Window;
 use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 pub(crate) struct XRRay {

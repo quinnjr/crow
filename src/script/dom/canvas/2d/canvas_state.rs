@@ -23,7 +23,6 @@ use js::context::{JSContext, NoGC};
 use net_traits::image_cache::{ImageCache, ImageResponse};
 use net_traits::request::CorsSettings;
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
-use script_bindings::cell::DomRefCell;
 use servo_arc::Arc as ServoArc;
 use servo_base::generic_channel::GenericBufferedSender;
 use servo_base::{Epoch, generic_channel};
@@ -34,7 +33,6 @@ use servo_canvas_traits::canvas::{
     ShadowOptions, TextRun,
 };
 use servo_config::pref;
-use servo_constellation_traits::ScriptToConstellationMessage;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
 use style::computed_values::font_variant_position::T as FontVariantPosition;
@@ -58,6 +56,7 @@ use style_traits::{CssWriter, ParsingMode};
 use unicode_script::Script;
 use webrender_api::ImageKey;
 
+use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext, RenderingContext};
 use crate::script::conversions::Convert;
 use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
@@ -92,6 +91,7 @@ use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::offscreencanvas::OffscreenCanvas;
 use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
 use crate::script::dom::textmetrics::TextMetrics;
+use crate::script_bindings::cell::DomRefCell;
 
 const HANGING_BASELINE_DEFAULT: f64 = 0.8;
 const IDEOGRAPHIC_BASELINE_DEFAULT: f64 = 0.5;

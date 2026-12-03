@@ -15,7 +15,7 @@ pub mod traits;
 pub(crate) mod dom {
     pub(crate) mod types {}
     pub(crate) mod bindings {
-        pub(crate) use script_bindings::*;
+        pub(crate) use crate::script_bindings::*;
     }
 }
 
@@ -27,12 +27,11 @@ pub(crate) mod codegen {
         pub(crate) mod import {
             pub(crate) use std::ptr;
 
-            pub(crate) use script_bindings::DomTypes;
-            pub(crate) use script_bindings::codegen::PrototypeList;
-            pub(crate) use script_bindings::conversions::IDLInterface;
-            pub(crate) use script_bindings::reflector::Reflector;
-            pub(crate) use script_bindings::utils::DOMClass;
-
+            pub(crate) use crate::script_bindings::DomTypes;
+            pub(crate) use crate::script_bindings::codegen::PrototypeList;
+            pub(crate) use crate::script_bindings::conversions::IDLInterface;
+            pub(crate) use crate::script_bindings::reflector::Reflector;
+            pub(crate) use crate::script_bindings::utils::DOMClass;
             pub(crate) use crate::script_webcrypto::traits::Equivalence;
         }
 

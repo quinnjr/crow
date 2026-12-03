@@ -14,15 +14,11 @@ use js::rust::HandleObject;
 use js::typedarray::{ClampedU8, HeapUint8ClampedArray, TypedArray, Uint8ClampedArray};
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use script_bindings::trace::RootedTraceableBox;
 #[cfg(feature = "webgl")]
 use servo_base::generic_channel::GenericSharedMemory;
 use servo_base::id::{ImageDataId, ImageDataIndex};
-use servo_constellation_traits::SerializableImageData;
 
+use crate::constellation_traits::SerializableImageData;
 use crate::script::dom::bindings::buffer_source::{
     HeapBufferSource, create_buffer_source, create_heap_buffer_source_with_length,
 };
@@ -32,6 +28,10 @@ use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBin
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 pub(crate) struct ImageData {

@@ -11,6 +11,12 @@ use std::time::{Duration, Instant};
 use content_security_policy as csp;
 use cookie::Cookie as CookiePair;
 use crossbeam_channel::{Receiver, unbounded};
+use crow::net::cookie::ServoCookie;
+use crow::net::cookie_storage::CookieStorage;
+use crow::net::fetch::methods::{self};
+use crow::net::http_loader::{determine_requests_referrer, serialize_origin};
+use crow::net::resource_thread::AuthCacheEntry;
+use crow::net::test::DECODER_BUFFER_SIZE;
 use devtools_traits::{
     ChromeToDevtoolsControlMsg, DevtoolsControlMsg, HttpRequest as DevtoolsHttpRequest,
     HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
@@ -29,12 +35,6 @@ use http::{HeaderName, Method, StatusCode};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Body, Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::cookie::ServoCookie;
-use net::cookie_storage::CookieStorage;
-use net::fetch::methods::{self};
-use net::http_loader::{determine_requests_referrer, serialize_origin};
-use net::resource_thread::AuthCacheEntry;
-use net::test::DECODER_BUFFER_SIZE;
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::http_status::HttpStatus;
 use net_traits::request::{
@@ -1850,12 +1850,12 @@ fn test_dont_prompt_credentials_when_unauthorized_response_contains_no_www_authe
                 return;
             };
             match msg {
-                net::embedder::NetToEmbedderMsg::RequestAuthentication(..) => {
+                crow::net::embedder::NetToEmbedderMsg::RequestAuthentication(..) => {
                     panic!(
                         "Should not have requested authentication as there's no www-authenticate header"
                     );
                 },
-                net::embedder::NetToEmbedderMsg::WebResourceRequested(..) => {},
+                crow::net::embedder::NetToEmbedderMsg::WebResourceRequested(..) => {},
                 _ => unreachable!(),
             }
         }

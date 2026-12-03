@@ -8,13 +8,13 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use malloc_size_of_derive::MallocSizeOf;
 use num_traits::bounds::UpperBounded;
-use script_bindings::DomTypes;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUSupportedLimitsMethods, GPUSupportedLimitsWrap,
-};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
 use webgpu_traits::Limits;
 
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUSupportedLimitsMethods, GPUSupportedLimitsWrap,
+};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
 use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::traits::Equivalence;

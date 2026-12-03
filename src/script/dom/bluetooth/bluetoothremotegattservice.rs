@@ -5,8 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
 use servo_bluetooth_traits::{BluetoothResponse, GATTType};
 
 use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;
@@ -22,6 +20,8 @@ use crate::script::dom::bluetoothuuid::{
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::RootedPromise;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 // https://webbluetoothcg.github.io/web-bluetooth/#bluetoothremotegattservice
 #[dom_struct]

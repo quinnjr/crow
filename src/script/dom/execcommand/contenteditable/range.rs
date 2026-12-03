@@ -3,8 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::{JSContext, NoGC};
-use script_bindings::inheritance::Castable;
-use script_bindings::str::DOMString;
 
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
@@ -21,6 +19,8 @@ use crate::script::dom::node::Node;
 use crate::script::dom::range::Range;
 use crate::script::dom::selection::Selection;
 use crate::script::dom::text::Text;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::str::DOMString;
 
 pub(crate) struct ContainedNodes<'a> {
     range: &'a Range,

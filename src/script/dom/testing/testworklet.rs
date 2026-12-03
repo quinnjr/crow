@@ -10,8 +10,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::codegen::Bindings::TestWorkletBinding::TestWorkletMethods;
 use crate::script::dom::bindings::codegen::Bindings::WorkletBinding::Worklet_Binding::WorkletMethods;
@@ -24,6 +22,8 @@ use crate::script::dom::window::Window;
 use crate::script::dom::worklet::Worklet;
 use crate::script::dom::workletglobalscope::WorkletGlobalScopeType;
 use crate::script::dom::{RootedPromise, StatelessWorkletThreadPool};
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct TestWorklet {

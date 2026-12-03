@@ -77,33 +77,33 @@ use tokio_stream::wrappers::ReceiverStream;
 use tracing::Instrument;
 use uuid::Uuid;
 
-use crate::async_runtime::spawn_task;
-use crate::connector::{
+use crate::net::async_runtime::spawn_task;
+use crate::net::connector::{
     CertificateErrorOverrideManager, ServoClient, TlsHandshakeInfo, create_tls_config,
 };
-use crate::cookie::ServoCookie;
-use crate::cookie_storage::CookieStorage;
-use crate::decoder::Decoder;
+use crate::net::cookie::ServoCookie;
+use crate::net::cookie_storage::CookieStorage;
+use crate::net::decoder::Decoder;
 #[cfg(feature = "devtools")]
-use crate::devtools::{
+use crate::net::devtools::{
     body_for_devtools, prepare_devtools_request, send_request_to_devtools,
     send_response_values_to_devtools,
 };
-use crate::devtools::{
+use crate::net::devtools::{
     send_early_httprequest_to_devtools, send_response_to_devtools, send_security_info_to_devtools,
 };
-use crate::embedder::NetToEmbedderMsg;
-use crate::fetch::cors_cache::CorsCache;
-use crate::fetch::fetch_params::FetchParams;
-use crate::fetch::headers::{SecFetchDest, SecFetchMode, SecFetchSite, SecFetchUser};
-use crate::fetch::methods::{Data, DoneChannel, FetchContext, Target, fetch, main_fetch};
-use crate::hsts::HstsList;
-use crate::http_cache::{
+use crate::net::embedder::NetToEmbedderMsg;
+use crate::net::fetch::cors_cache::CorsCache;
+use crate::net::fetch::fetch_params::FetchParams;
+use crate::net::fetch::headers::{SecFetchDest, SecFetchMode, SecFetchSite, SecFetchUser};
+use crate::net::fetch::methods::{Data, DoneChannel, FetchContext, Target, fetch, main_fetch};
+use crate::net::hsts::HstsList;
+use crate::net::http_cache::{
     CacheKey, CachedResourcesOrGuard, HttpCache, ValidationStatus, construct_response,
     invalidate_cached_resources, refresh,
 };
-use crate::resource_thread::{AuthCache, AuthCacheEntry};
-use crate::websocket_loader::start_websocket;
+use crate::net::resource_thread::{AuthCache, AuthCacheEntry};
+use crate::net::websocket_loader::start_websocket;
 
 #[cfg(feature = "devtools")]
 type DevtoolsResponse = Option<devtools_traits::ChromeToDevtoolsControlMsg>;

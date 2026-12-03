@@ -5,8 +5,6 @@
 use std::fmt;
 
 use dom_struct::dom_struct;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::TrustedScriptURLBinding::TrustedScriptURLMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptURLOrUSVString;
@@ -18,6 +16,8 @@ use crate::script::dom::trustedtypes::trustedtypepolicy::TrustedType;
 use crate::script::dom::trustedtypes::trustedtypepolicyfactory::{
     DEFAULT_SCRIPT_SINK_GROUP, TrustedTypePolicyFactory,
 };
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub struct TrustedScriptURL {

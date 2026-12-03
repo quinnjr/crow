@@ -18,8 +18,6 @@ use net_traits::image_cache::{
 };
 use net_traits::request::{Destination, Initiator, ParserMetadata, RequestBuilder};
 use net_traits::{NetworkError, ReferrerPolicy};
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::Dom;
 use servo_arc::Arc;
 use style::attr::AttrValue;
 use style::media_queries::MediaList as StyleMediaList;
@@ -61,6 +59,8 @@ use crate::script::dom::types::EventTarget;
 use crate::script::scripting::fetching_options::ScriptFetchOptions;
 use crate::script::scripting::script_module::fetch_a_modulepreload_module;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::Dom;
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) struct RequestGenerationId(u32);

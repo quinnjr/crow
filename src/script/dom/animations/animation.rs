@@ -5,10 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::root::DomRoot;
 
 use crate::script::dom::animationeffect::AnimationEffect;
 use crate::script::dom::bindings::codegen::Bindings::AnimationBinding::AnimationMethods;
@@ -17,6 +13,10 @@ use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::types::AnimationTimeline;
 use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::root::DomRoot;
 
 /// <https://drafts.csswg.org/web-animations-1/#animation>
 #[dom_struct]

@@ -7,8 +7,6 @@ use js::context::JSContext;
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::{HandleObject, HandleValue as SafeHandleValue};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::rooted_heap_handle;
 
 use super::byteteeunderlyingsource::ByteTeeUnderlyingSource;
 use crate::script::dom::bindings::callback::ExceptionHandling;
@@ -22,6 +20,8 @@ use crate::script::dom::messageport::MessagePort;
 use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
 use crate::script::dom::stream::defaultteeunderlyingsource::DefaultTeeUnderlyingSource;
 use crate::script::dom::stream::transformstream::TransformStream;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::rooted_heap_handle;
 
 /// A variation of [UnderlyingSourceType] used for storing state within UnderlyingContainer.
 /// All variants have identical meanings to [UnderlyingSourceType].

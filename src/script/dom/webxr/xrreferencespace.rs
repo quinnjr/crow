@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use euclid::{Point2D, RigidTransform3D};
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 use webxr_api::{self, Floor, Frame, Space};
 
 use crate::script::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::{
@@ -19,6 +18,7 @@ use crate::script::dom::window::Window;
 use crate::script::dom::xrrigidtransform::XRRigidTransform;
 use crate::script::dom::xrsession::{ApiPose, BaseTransform, XRSession, cast_transform};
 use crate::script::dom::xrspace::XRSpace;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct XRReferenceSpace {

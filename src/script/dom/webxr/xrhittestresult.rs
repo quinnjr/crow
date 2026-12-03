@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use webxr_api::HitTestResult;
 
 use crate::script::dom::bindings::codegen::Bindings::XRHitTestResultBinding::XRHitTestResultMethods;
@@ -14,6 +13,7 @@ use crate::script::dom::window::Window;
 use crate::script::dom::xrframe::XRFrame;
 use crate::script::dom::xrpose::XRPose;
 use crate::script::dom::xrspace::XRSpace;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct XRHitTestResult {

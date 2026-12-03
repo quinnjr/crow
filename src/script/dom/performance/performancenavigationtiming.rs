@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
 use super::performanceresourcetiming::{InitiatorType, PerformanceResourceTiming, TimingSourceRef};
 use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
@@ -15,6 +14,7 @@ use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::document::Document;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 /// <https://w3c.github.io/navigation-timing/#dom-performancenavigationtiming>

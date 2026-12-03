@@ -8,7 +8,6 @@ use std::default::Default;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
@@ -24,6 +23,7 @@ use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::node::NodeTraits;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 // https://w3c.github.io/uievents/#interface-uievent
 #[dom_struct]

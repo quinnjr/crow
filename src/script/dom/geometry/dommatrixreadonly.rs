@@ -15,17 +15,11 @@ use js::jsval;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Float64Array, HeapFloat32Array, HeapFloat64Array};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use script_bindings::trace::RootedTraceableBox;
 use servo_base::id::{DomMatrixId, DomMatrixIndex};
-use servo_constellation_traits::DomMatrix;
 use style::stylesheets::CssRuleType;
 use style_traits::ParsingMode;
 
+use crate::constellation_traits::DomMatrix;
 use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::{
@@ -44,6 +38,12 @@ use crate::script::dom::dommatrix::DOMMatrix;
 use crate::script::dom::dompoint::DOMPoint;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 #[expect(non_snake_case)]

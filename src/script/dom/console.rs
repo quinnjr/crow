@@ -35,13 +35,6 @@ use js::rust::wrappers2::{
 #[cfg(feature = "devtools")]
 use js::rust::{CapturedJSStack, describe_scripted_caller, for_of};
 use js::rust::{HandleObject, HandleValue, IdVector, ToNumber, ToString};
-#[cfg(feature = "devtools")]
-use script_bindings::codegen::PrototypeList::proto_id_to_name;
-use script_bindings::conversions::get_dom_class;
-use script_bindings::js::{
-    GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetPropertyById, JS_GetPrototype,
-    JS_IdToValue,
-};
 
 use crate::script::dom::bindings::codegen::Bindings::ConsoleBinding::consoleMethods;
 #[cfg(feature = "devtools")]
@@ -52,6 +45,13 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::globalscope::GlobalScope;
 #[cfg(feature = "devtools")]
 use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+#[cfg(feature = "devtools")]
+use crate::script_bindings::codegen::PrototypeList::proto_id_to_name;
+use crate::script_bindings::conversions::get_dom_class;
+use crate::script_bindings::js::{
+    GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetPropertyById, JS_GetPrototype,
+    JS_IdToValue,
+};
 
 /// The maximum object depth logged by console methods.
 const MAX_LOG_DEPTH: usize = 10;

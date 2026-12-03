@@ -5,9 +5,6 @@
 use std::cmp::Ordering;
 
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
 
 use crate::script::dom::abstractrange::bp_position;
 use crate::script::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
@@ -30,6 +27,9 @@ use crate::script::dom::html::htmltablesectionelement::HTMLTableSectionElement;
 use crate::script::dom::node::Node;
 use crate::script::dom::selection::Selection;
 use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
 
 #[derive(Default, PartialEq)]
 pub(crate) enum SelectionDeletionBlockMerging {

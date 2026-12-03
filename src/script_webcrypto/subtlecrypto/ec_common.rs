@@ -9,8 +9,8 @@ use js::context::JSContext;
 use p256::NistP256;
 use p384::NistP384;
 use p521::NistP521;
-use script_bindings::trace::RootedTraceableBox;
 
+use crate::script_bindings::trace::RootedTraceableBox;
 use crate::script_webcrypto::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
 use crate::script_webcrypto::dom::bindings::codegen::GenericBindings::CryptoKeyBinding::{
     CryptoKeyMethods, CryptoKeyPair, KeyType, KeyUsage,

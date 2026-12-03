@@ -8,8 +8,6 @@ use std::sync::LazyLock;
 use dom_struct::dom_struct;
 use html5ever::{LocalName, Namespace, Prefix, local_name, ns};
 use js::context::JSContext;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::domstring::TracedDOMString;
 use style::attr::{AttrIdentifier, AttrValue};
 use style::values::GenericAtomIdent;
 
@@ -22,6 +20,8 @@ use crate::script::dom::document::Document;
 use crate::script::dom::element::Element;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::domstring::TracedDOMString;
 
 // https://dom.spec.whatwg.org/#interface-attr
 #[dom_struct]

@@ -23,18 +23,18 @@ use js::typedarray::{ArrayBufferViewU8, Uint8};
 use rustc_hash::FxHashMap;
 use servo_base::generic_channel::GenericSharedMemory;
 use servo_base::id::{MessagePortId, MessagePortIndex};
-use servo_constellation_traits::MessagePortImpl;
+use crate::constellation_traits::MessagePortImpl;
 
 use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategy;
 use crate::script::dom::bindings::codegen::Bindings::ReadableStreamBinding::{
     ReadableStreamGetReaderOptions, ReadableStreamMethods, ReadableStreamReaderMode,
     ReadableWritablePair, StreamPipeOptions,
 };
-use script_bindings::str::DOMString;
+use crate::script_bindings::str::DOMString;
 use crate::script::dom::domexception::{DOMErrorName, DOMException};
 use crate::script::dom::encoding::textdecoderstream::TextDecoderStream;
-use script_bindings::codegen::GenericBindings::TextDecoderStreamBinding::TextDecoderStreamMethods;
-use script_bindings::conversions::{is_array_like, StringificationBehavior};
+use crate::script_bindings::codegen::GenericBindings::TextDecoderStreamBinding::TextDecoderStreamMethods;
+use crate::script_bindings::conversions::{is_array_like, StringificationBehavior};
 use crate::script::dom::bindings::callback::RootedCallback;
 use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategySize;
 use crate::script::dom::abortsignal::{AbortAlgorithm, AbortSignal};
@@ -47,7 +47,7 @@ use crate::script::dom::bindings::codegen::GenericBindings::WritableStreamDefaul
 use crate::script::dom::stream::writablestream::WritableStream;
 use crate::script::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultReaderOrReadableStreamBYOBReader as ReadableStreamReader;
 use crate::script::dom::bindings::reflector::DomGlobal;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use crate::script::dom::bindings::root::{DomRoot, MutNullableDom, Dom};
 use crate::script::dom::bindings::trace::RootedTraceableBox;
 use crate::script::dom::stream::byteteeunderlyingsource::{ByteTeeCancelAlgorithm, ByteTeePullAlgorithm, ByteTeeUnderlyingSource};
@@ -63,12 +63,12 @@ use crate::script::dom::stream::defaultteeunderlyingsource::DefaultTeeCancelAlgo
 use crate::script::dom::types::DefaultTeeUnderlyingSource;
 use crate::script::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
 use crate::script::dom::stream::writablestreamdefaultwriter::WritableStreamDefaultWriter;
-use script_bindings::codegen::GenericBindings::MessagePortBinding::MessagePortMethods;
+use crate::script_bindings::codegen::GenericBindings::MessagePortBinding::MessagePortMethods;
 use crate::script::dom::messageport::MessagePort;
 use crate::script::realms::{enter_auto_realm};
 use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
 use crate::script::dom::bindings::transferable::Transferable;
-use script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::structuredclone::StructuredData;
 
 use super::readablestreambyobreader::ReadIntoRequest;
 use crate::script::dom::bindings::buffer_source::{HeapBufferSource, create_buffer_source};

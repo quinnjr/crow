@@ -7,9 +7,9 @@ use std::sync::Arc;
 use malloc_size_of_derive::MallocSizeOf;
 use serde_json::{Map, Value};
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::protocol::ClientRequest;
-use crate::{ActorMsg, EmptyReplyMsg, StreamId};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{ActorMsg, EmptyReplyMsg, StreamId};
 
 #[derive(MallocSizeOf)]
 pub(crate) struct NetworkParentActor {

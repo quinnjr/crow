@@ -10,11 +10,8 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue as SafeHandleValue, MutableHandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::record::Record;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use servo_constellation_traits::BlobImpl;
 
+use crate::constellation_traits::BlobImpl;
 use crate::script::dom::bindings::codegen::Bindings::ClipboardBinding::{
     ClipboardItemMethods, ClipboardItemOptions, PresentationStyle,
 };
@@ -30,6 +27,9 @@ use crate::script::dom::blob::Blob;
 use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
 use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::record::Record;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// The fulfillment handler for the reacting to representationDataPromise part of
 /// <https://w3c.github.io/clipboard-apis/#dom-clipboarditem-gettype>.

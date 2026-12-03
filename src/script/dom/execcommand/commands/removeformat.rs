@@ -4,8 +4,6 @@
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
-use script_bindings::inheritance::Castable;
 
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
 use crate::script::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
@@ -19,6 +17,8 @@ use crate::script::dom::execcommand::contenteditable::node::{
 use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::selection::Selection;
 use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#removeformat-candidate>
 fn is_remove_format_candidate(element: &Element) -> bool {

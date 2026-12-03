@@ -46,7 +46,7 @@ mod from_embedder {
         };
     }
 
-    impl LogTarget for servo_constellation_traits::EmbedderToConstellationMessage {
+    impl LogTarget for crate::constellation_traits::EmbedderToConstellationMessage {
         fn log_target(&self) -> &'static str {
             match self {
                 Self::Exit => target!("Exit"),
@@ -121,7 +121,7 @@ mod from_script {
         };
     }
 
-    impl LogTarget for servo_constellation_traits::ScriptToConstellationMessage {
+    impl LogTarget for crate::constellation_traits::ScriptToConstellationMessage {
         fn log_target(&self) -> &'static str {
             match self {
                 Self::ServiceWorkerStateUpdateDone(..) => target!("ServiceWorkerStateUpdateDone"),

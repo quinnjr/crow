@@ -16,14 +16,13 @@ use js::rust::HandleObject;
 use malloc_size_of_derive::MallocSizeOf;
 use net_traits::pub_domains::reg_suffix;
 use net_traits::request::{CredentialsMode, Referrer};
-use script_bindings::reflector::reflect_dom_object_with_proto;
 #[cfg(feature = "devtools")]
 use servo_base::generic_channel;
 use servo_base::id::WorkerId;
-use servo_constellation_traits::{MessagePortImpl, WorkerScriptLoadOrigin};
 use servo_url::{Host, ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
+use crate::constellation_traits::{MessagePortImpl, WorkerScriptLoadOrigin};
 use crate::script::conversions::Convert;
 use crate::script::dom::abstractworker::SimpleWorkerErrorHandler;
 use crate::script::dom::bindings::codegen::Bindings::SharedWorkerBinding::{
@@ -51,6 +50,7 @@ use crate::script::dom::window::Window;
 use crate::script::dom::workerglobalscope::prepare_workerscope_init;
 use crate::script::tasks::task::TaskOnce;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// <https://html.spec.whatwg.org/multipage/#shared-workers-and-the-sharedworker-interface>
 #[dom_struct]

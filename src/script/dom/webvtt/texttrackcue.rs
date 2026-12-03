@@ -6,8 +6,6 @@ use std::cell::Cell;
 use std::cmp::Ordering;
 
 use dom_struct::dom_struct;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
 
 use crate::script::dom::bindings::codegen::Bindings::TextTrackCueBinding::TextTrackCueMethods;
 use crate::script::dom::bindings::num::Finite;
@@ -17,6 +15,8 @@ use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::node::Node;
 use crate::script::dom::texttrack::TextTrack;
 use crate::script::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
 
 #[dom_struct]
 pub(crate) struct TextTrackCue {

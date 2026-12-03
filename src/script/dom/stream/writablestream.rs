@@ -19,13 +19,9 @@ use js::rust::{
     MutableHandleValue as SafeMutableHandleValue,
 };
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::MessagePortBinding::MessagePortMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{MessagePortId, MessagePortIndex};
-use servo_constellation_traits::MessagePortImpl;
 
+use crate::constellation_traits::MessagePortImpl;
 use crate::script::dom::bindings::callback::RootedCallback;
 use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
     QueuingStrategy, QueuingStrategySize,
@@ -51,6 +47,10 @@ use crate::script::dom::stream::writablestreamdefaultcontroller::{
 };
 use crate::script::dom::stream::writablestreamdefaultwriter::WritableStreamDefaultWriter;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::MessagePortBinding::MessagePortMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::structuredclone::StructuredData;
 
 impl js::gc::Rootable for AbortAlgorithmFulfillmentHandler {}
 

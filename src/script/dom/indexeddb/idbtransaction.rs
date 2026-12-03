@@ -9,10 +9,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use profile_traits::generic_callback::GenericCallback;
 use profile_traits::generic_channel::channel;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericUnionTypes::StringOrStringSequence;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::{GenericSend, GenericSender, SendError};
 use servo_base::id::ScriptEventLoopId;
 use storage_traits::indexeddb::{
@@ -44,6 +40,10 @@ use crate::script::dom::indexeddb::idbdatabase::IDBDatabase;
 use crate::script::dom::indexeddb::idbobjectstore::{IDBObjectStore, IDBObjectStoreAbortState};
 use crate::script::dom::indexeddb::idbrequest::IDBRequest;
 use crate::script::dom::indexeddb::key::map_backend_error_to_dom_error;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericUnionTypes::StringOrStringSequence;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub struct IDBTransaction {

@@ -26,10 +26,10 @@ use servo_url::ServoUrl;
 use tokio::net::{TcpListener, TcpStream};
 use tokio_rustls::{self, TlsAcceptor};
 
-use crate::async_runtime::{
+use crate::net::async_runtime::{
     async_runtime_initialized, init_async_runtime, spawn_blocking_task, spawn_task,
 };
-pub use crate::hosts::replace_host_table;
+pub use crate::net::hosts::replace_host_table;
 
 static CRT_FILE: &[u8] = include_bytes!("tests/self_signed_certificate_for_testing.crt");
 static PEM_FILE: &[u8] = include_bytes!("tests/privatekey_for_testing.key");

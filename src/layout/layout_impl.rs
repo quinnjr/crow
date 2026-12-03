@@ -33,7 +33,6 @@ use profile_traits::time::{
 };
 use profile_traits::{path, time_profile};
 use rustc_hash::FxHashMap;
-use script_traits::{DrawAPaintImageResult, PaintWorkletError, Painter, ScriptThreadMessage};
 use servo_arc::Arc as ServoArc;
 use servo_base::Epoch;
 use servo_base::id::{PipelineId, WebViewId};
@@ -107,6 +106,9 @@ use crate::layout_api::{
 use crate::script::HTML_INPUT_TYPE_SUBMIT_DEFAULT_VALUE;
 use crate::script::layout_dom::{
     ServoDangerousStyleDocument, ServoDangerousStyleElement, ServoLayoutElement, ServoLayoutNode,
+};
+use crate::script_traits::{
+    DrawAPaintImageResult, PaintWorkletError, Painter, ScriptThreadMessage,
 };
 
 // This mutex is necessary due to syncronisation issues between two different types of thread-local storage

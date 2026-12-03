@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 use webxr_api::{BaseSpace, Frame, InputId, Joint, JointFrame, Space};
 
 use crate::script::dom::bindings::codegen::Bindings::XRHandBinding::XRHandJoint;
@@ -14,6 +13,7 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::xrsession::{ApiPose, XRSession};
 use crate::script::dom::xrspace::XRSpace;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct XRJointSpace {

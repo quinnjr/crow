@@ -10,14 +10,9 @@ use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use pixels::{CorsStatus, Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{ImageBitmapId, ImageBitmapIndex};
-use servo_constellation_traits::SerializableImageBitmap;
 
+use crate::constellation_traits::SerializableImageBitmap;
 use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
     ImageBitmapMethods, ImageBitmapOptions, ImageBitmapSource, ImageOrientation, PremultiplyAlpha,
     ResizeQuality,
@@ -27,6 +22,11 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::transferable::Transferable;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 pub(crate) struct ImageBitmap {

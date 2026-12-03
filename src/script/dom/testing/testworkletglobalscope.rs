@@ -10,9 +10,6 @@ use std::sync::atomic::AtomicBool;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::interfaces::HasOrigin;
 use servo_base::id::PipelineId;
 use servo_url::{MutableOrigin, ServoUrl};
 
@@ -22,6 +19,9 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::worklet::WorkletExecutor;
 use crate::script::dom::workletglobalscope::{WorkletGlobalScope, WorkletGlobalScopeInit};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::interfaces::HasOrigin;
 
 // check-tidy: no specs after this line
 

@@ -6,14 +6,14 @@ use devtools_traits::BlackboxCoverage;
 use devtools_traits::BlackboxCoverage::{Full, Partial};
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::DebuggerUnblackboxEventBinding::DebuggerUnblackboxEventMethods;
-use script_bindings::reflector::reflect_dom_object;
 
 use crate::script::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::DebuggerSourceLocation;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::event::Event;
 use crate::script::dom::types::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::DebuggerUnblackboxEventBinding::DebuggerUnblackboxEventMethods;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 /// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].

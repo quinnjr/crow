@@ -4,12 +4,12 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::WindowClientBinding::WindowClientMethods;
-use script_bindings::str::USVString;
 
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::client::Client;
 use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::codegen::GenericBindings::WindowClientBinding::WindowClientMethods;
+use crate::script_bindings::str::USVString;
 
 #[dom_struct]
 pub(crate) struct WindowClient {

@@ -13,16 +13,11 @@ use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::weakref::WeakRef;
-use servo_constellation_traits::BlobImpl;
 use servo_media::webrtc::{
     DataChannelId, DataChannelInit, DataChannelMessage, DataChannelState, WebRtcError,
 };
 
+use crate::constellation_traits::BlobImpl;
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::RTCDataChannelBinding::{
@@ -44,6 +39,10 @@ use crate::script::dom::messageevent::MessageEvent;
 use crate::script::dom::rtcerror::RTCError;
 use crate::script::dom::rtcerrorevent::RTCErrorEvent;
 use crate::script::dom::rtcpeerconnection::RTCPeerConnection;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::weakref::WeakRef;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableRTCDataChannel {

@@ -15,9 +15,6 @@ use js::jsapi::{
 };
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, get_object_class, is_dom_class};
-use script_bindings::interfaces::{DomHelpers, Interface};
-use script_bindings::reflector::{DomObject, DomObjectWrap, reflect_dom_object};
-use script_bindings::settings_stack::StackEntry;
 
 use crate::script::DomTypes;
 use crate::script::dom::bindings::codegen::{InterfaceObjectMap, PrototypeList};
@@ -30,6 +27,9 @@ use crate::script::dom::bindings::settings_stack;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::windowproxy::WindowProxyHandler;
 use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script_bindings::interfaces::{DomHelpers, Interface};
+use crate::script_bindings::reflector::{DomObject, DomObjectWrap, reflect_dom_object};
+use crate::script_bindings::settings_stack::StackEntry;
 
 #[derive(JSTraceable, MallocSizeOf)]
 /// Static data associated with a global object.
@@ -48,7 +48,7 @@ impl GlobalStaticData {
     }
 }
 
-pub(crate) use script_bindings::utils::*;
+pub(crate) use crate::script_bindings::utils::*;
 
 /// Returns wether `obj` is a platform object using static unwrap
 /// <https://heycam.github.io/webidl/#dfn-platform-object>

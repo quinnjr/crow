@@ -19,13 +19,13 @@ use embedder_traits::{GeolocationError, GeolocationPositionData, GeolocationWatc
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use futures::{FutureExt, StreamExt, select};
 use log::{debug, error};
-use net::async_runtime;
 use servo_config::pref;
 use zbus::proxy::CacheProperties;
 use zbus::zvariant::OwnedObjectPath;
 use zbus::{Connection, proxy};
 
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
+use crate::net::async_runtime;
 
 /// <https://www.freedesktop.org/software/geoclue/docs/geoclue-gclue-enums.html>
 #[derive(Clone, Copy, PartialEq)]

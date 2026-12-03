@@ -7,18 +7,20 @@ use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUShaderModuleDescriptor, GPUShaderModuleMethods, GPUShaderModuleWrap,
-};
-use script_bindings::interfaces::{
-    HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
-};
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use script_bindings::routed_promise::RoutedPromiseListener;
 use webgpu_traits::{ShaderCompilationInfo, WebGPU, WebGPURequest, WebGPUShaderModule};
 
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUShaderModuleDescriptor, GPUShaderModuleMethods, GPUShaderModuleWrap,
+};
+use crate::script_bindings::interfaces::{
+    HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
+};
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_bindings::routed_promise::RoutedPromiseListener;
 use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::dom::bindings::str::USVString;

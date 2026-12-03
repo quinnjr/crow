@@ -7,7 +7,6 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, HandleValue, MutableHandleValue};
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::CustomEventBinding::{
@@ -19,6 +18,7 @@ use crate::script::dom::bindings::root::{AsHandleValue, DomRoot};
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::event::Event;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 // https://dom.spec.whatwg.org/#interface-customevent
 #[dom_struct]

@@ -6,7 +6,6 @@ use html5ever::{local_name, ns};
 use js::context::{JSContext, NoGC};
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use num_traits::ToPrimitive;
-use script_bindings::cell::DomRefCell;
 use servo_url::ServoUrl;
 
 use crate::script::dom::activation::Activatable;
@@ -28,6 +27,7 @@ use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::svg::svgaelement::SVGAElement;
 use crate::script::dom::urlhelper::UrlHelper;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
 
 pub(crate) trait HyperlinkElement {
     fn get_url(&self) -> &DomRefCell<Option<UrlWithBlobClaim>>;

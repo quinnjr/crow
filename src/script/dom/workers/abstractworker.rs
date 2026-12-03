@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use script_bindings::reflector::DomObject;
 use servo_base::id::PipelineId;
-use servo_constellation_traits::StructuredSerializedData;
 use servo_url::ImmutableOrigin;
 
+use crate::constellation_traits::StructuredSerializedData;
 use crate::script::dom::bindings::refcounted::Trusted;
 use crate::script::messaging::CommonScriptMsg;
+use crate::script_bindings::reflector::DomObject;
 
 /// Messages used to control the worker event loops
 #[derive(MallocSizeOf)]

@@ -22,11 +22,10 @@ use mime::{self, Mime};
 use net_traits::request::{
     BodyChunkRequest, BodyChunkResponse, BodySource as NetBodySource, RequestBody,
 };
-use script_bindings::reflector::DomObject;
 use servo_base::generic_channel::GenericSharedMemory;
-use servo_constellation_traits::BlobImpl;
 use url::form_urlencoded;
 
+use crate::constellation_traits::BlobImpl;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_copy};
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::Blob_Binding::BlobMethods;
@@ -54,6 +53,7 @@ use crate::script::dom::urlsearchparams::URLSearchParams;
 use crate::script::fetch::mime_multipart::{Node, read_multipart_body};
 use crate::script::realms::enter_auto_realm;
 use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::reflector::DomObject;
 
 /// <https://fetch.spec.whatwg.org/#concept-body-clone>
 pub(crate) fn clone_body_stream_for_dom_body(
@@ -331,7 +331,7 @@ impl Callback for TransmitBodyPromiseHandler {
         };
 
         // Step 5.1 and 5.2, transmit chunk.
-        // Send the chunk to the body transmitter in net::http_loader::obtain_response.
+        // Send the chunk to the body transmitter in crate::net::http_loader::obtain_response.
         // TODO: queue a fetch task on request to process request body for request.
         let _ = self
             .bytes_sender

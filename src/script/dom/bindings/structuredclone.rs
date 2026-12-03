@@ -28,19 +28,13 @@ use js::rust::{
     CustomAutoRooterGuard, HandleValue, JSAutoStructuredCloneBufferWrapper, MutableHandleValue,
 };
 use rustc_hash::FxHashMap;
-use script_bindings::conversions::IDLInterface;
-use script_bindings::js::JS_IsExceptionPending;
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::{
-    StructuredData, StructuredDataReader, StructuredDataWriter,
-};
 use servo_base::id::{Index, NamespaceIndex, PipelineNamespaceId};
-use servo_constellation_traits::{
+use strum::IntoEnumIterator;
+
+use crate::constellation_traits::{
     Serializable as SerializableInterface, StructuredSerializedData,
     Transferrable as TransferrableInterface,
 };
-use strum::IntoEnumIterator;
-
 use crate::script::dom::bindings::conversions::root_from_object;
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::root::DomRoot;
@@ -65,6 +59,12 @@ use crate::script::dom::types::{
     QuotaExceededError, TransformStream,
 };
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::conversions::IDLInterface;
+use crate::script_bindings::js::JS_IsExceptionPending;
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::{
+    StructuredData, StructuredDataReader, StructuredDataWriter,
+};
 
 // TODO: Should we add Min and Max const to https://github.com/servo/rust-mozjs/blob/master/src/consts.rs?
 // TODO: Determine for sure which value Min and Max should have.

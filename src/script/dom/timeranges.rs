@@ -6,13 +6,13 @@ use std::fmt;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::TimeRangesBinding::TimeRangesMethods;
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(Clone, JSTraceable, MallocSizeOf)]
 struct TimeRange {

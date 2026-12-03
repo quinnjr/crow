@@ -8,8 +8,8 @@ use pixels::{Alpha, SnapshotPixelFormat};
 use servo_canvas_traits::canvas::*;
 use style::color::AbsoluteColor;
 
-use crate::backend::Convert;
-use crate::canvas_data::Filter;
+use crate::canvas::backend::Convert;
+use crate::canvas::canvas_data::Filter;
 
 impl Convert<peniko::FontData> for FontDataAndIndex {
     fn convert(self) -> peniko::FontData {

@@ -7,7 +7,6 @@ use std::rc::Rc;
 use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::HTMLHtmlElementBinding::HTMLHtmlElementMethods;
 
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::DomRoot;
@@ -15,6 +14,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::document::Document;
 use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::node::Node;
+use crate::script_bindings::codegen::GenericBindings::HTMLHtmlElementBinding::HTMLHtmlElementMethods;
 
 #[dom_struct]
 pub(crate) struct HTMLHtmlElement {

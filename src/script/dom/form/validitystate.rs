@@ -9,10 +9,6 @@ use bitflags::bitflags;
 use dom_struct::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use stylo_dom::ElementState;
 
 use crate::script::dom::bindings::codegen::Bindings::ElementInternalsBinding::ValidityStateFlags;
@@ -25,6 +21,10 @@ use crate::script::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
 use crate::script::dom::html::htmlformelement::FormControlElementHelpers;
 use crate::script::dom::node::Node;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#validity-states>
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf)]

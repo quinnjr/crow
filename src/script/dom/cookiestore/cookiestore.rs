@@ -15,9 +15,6 @@ use net_traits::CookieSource::NonHTTP;
 use net_traits::{
     CookieAsyncResponse, CookieChange, CookieChangeType, CookieData, CoreResourceMsg,
 };
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::CookieStoreBinding::CookieSameSite;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::{GenericCallback, GenericSend, GenericSender};
 use servo_base::id::CookieStoreId;
 use servo_url::ServoUrl;
@@ -43,6 +40,9 @@ use crate::script::dom::promise::Promise;
 use crate::script::dom::window::Window;
 use crate::script::dom::{RootedPromise, TracedPromise};
 use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::CookieStoreBinding::CookieSameSite;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableCookieStore {

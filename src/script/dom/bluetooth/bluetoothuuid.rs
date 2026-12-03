@@ -4,8 +4,6 @@
 
 use dom_struct::dom_struct;
 use regex::Regex;
-use script_bindings::cformat;
-use script_bindings::reflector::Reflector;
 
 use crate::script::dom::bindings::codegen::Bindings::BluetoothUUIDBinding::BluetoothUUIDMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::StringOrUnsignedLong;
@@ -13,6 +11,8 @@ use crate::script::dom::bindings::error::Error::Type;
 use crate::script::dom::bindings::error::Fallible;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::Reflector;
 
 #[expect(clippy::upper_case_acronyms)]
 pub(crate) type UUID = DOMString;

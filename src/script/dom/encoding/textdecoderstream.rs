@@ -9,7 +9,6 @@ use encoding_rs::Encoding;
 use js::conversions::{FromJSValConvertible, ToJSValConvertible};
 use js::jsval::UndefinedValue;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::DomTypes;
 use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding;
@@ -22,6 +21,7 @@ use crate::script::dom::encoding::textdecodercommon::TextDecoderCommon;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::stream::transformstreamdefaultcontroller::TransformerType;
 use crate::script::dom::types::{TransformStream, TransformStreamDefaultController};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://encoding.spec.whatwg.org/#decode-and-enqueue-a-chunk>
 pub(crate) fn decode_and_enqueue_a_chunk(

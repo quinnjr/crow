@@ -15,10 +15,12 @@ use servo_base::generic_channel::{GenericSender, channel};
 use servo_base::id::PipelineId;
 use servo_url::ServoUrl;
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorError, ActorRegistry, DowncastableActorArc, new_actor_name};
-use crate::actors::breakpoint::BreakpointRequestLocation;
-use crate::protocol::ClientRequest;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{
+    Actor, ActorError, ActorRegistry, DowncastableActorArc, new_actor_name,
+};
+use crate::devtools::actors::breakpoint::BreakpointRequestLocation;
+use crate::devtools::protocol::ClientRequest;
 
 /// A `sourceForm` as used in responses to thread `sources` requests.
 ///

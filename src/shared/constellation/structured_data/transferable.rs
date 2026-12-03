@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use servo_base::id::MessagePortId;
 use strum::EnumIter;
 
-use crate::PortMessageTask;
+use crate::constellation_traits::PortMessageTask;
 
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct TransformStreamData {

@@ -5,7 +5,6 @@
 use std::cmp::Ordering;
 
 use js::context::NoGC;
-use script_bindings::root::DomRoot;
 use servo_base::text::Utf32CodeUnitsOrNodeOffset;
 
 use crate::script::dom::abstractrange::BoundaryPoint;
@@ -15,6 +14,7 @@ use crate::script::dom::node::Node;
 use crate::script::dom::range::Range;
 use crate::script::dom::selection::compare_shadow_including_dom_positions;
 use crate::script::dom::traversal::FlatTreeForSelectionNoGcTraversal;
+use crate::script_bindings::root::DomRoot;
 
 /// A rooted selection boundary. This is similar to `SelectionBoundary`, but is rooted.
 /// This means it is appropriate to use in variables stored on the stack.

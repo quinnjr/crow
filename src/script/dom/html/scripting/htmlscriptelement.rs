@@ -23,9 +23,6 @@ use net_traits::request::{
 };
 use net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
 use pixels::CorsStatus;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::{DOMString, TracedDOMString};
-use script_bindings::trace::RootedTraceableBox;
 use servo_base::id::WebViewId;
 use servo_config::pref;
 use servo_url::ServoUrl;
@@ -82,6 +79,9 @@ use crate::script::scripting::script_module::{
     ModuleTree, fetch_an_external_module_script, fetch_inline_module_script,
 };
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 pub(crate) struct HTMLScriptElement {

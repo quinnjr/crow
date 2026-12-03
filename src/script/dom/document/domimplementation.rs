@@ -5,9 +5,6 @@
 use dom_struct::dom_struct;
 use html5ever::{QualName, local_name, ns};
 use js::context::JSContext;
-use script_bindings::error::Error;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_traits::DocumentActivity;
 
 use crate::script::dom::bindings::codegen::Bindings::DOMImplementationBinding::DOMImplementationMethods;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
@@ -28,6 +25,9 @@ use crate::script::dom::text::Text;
 use crate::script::dom::types::Element;
 use crate::script::dom::xmldocument::XMLDocument;
 use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_traits::DocumentActivity;
 
 // https://dom.spec.whatwg.org/#domimplementation
 #[dom_struct]

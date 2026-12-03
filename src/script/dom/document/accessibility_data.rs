@@ -4,14 +4,14 @@
 
 use js::context::NoGC;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::Dom;
 use servo_config::pref;
 use style::dom::OpaqueNode;
 
 use crate::layout_api::{AccessibilityDamage, TrustedNodeAddress};
 use crate::script::dom::Node;
 use crate::script::dom::bindings::trace::NoTrace;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::Dom;
 
 #[derive(Clone, Default, JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

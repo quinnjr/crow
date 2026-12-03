@@ -15,8 +15,6 @@ use js::jsval::{JSVal, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::Uint8Array;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object, reflect_dom_object_with_proto};
 
 use super::byteteereadrequest::ByteTeeReadRequest;
 use super::readablebytestreamcontroller::ReadableByteStreamController;
@@ -36,6 +34,10 @@ use crate::script::dom::stream::defaultteereadrequest::DefaultTeeReadRequest;
 use crate::script::dom::stream::readablestreamgenericreader::ReadableStreamGenericReader;
 use crate::script::dom::types::ReadableStreamDefaultController;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{
+    Reflector, reflect_dom_object, reflect_dom_object_with_proto,
+};
 
 type ReadAllBytesSuccessSteps = dyn Fn(&mut js::context::JSContext, Vec<u8>);
 type ReadAllBytesFailureSteps = dyn Fn(&mut js::context::JSContext, SafeHandleValue);

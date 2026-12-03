@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use style::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::FocusEventBinding;
@@ -19,6 +18,7 @@ use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::uievent::UIEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// The type of a [`FocusEvent`].
 pub(crate) enum FocusEventType {

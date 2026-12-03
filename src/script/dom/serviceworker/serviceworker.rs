@@ -8,14 +8,12 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::id::ServiceWorkerId;
-use servo_constellation_traits::{
-    DOMMessage, ScriptToConstellationMessage, ServiceWorkerState as ConstellationServiceWorkerState,
-};
 use servo_url::ServoUrl;
 
+use crate::constellation_traits::{
+    DOMMessage, ScriptToConstellationMessage, ServiceWorkerState as ConstellationServiceWorkerState,
+};
 use crate::script::dom::abstractworker::SimpleWorkerErrorHandler;
 use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
 use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerBinding::{
@@ -31,6 +29,8 @@ use crate::script::dom::bindings::structuredclone;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 pub(crate) type TrustedServiceWorkerAddress = Trusted<ServiceWorker>;
 

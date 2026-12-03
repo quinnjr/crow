@@ -6,16 +6,16 @@ use atomic_refcell::{AtomicRef, AtomicRefCell};
 use dom_struct::dom_struct;
 use indexmap::IndexSet;
 use js::context::{JSContext, NoGC};
-use script_bindings::codegen::GenericBindings::ElementInternalsBinding::CustomStateSetMethods;
-use script_bindings::like::Setlike;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::{Dom, DomRoot};
-use script_bindings::str::DOMString;
 
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::node::{Node, NodeDamage};
 use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::ElementInternalsBinding::CustomStateSetMethods;
+use crate::script_bindings::like::Setlike;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::{Dom, DomRoot};
+use crate::script_bindings::str::DOMString;
 
 /// <https://html.spec.whatwg.org/multipage/#customstateset>
 #[dom_struct]

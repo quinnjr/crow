@@ -5,8 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use paint_api::display_list::PaintTimingInfo;
-use script_bindings::reflector::reflect_dom_object;
-use script_traits::ProgressiveWebMetricType;
 use time::Duration;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
@@ -16,6 +14,8 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_traits::ProgressiveWebMetricType;
 
 #[dom_struct]
 pub(crate) struct PerformancePaintTiming {

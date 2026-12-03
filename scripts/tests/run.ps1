@@ -359,7 +359,7 @@ try {
 
     Invoke-Script 'test-unit.ps1'
     Expect-Contains 'test-unit: includes the crow crate' $Out '-p crow '
-    Expect-Contains 'test-unit: includes self-contained crates' $Out '-p servo-net '
+    Expect-Contains 'test-unit: includes self-contained crates' $Out '-p selectors '
     Expect-Contains 'test-unit: includes tests/unit crates' $Out '-p style_tests'
     Expect-Contains 'test-unit: the engine features, for crow' $Out "--features 'crow/background_hang_monitor"
 

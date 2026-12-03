@@ -16,12 +16,14 @@ use serde::Serialize;
 use serde_json::{self, Map, Value};
 use servo_base::generic_channel::{self};
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::inspector::node::NodeActor;
-use crate::actors::inspector::style_rule::{AppliedRule, ComputedDeclaration, StyleRuleActor};
-use crate::actors::inspector::walker::{WalkerActor, find_child};
-use crate::protocol::ClientRequest;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::inspector::node::NodeActor;
+use crate::devtools::actors::inspector::style_rule::{
+    AppliedRule, ComputedDeclaration, StyleRuleActor,
+};
+use crate::devtools::actors::inspector::walker::{WalkerActor, find_child};
+use crate::devtools::protocol::ClientRequest;
 
 #[derive(Serialize)]
 struct GetAppliedReply {

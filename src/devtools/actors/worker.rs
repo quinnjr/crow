@@ -15,10 +15,10 @@ use servo_base::generic_channel::GenericSender;
 use servo_base::id::{TEST_PIPELINE_ID, WorkerId};
 use servo_url::ServoUrl;
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::protocol::{ClientRequest, JsonPacketStream};
-use crate::resource::ResourceAvailable;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::protocol::{ClientRequest, JsonPacketStream};
+use crate::devtools::resource::ResourceAvailable;
 
 #[derive(Clone, Copy, MallocSizeOf)]
 #[expect(dead_code)]

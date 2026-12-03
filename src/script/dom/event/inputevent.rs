@@ -8,8 +8,6 @@ use embedder_traits::Cursor;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use style::Atom;
 use style_traits::CSSPixel;
 
@@ -24,6 +22,8 @@ use crate::script::dom::selection_range::RootedSelectionBoundary;
 use crate::script::dom::staticrange::StaticRange;
 use crate::script::dom::uievent::UIEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct InputEvent {

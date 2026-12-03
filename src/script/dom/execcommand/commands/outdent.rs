@@ -6,10 +6,6 @@ use std::collections::HashSet;
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::str::DOMString;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
 use crate::script::dom::bindings::root::{DomRoot, DomSlice};
@@ -28,6 +24,10 @@ use crate::script::dom::html::htmlulistelement::HTMLUListElement;
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::Node;
 use crate::script::dom::selection::Selection;
+use crate::script_bindings::codegen::GenericBindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::str::DOMString;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#outdent>
 pub(crate) fn outdent(cx: &mut JSContext, context_object: &Document, node: &Node) {

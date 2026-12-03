@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
 
 use crate::script::dom::bindings::codegen::Bindings::DocumentTypeBinding::DocumentTypeMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::NodeOrString;
@@ -14,6 +13,7 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::document::Document;
 use crate::script::dom::node::Node;
+use crate::script_bindings::domstring::TracedDOMString;
 
 // https://dom.spec.whatwg.org/#documenttype
 /// The `DOCTYPE` tag.

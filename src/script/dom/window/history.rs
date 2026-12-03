@@ -12,15 +12,14 @@ use js::jsval::{JSVal, NullValue, UndefinedValue};
 use js::rust::{HandleValue, MutableHandleValue};
 use net_traits::CoreResourceMsg;
 use profile_traits::generic_channel;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericSend;
 use servo_base::id::HistoryStateId;
-use servo_constellation_traits::{
+use servo_url::ServoUrl;
+
+use crate::constellation_traits::{
     HistoryTraversalSource, ScriptToConstellationMessage, SessionHistoryTraversalRequest,
     StructuredSerializedData, TraversalDirection,
 };
-use servo_url::ServoUrl;
-
 use crate::script::dom::bindings::codegen::Bindings::HistoryBinding::HistoryMethods;
 use crate::script::dom::bindings::codegen::Bindings::LocationBinding::Location_Binding::LocationMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -35,6 +34,7 @@ use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::hashchangeevent::HashChangeEvent;
 use crate::script::dom::popstateevent::PopStateEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 enum PushOrReplace {
     Push,

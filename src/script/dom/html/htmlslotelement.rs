@@ -10,8 +10,6 @@ use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::gc::RootedVec;
 use js::rust::HandleObject;
-use script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId};
-use script_bindings::dom::UnrootedDom;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::{
     AssignedNodesOptions, HTMLSlotElementMethods,
@@ -38,6 +36,8 @@ use crate::script::dom::node::{
 };
 use crate::script::dom::{FlatTreeParent, NodeFlags};
 use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId};
+use crate::script_bindings::dom::UnrootedDom;
 
 /// <https://html.spec.whatwg.org/multipage/#the-slot-element>
 #[dom_struct]

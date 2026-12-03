@@ -5,13 +5,13 @@
 use dom_struct::dom_struct;
 use euclid::Size2D;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use style_traits::CSSPixel;
 
 use crate::script::dom::bindings::codegen::Bindings::PaintSizeBinding::PaintSizeMethods;
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct PaintSize {

@@ -6,7 +6,6 @@
 
 use euclid::default::Size2D;
 use pixels::Snapshot;
-use script_bindings::root::{Dom, DomRoot};
 use webrender_api::ImageKey;
 
 use crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
@@ -20,6 +19,7 @@ use crate::script::dom::types::{
 };
 #[cfg(feature = "webgl")]
 use crate::script::dom::types::{WebGL2RenderingContext, WebGLRenderingContext};
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// Non rooted variant of [`crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas`]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

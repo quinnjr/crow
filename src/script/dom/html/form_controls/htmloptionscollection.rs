@@ -7,7 +7,6 @@ use std::cmp::Ordering;
 use dom_struct::dom_struct;
 use html5ever::{QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::reflect_dom_object;
 
 use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
@@ -27,6 +26,7 @@ use crate::script::dom::html::htmloptionelement::HTMLOptionElement;
 use crate::script::dom::html::htmlselectelement::HTMLSelectElement;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct HTMLOptionsCollection {

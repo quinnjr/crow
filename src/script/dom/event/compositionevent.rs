@@ -5,8 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
 use style::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::CompositionEventBinding::{
@@ -18,6 +16,8 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::uievent::UIEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct CompositionEvent {

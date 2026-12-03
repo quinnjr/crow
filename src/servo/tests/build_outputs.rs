@@ -32,3 +32,31 @@ fn script_webgpu_bindings_are_separate_from_script() {
         webgpu
     );
 }
+
+#[test]
+fn script_bindings_code_is_generated_for_its_module() {
+    let dom_types = generated("script_bindings", "DomTypes.rs");
+    assert!(dom_types.contains("crate::script_bindings::"));
+    let binding = generated("script_bindings", "Bindings/NodeBinding.rs");
+    assert!(binding.contains("crate::script_bindings::"));
+}
+
+#[test]
+fn script_copies_name_script_bindings_by_its_module_path() {
+    for module in ["script", "script_webcrypto"] {
+        let directory = Path::new(env!("OUT_DIR"))
+            .join(module)
+            .join("ConcreteBindings");
+        for entry in std::fs::read_dir(&directory).expect("read ConcreteBindings") {
+            let path = entry.expect("entry").path();
+            let text = std::fs::read_to_string(&path).expect("read");
+            // Every path to the module is `crate::`-qualified.
+            assert_eq!(
+                text.matches("script_bindings::").count(),
+                text.matches("crate::script_bindings::").count(),
+                "{}",
+                path.display()
+            );
+        }
+    }
+}

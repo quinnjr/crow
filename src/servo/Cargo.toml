@@ -2,7 +2,9 @@
 name = "crow"
 version.workspace = true
 authors.workspace = true
-license.workspace = true
+# BSD-3-Clause comes from script_bindings' third_party/ply, which doesn't end up in any
+# produced build artifact, but is used during the build via build.rs.
+license = "MPL-2.0 AND BSD-3-Clause"
 edition.workspace = true
 publish.workspace = true
 rust-version.workspace = true
@@ -37,7 +39,7 @@ default_tooling = ["devtools"]
 # If the embedder wants to use a different provider,
 # you need to initialize it yourself before initializing Servo, like this:
 # `rustls::crypto::aws_lc_rs::default_provider().install_default()`
-aws-lc-rs = ["net/aws-lc-rs"]
+aws-lc-rs = ["dep:aws-lc-rs", "rustls/aws-lc-rs"]
 
 # Bundle required resources in the binary.
 bundled = ["baked-in-resources", "bundled_freetype"]
@@ -55,27 +57,14 @@ harfbuzz = ["fonts/harfbuzz"]
 # This is slightly magical, but this will also work on ohos, where `servo-default-resource` is not added,
 # which makes `baked-in-resources a no-op (as intended) on ohos (and perhaps other platforms in the future).
 baked-in-resources = ["dep:servo-default-resources"]
-bluetooth = [
-    "servo-bluetooth-traits",
-    "dep:servo-bluetooth",
-    "servo-constellation-traits/bluetooth",
-    "script_bindings/bluetooth",
-    "script_traits/bluetooth",
-]
+bluetooth = ["dep:servo-bluetooth-traits", "dep:servo-bluetooth"]
 bundled_freetype = ["fonts/bundled_freetype"]
 clipboard = ["dep:arboard", "dep:ohos-pasteboard"]
 crown = ["js/crown"]
 debugmozjs = ["js/debugmozjs"]
-devtools = [
-    "dep:devtools",
-    "dep:devtools_traits",
-    "net/devtools",
-    "script_bindings/devtools",
-    "script_traits/devtools",
-    "servo-constellation-traits/devtools",
-]
+devtools = ["dep:devtools_traits"]
 dynamic_freetype = ["webrender/dynamic_freetype"]
-gamepad = ["script_bindings/gamepad", "embedder_traits/gamepad"]
+gamepad = ["embedder_traits/gamepad"]
 geolocation = ["dep:futures", "dep:zbus"]
 jitspew = ["js/jitspew"]
 js_backtrace = []
@@ -90,18 +79,18 @@ multiprocess = ["servo-base/multiprocess"]
 native-bluetooth = ["servo-bluetooth/native-bluetooth"]
 no-wgl = ["dep:mozangle", "mozangle/egl", "mozangle/build_dlls", "surfman/sm-angle-default", "paint_api/no-wgl"]
 profilemozjs = ["js/profilemozjs"]
-testbinding = ["script_bindings/testbinding"]
+testbinding = []
 tracing = [
     "dep:tracing",
-    "paint/tracing",
     "paint_api/tracing",
-    "servo-canvas/tracing",
     "fonts/tracing",
     "profile_traits/tracing",
-    "script_bindings/tracing",
-    "net/tracing",
 ]
-vello = ["servo-canvas/vello"]
+vello = [
+    "dep:vello",
+    "dep:pollster",
+    "dep:futures-intrusive",
+]
 
 ## Enable SubtleCrypto in the WebCrypto API (<https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API>)
 ## Without this feature only the core `Crypto` Object is available.
@@ -134,41 +123,29 @@ subtlecrypto = [
     "dep:pkcs8",
     "dep:rsa",
     "dep:serde_core",
-    "dep:sha1",
-    "dep:sha2",
     "dep:sha3",
     "dep:sponge-cursor",
     "dep:x-wing",
     "dep:x25519-dalek",
     "dep:x448",
-    "dep:zeroize",
-    "script_bindings/subtlecrypto",
-    "servo-constellation-traits/subtlecrypto",
 ]
 webgl_backtrace = ["servo-canvas-traits/webgl_backtrace", "webgl/webgl_backtrace"]
-webgl = [
-    "dep:webgl",
-    "paint/webgl",
-    "dep:mozangle",
-    "script_bindings/webgl",
-    "script_traits/webgl",
-    "servo-constellation-traits/webgl",
-]
+webgl = ["dep:webgl", "dep:mozangle"]
 webgpu = [
     "dep:webgpu",
     "dep:webgpu_traits",
-    "script_bindings/webgpu",
-    "script_traits/webgpu",
-    "paint/webgpu",
-    "servo-constellation-traits/webgpu",
+    "dep:wgpu-core",
     "dep:serde_core",
 ]
 webxr = [
     "webgl",
     "dep:webxr",
-    "paint/webxr",
     "webgl/webxr",
-    "script_bindings/webxr",
+]
+test-util = [
+    "hyper-util/server-graceful",
+    "dep:servo-default-resources",
+    "net_traits/test-util",
 ]
 
 [dependencies]
@@ -176,7 +153,6 @@ accesskit = { workspace = true }
 bitflags = { workspace = true }
 cookie = { workspace = true }
 crossbeam-channel = { workspace = true }
-devtools = { workspace = true, optional = true }
 devtools_traits = { workspace = true, optional = true }
 dpi = { workspace = true }
 embedder_traits = { workspace = true }
@@ -190,15 +166,12 @@ keyboard-types = { workspace = true }
 log = { workspace = true }
 media = { workspace = true }
 mozangle = { workspace = true, optional = true }
-net = { workspace = true }
 net_traits = { workspace = true }
-paint = { workspace = true }
 paint_api = { workspace = true }
 parking_lot = { workspace = true }
 profile = { workspace = true }
 profile_traits = { workspace = true }
 rustc-hash = { workspace = true }
-script_traits = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 servo-background-hang-monitor = { workspace = true }
 servo-base = { workspace = true }
@@ -206,7 +179,6 @@ servo-bluetooth = { workspace = true, optional = true }
 servo-bluetooth-traits = { workspace = true, optional = true }
 servo-canvas-traits = { workspace = true }
 servo-config = { workspace = true }
-servo-constellation-traits = { workspace = true }
 servo-geometry = { workspace = true }
 servo-media = { workspace = true }
 servo-media-dummy = { workspace = true }
@@ -218,10 +190,10 @@ storage_traits = { workspace = true }
 stylo = { workspace = true }
 stylo_traits = { workspace = true }
 surfman = { workspace = true }
-tokio = { workspace = true, features = ["sync"] }
+tokio = { workspace = true, features = ["sync", "fs", "macros", "rt-multi-thread"] }
 tracing = { workspace = true, optional = true }
 url = { workspace = true }
-webgl = { workspace = true, default-features = false, optional = true }
+webgl = { workspace = true, optional = true }
 webgpu = { workspace = true, optional = true }
 webrender = { workspace = true }
 webrender_api = { workspace = true }
@@ -294,7 +266,6 @@ percent-encoding = { workspace = true }
 postcard = { workspace = true }
 rand = { workspace = true }
 regex = { workspace = true }
-script_bindings = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
 servo-background-hang-monitor-api = { workspace = true }
 servo-webvtt = { workspace = true }
@@ -310,7 +281,6 @@ webdriver = { workspace = true }
 webgpu_traits = { workspace = true, optional = true }
 xml5ever = { workspace = true }
 xpath = { workspace = true }
-servo-canvas = { workspace = true }
 serde_core = { workspace = true, optional = true }
 trait-set = { workspace = true }
 aes = { workspace = true, optional = true }
@@ -340,14 +310,60 @@ p521 = { workspace = true, optional = true }
 pbkdf2 = { workspace = true, optional = true }
 pkcs8 = { workspace = true, optional = true }
 rsa = { workspace = true, optional = true }
-sha1 = { workspace = true, optional = true }
-sha2 = { workspace = true, optional = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
 sha3 = { workspace = true, optional = true }
 sponge-cursor = { workspace = true, optional = true }
 x-wing = { workspace = true, optional = true }
 x25519-dalek = { workspace = true, optional = true }
 x448 = { workspace = true, optional = true }
-zeroize = { workspace = true, optional = true }
+zeroize = { workspace = true, features = ["zeroize_derive"] }
+stylo_static_prefs = { workspace = true }
+string_cache = { workspace = true }
+gleam = { workspace = true }
+servo-allocator = { workspace = true }
+webxr = { workspace = true, optional = true }
+wr_malloc_size_of = { workspace = true }
+aws-lc-rs = { workspace = true, optional = true }
+async-compression = { workspace = true, features = ["brotli", "gzip", "tokio", "zlib", "zstd"] }
+async-recursion = { workspace = true }
+async-tungstenite = { workspace = true }
+fst = { workspace = true }
+futures = { workspace = true }
+futures-core = { workspace = true }
+futures-util = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true, features = ["client", "http1", "http2"] }
+hyper-rustls = { workspace = true }
+hyper-util = { workspace = true }
+skia-rs-canvas = { workspace = true }
+skia-rs-core = { workspace = true }
+skia-rs-svg = { workspace = true }
+skia-rs-text = { workspace = true }
+imsz = { workspace = true }
+nom = { workspace = true }
+quick_cache = { workspace = true }
+rustls = { workspace = true }
+rustls-pki-types = { workspace = true }
+rustls-platform-verifier = { workspace = true }
+rusqlite = { workspace = true }
+servo-default-resources = { workspace = true, optional = true }
+sea-query = { workspace = true }
+sea-query-rusqlite = { workspace = true }
+tokio-rustls = { workspace = true }
+tokio-stream = { workspace = true }
+tokio-util = { workspace = true, features = ["codec", "io"] }
+tower = { workspace = true }
+tungstenite = { workspace = true }
+walkdir = { workspace = true }
+webpki-roots = { workspace = true }
+wgpu-core = { workspace = true, optional = true }
+bytemuck = { workspace = true, features = ["extern_crate_alloc"] }
+futures-intrusive = { workspace = true, optional = true }
+peniko = { workspace = true }
+pollster = { workspace = true, optional = true }
+vello = { workspace = true, optional = true }
+vello_cpu = { workspace = true }
 [target.'cfg(not(target_env = "ohos"))'.dependencies]
 servo-default-resources = { workspace = true, optional = true }
 
@@ -382,17 +398,22 @@ gleam = { workspace = true }
 glow = { workspace = true }
 http = { workspace = true }
 http-body-util = { workspace = true }
-hyper = { workspace = true }
+hyper = { workspace = true, features = ["full"] }
 itertools = { workspace = true }
-net = { workspace = true, features = ["test-util"] }
-rustls = { workspace = true, default-features = false }
+rustls = { workspace = true, features = ["aws-lc-rs"] }
 # This must always be a path dependency, we don't want to add a dependency on a
 # crates.io version of ourselves - we want to enable a feature of ourselves.
-crow = { path = ".", features = ["testbinding", "tracing", "webgl"] }
+crow = { path = ".", features = ["devtools", "test-util", "testbinding", "tracing", "webgl"] }
 tracing = { workspace = true }
 winit = { workspace = true }
 quickcheck = { workspace = true }
 fonts = { workspace = true, features = ["harfrust"] }
+criterion = { workspace = true }
+surfman = { workspace = true }
+flate2 = { workspace = true }
+fst = { workspace = true }
+hyper-util = { workspace = true, features = ["server-graceful"] }
+servo-default-resources = { workspace = true }
 
 [lints]
 workspace = true
@@ -418,3 +439,18 @@ mozangle = { workspace = true, optional = true }
 
 [target.'cfg(any(target_os="macos", all(not(target_os = "windows"), not(target_os = "ios"), not(target_os="android"), not(target_env="ohos"), not(target_arch="arm"), not(target_arch="aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64"))))'.dependencies]
 gaol = { workspace = true }
+
+[build-dependencies]
+phf_codegen = { workspace = true }
+phf_shared = { workspace = true }
+serde_json = { workspace = true }
+jiff = { workspace = true }
+
+[[bench]]
+name = "script_bindings_dom_partial_eq"
+path = "../script_bindings/benches/dom_partial_eq.rs"
+harness = false
+
+[[test]]
+name = "net_main"
+path = "../net/tests/main.rs"

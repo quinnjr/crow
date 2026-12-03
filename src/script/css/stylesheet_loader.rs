@@ -644,7 +644,7 @@ impl StyleStylesheetLoader for ElementStylesheetLoader<'_> {
             ElementStylesheetLoader::Synchronous { element } => {
                 // TODO: https://github.com/servo/servo/issues/44685
                 #[expect(unsafe_code)]
-                let mut cx = unsafe { script_bindings::script_runtime::temp_cx() };
+                let mut cx = unsafe { crate::script_bindings::script_runtime::temp_cx() };
                 Self::load_with_element(
                     &mut cx,
                     element,

@@ -3,9 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
 
 use crate::script::dom::document::Document;
 use crate::script::dom::html::htmlbrelement::HTMLBRElement;
@@ -14,6 +11,9 @@ use crate::script::dom::html::htmlimageelement::HTMLImageElement;
 use crate::script::dom::html::htmltableelement::HTMLTableElement;
 use crate::script::dom::selection::Selection;
 use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-forwarddelete-command>
 pub(crate) fn execute_forward_delete_command(

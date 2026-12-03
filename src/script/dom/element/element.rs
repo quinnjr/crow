@@ -32,13 +32,6 @@ use js::rust::HandleObject;
 use net_traits::ReferrerPolicy;
 use net_traits::request::{CorsSettings, CredentialsMode};
 use rustc_hash::FxBuildHasher;
-use script_bindings::callback::RootedCallback;
-use script_bindings::cell::{DomRefCell, Ref, RefMut};
-use script_bindings::codegen::GenericBindings::AnimationBinding::AnimationMethods;
-use script_bindings::codegen::GenericBindings::KeyframeEffectBinding::KeyframeEffectMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::DomObject;
 use selectors::attr::CaseSensitivity;
 use selectors::matching::ElementSelectorFlags;
 use selectors::parser::SelectorList;
@@ -208,6 +201,13 @@ use crate::script::dom::{Promise, RootedPromise};
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::layout_dom::ServoDangerousStyleElement;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::cell::{DomRefCell, Ref, RefMut};
+use crate::script_bindings::codegen::GenericBindings::AnimationBinding::AnimationMethods;
+use crate::script_bindings::codegen::GenericBindings::KeyframeEffectBinding::KeyframeEffectMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::DomObject;
 
 // TODO: Update focus state when the top-level browsing context gains or loses system focus,
 // and when the element enters or leaves a browsing context container.
@@ -6316,7 +6316,7 @@ pub(crate) fn is_element_affected_by_legacy_background_presentational_hint(
         )
 }
 
-impl script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder> for Element {
+impl crate::script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder> for Element {
     fn owner_window(&self) -> Option<DomRoot<Window>> {
         Some(NodeTraits::owner_window(self))
     }

@@ -6,7 +6,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, HandleValue};
 use net_traits::pub_domains::is_same_site;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use servo_url::{ImmutableOrigin, ServoUrl};
 
 use crate::script::dom::bindings::codegen::Bindings::OriginBinding::OriginMethods;
@@ -24,6 +23,7 @@ use crate::script::dom::html::links::htmlhyperlinkelementutils::{
 };
 use crate::script::dom::url::URL;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://html.spec.whatwg.org/multipage/#the-origin-interface>
 #[dom_struct]

@@ -7,10 +7,6 @@ use std::cell::RefCell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::DOMMatrixBinding::DOMMatrix2DInit;
-use script_bindings::error::ErrorResult;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::str::DOMString;
 use servo_canvas_traits::canvas::Path;
 
 use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::Path2DMethods;
@@ -19,6 +15,10 @@ use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::DOMMatrixBinding::DOMMatrix2DInit;
+use crate::script_bindings::error::ErrorResult;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
 pub(crate) struct Path2D {

@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_media::audio::audio_node::AudioNodeInit;
 use servo_media::audio::graph::NodeId;
 
@@ -21,6 +20,7 @@ use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::mediastreamtrack::MediaStreamTrack;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct MediaStreamTrackAudioSourceNode {

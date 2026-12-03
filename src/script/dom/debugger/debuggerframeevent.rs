@@ -6,13 +6,13 @@ use std::fmt::Debug;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
 use crate::script::dom::bindings::codegen::Bindings::DebuggerFrameEventBinding::DebuggerFrameEventMethods;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::event::Event;
 use crate::script::dom::types::{GlobalScope, PipelineId};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 /// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].
@@ -48,7 +48,8 @@ impl DebuggerFrameEventMethods<crate::script::DomTypeHolder> for DebuggerFrameEv
     // check-tidy: no specs after this line
     fn PipelineId(
         &self,
-    ) -> DomRoot<<crate::script::DomTypeHolder as script_bindings::DomTypes>::PipelineId> {
+    ) -> DomRoot<<crate::script::DomTypeHolder as crate::script_bindings::DomTypes>::PipelineId>
+    {
         DomRoot::from_ref(&self.pipeline_id)
     }
 

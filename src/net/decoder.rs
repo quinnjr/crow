@@ -35,7 +35,7 @@ use hyper::header::{CONTENT_ENCODING, HeaderValue, TRANSFER_ENCODING};
 use tokio_util::codec::{BytesCodec, FramedRead};
 use tokio_util::io::StreamReader;
 
-use crate::connector::BoxedBody;
+use crate::net::connector::BoxedBody;
 
 pub const DECODER_BUFFER_SIZE: usize = 8192;
 

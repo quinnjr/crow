@@ -16,15 +16,15 @@ use serde::Serialize;
 use serde_json::{self, Map, Value};
 use servo_base::generic_channel;
 
-use crate::actor::{
+use crate::devtools::actor::{
     Actor, ActorEncode, ActorError, ActorRegistry, DowncastableActorArc, new_actor_name,
 };
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::inspector::layout::LayoutInspectorActor;
-use crate::actors::inspector::node::{NodeActor, NodeActorMsg};
-use crate::actors::long_string::{LongStringActor, LongStringObj};
-use crate::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
-use crate::{ActorMsg, EmptyReplyMsg, StreamId};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::inspector::layout::LayoutInspectorActor;
+use crate::devtools::actors::inspector::node::{NodeActor, NodeActorMsg};
+use crate::devtools::actors::long_string::{LongStringActor, LongStringObj};
+use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::devtools::{ActorMsg, EmptyReplyMsg, StreamId};
 
 #[derive(Serialize)]
 pub(crate) struct WalkerMsg {

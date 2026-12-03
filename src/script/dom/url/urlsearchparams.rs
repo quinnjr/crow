@@ -5,8 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use url::form_urlencoded;
 
 use crate::script::dom::bindings::codegen::Bindings::URLSearchParamsBinding::URLSearchParamsMethods;
@@ -18,6 +16,8 @@ use crate::script::dom::bindings::str::{DOMString, USVString};
 use crate::script::dom::bindings::weakref::MutableWeakRef;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::url::URL;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://url.spec.whatwg.org/#interface-urlsearchparams>
 #[dom_struct]

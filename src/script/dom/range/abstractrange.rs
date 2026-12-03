@@ -8,7 +8,6 @@ use std::cmp::{Ord, Ordering, PartialEq};
 use deny_public_fields::DenyPublicFields;
 use dom_struct::dom_struct;
 use js::context::NoGC;
-use script_bindings::reflector::Reflector;
 use servo_base::text::Utf16CodeUnits;
 
 use crate::script::dom::bindings::codegen::Bindings::AbstractRangeBinding::AbstractRangeMethods;
@@ -16,6 +15,7 @@ use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{NodeConstants
 use crate::script::dom::bindings::root::{DomRoot, MutDom};
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::Node;
+use crate::script_bindings::reflector::Reflector;
 
 #[dom_struct]
 pub(crate) struct AbstractRange {

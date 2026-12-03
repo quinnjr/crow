@@ -4,7 +4,6 @@
 
 use cssparser::match_ignore_ascii_case;
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
 
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
@@ -22,6 +21,7 @@ use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::node::Node;
 use crate::script::dom::processinginstruction::ProcessingInstruction;
 use crate::script::dom::selection::Selection;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#miscellaneous-commands>
 fn is_command_listed_in_miscellaneous_section(command_name: CommandName) -> bool {

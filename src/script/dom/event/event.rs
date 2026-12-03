@@ -13,12 +13,6 @@ use embedder_traits::InputEventResult;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::{Key, NamedKey};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::PointerEventBinding::PointerEventMethods;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::traits::DomEventTrait;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use smallvec::SmallVec;
 use stylo_atoms::Atom;
@@ -52,6 +46,11 @@ use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::types::{KeyboardEvent, PointerEvent, UserActivation};
 use crate::script::dom::window::Window;
 use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::PointerEventBinding::PointerEventMethods;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::traits::DomEventTrait;
 
 /// Number of event path segments stored inline.
 /// TODO: confirm with benchmarks/real pages this is a good size?
@@ -1518,7 +1517,7 @@ impl DomEventTrait<crate::script::DomTypeHolder> for Event {
     }
 
     fn IsTrusted(&self) -> bool {
-        script_bindings::codegen::GenericBindings::EventBinding::EventMethods::<
+        crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods::<
             crate::script::DomTypeHolder,
         >::IsTrusted(self)
     }

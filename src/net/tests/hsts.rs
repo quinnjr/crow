@@ -7,8 +7,8 @@ use std::num::NonZeroU64;
 use std::time::Duration as StdDuration;
 
 use base64::Engine;
+use crow::net::hsts::{HstsEntry, HstsList, HstsPreloadList};
 use embedder_traits::resources::ResourceBytes;
-use net::hsts::{HstsEntry, HstsList, HstsPreloadList};
 use net_traits::IncludeSubdomains;
 
 #[test]

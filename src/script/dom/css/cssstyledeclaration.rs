@@ -9,7 +9,6 @@ use std::sync::LazyLock;
 use dom_struct::dom_struct;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::Reflector;
 use servo_arc::Arc;
 use servo_url::ServoUrl;
 use style::attr::AttrValue;
@@ -36,6 +35,7 @@ use crate::script::dom::htmloptionelement::HTMLOptionElement;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::types::CSSFontFaceDescriptors;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::Reflector;
 
 // http://dev.w3.org/csswg/cssom/#the-cssstyledeclaration-interface
 #[dom_struct]

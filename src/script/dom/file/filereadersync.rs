@@ -9,8 +9,6 @@ use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::trace::RootedTraceableBox;
 
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
@@ -21,6 +19,8 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::blob::Blob;
 use crate::script::dom::filereader::FileReaderSharedFunctionality;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 pub(crate) struct FileReaderSync {

@@ -8,13 +8,6 @@ use js::gc::MutableHandleValue;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::HandleValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::IDBIndexBinding::IDBIndexMethods;
-use script_bindings::codegen::GenericBindings::IDBTransactionBinding::IDBTransactionMode;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::error::{Error, ErrorResult, Fallible};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::str::DOMString;
 use storage_traits::indexeddb::{AsyncOperation, AsyncReadOnlyOperation};
 
 use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
@@ -28,6 +21,13 @@ use crate::script::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
 use crate::script::dom::indexeddb::idbobjectstore::IDBObjectStore;
 use crate::script::dom::indexeddb::idbrequest::IDBRequest;
 use crate::script::dom::indexeddb::key::convert_value_to_key_range;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::IDBIndexBinding::IDBIndexMethods;
+use crate::script_bindings::codegen::GenericBindings::IDBTransactionBinding::IDBTransactionMode;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::error::{Error, ErrorResult, Fallible};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
 pub(crate) struct IDBIndex {

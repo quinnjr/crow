@@ -7,7 +7,6 @@ use js::context::JSContext;
 use js::jsapi::{Heap, JSObject};
 use js::jsval::JSVal;
 use js::rust::{HandleObject, HandleValue, MutableHandleObject, MutableHandleValue};
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
@@ -21,6 +20,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::Promise;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct PromiseRejectionEvent {

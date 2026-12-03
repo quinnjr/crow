@@ -7,7 +7,6 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::CookieChangeEventBinding::{
@@ -22,6 +21,7 @@ use crate::script::dom::bindings::utils::to_frozen_array;
 use crate::script::dom::event::Event;
 use crate::script::dom::window::Window;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// <https://cookiestore.spec.whatwg.org/#cookiechangeevent>
 #[dom_struct]

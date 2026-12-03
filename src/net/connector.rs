@@ -34,8 +34,8 @@ use servo_config::pref;
 use tokio::net::TcpStream;
 use tower::Service;
 
-use crate::async_runtime::spawn_task;
-use crate::hosts::replace_host;
+use crate::net::async_runtime::spawn_task;
+use crate::net::hosts::replace_host;
 
 pub const BUF_SIZE: usize = 32768;
 

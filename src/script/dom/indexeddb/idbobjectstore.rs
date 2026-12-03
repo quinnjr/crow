@@ -11,12 +11,6 @@ use js::gc::MutableHandleValue;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue};
 use js::rust::HandleValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::IDBObjectStoreBinding::IDBIndexParameters;
-use script_bindings::codegen::GenericUnionTypes::StringOrStringSequence;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::error::ErrorResult;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{GenericSend, GenericSender};
 use storage_traits::indexeddb::{
     self, AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
@@ -48,6 +42,12 @@ use crate::script::dom::indexeddb::key::{
     ExtractionResult, can_inject_key_into_value, convert_value_to_key, convert_value_to_key_range,
     extract_key, inject_key_into_value, is_valid_key_path,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::IDBObjectStoreBinding::IDBIndexParameters;
+use crate::script_bindings::codegen::GenericUnionTypes::StringOrStringSequence;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::error::ErrorResult;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(Clone, JSTraceable, MallocSizeOf)]
 pub enum KeyPath {

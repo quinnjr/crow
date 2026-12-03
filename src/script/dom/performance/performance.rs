@@ -9,14 +9,6 @@ use std::collections::VecDeque;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::jsval::NullValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMarkOptions;
-use script_bindings::codegen::GenericBindings::PerformanceEntryBinding::PerformanceEntryMethods;
-use script_bindings::codegen::GenericBindings::PerformanceMarkBinding::PerformanceMarkMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::codegen::GenericUnionTypes::StringOrPerformanceMeasureOptions;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
@@ -42,6 +34,14 @@ use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::performance::performancetiming::PerformanceTiming;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMarkOptions;
+use crate::script_bindings::codegen::GenericBindings::PerformanceEntryBinding::PerformanceEntryMethods;
+use crate::script_bindings::codegen::GenericBindings::PerformanceMarkBinding::PerformanceMarkMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::codegen::GenericUnionTypes::StringOrPerformanceMeasureOptions;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// Implementation of a list of PerformanceEntry items shared by the
 /// Performance and PerformanceObserverEntryList interfaces implementations.

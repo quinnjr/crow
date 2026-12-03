@@ -9,14 +9,10 @@ use dom_struct::dom_struct;
 use embedder_traits::SelectedFile;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{FileId, FileIndex};
-use servo_constellation_traits::{BlobImpl, SerializableFile};
 use time::{Duration, OffsetDateTime};
 
+use crate::constellation_traits::{BlobImpl, SerializableFile};
 use crate::script::dom::bindings::codegen::Bindings::FileBinding;
 use crate::script::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferOrArrayBufferViewOrBlobOrString;
@@ -27,6 +23,10 @@ use crate::script::dom::bindings::str::{DOMString, USVString};
 use crate::script::dom::blob::{Blob, normalize_type_string, process_blob_parts};
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::window::Window;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 pub(crate) struct File {

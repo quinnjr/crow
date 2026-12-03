@@ -10,12 +10,6 @@ use arrayvec::ArrayVec;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use pixels::Snapshot;
-use script_bindings::cformat;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUDeviceMethods, GPUTextureFormat, GPUTextureUsageConstants,
-};
-use script_bindings::reflector::{Reflector, reflect_weak_referenceable_dom_object};
-use script_bindings::trace::RootedTraceableBox;
 use servo_base::{Epoch, generic_channel};
 use webgpu_traits::{
     ContextConfiguration, PRESENTATION_BUFFER_COUNT, PendingTexture, WebGPU, WebGPUContextId,
@@ -39,6 +33,12 @@ use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 use crate::script::dom::bindings::str::USVString;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::htmlcanvaselement::HTMLCanvasElement;
+use crate::script_bindings::cformat;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUDeviceMethods, GPUTextureFormat, GPUTextureUsageConstants,
+};
+use crate::script_bindings::reflector::{Reflector, reflect_weak_referenceable_dom_object};
+use crate::script_bindings::trace::RootedTraceableBox;
 use crate::script_webgpu::gpuconvert::convert_texture_descriptor;
 
 /// <https://gpuweb.github.io/gpuweb/#supported-context-formats>

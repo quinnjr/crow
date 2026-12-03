@@ -24,10 +24,6 @@ use js::rust::wrappers2::{
     JobQueueMayNotBeEmpty, MaybeGetHostDefinedDataFromJSMicroTask, RunJSMicroTask, SetJobQueue,
 };
 use malloc_size_of::MallocSizeOf;
-use script_bindings::callback::TracedCallback;
-use script_bindings::reflector::DomObject as _;
-use script_bindings::root::Dom;
-use script_bindings::settings_stack::{run_a_callback, run_a_script};
 
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
@@ -37,6 +33,10 @@ use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::script_runtime::notify_about_rejected_promises;
 use crate::script::{DomTypeHolder, JSTraceable};
+use crate::script_bindings::callback::TracedCallback;
+use crate::script_bindings::reflector::DomObject as _;
+use crate::script_bindings::root::Dom;
+use crate::script_bindings::settings_stack::{run_a_callback, run_a_script};
 
 pub(crate) static JOB_QUEUE_TRAPS: JobQueueTraps = JobQueueTraps {
     getHostDefinedData: Some(get_host_defined_data),

@@ -8,9 +8,8 @@ use dom_struct::dom_struct;
 use embedder_traits::{AllowOrDeny, EmbedderMsg};
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_constellation_traits::ScriptToConstellationMessage;
 
+use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, DocumentVisibilityState,
@@ -26,6 +25,7 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::{Promise, RootedPromise};
 use crate::script::dom::wakelock::wakelocksentinel::WakeLockSentinel;
 use crate::script::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://w3c.github.io/screen-wake-lock/#the-wakelock-interface>
 #[dom_struct]

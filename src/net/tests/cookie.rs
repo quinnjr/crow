@@ -4,8 +4,8 @@
 
 use std::time::{Duration, SystemTime};
 
-use net::cookie::ServoCookie;
-use net::cookie_storage::CookieStorage;
+use crow::net::cookie::ServoCookie;
+use crow::net::cookie_storage::CookieStorage;
 use net_traits::CookieSource;
 use servo_url::ServoUrl;
 use time::macros::datetime;

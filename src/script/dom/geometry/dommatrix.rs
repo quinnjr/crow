@@ -10,13 +10,9 @@ use js::context::{JSContext, NoGC};
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Float64Array};
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::serializable::Serializable;
-use script_bindings::str::DOMString;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{DomMatrixId, DomMatrixIndex};
-use servo_constellation_traits::DomMatrix;
 
+use crate::constellation_traits::DomMatrix;
 use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::{
     DOMMatrixInit, DOMMatrixMethods,
 };
@@ -31,6 +27,10 @@ use crate::script::dom::dommatrixreadonly::{
 };
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::str::DOMString;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 pub(crate) struct DOMMatrix {

@@ -33,12 +33,6 @@ use js::rust::wrappers2::{
     SetAnyPromiseIsHandled, SetPromiseUserInputEventHandlingState,
 };
 use js::rust::{HandleObject, HandleValue, MutableHandleObject};
-use script_bindings::interfaces::{
-    HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
-};
-use script_bindings::permanent_root::PermanentRoot;
-use script_bindings::reflector::{DomObject, MutDomObject, Reflector};
-use script_bindings::settings_stack::run_a_script;
 
 use crate::script::DomTypeHolder;
 use crate::script::dom::bindings::conversions::root_from_object;
@@ -51,6 +45,12 @@ use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script_bindings::interfaces::{
+    HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
+};
+use crate::script_bindings::permanent_root::PermanentRoot;
+use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
+use crate::script_bindings::settings_stack::run_a_script;
 
 /// A reference to a Promise object, treated as a GC root. The Promise will not
 /// be collected by the GC before this RootedPromise is dropped.
@@ -725,7 +725,11 @@ impl PromiseHelpers<crate::script::DomTypeHolder> for Promise {
         Promise::new_in_realm(cx)
     }
 
-    fn reject_error(&self, cx: &mut js::context::JSContext, error: script_bindings::error::Error) {
+    fn reject_error(
+        &self,
+        cx: &mut js::context::JSContext,
+        error: crate::script_bindings::error::Error,
+    ) {
         Promise::reject_error(self, cx, error);
     }
 

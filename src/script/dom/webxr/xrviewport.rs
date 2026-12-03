@@ -5,12 +5,12 @@
 use dom_struct::dom_struct;
 use euclid::Rect;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use webxr_api::Viewport;
 
 use crate::script::dom::bindings::codegen::Bindings::XRViewportBinding::XRViewportMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct XRViewport {

@@ -7,7 +7,6 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, HandleValue, MutableHandleValue};
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
@@ -21,6 +20,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::event::Event;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// <https://html.spec.whatwg.org/multipage/#the-popstateevent-interface>
 #[dom_struct]

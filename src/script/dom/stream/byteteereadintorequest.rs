@@ -11,8 +11,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
 use js::typedarray::ArrayBufferViewU8;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::trace::RootedTraceableBox;
 
 use super::byteteeunderlyingsource::ByteTeePullAlgorithm;
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
@@ -26,6 +24,8 @@ use crate::script::dom::stream::byteteeunderlyingsource::ByteTeeUnderlyingSource
 use crate::script::dom::stream::readablestream::ReadableStream;
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[derive(JSTraceable, MallocSizeOf)]
 pub(crate) struct ByteTeeReadIntoRequestMicrotask {

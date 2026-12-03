@@ -12,6 +12,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex};
 
 use crow::JSValue::Boolean;
+use crow::net::test_util::{make_body, make_server, replace_host_table};
 use crow::profile_traits::mem::MemoryReportResult;
 use crow::{
     CreateNewWebViewRequest, Cursor, EmbedderControl, InputEvent, InputMethodType, JSValue,
@@ -29,7 +30,6 @@ use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use image::RgbaImage;
 use itertools::Itertools;
-use net::test_util::{make_body, make_server, replace_host_table};
 use servo_base::generic_channel::GenericCallback;
 use servo_config::prefs::Preferences;
 use servo_url::ServoUrl;

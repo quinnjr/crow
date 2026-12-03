@@ -34,11 +34,11 @@ use xml5ever::interface::TreeSink as XmlTreeSink;
 use xml5ever::tokenizer::XmlTokenizer;
 use xml5ever::tree_builder::{Tracer as XmlTracer, XmlTreeBuilder};
 
-use crate::JSTraceable;
-use crate::error::Error;
-use crate::reflector::Reflector;
-use crate::str::USVString;
-use crate::tasks::TaskBox;
+use crate::script_bindings::JSTraceable;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::reflector::Reflector;
+use crate::script_bindings::str::USVString;
+use crate::script_bindings::tasks::TaskBox;
 
 /// Trace the `JSObject` held by `reflector`.
 ///
@@ -78,7 +78,7 @@ macro_rules! unsafe_no_jsmanaged_fields(
     ($($ty:ty),+) => (
         $(
             #[expect(unsafe_code)]
-            unsafe impl crate::JSTraceable for $ty {
+            unsafe impl crate::script_bindings::JSTraceable for $ty {
                 #[inline]
                 unsafe fn trace(&self, _: *mut ::js::jsapi::JSTracer) {
                     // Do nothing

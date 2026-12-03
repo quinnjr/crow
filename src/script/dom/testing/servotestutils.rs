@@ -6,9 +6,6 @@
 
 use backtrace::Backtrace;
 use js::context::{JSContext, NoGC};
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::domstring::DOMString;
-use script_bindings::root::DomRoot;
 use servo_base::Epoch;
 use time::Duration;
 
@@ -17,6 +14,9 @@ use crate::script::dom::bindings::codegen::Bindings::ServoTestUtilsBinding::Serv
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::layoutresult::LayoutResult;
 use crate::script::dom::types::AccessibilityUpdateResult;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::root::DomRoot;
 
 pub(crate) struct ServoTestUtils;
 

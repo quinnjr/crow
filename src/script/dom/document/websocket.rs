@@ -23,12 +23,10 @@ use net_traits::{
     CoreResourceMsg, FetchChannels, MessageData, WebSocketDomAction, WebSocketNetworkEvent,
 };
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{DomObject, reflect_weak_referenceable_dom_object_with_proto};
 use servo_base::generic_channel::{LazyCallback, lazy_callback};
-use servo_constellation_traits::BlobImpl;
 use servo_url::{ImmutableOrigin, ServoUrl};
 
+use crate::constellation_traits::BlobImpl;
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
 use crate::script::dom::bindings::codegen::Bindings::WebSocketBinding::{
@@ -53,6 +51,10 @@ use crate::script::dom::window::Window;
 use crate::script::fetch::fetch::RequestWithGlobalScope;
 use crate::script::tasks::task::TaskOnce;
 use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{
+    DomObject, reflect_weak_referenceable_dom_object_with_proto,
+};
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum WebSocketRequestState {

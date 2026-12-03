@@ -10,8 +10,6 @@ use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_traits::MouseButtons;
 use style::Atom;
 use style_traits::CSSPixel;
 
@@ -27,6 +25,8 @@ use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::mouseevent::MouseEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_traits::MouseButtons;
 
 #[dom_struct]
 pub(crate) struct WheelEvent {

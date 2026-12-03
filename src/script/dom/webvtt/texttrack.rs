@@ -6,10 +6,6 @@ use std::cell::{Cell, Ref};
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLTrackElementBinding::HTMLTrackElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::TextTrackBinding::{
@@ -27,6 +23,10 @@ use crate::script::dom::texttrackcuelist::TextTrackCueList;
 use crate::script::dom::texttracklist::TextTrackList;
 use crate::script::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct TextTrack {

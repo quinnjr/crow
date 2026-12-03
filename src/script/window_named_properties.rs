@@ -21,14 +21,14 @@ use js::rust::{
     Handle as RustHandle, HandleObject as RustHandleObject, MutableHandle as RustMutableHandle,
     MutableHandleObject as RustMutableHandleObject,
 };
-use script_bindings::proxyhandler::set_property_descriptor;
-use script_bindings::str::DOMString;
 
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::root::Root;
 use crate::script::dom::bindings::utils::has_property_on_prototype;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::window::Window;
+use crate::script_bindings::proxyhandler::set_property_descriptor;
+use crate::script_bindings::str::DOMString;
 
 struct SyncWrapper(*const libc::c_void);
 #[expect(unsafe_code)]

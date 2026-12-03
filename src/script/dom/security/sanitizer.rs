@@ -10,9 +10,6 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Namespace, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use style::attr::AttrValue;
 use url::Url;
 
@@ -43,6 +40,9 @@ use crate::script::dom::node::node::NodeTraits;
 use crate::script::dom::processinginstruction::ProcessingInstruction;
 use crate::script::dom::servoparser::ServoParser;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct Sanitizer {

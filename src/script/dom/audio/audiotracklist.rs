@@ -4,8 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
 
 use crate::script::dom::audio::audiotrack::AudioTrack;
 use crate::script::dom::bindings::codegen::Bindings::AudioTrackListBinding::AudioTrackListMethods;
@@ -17,6 +15,8 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct AudioTrackList {

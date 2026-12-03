@@ -26,20 +26,6 @@ use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
 use libc::{self, uintptr_t};
-use script_bindings::cell::{DomRefCell, Ref, RefMut};
-use script_bindings::codegen::GenericBindings::DocumentTypeBinding::DocumentTypeMethods;
-use script_bindings::codegen::GenericBindings::ElementBinding::ElementMethods;
-use script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
-use script_bindings::codegen::GenericBindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
-use script_bindings::codegen::GenericBindings::ProcessingInstructionBinding::ProcessingInstructionMethods;
-use script_bindings::codegen::InheritTypes::{DocumentFragmentTypeId, TextTypeId};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{
-    DomObject, DomObjectWrap, WeakReferenceableDomObjectWrap, reflect_dom_object_with_proto,
-    reflect_weak_referenceable_dom_object_with_proto,
-};
-use script_bindings::trace::{RootedTraceableBox, TraceableSmallVec};
-use script_traits::{DocumentActivity, MouseButtons};
 use servo_base::id::PipelineId;
 use smallvec::SmallVec;
 use style::Atom;
@@ -129,6 +115,20 @@ use crate::script::dom::window::Window;
 use crate::script::event_loop::document_loader::DocumentLoader;
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::layout_dom::{ServoDangerousStyleElement, ServoDangerousStyleNode};
+use crate::script_bindings::cell::{DomRefCell, Ref, RefMut};
+use crate::script_bindings::codegen::GenericBindings::DocumentTypeBinding::DocumentTypeMethods;
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ElementMethods;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
+use crate::script_bindings::codegen::GenericBindings::ProcessingInstructionBinding::ProcessingInstructionMethods;
+use crate::script_bindings::codegen::InheritTypes::{DocumentFragmentTypeId, TextTypeId};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{
+    DomObject, DomObjectWrap, WeakReferenceableDomObjectWrap, reflect_dom_object_with_proto,
+    reflect_weak_referenceable_dom_object_with_proto,
+};
+use crate::script_bindings::trace::{RootedTraceableBox, TraceableSmallVec};
+use crate::script_traits::{DocumentActivity, MouseButtons};
 
 /// An HTML node.
 #[dom_struct]

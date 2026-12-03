@@ -6,9 +6,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBufferView, ArrayBufferViewU8};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::trace::RootedTraceableBox;
 
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
 use crate::script::dom::bindings::codegen::Bindings::ReadableStreamBYOBRequestBinding::ReadableStreamBYOBRequestMethods;
@@ -16,6 +13,9 @@ use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
 use crate::script::dom::stream::readablebytestreamcontroller::ReadableByteStreamController;
 use crate::script::dom::types::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 /// <https://streams.spec.whatwg.org/#readablestreambyobrequest>
 #[dom_struct]

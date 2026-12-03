@@ -13,21 +13,17 @@ use js::error::throw_type_error;
 use js::rust::{HandleObject, HandleValue};
 use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::{DomRefCell, Ref};
-#[cfg(feature = "webgl")]
-use script_bindings::reflector::DomObject;
-use script_bindings::weakref::WeakRef;
 use servo_base::Epoch;
 #[cfg(feature = "webgl")]
 use servo_canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
-use servo_constellation_traits::BlobImpl;
-#[cfg(feature = "webgpu")]
-use servo_constellation_traits::ScriptToConstellationMessage;
 use servo_media::streams::MediaStreamType;
 use servo_media::streams::registry::MediaStreamId;
 use style::attr::AttrValue;
 use webrender_api::ImageKey;
 
+use crate::constellation_traits::BlobImpl;
+#[cfg(feature = "webgpu")]
+use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::layout_api::HTMLCanvasData;
 use crate::script::canvas_context::{CanvasContext, RenderingContext};
 #[cfg(feature = "webgl")]
@@ -68,6 +64,10 @@ use crate::script::dom::webgl::webgl2renderingcontext::WebGL2RenderingContext;
 use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
 #[cfg(feature = "webgpu")]
 use crate::script::dom::webgpu::gpucanvascontext::GPUCanvasContext;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+#[cfg(feature = "webgl")]
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::weakref::WeakRef;
 
 const DEFAULT_WIDTH: u32 = 300;
 const DEFAULT_HEIGHT: u32 = 150;

@@ -7,7 +7,6 @@ use std::cell::RefCell;
 use cssparser::Parser;
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_arc::Arc;
 use style::media_queries::{MediaList as StyleMediaList, MediaQuery};
 use style::parser::ParserContext;
@@ -25,6 +24,7 @@ use crate::script::dom::css::cssstylesheet::CSSStyleSheet;
 use crate::script::dom::document::Document;
 use crate::script::dom::node::NodeTraits;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct MediaList {

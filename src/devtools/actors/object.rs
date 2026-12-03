@@ -10,11 +10,11 @@ use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::property_iterator::{PropertyIteratorActor, PropertyIteratorEntry};
-use crate::actors::symbol_iterator::SymbolIteratorActor;
-use crate::protocol::ClientRequest;
-use crate::{StreamId, debugger_value_to_json};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::property_iterator::{PropertyIteratorActor, PropertyIteratorEntry};
+use crate::devtools::actors::symbol_iterator::SymbolIteratorActor;
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{StreamId, debugger_value_to_json};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

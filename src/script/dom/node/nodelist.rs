@@ -6,9 +6,6 @@ use std::cell::RefCell;
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use stylo_atoms::Atom;
 
 use crate::script::dom::ChildrenMutation;
@@ -20,6 +17,9 @@ use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::html::htmlformelement::HTMLFormElement;
 use crate::script::dom::node::Node;
 use crate::script::dom::window::Window;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

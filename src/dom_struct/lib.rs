@@ -130,11 +130,11 @@ fn test_valid_dom_struct_generation() {
                 object.to_jsval(cx, rval);
             }
         }
-        impl script_bindings::reflector::HasPrototype for DomElement {
-            const PROTOTYPE_ID: script_bindings::codegen::PrototypeList::ID = script_bindings::codegen::PrototypeList::ID::DomElement;
+        impl crate::script_bindings::reflector::HasPrototype for DomElement {
+            const PROTOTYPE_ID: crate::script_bindings::codegen::PrototypeList::ID = crate::script_bindings::codegen::PrototypeList::ID::DomElement;
         }
-        impl script_bindings::reflector::PrototypeInitializer for DomElement {
-            fn set_proto_id(&mut self, id: script_bindings::codegen::PrototypeList::ID) {
+        impl crate::script_bindings::reflector::PrototypeInitializer for DomElement {
+            fn set_proto_id(&mut self, id: crate::script_bindings::codegen::PrototypeList::ID) {
                 self.reflector.set_proto_id(id);
             }
         }

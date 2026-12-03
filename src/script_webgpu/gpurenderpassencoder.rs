@@ -6,21 +6,21 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUIndexFormat, GPURenderPassEncoderMethods, GPURenderPassEncoderWrap,
-};
-use script_bindings::codegen::GenericUnionTypes::DoubleSequenceOrGPUColorDict as GPUColor;
-use script_bindings::error::Fallible;
-use script_bindings::interfaces::PromiseHelpers;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
-use script_bindings::root::DomRoot;
 use webgpu_traits::{
     BindingCommand, BufferSize, DebugCommand, IndexFormat, RenderCommand, RenderPassEncoderCommand,
     WebGPU, WebGPURenderPass, WebGPURequest,
 };
 
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUIndexFormat, GPURenderPassEncoderMethods, GPURenderPassEncoderWrap,
+};
+use crate::script_bindings::codegen::GenericUnionTypes::DoubleSequenceOrGPUColorDict as GPUColor;
+use crate::script_bindings::error::Fallible;
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
+use crate::script_bindings::root::DomRoot;
 use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::num::Finite;
 use crate::script_webgpu::dom::bindings::root::Dom;

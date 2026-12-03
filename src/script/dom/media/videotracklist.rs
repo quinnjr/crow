@@ -4,8 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
 
 use crate::script::dom::bindings::codegen::Bindings::VideoTrackListBinding::VideoTrackListMethods;
 use crate::script::dom::bindings::inheritance::Castable;
@@ -17,6 +15,8 @@ use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
 use crate::script::dom::videotrack::VideoTrack;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct VideoTrackList {

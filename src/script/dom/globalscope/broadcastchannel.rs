@@ -7,11 +7,9 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, HandleValue};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_constellation_traits::BroadcastChannelMsg;
 use uuid::Uuid;
 
+use crate::constellation_traits::BroadcastChannelMsg;
 use crate::script::dom::bindings::codegen::Bindings::BroadcastChannelBinding::BroadcastChannelMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult};
 use crate::script::dom::bindings::reflector::DomGlobal;
@@ -20,6 +18,8 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::bindings::structuredclone;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct BroadcastChannel {

@@ -4,12 +4,12 @@
 
 use dom_struct::dom_struct;
 use js::context::NoGC;
-use script_bindings::reflector::Reflector;
 
 use crate::script::dom::bindings::codegen::Bindings::PluginBinding::PluginMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::mimetype::MimeType;
+use crate::script_bindings::reflector::Reflector;
 
 #[dom_struct]
 pub(crate) struct Plugin {

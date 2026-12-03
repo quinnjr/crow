@@ -10,7 +10,6 @@ use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use pixels::RasterImage;
-use script_bindings::cell::DomRefCell;
 use servo_arc::Arc;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
@@ -27,6 +26,7 @@ use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::validation::Validatable;
 use crate::script::dom::validitystate::ValidityState;
+use crate::script_bindings::cell::DomRefCell;
 
 #[dom_struct]
 pub(crate) struct HTMLObjectElement {

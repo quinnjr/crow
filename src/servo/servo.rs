@@ -29,15 +29,9 @@ use gaol::sandbox::{ChildSandbox, ChildSandboxMethods};
 use ipc_channel::ipc::{self, IpcSender};
 use log::{Log, Metadata, Record, debug, warn};
 use media::{GlApi, NativeDisplay, WindowGLContext};
-use net::embedder::NetToEmbedderMsg;
-#[cfg(feature = "multiprocess")]
-use net::image_cache::ImageCacheFactoryImpl;
-use net::protocols::ProtocolRegistry;
-use net::resource_thread::new_resource_threads;
 #[cfg(feature = "multiprocess")]
 use net_traits::FetchThread;
 use net_traits::ResourceThreads;
-use paint::{InitialPaintState, Paint};
 pub use paint_api::rendering_context::RenderingContext;
 use paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
 use profile::{mem as profile_mem, time as profile_time};
@@ -60,9 +54,6 @@ use servo_bluetooth_traits::BluetoothRequest;
 use servo_config::opts::{DiagnosticsLoggingOption, Opts};
 use servo_config::prefs::{PrefValue, Preferences};
 use servo_config::{opts, pref, prefs};
-use servo_constellation_traits::EmbedderToConstellationMessage;
-#[cfg(feature = "multiprocess")]
-use servo_constellation_traits::ScriptToConstellationSender;
 use servo_geometry::{
     DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
 };
@@ -96,6 +87,9 @@ use crate::constellation::{
 };
 #[cfg(feature = "multiprocess")]
 use crate::constellation::{FromScriptLogger, NewScriptEventLoopProcessInfo};
+use crate::constellation_traits::EmbedderToConstellationMessage;
+#[cfg(feature = "multiprocess")]
+use crate::constellation_traits::ScriptToConstellationSender;
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{GamepadHapticEffectRequest, GamepadHapticEffectRequestType};
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
@@ -103,7 +97,13 @@ use crate::javascript_evaluator::JavaScriptEvaluator;
 use crate::layout::LayoutFactoryImpl;
 #[cfg(feature = "multiprocess")]
 use crate::layout_api::ScriptThreadFactory;
+use crate::net::embedder::NetToEmbedderMsg;
+#[cfg(feature = "multiprocess")]
+use crate::net::image_cache::ImageCacheFactoryImpl;
+use crate::net::protocols::ProtocolRegistry;
+use crate::net::resource_thread::new_resource_threads;
 use crate::network_manager::NetworkManager;
+use crate::paint::{InitialPaintState, Paint};
 use crate::proxies::ConstellationProxy;
 use crate::responders::ServoErrorChannel;
 use crate::script::JSEngineSetup;
@@ -1043,7 +1043,7 @@ impl Servo {
         let mut devtools_sender: Option<Sender<DevtoolsMessage>> = None;
         #[cfg(feature = "devtools")]
         if pref!(devtools_server_enabled) {
-            devtools_sender = Some(devtools::start_server(
+            devtools_sender = Some(crate::devtools::start_server(
                 embedder_proxy.clone(),
                 mem_profiler_chan.clone(),
             ))
@@ -1112,7 +1112,7 @@ impl Servo {
             private_storage_threads.clone(),
         );
 
-        net::connector::prewarm_tls();
+        crate::net::connector::prewarm_tls();
 
         #[cfg(feature = "multiprocess")]
         if opts::get().multiprocess {

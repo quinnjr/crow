@@ -15,9 +15,6 @@ use js::jsval::{JSVal, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::{ArrayBufferView, ArrayBufferViewU8};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object, reflect_dom_object_with_proto};
-use script_bindings::root::Dom;
 
 use super::byteteereadintorequest::ByteTeeReadIntoRequest;
 use super::readablebytestreamcontroller::ReadableByteStreamController;
@@ -36,6 +33,11 @@ use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
 use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
 use crate::script::dom::stream::readablestream::ReadableStream;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{
+    Reflector, reflect_dom_object, reflect_dom_object_with_proto,
+};
+use crate::script_bindings::root::Dom;
 
 /// <https://streams.spec.whatwg.org/#read-into-request>
 #[derive(Clone, JSTraceable, MallocSizeOf)]

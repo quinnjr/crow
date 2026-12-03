@@ -6,15 +6,9 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::{Reflector, reflect_dom_object, reflect_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use script_bindings::traits::DomExceptionTrait;
 use servo_base::id::{DomExceptionId, DomExceptionIndex};
-use servo_constellation_traits::DomException;
 
+use crate::constellation_traits::DomException;
 use crate::script::dom::bindings::codegen::Bindings::DOMExceptionBinding::{
     DOMExceptionConstants, DOMExceptionMethods,
 };
@@ -22,6 +16,13 @@ use crate::script::dom::bindings::error::Error;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{
+    Reflector, reflect_dom_object, reflect_dom_object_with_proto,
+};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::traits::DomExceptionTrait;
 
 #[repr(u16)]
 #[expect(clippy::enum_variant_names)]
@@ -290,8 +291,8 @@ impl Serializable<crate::script::DomTypeHolder> for DOMException {
 
 impl DomExceptionTrait for DOMException {
     fn new_inherited(
-        message: script_bindings::str::DOMString,
-        name: script_bindings::str::DOMString,
+        message: crate::script_bindings::str::DOMString,
+        name: crate::script_bindings::str::DOMString,
     ) -> Self {
         DOMException::new_inherited(message, name)
     }

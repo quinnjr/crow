@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericCallback;
 
 use crate::script::dom::RootedPromise;
@@ -23,6 +22,7 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::permissions::request_permission_to_use;
 use crate::script::dom::promise::Promise;
 use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct StorageManager {

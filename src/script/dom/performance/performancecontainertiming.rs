@@ -5,8 +5,6 @@
 use dom_struct::dom_struct;
 use euclid::Box2D;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 use webrender_api::units::LayoutPixel;
@@ -20,6 +18,8 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::domrectreadonly::DOMRectReadOnly;
 use crate::script::dom::element::Element;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// <https://wicg.github.io/container-timing/#sec-performance-container-timing>
 #[dom_struct]

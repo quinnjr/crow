@@ -13,33 +13,6 @@ use js::realm::CurrentRealm;
 use jstraceable_derive::JSTraceable;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::callback::CallbackContainer;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::EventBinding::EventInit;
-use script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUBindGroupDescriptor, GPUBindGroupLayoutDescriptor, GPUBufferDescriptor,
-    GPUCommandEncoderDescriptor, GPUComputePipelineDescriptor, GPUDeviceLostReason,
-    GPUDeviceMethods, GPUDeviceWrap, GPUErrorFilter, GPUExternalTextureDescriptor,
-    GPUPipelineErrorReason, GPUPipelineLayoutDescriptor, GPUQuerySetDescriptor,
-    GPURenderBundleEncoderDescriptor, GPURenderPipelineDescriptor, GPUSamplerDescriptor,
-    GPUShaderModuleDescriptor, GPUTextureDescriptor, GPUTextureFormat, GPUUncapturedErrorEventInit,
-    GPUVertexStepMode,
-};
-use script_bindings::codegen::GenericUnionTypes::GPUPipelineLayoutOrGPUAutoLayoutMode;
-use script_bindings::conversions::DerivedFrom;
-use script_bindings::error::Error;
-use script_bindings::inheritance::Castable;
-use script_bindings::interfaces::{
-    HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
-};
-use script_bindings::reflector::{
-    DomGlobalGeneric, reflect_weak_referenceable_dom_object_with_wrap,
-};
-use script_bindings::routed_promise::RoutedPromiseListener;
-use script_bindings::trace::RootedTraceableBox;
-use script_bindings::traits::{DomEventTrait, DomExceptionTrait};
-use script_bindings::{DomTypes, cformat, task};
 use stylo_atoms::atom;
 use webgpu_traits::{
     BlendState, ColorTargetState, ColorWrites, DepthBiasState, DepthStencilState, Features,
@@ -51,6 +24,33 @@ use webgpu_traits::{
 };
 
 use super::gpudevicelostinfo::GPUDeviceLostInfo;
+use crate::script_bindings::callback::CallbackContainer;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventInit;
+use crate::script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUBindGroupDescriptor, GPUBindGroupLayoutDescriptor, GPUBufferDescriptor,
+    GPUCommandEncoderDescriptor, GPUComputePipelineDescriptor, GPUDeviceLostReason,
+    GPUDeviceMethods, GPUDeviceWrap, GPUErrorFilter, GPUExternalTextureDescriptor,
+    GPUPipelineErrorReason, GPUPipelineLayoutDescriptor, GPUQuerySetDescriptor,
+    GPURenderBundleEncoderDescriptor, GPURenderPipelineDescriptor, GPUSamplerDescriptor,
+    GPUShaderModuleDescriptor, GPUTextureDescriptor, GPUTextureFormat, GPUUncapturedErrorEventInit,
+    GPUVertexStepMode,
+};
+use crate::script_bindings::codegen::GenericUnionTypes::GPUPipelineLayoutOrGPUAutoLayoutMode;
+use crate::script_bindings::conversions::DerivedFrom;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::interfaces::{
+    HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
+};
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, reflect_weak_referenceable_dom_object_with_wrap,
+};
+use crate::script_bindings::routed_promise::RoutedPromiseListener;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_bindings::traits::{DomEventTrait, DomExceptionTrait};
+use crate::script_bindings::{DomTypes, cformat};
 use crate::script_webgpu::PipelineLayout;
 use crate::script_webgpu::dom::bindings::error::Fallible;
 use crate::script_webgpu::dom::bindings::refcounted::Trusted;
@@ -84,7 +84,7 @@ use crate::script_webgpu::traits::{
 macro_rules! event_handler(
     ($event_type: ident, $getter: ident, $setter: ident) => (
         define_event_handler!(
-            script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull<D>,
+            crate::script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull<D>,
             $event_type,
             $getter,
             $setter,
@@ -96,13 +96,13 @@ macro_rules! event_handler(
 /// These are used to generate a event handler which has no special case.
 macro_rules! define_event_handler(
     ($handler: ty, $event_type: ident, $getter: ident, $setter: ident, $setter_fn: ident) => (
-        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<script_bindings::callback::RootedCallback<$handler>> {
+        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<crate::script_bindings::callback::RootedCallback<$handler>> {
             use crate::script_webgpu::dom::bindings::inheritance::Castable;
             let eventtarget = self.upcast::<D::EventTarget>();
             D::EventTarget::get_event_handler_common(eventtarget, cx, stringify!($event_type))
         }
 
-        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<script_bindings::callback::RootedCallback<$handler>>) {
+        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<crate::script_bindings::callback::RootedCallback<$handler>>) {
             use crate::script_webgpu::dom::bindings::inheritance::Castable;
             let eventtarget = self.upcast::<D::EventTarget>();
             eventtarget.$setter_fn(cx, stringify!($event_type), listener)
@@ -485,7 +485,7 @@ where
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpudevice-lost>
-    fn Lost(&self, cx: &JSContext) -> <<D as script_bindings::DomTypes>::Promise as script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
+    fn Lost(&self, cx: &JSContext) -> <<D as crate::script_bindings::DomTypes>::Promise as crate::script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
         self.lost_promise.borrow().root(cx)
     }
 
@@ -555,7 +555,7 @@ where
         &self,
         cx: &mut CurrentRealm<'_>,
         descriptor: &GPUComputePipelineDescriptor<D>,
-    ) -> <<D as script_bindings::DomTypes>::Promise as script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
+    ) -> <<D as crate::script_bindings::DomTypes>::Promise as crate::script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
         let promise = D::Promise::new_in_realm(cx);
         let callback =
             <D::Promise as PromiseHelpers<D>>::StackRoot::callback_promise_dom_manipulation_task_source(&promise, self);
@@ -612,7 +612,7 @@ where
         &self,
         cx: &mut CurrentRealm<'_>,
         descriptor: &GPURenderPipelineDescriptor<D>,
-    ) -> Fallible<<<D as script_bindings::DomTypes>::Promise as script_bindings::interfaces::PromiseHelpers<D>>::StackRoot>{
+    ) -> Fallible<<<D as crate::script_bindings::DomTypes>::Promise as crate::script_bindings::interfaces::PromiseHelpers<D>>::StackRoot>{
         let desc = self.parse_render_pipeline(descriptor)?;
         let promise = D::Promise::new_in_realm(cx);
         let callback = <D::Promise as PromiseHelpers<D>>::StackRoot::callback_promise_dom_manipulation_task_source(
@@ -666,7 +666,7 @@ where
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpudevice-poperrorscope>
-    fn PopErrorScope(&self, cx: &mut CurrentRealm<'_>) -> <<D as script_bindings::DomTypes>::Promise as script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
+    fn PopErrorScope(&self, cx: &mut CurrentRealm<'_>) -> <<D as crate::script_bindings::DomTypes>::Promise as crate::script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
         let promise = D::Promise::new_in_realm(cx);
         let callback = <D::Promise as PromiseHelpers<D>>::StackRoot::callback_promise_dom_manipulation_task_source(
             &promise, self,

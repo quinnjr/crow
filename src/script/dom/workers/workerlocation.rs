@@ -4,7 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_url::{ImmutableOrigin, ServoUrl};
 
 use crate::script::dom::bindings::codegen::Bindings::WorkerLocationBinding::WorkerLocationMethods;
@@ -12,6 +11,7 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::USVString;
 use crate::script::dom::urlhelper::UrlHelper;
 use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#worker-locations>
 #[dom_struct]

@@ -4,17 +4,6 @@
 
 use cssparser::Parser;
 use dom_struct::dom_struct;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::AnimationEffectBinding::{
-    AnimationEffectMethods, ComputedEffectTiming, EffectTiming, FillMode, OptionalEffectTiming,
-    PlaybackDirection,
-};
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::num::Finite;
-use script_bindings::reflector::Reflector;
-use script_bindings::root::Dom;
-use script_bindings::str::DOMString;
 use style::parser::Parse;
 use style::stylesheets::CssRuleType;
 use style::values::generics::easing::TimingKeyword;
@@ -24,6 +13,17 @@ use style_traits::{ParsingMode, ToCss};
 use crate::script::css::css::parser_context_for_document;
 use crate::script::dom::Window;
 use crate::script::dom::bindings::codegen::UnionTypes::UnrestrictedDoubleOrString;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::AnimationEffectBinding::{
+    AnimationEffectMethods, ComputedEffectTiming, EffectTiming, FillMode, OptionalEffectTiming,
+    PlaybackDirection,
+};
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::Reflector;
+use crate::script_bindings::root::Dom;
+use crate::script_bindings::str::DOMString;
 
 /// <https://drafts.csswg.org/web-animations-1/#animationeffect>
 #[dom_struct]

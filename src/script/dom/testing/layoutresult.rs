@@ -4,13 +4,13 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::MutableHandleValue;
-use script_bindings::domstring::{DOMString, TracedDOMString};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::ServoTestUtilsBinding::LayoutResultMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::utils::to_frozen_array;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct LayoutResult {

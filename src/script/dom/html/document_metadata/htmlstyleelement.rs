@@ -11,8 +11,6 @@ use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use net_traits::ReferrerPolicy;
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::Dom;
 use servo_arc::Arc;
 use style::media_queries::MediaList as StyleMediaList;
 use style::stylesheets::{Stylesheet, StylesheetInDocument, UrlExtraData};
@@ -40,6 +38,8 @@ use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::medialist::MediaList;
 use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::node::{BindContext, ChildrenMutation, Node, NodeTraits, UnbindContext};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::Dom;
 
 #[dom_struct]
 pub(crate) struct HTMLStyleElement {

@@ -10,7 +10,6 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::HandleValue as SafeHandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::error::ErrorToJsval;
 use crate::script::dom::bindings::reflector::DomGlobal;
@@ -23,6 +22,7 @@ use crate::script::dom::stream::defaultteeunderlyingsource::DefaultTeeUnderlying
 use crate::script::dom::stream::readablestream::ReadableStream;
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, expect(crown::unrooted_must_root))]

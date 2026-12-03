@@ -13,10 +13,6 @@ use embedder_traits::{
     ScriptToEmbedderChan,
 };
 use js::context::JSContext;
-use script_bindings::match_domstring_ascii;
-use script_bindings::root::Dom;
-use script_bindings::trace::CustomTraceable;
-use script_traits::MouseButtons;
 use servo_base::generic_channel::GenericCallback;
 use servo_base::id::WebViewId;
 use servo_base::text::{AssumeUnder4GB, RangeAny, Utf8CodeUnits, Utf16CodeUnits, Utf32CodeUnits};
@@ -33,6 +29,9 @@ use crate::script::dom::text_control::TextControlElement;
 use crate::script::dom::types::{HTMLInputElement, HTMLTextAreaElement};
 use crate::script::dom::{Element, NodeTraits};
 use crate::script::drag::drag_gesture::{DragGesture, DragHandler};
+use crate::script_bindings::root::Dom;
+use crate::script_bindings::trace::CustomTraceable;
+use crate::script_traits::MouseButtons;
 
 /// A trait which abstracts access to the embedder's clipboard in order to allow unit
 /// testing clipboard-dependent parts of `script`.

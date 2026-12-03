@@ -22,8 +22,8 @@ use servo_config::pref;
 use vello_cpu::{RenderSettings, kurbo, peniko};
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags};
 
-use crate::backend::{CanvasStoreSizesPerType, Convert, GenericDrawTarget};
-use crate::canvas_data::Filter;
+use crate::canvas::backend::{CanvasStoreSizesPerType, Convert, GenericDrawTarget};
+use crate::canvas::canvas_data::Filter;
 
 thread_local! {
     /// The shared font cache used by all canvases that render on a thread.

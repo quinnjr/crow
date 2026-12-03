@@ -12,6 +12,14 @@ use std::time::{Duration, SystemTime};
 
 use content_security_policy as csp;
 use crossbeam_channel::{Sender, unbounded};
+use crow::net::async_runtime::spawn_blocking_task;
+use crow::net::connector::CACertificates;
+use crow::net::fetch::cors_cache::CorsCache;
+use crow::net::fetch::methods::{self, FetchContext};
+use crow::net::filemanager_thread::FileManager;
+use crow::net::hsts::HstsEntry;
+use crow::net::protocols::ProtocolRegistry;
+use crow::net::request_interceptor::RequestInterceptor;
 use devtools_traits::{
     HttpRequest as DevtoolsHttpRequest, HttpResponse as DevtoolsHttpResponse,
     HttpResponseBody as DevtoolsHttpResponseBody,
@@ -27,14 +35,6 @@ use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use mime::{self, Mime};
-use net::async_runtime::spawn_blocking_task;
-use net::connector::CACertificates;
-use net::fetch::cors_cache::CorsCache;
-use net::fetch::methods::{self, FetchContext};
-use net::filemanager_thread::FileManager;
-use net::hsts::HstsEntry;
-use net::protocols::ProtocolRegistry;
-use net::request_interceptor::RequestInterceptor;
 use net_traits::blob_url_store::{BlobTokenCommunicator, UrlWithBlobClaim};
 use net_traits::filemanager_thread::FileTokenCheck;
 use net_traits::http_status::HttpStatus;
@@ -1530,7 +1530,7 @@ fn test_fetch_request_intercepted() {
     std::thread::spawn(move || {
         let embedder_msg = embedder_receiver.recv().unwrap();
         match embedder_msg {
-            net::embedder::NetToEmbedderMsg::WebResourceRequested(
+            crow::net::embedder::NetToEmbedderMsg::WebResourceRequested(
                 _,
                 web_resource_request,
                 response_sender,

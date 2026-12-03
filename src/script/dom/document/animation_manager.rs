@@ -17,13 +17,8 @@ use libc::c_void;
 use paint_api::ImageUpdate;
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::refcounted::Trusted;
 use serde::{Deserialize, Serialize};
 use servo_base::id::PipelineId;
-use servo_constellation_traits::ScriptToConstellationMessage;
 use style::animation::{
     Animation, AnimationSetKey, AnimationState, DocumentAnimationSet, ElementAnimationSet,
     KeyframesIterationState, Transition,
@@ -33,6 +28,7 @@ use style::selector_parser::PseudoElement;
 use stylo_atoms::Atom;
 use timers::TimerId;
 
+use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::layout_api::AnimatingImages;
 use crate::script::dom::NodeFlags;
 use crate::script::dom::animationevent::AnimationEvent;
@@ -49,6 +45,10 @@ use crate::script::dom::node::{Node, NodeDamage, NodeTraits, from_untrusted_node
 use crate::script::dom::transitionevent::TransitionEvent;
 use crate::script::dom::window::Window;
 use crate::script::event_loop::script_thread::with_script_thread;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::refcounted::Trusted;
 
 /// The set of animations for a document.
 #[derive(Default, JSTraceable, MallocSizeOf)]

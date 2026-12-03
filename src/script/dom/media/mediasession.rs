@@ -9,10 +9,8 @@ use embedder_traits::{
 };
 use js::context::JSContext;
 use rustc_hash::FxBuildHasher;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_constellation_traits::ScriptToConstellationMessage;
 
+use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::HTMLMediaElementMethods;
@@ -31,6 +29,8 @@ use crate::script::dom::html::htmlmediaelement::{HTMLMediaElement, MediaElementW
 use crate::script::dom::media::mediametadata::MediaMetadata;
 use crate::script::dom::window::Window;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct MediaSession {

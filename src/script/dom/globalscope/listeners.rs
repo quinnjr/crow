@@ -6,15 +6,12 @@ use std::collections::{HashMap, VecDeque};
 
 use net_traits::filemanager_thread::{FileManagerResult, ReadFileProgress};
 use rustc_hash::{FxBuildHasher, FxHashMap};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::refcounted::Trusted;
-use script_bindings::root::Dom;
 use servo_base::id::{BroadcastChannelRouterId, MessagePortId, MessagePortRouterId};
-use servo_constellation_traits::{
-    BlobImpl, BroadcastChannelMsg, MessagePortImpl, MessagePortMsg, ScriptToConstellationMessage,
-};
 use uuid::Uuid;
 
+use crate::constellation_traits::{
+    BlobImpl, BroadcastChannelMsg, MessagePortImpl, MessagePortMsg, ScriptToConstellationMessage,
+};
 use crate::script::dom::GlobalScope;
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::refcounted::TrustedPromise;
@@ -30,6 +27,9 @@ use crate::script::dom::readablestream::ReadableStream;
 use crate::script::dom::transformstream::CrossRealmTransform;
 use crate::script::realms::enter_auto_realm;
 use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::refcounted::Trusted;
+use crate::script_bindings::root::Dom;
 
 /// A wrapper for glue-code between the ipc router and the event-loop.
 pub(super) struct MessageListener {

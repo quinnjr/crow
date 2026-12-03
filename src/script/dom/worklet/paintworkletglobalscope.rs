@@ -20,12 +20,6 @@ use js::rust::wrappers2::{Call, Construct1, JS_ClearPendingException, NewArrayOb
 use js::rust::{HandleValue, MutableHandle};
 use net_traits::image_cache::ImageCache;
 use pixels::PixelFormat;
-use script_bindings::callback::{HasCallbackHolder, RootedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::interfaces::HasOrigin;
-use script_bindings::js::JS_IsExceptionPending;
-use script_bindings::reflector::DomObject;
-use script_traits::{DrawAPaintImageResult, PaintWorkletError, Painter};
 use servo_base::id::PipelineId;
 use servo_config::pref;
 use servo_url::{MutableOrigin, ServoUrl};
@@ -48,6 +42,12 @@ use crate::script::dom::paintrenderingcontext2d::PaintRenderingContext2D;
 use crate::script::dom::paintsize::PaintSize;
 use crate::script::dom::worklet::WorkletExecutor;
 use crate::script::dom::workletglobalscope::{WorkletGlobalScope, WorkletGlobalScopeInit};
+use crate::script_bindings::callback::{HasCallbackHolder, RootedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::script_bindings::js::JS_IsExceptionPending;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_traits::{DrawAPaintImageResult, PaintWorkletError, Painter};
 
 /// <https://drafts.css-houdini.org/css-paint-api/#paintworkletglobalscope>
 #[dom_struct]

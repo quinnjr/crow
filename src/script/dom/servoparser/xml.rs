@@ -7,7 +7,6 @@
 use std::cell::Cell;
 
 use markup5ever::TokenizerResult;
-use script_bindings::trace::CustomTraceable;
 use servo_url::ServoUrl;
 use xml5ever::buffer_queue::BufferQueue;
 use xml5ever::tokenizer::XmlTokenizer;
@@ -19,6 +18,7 @@ use crate::script::dom::document::Document;
 use crate::script::dom::html::htmlscriptelement::HTMLScriptElement;
 use crate::script::dom::node::Node;
 use crate::script::dom::servoparser::{ParsingAlgorithm, Sink};
+use crate::script_bindings::trace::CustomTraceable;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

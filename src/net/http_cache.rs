@@ -35,8 +35,8 @@ use servo_url::ServoUrl;
 use tokio::sync::mpsc::{UnboundedSender as TokioSender, unbounded_channel as unbounded};
 use tokio::sync::{OwnedRwLockWriteGuard, RwLock as TokioRwLock};
 
-use crate::disk_cache::DiskCache;
-use crate::fetch::methods::{Data, DoneChannel};
+use crate::net::disk_cache::DiskCache;
+use crate::net::fetch::methods::{Data, DoneChannel};
 
 /// A duration in seconds.
 ///

@@ -7,10 +7,6 @@ use std::fmt::Debug;
 use devtools_traits::GetEnvironmentRequest;
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::str::DOMString;
 
 use crate::script::dom::GlobalScope;
 use crate::script::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::DebuggerGetEnvironmentEventMethods;
@@ -19,6 +15,10 @@ use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::event::Event;
 use crate::script::dom::pipelineid::PipelineId;
 use crate::script::dom::types::DebuggerGlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
 /// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].

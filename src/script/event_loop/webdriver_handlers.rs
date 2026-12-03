@@ -25,18 +25,6 @@ use js::rust::wrappers2::{
 use js::rust::{HandleObject, HandleValue, IdVector};
 use net_traits::CookieSource::{HTTP, NonHTTP};
 use net_traits::CoreResourceMsg::{DeleteCookie, DeleteCookies, GetCookiesForUrl, SetCookieForUrl};
-use script_bindings::codegen::GenericBindings::PermissionStatusBinding::{
-    PermissionName, PermissionState,
-};
-use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
-use script_bindings::conversions::is_array_like;
-use script_bindings::js::{
-    GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetProperty, JS_GetPropertyById,
-    JS_IsExceptionPending,
-};
-use script_bindings::num::Finite;
-use script_bindings::reflector::DomObject;
-use script_bindings::settings_stack::run_a_script;
 use servo_base::Epoch;
 use servo_base::generic_channel::{self, GenericOneshotSender, GenericSend, GenericSender};
 use servo_base::id::{BrowsingContextId, PipelineId};
@@ -108,6 +96,18 @@ use crate::script::dom::xmlserializer::XMLSerializer;
 use crate::script::event_loop::document_collection::DocumentCollection;
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::codegen::GenericBindings::PermissionStatusBinding::{
+    PermissionName, PermissionState,
+};
+use crate::script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script_bindings::conversions::is_array_like;
+use crate::script_bindings::js::{
+    GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetProperty, JS_GetPropertyById,
+    JS_IsExceptionPending,
+};
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::settings_stack::run_a_script;
 
 /// <https://w3c.github.io/webdriver/#dfn-is-stale>
 fn is_stale(element: &Element) -> bool {

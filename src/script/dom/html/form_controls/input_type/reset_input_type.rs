@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::DOMString;
 
 use crate::script::dom::event::Event;
 use crate::script::dom::eventtarget::EventTarget;
@@ -15,6 +13,8 @@ use crate::script::dom::html::form_controls::input_type::{
 use crate::script::dom::htmlformelement::{FormControl, ResetFrom};
 use crate::script::dom::input_type::text_input_widget::TextInputWidget;
 use crate::script::dom::node::NodeTraits;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::DOMString;
 
 const DEFAULT_RESET_VALUE: &str = "Reset";
 

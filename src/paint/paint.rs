@@ -36,7 +36,6 @@ use servo_base::id::{PainterId, PipelineId, WebViewId};
 #[cfg(feature = "webgl")]
 use servo_canvas_traits::webgl::{WebGLContextId, WebGLThreads};
 use servo_config::pref;
-use servo_constellation_traits::EmbedderToConstellationMessage;
 use servo_geometry::DeviceIndependentPixel;
 use style_traits::CSSPixel;
 #[cfg(feature = "webgl")]
@@ -55,9 +54,10 @@ use webrender_api::{FontInstanceKey, FontKey, ImageKey};
 #[cfg(feature = "webxr")]
 use webxr::WebXrRegistry;
 
-use crate::InitialPaintState;
-use crate::painter::Painter;
-use crate::webview_renderer::UnknownWebView;
+use crate::constellation_traits::EmbedderToConstellationMessage;
+use crate::paint::InitialPaintState;
+use crate::paint::painter::Painter;
+use crate::paint::webview_renderer::UnknownWebView;
 
 /// An option to control what kind of WebRender debugging is enabled while Servo is running.
 #[derive(Copy, Clone)]

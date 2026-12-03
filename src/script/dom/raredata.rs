@@ -7,7 +7,6 @@ use std::rc::Rc;
 use euclid::Rect;
 use html5ever::LocalName;
 use rustc_hash::FxBuildHasher;
-use script_bindings::cell::DomRefCell;
 use style::selector_parser::PseudoElement;
 use style_traits::CSSPixel;
 use stylo_atoms::Atom;
@@ -30,6 +29,7 @@ use crate::script::dom::range::Range;
 use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::types::Element;
 use crate::script::dom::window::LayoutValue;
+use crate::script_bindings::cell::DomRefCell;
 
 // XXX(ferjm) Ideally merge NodeRareData and ElementRareData so they share
 //           storage.

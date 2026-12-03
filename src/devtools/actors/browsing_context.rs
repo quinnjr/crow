@@ -19,19 +19,19 @@ use serde_json::{Map, Value};
 use servo_base::generic_channel::{self, GenericSender, SendError};
 use servo_base::id::PipelineId;
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::inspector::InspectorActor;
-use crate::actors::inspector::accessibility::AccessibilityActor;
-use crate::actors::inspector::css_properties::CssPropertiesActor;
-use crate::actors::reflow::ReflowActor;
-use crate::actors::stylesheets::StyleSheetsActor;
-use crate::actors::tab::TabDescriptorActor;
-use crate::actors::thread::ThreadActor;
-use crate::actors::watcher::{SessionContext, SessionContextType, WatcherActor};
-use crate::id::{DevtoolsBrowserId, DevtoolsBrowsingContextId, DevtoolsOuterWindowId};
-use crate::protocol::{ClientRequest, JsonPacketStream};
-use crate::resource::ResourceAvailable;
-use crate::{EmptyReplyMsg, StreamId};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::inspector::InspectorActor;
+use crate::devtools::actors::inspector::accessibility::AccessibilityActor;
+use crate::devtools::actors::inspector::css_properties::CssPropertiesActor;
+use crate::devtools::actors::reflow::ReflowActor;
+use crate::devtools::actors::stylesheets::StyleSheetsActor;
+use crate::devtools::actors::tab::TabDescriptorActor;
+use crate::devtools::actors::thread::ThreadActor;
+use crate::devtools::actors::watcher::{SessionContext, SessionContextType, WatcherActor};
+use crate::devtools::id::{DevtoolsBrowserId, DevtoolsBrowsingContextId, DevtoolsOuterWindowId};
+use crate::devtools::protocol::{ClientRequest, JsonPacketStream};
+use crate::devtools::resource::ResourceAvailable;
+use crate::devtools::{EmptyReplyMsg, StreamId};
 
 #[derive(Serialize)]
 struct ListWorkersReply {

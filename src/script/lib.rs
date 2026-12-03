@@ -32,7 +32,6 @@ mod window_named_properties;
 mod xpath;
 
 pub use event_loop::script_thread::ScriptThread;
-pub(crate) use script_bindings::DomTypes;
 
 pub(crate) use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
 pub(crate) use crate::script::dom::bindings::trace::JSTraceable;
@@ -40,6 +39,7 @@ pub use crate::script::dom::html::form_controls::input_type::submit_input_type::
 pub use crate::script::dom::serviceworker::serviceworker_manager::ServiceWorkerManager;
 pub use crate::script::engine::handle::JSEngineSetup;
 pub use crate::script::engine::init::init;
+pub(crate) use crate::script_bindings::DomTypes;
 #[doc(hidden)]
 #[allow(unused_imports)]
 pub use crate::{

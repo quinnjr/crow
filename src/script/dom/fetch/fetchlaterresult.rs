@@ -4,13 +4,13 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::FetchLaterResultBinding::FetchLaterResultMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::window::Window;
 use crate::script::fetch::fetch::DeferredFetchRecordId;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://fetch.spec.whatwg.org/#fetchlaterresult>
 #[dom_struct]

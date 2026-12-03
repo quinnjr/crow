@@ -7,9 +7,6 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use stylo_dom::ElementState;
 
 use crate::script::dom::bindings::codegen::Bindings::ElementInternalsBinding::{
@@ -34,6 +31,9 @@ use crate::script::dom::nodelist::NodeList;
 use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
 use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

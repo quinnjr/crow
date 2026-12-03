@@ -23,13 +23,15 @@ use servo_base::generic_channel::{self, GenericSender, channel};
 use servo_base::id::{PipelineId, TEST_PIPELINE_ID};
 use uuid::Uuid;
 
-use crate::actor::{Actor, ActorError, ActorRegistry};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::environment::EnvironmentActor;
-use crate::actors::worker::WorkerTargetActor;
-use crate::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
-use crate::resource::{ResourceArrayType, ResourceAvailable};
-use crate::{EmptyReplyMsg, StreamId, UniqueId, console_table_items, debugger_value_to_json};
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::environment::EnvironmentActor;
+use crate::devtools::actors::worker::WorkerTargetActor;
+use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::devtools::resource::{ResourceArrayType, ResourceAvailable};
+use crate::devtools::{
+    EmptyReplyMsg, StreamId, UniqueId, console_table_items, debugger_value_to_json,
+};
 
 /// Port of the `message.level === "table"` branch of Firefox's
 /// `prepareConsoleMessageForRemote`:

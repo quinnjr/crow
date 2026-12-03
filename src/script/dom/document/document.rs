@@ -61,21 +61,21 @@ use profile_traits::time::TimerMetadataFrameType;
 use profile_traits::{generic_channel as profile_generic_channel, path};
 use regex::bytes::Regex;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
-use script_bindings::callback::{RootedCallback, ThisReflector};
-use script_bindings::cell::{DomRefCell, Ref, RefMut};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::interfaces::DocumentHelpers;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::tasks::NonSendTaskBox;
-use script_bindings::trace::CustomTraceable;
-use script_traits::{DocumentActivity, ProgressiveWebMetricType};
+use crate::script_bindings::callback::{RootedCallback, ThisReflector};
+use crate::script_bindings::cell::{DomRefCell, Ref, RefMut};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::interfaces::DocumentHelpers;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::tasks::NonSendTaskBox;
+use crate::script_bindings::trace::CustomTraceable;
+use crate::script_traits::{DocumentActivity, ProgressiveWebMetricType};
 use servo_arc::Arc;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::generic_channel::GenericSend;
 use servo_base::id::{ContainerTimingID, LCPCandidateID, PipelineId, WebViewId};
 use servo_base::{Epoch, generic_channel};
 use servo_config::pref;
-use servo_constellation_traits::{
+use crate::constellation_traits::{
     NavigationHistoryBehavior, PaintMetricEvent, ScriptToConstellationMessage,
 };
 use servo_media::{ClientContextId, ServoMedia};

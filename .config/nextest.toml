@@ -28,7 +28,7 @@ not (
     )) |
     (package(servo-net-traits) & binary(=mime_classifier)
     ) |
-    (package(servo-net) & (
+    (package(crow) & binary(=net_main) & (
         test(=fetch::test_file) |
         test(=file_loader::load_htm) |
         test(=filemanager_thread::test_filemanager)

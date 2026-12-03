@@ -4,9 +4,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::str::{DOMString, USVString};
 
 use crate::script::dom::bindings::codegen::Bindings::CredentialBinding::CredentialMethods;
 use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
@@ -14,6 +11,9 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::{Promise, RootedPromise};
 use crate::script::dom::window::Window;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::str::{DOMString, USVString};
 
 #[dom_struct]
 pub(crate) struct Credential {

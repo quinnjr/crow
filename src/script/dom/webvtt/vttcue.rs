@@ -9,9 +9,6 @@ use dom_struct::dom_struct;
 use html5ever::local_name;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_webvtt::cue::settings::{
     WebVttCue, WebVttCueSize, WebVttLineAlignment, WebVttLineAndPositionSetting,
     WebVttPositionAlignment, WebVttSnapToLines, WebVttTextAlignment, WebVttWritingDirection,
@@ -42,6 +39,9 @@ use crate::script::dom::texttrackcue::TextTrackCue;
 use crate::script::dom::vttregion::VTTRegion;
 use crate::script::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct VTTCue {

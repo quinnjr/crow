@@ -9,7 +9,6 @@ use dom_struct::dom_struct;
 use encoding_rs::Encoding;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding;
 use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding::{
@@ -21,6 +20,7 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::{DOMString, USVString};
 use crate::script::dom::encoding::textdecodercommon::TextDecoderCommon;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://encoding.spec.whatwg.org/#textdecoder>
 #[dom_struct]

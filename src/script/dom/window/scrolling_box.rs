@@ -7,9 +7,6 @@ use std::cell::Cell;
 use app_units::Au;
 use euclid::{Rect, Vector2D};
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::DomRoot;
 use style::logical_geometry::WritingMode;
 use style::values::computed::Overflow;
 use style_traits::CSSPixel;
@@ -19,6 +16,9 @@ use crate::layout_api::{AxesOverflow, ScrollContainerQueryFlags, WritingModeExt}
 use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ScrollLogicalPosition;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::types::{Document, Element};
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::DomRoot;
 
 pub(crate) struct ScrollingBox {
     target: ScrollingBoxSource,

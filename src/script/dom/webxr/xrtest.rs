@@ -11,9 +11,6 @@ use js::context::JSContext;
 use js::jsval::JSVal;
 use js::realm::CurrentRealm;
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use script_bindings::callback::RootedCallback;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericSender;
 use webxr_api::{self, Error as XRError, MockDeviceInit, MockDeviceMsg};
 
@@ -31,6 +28,9 @@ use crate::script::dom::fakexrdevice::{FakeXRDevice, get_origin, get_views, get_
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::Promise;
 use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct XRTest {

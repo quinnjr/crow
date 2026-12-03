@@ -5,9 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
-use script_bindings::codegen::GenericBindings::PeriodicWaveBinding::PeriodicWaveMethods;
-use script_bindings::num::Finite;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use servo_media::audio::periodic_wave::{
     PeriodicWave as ServoMediaPeriodicWave, PeriodicWaveOptions as ServoMediaPeriodicWaveOptions,
 };
@@ -18,6 +15,9 @@ use crate::script::dom::bindings::codegen::Bindings::PeriodicWaveBinding::Period
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::PeriodicWaveBinding::PeriodicWaveMethods;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct PeriodicWave {

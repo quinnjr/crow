@@ -7,7 +7,6 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::DOMRectInit;
 use crate::script::dom::bindings::codegen::Bindings::IntersectionObserverEntryBinding::{
@@ -18,6 +17,7 @@ use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::domrectreadonly::DOMRectReadOnly;
 use crate::script::dom::element::Element;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 /// An individual IntersectionObserver entry.
 ///
 /// <https://w3c.github.io/IntersectionObserver/#intersection-observer-entry>

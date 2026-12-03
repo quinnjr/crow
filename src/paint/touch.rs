@@ -15,10 +15,10 @@ use style_traits::CSSPixel;
 use webrender_api::units::{DevicePixel, DevicePoint, DeviceVector2D};
 
 use self::TouchSequenceState::*;
-use crate::paint::RepaintReason;
-use crate::painter::Painter;
-use crate::refresh_driver::{BaseRefreshDriver, RefreshDriverObserver};
-use crate::webview_renderer::{ScrollEvent, ScrollZoomEvent, WebViewRenderer};
+use crate::paint::paint::RepaintReason;
+use crate::paint::painter::Painter;
+use crate::paint::refresh_driver::{BaseRefreshDriver, RefreshDriverObserver};
+use crate::paint::webview_renderer::{ScrollEvent, ScrollZoomEvent, WebViewRenderer};
 
 /// An ID for a sequence of touch events between a `Down` and the `Up` or `Cancel` event.
 /// The ID is the same for all events between `Down` and `Up` or `Cancel`

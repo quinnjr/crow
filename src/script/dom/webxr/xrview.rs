@@ -8,8 +8,6 @@ use dom_struct::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
 use js::typedarray::{Float32, HeapFloat32Array};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::trace::RootedTraceableBox;
 use webxr_api::{ApiSpace, View};
 
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
@@ -19,6 +17,8 @@ use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::window::Window;
 use crate::script::dom::xrrigidtransform::XRRigidTransform;
 use crate::script::dom::xrsession::{BaseSpace, BaseTransform, XRSession, cast_transform};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 pub(crate) struct XRView {

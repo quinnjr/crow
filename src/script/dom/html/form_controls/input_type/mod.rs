@@ -4,10 +4,6 @@
 use bitflags::bitflags;
 use embedder_traits::InputMethodType;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use script_bindings::domstring::DOMString;
-use script_bindings::root::DomRoot;
 use stylo_atoms::{Atom, atom};
 use time::OffsetDateTime;
 
@@ -60,6 +56,10 @@ use crate::script::dom::html::form_controls::input_type::week_input_type::WeekIn
 use crate::script::dom::htmlformelement::HTMLFormElement;
 use crate::script::dom::input_type::text_input_widget::TextInputWidget;
 use crate::script::dom::node::UnbindContext;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::root::DomRoot;
 
 pub(crate) mod button_input_type;
 pub(crate) mod checkbox_input_type;

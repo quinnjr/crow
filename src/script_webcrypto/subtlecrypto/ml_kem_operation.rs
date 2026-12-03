@@ -9,15 +9,17 @@ use ml_kem::{
     Decapsulate, DecapsulationKey, Encapsulate, EncapsulationKey, Generate, KeyInit, MlKem512,
     MlKem768, MlKem1024, TryKeyInit,
 };
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
+
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
     CryptoKeyMethods, CryptoKeyPair, KeyType, KeyUsage,
 };
-use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::{JsonWebKey, KeyFormat};
-use script_bindings::error::Error;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
-use script_bindings::trace::RootedTraceableBox;
-
+use crate::script_bindings::codegen::GenericBindings::SubtleCryptoBinding::{
+    JsonWebKey, KeyFormat,
+};
+use crate::script_bindings::error::Error;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
+use crate::script_bindings::trace::RootedTraceableBox;
 use crate::script_webcrypto::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
 use crate::script_webcrypto::subtlecrypto::{
     Algorithm, CryptoAlgorithm, EncapsulatedBits, ExportedKey, JsonWebKeyHelper, JwkStringField,

@@ -48,11 +48,6 @@ use servo_bluetooth_traits::BluetoothRequest;
 #[cfg(feature = "webgl")]
 use servo_canvas_traits::webgl::WebGLPipeline;
 use servo_config::prefs::PrefValue;
-use servo_constellation_traits::{
-    KeyboardScroll, LoadData, NavigationHistoryBehavior, PaintMetricEvent, RemoteFocusOperation,
-    ScriptToConstellationSender, ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData,
-    TargetSnapshotParams, WindowSizeType,
-};
 use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
 use storage_traits::StorageThreads;
 use storage_traits::webstorage_thread::WebStorageType;
@@ -63,6 +58,12 @@ use stylo_atoms::Atom;
 use webgpu_traits::WebGPUMsg;
 use webrender_api::ImageKey;
 use webrender_api::units::DevicePixel;
+
+use crate::constellation_traits::{
+    KeyboardScroll, LoadData, NavigationHistoryBehavior, PaintMetricEvent, RemoteFocusOperation,
+    ScriptToConstellationSender, ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData,
+    TargetSnapshotParams, WindowSizeType,
+};
 
 /// A representation of the `WebView` state that is kept in each `EventLoop`
 /// and in the `Constellation`.

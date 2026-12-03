@@ -15,7 +15,6 @@ use embedder_traits::ScriptToEmbedderChan;
 use embedder_traits::resources::ResourceBytes;
 use log::error;
 use media::WindowGLContext;
-use script_traits::{InitialScriptState, ScriptThreadMessage};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{GenericReceiver, GenericSender, SendError};
 use servo_base::id::ScriptEventLoopId;
@@ -23,10 +22,11 @@ use servo_base::id::ScriptEventLoopId;
 use servo_config::opts::{self, Opts};
 #[cfg(feature = "multiprocess")]
 use servo_config::prefs::{self, Preferences};
-use servo_constellation_traits::ServiceWorkerManagerFactory;
 
 use crate::constellation::Constellation;
+use crate::constellation_traits::ServiceWorkerManagerFactory;
 use crate::layout_api::ScriptThreadFactory;
+use crate::script_traits::{InitialScriptState, ScriptThreadMessage};
 
 /// <https://html.spec.whatwg.org/multipage/#event-loop>
 pub struct EventLoop {

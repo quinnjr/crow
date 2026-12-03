@@ -9,7 +9,6 @@ use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::NullValue;
 use js::rust::HandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::TrustedTypePolicyFactoryBinding::{
@@ -33,6 +32,7 @@ use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
 use crate::script::dom::trustedtypes::trustedtypepolicy::{TrustedType, TrustedTypePolicy};
 use crate::script::dom::types::WorkerGlobalScope;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub struct TrustedTypePolicyFactory {

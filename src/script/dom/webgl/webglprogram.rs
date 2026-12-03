@@ -8,9 +8,6 @@ use std::collections::HashSet;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::weakref::WeakRef;
 use servo_base::text::Utf8CodeUnits;
 use servo_canvas_traits::webgl::{
     ActiveAttribInfo, ActiveUniformBlockInfo, ActiveUniformInfo, WebGLCommand, WebGLError,
@@ -29,6 +26,9 @@ use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRendering
 use crate::script::dom::webgl::webglshader::WebGLShader;
 use crate::script::dom::webgl::webgluniformlocation::WebGLUniformLocation;
 use crate::script::dom::webglrenderingcontext::capture_webgl_backtrace;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::weakref::WeakRef;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableWebGLProgram {

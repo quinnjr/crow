@@ -21,9 +21,6 @@ use net_traits::request::{
     TraversableForUserPrompts,
 };
 use net_traits::{FetchMetadata, NetworkError, ReferrerPolicy as MsgReferrerPolicy};
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use servo_url::ServoUrl;
 
 use crate::script::conversions::Convert;
@@ -47,6 +44,9 @@ use crate::script::fetch::body::{
 };
 use crate::script::fetch::fetch::{FetchCallState, RequestWithGlobalScope};
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct Request {

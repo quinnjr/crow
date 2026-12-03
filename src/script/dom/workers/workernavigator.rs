@@ -5,8 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_config::pref;
 
 use crate::script::dom::bindings::codegen::Bindings::WorkerNavigatorBinding::WorkerNavigatorMethods;
@@ -21,6 +19,8 @@ use crate::script::dom::storagemanager::StorageManager;
 #[cfg(feature = "webgpu")]
 use crate::script::dom::webgpu::gpu::GPU;
 use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#workernavigator>
 #[dom_struct]

@@ -6,7 +6,6 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 use style::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::TouchEventBinding::TouchEventMethods;
@@ -17,6 +16,7 @@ use crate::script::dom::event::{Event, EventBubbles, EventCancelable, EventCompo
 use crate::script::dom::touchlist::TouchList;
 use crate::script::dom::uievent::UIEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// <https://w3c.github.io/touch-events/#dom-touchevent>
 #[dom_struct]

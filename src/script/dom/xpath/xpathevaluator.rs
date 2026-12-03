@@ -5,9 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::callback::RootedCallback;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use crate::script::dom::bindings::codegen::Bindings::XPathEvaluatorBinding::XPathEvaluatorMethods;
 use crate::script::dom::bindings::codegen::Bindings::XPathNSResolverBinding::XPathNSResolver;
@@ -19,6 +16,9 @@ use crate::script::dom::window::Window;
 use crate::script::dom::xpathexpression::XPathExpression;
 use crate::script::dom::xpathresult::XPathResult;
 use crate::script::xpath::parse_expression;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct XPathEvaluator {

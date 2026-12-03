@@ -7,8 +7,6 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::root::DomSlice;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
@@ -24,6 +22,8 @@ use crate::script::dom::window::Window;
 use crate::script::dom::xrinputsource::XRInputSource;
 use crate::script::dom::xrsession::XRSession;
 use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::root::DomSlice;
 
 #[dom_struct]
 pub(crate) struct XRInputSourcesChangeEvent {

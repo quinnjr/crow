@@ -9,8 +9,6 @@ use js::conversions::ConversionResult;
 use js::jsapi::JSObject;
 use js::jsval::{ObjectValue, UndefinedValue};
 use js::realm::CurrentRealm;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel;
 use servo_base::generic_channel::GenericCallback;
 use servo_config::pref;
@@ -33,6 +31,8 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::permissionstatus::PermissionStatus;
 use crate::script::dom::promise::Promise;
 use crate::script::dom::window::Window;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 pub(crate) trait PermissionAlgorithm {
     type Descriptor;

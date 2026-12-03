@@ -12,13 +12,9 @@ use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
 use rustc_hash::FxHashMap;
-use script_bindings::callback::RootedCallback;
-use script_bindings::js::JS_NewObject;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{MessagePortId, MessagePortIndex};
-use servo_constellation_traits::{MessagePortImpl, PortMessageTask};
 
+use crate::constellation_traits::{MessagePortImpl, PortMessageTask};
 use crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull;
 use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::{
     MessagePortMethods, StructuredSerializeOptions,
@@ -33,6 +29,10 @@ use crate::script::dom::bindings::transferable::Transferable;
 use crate::script::dom::bindings::utils::set_dictionary_property;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::js::JS_NewObject;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 /// The MessagePort used in the DOM.

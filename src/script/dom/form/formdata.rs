@@ -6,10 +6,8 @@ use dom_struct::dom_struct;
 use html5ever::LocalName;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use servo_constellation_traits::BlobImpl;
 
+use crate::constellation_traits::BlobImpl;
 use crate::script::dom::bindings::codegen::Bindings::FormDataBinding::FormDataMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::FileOrUSVString;
 use crate::script::dom::bindings::error::{Error, Fallible};
@@ -28,6 +26,8 @@ use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::html::htmlformelement::{
     FormDatum, FormDatumUnrooted, FormDatumValueUnrooted, FormSubmitterElement, HTMLFormElement,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct FormData {

@@ -19,10 +19,6 @@ use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, U
 use js::rust::{CustomAutoRooterGuard, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, TypedArrayElementCreator, Uint32};
 use pixels::{self, Alpha, PixelFormat, Snapshot, SnapshotPixelFormat};
-use script_bindings::cell::{DomRefCell, Ref, RefMut};
-use script_bindings::reflector::{
-    AssociatedMemory, Reflector, reflect_weak_referenceable_dom_object,
-};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::GenericSharedMemory;
 use servo_base::{Epoch, generic_channel};
@@ -92,6 +88,10 @@ use crate::script::dom::webgl::webgluniformlocation::WebGLUniformLocation;
 use crate::script::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
 use crate::script::dom::webgl::webglvertexarrayobjectoes::WebGLVertexArrayObjectOES;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::{DomRefCell, Ref, RefMut};
+use crate::script_bindings::reflector::{
+    AssociatedMemory, Reflector, reflect_weak_referenceable_dom_object,
+};
 
 fn has_invalid_blend_constants(arg1: u32, arg2: u32) -> bool {
     match (arg1, arg2) {
@@ -2293,7 +2293,7 @@ pub(crate) fn capture_webgl_backtrace() -> WebGLCommandBacktrace {
     unsafe {
         // TODO: https://github.com/servo/servo/issues/40600
         #[expect(unsafe_code)]
-        let mut cx = unsafe { script_bindings::script_runtime::temp_cx() };
+        let mut cx = unsafe { crate::script_bindings::script_runtime::temp_cx() };
         capture_stack!(&in(cx) let stack);
         WebGLCommandBacktrace {
             backtrace: format!("{:?}", bt),

@@ -56,9 +56,6 @@ use malloc_size_of_derive::MallocSizeOf;
 use profile_traits::mem::{Report, ReportKind};
 use profile_traits::path;
 use profile_traits::time::ProfilerCategory;
-use script_bindings::reflector::DomObject;
-use script_bindings::script_runtime::{mark_runtime_dead, runtime_is_alive, temp_cx};
-use script_bindings::settings_stack::run_a_script;
 use servo_config::opts::{self, DiagnosticsLoggingOption};
 use servo_config::pref;
 use servo_url::ServoUrl;
@@ -98,6 +95,9 @@ use crate::script::runtime::job_queue::{JobQueue, job_queue_clear};
 use crate::script::scripting::script_module::EnsureModuleHooksInitialized;
 use crate::script::tasks::task_source::TaskSourceName;
 use crate::script::{DomTypeHolder, ScriptThread};
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::script_runtime::{mark_runtime_dead, runtime_is_alive, temp_cx};
+use crate::script_bindings::settings_stack::run_a_script;
 
 static SECURITY_CALLBACKS: JSSecurityCallbacks = JSSecurityCallbacks {
     contentSecurityPolicyAllows: Some(content_security_policy_allows),
@@ -878,7 +878,7 @@ impl Drop for Runtime {
         job_queue_clear(self.rt.cx_no_gc());
 
         LivePromiseReferences::destruct();
-        script_bindings::refcounted::LiveDOMReferences::destruct();
+        crate::script_bindings::refcounted::LiveDOMReferences::destruct();
         mark_runtime_dead();
     }
 }

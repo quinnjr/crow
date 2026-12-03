@@ -6,14 +6,14 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::MutableHandleValue;
 use js::rust::HandleValue;
-use script_bindings::codegen::GenericBindings::IDBKeyRangeBinding::IDBKeyRangeMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::DomRoot;
 use storage_traits::indexeddb::IndexedDBKeyRange;
 
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::indexeddb::key::{convert_value_to_key, key_type_to_jsval};
+use crate::script_bindings::codegen::GenericBindings::IDBKeyRangeBinding::IDBKeyRangeMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::DomRoot;
 
 #[dom_struct]
 pub struct IDBKeyRange {

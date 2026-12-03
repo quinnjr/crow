@@ -6,7 +6,6 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use crate::script::dom::bindings::codegen::Bindings::RTCRtpTransceiverBinding::{
     RTCRtpTransceiverDirection, RTCRtpTransceiverMethods,
@@ -14,6 +13,7 @@ use crate::script::dom::bindings::codegen::Bindings::RTCRtpTransceiverBinding::{
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::rtcrtpsender::RTCRtpSender;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct RTCRtpTransceiver {

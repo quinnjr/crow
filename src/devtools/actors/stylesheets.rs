@@ -11,11 +11,11 @@ use serde_json::{Map, Value};
 use servo_base::generic_channel;
 use servo_base::generic_channel::GenericSender;
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::long_string::{LongStringActor, LongStringObj};
-use crate::protocol::ClientRequest;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::long_string::{LongStringActor, LongStringObj};
+use crate::devtools::protocol::ClientRequest;
 
 /// <https://searchfox.org/mozilla-central/source/devtools/server/actors/resources/stylesheets.js>
 #[derive(Serialize)]

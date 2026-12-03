@@ -4,8 +4,6 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::root::DomRoot;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
@@ -19,6 +17,8 @@ use crate::script::dom::html::htmlformelement::HTMLFormElement;
 use crate::script::dom::node::Node;
 use crate::script::dom::nodelist::{NodeList, NodeListType, RadioList, RadioListMode};
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::root::DomRoot;
 
 #[dom_struct]
 pub(crate) struct RadioNodeList {

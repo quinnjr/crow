@@ -3,13 +3,13 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::jsapi::JSObject;
-use script_bindings::proxyhandler;
 use servo_config::pref;
 
 use crate::script::dom::bindings::codegen::RegisterBindings;
 use crate::script::dom::bindings::conversions::is_dom_proxy;
 use crate::script::dom::bindings::utils::is_platform_object_static;
 use crate::script::engine::handle::JSEngineSetup;
+use crate::script_bindings::proxyhandler;
 
 #[cfg(unix)]
 #[expect(unsafe_code)]

@@ -12,10 +12,6 @@ use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_traits::{ConstellationInputEvent, MouseButtons};
 use style::Atom;
 use style_traits::CSSPixel;
 
@@ -36,6 +32,9 @@ use crate::script::dom::node::Node;
 use crate::script::dom::pointerevent::{PointerEvent, PointerId};
 use crate::script::dom::uievent::UIEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_traits::{ConstellationInputEvent, MouseButtons};
 
 /// <https://w3c.github.io/uievents/#interface-mouseevent>
 #[dom_struct]

@@ -11,7 +11,7 @@ use servo_base::Epoch;
 use servo_canvas_traits::canvas::*;
 use webrender_api::ImageKey;
 
-use crate::backend::GenericDrawTarget;
+use crate::canvas::backend::GenericDrawTarget;
 
 // Asserts on WR texture cache update for zero sized image with raw data.
 // https://github.com/servo/webrender/blob/main/webrender/src/texture_cache.rs#L1475

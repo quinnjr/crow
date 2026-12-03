@@ -6,7 +6,6 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
 use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
     PermissionDescriptor, PermissionName, PermissionState, PermissionStatusMethods,
@@ -14,6 +13,7 @@ use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 // https://w3c.github.io/permissions/#permissionstatus
 #[dom_struct]

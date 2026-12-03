@@ -15,7 +15,6 @@ use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::fetch::fetch_controller::FetchController;
 use net_traits::request::RequestId;
 use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
-use script_bindings::cell::DomRefCell;
 use servo_url::ServoUrl;
 use servo_webvtt::cue::settings::WebVttCue;
 use servo_webvtt::{IncrementalWebVTTParser, WebVttParserSink};
@@ -57,6 +56,7 @@ use crate::script::fetch::network_listener::{self, FetchResponseListener, Resour
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
 
 #[derive(Clone, Copy, Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[repr(u16)]

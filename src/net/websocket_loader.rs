@@ -37,11 +37,11 @@ use tungstenite::handshake::client::Response;
 use tungstenite::protocol::CloseFrame;
 use tungstenite::{ClientRequestBuilder, Message};
 
-use crate::async_runtime::spawn_task;
-use crate::connector::TlsConfig;
-use crate::cookie::ServoCookie;
-use crate::hosts::replace_host;
-use crate::http_loader::HttpState;
+use crate::net::async_runtime::spawn_task;
+use crate::net::connector::TlsConfig;
+use crate::net::cookie::ServoCookie;
+use crate::net::hosts::replace_host;
+use crate::net::http_loader::HttpState;
 
 /// Create a Request object for the initial HTTP request.
 /// This request contains `Origin`, `Sec-WebSocket-Protocol`, `Authorization`,

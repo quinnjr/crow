@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
 use style::attr::parse_legacy_color;
 use style::color::ColorFlags;
 use style::properties::PropertyDeclarationId;
@@ -52,6 +51,7 @@ use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::range::Range;
 use crate::script::dom::selection::Selection;
+use crate::script_bindings::inheritance::Castable;
 
 #[derive(Default, Clone, Copy, MallocSizeOf)]
 pub(crate) enum DefaultSingleLineContainerName {

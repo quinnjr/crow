@@ -5,13 +5,12 @@
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use profile_traits::generic_channel;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{GenericSend, SendResult};
 use servo_base::id::WebViewId;
-use servo_constellation_traits::ScriptToConstellationMessage;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
 
+use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::script::dom::bindings::codegen::Bindings::StorageBinding::StorageMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult};
 use crate::script::dom::bindings::inheritance::Castable;
@@ -22,6 +21,7 @@ use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 use crate::script::dom::storageevent::StorageEvent;
 use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct Storage {
