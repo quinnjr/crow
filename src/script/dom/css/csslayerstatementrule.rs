@@ -15,12 +15,12 @@ use style_traits::ToCss;
 
 use super::cssrule::{CSSRule, SpecificCSSRule};
 use super::cssstylesheet::CSSStyleSheet;
-use crate::dom::bindings::codegen::Bindings::CSSLayerStatementRuleBinding::CSSLayerStatementRuleMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::types::CSSGroupingRule;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSLayerStatementRuleBinding::CSSLayerStatementRuleMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::types::CSSGroupingRule;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct CSSLayerStatementRule {
@@ -79,7 +79,7 @@ impl SpecificCSSRule for CSSLayerStatementRule {
     }
 }
 
-impl CSSLayerStatementRuleMethods<crate::DomTypeHolder> for CSSLayerStatementRule {
+impl CSSLayerStatementRuleMethods<crate::script::DomTypeHolder> for CSSLayerStatementRule {
     /// <https://drafts.csswg.org/css-cascade-5/#dom-csslayerstatementrule-namelist>
     fn NameList(&self, cx: &mut JSContext, retval: MutableHandleValue) {
         let names: Vec<DOMString> = self

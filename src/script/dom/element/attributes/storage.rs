@@ -19,10 +19,10 @@ use style::properties::PropertyDeclarationBlock;
 use style::shared_lock::Locked;
 use style::values::GenericAtomIdent;
 
-use crate::dom::attr::Attr;
-use crate::dom::bindings::root::{LayoutDom, ToLayout};
-use crate::dom::element::Element;
-use crate::dom::node::node::NodeTraits;
+use crate::script::dom::attr::Attr;
+use crate::script::dom::bindings::root::{LayoutDom, ToLayout};
+use crate::script::dom::element::Element;
+use crate::script::dom::node::node::NodeTraits;
 
 /// The empty namespace, so that [`AttrName::namespace`] can hand out a reference
 /// for unqualified attributes without storing one per attribute.
@@ -725,7 +725,7 @@ impl Drop for AttributeStorage {
 // Safety: Only Dom entries contain GC-traced Dom<Attr> pointers.
 // Raw entries have no pointers to trace.
 #[expect(unsafe_code)]
-unsafe impl crate::dom::bindings::trace::JSTraceable for AttributeStorage {
+unsafe impl crate::script::dom::bindings::trace::JSTraceable for AttributeStorage {
     unsafe fn trace(&self, trc: *mut js::jsapi::JSTracer) {
         let attributes = self.0.borrow();
         let Some(attributes) = &*attributes else {

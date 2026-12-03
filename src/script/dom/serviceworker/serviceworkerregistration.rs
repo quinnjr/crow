@@ -16,23 +16,23 @@ use servo_constellation_traits::{ScopeThings, WorkerScriptLoadOrigin};
 use servo_url::ServoUrl;
 use uuid::Uuid;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::ServiceWorkerRegistrationBinding::{
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerRegistrationBinding::{
     ServiceWorkerRegistrationMethods, ServiceWorkerUpdateViaCache,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{ByteString, USVString};
-use crate::dom::cookiestoremanager::CookieStoreManager;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::navigationpreloadmanager::NavigationPreloadManager;
-use crate::dom::promise::Promise;
-use crate::dom::serviceworker::ServiceWorker;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::prepare_workerscope_init;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{ByteString, USVString};
+use crate::script::dom::cookiestoremanager::CookieStoreManager;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::navigationpreloadmanager::NavigationPreloadManager;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::serviceworker::ServiceWorker;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::prepare_workerscope_init;
 
 #[dom_struct]
 pub(crate) struct ServiceWorkerRegistration {
@@ -203,7 +203,7 @@ pub(crate) fn longest_prefix_match(stored_scope: &ServoUrl, potential_match: &Se
         .all(|(scope, matched)| scope == matched)
 }
 
-impl ServiceWorkerRegistrationMethods<crate::DomTypeHolder> for ServiceWorkerRegistration {
+impl ServiceWorkerRegistrationMethods<crate::script::DomTypeHolder> for ServiceWorkerRegistration {
     /// <https://w3c.github.io/ServiceWorker/#service-worker-registration-installing-attribute>
     fn GetInstalling(&self) -> Option<DomRoot<ServiceWorker>> {
         self.installing.get()

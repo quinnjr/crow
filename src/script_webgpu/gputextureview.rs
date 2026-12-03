@@ -14,11 +14,11 @@ use script_bindings::codegen::GenericBindings::WebGPUBinding::{
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
 use webgpu_traits::{WebGPU, WebGPURequest, WebGPUTextureView};
 
-use crate::JSTraceable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gputexture::GPUTexture;
-use crate::traits::Equivalence;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gputexture::GPUTexture;
+use crate::script_webgpu::traits::Equivalence;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUTextureView {

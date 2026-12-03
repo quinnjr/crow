@@ -11,13 +11,13 @@ use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
 use script_bindings::inheritance::Castable;
 use script_bindings::root::Dom;
 
-use crate::dom::CloseWatcher;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::htmldialogelement::HTMLDialogElement;
-use crate::dom::window::Window;
+use crate::script::dom::CloseWatcher;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::htmldialogelement::HTMLDialogElement;
+use crate::script::dom::window::Window;
 
 /// <https://html.spec.whatwg.org/multipage/#close-watcher>
 #[derive(JSTraceable, MallocSizeOf, PartialEq)]

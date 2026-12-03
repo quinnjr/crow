@@ -19,14 +19,14 @@ use script_bindings::error::Error;
 use script_bindings::root::DomRoot;
 use script_bindings::trace::RootedTraceableBox;
 
-use crate::cryptokey::{CryptoKey, Handle};
-use crate::subtlecrypto::ec_common::EcAlgorithm;
-use crate::subtlecrypto::{
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle};
+use crate::script_webcrypto::subtlecrypto::ec_common::EcAlgorithm;
+use crate::script_webcrypto::subtlecrypto::{
     EcKeyGenParams, EcKeyImportParams, EcdhKeyDeriveParams, ExportedKey,
     KeyAlgorithmAndDerivatives, NAMED_CURVE_P256, NAMED_CURVE_P384, NAMED_CURVE_P521, ec_common,
     truncate_bit_sequence,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#ecdh-operations-generate-key>
 pub(crate) fn generate_key<D: Equivalence>(

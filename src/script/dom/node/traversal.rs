@@ -6,8 +6,8 @@ use js::context::NoGC;
 use script_bindings::dom::UnrootedDom;
 use script_bindings::inheritance::Castable;
 
-use crate::dom::types::{HTMLSlotElement, ShadowRoot};
-use crate::dom::{Element, Node};
+use crate::script::dom::types::{HTMLSlotElement, ShadowRoot};
+use crate::script::dom::{Element, Node};
 
 pub(crate) trait NoGcTraversal {
     fn parent<'a>(no_gc: &'a NoGC, node: &Node) -> Option<UnrootedDom<'a, Node>>;

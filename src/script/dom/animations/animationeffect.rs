@@ -21,9 +21,9 @@ use style::values::generics::easing::TimingKeyword;
 use style::values::specified::TimingFunction;
 use style_traits::{ParsingMode, ToCss};
 
-use crate::css::css::parser_context_for_document;
-use crate::dom::Window;
-use crate::dom::bindings::codegen::UnionTypes::UnrestrictedDoubleOrString;
+use crate::script::css::css::parser_context_for_document;
+use crate::script::dom::Window;
+use crate::script::dom::bindings::codegen::UnionTypes::UnrestrictedDoubleOrString;
 
 /// <https://drafts.csswg.org/web-animations-1/#animationeffect>
 #[dom_struct]
@@ -217,7 +217,7 @@ impl AnimationEffect {
     }
 }
 
-impl AnimationEffectMethods<crate::DomTypeHolder> for AnimationEffect {
+impl AnimationEffectMethods<crate::script::DomTypeHolder> for AnimationEffect {
     /// <https://drafts.csswg.org/web-animations-1/#dom-animationeffect-gettiming>
     fn GetTiming(&self) -> EffectTiming {
         // > Returns the specified timing properties for this animation effect.

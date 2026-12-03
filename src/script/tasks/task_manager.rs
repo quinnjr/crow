@@ -10,9 +10,9 @@ use rustc_hash::FxHashMap;
 use servo_base::id::PipelineId;
 use strum::VariantArray;
 
-use crate::messaging::ScriptEventLoopSender;
-use crate::tasks::task::TaskCanceller;
-use crate::tasks::task_source::{TaskSource, TaskSourceName};
+use crate::script::messaging::ScriptEventLoopSender;
+use crate::script::tasks::task::TaskCanceller;
+use crate::script::tasks::task_source::{TaskSource, TaskSourceName};
 
 #[derive(JSTraceable, MallocSizeOf)]
 enum TaskCancellers {

@@ -15,16 +15,16 @@ use style::shared_lock::{Locked, SharedRwLock};
 use style::stylesheets::{CssRuleType, CustomMediaEvaluator, Origin, UrlExtraData};
 use style_traits::{ParseError, ParsingMode, ToCss};
 
-use crate::css::css::parser_context_for_document;
-use crate::dom::bindings::codegen::Bindings::MediaListBinding::MediaListMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssstylesheet::CSSStyleSheet;
-use crate::dom::document::Document;
-use crate::dom::node::NodeTraits;
-use crate::dom::window::Window;
+use crate::script::css::css::parser_context_for_document;
+use crate::script::dom::bindings::codegen::Bindings::MediaListBinding::MediaListMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssstylesheet::CSSStyleSheet;
+use crate::script::dom::document::Document;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct MediaList {
@@ -140,7 +140,7 @@ impl MediaList {
     }
 }
 
-impl MediaListMethods<crate::DomTypeHolder> for MediaList {
+impl MediaListMethods<crate::script::DomTypeHolder> for MediaList {
     /// <https://drafts.csswg.org/cssom/#dom-medialist-mediatext>
     fn MediaText(&self) -> DOMString {
         let guard = self.shared_lock().read();

@@ -44,7 +44,7 @@ use js::rust::wrappers2::{JS_GC, JS_MaybeGC};
 use js::rust::{
     CustomAutoRooterGuard, HandleObject, HandleValue, MutableHandleObject, MutableHandleValue,
 };
-use layout_api::{
+use crate::layout_api::{
     AccessibilityActionRequest, AxesOverflow, BoxAreaType, CSSPixelRectVec, ContainerTimingRecord,
     FragmentType, HitTestFlags, LCPCandidate, Layout, LayoutImageDestination, PendingImage,
     PendingImageState, PendingRasterizationImage, PhysicalSides, QueryMsg, ReflowGoal,
@@ -113,109 +113,109 @@ use webrender_api::units::{
     DeviceIntSize, DevicePixel, LayoutPixel, LayoutPoint, LayoutRect, LayoutSize,
 };
 
-use crate::dom::StatelessWorkletThreadPool;
-use crate::dom::bindings::callback::RootedCallback;
-use crate::dom::bindings::codegen::Bindings::AnimationFrameProviderBinding::FrameRequestCallback;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::{
+use crate::script::dom::StatelessWorkletThreadPool;
+use crate::script::dom::bindings::callback::RootedCallback;
+use crate::script::dom::bindings::codegen::Bindings::AnimationFrameProviderBinding::FrameRequestCallback;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, DocumentReadyState, NamedPropertyValue,
 };
-use crate::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
-use crate::dom::bindings::codegen::Bindings::HistoryBinding::History_Binding::HistoryMethods;
-use crate::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HistoryBinding::History_Binding::HistoryMethods;
+use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
     ImageBitmapOptions, ImageBitmapSource,
 };
-use crate::dom::bindings::codegen::Bindings::MediaQueryListBinding::MediaQueryList_Binding::MediaQueryListMethods;
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
-use crate::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
-use crate::dom::bindings::codegen::Bindings::RequestBinding::{RequestInfo, RequestInit};
-use crate::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::{
+use crate::script::dom::bindings::codegen::Bindings::MediaQueryListBinding::MediaQueryList_Binding::MediaQueryListMethods;
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
+use crate::script::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
+use crate::script::dom::bindings::codegen::Bindings::RequestBinding::{RequestInfo, RequestInit};
+use crate::script::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::{
     self, DeferredRequestInit, ScrollBehavior, ScrollToOptions, WindowMethods,
     WindowPostMessageOptions,
 };
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
     RequestOrUSVString, TrustedScriptOrString, TrustedScriptOrStringOrFunction,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::{Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::trace::{CustomTraceable, HashMapTracedValues, JSTraceable};
-use crate::dom::bindings::utils::GlobalStaticData;
-use crate::dom::bindings::weakref::DOMTracker;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::{Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::trace::{CustomTraceable, HashMapTracedValues, JSTraceable};
+use crate::script::dom::bindings::utils::GlobalStaticData;
+use crate::script::dom::bindings::weakref::DOMTracker;
 #[cfg(feature = "bluetooth")]
-use crate::dom::bluetooth::BluetoothExtraPermissionData;
-use crate::dom::closewatchermanager::CloseWatcherManager;
-use crate::dom::cookiestore::cookiestore::CookieStore;
-use crate::dom::csp::GlobalCspReporting;
-use crate::dom::css::cssstyledeclaration::{CSSModificationAccess, CSSStyleOwner};
-use crate::dom::css::cssstyleproperties::CSSStyleProperties;
-use crate::dom::customelementregistry::CustomElementRegistry;
-use crate::dom::document::focus::FocusableArea;
-use crate::dom::document::{
+use crate::script::dom::bluetooth::BluetoothExtraPermissionData;
+use crate::script::dom::closewatchermanager::CloseWatcherManager;
+use crate::script::dom::cookiestore::cookiestore::CookieStore;
+use crate::script::dom::csp::GlobalCspReporting;
+use crate::script::dom::css::cssstyledeclaration::{CSSModificationAccess, CSSStyleOwner};
+use crate::script::dom::css::cssstyleproperties::CSSStyleProperties;
+use crate::script::dom::customelementregistry::CustomElementRegistry;
+use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::document::{
     AbortReason, AnimationFrameCallback, Document, LocalDescendantNavigablesIterator,
 };
-use crate::dom::element::Element;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::fetchlaterresult::FetchLaterResult;
-use crate::dom::geolocation::Geolocation;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::history::History;
-use crate::dom::html::htmlcollection::{CollectionFilter, HTMLCollection};
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::idbfactory::IDBFactory;
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::location::Location;
-use crate::dom::medialist::MediaList;
-use crate::dom::mediaquerylist::{MediaQueryList, MediaQueryListMatchState};
-use crate::dom::mediaquerylistevent::MediaQueryListEvent;
-use crate::dom::messageevent::MessageEvent;
-use crate::dom::navigator::Navigator;
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::{Node, NodeDamage, NodeTraits, from_untrusted_node_address};
-use crate::dom::performance::performance::Performance;
-use crate::dom::performanceresourcetiming::InitiatorType;
-use crate::dom::promise::RootedPromise;
-use crate::dom::reporting::reportingendpoint::{ReportingEndpoint, SendReportsToEndpoints};
-use crate::dom::reporting::reportingobserver::ReportingObserver;
-use crate::dom::selection::Selection;
-use crate::dom::selection_range::RootedSelectionBoundary;
-use crate::dom::serviceworker::cachestorage::CacheStorage;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::storage::Storage;
+use crate::script::dom::element::Element;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::fetchlaterresult::FetchLaterResult;
+use crate::script::dom::geolocation::Geolocation;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::history::History;
+use crate::script::dom::html::htmlcollection::{CollectionFilter, HTMLCollection};
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::idbfactory::IDBFactory;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::location::Location;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::mediaquerylist::{MediaQueryList, MediaQueryListMatchState};
+use crate::script::dom::mediaquerylistevent::MediaQueryListEvent;
+use crate::script::dom::messageevent::MessageEvent;
+use crate::script::dom::navigator::Navigator;
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::{Node, NodeDamage, NodeTraits, from_untrusted_node_address};
+use crate::script::dom::performance::performance::Performance;
+use crate::script::dom::performanceresourcetiming::InitiatorType;
+use crate::script::dom::promise::RootedPromise;
+use crate::script::dom::reporting::reportingendpoint::{ReportingEndpoint, SendReportsToEndpoints};
+use crate::script::dom::reporting::reportingobserver::ReportingObserver;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::selection_range::RootedSelectionBoundary;
+use crate::script::dom::serviceworker::cachestorage::CacheStorage;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::storage::Storage;
 #[cfg(feature = "bluetooth")]
-use crate::dom::testrunner::TestRunner;
-use crate::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
-use crate::dom::types::{FontFace, ImageBitmap, SVGSVGElement, UIEvent};
-use crate::dom::visualviewport::{VisualViewport, VisualViewportChanges};
+use crate::script::dom::testrunner::TestRunner;
+use crate::script::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
+use crate::script::dom::types::{FontFace, ImageBitmap, SVGSVGElement, UIEvent};
+use crate::script::dom::visualviewport::{VisualViewport, VisualViewportChanges};
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::window::layout_image::fetch_image_for_layout;
-use crate::dom::window::screen::Screen;
-use crate::dom::window::scrolling_box::{ScrollingBox, ScrollingBoxSource};
-use crate::dom::window::useractivation::UserActivationTimestamp;
-use crate::dom::windowproxy::{WindowProxy, WindowProxyHandler};
-use crate::dom::worklet::Worklet;
-use crate::dom::workletglobalscope::WorkletGlobalScopeType;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::event_loop::script_window_proxies::ScriptWindowProxies;
-use crate::event_loop::timers::{IsInterval, OneshotTimers, TimerCallback};
-use crate::event_loop::webdriver_handlers::find_node_by_unique_id_in_document;
-use crate::fetch::fetch;
-use crate::fetch::network_listener::{ResourceTimingListener, submit_timing};
-use crate::messaging::{MainThreadScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::UserMicrotask;
-use crate::runtime::script_runtime::Runtime;
-use crate::tasks::task_manager::TaskManager;
-use crate::tasks::task_source::SendableTaskSource;
-use crate::unminify::unminified_path;
-use crate::window_named_properties;
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::window::layout_image::fetch_image_for_layout;
+use crate::script::dom::window::screen::Screen;
+use crate::script::dom::window::scrolling_box::{ScrollingBox, ScrollingBoxSource};
+use crate::script::dom::window::useractivation::UserActivationTimestamp;
+use crate::script::dom::windowproxy::{WindowProxy, WindowProxyHandler};
+use crate::script::dom::worklet::Worklet;
+use crate::script::dom::workletglobalscope::WorkletGlobalScopeType;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::event_loop::script_window_proxies::ScriptWindowProxies;
+use crate::script::event_loop::timers::{IsInterval, OneshotTimers, TimerCallback};
+use crate::script::event_loop::webdriver_handlers::find_node_by_unique_id_in_document;
+use crate::script::fetch::fetch;
+use crate::script::fetch::network_listener::{ResourceTimingListener, submit_timing};
+use crate::script::messaging::{MainThreadScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::UserMicrotask;
+use crate::script::runtime::script_runtime::Runtime;
+use crate::script::tasks::task_manager::TaskManager;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script::unminify::unminified_path;
+use crate::script::window_named_properties;
 
 #[derive(PartialEq)]
 pub(crate) enum PerformReflow {
@@ -317,7 +317,7 @@ pub(crate) struct Window {
     #[ignore_malloc_size_of = "TODO: Add MallocSizeOf support to layout"]
     layout: RefCell<Box<dyn Layout>>,
     navigator: MutNullableDom<Navigator>,
-    crypto: MutNullableDom<crate::dom::crypto::Crypto>,
+    crypto: MutNullableDom<crate::script::dom::crypto::Crypto>,
     #[no_trace]
     image_cache_sender: Sender<ImageCacheResponseMessage>,
     window_proxy: MutNullableDom<WindowProxy>,
@@ -1311,7 +1311,7 @@ pub(crate) fn base64_atob(input: DOMString) -> Fallible<DOMString> {
     Ok(data.iter().map(|&b| b as char).collect::<String>().into())
 }
 
-impl WindowMethods<crate::DomTypeHolder> for Window {
+impl WindowMethods<crate::script::DomTypeHolder> for Window {
     /// <https://html.spec.whatwg.org/multipage/#dom-alert>
     fn Alert_(&self) {
         // Step 2: If the method was invoked with no arguments, then let message be the
@@ -1733,9 +1733,9 @@ impl WindowMethods<crate::DomTypeHolder> for Window {
     }
 
     /// <https://dvcs.w3.org/hg/webcrypto-api/raw-file/tip/spec/Overview.html#dfn-GlobalCrypto>
-    fn Crypto(&self, cx: &mut JSContext) -> DomRoot<crate::dom::crypto::Crypto> {
+    fn Crypto(&self, cx: &mut JSContext) -> DomRoot<crate::script::dom::crypto::Crypto> {
         self.crypto
-            .or_init(|| crate::dom::crypto::Crypto::new(cx, self.as_global_scope()))
+            .or_init(|| crate::script::dom::crypto::Crypto::new(cx, self.as_global_scope()))
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-frameelement>
@@ -3486,7 +3486,7 @@ impl Window {
         cx: &mut JSContext,
         flags: HitTestFlags,
         point: LayoutPoint,
-    ) -> layout_api::HitTestResult {
+    ) -> crate::layout_api::HitTestResult {
         self.layout_reflow(cx, QueryMsg::ElementsFromPoint);
         self.layout().hit_test(flags, point)
     }
@@ -3583,7 +3583,8 @@ impl Window {
     #[expect(unsafe_code)]
     pub(crate) fn update_jsprincipals_from_document(&self, document: &Document) {
         let realm = unsafe { GetObjectRealmOrNull(self.reflector().get_jsobject().get()) };
-        let new_principals = ServoJSPrincipals::new::<crate::DomTypeHolder>(&document.origin());
+        let new_principals =
+            ServoJSPrincipals::new::<crate::script::DomTypeHolder>(&document.origin());
         unsafe { SetRealmPrincipals(realm, new_principals.as_raw()) };
     }
 
@@ -4355,7 +4356,7 @@ impl Window {
             close_watcher_manager: CloseWatcherManager::new(),
         });
 
-        WindowBinding::Wrap::<crate::DomTypeHolder>(cx, &origin, win)
+        WindowBinding::Wrap::<crate::script::DomTypeHolder>(cx, &origin, win)
     }
 
     pub(crate) fn task_manager(&self) -> Rc<TaskManager> {

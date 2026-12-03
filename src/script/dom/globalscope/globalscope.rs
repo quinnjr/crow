@@ -76,95 +76,95 @@ use uuid::Uuid;
 #[cfg(feature = "webgpu")]
 use webgpu_traits::{DeviceLostReason, WebGPUDevice};
 
-use crate::DomTypeHolder;
-use crate::dom::bindings::codegen::Bindings::BroadcastChannelBinding::BroadcastChannelMethods;
-use crate::dom::bindings::codegen::Bindings::EventSourceBinding::EventSource_Binding::EventSourceMethods;
-use crate::dom::bindings::codegen::Bindings::FunctionBinding::Function;
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
-use crate::dom::bindings::codegen::Bindings::NotificationBinding::NotificationPermissionCallback;
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
+use crate::script::DomTypeHolder;
+use crate::script::dom::bindings::codegen::Bindings::BroadcastChannelBinding::BroadcastChannelMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventSourceBinding::EventSource_Binding::EventSourceMethods;
+use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
+use crate::script::dom::bindings::codegen::Bindings::NotificationBinding::NotificationPermissionCallback;
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
     PermissionName, PermissionState,
 };
 #[cfg(feature = "webgpu")]
-use crate::dom::bindings::codegen::Bindings::WebGPUBinding::GPUDeviceLostReason;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::Bindings::WorkerGlobalScopeBinding::WorkerGlobalScopeMethods;
-use crate::dom::bindings::conversions::{root_from_object, root_from_object_static};
+use crate::script::dom::bindings::codegen::Bindings::WebGPUBinding::GPUDeviceLostReason;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkerGlobalScopeBinding::WorkerGlobalScopeMethods;
+use crate::script::dom::bindings::conversions::{root_from_object, root_from_object_static};
 #[cfg(feature = "js_backtrace")]
-use crate::dom::bindings::error::LAST_EXCEPTION_BACKTRACE;
-use crate::dom::bindings::error::{
+use crate::script::dom::bindings::error::LAST_EXCEPTION_BACKTRACE;
+use crate::script::dom::bindings::error::{
     ErrorInfo, Fallible, report_pending_exception, take_and_report_pending_exception_for_api,
 };
-use crate::dom::bindings::frozenarray::CachedFrozenArray;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::settings_stack::{entry_global, incumbent_global};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::trace::{CustomTraceable, HashMapTracedValues};
-use crate::dom::bindings::weakref::{DOMTracker, WeakRef};
-use crate::dom::blob::Blob;
-use crate::dom::dedicatedworkerglobalscope::{
+use crate::script::dom::bindings::frozenarray::CachedFrozenArray;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::settings_stack::{entry_global, incumbent_global};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::trace::{CustomTraceable, HashMapTracedValues};
+use crate::script::dom::bindings::weakref::{DOMTracker, WeakRef};
+use crate::script::dom::blob::Blob;
+use crate::script::dom::dedicatedworkerglobalscope::{
     DedicatedWorkerControlMsg, DedicatedWorkerGlobalScope,
 };
-use crate::dom::dissimilaroriginwindow::DissimilarOriginWindow;
-use crate::dom::errorevent::ErrorEvent;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventsource::EventSource;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::file::File;
-use crate::dom::globalscope::auto_close_worker::AutoCloseWorker;
-use crate::dom::globalscope::broadcastchannel::BroadcastChannel;
-use crate::dom::globalscope::listeners::{
+use crate::script::dom::dissimilaroriginwindow::DissimilarOriginWindow;
+use crate::script::dom::errorevent::ErrorEvent;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventsource::EventSource;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::file::File;
+use crate::script::dom::globalscope::auto_close_worker::AutoCloseWorker;
+use crate::script::dom::globalscope::broadcastchannel::BroadcastChannel;
+use crate::script::dom::globalscope::listeners::{
     BlobInfo, BlobResult, BlobTracker, BroadcastChannelState, BroadcastListener, FileListener,
     FileListenerCallback, FileListenerState, FileListenerTarget, ManagedMessagePort,
     MessageListener, MessagePortState,
 };
-use crate::dom::idbfactory::IDBFactory;
-use crate::dom::messageport::MessagePort;
-use crate::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
-use crate::dom::performance::performance::Performance;
-use crate::dom::performance::performanceentry::EntryType;
-use crate::dom::promise::RootedPromise;
-use crate::dom::readablestream::{CrossRealmTransformReadable, ReadableStream};
-use crate::dom::serviceworker::ServiceWorker;
-use crate::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
-use crate::dom::serviceworkerregistration::ServiceWorkerRegistration;
-use crate::dom::sharedworkerglobalscope::SharedWorkerGlobalScope;
-use crate::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
-use crate::dom::stream::writablestream::CrossRealmTransformWritable;
-use crate::dom::transformstream::CrossRealmTransform;
+use crate::script::dom::idbfactory::IDBFactory;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
+use crate::script::dom::performance::performance::Performance;
+use crate::script::dom::performance::performanceentry::EntryType;
+use crate::script::dom::promise::RootedPromise;
+use crate::script::dom::readablestream::{CrossRealmTransformReadable, ReadableStream};
+use crate::script::dom::serviceworker::ServiceWorker;
+use crate::script::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
+use crate::script::dom::serviceworkerregistration::ServiceWorkerRegistration;
+use crate::script::dom::sharedworkerglobalscope::SharedWorkerGlobalScope;
+use crate::script::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
+use crate::script::dom::stream::writablestream::CrossRealmTransformWritable;
+use crate::script::dom::transformstream::CrossRealmTransform;
 #[cfg(feature = "devtools")]
-use crate::dom::types::DebuggerGlobalScope;
-use crate::dom::types::{AbortSignal, MessageEvent};
+use crate::script::dom::types::DebuggerGlobalScope;
+use crate::script::dom::types::{AbortSignal, MessageEvent};
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::gpudevice::GPUDevice;
+use crate::script::dom::webgpu::gpudevice::GPUDevice;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::window::{FontCspHandler, FontNetworkTimingHandler, Window};
-use crate::dom::workerglobalscope::WorkerGlobalScope;
-use crate::dom::workletglobalscope::WorkletGlobalScope;
-use crate::event_loop::script_thread::{ScriptThread, with_script_thread};
-use crate::event_loop::timers::{
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::window::{FontCspHandler, FontNetworkTimingHandler, Window};
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script::dom::workletglobalscope::WorkletGlobalScope;
+use crate::script::event_loop::script_thread::{ScriptThread, with_script_thread};
+use crate::script::event_loop::timers::{
     IsInterval, JsTimerTaskData, OneshotTimerCallback, OneshotTimerHandle, OneshotTimers,
     RootedInternalTimerCallback, TimerCallback, TimerEventId, TimerSource,
 };
-use crate::fetch::fetch::FetchGroup;
-use crate::fetch::network_listener::{FetchResponseListener, NetworkListener};
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::MicrotaskRunnable;
-use crate::runtime::script_runtime::ThreadSafeJSContext;
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::import_map::ImportMap;
-use crate::scripting::script_execution::{
+use crate::script::fetch::fetch::FetchGroup;
+use crate::script::fetch::network_listener::{FetchResponseListener, NetworkListener};
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script::runtime::script_runtime::ThreadSafeJSContext;
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::import_map::ImportMap;
+use crate::script::scripting::script_execution::{
     ScriptOptions, fill_compile_options, maybe_associate_with_script,
 };
-use crate::scripting::script_module::{ModuleRequest, ModuleStatus, ResolvedModule};
-use crate::tasks::task_manager::TaskManager;
-use crate::tasks::task_source::SendableTaskSource;
-use crate::unminify::unminified_path;
+use crate::script::scripting::script_module::{ModuleRequest, ModuleStatus, ResolvedModule};
+use crate::script::tasks::task_manager::TaskManager;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script::unminify::unminified_path;
 
 #[dom_struct]
 pub(crate) struct GlobalScope {
@@ -3354,7 +3354,7 @@ unsafe fn global_scope_from_global_static(global: *mut JSObject) -> DomRoot<Glob
 }
 
 #[expect(unsafe_code)]
-impl GlobalScopeHelpers<crate::DomTypeHolder> for GlobalScope {
+impl GlobalScopeHelpers<crate::script::DomTypeHolder> for GlobalScope {
     fn from_current_realm(realm: &'_ mut CurrentRealm) -> DomRoot<Self> {
         GlobalScope::from_current_realm(realm)
     }

@@ -12,10 +12,10 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::root::{Dom, DomRoot};
 use script_bindings::str::DOMString;
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::{Node, NodeDamage};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::{Node, NodeDamage};
+use crate::script::dom::window::Window;
 
 /// <https://html.spec.whatwg.org/multipage/#customstateset>
 #[dom_struct]
@@ -94,7 +94,7 @@ impl Setlike for CustomStateSet {
     }
 }
 
-impl CustomStateSetMethods<crate::DomTypeHolder> for CustomStateSet {
+impl CustomStateSetMethods<crate::script::DomTypeHolder> for CustomStateSet {
     /// <https://html.spec.whatwg.org/multipage/#customstateset>
     fn Size(&self) -> u32 {
         self.internal.borrow().len() as u32

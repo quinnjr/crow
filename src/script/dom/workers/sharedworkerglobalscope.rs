@@ -37,38 +37,42 @@ use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
-use crate::dom::abstractworker::{SimpleWorkerErrorHandler, WorkerScriptMsg};
-use crate::dom::abstractworkerglobalscope::{WorkerEventLoopMethods, run_worker_event_loop};
-use crate::dom::bindings::codegen::Bindings::SharedWorkerGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::SharedWorkerGlobalScopeBinding::SharedWorkerGlobalScopeMethods;
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
-use crate::dom::bindings::codegen::UnionTypes::WindowProxyOrMessagePortOrServiceWorker;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::CustomTraceable;
-use crate::dom::dedicatedworkerglobalscope::fetch_a_classic_worker_script;
-use crate::dom::event::Event;
-use crate::dom::event::messageevent::MessageEvent;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlscriptelement::Script;
-use crate::dom::messageport::MessagePort;
-use crate::dom::sharedworker::{SharedWorker, SharedWorkerStorageKey, TrustedSharedWorkerAddress};
+use crate::script::dom::abstractworker::{SimpleWorkerErrorHandler, WorkerScriptMsg};
+use crate::script::dom::abstractworkerglobalscope::{
+    WorkerEventLoopMethods, run_worker_event_loop,
+};
+use crate::script::dom::bindings::codegen::Bindings::SharedWorkerGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::SharedWorkerGlobalScopeBinding::SharedWorkerGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
+use crate::script::dom::bindings::codegen::UnionTypes::WindowProxyOrMessagePortOrServiceWorker;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::CustomTraceable;
+use crate::script::dom::dedicatedworkerglobalscope::fetch_a_classic_worker_script;
+use crate::script::dom::event::Event;
+use crate::script::dom::event::messageevent::MessageEvent;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlscriptelement::Script;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::sharedworker::{
+    SharedWorker, SharedWorkerStorageKey, TrustedSharedWorkerAddress,
+};
 #[cfg(feature = "devtools")]
-use crate::dom::types::DebuggerGlobalScope;
+use crate::script::dom::types::DebuggerGlobalScope;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::workerglobalscope::{
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::workerglobalscope::{
     WorkerDebuggerGlobalScope, WorkerDevtoolsControlMsg, WorkerGlobalScope,
 };
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
-use crate::runtime::script_runtime::ScriptThreadEventCategory::WorkerEvent;
-use crate::runtime::script_runtime::{IntroductionType, Runtime};
-use crate::scripting::script_module::fetch_a_module_script_graph;
-use crate::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
-use crate::tasks::task_source::TaskSourceName;
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
+use crate::script::runtime::script_runtime::ScriptThreadEventCategory::WorkerEvent;
+use crate::script::runtime::script_runtime::{IntroductionType, Runtime};
+use crate::script::scripting::script_module::fetch_a_module_script_graph;
+use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script::tasks::task_source::TaskSourceName;
 
 #[derive(MallocSizeOf)]
 pub(crate) enum SharedWorkerScriptMsg {
@@ -202,8 +206,8 @@ impl WorkerEventLoopMethods for SharedWorkerGlobalScope {
 
     fn handle_worker_post_event(
         &self,
-        _worker: &crate::dom::worker::TrustedWorkerAddress,
-    ) -> Option<crate::dom::dedicatedworkerglobalscope::AutoWorkerReset<'_>> {
+        _worker: &crate::script::dom::worker::TrustedWorkerAddress,
+    ) -> Option<crate::script::dom::dedicatedworkerglobalscope::AutoWorkerReset<'_>> {
         None
     }
 
@@ -352,7 +356,11 @@ impl SharedWorkerGlobalScope {
             extended_lifetime,
             registration_id,
         ));
-        SharedWorkerGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(cx, &scope.origin(), scope)
+        SharedWorkerGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
+            cx,
+            &scope.origin(),
+            scope,
+        )
     }
 
     /// <https://html.spec.whatwg.org/multipage/#run-a-worker>
@@ -816,7 +824,7 @@ impl SharedWorkerGlobalScope {
     }
 }
 
-impl SharedWorkerGlobalScopeMethods<crate::DomTypeHolder> for SharedWorkerGlobalScope {
+impl SharedWorkerGlobalScopeMethods<crate::script::DomTypeHolder> for SharedWorkerGlobalScope {
     /// <https://html.spec.whatwg.org/multipage/#dom-sharedworkerglobalscope-name>
     fn Name(&self) -> DOMString {
         // The name getter steps are to return this's name.

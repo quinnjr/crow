@@ -22,22 +22,22 @@ use style::attr::AttrValue;
 use style::context::QuirksMode as StyleContextQuirksMode;
 use xml5ever::LocalName;
 
-use crate::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRootMode;
-use crate::dom::bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
-use crate::dom::bindings::inheritance::{Castable, CharacterDataTypeId, NodeTypeId};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::documenttype::DocumentType;
-use crate::dom::element::Element;
-use crate::dom::html::htmlscriptelement::HTMLScriptElement;
-use crate::dom::html::htmltemplateelement::HTMLTemplateElement;
-use crate::dom::node::Node;
-use crate::dom::processinginstruction::ProcessingInstruction;
-use crate::dom::servoparser::{ParsingAlgorithm, Sink};
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRootMode;
+use crate::script::dom::bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
+use crate::script::dom::bindings::inheritance::{Castable, CharacterDataTypeId, NodeTypeId};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::documenttype::DocumentType;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlscriptelement::HTMLScriptElement;
+use crate::script::dom::html::htmltemplateelement::HTMLTemplateElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::processinginstruction::ProcessingInstruction;
+use crate::script::dom::servoparser::{ParsingAlgorithm, Sink};
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

@@ -21,19 +21,19 @@ use servo_canvas_traits::webgl::{
 };
 #[cfg(feature = "webgl")]
 use {
-    crate::dom::webgl::extensions::WebGLExtensions,
-    crate::dom::webgl::extensions::extfragdepth::EXTFragDepth,
-    crate::dom::webgl::extensions::extshadertexturelod::EXTShaderTextureLod,
-    crate::dom::webgl::extensions::oesstandardderivatives::OESStandardDerivatives,
-    crate::dom::webgl::webglobject::WebGLObject,
-    crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext},
-    crate::dom::webglrenderingcontext::capture_webgl_backtrace,
+    crate::script::dom::webgl::extensions::WebGLExtensions,
+    crate::script::dom::webgl::extensions::extfragdepth::EXTFragDepth,
+    crate::script::dom::webgl::extensions::extshadertexturelod::EXTShaderTextureLod,
+    crate::script::dom::webgl::extensions::oesstandardderivatives::OESStandardDerivatives,
+    crate::script::dom::webgl::webglobject::WebGLObject,
+    crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext},
+    crate::script::dom::webglrenderingcontext::capture_webgl_backtrace,
 };
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum ShaderCompilationStatus {

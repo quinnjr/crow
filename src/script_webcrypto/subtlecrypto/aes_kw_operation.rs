@@ -10,10 +10,12 @@ use script_bindings::error::Error;
 use script_bindings::root::DomRoot;
 use zeroize::Zeroizing;
 
-use crate::cryptokey::{CryptoKey, Handle};
-use crate::subtlecrypto::aes_common::AesAlgorithm;
-use crate::subtlecrypto::{AesDerivedKeyParams, AesKeyGenParams, ExportedKey, aes_common};
-use crate::traits::Equivalence;
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle};
+use crate::script_webcrypto::subtlecrypto::aes_common::AesAlgorithm;
+use crate::script_webcrypto::subtlecrypto::{
+    AesDerivedKeyParams, AesKeyGenParams, ExportedKey, aes_common,
+};
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#aes-kw-operations-wrap-key>
 pub(crate) fn wrap_key<D: Equivalence>(

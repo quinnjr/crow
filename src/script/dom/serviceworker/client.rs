@@ -14,13 +14,13 @@ use servo_base::id::ServiceWorkerId;
 use servo_constellation_traits::ServiceWorkerMsg;
 use servo_url::ServoUrl;
 
-use crate::dom::bindings::codegen::Bindings::ClientBinding::{ClientMethods, FrameType};
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::structuredclone;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::ClientBinding::{ClientMethods, FrameType};
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct Client {
@@ -108,7 +108,7 @@ impl Client {
     }
 }
 
-impl ClientMethods<crate::DomTypeHolder> for Client {
+impl ClientMethods<crate::script::DomTypeHolder> for Client {
     /// <https://w3c.github.io/ServiceWorker/#dom-client-postmessage>
     fn PostMessage(
         &self,

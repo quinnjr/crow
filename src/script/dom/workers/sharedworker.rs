@@ -24,33 +24,33 @@ use servo_constellation_traits::{MessagePortImpl, WorkerScriptLoadOrigin};
 use servo_url::{Host, ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
-use crate::conversions::Convert;
-use crate::dom::abstractworker::SimpleWorkerErrorHandler;
-use crate::dom::bindings::codegen::Bindings::SharedWorkerBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::abstractworker::SimpleWorkerErrorHandler;
+use crate::script::dom::bindings::codegen::Bindings::SharedWorkerBinding::{
     SharedWorkerMethods, SharedWorkerOptions,
 };
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     StringOrSharedWorkerOptions, TrustedScriptURLOrUSVString,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::trace::CustomTraceable;
-use crate::dom::bindings::transferable::Transferable;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageport::MessagePort;
-use crate::dom::sharedworkerglobalscope::{
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::trace::CustomTraceable;
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::sharedworkerglobalscope::{
     SharedWorkerControlMsg, SharedWorkerGlobalScope, SharedWorkerScriptMsg,
 };
-use crate::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::prepare_workerscope_init;
-use crate::tasks::task::TaskOnce;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::prepare_workerscope_init;
+use crate::script::tasks::task::TaskOnce;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 /// <https://html.spec.whatwg.org/multipage/#shared-workers-and-the-sharedworker-interface>
 #[dom_struct]
@@ -414,7 +414,7 @@ impl SharedWorker {
     }
 }
 
-impl SharedWorkerMethods<crate::DomTypeHolder> for SharedWorker {
+impl SharedWorkerMethods<crate::script::DomTypeHolder> for SharedWorker {
     /// <https://html.spec.whatwg.org/multipage/#dom-sharedworker>
     fn Constructor(
         cx: &mut JSContext,

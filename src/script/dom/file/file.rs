@@ -17,16 +17,16 @@ use servo_base::id::{FileId, FileIndex};
 use servo_constellation_traits::{BlobImpl, SerializableFile};
 use time::{Duration, OffsetDateTime};
 
-use crate::dom::bindings::codegen::Bindings::FileBinding;
-use crate::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
-use crate::dom::bindings::codegen::UnionTypes::ArrayBufferOrArrayBufferViewOrBlobOrString;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::blob::{Blob, normalize_type_string, process_blob_parts};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::FileBinding;
+use crate::script::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferOrArrayBufferViewOrBlobOrString;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::blob::{Blob, normalize_type_string, process_blob_parts};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct File {
@@ -155,7 +155,7 @@ impl File {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for File {
+impl Serializable<crate::script::DomTypeHolder> for File {
     type Index = FileIndex;
     type Data = SerializableFile;
 
@@ -192,7 +192,7 @@ impl Serializable<crate::DomTypeHolder> for File {
     }
 }
 
-impl FileMethods<crate::DomTypeHolder> for File {
+impl FileMethods<crate::script::DomTypeHolder> for File {
     // https://w3c.github.io/FileAPI/#file-constructor
     #[expect(non_snake_case)]
     fn Constructor(

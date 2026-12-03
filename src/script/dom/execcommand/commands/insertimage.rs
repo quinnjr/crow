@@ -8,13 +8,13 @@ use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethod
 use script_bindings::inheritance::Castable;
 use style::attr::AttrValue;
 
-use crate::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::execcommand::contenteditable::selection::SelectionDeletionStripWrappers;
-use crate::dom::html::htmlbrelement::HTMLBRElement;
-use crate::dom::selection::Selection;
+use crate::script::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::execcommand::contenteditable::selection::SelectionDeletionStripWrappers;
+use crate::script::dom::html::htmlbrelement::HTMLBRElement;
+use crate::script::dom::selection::Selection;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-insertimage-command>
 pub(crate) fn execute_insert_image_command(

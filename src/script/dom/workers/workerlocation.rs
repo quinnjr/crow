@@ -7,11 +7,11 @@ use js::context::JSContext;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_url::{ImmutableOrigin, ServoUrl};
 
-use crate::dom::bindings::codegen::Bindings::WorkerLocationBinding::WorkerLocationMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::dom::urlhelper::UrlHelper;
-use crate::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::WorkerLocationBinding::WorkerLocationMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::urlhelper::UrlHelper;
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
 
 /// <https://html.spec.whatwg.org/multipage/#worker-locations>
 #[dom_struct]
@@ -44,7 +44,7 @@ impl WorkerLocation {
     }
 }
 
-impl WorkerLocationMethods<crate::DomTypeHolder> for WorkerLocation {
+impl WorkerLocationMethods<crate::script::DomTypeHolder> for WorkerLocation {
     /// <https://html.spec.whatwg.org/multipage/#dom-workerlocation-hash>
     fn Hash(&self) -> USVString {
         UrlHelper::Hash(&self.url)

@@ -14,10 +14,10 @@ use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto_and_wr
 use script_bindings::utils::to_frozen_array;
 use webgpu_traits::ShaderCompilationInfo;
 
-use crate::JSTraceable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::gpucompilationmessage::GPUCompilationMessage;
-use crate::traits::Equivalence;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::gpucompilationmessage::GPUCompilationMessage;
+use crate::script_webgpu::traits::Equivalence;
 
 #[dom_struct]
 pub struct GPUCompilationInfo<D: DomTypes> {

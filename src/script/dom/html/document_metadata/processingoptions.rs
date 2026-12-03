@@ -24,21 +24,21 @@ use servo_base::id::WebViewId;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use strum::IntoStaticStr;
 
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::Document;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::medialist::MediaList;
-use crate::dom::node::NodeTraits;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::srcset::SourceSet;
-use crate::dom::types::HTMLLinkElement;
-use crate::fetch::fetch::create_a_potential_cors_request_with_claim;
-use crate::fetch::network_listener::{
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::srcset::SourceSet;
+use crate::script::dom::types::HTMLLinkElement;
+use crate::script::fetch::fetch::create_a_potential_cors_request_with_claim;
+use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
-use crate::scripting::fetching_options::ScriptFetchPriority;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::scripting::fetching_options::ScriptFetchPriority;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 trait ValueForKeyInLinkHeader {
     fn has_key_in_link_header(&self, key: &str) -> bool;

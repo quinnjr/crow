@@ -37,36 +37,38 @@ use servo_url::ServoUrl;
 use timers::TimerEventRequest;
 use uuid::Uuid;
 
-use crate::dom::TracedPromise;
-use crate::dom::abortsignal::AbortAlgorithm;
-use crate::dom::bindings::codegen::Bindings::AbortSignalBinding::AbortSignalMethods;
-use crate::dom::bindings::codegen::Bindings::RequestBinding::{
+use crate::script::dom::TracedPromise;
+use crate::script::dom::abortsignal::AbortAlgorithm;
+use crate::script::dom::bindings::codegen::Bindings::AbortSignalBinding::AbortSignalMethods;
+use crate::script::dom::bindings::codegen::Bindings::RequestBinding::{
     RequestInfo, RequestInit, RequestMethods,
 };
-use crate::dom::bindings::codegen::Bindings::ResponseBinding::Response_Binding::ResponseMethods;
-use crate::dom::bindings::codegen::Bindings::ResponseBinding::ResponseType as DOMResponseType;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::{DeferredRequestInit, WindowMethods};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::trace::NoTrace;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::fetchlaterresult::FetchLaterResult;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::headers::Guard;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::request::Request;
-use crate::dom::response::Response;
-use crate::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
-use crate::dom::window::Window;
-use crate::fetch::body::BodyMixin;
-use crate::fetch::network_listener::{
+use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::Response_Binding::ResponseMethods;
+use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::ResponseType as DOMResponseType;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::{
+    DeferredRequestInit, WindowMethods,
+};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::trace::NoTrace;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::fetchlaterresult::FetchLaterResult;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::headers::Guard;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::request::Request;
+use crate::script::dom::response::Response;
+use crate::script::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
+use crate::script::dom::window::Window;
+use crate::script::fetch::body::BodyMixin;
+use crate::script::fetch::network_listener::{
     self, FetchResponseListener, NetworkListener, ResourceTimingListener, submit_timing_data,
 };
-use crate::realms::enter_auto_realm;
+use crate::script::realms::enter_auto_realm;
 
 /// An id to differentiate one deferred fetch record from another.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize)]

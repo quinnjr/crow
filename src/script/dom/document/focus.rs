@@ -21,16 +21,18 @@ use servo_constellation_traits::{
     RemoteFocusOperation, ScriptToConstellationMessage, SequentialFocusDirection,
 };
 
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::focusevent::FocusEventType;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::htmltextareaelement::HTMLTextAreaElement;
-use crate::dom::input_type::ValueChangeEvents;
-use crate::dom::node::focus::{FocusNavigationScopeOwner, FocusTrigger};
-use crate::dom::text_control::TextControlElement;
-use crate::dom::types::{Element, EventTarget, FocusEvent, HTMLElement, HTMLIFrameElement, Window};
-use crate::dom::{Document, Event, EventBubbles, EventCancelable, Node, NodeTraits};
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::focusevent::FocusEventType;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::htmltextareaelement::HTMLTextAreaElement;
+use crate::script::dom::input_type::ValueChangeEvents;
+use crate::script::dom::node::focus::{FocusNavigationScopeOwner, FocusTrigger};
+use crate::script::dom::text_control::TextControlElement;
+use crate::script::dom::types::{
+    Element, EventTarget, FocusEvent, HTMLElement, HTMLIFrameElement, Window,
+};
+use crate::script::dom::{Document, Event, EventBubbles, EventCancelable, Node, NodeTraits};
+use crate::script::realms::enter_auto_realm;
 
 /// The kind of focusable area a [`FocusableArea`] is. A [`FocusableArea`] may be click focusable,
 /// sequentially focusable, or both.

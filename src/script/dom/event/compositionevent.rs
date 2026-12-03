@@ -9,15 +9,15 @@ use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
 use style::Atom;
 
-use crate::dom::bindings::codegen::Bindings::CompositionEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::CompositionEventBinding::{
     self, CompositionEventMethods,
 };
-use crate::dom::bindings::codegen::Bindings::UIEventBinding::UIEvent_Binding::UIEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::uievent::UIEvent;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::UIEventBinding::UIEvent_Binding::UIEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::uievent::UIEvent;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct CompositionEvent {
@@ -83,7 +83,7 @@ impl CompositionEvent {
     }
 }
 
-impl CompositionEventMethods<crate::DomTypeHolder> for CompositionEvent {
+impl CompositionEventMethods<crate::script::DomTypeHolder> for CompositionEvent {
     /// <https://w3c.github.io/uievents/#dom-compositionevent-compositionevent>
     fn Constructor(
         cx: &mut JSContext,

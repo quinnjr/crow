@@ -37,46 +37,48 @@ use servo_constellation_traits::{
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 
-use crate::conversions::Convert;
-use crate::dom::abstractworker::{MessageData, SimpleWorkerErrorHandler, WorkerScriptMsg};
-use crate::dom::abstractworkerglobalscope::{WorkerEventLoopMethods, run_worker_event_loop};
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::AnimationFrameProviderBinding::FrameRequestCallback;
-use crate::dom::bindings::codegen::Bindings::DedicatedWorkerGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::DedicatedWorkerGlobalScopeBinding::DedicatedWorkerGlobalScopeMethods;
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::PerformanceMethods;
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::{WorkerOptions, WorkerType};
-use crate::dom::bindings::error::{Error, ErrorInfo, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::trace::{CustomTraceable, RootedTraceableBox};
-use crate::dom::csp::Violation;
-use crate::dom::errorevent::ErrorEvent;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlscriptelement::Script;
-use crate::dom::messageevent::MessageEvent;
+use crate::script::conversions::Convert;
+use crate::script::dom::abstractworker::{MessageData, SimpleWorkerErrorHandler, WorkerScriptMsg};
+use crate::script::dom::abstractworkerglobalscope::{
+    WorkerEventLoopMethods, run_worker_event_loop,
+};
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::AnimationFrameProviderBinding::FrameRequestCallback;
+use crate::script::dom::bindings::codegen::Bindings::DedicatedWorkerGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::DedicatedWorkerGlobalScopeBinding::DedicatedWorkerGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::PerformanceMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::{WorkerOptions, WorkerType};
+use crate::script::dom::bindings::error::{Error, ErrorInfo, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::trace::{CustomTraceable, RootedTraceableBox};
+use crate::script::dom::csp::Violation;
+use crate::script::dom::errorevent::ErrorEvent;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlscriptelement::Script;
+use crate::script::dom::messageevent::MessageEvent;
 #[cfg(feature = "devtools")]
-use crate::dom::types::DebuggerGlobalScope;
+use crate::script::dom::types::DebuggerGlobalScope;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::worker::{TrustedWorkerAddress, Worker};
-use crate::dom::workerglobalscope::{
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::worker::{TrustedWorkerAddress, Worker};
+use crate::script::dom::workerglobalscope::{
     ScriptFetchContext, WorkerDevtoolsControlMsg, WorkerGlobalScope,
 };
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::ScriptThreadEventCategory::WorkerEvent;
-use crate::runtime::script_runtime::{IntroductionType, Runtime, ThreadSafeJSContext};
-use crate::scripting::script_module::fetch_a_module_script_graph;
-use crate::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
-use crate::tasks::task_source::TaskSourceName;
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::ScriptThreadEventCategory::WorkerEvent;
+use crate::script::runtime::script_runtime::{IntroductionType, Runtime, ThreadSafeJSContext};
+use crate::script::scripting::script_module::fetch_a_module_script_graph;
+use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script::tasks::task_source::TaskSourceName;
 
 /// Set the `worker` field of a related DedicatedWorkerGlobalScope object to a particular
 /// value for the duration of this object's lifetime. This ensures that the related Worker
@@ -396,7 +398,7 @@ impl DedicatedWorkerGlobalScope {
             insecure_requests_policy,
             font_context,
         ));
-        let scope = DedicatedWorkerGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(
+        let scope = DedicatedWorkerGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
             cx,
             &scope.origin(),
             scope,
@@ -1132,7 +1134,9 @@ pub(crate) fn fetch_a_classic_worker_script(
     global.fetch(request, context, task_source);
 }
 
-impl DedicatedWorkerGlobalScopeMethods<crate::DomTypeHolder> for DedicatedWorkerGlobalScope {
+impl DedicatedWorkerGlobalScopeMethods<crate::script::DomTypeHolder>
+    for DedicatedWorkerGlobalScope
+{
     /// <https://html.spec.whatwg.org/multipage/#dom-dedicatedworkerglobalscope-name>
     fn Name(&self) -> DOMString {
         self.workerglobalscope.worker_name()

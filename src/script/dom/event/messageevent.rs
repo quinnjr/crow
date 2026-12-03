@@ -12,22 +12,22 @@ use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::MessageEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::MessageEventBinding::{
     MessageEventInit, MessageEventMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::WindowProxyOrMessagePortOrServiceWorker;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::frozenarray::CachedFrozenArray;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageport::MessagePort;
-use crate::dom::serviceworker::ServiceWorker;
-use crate::dom::windowproxy::WindowProxy;
+use crate::script::dom::bindings::codegen::UnionTypes::WindowProxyOrMessagePortOrServiceWorker;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::frozenarray::CachedFrozenArray;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::serviceworker::ServiceWorker;
+use crate::script::dom::windowproxy::WindowProxy;
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable, MallocSizeOf)]
@@ -242,7 +242,7 @@ impl MessageEvent {
     }
 }
 
-impl MessageEventMethods<crate::DomTypeHolder> for MessageEvent {
+impl MessageEventMethods<crate::script::DomTypeHolder> for MessageEvent {
     /// <https://html.spec.whatwg.org/multipage/#messageevent>
     fn Constructor(
         cx: &mut JSContext,

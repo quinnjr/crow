@@ -11,17 +11,17 @@ use script_bindings::inheritance::Castable;
 use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::ToggleEventBinding;
-use crate::dom::bindings::codegen::Bindings::ToggleEventBinding::ToggleEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::node::Node;
-use crate::dom::types::Window;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::ToggleEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::ToggleEventBinding::ToggleEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::node::Node;
+use crate::script::dom::types::Window;
 
 #[dom_struct]
 pub(crate) struct ToggleEvent {
@@ -86,7 +86,7 @@ impl ToggleEvent {
     }
 }
 
-impl ToggleEventMethods<crate::DomTypeHolder> for ToggleEvent {
+impl ToggleEventMethods<crate::script::DomTypeHolder> for ToggleEvent {
     /// <https://html.spec.whatwg.org/multipage/#toggleevent>
     fn Constructor(
         cx: &mut JSContext,

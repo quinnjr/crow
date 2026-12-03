@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
+use script_bindings::inheritance::Castable;
 use script_bindings::reflector::{DomObject, reflect_weak_referenceable_dom_object};
 use script_bindings::weakref::WeakRef;
 use servo_base::generic_channel;
@@ -15,13 +16,12 @@ use servo_canvas_traits::webgl::{
     WebGLBufferId, WebGLCommand, WebGLError, WebGLResult, webgl_channel,
 };
 
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants;
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::webgl::webglobject::WebGLObject;
-use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
-use crate::script_bindings::inheritance::Castable;
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::webgl::webglobject::WebGLObject;
+use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
 
 fn target_is_copy_buffer(target: u32) -> bool {
     target == WebGL2RenderingContextConstants::COPY_READ_BUFFER ||

@@ -36,4 +36,4 @@ impl<T> From<StorageKey> for NamespaceIndex<T> {
     }
 }
 
-pub(crate) fn assert_serializable<T: Serializable<crate::DomTypeHolder>>() {}
+pub(crate) fn assert_serializable<T: Serializable<crate::script::DomTypeHolder>>() {}

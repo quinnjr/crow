@@ -60,9 +60,7 @@ use js::jsval::UndefinedValue;
 use js::rust::ParentRuntime;
 use js::rust::wrappers2::{JS_AddInterruptCallback, JS_GC, SetWindowProxyClass};
 use js::spacey::{RealmId, discard_realm};
-use layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
 use media::WindowGLContext;
-use metrics::MAX_TASK_NS;
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::fetch::fetch_controller::FetchController;
 use net_traits::image_cache::{ImageCache, ImageCacheFactory, ImageCacheResponseMessage};
@@ -125,58 +123,62 @@ use url::Position;
 #[cfg(feature = "webgpu")]
 use webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::conversions::{
+use crate::layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
+use crate::metrics::MAX_TASK_NS;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::conversions::{
     ConversionResult, FromJSValConvertible, StringificationBehavior,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{LivePromiseReferences, Trusted};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::csp::{CspReporting, GlobalCspReporting, Violation};
-use crate::dom::customelementregistry::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{LivePromiseReferences, Trusted};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::csp::{CspReporting, GlobalCspReporting, Violation};
+use crate::script::dom::customelementregistry::{
     CallbackReaction, CustomElementDefinition, CustomElementReactionStack,
 };
-use crate::dom::document::focus::FocusableArea;
-use crate::dom::document::{AbortReason, Document, HasBrowsingContext, IsHTMLDocument};
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmliframeelement::{HTMLIFrameElement, IframeContext, ProcessingMode};
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::servoparser::{ParserContext, ServoParser};
+use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::document::{AbortReason, Document, HasBrowsingContext, IsHTMLDocument};
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmliframeelement::{
+    HTMLIFrameElement, IframeContext, ProcessingMode,
+};
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::servoparser::{ParserContext, ServoParser};
 #[cfg(feature = "devtools")]
-use crate::dom::types::DebuggerGlobalScope;
-use crate::dom::types::SharedWorker;
+use crate::script::dom::types::DebuggerGlobalScope;
+use crate::script::dom::types::SharedWorker;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::window::Window;
-use crate::dom::windowproxy::{CreatorBrowsingContextInfo, WindowProxy};
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::window::Window;
+use crate::script::dom::windowproxy::{CreatorBrowsingContextInfo, WindowProxy};
 #[cfg(feature = "devtools")]
-use crate::event_loop::devtools::{self, DevtoolsState};
-use crate::event_loop::document_collection::DocumentCollection;
-use crate::event_loop::document_loader::DocumentLoader;
-use crate::event_loop::script_mutation_observers::ScriptMutationObservers;
-use crate::event_loop::script_window_proxies::ScriptWindowProxies;
-use crate::event_loop::svg_font::SvgFontResolver;
-use crate::event_loop::webdriver_handlers::{self, jsval_to_webdriver};
-use crate::fetch::network_listener::submit_timing;
-use crate::messaging::{
+use crate::script::event_loop::devtools::{self, DevtoolsState};
+use crate::script::event_loop::document_collection::DocumentCollection;
+use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script::event_loop::script_mutation_observers::ScriptMutationObservers;
+use crate::script::event_loop::script_window_proxies::ScriptWindowProxies;
+use crate::script::event_loop::svg_font::SvgFontResolver;
+use crate::script::event_loop::webdriver_handlers::{self, jsval_to_webdriver};
+use crate::script::fetch::network_listener::submit_timing;
+use crate::script::messaging::{
     CommonScriptMsg, MainThreadScriptMsg, MixedMessage, ScriptEventLoopSender,
     ScriptThreadReceivers, ScriptThreadSenders,
 };
-use crate::mime::{APPLICATION, CHARSET, MimeExt, TEXT, XML};
-use crate::navigation::{InProgressLoad, NavigationListener};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::{MicrotaskRunnable, job_queue_microtask_checkpoint};
-use crate::runtime::script_runtime::{
+use crate::script::mime::{APPLICATION, CHARSET, MimeExt, TEXT, XML};
+use crate::script::navigation::{InProgressLoad, NavigationListener};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::{MicrotaskRunnable, job_queue_microtask_checkpoint};
+use crate::script::runtime::script_runtime::{
     IntroductionType, Runtime, ScriptThreadEventCategory, ThreadSafeJSContext, get_reports,
 };
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::script_execution::{RethrowErrors, ScriptOptions};
-use crate::tasks::task_queue::TaskQueue;
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
+use crate::script::tasks::task_queue::TaskQueue;
 
 struct RealmPrerequisites {
     user_scripts: Rc<Vec<UserScript>>,
@@ -620,7 +622,7 @@ impl ScriptThread {
 
     /// <https://html.spec.whatwg.org/multipage/#await-a-stable-state>
     pub(crate) fn await_stable_state(cx: &JSContext, task: Box<dyn MicrotaskRunnable>) {
-        crate::runtime::job_queue::enqueue(cx, task);
+        crate::script::runtime::job_queue::enqueue(cx, task);
     }
 
     /// Check that two origins are "similar enough",
@@ -4564,7 +4566,7 @@ impl ScriptThread {
     }
 
     pub(crate) fn enqueue_microtask(cx: &js::context::JSContext, job: Box<dyn MicrotaskRunnable>) {
-        crate::runtime::job_queue::enqueue(cx, job);
+        crate::script::runtime::job_queue::enqueue(cx, job);
     }
 
     pub(crate) fn perform_a_microtask_checkpoint(&self, cx: &mut JSContext) {

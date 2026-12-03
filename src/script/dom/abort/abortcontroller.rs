@@ -8,10 +8,10 @@ use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue};
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::abortsignal::AbortSignal;
-use crate::dom::bindings::codegen::Bindings::AbortControllerBinding::AbortControllerMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::abortsignal::AbortSignal;
+use crate::script::dom::bindings::codegen::Bindings::AbortControllerBinding::AbortControllerMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::globalscope::GlobalScope;
 
 /// <https://dom.spec.whatwg.org/#abortcontroller>
 #[dom_struct]
@@ -65,7 +65,7 @@ impl AbortController {
     }
 }
 
-impl AbortControllerMethods<crate::DomTypeHolder> for AbortController {
+impl AbortControllerMethods<crate::script::DomTypeHolder> for AbortController {
     /// <https://dom.spec.whatwg.org/#dom-abortcontroller-abortcontroller>
     fn Constructor(
         cx: &mut JSContext,

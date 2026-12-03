@@ -8,15 +8,15 @@ use js::realm::CurrentRealm;
 use net_traits::trim_http_whitespace;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::NavigationPreloadManagerBinding::{
+use crate::script::dom::bindings::codegen::Bindings::NavigationPreloadManagerBinding::{
     NavigationPreloadManagerMethods, NavigationPreloadState,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::ByteString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::serviceworkerregistration::ServiceWorkerRegistration;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::ByteString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::serviceworkerregistration::ServiceWorkerRegistration;
 
 #[dom_struct]
 pub(crate) struct NavigationPreloadManager {
@@ -43,7 +43,7 @@ impl NavigationPreloadManager {
     }
 }
 
-impl NavigationPreloadManagerMethods<crate::DomTypeHolder> for NavigationPreloadManager {
+impl NavigationPreloadManagerMethods<crate::script::DomTypeHolder> for NavigationPreloadManager {
     /// <https://w3c.github.io/ServiceWorker/#navigation-preload-manager-enable>
     fn Enable(&self, cx: &mut CurrentRealm) -> RootedPromise {
         // Step 1. Let promise be a new promise.

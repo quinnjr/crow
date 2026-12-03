@@ -46,7 +46,7 @@ bundled = ["baked-in-resources", "bundled_freetype"]
 background_hang_monitor = ["servo-background-hang-monitor/sampler"]
 
 # Allow brotli to be used for compression and decompression in TransportStream JavaScript API
-brotli-compression-stream = ["script/brotli-compression-stream"]
+brotli-compression-stream = ["dep:brotli"]
 
 # Shaping backends
 harfrust = ["fonts/harfrust"]
@@ -58,86 +58,117 @@ baked-in-resources = ["dep:servo-default-resources"]
 bluetooth = [
     "servo-bluetooth-traits",
     "dep:servo-bluetooth",
-    "servo-constellation/bluetooth",
     "servo-constellation-traits/bluetooth",
-    "script/bluetooth",
+    "script_bindings/bluetooth",
     "script_traits/bluetooth",
 ]
 bundled_freetype = ["fonts/bundled_freetype"]
 clipboard = ["dep:arboard", "dep:ohos-pasteboard"]
-crown = ["script/crown"]
-debugmozjs = ["script/debugmozjs"]
+crown = ["js/crown"]
+debugmozjs = ["js/debugmozjs"]
 devtools = [
     "dep:devtools",
     "dep:devtools_traits",
     "net/devtools",
-    "script/devtools",
-    "servo-constellation/devtools",
+    "script_bindings/devtools",
+    "script_traits/devtools",
+    "servo-constellation-traits/devtools",
 ]
 dynamic_freetype = ["webrender/dynamic_freetype"]
-gamepad = [
-    "script/gamepad",
-    "servo-constellation/gamepad",
-    "embedder_traits/gamepad",
-]
+gamepad = ["script_bindings/gamepad", "embedder_traits/gamepad"]
 geolocation = ["dep:futures", "dep:zbus"]
-jitspew = ["script/jitspew"]
-js_backtrace = ["script/js_backtrace"]
-js_jit = ["script/js_jit"]
+jitspew = ["js/jitspew"]
+js_backtrace = []
+js_jit = ["js/jit"]
 # The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these
 # dependencies aren't declared.
 media-gstreamer = ["dep:servo-media-gstreamer", "dep:gstreamer"]
 
 # Allows multiprocess and ipc mode. If enabled this still needs the correct preference flags to use multi process mode.
-multiprocess = ["servo-base/multiprocess", "servo-constellation/multiprocess"]
+multiprocess = ["servo-base/multiprocess"]
 
 native-bluetooth = ["servo-bluetooth/native-bluetooth"]
 no-wgl = ["dep:mozangle", "mozangle/egl", "mozangle/build_dlls", "surfman/sm-angle-default", "paint_api/no-wgl"]
-profilemozjs = ["script/profilemozjs"]
-testbinding = ["script/testbinding"]
+profilemozjs = ["js/profilemozjs"]
+testbinding = ["script_bindings/testbinding"]
 tracing = [
     "dep:tracing",
     "paint/tracing",
     "paint_api/tracing",
-    "servo-constellation/tracing",
+    "servo-canvas/tracing",
     "fonts/tracing",
-    "layout/tracing",
     "profile_traits/tracing",
-    "script/tracing",
+    "script_bindings/tracing",
     "net/tracing",
 ]
-vello = ["servo-constellation/vello"]
+vello = ["servo-canvas/vello"]
 
 ## Enable SubtleCrypto in the WebCrypto API (<https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API>)
 ## Without this feature only the core `Crypto` Object is available.
-subtlecrypto = ["script/subtlecrypto", "servo-constellation-traits/subtlecrypto"]
-webgl_backtrace = [
-    "script/webgl_backtrace",
-    "webgl/webgl_backtrace",
-    "servo-canvas-traits/webgl_backtrace",
+subtlecrypto = [
+    "dep:aes",
+    "dep:aes-gcm",
+    "dep:aes-kw",
+    "dep:argon2",
+    "dep:base64ct",
+    "dep:cbc",
+    "dep:chacha20poly1305",
+    "dep:crypto-bigint",
+    "dep:cshake",
+    "dep:ctr",
+    "dep:ctutils",
+    "dep:ecdsa",
+    "dep:ed25519-dalek",
+    "dep:ed448-goldilocks",
+    "dep:elliptic-curve",
+    "dep:hkdf",
+    "dep:k12",
+    "dep:keccak",
+    "dep:ml-dsa",
+    "dep:ml-kem",
+    "dep:ocb3",
+    "dep:p256",
+    "dep:p384",
+    "dep:p521",
+    "dep:pbkdf2",
+    "dep:pkcs8",
+    "dep:rsa",
+    "dep:serde_core",
+    "dep:sha1",
+    "dep:sha2",
+    "dep:sha3",
+    "dep:sponge-cursor",
+    "dep:x-wing",
+    "dep:x25519-dalek",
+    "dep:x448",
+    "dep:zeroize",
+    "script_bindings/subtlecrypto",
+    "servo-constellation-traits/subtlecrypto",
 ]
+webgl_backtrace = ["servo-canvas-traits/webgl_backtrace", "webgl/webgl_backtrace"]
 webgl = [
     "dep:webgl",
     "paint/webgl",
-    "script/webgl",
+    "dep:mozangle",
+    "script_bindings/webgl",
     "script_traits/webgl",
-    "servo-constellation/webgl",
     "servo-constellation-traits/webgl",
 ]
 webgpu = [
     "dep:webgpu",
-    "script/webgpu",
+    "dep:webgpu_traits",
+    "script_bindings/webgpu",
+    "script_traits/webgpu",
     "paint/webgpu",
-    "servo-constellation/webgpu",
     "servo-constellation-traits/webgpu",
+    "dep:serde_core",
 ]
 webxr = [
     "webgl",
     "dep:webxr",
-    "dep:webxr-api",
     "paint/webxr",
     "webgl/webxr",
-    "script/webxr",
+    "script_bindings/webxr",
 ]
 
 [dependencies]
@@ -156,8 +187,6 @@ http = { workspace = true }
 image = { workspace = true }
 ipc-channel = { workspace = true }
 keyboard-types = { workspace = true }
-layout = { workspace = true }
-layout_api = { workspace = true }
 log = { workspace = true }
 media = { workspace = true }
 mozangle = { workspace = true, optional = true }
@@ -169,16 +198,14 @@ parking_lot = { workspace = true }
 profile = { workspace = true }
 profile_traits = { workspace = true }
 rustc-hash = { workspace = true }
-script = { workspace = true }
 script_traits = { workspace = true }
-serde = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 servo-background-hang-monitor = { workspace = true }
 servo-base = { workspace = true }
 servo-bluetooth = { workspace = true, optional = true }
 servo-bluetooth-traits = { workspace = true, optional = true }
 servo-canvas-traits = { workspace = true }
 servo-config = { workspace = true }
-servo-constellation = { workspace = true }
 servo-constellation-traits = { workspace = true }
 servo-geometry = { workspace = true }
 servo-media = { workspace = true }
@@ -198,11 +225,129 @@ webgl = { workspace = true, default-features = false, optional = true }
 webgpu = { workspace = true, optional = true }
 webrender = { workspace = true }
 webrender_api = { workspace = true }
-webxr-api = { workspace = true, optional = true }
+webxr-api = { workspace = true }
 
 # On most platforms we bake in the resources for simplicity. On ohos we load resources via the filesystem.
 # In the future we might want to use this approach also for the other platforms.
 # If the feature is turned off, a resource reader must be injected into the build via `inventory::submit!()`.
+app_units = { workspace = true }
+arrayvec = { workspace = true }
+atomic_refcell = { workspace = true }
+data-url = { workspace = true }
+encoding_rs = { workspace = true }
+font-types = { workspace = true }
+fonts_traits = { workspace = true }
+icu_casemap = { workspace = true }
+icu_locale_core = { workspace = true }
+icu_properties = { workspace = true, features = ["compiled_data"] }
+icu_segmenter = { workspace = true }
+itertools = { workspace = true }
+kurbo = { workspace = true }
+malloc_size_of = { workspace = true }
+malloc_size_of_derive = { workspace = true }
+num-derive = { workspace = true }
+num-traits = { workspace = true }
+once_cell = { workspace = true }
+phf = { workspace = true }
+pixels = { workspace = true }
+rayon = { workspace = true }
+selectors = { workspace = true }
+servo_arc = { workspace = true }
+smallvec = { workspace = true }
+strum = { workspace = true }
+stylo_atoms = { workspace = true }
+taffy = { workspace = true }
+unicode-bidi = { workspace = true }
+unicode-script = { workspace = true }
+unicode_categories = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }
+web_atoms = { workspace = true }
+writeable = { workspace = true }
+backtrace = { workspace = true }
+base64 = { workspace = true }
+brotli = { workspace = true, optional = true }
+buf-read-ext = { workspace = true }
+bytes = { workspace = true }
+chardetng = { workspace = true }
+content-security-policy = { workspace = true }
+cssparser = { workspace = true }
+deny_public_fields = { workspace = true }
+dom_struct = { workspace = true }
+flate2 = { workspace = true }
+glow = { workspace = true }
+hashlink = { workspace = true }
+headers = { workspace = true }
+html5ever = { workspace = true }
+httparse = { workspace = true }
+hyper_serde = { workspace = true }
+indexmap = { workspace = true }
+jiff = { workspace = true }
+js = { workspace = true }
+jstraceable_derive = { workspace = true }
+libc = { workspace = true }
+markup5ever = { workspace = true }
+mime = { workspace = true }
+mime_guess = { workspace = true }
+nom-rfc8288 = { workspace = true }
+num_cpus = { workspace = true }
+percent-encoding = { workspace = true }
+postcard = { workspace = true }
+rand = { workspace = true }
+regex = { workspace = true }
+script_bindings = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+servo-background-hang-monitor-api = { workspace = true }
+servo-webvtt = { workspace = true }
+stylo_dom = { workspace = true }
+stylo_malloc_size_of = { workspace = true }
+swapper = { workspace = true }
+tempfile = { workspace = true }
+tendril = { workspace = true }
+time = { workspace = true }
+timers = { workspace = true }
+urlpattern = { workspace = true }
+webdriver = { workspace = true }
+webgpu_traits = { workspace = true, optional = true }
+xml5ever = { workspace = true }
+xpath = { workspace = true }
+servo-canvas = { workspace = true }
+serde_core = { workspace = true, optional = true }
+trait-set = { workspace = true }
+aes = { workspace = true, optional = true }
+aes-gcm = { workspace = true, optional = true }
+aes-kw = { workspace = true, optional = true }
+argon2 = { workspace = true, optional = true }
+base64ct = { workspace = true, optional = true }
+cbc = { workspace = true, optional = true }
+chacha20poly1305 = { workspace = true, optional = true }
+crypto-bigint = { workspace = true, optional = true }
+cshake = { workspace = true, optional = true }
+ctr = { workspace = true, optional = true }
+ctutils = { workspace = true, optional = true }
+ecdsa = { workspace = true, optional = true }
+ed25519-dalek = { workspace = true, optional = true }
+ed448-goldilocks = { workspace = true, optional = true }
+elliptic-curve = { workspace = true, optional = true }
+hkdf = { workspace = true, optional = true }
+k12 = { workspace = true, optional = true }
+keccak = { workspace = true, optional = true }
+ml-dsa = { workspace = true, optional = true }
+ml-kem = { workspace = true, optional = true }
+ocb3 = { workspace = true, optional = true }
+p256 = { workspace = true, optional = true }
+p384 = { workspace = true, optional = true }
+p521 = { workspace = true, optional = true }
+pbkdf2 = { workspace = true, optional = true }
+pkcs8 = { workspace = true, optional = true }
+rsa = { workspace = true, optional = true }
+sha1 = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+sha3 = { workspace = true, optional = true }
+sponge-cursor = { workspace = true, optional = true }
+x-wing = { workspace = true, optional = true }
+x25519-dalek = { workspace = true, optional = true }
+x448 = { workspace = true, optional = true }
+zeroize = { workspace = true, optional = true }
 [target.'cfg(not(target_env = "ohos"))'.dependencies]
 servo-default-resources = { workspace = true, optional = true }
 
@@ -246,6 +391,8 @@ rustls = { workspace = true, default-features = false }
 crow = { path = ".", features = ["testbinding", "tracing", "webgl"] }
 tracing = { workspace = true }
 winit = { workspace = true }
+quickcheck = { workspace = true }
+fonts = { workspace = true, features = ["harfrust"] }
 
 [lints]
 workspace = true
@@ -253,3 +400,21 @@ workspace = true
 [[test]]
 name = "multiprocess"
 harness = false
+
+[[test]]
+name = "layout_floats"
+path = "../layout/tests/floats.rs"
+
+[[test]]
+name = "layout_tables"
+path = "../layout/tests/tables.rs"
+
+[[test]]
+name = "layout_text"
+path = "../layout/tests/text.rs"
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+mozangle = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os="macos", all(not(target_os = "windows"), not(target_os = "ios"), not(target_os="android"), not(target_env="ohos"), not(target_arch="arm"), not(target_arch="aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64"))))'.dependencies]
+gaol = { workspace = true }

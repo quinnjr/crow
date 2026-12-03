@@ -15,10 +15,10 @@ use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
 use webgpu_traits::ShaderCompilationInfo;
 
-use crate::JSTraceable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::traits::Equivalence;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::traits::Equivalence;
 
 #[dom_struct]
 pub struct GPUCompilationMessage<D: DomTypes> {

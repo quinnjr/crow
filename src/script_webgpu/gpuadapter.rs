@@ -24,14 +24,16 @@ use webgpu_traits::{
     RequestDeviceError, Trace, WebGPU, WebGPUAdapter, WebGPUDeviceResponse, WebGPURequest,
 };
 
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::gpuadapterinfo::GPUAdapterInfo;
-use crate::gpudevice::GPUDevice;
-use crate::gpusupportedfeatures::{GPUSupportedFeatures, gpu_to_wgt_feature};
-use crate::gpusupportedlimits::{GPUSupportedLimits, set_limit};
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait};
+use crate::script_webgpu::dom::bindings::error::Error;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::gpuadapterinfo::GPUAdapterInfo;
+use crate::script_webgpu::gpudevice::GPUDevice;
+use crate::script_webgpu::gpusupportedfeatures::{GPUSupportedFeatures, gpu_to_wgt_feature};
+use crate::script_webgpu::gpusupportedlimits::{GPUSupportedLimits, set_limit};
+use crate::script_webgpu::traits::{
+    Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUAdapter {

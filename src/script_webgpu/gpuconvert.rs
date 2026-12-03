@@ -33,8 +33,8 @@ use webgpu_traits::{
     TextureSampleType, TextureUsages, TextureViewDimension, VertexFormat, WebGPUTextureView,
 };
 
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::traits::{Equivalence, WebGPUPromise};
+use crate::script_webgpu::dom::bindings::error::{Error, Fallible};
+use crate::script_webgpu::traits::{Equivalence, WebGPUPromise};
 
 /// A version of the `Into<T>` trait from the standard library that can be used
 /// to convert between two types that are not defined in the script crate.

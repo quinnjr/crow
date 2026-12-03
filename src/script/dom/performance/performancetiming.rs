@@ -13,11 +13,11 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::root::DomRoot;
 use servo_base::cross_process_instant::CrossProcessInstant;
 
-use crate::dom::bindings::codegen::Bindings::PerformanceTimingBinding::PerformanceTimingMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::document::document::NavigationTiming;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceTimingBinding::PerformanceTimingMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::document::document::NavigationTiming;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct PerformanceTiming {
@@ -83,7 +83,7 @@ impl PerformanceTiming {
     }
 }
 
-impl PerformanceTimingMethods<crate::DomTypeHolder> for PerformanceTiming {
+impl PerformanceTimingMethods<crate::script::DomTypeHolder> for PerformanceTiming {
     /// <https://w3c.github.io/navigation-timing/#dom-performancetiming-navigationstart>
     fn NavigationStart(&self) -> u64 {
         Self::instant_to_millis(

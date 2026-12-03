@@ -11,11 +11,11 @@ use script_bindings::inheritance::Castable;
 use script_bindings::reflector::reflect_dom_object;
 use script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::Bindings::TextEventBinding::TextEventMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::event::Event;
-use crate::dom::uievent::UIEvent;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::TextEventBinding::TextEventMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::event::Event;
+use crate::script::dom::uievent::UIEvent;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 /// <https://w3c.github.io/uievents/#textevent>
@@ -37,7 +37,7 @@ impl TextEvent {
     }
 }
 
-impl TextEventMethods<crate::DomTypeHolder> for TextEvent {
+impl TextEventMethods<crate::script::DomTypeHolder> for TextEvent {
     /// <https://w3c.github.io/uievents/event-algo.html#dom-textevent-inittextevent>
     fn InitTextEvent(
         &self,

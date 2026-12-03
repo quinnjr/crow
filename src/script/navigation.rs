@@ -37,17 +37,17 @@ use servo_constellation_traits::{
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use url::Position;
 
-use crate::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::document::AbortReason;
-use crate::dom::element::Element;
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::node::node::NodeTraits;
-use crate::dom::window::Window;
-use crate::dom::windowproxy::WindowProxy;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::messaging::MainThreadScriptMsg;
+use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::document::AbortReason;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::node::node::NodeTraits;
+use crate::script::dom::window::Window;
+use crate::script::dom::windowproxy::WindowProxy;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::messaging::MainThreadScriptMsg;
 
 #[derive(Clone)]
 pub struct NavigationListener {

@@ -20,9 +20,9 @@ use style::dom::{NodeInfo, OpaqueNode, TNode};
 use style::properties::ComputedValues;
 use style::selector_parser::PseudoElement;
 
-use crate::layout_dom::{DangerousStyleNodeOf, LayoutElementOf, LayoutNodeOf};
-use crate::pseudo_element_chain::PseudoElementChain;
-use crate::{
+use crate::layout_api::layout_dom::{DangerousStyleNodeOf, LayoutElementOf, LayoutNodeOf};
+use crate::layout_api::pseudo_element_chain::PseudoElementChain;
+use crate::layout_api::{
     GenericLayoutData, HTMLCanvasData, HTMLMediaData, LayoutDataTrait, LayoutDomTypeBundle,
     LayoutNodeType, SVGElementData, TextAreaSize,
 };

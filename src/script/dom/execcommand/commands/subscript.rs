@@ -5,9 +5,9 @@
 use js::context::JSContext;
 use script_bindings::str::DOMString;
 
-use crate::dom::document::Document;
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::selection::Selection;
+use crate::script::dom::document::Document;
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::selection::Selection;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-subscript-command>
 pub(crate) fn execute_subscript_command(

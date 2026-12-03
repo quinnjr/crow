@@ -8,8 +8,8 @@ use bitflags::bitflags;
 use js::context::NoGC;
 use script_bindings::dom::UnrootedDom;
 
-use crate::dom::Node;
-use crate::dom::traversal::NoGcTraversal;
+use crate::script::dom::Node;
+use crate::script::dom::traversal::NoGcTraversal;
 
 #[derive(Clone, Copy)]
 pub(crate) struct DomPositionContainment(u8);

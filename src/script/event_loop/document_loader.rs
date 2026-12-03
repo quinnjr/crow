@@ -14,8 +14,8 @@ use script_bindings::cell::DomRefCell;
 use script_bindings::script_runtime::{during_gc_collection, runtime_is_alive};
 use servo_url::ServoUrl;
 
-use crate::dom::bindings::root::Dom;
-use crate::dom::document::Document;
+use crate::script::dom::bindings::root::Dom;
+use crate::script::dom::document::Document;
 
 #[derive(Clone, Debug, Eq, Hash, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum LoadType {

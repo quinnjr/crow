@@ -47,7 +47,7 @@
 //! Fragment tree construction involves calculating the size and positioning of all table elements,
 //! given their style, content, and cell and row spans. This happens both during intrinsic inline
 //! size computation as well as layout into Fragments. In both of these cases, measurement and
-//! layout is done by [`layout::TableLayout`], though for intrinsic size computation only a partial
+//! layout is done by [`crate::layout::TableLayout`], though for intrinsic size computation only a partial
 //! layout is done.
 //!
 //! In general, we follow the following steps when laying out table content:
@@ -76,7 +76,6 @@ pub use construct::TableBuilder;
 pub(crate) use construct::{AnonymousTableContent, AnonymousTableContentElement};
 use euclid::{Point2D, Size2D, UnknownUnit, Vector2D};
 use malloc_size_of_derive::MallocSizeOf;
-use script::layout_dom::{ServoDangerousStyleElement, ServoLayoutNode};
 use servo_arc::Arc;
 use style::context::SharedStyleContext;
 use style::properties::ComputedValues;
@@ -84,18 +83,19 @@ use style::properties::style_structs::Font;
 use style::selector_parser::PseudoElement;
 
 use super::flow::BlockFormattingContext;
-use crate::cell::{ArcRefCell, WeakRefCell};
-use crate::dom::WeakLayoutBox;
-use crate::flow::BlockContainer;
-use crate::formatting_contexts::{
+use crate::layout::cell::{ArcRefCell, WeakRefCell};
+use crate::layout::dom::WeakLayoutBox;
+use crate::layout::flow::BlockContainer;
+use crate::layout::formatting_contexts::{
     IndependentFormattingContext, IndependentFormattingContextContents,
 };
-use crate::fragment_tree::{BaseFragmentInfo, Fragment};
-use crate::geom::PhysicalVec;
-use crate::layout_box_base::LayoutBoxBase;
-use crate::style_ext::BorderStyleColor;
-use crate::table::layout::TableLayout;
-use crate::{PropagatedBoxTreeData, SharedStyle};
+use crate::layout::fragment_tree::{BaseFragmentInfo, Fragment};
+use crate::layout::geom::PhysicalVec;
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::style_ext::BorderStyleColor;
+use crate::layout::table::layout::TableLayout;
+use crate::layout::{PropagatedBoxTreeData, SharedStyle};
+use crate::script::layout_dom::{ServoDangerousStyleElement, ServoLayoutNode};
 
 pub type TableSize = Size2D<usize, UnknownUnit>;
 

@@ -8,13 +8,13 @@ use js::rust::HandleObject;
 use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::RTCSessionDescriptionBinding::{
+use crate::script::dom::bindings::codegen::Bindings::RTCSessionDescriptionBinding::{
     RTCSdpType, RTCSessionDescriptionInit, RTCSessionDescriptionMethods,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct RTCSessionDescription {
@@ -48,7 +48,7 @@ impl RTCSessionDescription {
     }
 }
 
-impl RTCSessionDescriptionMethods<crate::DomTypeHolder> for RTCSessionDescription {
+impl RTCSessionDescriptionMethods<crate::script::DomTypeHolder> for RTCSessionDescription {
     /// <https://w3c.github.io/webrtc-pc/#dom-sessiondescription>
     fn Constructor(
         cx: &mut JSContext,

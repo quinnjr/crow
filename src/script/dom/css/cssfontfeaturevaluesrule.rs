@@ -13,13 +13,13 @@ use style_traits::ToCss;
 
 use super::cssrule::{CSSRule, SpecificCSSRule};
 use super::cssstylesheet::CSSStyleSheet;
-use crate::dom::bindings::codegen::Bindings::CSSFontFeatureValuesRuleBinding::CSSFontFeatureValuesRuleMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::cssfontfeaturevaluesmap::CSSFontFeatureValuesMap;
-use crate::dom::cssgroupingrule::CSSGroupingRule;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSFontFeatureValuesRuleBinding::CSSFontFeatureValuesRuleMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::cssfontfeaturevaluesmap::CSSFontFeatureValuesMap;
+use crate::script::dom::cssgroupingrule::CSSGroupingRule;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct CSSFontFeatureValuesRule {
@@ -97,7 +97,7 @@ impl SpecificCSSRule for CSSFontFeatureValuesRule {
     }
 }
 
-impl CSSFontFeatureValuesRuleMethods<crate::DomTypeHolder> for CSSFontFeatureValuesRule {
+impl CSSFontFeatureValuesRuleMethods<crate::script::DomTypeHolder> for CSSFontFeatureValuesRule {
     /// <https://drafts.csswg.org/css-fonts/#dom-cssfontfeaturevaluesrule-fontfamily>
     fn FontFamily(&self) -> DOMString {
         self.font_feature_values_rule

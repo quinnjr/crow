@@ -88,7 +88,7 @@ use uuid::Uuid;
 use webrender_api::units::{DeviceIntSize, LayoutPoint, LayoutVector2D};
 use webrender_api::{ExternalScrollId, ImageKey};
 
-pub use crate::writing_mode_ext::WritingModeExt;
+pub use crate::layout_api::writing_mode_ext::WritingModeExt;
 
 pub trait GenericLayoutDataTrait: Any + MallocSizeOfTrait + Send + Sync + 'static {
     fn as_any(&self) -> &dyn Any;
@@ -1101,7 +1101,7 @@ mod test {
 
     use pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, Repeat};
 
-    use crate::ImageAnimationState;
+    use crate::layout_api::ImageAnimationState;
 
     #[test]
     fn test_animated_image_update() {

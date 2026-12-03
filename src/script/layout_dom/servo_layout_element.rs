@@ -9,9 +9,6 @@ use std::fmt;
 use std::hash::Hash;
 
 use html5ever::{LocalName, Namespace, local_name, ns};
-use layout_api::{
-    LayoutDataTrait, LayoutElement, LayoutNode, LayoutNodeType, PseudoElementChain, StyleData,
-};
 use servo_arc::Arc;
 use style::attr::AttrValue;
 use style::context::SharedStyleContext;
@@ -20,10 +17,13 @@ use style::properties::ComputedValues;
 use style::selector_parser::{PseudoElement, PseudoElementCascadeType};
 use style::stylist::RuleInclusion;
 
-use crate::dom::bindings::root::LayoutDom;
-use crate::dom::element::Element;
-use crate::dom::node::{Node, NodeFlags};
-use crate::layout_dom::{
+use crate::layout_api::{
+    LayoutDataTrait, LayoutElement, LayoutNode, LayoutNodeType, PseudoElementChain, StyleData,
+};
+use crate::script::dom::bindings::root::LayoutDom;
+use crate::script::dom::element::Element;
+use crate::script::dom::node::{Node, NodeFlags};
+use crate::script::layout_dom::{
     ServoDangerousStyleElement, ServoDangerousStyleShadowRoot, ServoLayoutDomTypeBundle,
     ServoLayoutNode,
 };

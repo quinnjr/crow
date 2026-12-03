@@ -8,9 +8,9 @@ use js::context::JSContext;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use webxr_api::Viewport;
 
-use crate::dom::bindings::codegen::Bindings::XRViewportBinding::XRViewportMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::XRViewportBinding::XRViewportMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct XRViewport {
@@ -36,7 +36,7 @@ impl XRViewport {
     }
 }
 
-impl XRViewportMethods<crate::DomTypeHolder> for XRViewport {
+impl XRViewportMethods<crate::script::DomTypeHolder> for XRViewport {
     /// <https://immersive-web.github.io/webxr/#dom-xrviewport-x>
     fn X(&self) -> i32 {
         self.viewport.origin.x

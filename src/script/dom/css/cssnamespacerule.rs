@@ -13,11 +13,11 @@ use style::stylesheets::{CssRuleType, NamespaceRule};
 
 use super::cssrule::{CSSRule, SpecificCSSRule};
 use super::cssstylesheet::CSSStyleSheet;
-use crate::dom::bindings::codegen::Bindings::CSSNamespaceRuleBinding::CSSNamespaceRuleMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::cssgroupingrule::CSSGroupingRule;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSNamespaceRuleBinding::CSSNamespaceRuleMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::cssgroupingrule::CSSGroupingRule;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct CSSNamespaceRule {
@@ -62,7 +62,7 @@ impl CSSNamespaceRule {
     }
 }
 
-impl CSSNamespaceRuleMethods<crate::DomTypeHolder> for CSSNamespaceRule {
+impl CSSNamespaceRuleMethods<crate::script::DomTypeHolder> for CSSNamespaceRule {
     /// <https://drafts.csswg.org/cssom/#dom-cssnamespacerule-prefix>
     fn Prefix(&self) -> DOMString {
         self.namespace_rule

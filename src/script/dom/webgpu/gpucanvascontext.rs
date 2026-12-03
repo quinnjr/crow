@@ -16,7 +16,6 @@ use script_bindings::codegen::GenericBindings::WebGPUBinding::{
 };
 use script_bindings::reflector::{Reflector, reflect_weak_referenceable_dom_object};
 use script_bindings::trace::RootedTraceableBox;
-use script_webgpu::gpuconvert::convert_texture_descriptor;
 use servo_base::{Epoch, generic_channel};
 use webgpu_traits::{
     ContextConfiguration, PRESENTATION_BUFFER_COUNT, PendingTexture, WebGPU, WebGPUContextId,
@@ -25,19 +24,22 @@ use webgpu_traits::{
 use webrender_api::{ImageFormat, ImageKey};
 
 use super::gputexture::GPUTexture;
-use crate::canvas_context::{CanvasContext, CanvasHelpers, HTMLCanvasElementOrOffscreenCanvas};
-use crate::dom::bindings::codegen::Bindings::WebGPUBinding::GPUTexture_Binding::GPUTextureMethods;
-use crate::dom::bindings::codegen::Bindings::WebGPUBinding::{
+use crate::script::canvas_context::{
+    CanvasContext, CanvasHelpers, HTMLCanvasElementOrOffscreenCanvas,
+};
+use crate::script::dom::bindings::codegen::Bindings::WebGPUBinding::GPUTexture_Binding::GPUTextureMethods;
+use crate::script::dom::bindings::codegen::Bindings::WebGPUBinding::{
     GPUCanvasAlphaMode, GPUCanvasConfiguration, GPUCanvasContextMethods, GPUExtent3D,
     GPUExtent3DDict, GPUObjectDescriptorBase, GPUTextureDescriptor, GPUTextureDimension,
 };
-use crate::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::USVString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::htmlcanvaselement::HTMLCanvasElement;
+use crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::htmlcanvaselement::HTMLCanvasElement;
+use crate::script_webgpu::gpuconvert::convert_texture_descriptor;
 
 /// <https://gpuweb.github.io/gpuweb/#supported-context-formats>
 fn supported_context_format(format: GPUTextureFormat) -> bool {
@@ -324,7 +326,7 @@ impl CanvasContext for GPUCanvasContext {
     }
 }
 
-impl GPUCanvasContextMethods<crate::DomTypeHolder> for GPUCanvasContext {
+impl GPUCanvasContextMethods<crate::script::DomTypeHolder> for GPUCanvasContext {
     /// <https://gpuweb.github.io/gpuweb/#dom-gpucanvascontext-canvas>
     fn Canvas(&self) -> RootedHTMLCanvasElementOrOffscreenCanvas {
         RootedHTMLCanvasElementOrOffscreenCanvas::from(&self.canvas)
@@ -341,7 +343,7 @@ impl GPUCanvasContextMethods<crate::DomTypeHolder> for GPUCanvasContext {
         // 2. Validate texture format required features of configuration.format with device.[[device]].
         // 3. Validate texture format required features of each element of configuration.viewFormats with device.[[device]].
         let (mut wgpu_descriptor, _) =
-            convert_texture_descriptor::<crate::DomTypeHolder>(&descriptor, device)?;
+            convert_texture_descriptor::<crate::script::DomTypeHolder>(&descriptor, device)?;
         wgpu_descriptor.label = Some(Cow::Borrowed(
             "dummy texture for texture descriptor validation",
         ));

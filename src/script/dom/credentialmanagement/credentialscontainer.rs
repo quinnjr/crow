@@ -11,12 +11,12 @@ use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
 use script_bindings::error::{Error, Fallible};
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::CredentialsContainerBinding::CredentialsContainerMethods;
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::credentialmanagement::credential::Credential;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::bindings::codegen::Bindings::CredentialsContainerBinding::CredentialsContainerMethods;
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::credentialmanagement::credential::Credential;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
 
 #[dom_struct]
 pub(crate) struct CredentialsContainer {

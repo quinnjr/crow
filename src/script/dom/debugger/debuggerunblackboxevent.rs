@@ -9,14 +9,14 @@ use js::context::JSContext;
 use script_bindings::codegen::GenericBindings::DebuggerUnblackboxEventBinding::DebuggerUnblackboxEventMethods;
 use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::DebuggerSourceLocation;
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::event::Event;
-use crate::dom::types::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::DebuggerSourceLocation;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::event::Event;
+use crate::script::dom::types::GlobalScope;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].
 pub(crate) struct DebuggerUnblackboxEvent {
     event: Event,
     spidermonkey_id: u32,
@@ -64,7 +64,7 @@ impl DebuggerUnblackboxEvent {
     }
 }
 
-impl DebuggerUnblackboxEventMethods<crate::DomTypeHolder> for DebuggerUnblackboxEvent {
+impl DebuggerUnblackboxEventMethods<crate::script::DomTypeHolder> for DebuggerUnblackboxEvent {
     // check-tidy: no specs after this line
     fn SpidermonkeyId(&self) -> u32 {
         self.spidermonkey_id

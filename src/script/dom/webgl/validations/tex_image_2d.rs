@@ -9,9 +9,9 @@ use servo_canvas_traits::webgl::{TexDataType, TexFormat, WebGLVersion};
 
 use super::WebGLValidator;
 use super::types::TexImageTarget;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
-use crate::dom::webgl::webgltexture::{
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::webgl::webgltexture::{
     ImageInfo, TexCompression, TexCompressionValidation, WebGLTexture,
 };
 

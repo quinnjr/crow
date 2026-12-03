@@ -7,10 +7,10 @@ use js::typedarray::{Float32, HeapFloat32Array};
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::trace::RootedTraceableBox;
 
-use crate::dom::bindings::buffer_source::HeapBufferSource;
-use crate::dom::bindings::codegen::Bindings::GamepadPoseBinding::GamepadPoseMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::buffer_source::HeapBufferSource;
+use crate::script::dom::bindings::codegen::Bindings::GamepadPoseBinding::GamepadPoseMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct GamepadPose {
@@ -52,7 +52,7 @@ impl GamepadPose {
     }
 }
 
-impl GamepadPoseMethods<crate::DomTypeHolder> for GamepadPose {
+impl GamepadPoseMethods<crate::script::DomTypeHolder> for GamepadPose {
     /// <https://w3c.github.io/gamepad/extensions.html#dom-gamepadpose-position>
     fn GetPosition(&self) -> Option<RootedTraceableBox<HeapFloat32Array>> {
         self.position.typed_array_to_option()

@@ -41,7 +41,7 @@ use js::rust::HandleObject;
 pub(crate) use script_bindings::conversions::{is_dom_proxy, *};
 use script_bindings::reflector::DomObject;
 
-use crate::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::root::DomRoot;
 
 /// Get a `DomRoot<T>` for the given DOM object, unwrapping any wrapper
 /// around it first, and checking if the object is of the correct type.

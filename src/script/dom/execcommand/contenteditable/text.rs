@@ -7,14 +7,14 @@ use js::context::JSContext;
 use script_bindings::inheritance::Castable;
 use style::computed_values::white_space_collapse::T as WhiteSpaceCollapse;
 
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::element::Element;
-use crate::dom::html::htmlbrelement::HTMLBRElement;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::Node;
-use crate::dom::text::Text;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlbrelement::HTMLBRElement;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::Node;
+use crate::script::dom::text::Text;
 
 impl Text {
     /// <https://dom.spec.whatwg.org/#concept-cd-data>

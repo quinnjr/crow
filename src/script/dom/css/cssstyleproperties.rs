@@ -8,15 +8,15 @@ use script_bindings::reflector::reflect_dom_object;
 use style::properties::{LonghandId, PropertyId, ShorthandId};
 use style::selector_parser::PseudoElement;
 
-use crate::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
-use crate::dom::bindings::codegen::Bindings::CSSStylePropertiesBinding::CSSStylePropertiesMethods;
-use crate::dom::bindings::error::ErrorResult;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssstyledeclaration::{
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
+use crate::script::dom::bindings::codegen::Bindings::CSSStylePropertiesBinding::CSSStylePropertiesMethods;
+use crate::script::dom::bindings::error::ErrorResult;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssstyledeclaration::{
     CSSModificationAccess, CSSStyleDeclaration, CSSStyleOwner,
 };
-use crate::dom::window::Window;
+use crate::script::dom::window::Window;
 
 /// <https://drafts.csswg.org/cssom/#cssstyleproperties>
 #[dom_struct]
@@ -68,7 +68,7 @@ impl CSSStyleProperties {
     }
 }
 
-impl CSSStylePropertiesMethods<crate::DomTypeHolder> for CSSStyleProperties {
+impl CSSStylePropertiesMethods<crate::script::DomTypeHolder> for CSSStyleProperties {
     /// <https://drafts.csswg.org/cssom/#dom-cssstyleproperties-cssfloat>
     fn CssFloat(&self, no_gc: &NoGC) -> DOMString {
         self.style_declaration

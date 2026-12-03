@@ -12,11 +12,11 @@ use script_bindings::reflector::reflect_dom_object;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
-use crate::dom::bindings::codegen::Bindings::PerformanceMeasureBinding::PerformanceMeasureMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performanceentry::{EntryType, PerformanceEntry};
+use crate::script::dom::bindings::codegen::Bindings::PerformanceMeasureBinding::PerformanceMeasureMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performanceentry::{EntryType, PerformanceEntry};
 
 #[dom_struct]
 pub(crate) struct PerformanceMeasure {
@@ -63,7 +63,7 @@ impl PerformanceMeasure {
     }
 }
 
-impl PerformanceMeasureMethods<crate::DomTypeHolder> for PerformanceMeasure {
+impl PerformanceMeasureMethods<crate::script::DomTypeHolder> for PerformanceMeasure {
     /// <https://w3c.github.io/user-timing/#dom-performancemeasure-detail>
     fn Detail(&self, mut retval: MutableHandleValue) {
         retval.set(self.detail.get())

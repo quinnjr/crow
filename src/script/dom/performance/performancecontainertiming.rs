@@ -12,14 +12,14 @@ use time::Duration;
 use webrender_api::units::LayoutPixel;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformanceContainerTimingBinding::PerformanceContainerTimingMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::domrectreadonly::DOMRectReadOnly;
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceContainerTimingBinding::PerformanceContainerTimingMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::domrectreadonly::DOMRectReadOnly;
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
 
 /// <https://wicg.github.io/container-timing/#sec-performance-container-timing>
 #[dom_struct]
@@ -94,7 +94,9 @@ impl PerformanceContainerTiming {
     }
 }
 
-impl PerformanceContainerTimingMethods<crate::DomTypeHolder> for PerformanceContainerTiming {
+impl PerformanceContainerTimingMethods<crate::script::DomTypeHolder>
+    for PerformanceContainerTiming
+{
     /// <https://wicg.github.io/container-timing/#dom-performancecontainertiming-identifier>
     fn Identifier(&self) -> DOMString {
         self.identifier.clone().root()

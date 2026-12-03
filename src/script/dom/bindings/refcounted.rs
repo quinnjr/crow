@@ -20,8 +20,8 @@ use script_bindings::interfaces::ThreadTrustedPromiseHelpers;
 pub(crate) use script_bindings::refcounted::Trusted;
 use script_bindings::reflector::DomObject;
 
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::tasks::task::TaskOnce;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::tasks::task::TaskOnce;
 
 thread_local!(pub(super) static LIVE_PROMISE_REFERENCES: LivePromiseReferences =
     LivePromiseReferences {
@@ -169,7 +169,7 @@ impl Drop for TrustedPromise {
     }
 }
 
-impl ThreadTrustedPromiseHelpers<crate::DomTypeHolder> for TrustedPromise {
+impl ThreadTrustedPromiseHelpers<crate::script::DomTypeHolder> for TrustedPromise {
     type StackRoot = RootedPromise;
 
     fn root(self, cx: &JSContext) -> RootedPromise {

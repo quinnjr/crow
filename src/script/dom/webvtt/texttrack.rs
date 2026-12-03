@@ -11,22 +11,22 @@ use script_bindings::domstring::TracedDOMString;
 use script_bindings::inheritance::Castable;
 use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::HTMLTrackElementBinding::HTMLTrackElementMethods;
-use crate::dom::bindings::codegen::Bindings::TextTrackBinding::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLTrackElementBinding::HTMLTrackElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::TextTrackBinding::{
     TextTrackKind, TextTrackMethods, TextTrackMode,
 };
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom, UnrootedDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmltrackelement::HTMLTrackElement;
-use crate::dom::texttrackcue::TextTrackCue;
-use crate::dom::texttrackcuelist::TextTrackCueList;
-use crate::dom::texttracklist::TextTrackList;
-use crate::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom, UnrootedDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmltrackelement::HTMLTrackElement;
+use crate::script::dom::texttrackcue::TextTrackCue;
+use crate::script::dom::texttrackcuelist::TextTrackCueList;
+use crate::script::dom::texttracklist::TextTrackList;
+use crate::script::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct TextTrack {
@@ -224,7 +224,7 @@ impl TextTrack {
     }
 }
 
-impl TextTrackMethods<crate::DomTypeHolder> for TextTrack {
+impl TextTrackMethods<crate::script::DomTypeHolder> for TextTrack {
     /// <https://html.spec.whatwg.org/multipage/#dom-texttrack-kind>
     fn Kind(&self) -> TextTrackKind {
         self.kind.get()

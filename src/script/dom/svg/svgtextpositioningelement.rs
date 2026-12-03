@@ -5,10 +5,10 @@
 use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix};
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::document::Document;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::svg::svgtextcontentelement::SVGTextContentElement;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::document::Document;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::svg::svgtextcontentelement::SVGTextContentElement;
 
 #[dom_struct]
 pub(crate) struct SVGTextPositioningElement {

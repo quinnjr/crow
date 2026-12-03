@@ -19,17 +19,17 @@ use script_bindings::interfaces::{DomHelpers, Interface};
 use script_bindings::reflector::{DomObject, DomObjectWrap, reflect_dom_object};
 use script_bindings::settings_stack::StackEntry;
 
-use crate::DomTypes;
-use crate::dom::bindings::codegen::{InterfaceObjectMap, PrototypeList};
-use crate::dom::bindings::constructor::call_html_constructor;
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::error::{Error, report_pending_exception, throw_dom_exception};
-use crate::dom::bindings::principals::PRINCIPALS_CALLBACKS;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::settings_stack;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::windowproxy::WindowProxyHandler;
-use crate::event_loop::script_thread::ScriptThread;
+use crate::script::DomTypes;
+use crate::script::dom::bindings::codegen::{InterfaceObjectMap, PrototypeList};
+use crate::script::dom::bindings::constructor::call_html_constructor;
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::error::{Error, report_pending_exception, throw_dom_exception};
+use crate::script::dom::bindings::principals::PRINCIPALS_CALLBACKS;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::settings_stack;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::windowproxy::WindowProxyHandler;
+use crate::script::event_loop::script_thread::ScriptThread;
 
 #[derive(JSTraceable, MallocSizeOf)]
 /// Static data associated with a global object.
@@ -132,28 +132,29 @@ pub(crate) fn define_all_exposed_interfaces(cx: &mut CurrentRealm, global: &Glob
     }
 }
 
-impl DomHelpers<crate::DomTypeHolder> for crate::DomTypeHolder {
+impl DomHelpers<crate::script::DomTypeHolder> for crate::script::DomTypeHolder {
     fn throw_dom_exception(
         cx: &mut JSContext,
-        global: &<crate::DomTypeHolder as DomTypes>::GlobalScope,
+        global: &<crate::script::DomTypeHolder as DomTypes>::GlobalScope,
         result: Error,
     ) {
         throw_dom_exception(cx, global, result)
     }
 
     fn call_html_constructor<
-        T: DerivedFrom<<crate::DomTypeHolder as DomTypes>::Element> + DomObject,
+        T: DerivedFrom<<crate::script::DomTypeHolder as DomTypes>::Element> + DomObject,
     >(
         cx: &mut JSContext,
         args: &CallArgs,
-        global: &<crate::DomTypeHolder as DomTypes>::GlobalScope,
+        global: &<crate::script::DomTypeHolder as DomTypes>::GlobalScope,
         proto_id: PrototypeList::ID,
         creator: unsafe fn(&mut JSContext, HandleObject, *mut ProtoOrIfaceArray),
     ) -> bool {
         call_html_constructor::<T>(cx, args, global, proto_id, creator)
     }
 
-    fn settings_stack() -> &'static LocalKey<RefCell<Vec<StackEntry<crate::DomTypeHolder>>>> {
+    fn settings_stack() -> &'static LocalKey<RefCell<Vec<StackEntry<crate::script::DomTypeHolder>>>>
+    {
         &settings_stack::STACK
     }
 
@@ -174,7 +175,7 @@ impl DomHelpers<crate::DomTypeHolder> for crate::DomTypeHolder {
 
     fn reflect_dom_object<T, U>(cx: &mut JSContext, obj: Box<T>, global: &U) -> DomRoot<T>
     where
-        T: DomObject + DomObjectWrap<crate::DomTypeHolder>,
+        T: DomObject + DomObjectWrap<crate::script::DomTypeHolder>,
         U: DerivedFrom<GlobalScope>,
     {
         reflect_dom_object(cx, obj, global)

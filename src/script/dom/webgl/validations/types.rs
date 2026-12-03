@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 use servo_canvas_traits::gl_enums;
 
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
 
 gl_enums! {
     pub enum TexImageTarget {

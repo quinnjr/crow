@@ -8,20 +8,20 @@ use std::iter;
 
 use embedder_traits::ViewportDetails;
 use js::context::{JSContext, NoGC};
-use layout_api::IFrameSizes;
 use paint_api::PinchZoomInfos;
 use script_bindings::cell::DomRefCell;
 use servo_base::id::BrowsingContextId;
 use servo_constellation_traits::{IFrameSizeMsg, ScriptToConstellationMessage, WindowSizeType};
 
-use crate::dom::NodeTraits;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::Node;
-use crate::dom::types::Window;
-use crate::event_loop::script_thread::with_script_thread;
+use crate::layout_api::IFrameSizes;
+use crate::script::dom::NodeTraits;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::Node;
+use crate::script::dom::types::Window;
+use crate::script::event_loop::script_thread::with_script_thread;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

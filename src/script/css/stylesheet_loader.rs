@@ -30,25 +30,25 @@ use style::stylesheets::{
 };
 use style::values::CssUrl;
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmllinkelement::{HTMLLinkElement, RequestGenerationId};
-use crate::dom::node::NodeTraits;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::window::CSSErrorReporter;
-use crate::event_loop::document_loader::LoadType;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::tasks::task_source::SendableTaskSource;
-use crate::unminify::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmllinkelement::{HTMLLinkElement, RequestGenerationId};
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::window::CSSErrorReporter;
+use crate::script::event_loop::document_loader::LoadType;
+use crate::script::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script::unminify::{
     BeautifyFileType, create_output_file, create_temp_files, execute_js_beautify,
 };
 

@@ -23,15 +23,15 @@ use servo_base::generic_channel::GenericSharedMemory;
 use servo_base::id::{ImageDataId, ImageDataIndex};
 use servo_constellation_traits::SerializableImageData;
 
-use crate::dom::bindings::buffer_source::{
+use crate::script::dom::bindings::buffer_source::{
     HeapBufferSource, create_buffer_source, create_heap_buffer_source_with_length,
 };
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
     ImageDataMethods, ImageDataPixelFormat, ImageDataSettings, PredefinedColorSpace,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct ImageData {
@@ -212,7 +212,7 @@ impl ImageData {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for ImageData {
+impl Serializable<crate::script::DomTypeHolder> for ImageData {
     type Index = ImageDataIndex;
     type Data = SerializableImageData;
 
@@ -266,7 +266,7 @@ impl Serializable<crate::DomTypeHolder> for ImageData {
     }
 }
 
-impl ImageDataMethods<crate::DomTypeHolder> for ImageData {
+impl ImageDataMethods<crate::script::DomTypeHolder> for ImageData {
     /// <https://html.spec.whatwg.org/multipage/#dom-imagedata>
     fn Constructor(
         cx: &mut JSContext,

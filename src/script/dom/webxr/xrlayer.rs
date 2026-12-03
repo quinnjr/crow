@@ -7,14 +7,14 @@ use js::context::JSContext;
 use servo_canvas_traits::webgl::WebGLContextId;
 use webxr_api::LayerId;
 
-use crate::canvas_context::CanvasContext as _;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::Dom;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
-use crate::dom::xrframe::XRFrame;
-use crate::dom::xrsession::XRSession;
-use crate::dom::xrwebgllayer::XRWebGLLayer;
+use crate::script::canvas_context::CanvasContext as _;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::Dom;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::xrframe::XRFrame;
+use crate::script::dom::xrsession::XRSession;
+use crate::script::dom::xrwebgllayer::XRWebGLLayer;
 
 #[dom_struct]
 pub(crate) struct XRLayer {

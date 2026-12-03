@@ -16,20 +16,20 @@ use servo_media::audio::audio_node::AudioNodeInit;
 use servo_media::audio::block::Block;
 use servo_media::audio::graph::NodeId;
 
-use crate::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::AnalyserNodeBinding::{
+use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::AnalyserNodeBinding::{
     AnalyserNodeMethods, AnalyserOptions,
 };
-use crate::dom::bindings::codegen::Bindings::AudioNodeBinding::{
+use crate::script::dom::bindings::codegen::Bindings::AudioNodeBinding::{
     ChannelCountMode, ChannelInterpretation,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct AnalyserNode {
@@ -62,7 +62,7 @@ impl AnalyserNode {
     }
 }
 
-impl AnalyserNodeMethods<crate::DomTypeHolder> for AnalyserNode {
+impl AnalyserNodeMethods<crate::script::DomTypeHolder> for AnalyserNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-analysernode-analysernode>
     fn Constructor(
         cx: &mut JSContext,

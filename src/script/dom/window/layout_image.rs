@@ -15,15 +15,15 @@ use net_traits::request::{Destination, InternalRequest, RequestBuilder, RequestI
 use net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
 use servo_url::ServoUrl;
 
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::Document;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::event_loop::document_loader::LoadType;
-use crate::fetch::fetch::RequestWithGlobalScope;
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::event_loop::document_loader::LoadType;
+use crate::script::fetch::fetch::RequestWithGlobalScope;
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
 
 struct LayoutImageContext {
     id: PendingImageId,

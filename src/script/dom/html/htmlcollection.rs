@@ -14,16 +14,16 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use style::str::split_html_space_chars;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
-use crate::dom::bindings::domname::namespace_from_domstring;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::JSTraceable;
-use crate::dom::element::Element;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
+use crate::script::dom::bindings::domname::namespace_from_domstring;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script::dom::element::Element;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::window::Window;
 
 pub(crate) trait CollectionFilter: JSTraceable + MallocSizeOf {
     fn filter<'a>(&self, elem: &'a Element, root: &'a Node) -> bool;
@@ -416,7 +416,7 @@ impl HTMLCollection {
     }
 }
 
-impl HTMLCollectionMethods<crate::DomTypeHolder> for HTMLCollection {
+impl HTMLCollectionMethods<crate::script::DomTypeHolder> for HTMLCollection {
     /// <https://dom.spec.whatwg.org/#dom-htmlcollection-length>
     fn Length(&self, cx: &JSContext) -> u32 {
         self.validate_cache();

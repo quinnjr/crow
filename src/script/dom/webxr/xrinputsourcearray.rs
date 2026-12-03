@@ -9,15 +9,15 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::root::DomSlice;
 use webxr_api::{InputId, InputSource};
 
-use crate::dom::bindings::codegen::Bindings::XRInputSourceArrayBinding::XRInputSourceArrayMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::event::Event;
-use crate::dom::window::Window;
-use crate::dom::xrinputsource::XRInputSource;
-use crate::dom::xrinputsourceschangeevent::XRInputSourcesChangeEvent;
-use crate::dom::xrsession::XRSession;
+use crate::script::dom::bindings::codegen::Bindings::XRInputSourceArrayBinding::XRInputSourceArrayMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::event::Event;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrinputsource::XRInputSource;
+use crate::script::dom::xrinputsourceschangeevent::XRInputSourcesChangeEvent;
+use crate::script::dom::xrsession::XRSession;
 
 #[dom_struct]
 pub(crate) struct XRInputSourceArray {
@@ -156,7 +156,7 @@ impl XRInputSourceArray {
     }
 }
 
-impl XRInputSourceArrayMethods<crate::DomTypeHolder> for XRInputSourceArray {
+impl XRInputSourceArrayMethods<crate::script::DomTypeHolder> for XRInputSourceArray {
     /// <https://immersive-web.github.io/webxr/#dom-xrinputsourcearray-length>
     fn Length(&self) -> u32 {
         self.input_sources.borrow().len() as u32

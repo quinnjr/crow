@@ -21,27 +21,27 @@ use servo_webvtt::cue::text::{
     WebVTTNodeObjectKind, webvtt_cue_text_parsing_rules,
 };
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::VTTCueBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::VTTCueBinding::{
     self, AlignSetting, AutoKeyword, DirectionSetting, LineAlignSetting, PositionAlignSetting,
     VTTCueMethods,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::node::Node;
-use crate::dom::texttrack::TextTrack;
-use crate::dom::texttrackcue::TextTrackCue;
-use crate::dom::vttregion::VTTRegion;
-use crate::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::node::Node;
+use crate::script::dom::texttrack::TextTrack;
+use crate::script::dom::texttrackcue::TextTrackCue;
+use crate::script::dom::vttregion::VTTRegion;
+use crate::script::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct VTTCue {
@@ -280,7 +280,7 @@ impl VTTCue {
     }
 }
 
-impl VTTCueMethods<crate::DomTypeHolder> for VTTCue {
+impl VTTCueMethods<crate::script::DomTypeHolder> for VTTCue {
     /// <https://w3c.github.io/webvtt/#dom-vttcue-vttcue>
     fn Constructor(
         cx: &mut JSContext,

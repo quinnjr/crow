@@ -19,13 +19,13 @@ use webgpu_traits::{
     WebGPUComputePipelineResponse, WebGPURequest,
 };
 
-use crate::JSTraceable;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gpubindgrouplayout::GPUBindGroupLayout;
-use crate::gpuconvert::WebGPUConvert;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout;
+use crate::script_webgpu::gpuconvert::WebGPUConvert;
+use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUComputePipeline {

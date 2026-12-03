@@ -16,12 +16,12 @@ use script_bindings::error::Error;
 use script_bindings::root::DomRoot;
 use zeroize::Zeroizing;
 
-use crate::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
-use crate::subtlecrypto::{
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
+use crate::script_webcrypto::subtlecrypto::{
     CryptoAlgorithm, ExportedKey, HmacImportParams, HmacKeyAlgorithm, HmacKeyGenParams,
     JsonWebKeyHelper, JwkStringField, KeyAlgorithmAndDerivatives, NormalizedAlgorithm,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#hmac-operations-sign>
 pub(crate) fn sign<D: Equivalence>(key: &CryptoKey<D>, message: &[u8]) -> Result<Vec<u8>, Error> {

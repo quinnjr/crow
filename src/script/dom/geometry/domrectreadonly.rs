@@ -14,12 +14,12 @@ use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{DomRectId, DomRectIndex};
 use servo_constellation_traits::DomRect;
 
-use crate::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::{
+use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::{
     DOMRectInit, DOMRectReadOnlyMethods,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct DOMRectReadOnly {
@@ -89,7 +89,7 @@ impl DOMRectReadOnly {
     }
 }
 
-impl DOMRectReadOnlyMethods<crate::DomTypeHolder> for DOMRectReadOnly {
+impl DOMRectReadOnlyMethods<crate::script::DomTypeHolder> for DOMRectReadOnly {
     /// <https://drafts.csswg.org/geometry/#dom-domrectreadonly-domrectreadonly>
     fn Constructor(
         cx: &mut JSContext,
@@ -199,7 +199,7 @@ pub(super) fn create_a_domrectreadonly_from_the_dictionary(other: &DOMRectInit) 
 
 type Type = DomRectId;
 
-impl Serializable<crate::DomTypeHolder> for DOMRectReadOnly {
+impl Serializable<crate::script::DomTypeHolder> for DOMRectReadOnly {
     type Index = DomRectIndex;
     type Data = DomRect;
 

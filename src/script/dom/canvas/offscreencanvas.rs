@@ -24,36 +24,36 @@ use servo_base::id::{OffscreenCanvasId, OffscreenCanvasIndex};
 use servo_canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
 use servo_constellation_traits::{BlobImpl, TransferableOffscreenCanvas};
 
-use crate::canvas_context::{CanvasContext, OffscreenRenderingContext};
+use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext};
 #[cfg(feature = "webgl")]
-use crate::conversions::Convert;
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasRenderingContext2DSettings;
-use crate::dom::bindings::codegen::Bindings::OffscreenCanvasBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasRenderingContext2DSettings;
+use crate::script::dom::bindings::codegen::Bindings::OffscreenCanvasBinding::{
     ImageEncodeOptions, OffscreenCanvasMethods,
     OffscreenRenderingContext as RootedOffscreenRenderingContext, OffscreenRenderingContextId,
 };
 #[cfg(feature = "webgl")]
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLContextAttributes;
-use crate::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
-use crate::dom::bindings::conversions::ConversionResult;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::transferable::Transferable;
-use crate::dom::blob::Blob;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlcanvaselement::HTMLCanvasElement;
-use crate::dom::imagebitmap::ImageBitmap;
-use crate::dom::imagebitmaprenderingcontext::ImageBitmapRenderingContext;
-use crate::dom::offscreencanvasrenderingcontext2d::OffscreenCanvasRenderingContext2D;
-use crate::dom::promise::Promise;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLContextAttributes;
+use crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
+use crate::script::dom::bindings::conversions::ConversionResult;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlcanvaselement::HTMLCanvasElement;
+use crate::script::dom::imagebitmap::ImageBitmap;
+use crate::script::dom::imagebitmaprenderingcontext::ImageBitmapRenderingContext;
+use crate::script::dom::offscreencanvasrenderingcontext2d::OffscreenCanvasRenderingContext2D;
+use crate::script::dom::promise::Promise;
 #[cfg(feature = "webgl")]
-use crate::dom::types::{WebGLRenderingContext, Window};
+use crate::script::dom::types::{WebGLRenderingContext, Window};
 #[cfg(feature = "webgl")]
-use crate::dom::webgl::webgl2renderingcontext::WebGL2RenderingContext;
+use crate::script::dom::webgl::webgl2renderingcontext::WebGL2RenderingContext;
 
 /// <https://html.spec.whatwg.org/multipage/#offscreencanvas>
 #[dom_struct]
@@ -399,7 +399,7 @@ impl Transferable for OffscreenCanvas {
     }
 }
 
-impl OffscreenCanvasMethods<crate::DomTypeHolder> for OffscreenCanvas {
+impl OffscreenCanvasMethods<crate::script::DomTypeHolder> for OffscreenCanvas {
     /// <https://html.spec.whatwg.org/multipage/#dom-offscreencanvas>
     fn Constructor(
         cx: &mut js::context::JSContext,

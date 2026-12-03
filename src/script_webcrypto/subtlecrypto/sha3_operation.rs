@@ -6,7 +6,7 @@ use script_bindings::error::Error;
 use sha3::digest::Digest;
 use sha3::{Sha3_256, Sha3_384, Sha3_512};
 
-use crate::subtlecrypto::{Algorithm, CryptoAlgorithm};
+use crate::script_webcrypto::subtlecrypto::{Algorithm, CryptoAlgorithm};
 
 /// <https://wicg.github.io/webcrypto-modern-algos/#sha3-operations-digest>
 pub(crate) fn digest(normalized_algorithm: &Algorithm, message: &[u8]) -> Result<Vec<u8>, Error> {

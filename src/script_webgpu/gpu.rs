@@ -25,9 +25,11 @@ use servo_constellation_traits::ScriptToConstellationMessage;
 use webgpu_traits::{PowerPreference, RequestAdapterOptions, WebGPUAdapterResponse};
 
 use super::wgsllanguagefeatures::WGSLLanguageFeatures;
-use crate::dom::bindings::error::Error;
-use crate::gpuadapter::GPUAdapter;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait};
+use crate::script_webgpu::dom::bindings::error::Error;
+use crate::script_webgpu::gpuadapter::GPUAdapter;
+use crate::script_webgpu::traits::{
+    Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
+};
 
 #[dom_struct]
 pub struct GPU<D: DomTypes> {

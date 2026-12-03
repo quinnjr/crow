@@ -13,7 +13,6 @@ use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use layout_api::{HTMLMediaData, MediaMetadata};
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::fetch::fetch_controller::FetchController;
 use net_traits::image_cache::{
@@ -30,26 +29,27 @@ use servo_media::player::video::VideoFrame;
 use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::HTMLVideoElementBinding::HTMLVideoElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, LayoutDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlmediaelement::{HTMLMediaElement, NetworkState, ReadyState};
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeDamage, NodeTraits};
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::event_loop::document_loader::{LoadBlocker, LoadType};
-use crate::fetch::fetch::RequestWithGlobalScope;
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::layout_api::{HTMLMediaData, MediaMetadata};
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::HTMLVideoElementBinding::HTMLVideoElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlmediaelement::{HTMLMediaElement, NetworkState, ReadyState};
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{Node, NodeDamage, NodeTraits};
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::event_loop::document_loader::{LoadBlocker, LoadType};
+use crate::script::fetch::fetch::RequestWithGlobalScope;
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 #[dom_struct]
 pub(crate) struct HTMLVideoElement {
@@ -72,7 +72,7 @@ pub(crate) struct HTMLVideoElement {
     #[cfg(feature = "webgpu")]
     #[conditional_malloc_size_of]
     /// Planar texture for WebGPU
-    planar_texture: DomRefCell<Option<Rc<crate::dom::gpuexternaltexture::PlanarTexture>>>,
+    planar_texture: DomRefCell<Option<Rc<crate::script::dom::gpuexternaltexture::PlanarTexture>>>,
 }
 
 impl HTMLVideoElement {
@@ -171,12 +171,12 @@ impl HTMLVideoElement {
     #[cfg(feature = "webgpu")]
     pub(crate) fn planar_video_for_webgpu(
         &self,
-        device: &crate::dom::types::GPUDevice,
+        device: &crate::script::dom::types::GPUDevice,
     ) -> Fallible<(
         Size2D<u32>,
-        Option<Rc<crate::dom::gpuexternaltexture::PlanarTexture>>,
+        Option<Rc<crate::script::dom::gpuexternaltexture::PlanarTexture>>,
     )> {
-        use crate::dom::gpuexternaltexture::PlanarTexture;
+        use crate::script::dom::gpuexternaltexture::PlanarTexture;
         // 1. If source is not origin-clean, throw a SecurityError and return.
         if !self.origin_is_clean() {
             return Err(script_bindings::error::Error::Security(Some(
@@ -383,7 +383,7 @@ impl HTMLVideoElement {
     }
 }
 
-impl HTMLVideoElementMethods<crate::DomTypeHolder> for HTMLVideoElement {
+impl HTMLVideoElementMethods<crate::script::DomTypeHolder> for HTMLVideoElement {
     // <https://html.spec.whatwg.org/multipage/#dom-video-width>
     make_dimension_uint_getter!(Width, "width");
 

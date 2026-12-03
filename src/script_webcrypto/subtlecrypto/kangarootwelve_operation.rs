@@ -5,7 +5,7 @@
 use k12::{CustomRefKt128, CustomRefKt256, ExtendableOutput, Update};
 use script_bindings::error::Error;
 
-use crate::subtlecrypto::{CryptoAlgorithm, KangarooTwelveParams};
+use crate::script_webcrypto::subtlecrypto::{CryptoAlgorithm, KangarooTwelveParams};
 
 /// <https://wicg.github.io/webcrypto-modern-algos/#kangarootwelve-operations-digest>
 pub(crate) fn digest(

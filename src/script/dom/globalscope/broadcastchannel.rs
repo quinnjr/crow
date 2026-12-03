@@ -12,14 +12,14 @@ use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_constellation_traits::BroadcastChannelMsg;
 use uuid::Uuid;
 
-use crate::dom::bindings::codegen::Bindings::BroadcastChannelBinding::BroadcastChannelMethods;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::BroadcastChannelBinding::BroadcastChannelMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct BroadcastChannel {
@@ -68,7 +68,7 @@ impl BroadcastChannel {
     }
 }
 
-impl BroadcastChannelMethods<crate::DomTypeHolder> for BroadcastChannel {
+impl BroadcastChannelMethods<crate::script::DomTypeHolder> for BroadcastChannel {
     /// <https://html.spec.whatwg.org/multipage/#broadcastchannel>
     fn Constructor(
         cx: &mut JSContext,

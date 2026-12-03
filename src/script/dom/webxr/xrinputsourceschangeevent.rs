@@ -11,19 +11,19 @@ use script_bindings::reflector::reflect_dom_object_with_proto;
 use script_bindings::root::DomSlice;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::XRInputSourcesChangeEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::XRInputSourcesChangeEventBinding::{
     self, XRInputSourcesChangeEventMethods,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::event::Event;
-use crate::dom::window::Window;
-use crate::dom::xrinputsource::XRInputSource;
-use crate::dom::xrsession::XRSession;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::event::Event;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrinputsource::XRInputSource;
+use crate::script::dom::xrsession::XRSession;
+use crate::script::realms::enter_auto_realm;
 
 #[dom_struct]
 pub(crate) struct XRInputSourcesChangeEvent {
@@ -94,7 +94,7 @@ impl XRInputSourcesChangeEvent {
     }
 }
 
-impl XRInputSourcesChangeEventMethods<crate::DomTypeHolder> for XRInputSourcesChangeEvent {
+impl XRInputSourcesChangeEventMethods<crate::script::DomTypeHolder> for XRInputSourcesChangeEvent {
     /// <https://immersive-web.github.io/webxr/#dom-xrinputsourceschangeevent-xrinputsourceschangeevent>
     fn Constructor(
         cx: &mut JSContext,

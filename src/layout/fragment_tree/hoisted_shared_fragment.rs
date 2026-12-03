@@ -5,7 +5,7 @@
 use malloc_size_of_derive::MallocSizeOf;
 
 use super::Fragment;
-use crate::positioned::StaticPositionRect;
+use crate::layout::positioned::StaticPositionRect;
 
 /// A reference to a Fragment which is shared between `HoistedAbsolutelyPositionedBox`
 /// and its placeholder `AbsoluteOrFixedPositionedFragment` in the original tree position.

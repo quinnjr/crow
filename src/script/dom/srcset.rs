@@ -18,14 +18,14 @@ use style::values::specified::source_size_list::SourceSizeList;
 use style_traits::ParsingMode;
 use xml5ever::local_name;
 
-use crate::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
-use crate::dom::htmlimageelement::HTMLImageElement;
-use crate::dom::htmllinkelement::HTMLLinkElement;
-use crate::dom::htmlpictureelement::HTMLPictureElement;
-use crate::dom::htmlsourceelement::HTMLSourceElement;
-use crate::dom::medialist::MediaList;
-use crate::dom::node::NodeTraits;
-use crate::dom::{Document, Element, Node};
+use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
+use crate::script::dom::htmlimageelement::HTMLImageElement;
+use crate::script::dom::htmllinkelement::HTMLLinkElement;
+use crate::script::dom::htmlpictureelement::HTMLPictureElement;
+use crate::script::dom::htmlsourceelement::HTMLSourceElement;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::{Document, Element, Node};
 
 /// Supported image MIME types as defined by
 /// <https://mimesniff.spec.whatwg.org/#image-mime-type>.

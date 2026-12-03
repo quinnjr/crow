@@ -11,19 +11,19 @@ use webxr_api::{
     SelectKind, TargetRayMode,
 };
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::FakeXRDeviceBinding::FakeXRRigidTransformInit;
-use crate::dom::bindings::codegen::Bindings::FakeXRInputControllerBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::FakeXRDeviceBinding::FakeXRRigidTransformInit;
+use crate::script::dom::bindings::codegen::Bindings::FakeXRInputControllerBinding::{
     FakeXRButtonStateInit, FakeXRButtonType, FakeXRInputControllerMethods,
 };
-use crate::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
+use crate::script::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
     XRHandedness, XRTargetRayMode,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::fakexrdevice::get_origin;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::fakexrdevice::get_origin;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct FakeXRInputController {
@@ -66,7 +66,7 @@ impl FakeXRInputController {
     }
 }
 
-impl FakeXRInputControllerMethods<crate::DomTypeHolder> for FakeXRInputController {
+impl FakeXRInputControllerMethods<crate::script::DomTypeHolder> for FakeXRInputController {
     /// <https://immersive-web.github.io/webxr-test-api/#dom-fakexrinputcontroller-setpointerorigin>
     fn SetPointerOrigin(&self, origin: &FakeXRRigidTransformInit, _emulated: bool) -> Fallible<()> {
         self.send_message(MockInputMsg::SetPointerOrigin(Some(get_origin(origin)?)));

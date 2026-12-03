@@ -26,12 +26,14 @@ use webgpu_traits::{
     WebGPUTexture, WebGPUTextureView,
 };
 
-use crate::JSTraceable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::gpudevice::GPUDevice;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUHTMLVideoTrait, WebGPUPromise};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::refcounted::Trusted;
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpudevice::GPUDevice;
+use crate::script_webgpu::traits::{
+    Equivalence, WebGPUGlobalTrait, WebGPUHTMLVideoTrait, WebGPUPromise,
+};
 
 /// Backing of GPUExternalTexture
 #[derive(JSTraceable, MallocSizeOf)]

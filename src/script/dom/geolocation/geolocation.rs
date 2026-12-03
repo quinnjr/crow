@@ -29,18 +29,18 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::root::DomRoot;
 use servo_base::generic_channel::GenericCallback;
 
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::geolocationposition::GeolocationPosition;
-use crate::dom::geolocationpositionerror::GeolocationPositionError;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::permissions::{
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::geolocationposition::GeolocationPosition;
+use crate::script::dom::geolocationpositionerror::GeolocationPositionError;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::permissions::{
     AsyncPermissionRequest, descriptor_permission_state, record_permission_request_result,
     request_permission_to_use_async,
 };
-use crate::event_loop::timers::{OneshotTimerCallback, OneshotTimerHandle};
+use crate::script::event_loop::timers::{OneshotTimerCallback, OneshotTimerHandle};
 
 /// Identifies one in-flight *request a position* algorithm.
 type RequestId = u32;
@@ -808,7 +808,7 @@ impl GeolocationMethods<DomTypeHolder> for Geolocation {
     }
 }
 
-impl OwnerWindow<crate::DomTypeHolder> for Geolocation {}
+impl OwnerWindow<crate::script::DomTypeHolder> for Geolocation {}
 
 /// Fires when `PositionOptions.timeout` elapses before a position has been acquired.
 #[derive(JSTraceable, MallocSizeOf)]

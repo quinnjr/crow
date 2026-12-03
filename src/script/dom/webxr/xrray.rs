@@ -11,15 +11,17 @@ use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use script_bindings::trace::RootedTraceableBox;
 use webxr_api::{ApiSpace, Ray};
 
-use crate::dom::bindings::buffer_source::HeapBufferSource;
-use crate::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
-use crate::dom::bindings::codegen::Bindings::XRRayBinding::{XRRayDirectionInit, XRRayMethods};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::dompointreadonly::DOMPointReadOnly;
-use crate::dom::window::Window;
-use crate::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::bindings::buffer_source::HeapBufferSource;
+use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
+use crate::script::dom::bindings::codegen::Bindings::XRRayBinding::{
+    XRRayDirectionInit, XRRayMethods,
+};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::dompointreadonly::DOMPointReadOnly;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
 
 #[dom_struct]
 pub(crate) struct XRRay {
@@ -53,7 +55,7 @@ impl XRRay {
     }
 }
 
-impl XRRayMethods<crate::DomTypeHolder> for XRRay {
+impl XRRayMethods<crate::script::DomTypeHolder> for XRRay {
     /// <https://immersive-web.github.io/hit-test/#dom-xrray-xrray>
     fn Constructor(
         cx: &mut JSContext,

@@ -25,7 +25,6 @@ use js::context::{JSContext, NoGC};
 use keyboard_types::{
     Code, Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey,
 };
-use layout_api::{HitTestFlags, ScrollContainerQueryFlags, node_id_from_scroll_id};
 use rustc_hash::FxHashMap;
 use script_bindings::cell::DomRefCell;
 use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
@@ -51,40 +50,43 @@ use style::Atom;
 use style_traits::CSSPixel;
 use webrender_api::ExternalScrollId;
 
+use crate::layout_api::{HitTestFlags, ScrollContainerQueryFlags, node_id_from_scroll_id};
 #[cfg(feature = "gamepad")]
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::PermissionName;
-use crate::dom::bindings::inheritance::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::bindings::trace::NoTrace;
-use crate::dom::document::FireMouseEventType;
-use crate::dom::document::editing::editing_action_from_keyboard_event;
-use crate::dom::document::focus::FocusableArea;
-use crate::dom::document::interactive_element_command::InteractiveElementCommand;
-use crate::dom::event::{EventBubbles, EventCancelable, EventComposed, EventFlags};
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::PermissionName;
+use crate::script::dom::bindings::inheritance::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::bindings::trace::NoTrace;
+use crate::script::dom::document::FireMouseEventType;
+use crate::script::dom::document::editing::editing_action_from_keyboard_event;
+use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::document::interactive_element_command::InteractiveElementCommand;
+use crate::script::dom::event::{EventBubbles, EventCancelable, EventComposed, EventFlags};
 #[cfg(feature = "gamepad")]
-use crate::dom::gamepad::gamepad::{Gamepad, contains_user_gesture};
+use crate::script::dom::gamepad::gamepad::{Gamepad, contains_user_gesture};
 #[cfg(feature = "gamepad")]
-use crate::dom::gamepad::gamepadevent::GamepadEventType;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::htmldialogelement::HTMLDialogElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::keyboardevent::KeyboardEvent;
-use crate::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::{self, Node, NodeTraits};
-use crate::dom::pointerevent::{PointerEvent, PointerId};
-use crate::dom::types::{
+use crate::script::dom::gamepad::gamepadevent::GamepadEventType;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::htmldialogelement::HTMLDialogElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::keyboardevent::KeyboardEvent;
+use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::{self, Node, NodeTraits};
+use crate::script::dom::pointerevent::{PointerEvent, PointerId};
+use crate::script::dom::types::{
     Element, Event, EventTarget, GlobalScope, HTMLAnchorElement, HTMLAreaElement, HTMLImageElement,
     HTMLLabelElement, MouseEvent, Touch, TouchEvent, TouchList, WheelEvent, Window,
 };
-use crate::dom::window::scrolling_box::{ScrollAxisState, ScrollRequirement, ScrollingBoxAxis};
-use crate::dom::window::windowproxy::WindowOpenType;
-use crate::drag::drag_gesture::DragGesture;
-use crate::navigation::navigate;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::window::scrolling_box::{
+    ScrollAxisState, ScrollRequirement, ScrollingBoxAxis,
+};
+use crate::script::dom::window::windowproxy::WindowOpenType;
+use crate::script::drag::drag_gesture::DragGesture;
+use crate::script::navigation::navigate;
+use crate::script::realms::enter_auto_realm;
 
 /// A data structure used for tracking the state of a particular mouse button's clicks.
 /// This is used to determine when to fire click events and for click counting. Click
@@ -211,8 +213,8 @@ struct PendingInputEvents {
 }
 
 /// The [`DocumentEventHandler`] is a structure responsible for handling input events for
-/// the [`crate::Document`] and storing data related to event handling. It exists to
-/// decrease the size of the [`crate::Document`] structure.
+/// the [`crate::script::Document`] and storing data related to event handling. It exists to
+/// decrease the size of the [`crate::script::Document`] structure.
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 pub(crate) struct DocumentEventHandler {

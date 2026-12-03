@@ -12,8 +12,8 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::root::DomRoot;
 use script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub struct GeolocationPositionError {

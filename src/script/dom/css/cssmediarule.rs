@@ -15,13 +15,13 @@ use style_traits::ToCss;
 use super::cssconditionrule::CSSConditionRule;
 use super::cssrule::SpecificCSSRule;
 use super::cssstylesheet::CSSStyleSheet;
-use crate::dom::bindings::codegen::Bindings::CSSMediaRuleBinding::CSSMediaRuleMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssgroupingrule::CSSGroupingRule;
-use crate::dom::medialist::MediaList;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSMediaRuleBinding::CSSMediaRuleMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssgroupingrule::CSSGroupingRule;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct CSSMediaRule {
@@ -111,7 +111,7 @@ impl SpecificCSSRule for CSSMediaRule {
     }
 }
 
-impl CSSMediaRuleMethods<crate::DomTypeHolder> for CSSMediaRule {
+impl CSSMediaRuleMethods<crate::script::DomTypeHolder> for CSSMediaRule {
     /// <https://drafts.csswg.org/cssom/#dom-cssgroupingrule-media>
     fn Media(&self, cx: &mut JSContext) -> DomRoot<MediaList> {
         self.medialist(cx)

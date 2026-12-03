@@ -9,11 +9,11 @@ use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
 use script_bindings::error::Error;
 use script_bindings::root::DomRoot;
 
-use crate::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
-use crate::subtlecrypto::{
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
+use crate::script_webcrypto::subtlecrypto::{
     Algorithm, Argon2Params, CryptoAlgorithm, KeyAlgorithm, KeyAlgorithmAndDerivatives,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://wicg.github.io/webcrypto-modern-algos/#argon2-operations-derive-bits>
 pub(crate) fn derive_bits<D: Equivalence>(

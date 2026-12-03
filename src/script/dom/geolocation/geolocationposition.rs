@@ -9,9 +9,9 @@ use script_bindings::codegen::GenericBindings::GeolocationPositionBinding::Geolo
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::root::{Dom, DomRoot};
 
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::geolocationcoordinates::GeolocationCoordinates;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::geolocationcoordinates::GeolocationCoordinates;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub struct GeolocationPosition {

@@ -21,15 +21,6 @@ use euclid::{Point2D, Rect, Scale, Size2D};
 use fonts::{FontContext, FontContextWebFontMethods};
 use fonts_traits::{StylesheetWebFontLoadFinishedCallback, WebFontSetDifference};
 use icu_locale_core::subtags::Language;
-use layout_api::{
-    AccessibilityActionRequest, AccessibilityDamage, AxesOverflow, BoxAreaType, CSSPixelRectVec,
-    ContainerTimingRecord, DangerousStyleNode, HitTestFlags, HitTestResult, IFrameSizes, Layout,
-    LayoutConfig, LayoutDamage, LayoutElement, LayoutFactory, LayoutNode, NodeRenderingType,
-    OffsetParentResponse, PhysicalSides, QueryMsg, ReflowGoal, ReflowPhasesRun, ReflowRequest,
-    ReflowRequestAccessibility, ReflowRequestRestyle, ReflowResult, ReflowStatistics,
-    ScrollContainerQueryFlags, ScrollContainerResponse, SegmentGranularity, TrustedNodeAddress,
-    with_layout_state,
-};
 use log::{debug, warn};
 use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
 use net_traits::image_cache::ImageCache;
@@ -42,10 +33,6 @@ use profile_traits::time::{
 };
 use profile_traits::{path, time_profile};
 use rustc_hash::FxHashMap;
-use script::HTML_INPUT_TYPE_SUBMIT_DEFAULT_VALUE;
-use script::layout_dom::{
-    ServoDangerousStyleDocument, ServoDangerousStyleElement, ServoLayoutElement, ServoLayoutNode,
-};
 use script_traits::{DrawAPaintImageResult, PaintWorkletError, Painter, ScriptThreadMessage};
 use servo_arc::Arc as ServoArc;
 use servo_base::Epoch;
@@ -88,13 +75,15 @@ use url::Url;
 use webrender_api::ExternalScrollId;
 use webrender_api::units::{DevicePixel, LayoutRect, LayoutVector2D};
 
-use crate::accessibility::{AccessibilityContext, AccessibilityDamageMap, AccessibilityTree};
-use crate::context::{CachedImageOrError, ImageResolver, LayoutContext};
-use crate::display_list::{
+use crate::layout::accessibility::{
+    AccessibilityContext, AccessibilityDamageMap, AccessibilityTree,
+};
+use crate::layout::context::{CachedImageOrError, ImageResolver, LayoutContext};
+use crate::layout::display_list::{
     DisplayListBuilder, HitTest, PaintTimingHandler, StackingContextTree, TopLayerContents,
 };
-use crate::dom::NodeExt;
-use crate::query::{
+use crate::layout::dom::NodeExt;
+use crate::layout::query::{
     BoxAreaInclusion, find_character_offset_in_fragment_descendants, get_the_text_steps,
     process_box_area_request, process_box_areas_request, process_client_rect_request,
     process_containing_block_descendant_query, process_containing_block_query,
@@ -103,9 +92,22 @@ use crate::query::{
     process_resolved_font_style_query, process_resolved_style_request,
     process_scroll_container_query,
 };
-use crate::selection::PositionInInlineFormattingContext;
-use crate::traversal::{RecalcStyle, compute_damage_and_rebuild_box_tree};
-use crate::{BoxTree, FragmentTree};
+use crate::layout::selection::PositionInInlineFormattingContext;
+use crate::layout::traversal::{RecalcStyle, compute_damage_and_rebuild_box_tree};
+use crate::layout::{BoxTree, FragmentTree};
+use crate::layout_api::{
+    AccessibilityActionRequest, AccessibilityDamage, AxesOverflow, BoxAreaType, CSSPixelRectVec,
+    ContainerTimingRecord, DangerousStyleNode, HitTestFlags, HitTestResult, IFrameSizes, Layout,
+    LayoutConfig, LayoutDamage, LayoutElement, LayoutFactory, LayoutNode, NodeRenderingType,
+    OffsetParentResponse, PhysicalSides, QueryMsg, ReflowGoal, ReflowPhasesRun, ReflowRequest,
+    ReflowRequestAccessibility, ReflowRequestRestyle, ReflowResult, ReflowStatistics,
+    ScrollContainerQueryFlags, ScrollContainerResponse, SegmentGranularity, TrustedNodeAddress,
+    with_layout_state,
+};
+use crate::script::HTML_INPUT_TYPE_SUBMIT_DEFAULT_VALUE;
+use crate::script::layout_dom::{
+    ServoDangerousStyleDocument, ServoDangerousStyleElement, ServoLayoutElement, ServoLayoutNode,
+};
 
 // This mutex is necessary due to syncronisation issues between two different types of thread-local storage
 // which manifest themselves when the layout thread tries to layout iframes in parallel with the main page
@@ -492,7 +494,10 @@ impl Layout for LayoutThread {
     }
 
     #[servo_tracing::instrument(skip_all)]
-    fn query_element_inner_outer_text(&self, node: layout_api::TrustedNodeAddress) -> String {
+    fn query_element_inner_outer_text(
+        &self,
+        node: crate::layout_api::TrustedNodeAddress,
+    ) -> String {
         with_layout_state(|| {
             let node = unsafe { ServoLayoutNode::new(&node) };
             get_the_text_steps(node)

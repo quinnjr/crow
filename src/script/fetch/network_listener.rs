@@ -14,13 +14,13 @@ use net_traits::{
 };
 use servo_url::ServoUrl;
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performanceentry::PerformanceEntry;
-use crate::dom::performance::performanceresourcetiming::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performanceentry::PerformanceEntry;
+use crate::script::dom::performance::performanceresourcetiming::{
     InitiatorType, PerformanceResourceTiming,
 };
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::tasks::task_source::SendableTaskSource;
 
 pub(crate) trait ResourceTimingListener {
     fn resource_timing_information(&self) -> (InitiatorType, ServoUrl);

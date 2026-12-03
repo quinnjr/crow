@@ -8,16 +8,16 @@ use js::rust::HandleObject;
 use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::RTCErrorEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::RTCErrorEventBinding::{
     RTCErrorEventInit, RTCErrorEventMethods,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::rtcerror::RTCError;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::rtcerror::RTCError;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct RTCErrorEvent {
@@ -67,7 +67,7 @@ impl RTCErrorEvent {
     }
 }
 
-impl RTCErrorEventMethods<crate::DomTypeHolder> for RTCErrorEvent {
+impl RTCErrorEventMethods<crate::script::DomTypeHolder> for RTCErrorEvent {
     /// <https://www.w3.org/TR/webrtc/#dom-rtcerrorevent-constructor>
     fn Constructor(
         cx: &mut JSContext,

@@ -7,13 +7,13 @@ use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
 use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
 use script_bindings::inheritance::Castable;
 
-use crate::dom::document::Document;
-use crate::dom::html::htmlbrelement::HTMLBRElement;
-use crate::dom::html::htmlhrelement::HTMLHRElement;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::htmltableelement::HTMLTableElement;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlbrelement::HTMLBRElement;
+use crate::script::dom::html::htmlhrelement::HTMLHRElement;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::htmltableelement::HTMLTableElement;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-forwarddelete-command>
 pub(crate) fn execute_forward_delete_command(

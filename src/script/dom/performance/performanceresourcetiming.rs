@@ -13,13 +13,13 @@ use time::Duration;
 use xml5ever::LocalName;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformanceResourceTimingBinding::PerformanceResourceTimingMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceResourceTimingBinding::PerformanceResourceTimingMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::globalscope::GlobalScope;
 // TODO UA may choose to limit how many resources are included as PerformanceResourceTiming objects
 // recommended minimum is 150, can be changed by setResourceTimingBufferSize in performance
 // https://w3c.github.io/resource-timing/#sec-extensions-performance-interface
@@ -155,7 +155,7 @@ impl PerformanceResourceTiming {
 }
 
 // https://w3c.github.io/resource-timing/
-impl PerformanceResourceTimingMethods<crate::DomTypeHolder> for PerformanceResourceTiming {
+impl PerformanceResourceTimingMethods<crate::script::DomTypeHolder> for PerformanceResourceTiming {
     /// <https://w3c.github.io/resource-timing/#dom-performanceresourcetiming-initiatortype>
     fn InitiatorType(&self) -> DOMString {
         match self.initiator_type {

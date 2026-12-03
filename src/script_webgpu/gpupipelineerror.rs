@@ -15,11 +15,11 @@ use script_bindings::inheritance::Castable;
 use script_bindings::reflector::reflect_dom_object_with_proto_and_wrap;
 use script_bindings::traits::DomExceptionTrait;
 
-use crate::JSTraceable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::gpuerror::GPUError;
-use crate::traits::Equivalence;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::gpuerror::GPUError;
+use crate::script_webgpu::traits::Equivalence;
 
 /// <https://gpuweb.github.io/gpuweb/#gpupipelineerror>
 #[dom_struct]

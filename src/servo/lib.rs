@@ -41,6 +41,22 @@
 //!
 //! [`winit_minimal`]: https://github.com/quinnjr/crow/blob/main/src/servo/examples/winit_minimal.rs
 
+#![cfg_attr(crown, feature(register_tool))]
+#![cfg_attr(crown, register_tool(crown))]
+
+#[macro_use]
+extern crate js;
+#[macro_use]
+extern crate jstraceable_derive;
+#[macro_use]
+extern crate log;
+#[macro_use]
+extern crate malloc_size_of_derive;
+#[macro_use]
+extern crate stylo_atoms;
+#[macro_use]
+extern crate script_bindings;
+
 mod clipboard_delegate;
 #[cfg(feature = "gamepad")]
 mod gamepad_delegate;
@@ -65,6 +81,9 @@ mod webview_delegate;
 
 // These are Servo's public exports. Everything (apart from a couple exceptions below)
 // should be exported at the root. See <https://github.com/servo/servo/issues/18475>.
+// The DOM proc macros (`#[dom_struct]`, `#[derive(JSTraceable)]`) emit these
+// names as `crate::…` paths, so they must resolve at the crate root.
+pub(crate) use ::js::gc::Traceable as JSTraceable;
 pub use accesskit;
 pub use embedder_traits::user_contents::UserScript;
 pub use embedder_traits::{submit_resource_reader, *};
@@ -89,6 +108,9 @@ pub use profile_traits;
 // This should be replaced with an API on ServoBuilder.
 // See <https://github.com/servo/servo/issues/40950>.
 pub use resources;
+pub(crate) use script_bindings::inheritance::HasParent;
+pub(crate) use script_bindings::reflector::{DomObject, MutDomObject, Reflector};
+pub(crate) use script_bindings::trace::CustomTraceable;
 pub use servo_base::generic_channel::GenericSender;
 pub use servo_base::id::WebViewId;
 pub use servo_config::opts::{DiagnosticsLogging, DiagnosticsLoggingOption, Opts, OutputOptions};
@@ -155,3 +177,32 @@ pub mod protocol_handler {
 // We need to reference this crate, in order for the linker not to remove it.
 #[cfg(all(feature = "baked-in-resources", not(target_env = "ohos")))]
 use servo_default_resources as _;
+
+#[doc(hidden)]
+#[path = "../layout/lib.rs"]
+pub mod layout;
+
+#[doc(hidden)]
+#[path = "../script/lib.rs"]
+pub mod script;
+
+#[doc(hidden)]
+#[path = "../constellation/lib.rs"]
+pub mod constellation;
+
+#[cfg(feature = "webgpu")]
+#[doc(hidden)]
+#[path = "../script_webgpu/lib.rs"]
+pub mod script_webgpu;
+
+#[doc(hidden)]
+#[path = "../script_webcrypto/lib.rs"]
+pub mod script_webcrypto;
+
+#[doc(hidden)]
+#[path = "../metrics/lib.rs"]
+pub mod metrics;
+
+#[doc(hidden)]
+#[path = "../shared/layout/lib.rs"]
+pub mod layout_api;

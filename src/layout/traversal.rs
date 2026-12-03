@@ -4,19 +4,19 @@
 
 use std::sync::Arc;
 
-use layout_api::{
-    DangerousStyleElement, DangerousStyleNode, LayoutDamage, LayoutElement, LayoutNode,
-};
-use script::layout_dom::ServoLayoutNode;
 use style::context::{SharedStyleContext, StyleContext};
 use style::dom::{NodeInfo, TElement, TNode};
 use style::selector_parser::RestyleDamage;
 use style::traversal::{DomTraversal, recalc_style_at};
 
-use crate::BoxTree;
-use crate::context::LayoutContext;
-use crate::dom::{DOMLayoutData, NodeExt};
-use crate::layout_root::LayoutRoot;
+use crate::layout::BoxTree;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{DOMLayoutData, NodeExt};
+use crate::layout::layout_root::LayoutRoot;
+use crate::layout_api::{
+    DangerousStyleElement, DangerousStyleNode, LayoutDamage, LayoutElement, LayoutNode,
+};
+use crate::script::layout_dom::ServoLayoutNode;
 
 pub struct RecalcStyle<'a> {
     context: &'a LayoutContext<'a>,

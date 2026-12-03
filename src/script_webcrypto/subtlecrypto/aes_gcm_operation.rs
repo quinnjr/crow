@@ -14,12 +14,12 @@ use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
 use script_bindings::error::Error;
 use script_bindings::root::DomRoot;
 
-use crate::cryptokey::{CryptoKey, Handle};
-use crate::subtlecrypto::aes_common::AesAlgorithm;
-use crate::subtlecrypto::{
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle};
+use crate::script_webcrypto::subtlecrypto::aes_common::AesAlgorithm;
+use crate::script_webcrypto::subtlecrypto::{
     AesDerivedKeyParams, AesGcmParams, AesKeyGenParams, ExportedKey, aes_common,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#aes-gcm-operations-encrypt>
 pub(crate) fn encrypt<D: Equivalence>(

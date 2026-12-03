@@ -13,7 +13,6 @@ use embedder_traits::{
     ScriptToEmbedderChan,
 };
 use js::context::JSContext;
-use layout_api::SegmentGranularity;
 use script_bindings::match_domstring_ascii;
 use script_bindings::root::Dom;
 use script_bindings::trace::CustomTraceable;
@@ -23,16 +22,17 @@ use servo_base::id::WebViewId;
 use servo_base::text::{AssumeUnder4GB, RangeAny, Utf8CodeUnits, Utf16CodeUnits, Utf32CodeUnits};
 use servo_base::{Rope, RopeIndex, RopeMovement, RopeSlice};
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::editing::MouseButtonSelectionAction;
-use crate::dom::event::Event;
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::mouseevent::MouseEvent;
-use crate::dom::text_control::TextControlElement;
-use crate::dom::types::{HTMLInputElement, HTMLTextAreaElement};
-use crate::dom::{Element, NodeTraits};
-use crate::drag::drag_gesture::{DragGesture, DragHandler};
+use crate::layout_api::SegmentGranularity;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::editing::MouseButtonSelectionAction;
+use crate::script::dom::event::Event;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::mouseevent::MouseEvent;
+use crate::script::dom::text_control::TextControlElement;
+use crate::script::dom::types::{HTMLInputElement, HTMLTextAreaElement};
+use crate::script::dom::{Element, NodeTraits};
+use crate::script::drag::drag_gesture::{DragGesture, DragHandler};
 
 /// A trait which abstracts access to the embedder's clipboard in order to allow unit
 /// testing clipboard-dependent parts of `script`.

@@ -5,9 +5,9 @@
 use js::context::JSContext;
 use script_traits::ConstellationInputEvent;
 
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::text_input::TextInputSelectionDragHandler;
-use crate::drag::document_selection_drag::DocumentSelectionDragHandler;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::text_input::TextInputSelectionDragHandler;
+use crate::script::drag::document_selection_drag::DocumentSelectionDragHandler;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

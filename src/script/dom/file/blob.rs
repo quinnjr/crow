@@ -21,21 +21,21 @@ use servo_base::id::{BlobId, BlobIndex};
 use servo_constellation_traits::{BlobData, BlobImpl};
 use uuid::Uuid;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
-use crate::dom::bindings::codegen::Bindings::BlobBinding;
-use crate::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding;
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     ArrayBufferOrArrayBufferViewOrBlobOrString, ArrayBufferViewOrArrayBuffer,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::encoding::textdecoderstream::TextDecoderStream;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::stream::readablestream::{ReadableStream, pipe_through};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::encoding::textdecoderstream::TextDecoderStream;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::stream::readablestream::{ReadableStream, pipe_through};
 
 /// <https://w3c.github.io/FileAPI/#dfn-Blob>
 #[dom_struct]
@@ -99,7 +99,7 @@ impl Blob {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for Blob {
+impl Serializable<crate::script::DomTypeHolder> for Blob {
     type Index = BlobIndex;
     type Data = BlobImpl;
 
@@ -248,7 +248,7 @@ pub(crate) fn process_blob_parts(
     Ok(bytes)
 }
 
-impl BlobMethods<crate::DomTypeHolder> for Blob {
+impl BlobMethods<crate::script::DomTypeHolder> for Blob {
     // https://w3c.github.io/FileAPI/#constructorBlob
     #[expect(non_snake_case)]
     fn Constructor(

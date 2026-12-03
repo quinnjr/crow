@@ -17,19 +17,19 @@ use script_bindings::dom::UnrootedDom;
 use servo_config::pref;
 use style::str::HTML_SPACE_CHARACTERS;
 
-use crate::dom::bindings::codegen::Bindings::HTMLMetaElementBinding::HTMLMetaElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlheadelement::HTMLHeadElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
+use crate::script::dom::bindings::codegen::Bindings::HTMLMetaElementBinding::HTMLMetaElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlheadelement::HTMLHeadElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
 
 #[dom_struct]
 pub(crate) struct HTMLMetaElement {
@@ -289,7 +289,7 @@ impl HTMLMetaElement {
     }
 }
 
-impl HTMLMetaElementMethods<crate::DomTypeHolder> for HTMLMetaElement {
+impl HTMLMetaElementMethods<crate::script::DomTypeHolder> for HTMLMetaElement {
     // https://html.spec.whatwg.org/multipage/#dom-meta-name
     make_getter!(Name, "name");
 

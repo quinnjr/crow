@@ -24,12 +24,12 @@ use super::csspropertyrule::CSSPropertyRule;
 use super::cssstylerule::CSSStyleRule;
 use super::cssstylesheet::CSSStyleSheet;
 use super::csssupportsrule::CSSSupportsRule;
-use crate::dom::bindings::codegen::Bindings::CSSRuleBinding::CSSRuleMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::cssgroupingrule::CSSGroupingRule;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSRuleBinding::CSSRuleMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::cssgroupingrule::CSSGroupingRule;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct CSSRule {
@@ -299,7 +299,7 @@ impl CSSRule {
     }
 }
 
-impl CSSRuleMethods<crate::DomTypeHolder> for CSSRule {
+impl CSSRuleMethods<crate::script::DomTypeHolder> for CSSRule {
     /// <https://drafts.csswg.org/cssom/#dom-cssrule-type>
     fn Type(&self) -> u16 {
         let rule_type = self.as_specific().ty() as u16;

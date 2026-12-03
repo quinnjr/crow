@@ -15,13 +15,13 @@ use script_bindings::traits::DomExceptionTrait;
 use servo_base::id::{DomExceptionId, DomExceptionIndex};
 use servo_constellation_traits::DomException;
 
-use crate::dom::bindings::codegen::Bindings::DOMExceptionBinding::{
+use crate::script::dom::bindings::codegen::Bindings::DOMExceptionBinding::{
     DOMExceptionConstants, DOMExceptionMethods,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[repr(u16)]
 #[expect(clippy::enum_variant_names)]
@@ -212,7 +212,7 @@ impl DOMException {
     }
 }
 
-impl DOMExceptionMethods<crate::DomTypeHolder> for DOMException {
+impl DOMExceptionMethods<crate::script::DomTypeHolder> for DOMException {
     /// <https://webidl.spec.whatwg.org/#dom-domexception-domexception>
     fn Constructor(
         cx: &mut JSContext,
@@ -248,7 +248,7 @@ impl DOMExceptionMethods<crate::DomTypeHolder> for DOMException {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for DOMException {
+impl Serializable<crate::script::DomTypeHolder> for DOMException {
     type Index = DomExceptionIndex;
     type Data = DomException;
 

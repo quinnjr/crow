@@ -5,7 +5,7 @@
 use net_traits::blob_url_store::{BlobResolver, UrlWithBlobClaim};
 use servo_url::ServoUrl;
 
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::globalscope::GlobalScope;
 
 pub(crate) fn ensure_blob_referenced_by_url_is_kept_alive(
     global: &GlobalScope,

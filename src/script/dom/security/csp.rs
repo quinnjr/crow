@@ -24,19 +24,19 @@ use servo_constellation_traits::{LoadData, LoadOrigin};
 use url::Url;
 
 use super::csppolicyviolationreport::CSPViolationReportBuilder;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::reporting::reportingobserver::ReportingObserver;
-use crate::dom::security::cspviolationreporttask::CSPViolationReportTask;
-use crate::dom::trustedtypes::trustedscript::TrustedScript;
-use crate::dom::window::Window;
-use crate::tasks::task::TaskOnce;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::reporting::reportingobserver::ReportingObserver;
+use crate::script::dom::security::cspviolationreporttask::CSPViolationReportTask;
+use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
+use crate::script::dom::window::Window;
+use crate::script::tasks::task::TaskOnce;
 
 pub(crate) trait CspReporting {
     fn is_js_evaluation_allowed(

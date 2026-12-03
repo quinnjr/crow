@@ -6,10 +6,10 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::MediaErrorBinding::MediaErrorMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::MediaErrorBinding::MediaErrorMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct MediaError {
@@ -30,7 +30,7 @@ impl MediaError {
     }
 }
 
-impl MediaErrorMethods<crate::DomTypeHolder> for MediaError {
+impl MediaErrorMethods<crate::script::DomTypeHolder> for MediaError {
     /// <https://html.spec.whatwg.org/multipage/#dom-mediaerror-code>
     fn Code(&self) -> u16 {
         self.code

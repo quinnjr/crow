@@ -6,17 +6,17 @@ use dom_struct::dom_struct;
 use js::context::NoGC;
 use script_bindings::reflector::Reflector;
 
-use crate::dom::bindings::codegen::Bindings::PluginBinding::PluginMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::mimetype::MimeType;
+use crate::script::dom::bindings::codegen::Bindings::PluginBinding::PluginMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::mimetype::MimeType;
 
 #[dom_struct]
 pub(crate) struct Plugin {
     reflector_: Reflector,
 }
 
-impl PluginMethods<crate::DomTypeHolder> for Plugin {
+impl PluginMethods<crate::script::DomTypeHolder> for Plugin {
     /// <https://html.spec.whatwg.org/multipage/#dom-plugin-name>
     fn Name(&self) -> DOMString {
         unreachable!()

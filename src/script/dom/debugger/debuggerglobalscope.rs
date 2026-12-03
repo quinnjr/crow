@@ -29,39 +29,39 @@ use servo_constellation_traits::ScriptToConstellationSender;
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use storage_traits::StorageThreads;
 
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::EnvironmentInfo;
-use crate::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::GetFunctionParameterNames;
-use crate::dom::bindings::codegen::Bindings::DebuggerInterruptEventBinding::{
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::EnvironmentInfo;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::GetFunctionParameterNames;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerInterruptEventBinding::{
     FrameInfo, FrameOffset, PauseReason,
 };
-use crate::dom::bindings::codegen::GenericBindings::DebuggerEvalEventBinding::EvalResult;
-use crate::dom::bindings::codegen::GenericBindings::DebuggerGetPossibleBreakpointsEventBinding::RecommendedBreakpointLocation;
-use crate::dom::bindings::codegen::GenericBindings::DebuggerGlobalScopeBinding::{
+use crate::script::dom::bindings::codegen::GenericBindings::DebuggerEvalEventBinding::EvalResult;
+use crate::script::dom::bindings::codegen::GenericBindings::DebuggerGetPossibleBreakpointsEventBinding::RecommendedBreakpointLocation;
+use crate::script::dom::bindings::codegen::GenericBindings::DebuggerGlobalScopeBinding::{
     DebuggerGlobalScopeMethods, NotifyNewSource, PipelineIdInit,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::define_all_exposed_interfaces;
-use crate::dom::debugger::debuggerblackboxevent::DebuggerBlackboxEvent;
-use crate::dom::debugger::debuggerclearbreakpointevent::DebuggerClearBreakpointEvent;
-use crate::dom::debugger::debuggerframeevent::DebuggerFrameEvent;
-use crate::dom::debugger::debuggergetenvironmentevent::DebuggerGetEnvironmentEvent;
-use crate::dom::debugger::debuggerinterruptevent::DebuggerInterruptEvent;
-use crate::dom::debugger::debuggerresumeevent::DebuggerResumeEvent;
-use crate::dom::debugger::debuggersetbreakpointevent::DebuggerSetBreakpointEvent;
-use crate::dom::debugger::debuggerunblackboxevent::DebuggerUnblackboxEvent;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::types::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::script::dom::debugger::debuggerblackboxevent::DebuggerBlackboxEvent;
+use crate::script::dom::debugger::debuggerclearbreakpointevent::DebuggerClearBreakpointEvent;
+use crate::script::dom::debugger::debuggerframeevent::DebuggerFrameEvent;
+use crate::script::dom::debugger::debuggergetenvironmentevent::DebuggerGetEnvironmentEvent;
+use crate::script::dom::debugger::debuggerinterruptevent::DebuggerInterruptEvent;
+use crate::script::dom::debugger::debuggerresumeevent::DebuggerResumeEvent;
+use crate::script::dom::debugger::debuggersetbreakpointevent::DebuggerSetBreakpointEvent;
+use crate::script::dom::debugger::debuggerunblackboxevent::DebuggerUnblackboxEvent;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::types::{
     DebuggerAddDebuggeeEvent, DebuggerEvalEvent, DebuggerGetPossibleBreakpointsEvent, Event,
 };
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::event_loop::script_thread::with_script_thread;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::IntroductionType;
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::event_loop::script_thread::with_script_thread;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::IntroductionType;
 
 #[dom_struct]
 /// Global scope for interacting with the devtools Debugger API.
@@ -137,8 +137,11 @@ impl DebuggerGlobalScope {
             pipeline_id: debugger_pipeline_id,
             origin: MutableOrigin::new(ImmutableOrigin::new_opaque()),
         });
-        let global =
-            DebuggerGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(cx, &global.origin(), global);
+        let global = DebuggerGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
+            cx,
+            &global.origin(),
+            global,
+        );
 
         let mut realm = enter_auto_realm(cx, &*global);
         let mut realm = realm.current_realm();
@@ -228,8 +231,11 @@ impl DebuggerGlobalScope {
     ) {
         let mut realm = enter_auto_realm(cx, self);
         let cx = &mut realm;
-        let debuggee_pipeline_id =
-            crate::dom::pipelineid::PipelineId::new(cx, self.upcast(), debuggee_pipeline_id);
+        let debuggee_pipeline_id = crate::script::dom::pipelineid::PipelineId::new(
+            cx,
+            self.upcast(),
+            debuggee_pipeline_id,
+        );
         let event = DomRoot::upcast::<Event>(DebuggerAddDebuggeeEvent::new(
             cx,
             self.upcast(),
@@ -261,8 +267,11 @@ impl DebuggerGlobalScope {
         );
         let mut realm = enter_auto_realm(cx, self);
         let cx = &mut realm;
-        let debuggee_pipeline_id =
-            crate::dom::pipelineid::PipelineId::new(cx, self.upcast(), debuggee_pipeline_id);
+        let debuggee_pipeline_id = crate::script::dom::pipelineid::PipelineId::new(
+            cx,
+            self.upcast(),
+            debuggee_pipeline_id,
+        );
         let event = DomRoot::upcast::<Event>(DebuggerEvalEvent::new(
             cx,
             self.upcast(),
@@ -345,7 +354,8 @@ impl DebuggerGlobalScope {
         );
         let mut realm = enter_auto_realm(cx, self);
         let cx = &mut realm.current_realm();
-        let pipeline_id = crate::dom::pipelineid::PipelineId::new(cx, self.upcast(), pipeline_id);
+        let pipeline_id =
+            crate::script::dom::pipelineid::PipelineId::new(cx, self.upcast(), pipeline_id);
         let event = DomRoot::upcast::<Event>(DebuggerFrameEvent::new(
             cx,
             self.upcast(),
@@ -477,7 +487,7 @@ impl DebuggerGlobalScope {
     }
 }
 
-impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
+impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobalScope {
     // check-tidy: no specs after this line
     fn NotifyNewSource(&self, args: &NotifyNewSource) {
         let Some(devtools_chan) = self.as_global_scope().devtools_chan() else {

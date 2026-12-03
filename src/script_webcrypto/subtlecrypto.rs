@@ -89,8 +89,8 @@ use servo_constellation_traits::{
 use strum::{EnumString, IntoStaticStr, VariantArray};
 use zeroize::Zeroizing;
 
-use crate::cryptokey::{CryptoKey, CryptoKeyOrCryptoKeyPair};
-use crate::traits::{Equivalence, WebCryptoGlobalTrait};
+use crate::script_webcrypto::cryptokey::{CryptoKey, CryptoKeyOrCryptoKeyPair};
+use crate::script_webcrypto::traits::{Equivalence, WebCryptoGlobalTrait};
 
 // Named elliptic curves
 const NAMED_CURVE_P256: &str = "P-256";

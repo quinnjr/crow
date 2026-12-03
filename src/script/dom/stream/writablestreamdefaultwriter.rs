@@ -10,13 +10,13 @@ use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue}
 use script_bindings::cell::DomRefCell;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::WritableStreamDefaultWriterBinding::WritableStreamDefaultWriterMethods;
-use crate::dom::bindings::error::{Error, ErrorToJsval};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::stream::writablestream::WritableStream;
+use crate::script::dom::bindings::codegen::Bindings::WritableStreamDefaultWriterBinding::WritableStreamDefaultWriterMethods;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::stream::writablestream::WritableStream;
 
 /// <https://streams.spec.whatwg.org/#writablestreamdefaultwriter>
 #[dom_struct]
@@ -422,7 +422,9 @@ impl WritableStreamDefaultWriter {
     }
 }
 
-impl WritableStreamDefaultWriterMethods<crate::DomTypeHolder> for WritableStreamDefaultWriter {
+impl WritableStreamDefaultWriterMethods<crate::script::DomTypeHolder>
+    for WritableStreamDefaultWriter
+{
     /// <https://streams.spec.whatwg.org/#default-writer-closed>
     fn Closed(&self, cx: &JSContext) -> RootedPromise {
         // Return this.[[closedPromise]].

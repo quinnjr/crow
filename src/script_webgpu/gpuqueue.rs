@@ -34,13 +34,13 @@ use script_bindings::routed_promise::RoutedPromiseListener;
 use servo_base::generic_channel::GenericSharedMemory;
 use webgpu_traits::{COPY_BUFFER_ALIGNMENT, TextureFormat, WebGPU, WebGPUQueue, WebGPURequest};
 
-use crate::JSTraceable;
-use crate::dom::bindings::str::USVString;
-use crate::gpubuffer::GPUBuffer;
-use crate::gpucommandbuffer::GPUCommandBuffer;
-use crate::gpuconvert::{WebGPUConvert, WebGPUTryConvert};
-use crate::gpudevice::GPUDevice;
-use crate::traits::{
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpubuffer::GPUBuffer;
+use crate::script_webgpu::gpucommandbuffer::GPUCommandBuffer;
+use crate::script_webgpu::gpuconvert::{WebGPUConvert, WebGPUTryConvert};
+use crate::script_webgpu::gpudevice::GPUDevice;
+use crate::script_webgpu::traits::{
     Equivalence, HtmlCanvasElementTrait, HtmlImageElementTrait, ImageBitmapTrait, ImageDataTrait,
     OffscreenCanvasTrait, OriginIsCleanTrait, WebGPUHTMLVideoTrait, WebGPUPromise,
     WebGPUPromiseCallbackTrait,

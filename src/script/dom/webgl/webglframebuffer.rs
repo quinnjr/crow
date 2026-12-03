@@ -20,18 +20,18 @@ use servo_canvas_traits::webgl::{
 #[cfg(feature = "webxr")]
 use webxr_api::Viewport;
 
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
 #[cfg(feature = "webxr")]
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::webgl::webglobject::WebGLObject;
-use crate::dom::webgl::webglrenderbuffer::WebGLRenderbuffer;
-use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
-use crate::dom::webgl::webgltexture::WebGLTexture;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::webgl::webglobject::WebGLObject;
+use crate::script::dom::webgl::webglrenderbuffer::WebGLRenderbuffer;
+use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script::dom::webgl::webgltexture::WebGLTexture;
 #[cfg(feature = "webxr")]
-use crate::dom::xrsession::XRSession;
+use crate::script::dom::xrsession::XRSession;
 
 pub(crate) enum CompleteForRendering {
     Complete,

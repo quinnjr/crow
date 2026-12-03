@@ -15,18 +15,18 @@ use script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingTyp
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use webxr_api::{Handedness, InputFrame, InputId, InputSource, TargetRayMode};
 
-use crate::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
+use crate::script::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
     XRHandedness, XRInputSourceMethods, XRTargetRayMode,
 };
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 #[cfg(feature = "gamepad")]
-use crate::dom::gamepad::Gamepad;
-use crate::dom::window::Window;
-use crate::dom::xrhand::XRHand;
-use crate::dom::xrsession::XRSession;
-use crate::dom::xrspace::XRSpace;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::gamepad::Gamepad;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrhand::XRHand;
+use crate::script::dom::xrsession::XRSession;
+use crate::script::dom::xrspace::XRSpace;
+use crate::script::realms::enter_auto_realm;
 
 #[dom_struct]
 pub(crate) struct XRInputSource {
@@ -134,7 +134,7 @@ impl XRInputSource {
     }
 }
 
-impl XRInputSourceMethods<crate::DomTypeHolder> for XRInputSource {
+impl XRInputSourceMethods<crate::script::DomTypeHolder> for XRInputSource {
     /// <https://immersive-web.github.io/webxr/#dom-xrinputsource-handedness>
     fn Handedness(&self) -> XRHandedness {
         match self.info.handedness {

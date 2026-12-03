@@ -10,12 +10,12 @@ use servo_base::generic_channel;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 use servo_constellation_traits::ScriptToConstellationMessage;
 
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::node::NodeTraits;
-use crate::dom::types::{GlobalScope, Window};
-use crate::dom::windowproxy::{CreatorBrowsingContextInfo, WindowProxy};
-use crate::messaging::ScriptThreadSenders;
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::types::{GlobalScope, Window};
+use crate::script::dom::windowproxy::{CreatorBrowsingContextInfo, WindowProxy};
+use crate::script::messaging::ScriptThreadSenders;
 
 #[derive(JSTraceable, Default, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_in_rc)]

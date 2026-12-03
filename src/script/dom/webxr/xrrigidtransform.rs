@@ -11,15 +11,15 @@ use script_bindings::cformat;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use script_bindings::trace::RootedTraceableBox;
 
-use crate::dom::bindings::buffer_source::HeapBufferSource;
-use crate::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
-use crate::dom::bindings::codegen::Bindings::XRRigidTransformBinding::XRRigidTransformMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::dompointreadonly::DOMPointReadOnly;
-use crate::dom::window::Window;
-use crate::dom::xrsession::ApiRigidTransform;
+use crate::script::dom::bindings::buffer_source::HeapBufferSource;
+use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
+use crate::script::dom::bindings::codegen::Bindings::XRRigidTransformBinding::XRRigidTransformMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::dompointreadonly::DOMPointReadOnly;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrsession::ApiRigidTransform;
 
 #[dom_struct]
 pub(crate) struct XRRigidTransform {
@@ -73,7 +73,7 @@ impl XRRigidTransform {
     }
 }
 
-impl XRRigidTransformMethods<crate::DomTypeHolder> for XRRigidTransform {
+impl XRRigidTransformMethods<crate::script::DomTypeHolder> for XRRigidTransform {
     /// <https://immersive-web.github.io/webxr/#dom-xrrigidtransform-xrrigidtransform>
     fn Constructor(
         cx: &mut JSContext,

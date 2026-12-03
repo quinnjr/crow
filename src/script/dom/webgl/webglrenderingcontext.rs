@@ -37,61 +37,61 @@ use servo_canvas_traits::webgl::{
 use servo_config::pref;
 use webrender_api::ImageKey;
 
-use crate::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
+use crate::script::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
 #[cfg(feature = "webxr")]
-use crate::dom::RootedPromise;
-use crate::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
-use crate::dom::bindings::codegen::Bindings::ANGLEInstancedArraysBinding::ANGLEInstancedArraysConstants;
-use crate::dom::bindings::codegen::Bindings::EXTBlendMinmaxBinding::EXTBlendMinmaxConstants;
-use crate::dom::bindings::codegen::Bindings::OESVertexArrayObjectBinding::OESVertexArrayObjectConstants;
-use crate::dom::bindings::codegen::Bindings::WEBGLDebugRendererInfoBinding::WEBGLDebugRendererInfoConstants;
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants;
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::{
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
+use crate::script::dom::bindings::codegen::Bindings::ANGLEInstancedArraysBinding::ANGLEInstancedArraysConstants;
+use crate::script::dom::bindings::codegen::Bindings::EXTBlendMinmaxBinding::EXTBlendMinmaxConstants;
+use crate::script::dom::bindings::codegen::Bindings::OESVertexArrayObjectBinding::OESVertexArrayObjectConstants;
+use crate::script::dom::bindings::codegen::Bindings::WEBGLDebugRendererInfoBinding::WEBGLDebugRendererInfoConstants;
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::{
     TexImageSource, WebGLContextAttributes, WebGLRenderingContextConstants as constants,
     WebGLRenderingContextMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
     ArrayBufferViewOrArrayBuffer, Float32ArrayOrUnrestrictedFloatSequence,
     HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas,
     Int32ArrayOrLongSequence,
 };
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomOnceCell, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomOnceCell, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 #[cfg(feature = "webgl_backtrace")]
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::node::NodeTraits;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::node::NodeTraits;
 #[cfg(feature = "webxr")]
-use crate::dom::promise::Promise;
-use crate::dom::webgl::extensions::WebGLExtensions;
-use crate::dom::webgl::validations::WebGLValidator;
-use crate::dom::webgl::validations::tex_image_2d::{
+use crate::script::dom::promise::Promise;
+use crate::script::dom::webgl::extensions::WebGLExtensions;
+use crate::script::dom::webgl::validations::WebGLValidator;
+use crate::script::dom::webgl::validations::tex_image_2d::{
     CommonCompressedTexImage2DValidatorResult, CommonTexImage2DValidator,
     CommonTexImage2DValidatorResult, CompressedTexImage2DValidator,
     CompressedTexSubImage2DValidator, TexImage2DValidator, TexImage2DValidatorResult,
 };
-use crate::dom::webgl::validations::types::TexImageTarget;
-use crate::dom::webgl::vertexarrayobject::{VertexAttribData, VertexAttribPointerKind};
-use crate::dom::webgl::webglactiveinfo::WebGLActiveInfo;
-use crate::dom::webgl::webglbuffer::WebGLBuffer;
-use crate::dom::webgl::webglcontextevent::WebGLContextEvent;
-use crate::dom::webgl::webglframebuffer::{
+use crate::script::dom::webgl::validations::types::TexImageTarget;
+use crate::script::dom::webgl::vertexarrayobject::{VertexAttribData, VertexAttribPointerKind};
+use crate::script::dom::webgl::webglactiveinfo::WebGLActiveInfo;
+use crate::script::dom::webgl::webglbuffer::WebGLBuffer;
+use crate::script::dom::webgl::webglcontextevent::WebGLContextEvent;
+use crate::script::dom::webgl::webglframebuffer::{
     CompleteForRendering, WebGLFramebuffer, WebGLFramebufferAttachmentRoot,
 };
-use crate::dom::webgl::webglobject::WebGLObject;
-use crate::dom::webgl::webglprogram::WebGLProgram;
-use crate::dom::webgl::webglrenderbuffer::WebGLRenderbuffer;
-use crate::dom::webgl::webglshader::WebGLShader;
-use crate::dom::webgl::webglshaderprecisionformat::WebGLShaderPrecisionFormat;
-use crate::dom::webgl::webgltexture::{TexParameterValue, WebGLTexture};
-use crate::dom::webgl::webgluniformlocation::WebGLUniformLocation;
-use crate::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
-use crate::dom::webgl::webglvertexarrayobjectoes::WebGLVertexArrayObjectOES;
-use crate::dom::window::Window;
+use crate::script::dom::webgl::webglobject::WebGLObject;
+use crate::script::dom::webgl::webglprogram::WebGLProgram;
+use crate::script::dom::webgl::webglrenderbuffer::WebGLRenderbuffer;
+use crate::script::dom::webgl::webglshader::WebGLShader;
+use crate::script::dom::webgl::webglshaderprecisionformat::WebGLShaderPrecisionFormat;
+use crate::script::dom::webgl::webgltexture::{TexParameterValue, WebGLTexture};
+use crate::script::dom::webgl::webgluniformlocation::WebGLUniformLocation;
+use crate::script::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
+use crate::script::dom::webgl::webglvertexarrayobjectoes::WebGLVertexArrayObjectOES;
+use crate::script::dom::window::Window;
 
 fn has_invalid_blend_constants(arg1: u32, arg2: u32) -> bool {
     match (arg1, arg2) {
@@ -2302,7 +2302,7 @@ pub(crate) fn capture_webgl_backtrace() -> WebGLCommandBacktrace {
     }
 }
 
-impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContext {
+impl WebGLRenderingContextMethods<crate::script::DomTypeHolder> for WebGLRenderingContext {
     /// <https://www.khronos.org/registry/webgl/specs/latest/1.0/#5.14.1>
     fn Canvas(&self) -> RootedHTMLCanvasElementOrOffscreenCanvas {
         RootedHTMLCanvasElementOrOffscreenCanvas::from(&self.canvas)

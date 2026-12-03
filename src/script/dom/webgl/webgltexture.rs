@@ -17,18 +17,18 @@ use servo_canvas_traits::webgl::{
     WebGLError, WebGLResult, WebGLTextureId, WebGLVersion, webgl_channel,
 };
 
-use crate::dom::bindings::codegen::Bindings::EXTTextureFilterAnisotropicBinding::EXTTextureFilterAnisotropicConstants;
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::webgl::validations::types::TexImageTarget;
-use crate::dom::webgl::webglframebuffer::WebGLFramebuffer;
-use crate::dom::webgl::webglobject::WebGLObject;
-use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
-use crate::dom::webglrenderingcontext::capture_webgl_backtrace;
+use crate::script::dom::bindings::codegen::Bindings::EXTTextureFilterAnisotropicBinding::EXTTextureFilterAnisotropicConstants;
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::webgl::validations::types::TexImageTarget;
+use crate::script::dom::webgl::webglframebuffer::WebGLFramebuffer;
+use crate::script::dom::webgl::webglobject::WebGLObject;
+use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script::dom::webglrenderingcontext::capture_webgl_backtrace;
 #[cfg(feature = "webxr")]
-use crate::dom::xrsession::XRSession;
+use crate::script::dom::xrsession::XRSession;
 
 pub(crate) enum TexParameterValue {
     Float(f32),

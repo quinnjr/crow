@@ -23,12 +23,11 @@ mod unminify;
 
 /**
 ```compile_fail,E0277
-extern crate script;
 
 fn cloneable<T: Clone>() {}
 
 fn main() {
-    cloneable::<script::test::TrustedPromise>();
+    cloneable::<crow::script::test::TrustedPromise>();
 }
 ```
 */

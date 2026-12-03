@@ -20,23 +20,23 @@ use script_bindings::root::Dom;
 use style::selector_parser::PseudoElement;
 use style::str::split_commas;
 
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::document_embedder_controls::ControlElement;
-use crate::dom::element::Element;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::file::File;
-use crate::dom::filelist::FileList;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::{
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::document_embedder_controls::ControlElement;
+use crate::script::dom::element::Element;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::file::File;
+use crate::script::dom::filelist::FileList;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::{
     SpecificInputActivationType, SpecificInputType, ValueChangeEvents,
 };
-use crate::dom::htmlbuttonelement::HTMLButtonElement;
-use crate::dom::htmlelement::HTMLElement;
-use crate::dom::input_type::text_input_widget::TextInputWidget;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script::dom::htmlbuttonelement::HTMLButtonElement;
+use crate::script::dom::htmlelement::HTMLElement;
+use crate::script::dom::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
 
 const DEFAULT_FILE_INPUT_VALUE: &str = "No file chosen";
 const DEFAULT_FILE_INPUT_MULTIPLE_VALUE: &str = "No files chosen";

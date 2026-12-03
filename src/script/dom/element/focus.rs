@@ -11,10 +11,10 @@ use style::computed_values::visibility::T as Visibility;
 use style::values::computed::Overflow;
 use xml5ever::local_name;
 
-use crate::dom::Node;
-use crate::dom::bindings::root::UnrootedDom;
-use crate::dom::document::focus::FocusableAreaKind;
-use crate::dom::types::{Element, HTMLElement};
+use crate::script::dom::Node;
+use crate::script::dom::bindings::root::UnrootedDom;
+use crate::script::dom::document::focus::FocusableAreaKind;
+use crate::script::dom::types::{Element, HTMLElement};
 
 impl Element {
     /// <https://html.spec.whatwg.org/multipage/#focusable-area>

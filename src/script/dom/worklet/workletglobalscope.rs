@@ -29,24 +29,24 @@ use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use storage_traits::StorageThreads;
 use stylo_atoms::Atom;
 
-use crate::dom::Window;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::trace::{CustomTraceable, HashMapTracedValues};
-use crate::dom::bindings::utils::define_all_exposed_interfaces;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
+use crate::script::dom::Window;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::trace::{CustomTraceable, HashMapTracedValues};
+use crate::script::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
 #[cfg(feature = "testbinding")]
-use crate::dom::testworkletglobalscope::TestWorkletGlobalScope;
+use crate::script::dom::testworkletglobalscope::TestWorkletGlobalScope;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::worklet::WorkletExecutor;
-use crate::messaging::MainThreadScriptMsg;
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::job_queue_microtask_checkpoint;
-use crate::scripting::script_module::{ModuleRequest, ModuleStatus};
-use crate::tasks::task::TaskCanceller;
-use crate::tasks::task_manager::TaskManager;
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::worklet::WorkletExecutor;
+use crate::script::messaging::MainThreadScriptMsg;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::job_queue_microtask_checkpoint;
+use crate::script::scripting::script_module::{ModuleRequest, ModuleStatus};
+use crate::script::tasks::task::TaskCanceller;
+use crate::script::tasks::task_manager::TaskManager;
 
 #[dom_struct]
 /// <https://drafts.css-houdini.org/worklets/#workletglobalscope>

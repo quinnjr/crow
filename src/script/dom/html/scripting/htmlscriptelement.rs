@@ -33,49 +33,55 @@ use style::attr::AttrValue;
 use style::str::{HTML_SPACE_CHARACTERS, StaticStringVec};
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenListMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLScriptElementBinding::HTMLScriptElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenListMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLScriptElementBinding::HTMLScriptElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     TrustedScriptOrString, TrustedScriptURLOrUSVString,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::csp::{CspReporting, GlobalCspReporting, InlineCheckType, Violation};
-use crate::dom::document::Document;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::csp::{CspReporting, GlobalCspReporting, InlineCheckType, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{
     AttributeMutation, Element, ElementCreator, cors_setting_for_element,
     cors_settings_attribute_credential_mode, referrer_policy_for_element,
     reflect_cross_origin_attribute, reflect_referrer_policy_attribute, set_cross_origin_attribute,
 };
-use crate::dom::event::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{ChildrenMutation, CloneChildrenFlag, Node, NodeTraits, UnbindContext};
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::trustedtypes::trustedscript::TrustedScript;
-use crate::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
-use crate::dom::window::Window;
-use crate::event_loop::document_loader::{LoadBlocker, LoadType};
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request_with_claim};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::runtime::script_runtime::IntroductionType;
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::import_map::{ImportMap, parse_an_import_map_string, register_import_map};
-use crate::scripting::script_execution::{
+use crate::script::dom::event::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
+    ChildrenMutation, CloneChildrenFlag, Node, NodeTraits, UnbindContext,
+};
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
+use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script::dom::window::Window;
+use crate::script::event_loop::document_loader::{LoadBlocker, LoadType};
+use crate::script::fetch::fetch::{
+    RequestWithGlobalScope, create_a_potential_cors_request_with_claim,
+};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::runtime::script_runtime::IntroductionType;
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::import_map::{
+    ImportMap, parse_an_import_map_string, register_import_map,
+};
+use crate::script::scripting::script_execution::{
     ClassicScript, RethrowErrors, ScriptOptions, fill_compile_options,
 };
-use crate::scripting::script_module::{
+use crate::script::scripting::script_module::{
     ModuleTree, fetch_an_external_module_script, fetch_inline_module_script,
 };
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 #[dom_struct]
 pub(crate) struct HTMLScriptElement {
@@ -506,7 +512,7 @@ impl ResourceTimingListener for ClassicContext {
 }
 
 /// Steps 1-2 of <https://html.spec.whatwg.org/multipage/#fetch-a-classic-script>
-// This function is also used to prefetch a script in `script::dom::servoparser::prefetch`.
+// This function is also used to prefetch a script in `crate::script::dom::servoparser::prefetch`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn script_fetch_request(
     webview_id: WebViewId,
@@ -1268,7 +1274,7 @@ impl VirtualMethods for HTMLScriptElement {
     }
 }
 
-impl HTMLScriptElementMethods<crate::DomTypeHolder> for HTMLScriptElement {
+impl HTMLScriptElementMethods<crate::script::DomTypeHolder> for HTMLScriptElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-script-src>
     fn Src(&self) -> TrustedScriptURLOrUSVString {
         let element = self.upcast::<Element>();

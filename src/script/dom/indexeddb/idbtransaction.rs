@@ -21,29 +21,29 @@ use storage_traits::indexeddb::{
 };
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::DOMStringListBinding::DOMStringListMethods;
-use crate::dom::bindings::codegen::Bindings::IDBDatabaseBinding::{
+use crate::script::dom::bindings::codegen::Bindings::DOMStringListBinding::DOMStringListMethods;
+use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::{
     IDBObjectStoreParameters, IDBTransactionDurability,
 };
-use crate::dom::bindings::codegen::Bindings::IDBObjectStoreBinding::IDBIndexParameters;
-use crate::dom::bindings::codegen::Bindings::IDBTransactionBinding::{
+use crate::script::dom::bindings::codegen::Bindings::IDBObjectStoreBinding::IDBIndexParameters;
+use crate::script::dom::bindings::codegen::Bindings::IDBTransactionBinding::{
     IDBTransactionMethods, IDBTransactionMode,
 };
-use crate::dom::bindings::error::{Error, Fallible, create_dom_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::domexception::DOMException;
-use crate::dom::domstringlist::DOMStringList;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::idbdatabase::IDBDatabase;
-use crate::dom::indexeddb::idbobjectstore::{IDBObjectStore, IDBObjectStoreAbortState};
-use crate::dom::indexeddb::idbrequest::IDBRequest;
-use crate::dom::indexeddb::key::map_backend_error_to_dom_error;
+use crate::script::dom::bindings::error::{Error, Fallible, create_dom_exception};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::domexception::DOMException;
+use crate::script::dom::domstringlist::DOMStringList;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::idbdatabase::IDBDatabase;
+use crate::script::dom::indexeddb::idbobjectstore::{IDBObjectStore, IDBObjectStoreAbortState};
+use crate::script::dom::indexeddb::idbrequest::IDBRequest;
+use crate::script::dom::indexeddb::key::map_backend_error_to_dom_error;
 
 #[dom_struct]
 pub struct IDBTransaction {
@@ -752,7 +752,7 @@ impl IDBTransaction {
     }
 }
 
-impl IDBTransactionMethods<crate::DomTypeHolder> for IDBTransaction {
+impl IDBTransactionMethods<crate::script::DomTypeHolder> for IDBTransaction {
     /// <https://www.w3.org/TR/IndexedDB-3/#dom-idbtransaction-db>
     fn Db(&self) -> DomRoot<IDBDatabase> {
         DomRoot::from_ref(&*self.db)

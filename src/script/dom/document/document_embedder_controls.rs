@@ -29,17 +29,17 @@ use servo_base::generic_channel::GenericSend;
 use servo_url::ServoUrl;
 use style_traits::CSSPixel;
 
-use crate::dom::activation::Activatable;
-use crate::dom::bindings::trace::NoTrace;
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::types::{
+use crate::script::dom::activation::Activatable;
+use crate::script::dom::bindings::trace::NoTrace;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::types::{
     Element, HTMLAnchorElement, HTMLElement, HTMLImageElement, HTMLInputElement, HTMLSelectElement,
     Window,
 };
-use crate::messaging::MainThreadScriptMsg;
+use crate::script::messaging::MainThreadScriptMsg;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

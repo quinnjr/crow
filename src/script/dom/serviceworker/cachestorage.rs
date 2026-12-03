@@ -14,14 +14,14 @@ use servo_url::ImmutableOrigin;
 use storage_traits::cache_storage::{CacheStorageThreadMessage, CacheStorageThreadResponse};
 use storage_traits::client_storage::{StorageIdentifier, StorageProxyMap, StorageType};
 
-use crate::dom::bindings::codegen::Bindings::CacheStorageBinding::CacheStorageMethods;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::serviceworker::cache::Cache;
-use crate::dom::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::bindings::codegen::Bindings::CacheStorageBinding::CacheStorageMethods;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::serviceworker::cache::Cache;
+use crate::script::dom::{Promise, RootedPromise, TracedPromise};
 
 /// <https://w3c.github.io/ServiceWorker/#cachestorage>
 #[dom_struct]
@@ -223,7 +223,7 @@ fn relevant_name_to_cache_map(
     Ok(proxy_map)
 }
 
-impl CacheStorageMethods<crate::DomTypeHolder> for CacheStorage {
+impl CacheStorageMethods<crate::script::DomTypeHolder> for CacheStorage {
     /// <https://w3c.github.io/ServiceWorker/#cache-storage-has>
     fn Has(&self, cx: &mut JSContext, cache_name: DOMString) -> RootedPromise {
         let global = self.global();

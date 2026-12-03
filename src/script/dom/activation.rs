@@ -4,10 +4,10 @@
 
 use js::context::{JSContext, NoGC};
 
-use crate::dom::element::Element;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::form_controls::htmlinputelement::InputActivationState;
+use crate::script::dom::element::Element;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::form_controls::htmlinputelement::InputActivationState;
 
 /// Trait for elements with defined activation behavior
 pub(crate) trait Activatable {

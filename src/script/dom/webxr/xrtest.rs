@@ -17,18 +17,20 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericSender;
 use webxr_api::{self, Error as XRError, MockDeviceInit, MockDeviceMsg};
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::FunctionBinding::Function;
-use crate::dom::bindings::codegen::Bindings::XRSystemBinding::XRSessionMode;
-use crate::dom::bindings::codegen::Bindings::XRTestBinding::{FakeXRDeviceInit, XRTestMethods};
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::fakexrdevice::{FakeXRDevice, get_origin, get_views, get_world};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::event_loop::script_thread::ScriptThread;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
+use crate::script::dom::bindings::codegen::Bindings::XRSystemBinding::XRSessionMode;
+use crate::script::dom::bindings::codegen::Bindings::XRTestBinding::{
+    FakeXRDeviceInit, XRTestMethods,
+};
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::fakexrdevice::{FakeXRDevice, get_origin, get_views, get_world};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::event_loop::script_thread::ScriptThread;
 
 #[dom_struct]
 pub(crate) struct XRTest {
@@ -67,7 +69,7 @@ impl XRTest {
     }
 }
 
-impl XRTestMethods<crate::DomTypeHolder> for XRTest {
+impl XRTestMethods<crate::script::DomTypeHolder> for XRTest {
     /// <https://github.com/immersive-web/webxr-test-api/blob/master/explainer.md>
     fn SimulateDeviceConnection(
         &self,

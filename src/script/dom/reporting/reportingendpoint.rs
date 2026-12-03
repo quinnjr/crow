@@ -18,18 +18,20 @@ use script_bindings::str::DOMString;
 use serde::Serialize;
 use servo_url::{ImmutableOrigin, ServoUrl};
 
-use crate::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
-use crate::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
-use crate::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::SecurityPolicyViolationEventDisposition;
-use crate::dom::csp::Violation;
-use crate::dom::csppolicyviolationreport::serialize_disposition;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request_with_claim};
-use crate::fetch::network_listener::{
+use crate::script::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
+use crate::script::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
+use crate::script::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::SecurityPolicyViolationEventDisposition;
+use crate::script::dom::csp::Violation;
+use crate::script::dom::csppolicyviolationreport::serialize_disposition;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::fetch::fetch::{
+    RequestWithGlobalScope, create_a_potential_cors_request_with_claim,
+};
+use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 /// <https://w3c.github.io/reporting/#endpoint>
 #[derive(Clone, Eq, Hash, MallocSizeOf, PartialEq)]

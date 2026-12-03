@@ -8,12 +8,12 @@ use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::str::{DOMString, USVString};
 
-use crate::dom::bindings::codegen::Bindings::CredentialBinding::CredentialMethods;
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CredentialBinding::CredentialMethods;
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct Credential {

@@ -8,7 +8,6 @@ use std::fmt;
 
 use embedder_traits::UntrustedNodeAddress;
 use js::context::JSContext;
-use layout_api::HitTestFlags;
 use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
 use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
 use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
@@ -21,19 +20,20 @@ use style::stylesheets::scope_rule::ImplicitScopeRoot;
 use style::stylesheets::{Stylesheet, StylesheetContents};
 use webrender_api::units::LayoutPoint;
 
-use crate::css::stylesheet_set::StylesheetSetRef;
-use crate::dom::Document;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::css::stylesheetlist::StyleSheetListOwner;
-use crate::dom::customelementregistry::CustomElementRegistry;
-use crate::dom::element::Element;
-use crate::dom::node::{self, Node};
-use crate::dom::types::{CSSStyleSheet, EventTarget, ShadowRoot};
-use crate::dom::window::Window;
+use crate::layout_api::HitTestFlags;
+use crate::script::css::stylesheet_set::StylesheetSetRef;
+use crate::script::dom::Document;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::css::stylesheetlist::StyleSheetListOwner;
+use crate::script::dom::customelementregistry::CustomElementRegistry;
+use crate::script::dom::element::Element;
+use crate::script::dom::node::{self, Node};
+use crate::script::dom::types::{CSSStyleSheet, EventTarget, ShadowRoot};
+use crate::script::dom::window::Window;
 
 /// Stylesheet could be constructed by a CSSOM object CSSStylesheet or parsed
 /// from HTML element such as `<style>` or `<link>`.

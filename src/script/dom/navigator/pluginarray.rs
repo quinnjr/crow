@@ -6,11 +6,11 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::PluginArrayBinding::PluginArrayMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::plugin::Plugin;
+use crate::script::dom::bindings::codegen::Bindings::PluginArrayBinding::PluginArrayMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::plugin::Plugin;
 
 #[dom_struct]
 pub(crate) struct PluginArray {
@@ -29,7 +29,7 @@ impl PluginArray {
     }
 }
 
-impl PluginArrayMethods<crate::DomTypeHolder> for PluginArray {
+impl PluginArrayMethods<crate::script::DomTypeHolder> for PluginArray {
     /// <https://html.spec.whatwg.org/multipage/#dom-pluginarray-refresh>
     fn Refresh(&self, _reload: bool) {}
 

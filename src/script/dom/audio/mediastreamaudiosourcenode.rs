@@ -10,18 +10,18 @@ use servo_media::audio::audio_node::AudioNodeInit;
 use servo_media::audio::graph::NodeId;
 use servo_media::streams::MediaStreamType;
 
-use crate::dom::audio::audiocontext::AudioContext;
-use crate::dom::audio::audionode::AudioNode;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::MediaStreamAudioSourceNodeBinding::{
+use crate::script::dom::audio::audiocontext::AudioContext;
+use crate::script::dom::audio::audionode::AudioNode;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::MediaStreamAudioSourceNodeBinding::{
     MediaStreamAudioSourceNodeMethods, MediaStreamAudioSourceOptions,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::mediastream::MediaStream;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::mediastream::MediaStream;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct MediaStreamAudioSourceNode {
@@ -49,7 +49,9 @@ impl MediaStreamAudioSourceNode {
     }
 }
 
-impl MediaStreamAudioSourceNodeMethods<crate::DomTypeHolder> for MediaStreamAudioSourceNode {
+impl MediaStreamAudioSourceNodeMethods<crate::script::DomTypeHolder>
+    for MediaStreamAudioSourceNode
+{
     /// <https://webaudio.github.io/web-audio-api/#dom-mediastreamaudiosourcenode-mediastreamaudiosourcenode>
     fn Constructor(
         cx: &mut JSContext,

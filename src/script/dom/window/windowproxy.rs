@@ -72,25 +72,25 @@ use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
 use storage_traits::webstorage_thread::WebStorageThreadMsg;
 use style::attr::parse_integer;
 
-use crate::DomTypeHolder;
-use crate::dom::bindings::conversions::{ToJSValConvertible, root_from_handleobject};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::settings_stack::maybe_entry_global;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::trace::JSTraceable;
-use crate::dom::bindings::utils::get_array_index_from_id;
-use crate::dom::dissimilaroriginwindow::DissimilarOriginWindow;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::node::node::NodeTraits;
-use crate::dom::window::Window;
-use crate::event_loop::script_thread::{ScriptThread, with_script_thread};
-use crate::event_loop::script_window_proxies::ScriptWindowProxies;
-use crate::navigation::navigate;
+use crate::script::DomTypeHolder;
+use crate::script::dom::bindings::conversions::{ToJSValConvertible, root_from_handleobject};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::settings_stack::maybe_entry_global;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script::dom::bindings::utils::get_array_index_from_id;
+use crate::script::dom::dissimilaroriginwindow::DissimilarOriginWindow;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::node::node::NodeTraits;
+use crate::script::dom::window::Window;
+use crate::script::event_loop::script_thread::{ScriptThread, with_script_thread};
+use crate::script::event_loop::script_window_proxies::ScriptWindowProxies;
+use crate::script::navigation::navigate;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum WindowOpenType {

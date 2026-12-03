@@ -8,13 +8,13 @@ use js::rust::HandleObject;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use xml5ever::serialize::{SerializeOpts, TraversalScope, serialize};
 
-use crate::dom::bindings::codegen::Bindings::XMLSerializerBinding::XMLSerializerMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::node::Node;
-use crate::dom::servoparser::html::HtmlSerialize;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::XMLSerializerBinding::XMLSerializerMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::node::Node;
+use crate::script::dom::servoparser::html::HtmlSerialize;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct XMLSerializer {
@@ -44,7 +44,7 @@ impl XMLSerializer {
     }
 }
 
-impl XMLSerializerMethods<crate::DomTypeHolder> for XMLSerializer {
+impl XMLSerializerMethods<crate::script::DomTypeHolder> for XMLSerializer {
     /// <https://w3c.github.io/DOM-Parsing/#dom-xmlserializer>
     fn Constructor(
         cx: &mut JSContext,

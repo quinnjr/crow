@@ -11,17 +11,17 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::root::rooted_heap_handle;
 
 use super::byteteeunderlyingsource::ByteTeeUnderlyingSource;
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::UnderlyingSourceBinding::UnderlyingSource as JsUnderlyingSource;
-use crate::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultControllerOrReadableByteStreamController as Controller;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageport::MessagePort;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::stream::defaultteeunderlyingsource::DefaultTeeUnderlyingSource;
-use crate::dom::stream::transformstream::TransformStream;
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::UnderlyingSourceBinding::UnderlyingSource as JsUnderlyingSource;
+use crate::script::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultControllerOrReadableByteStreamController as Controller;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::stream::defaultteeunderlyingsource::DefaultTeeUnderlyingSource;
+use crate::script::dom::stream::transformstream::TransformStream;
 
 /// A variation of [UnderlyingSourceType] used for storing state within UnderlyingContainer.
 /// All variants have identical meanings to [UnderlyingSourceType].

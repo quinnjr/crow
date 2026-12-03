@@ -12,15 +12,19 @@ use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{DomQuadId, DomQuadIndex};
 use servo_constellation_traits::{DomPoint, DomQuad};
 
-use crate::dom::bindings::codegen::Bindings::DOMPointBinding::{DOMPointInit, DOMPointMethods};
-use crate::dom::bindings::codegen::Bindings::DOMQuadBinding::{DOMQuadInit, DOMQuadMethods};
-use crate::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::DOMRectInit;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::dompoint::DOMPoint;
-use crate::dom::domrect::DOMRect;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::{
+    DOMPointInit, DOMPointMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::DOMQuadBinding::{
+    DOMQuadInit, DOMQuadMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::DOMRectInit;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::dompoint::DOMPoint;
+use crate::script::dom::domrect::DOMRect;
+use crate::script::dom::globalscope::GlobalScope;
 
 /// <https://drafts.csswg.org/geometry/#DOMQuad>
 #[dom_struct]
@@ -72,7 +76,7 @@ impl DOMQuad {
     }
 }
 
-impl DOMQuadMethods<crate::DomTypeHolder> for DOMQuad {
+impl DOMQuadMethods<crate::script::DomTypeHolder> for DOMQuad {
     /// <https://drafts.csswg.org/geometry/#dom-domquad-domquad>
     fn Constructor(
         cx: &mut JSContext,
@@ -195,7 +199,7 @@ impl DOMQuadMethods<crate::DomTypeHolder> for DOMQuad {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for DOMQuad {
+impl Serializable<crate::script::DomTypeHolder> for DOMQuad {
     type Index = DomQuadIndex;
     type Data = DomQuad;
 

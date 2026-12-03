@@ -24,8 +24,8 @@ use script_bindings::trace::RootedTraceableBox;
 use uuid::Uuid;
 
 #[cfg(feature = "subtlecrypto")]
-use crate::subtlecrypto::SubtleCrypto;
-use crate::traits::Equivalence;
+use crate::script_webcrypto::subtlecrypto::SubtleCrypto;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#crypto-interface>
 #[dom_struct]

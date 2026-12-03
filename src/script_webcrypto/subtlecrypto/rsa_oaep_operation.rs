@@ -15,13 +15,13 @@ use script_bindings::trace::RootedTraceableBox;
 use sha1::Sha1;
 use sha2::{Sha256, Sha384, Sha512};
 
-use crate::cryptokey::{CryptoKey, Handle};
-use crate::subtlecrypto::rsa_common::{self, RsaAlgorithm};
-use crate::subtlecrypto::{
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle};
+use crate::script_webcrypto::subtlecrypto::rsa_common::{self, RsaAlgorithm};
+use crate::script_webcrypto::subtlecrypto::{
     CryptoAlgorithm, ExportedKey, KeyAlgorithmAndDerivatives, NormalizedAlgorithm,
     RsaHashedImportParams, RsaHashedKeyGenParams, RsaOaepParams,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#rsa-oaep-operations-encrypt>
 pub(crate) fn encrypt<D: Equivalence>(

@@ -20,11 +20,11 @@ use script_bindings::like::Setlike;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto_and_wrap};
 use webgpu_traits::Features;
 
-use crate::JSTraceable;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::traits::Equivalence;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::traits::Equivalence;
 
 #[dom_struct]
 pub struct GPUSupportedFeatures<D: DomTypes> {

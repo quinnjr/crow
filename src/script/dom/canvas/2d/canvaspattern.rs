@@ -12,13 +12,13 @@ use script_bindings::cell::DomRefCell;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_canvas_traits::canvas::{FillOrStrokeStyle, RepetitionStyle, SurfaceStyle};
 
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasPatternMethods;
-use crate::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
-use crate::dom::bindings::error::ErrorResult;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::canvasgradient::ToFillOrStrokeStyle;
-use crate::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasPatternMethods;
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
+use crate::script::dom::bindings::error::ErrorResult;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::canvasgradient::ToFillOrStrokeStyle;
+use crate::script::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
+use crate::script::dom::globalscope::GlobalScope;
 
 /// <https://html.spec.whatwg.org/multipage/#canvaspattern>
 #[dom_struct]
@@ -83,7 +83,7 @@ impl CanvasPattern {
     }
 }
 
-impl CanvasPatternMethods<crate::DomTypeHolder> for CanvasPattern {
+impl CanvasPatternMethods<crate::script::DomTypeHolder> for CanvasPattern {
     /// <https://html.spec.whatwg.org/multipage/#dom-canvaspattern-settransform>
     fn SetTransform(&self, transform: &DOMMatrix2DInit) -> ErrorResult {
         // Step 1. Let matrix be the result of creating a DOMMatrix from the 2D

@@ -10,12 +10,12 @@ use script_bindings::cell::DomRefCell;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::trace::RootedTraceableBox;
 
-use crate::dom::bindings::buffer_source::HeapBufferSource;
-use crate::dom::bindings::codegen::Bindings::ReadableStreamBYOBRequestBinding::ReadableStreamBYOBRequestMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::stream::readablebytestreamcontroller::ReadableByteStreamController;
-use crate::dom::types::GlobalScope;
+use crate::script::dom::bindings::buffer_source::HeapBufferSource;
+use crate::script::dom::bindings::codegen::Bindings::ReadableStreamBYOBRequestBinding::ReadableStreamBYOBRequestMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::stream::readablebytestreamcontroller::ReadableByteStreamController;
+use crate::script::dom::types::GlobalScope;
 
 /// <https://streams.spec.whatwg.org/#readablestreambyobrequest>
 #[dom_struct]
@@ -65,7 +65,7 @@ impl ReadableStreamBYOBRequest {
     }
 }
 
-impl ReadableStreamBYOBRequestMethods<crate::DomTypeHolder> for ReadableStreamBYOBRequest {
+impl ReadableStreamBYOBRequestMethods<crate::script::DomTypeHolder> for ReadableStreamBYOBRequest {
     /// <https://streams.spec.whatwg.org/#rs-byob-request-view>
     fn GetView(&self) -> Option<RootedTraceableBox<js::typedarray::HeapArrayBufferView>> {
         // Return this.[[view]].

@@ -8,14 +8,14 @@ use js::context::JSContext;
 use script_bindings::reflector::reflect_dom_object;
 use webxr_api::{BaseSpace, Frame, Space};
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::xrinputsource::XRInputSource;
-use crate::dom::xrjointspace::XRJointSpace;
-use crate::dom::xrreferencespace::XRReferenceSpace;
-use crate::dom::xrsession::{ApiPose, XRSession, cast_transform};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::xrinputsource::XRInputSource;
+use crate::script::dom::xrjointspace::XRJointSpace;
+use crate::script::dom::xrreferencespace::XRReferenceSpace;
+use crate::script::dom::xrsession::{ApiPose, XRSession, cast_transform};
 
 #[dom_struct]
 pub(crate) struct XRSpace {

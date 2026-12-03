@@ -27,17 +27,17 @@ use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use servo_config::prefs;
 use servo_constellation_traits::BlobImpl;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;
-use crate::dom::bindings::codegen::Bindings::FunctionBinding::Function;
-use crate::dom::bindings::codegen::Bindings::TestBindingBinding::{
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;
+use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
+use crate::script::dom::bindings::codegen::Bindings::TestBindingBinding::{
     SimpleCallback, TestBindingMethods, TestDictionary, TestDictionaryDefaults,
     TestDictionaryParent, TestDictionaryWithParent, TestDictionaryWithTypedArray, TestEnum,
     TestURLLike,
 };
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
     self, BlobOrBlobSequence, BlobOrBoolean, BlobOrString, BlobOrUnsignedLong, ByteStringOrLong,
     ByteStringSequenceOrLong, ByteStringSequenceOrLongOrString, EventOrString, EventOrUSVString,
     HTMLElementOrLong, HTMLElementOrUnsignedLongOrStringOrBoolean, LongOrBoolean,
@@ -45,21 +45,21 @@ use crate::dom::bindings::codegen::UnionTypes::{
     ObjectOrString, StringOrBoolean, StringOrLong, StringOrLongSequence, StringOrStringSequence,
     StringOrUnsignedLong, StringSequenceOrUnsignedLong, UnsignedLongOrBoolean,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{ByteString, DOMString, USVString};
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::bindings::weakref::MutableWeakRef;
-use crate::dom::blob::Blob;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::node::Node;
-use crate::dom::promise::Promise;
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::url::URL;
-use crate::event_loop::timers::OneshotTimerCallback;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{ByteString, DOMString, USVString};
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::bindings::weakref::MutableWeakRef;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::node::Node;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::url::URL;
+use crate::script::event_loop::timers::OneshotTimerCallback;
 
 #[dom_struct]
 pub(crate) struct TestBinding {
@@ -84,7 +84,7 @@ impl TestBinding {
     }
 }
 
-impl TestBindingMethods<crate::DomTypeHolder> for TestBinding {
+impl TestBindingMethods<crate::script::DomTypeHolder> for TestBinding {
     fn Constructor(
         cx: &mut JSContext,
         global: &GlobalScope,

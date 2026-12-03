@@ -5,7 +5,6 @@
 #![deny(missing_docs)]
 
 use encoding_rs::Encoding;
-use layout_api::DangerousStyleElement;
 use selectors::matching::QuirksMode;
 use style::dom::{TDocument, TNode};
 use style::shared_lock::{
@@ -14,10 +13,13 @@ use style::shared_lock::{
 use style::stylist::Stylist;
 use style::values::AtomIdent;
 
-use crate::dom::bindings::root::LayoutDom;
-use crate::dom::document::Document;
-use crate::event_loop::script_thread::SharedRwLocks;
-use crate::layout_dom::{ServoDangerousStyleElement, ServoDangerousStyleNode, ServoLayoutElement};
+use crate::layout_api::DangerousStyleElement;
+use crate::script::dom::bindings::root::LayoutDom;
+use crate::script::dom::document::Document;
+use crate::script::event_loop::script_thread::SharedRwLocks;
+use crate::script::layout_dom::{
+    ServoDangerousStyleElement, ServoDangerousStyleNode, ServoLayoutElement,
+};
 
 /// A wrapper around documents that ensures layout can only ever access safe properties.
 ///

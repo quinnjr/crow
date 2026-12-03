@@ -29,28 +29,30 @@ use servo_base::generic_channel::{LazyCallback, lazy_callback};
 use servo_constellation_traits::BlobImpl;
 use servo_url::{ImmutableOrigin, ServoUrl};
 
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
-use crate::dom::bindings::codegen::Bindings::WebSocketBinding::{BinaryType, WebSocketMethods};
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::StringOrStringSequence;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString, is_token};
-use crate::dom::blob::Blob;
-use crate::dom::closeevent::CloseEvent;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageevent::MessageEvent;
-use crate::dom::window::Window;
-use crate::fetch::fetch::RequestWithGlobalScope;
-use crate::tasks::task::TaskOnce;
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
+use crate::script::dom::bindings::codegen::Bindings::WebSocketBinding::{
+    BinaryType, WebSocketMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrStringSequence;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString, is_token};
+use crate::script::dom::blob::Blob;
+use crate::script::dom::closeevent::CloseEvent;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageevent::MessageEvent;
+use crate::script::dom::window::Window;
+use crate::script::fetch::fetch::RequestWithGlobalScope;
+use crate::script::tasks::task::TaskOnce;
+use crate::script::tasks::task_source::SendableTaskSource;
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum WebSocketRequestState {
@@ -239,7 +241,7 @@ impl WebSocket {
     }
 }
 
-impl WebSocketMethods<crate::DomTypeHolder> for WebSocket {
+impl WebSocketMethods<crate::script::DomTypeHolder> for WebSocket {
     /// <https://websockets.spec.whatwg.org/#dom-websocket-websocket>
     fn Constructor(
         cx: &mut JSContext,

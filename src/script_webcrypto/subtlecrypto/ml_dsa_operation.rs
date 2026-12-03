@@ -18,12 +18,12 @@ use script_bindings::root::DomRoot;
 use script_bindings::str::DOMString;
 use script_bindings::trace::RootedTraceableBox;
 
-use crate::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
-use crate::subtlecrypto::{
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
+use crate::script_webcrypto::subtlecrypto::{
     Algorithm, ContextParams, CryptoAlgorithm, ExportedKey, JsonWebKeyHelper, JwkStringField,
     KeyAlgorithm, KeyAlgorithmAndDerivatives,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://wicg.github.io/webcrypto-modern-algos/#ml-dsa-operations-sign>
 pub(crate) fn sign<D: Equivalence>(

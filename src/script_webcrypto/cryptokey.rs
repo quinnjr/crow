@@ -31,8 +31,8 @@ use servo_constellation_traits::{SerializableCryptoKey, SerializableCryptoKeyHan
 use strum::VariantArray;
 use zeroize::Zeroizing;
 
-use crate::subtlecrypto::KeyAlgorithmAndDerivatives;
-use crate::traits::Equivalence;
+use crate::script_webcrypto::subtlecrypto::KeyAlgorithmAndDerivatives;
+use crate::script_webcrypto::traits::Equivalence;
 
 pub(crate) enum CryptoKeyOrCryptoKeyPair<D: DomTypes> {
     CryptoKey(DomRoot<CryptoKey<D>>),

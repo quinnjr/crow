@@ -34,42 +34,44 @@ use servo_constellation_traits::{
 use servo_url::{MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 
-use crate::dom::abstractworker::WorkerScriptMsg;
-use crate::dom::abstractworkerglobalscope::{WorkerEventLoopMethods, run_worker_event_loop};
-use crate::dom::bindings::codegen::Bindings::ClientBinding::FrameType;
-use crate::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBinding::ServiceWorkerGlobalScopeMethods;
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
-use crate::dom::bindings::codegen::UnionTypes::ClientOrServiceWorkerOrMessagePort;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::trace::CustomTraceable;
-use crate::dom::bindings::utils::define_all_exposed_interfaces;
-use crate::dom::client::Client;
-use crate::dom::csp::Violation;
+use crate::script::dom::abstractworker::WorkerScriptMsg;
+use crate::script::dom::abstractworkerglobalscope::{
+    WorkerEventLoopMethods, run_worker_event_loop,
+};
+use crate::script::dom::bindings::codegen::Bindings::ClientBinding::FrameType;
+use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBinding::ServiceWorkerGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
+use crate::script::dom::bindings::codegen::UnionTypes::ClientOrServiceWorkerOrMessagePort;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::trace::CustomTraceable;
+use crate::script::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::script::dom::client::Client;
+use crate::script::dom::csp::Violation;
 #[cfg(feature = "devtools")]
-use crate::dom::debugger::debuggerglobalscope::DebuggerGlobalScope;
-use crate::dom::dedicatedworkerglobalscope::AutoWorkerReset;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::extendableevent::ExtendableEvent;
-use crate::dom::extendablemessageevent::ExtendableMessageEvent;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope;
+use crate::script::dom::dedicatedworkerglobalscope::AutoWorkerReset;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::extendableevent::ExtendableEvent;
+use crate::script::dom::extendablemessageevent::ExtendableMessageEvent;
+use crate::script::dom::globalscope::GlobalScope;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::worker::TrustedWorkerAddress;
-use crate::dom::workerglobalscope::{
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::worker::TrustedWorkerAddress;
+use crate::script::dom::workerglobalscope::{
     WorkerDebuggerGlobalScope, WorkerDevtoolsControlMsg, WorkerGlobalScope,
 };
-use crate::fetch::fetch::{CspViolationsProcessor, load_whole_resource};
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::{IntroductionType, Runtime, ThreadSafeJSContext};
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::script_execution::{RethrowErrors, ScriptOptions};
-use crate::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script::fetch::fetch::{CspViolationsProcessor, load_whole_resource};
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::{IntroductionType, Runtime, ThreadSafeJSContext};
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
+use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
 
 /// Messages used to control service worker event loop
 #[derive(MallocSizeOf)]
@@ -304,7 +306,7 @@ impl ServiceWorkerGlobalScope {
             font_context,
             worker_id,
         ));
-        let scope = ServiceWorkerGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(
+        let scope = ServiceWorkerGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
             cx,
             &scope.origin(),
             scope,
@@ -617,7 +619,7 @@ unsafe extern "C" fn interrupt_callback(cx: *mut RawJSContext) -> bool {
     !worker.is_closing()
 }
 
-impl ServiceWorkerGlobalScopeMethods<crate::DomTypeHolder> for ServiceWorkerGlobalScope {
+impl ServiceWorkerGlobalScopeMethods<crate::script::DomTypeHolder> for ServiceWorkerGlobalScope {
     // https://w3c.github.io/ServiceWorker/#dom-serviceworkerglobalscope-onmessage
     event_handler!(message, GetOnmessage, SetOnmessage);
 

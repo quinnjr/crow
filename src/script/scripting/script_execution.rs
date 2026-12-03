@@ -35,16 +35,18 @@ use script_bindings::trace::RootedTraceableBox;
 use servo_config::pref;
 use servo_url::ServoUrl;
 
-use crate::DomTypeHolder;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, ErrorInfo, ErrorResult, report_pending_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
-use crate::scripting::fetching_options::{BaseScript, ScriptFetchOptions};
-use crate::scripting::script_module::{ModuleTree, RethrowError};
-use crate::unminify::{ScriptSource, unminify_js};
+use crate::script::DomTypeHolder;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{
+    Error, ErrorInfo, ErrorResult, report_pending_exception,
+};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script::scripting::fetching_options::{BaseScript, ScriptFetchOptions};
+use crate::script::scripting::script_module::{ModuleTree, RethrowError};
+use crate::script::unminify::{ScriptSource, unminify_js};
 
 /// Options that were used when creating a script.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf)]

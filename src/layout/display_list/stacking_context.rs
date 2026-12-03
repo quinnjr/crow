@@ -41,19 +41,19 @@ use wr::units::{LayoutPixel, LayoutSize};
 
 use super::ClipId;
 use super::clip::StackingContextTreeClipStore;
-use crate::display_list::conversions::ToWebRender;
-use crate::display_list::{
+use crate::layout::display_list::conversions::ToWebRender;
+use crate::layout::display_list::{
     BuilderForBoxFragment, ContainerTimingRootChain, ContainerTimingRoots, offset_radii,
 };
-use crate::fragment_tree::{
+use crate::layout::fragment_tree::{
     BoxFragment, BoxFragmentWithStyle, ContainingBlockManager, CumulativeContentRectCalculation,
     Fragment, FragmentFlags, FragmentTree, PositioningFragment,
 };
-use crate::geom::{
+use crate::layout::geom::{
     AuOrAuto, LengthPercentageOrAuto, PhysicalPoint, PhysicalRect, PhysicalSides, PhysicalSize,
     PhysicalVec,
 };
-use crate::style_ext::{ComputedValuesExt, TransformExt};
+use crate::layout::style_ext::{ComputedValuesExt, TransformExt};
 
 #[derive(Clone)]
 pub(crate) struct ContainingBlock {

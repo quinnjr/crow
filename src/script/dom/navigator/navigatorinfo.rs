@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crate::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::str::DOMString;
 
 #[expect(non_snake_case)]
 pub(crate) fn Product() -> DOMString {

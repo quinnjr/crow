@@ -21,7 +21,7 @@ pub(crate) mod module {
     pub(crate) use script_bindings::utils::DOMClass;
 
     pub(crate) use super::base::*;
-    pub(crate) use crate::dom::bindings::iterable::IterableIterator;
-    pub(crate) use crate::dom::bindings::root::{Dom, Root};
-    pub(crate) use crate::dom::bindings::weakref::WeakReferenceable;
+    pub(crate) use crate::script::dom::bindings::iterable::IterableIterator;
+    pub(crate) use crate::script::dom::bindings::root::{Dom, Root};
+    pub(crate) use crate::script::dom::bindings::weakref::WeakReferenceable;
 }

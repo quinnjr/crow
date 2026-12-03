@@ -25,12 +25,12 @@ use servo_constellation_traits::{
 };
 use servo_url::{ImmutableOrigin, ServoUrl};
 
-use crate::dom::abstractworker::{MessageData, WorkerScriptMsg};
-use crate::dom::serviceworkerglobalscope::{
+use crate::script::dom::abstractworker::{MessageData, WorkerScriptMsg};
+use crate::script::dom::serviceworkerglobalscope::{
     ServiceWorkerControlMsg, ServiceWorkerGlobalScope, ServiceWorkerScriptMsg,
 };
-use crate::dom::serviceworkerregistration::longest_prefix_match;
-use crate::runtime::script_runtime::ThreadSafeJSContext;
+use crate::script::dom::serviceworkerregistration::longest_prefix_match;
+use crate::script::runtime::script_runtime::ThreadSafeJSContext;
 
 enum Message {
     FromResource(CustomResponseMediator),

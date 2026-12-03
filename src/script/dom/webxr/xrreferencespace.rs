@@ -8,17 +8,17 @@ use js::context::JSContext;
 use script_bindings::reflector::reflect_dom_object;
 use webxr_api::{self, Floor, Frame, Space};
 
-use crate::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::{
+use crate::script::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::{
     XRReferenceSpaceMethods, XRReferenceSpaceType,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
-use crate::dom::xrrigidtransform::XRRigidTransform;
-use crate::dom::xrsession::{ApiPose, BaseTransform, XRSession, cast_transform};
-use crate::dom::xrspace::XRSpace;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::xrsession::{ApiPose, BaseTransform, XRSession, cast_transform};
+use crate::script::dom::xrspace::XRSpace;
 
 #[dom_struct]
 pub(crate) struct XRReferenceSpace {
@@ -81,7 +81,7 @@ impl XRReferenceSpace {
     }
 }
 
-impl XRReferenceSpaceMethods<crate::DomTypeHolder> for XRReferenceSpace {
+impl XRReferenceSpaceMethods<crate::script::DomTypeHolder> for XRReferenceSpace {
     /// <https://immersive-web.github.io/webxr/#dom-xrreferencespace-getoffsetreferencespace>
     fn GetOffsetReferenceSpace(&self, cx: &mut JSContext, new: &XRRigidTransform) -> DomRoot<Self> {
         let offset = new.transform().then(&self.offset.transform());

@@ -27,9 +27,6 @@ use fonts::{SystemFontService, SystemFontServiceProxy};
 use gaol::sandbox::{ChildSandbox, ChildSandboxMethods};
 #[cfg(feature = "multiprocess")]
 use ipc_channel::ipc::{self, IpcSender};
-use layout::LayoutFactoryImpl;
-#[cfg(feature = "multiprocess")]
-use layout_api::ScriptThreadFactory;
 use log::{Log, Metadata, Record, debug, warn};
 use media::{GlApi, NativeDisplay, WindowGLContext};
 use net::embedder::NetToEmbedderMsg;
@@ -49,9 +46,6 @@ use profile_traits::mem::MemoryReportResult;
 use profile_traits::mem::{ProfilerMsg, Reporter};
 use profile_traits::{mem, time};
 use rustc_hash::FxHashMap;
-use script::JSEngineSetup;
-#[cfg(feature = "multiprocess")]
-use script::ServiceWorkerManager;
 #[cfg(feature = "multiprocess")]
 use servo_background_hang_monitor::HangMonitorRegister;
 #[cfg(feature = "bluetooth")]
@@ -66,25 +60,6 @@ use servo_bluetooth_traits::BluetoothRequest;
 use servo_config::opts::{DiagnosticsLoggingOption, Opts};
 use servo_config::prefs::{PrefValue, Preferences};
 use servo_config::{opts, pref, prefs};
-#[cfg(feature = "multiprocess")]
-use servo_constellation::UnprivilegedContent;
-#[cfg(all(
-    feature = "multiprocess",
-    not(target_os = "windows"),
-    not(target_os = "ios"),
-    not(target_os = "android"),
-    not(target_arch = "arm"),
-    not(target_arch = "aarch64"),
-    not(target_arch = "riscv32"),
-    not(target_arch = "riscv64"),
-    not(target_env = "ohos"),
-))]
-use servo_constellation::content_process_sandbox_profile;
-use servo_constellation::{
-    Constellation, ConstellationToEmbedderMsg, FromEmbedderLogger, InitialConstellationState,
-};
-#[cfg(feature = "multiprocess")]
-use servo_constellation::{FromScriptLogger, NewScriptEventLoopProcessInfo};
 use servo_constellation_traits::EmbedderToConstellationMessage;
 #[cfg(feature = "multiprocess")]
 use servo_constellation_traits::ScriptToConstellationSender;
@@ -102,13 +77,38 @@ use style::global_style_data::StyleThreadPool;
 use webxr::WebXrRegistry;
 
 use crate::clipboard_delegate::StringRequest;
+#[cfg(feature = "multiprocess")]
+use crate::constellation::UnprivilegedContent;
+#[cfg(all(
+    feature = "multiprocess",
+    not(target_os = "windows"),
+    not(target_os = "ios"),
+    not(target_os = "android"),
+    not(target_arch = "arm"),
+    not(target_arch = "aarch64"),
+    not(target_arch = "riscv32"),
+    not(target_arch = "riscv64"),
+    not(target_env = "ohos"),
+))]
+use crate::constellation::content_process_sandbox_profile;
+use crate::constellation::{
+    Constellation, ConstellationToEmbedderMsg, FromEmbedderLogger, InitialConstellationState,
+};
+#[cfg(feature = "multiprocess")]
+use crate::constellation::{FromScriptLogger, NewScriptEventLoopProcessInfo};
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{GamepadHapticEffectRequest, GamepadHapticEffectRequestType};
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
 use crate::javascript_evaluator::JavaScriptEvaluator;
+use crate::layout::LayoutFactoryImpl;
+#[cfg(feature = "multiprocess")]
+use crate::layout_api::ScriptThreadFactory;
 use crate::network_manager::NetworkManager;
 use crate::proxies::ConstellationProxy;
 use crate::responders::ServoErrorChannel;
+use crate::script::JSEngineSetup;
+#[cfg(feature = "multiprocess")]
+use crate::script::ServiceWorkerManager;
 use crate::servo_delegate::{DefaultServoDelegate, ServoDelegate, ServoError};
 use crate::site_data_manager::{CookieOperationResponse, SiteDataManager};
 use crate::webview::{MINIMUM_WEBVIEW_SIZE, WebView, WebViewInner};
@@ -1052,7 +1052,7 @@ impl Servo {
         // Important that this call is done in a single-threaded fashion, we
         // can't defer it after `create_constellation` has started.
         let js_engine_setup = if !opts.multiprocess {
-            Some(script::init())
+            Some(crate::script::init())
         } else {
             None
         };
@@ -1381,7 +1381,7 @@ fn create_constellation(
 
     let layout_factory = Arc::new(LayoutFactoryImpl());
 
-    Constellation::<script::ScriptThread, script::ServiceWorkerManager>::start(
+    Constellation::<crate::script::ScriptThread, crate::script::ServiceWorkerManager>::start(
         embedder_to_constellation_receiver,
         initial_state,
         layout_factory,
@@ -1448,7 +1448,7 @@ pub fn run_content_process(token: String) {
         create_sandbox();
     }
 
-    let _js_engine_setup = script::init();
+    let _js_engine_setup = crate::script::init();
 
     match unprivileged_content {
         UnprivilegedContent::ScriptEventLoop(new_event_loop_info) => {
@@ -1471,7 +1471,7 @@ pub fn run_content_process(token: String) {
                 );
 
             let layout_factory = Arc::new(LayoutFactoryImpl());
-            let script_join_handle = script::ScriptThread::create(
+            let script_join_handle = crate::script::ScriptThread::create(
                 new_event_loop_info.initial_script_state,
                 layout_factory,
                 Arc::new(ImageCacheFactoryImpl::new(

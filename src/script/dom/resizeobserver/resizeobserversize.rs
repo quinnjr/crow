@@ -6,9 +6,9 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::ResizeObserverSizeBinding::ResizeObserverSizeMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::ResizeObserverSizeBinding::ResizeObserverSizeMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
 
 /// Non-DOM implementation backing `ResizeObserverSize`.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
@@ -42,7 +42,7 @@ impl ResizeObserverSize {
     }
 }
 
-impl ResizeObserverSizeMethods<crate::DomTypeHolder> for ResizeObserverSize {
+impl ResizeObserverSizeMethods<crate::script::DomTypeHolder> for ResizeObserverSize {
     /// <https://drafts.csswg.org/resize-observer/#dom-resizeobserversize-inlinesize>
     fn InlineSize(&self) -> f64 {
         self.size_impl.inline_size

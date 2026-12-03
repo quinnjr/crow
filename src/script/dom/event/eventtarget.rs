@@ -30,52 +30,54 @@ use servo_url::ServoUrl;
 use style::str::HTML_SPACE_CHARACTERS;
 use stylo_atoms::Atom;
 
-use crate::conversions::Convert;
-use crate::dom::abortsignal::{AbortAlgorithm, RemovableDomEventListener};
-use crate::dom::beforeunloadevent::BeforeUnloadEvent;
-use crate::dom::bindings::callback::{CallbackContainer, CallbackFunction, ExceptionHandling};
-use crate::dom::bindings::codegen::Bindings::BeforeUnloadEventBinding::BeforeUnloadEventMethods;
-use crate::dom::bindings::codegen::Bindings::ErrorEventBinding::ErrorEventMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::EventHandlerBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::abortsignal::{AbortAlgorithm, RemovableDomEventListener};
+use crate::script::dom::beforeunloadevent::BeforeUnloadEvent;
+use crate::script::dom::bindings::callback::{
+    CallbackContainer, CallbackFunction, ExceptionHandling,
+};
+use crate::script::dom::bindings::codegen::Bindings::BeforeUnloadEventBinding::BeforeUnloadEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::ErrorEventBinding::ErrorEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::{
     EventHandlerNonNull, OnBeforeUnloadEventHandlerNonNull, OnErrorEventHandlerNonNull,
 };
-use crate::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;
-use crate::dom::bindings::codegen::Bindings::EventTargetBinding::{
+use crate::script::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;
+use crate::script::dom::bindings::codegen::Bindings::EventTargetBinding::{
     AddEventListenerOptions, EventListenerOptions, EventTargetMethods,
 };
-use crate::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::GenericBindings::DocumentBinding::Document_Binding::DocumentMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::GenericBindings::DocumentBinding::Document_Binding::DocumentMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     AddEventListenerOptionsOrBoolean, EventListenerOptionsOrBoolean, EventOrString,
 };
-use crate::dom::bindings::error::{Error, Fallible, report_pending_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::csp::{CspReporting, InlineCheckType};
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::errorevent::ErrorEvent;
-use crate::dom::event::{Event, EventBubbles, EventCancelable, EventComposed};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlformelement::FormControlElementHelpers;
-use crate::dom::indexeddb::idbdatabase::IDBDatabase;
-use crate::dom::indexeddb::idbrequest::IDBRequest;
-use crate::dom::indexeddb::idbtransaction::IDBTransaction;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::pointerevent::PointerEvent;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::WorkerGlobalScope;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::IntroductionType;
+use crate::script::dom::bindings::error::{Error, Fallible, report_pending_exception};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::csp::{CspReporting, InlineCheckType};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::errorevent::ErrorEvent;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable, EventComposed};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlformelement::FormControlElementHelpers;
+use crate::script::dom::indexeddb::idbdatabase::IDBDatabase;
+use crate::script::dom::indexeddb::idbrequest::IDBRequest;
+use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::pointerevent::PointerEvent;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::IntroductionType;
 
 /// <https://html.spec.whatwg.org/multipage/#event-handler-content-attributes>
 /// Generated from WebIDL definitions of EventHandler attributes on interfaces
@@ -83,7 +85,7 @@ use crate::runtime::script_runtime::IntroductionType;
 pub(crate) static CONTENT_EVENT_HANDLER_NAMES: LazyLock<FxHashSet<&str>> = LazyLock::new(|| {
     FxHashSet::from_iter(include!(concat!(
         env!("OUT_DIR"),
-        "/ContentEventHandlerNames.rs"
+        "/script/ContentEventHandlerNames.rs"
     )))
 });
 
@@ -101,7 +103,7 @@ pub(crate) enum CommonEventHandler {
 impl js::gc::Rootable for CommonEventHandler {}
 
 impl CommonEventHandler {
-    fn parent(&self) -> &CallbackFunction<crate::DomTypeHolder> {
+    fn parent(&self) -> &CallbackFunction<crate::script::DomTypeHolder> {
         match *self {
             CommonEventHandler::EventHandler(ref handler) => &handler.parent,
             CommonEventHandler::ErrorEventHandler(ref handler) => &handler.parent,
@@ -1196,7 +1198,7 @@ impl EventTarget {
     }
 }
 
-impl EventTargetMethods<crate::DomTypeHolder> for EventTarget {
+impl EventTargetMethods<crate::script::DomTypeHolder> for EventTarget {
     /// <https://dom.spec.whatwg.org/#dom-eventtarget-eventtarget>
     fn Constructor(
         cx: &mut JSContext,
@@ -1274,7 +1276,7 @@ impl Convert<EventListenerOptions> for EventListenerOptionsOrBoolean {
     }
 }
 
-impl OwnerWindow<crate::DomTypeHolder> for EventTarget {
+impl OwnerWindow<crate::script::DomTypeHolder> for EventTarget {
     fn owner_window(&self) -> Option<DomRoot<Window>> {
         self.downcast::<Node>().map(|node| node.owner_window())
     }

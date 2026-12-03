@@ -11,9 +11,9 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::root::DomRoot;
 use storage_traits::indexeddb::IndexedDBKeyRange;
 
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::key::{convert_value_to_key, key_type_to_jsval};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::key::{convert_value_to_key, key_type_to_jsval};
 
 #[dom_struct]
 pub struct IDBKeyRange {
@@ -43,7 +43,7 @@ impl IDBKeyRange {
     }
 }
 
-impl IDBKeyRangeMethods<crate::DomTypeHolder> for IDBKeyRange {
+impl IDBKeyRangeMethods<crate::script::DomTypeHolder> for IDBKeyRange {
     /// <https://www.w3.org/TR/IndexedDB-3/#dom-idbkeyrange-lower>
     fn Lower(&self, cx: &mut JSContext, answer: MutableHandleValue) {
         if let Some(lower) = self.inner.lower.as_ref() {

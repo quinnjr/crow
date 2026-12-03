@@ -32,13 +32,13 @@ use script_bindings::js::{JS_GetProperty, JS_IsExceptionPending, JS_SetPendingEx
 use script_bindings::root::DomRoot;
 use script_bindings::str::DOMString;
 
-use crate::dom::bindings::conversions::{
+use crate::script::dom::bindings::conversions::{
     ConversionResult, FromJSValConvertible, root_from_handleobject,
 };
-use crate::dom::bindings::str::USVString;
-use crate::dom::domexception::{DOMErrorName, DOMException};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::types::QuotaExceededError;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::domexception::{DOMErrorName, DOMException};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::types::QuotaExceededError;
 
 #[cfg(feature = "js_backtrace")]
 thread_local! {

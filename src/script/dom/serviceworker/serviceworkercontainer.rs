@@ -19,22 +19,22 @@ use servo_constellation_traits::{
 };
 use servo_url::{ImmutableOrigin, ServoUrl};
 
-use crate::dom::bindings::codegen::Bindings::ServiceWorkerContainerBinding::{
+use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerContainerBinding::{
     RegistrationOptions, ServiceWorkerContainerMethods,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::USVString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::serviceworker::ServiceWorker;
-use crate::dom::serviceworkerregistration::ServiceWorkerRegistration;
-use crate::dom::types::MessageEvent;
-use crate::dom::{RootedPromise, TracedPromise};
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::serviceworker::ServiceWorker;
+use crate::script::dom::serviceworkerregistration::ServiceWorkerRegistration;
+use crate::script::dom::types::MessageEvent;
+use crate::script::dom::{RootedPromise, TracedPromise};
 
 /// <https://w3c.github.io/ServiceWorker/#serviceworkercontainer>
 #[dom_struct]
@@ -323,7 +323,7 @@ impl ServiceWorkerContainer {
     }
 }
 
-impl ServiceWorkerContainerMethods<crate::DomTypeHolder> for ServiceWorkerContainer {
+impl ServiceWorkerContainerMethods<crate::script::DomTypeHolder> for ServiceWorkerContainer {
     /// <https://w3c.github.io/ServiceWorker/#service-worker-container-controller-attribute>
     fn GetController(&self) -> Option<DomRoot<ServiceWorker>> {
         None

@@ -8,15 +8,15 @@ use js::context::{JSContext, NoGC};
 use rustc_hash::FxHashSet;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::attr::Attr;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::NamedNodeMapBinding::NamedNodeMapMethods;
-use crate::dom::bindings::domname::namespace_from_domstring;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::window::Window;
+use crate::script::dom::attr::Attr;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NamedNodeMapBinding::NamedNodeMapMethods;
+use crate::script::dom::bindings::domname::namespace_from_domstring;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct NamedNodeMap {
@@ -41,7 +41,7 @@ impl NamedNodeMap {
     }
 }
 
-impl NamedNodeMapMethods<crate::DomTypeHolder> for NamedNodeMap {
+impl NamedNodeMapMethods<crate::script::DomTypeHolder> for NamedNodeMap {
     /// <https://dom.spec.whatwg.org/#dom-namednodemap-length>
     fn Length(&self) -> u32 {
         self.owner.attrs().borrow().len() as u32

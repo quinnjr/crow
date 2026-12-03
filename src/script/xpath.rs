@@ -16,19 +16,19 @@ use script_bindings::str::DOMString;
 use style::Atom;
 use style::dom::OpaqueNode;
 
-use crate::dom::attr::Attr;
-use crate::dom::bindings::codegen::Bindings::XPathNSResolverBinding::XPathNSResolver;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::comment::Comment;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::element::attributes::storage::AttributeStorage;
-use crate::dom::iterators::{PrecedingNodeIterator, ShadowIncluding};
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::processinginstruction::ProcessingInstruction;
-use crate::dom::text::Text;
+use crate::script::dom::attr::Attr;
+use crate::script::dom::bindings::codegen::Bindings::XPathNSResolverBinding::XPathNSResolver;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::comment::Comment;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::element::attributes::storage::AttributeStorage;
+use crate::script::dom::iterators::{PrecedingNodeIterator, ShadowIncluding};
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::processinginstruction::ProcessingInstruction;
+use crate::script::dom::text::Text;
 
 pub(crate) type Value = xpath::Value<XPathWrapper<DomRoot<Node>>>;
 

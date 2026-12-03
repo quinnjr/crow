@@ -2,14 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use script::layout_dom::ServoLayoutNode;
-
-use crate::context::LayoutContext;
-use crate::dom::{LayoutBox, NodeExt};
-use crate::flexbox::FlexLevelBox;
-use crate::flow::BlockLevelBox;
-use crate::flow::inline::InlineItem;
-use crate::fragment_tree::Fragment;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{LayoutBox, NodeExt};
+use crate::layout::flexbox::FlexLevelBox;
+use crate::layout::flow::BlockLevelBox;
+use crate::layout::flow::inline::InlineItem;
+use crate::layout::fragment_tree::Fragment;
+use crate::script::layout_dom::ServoLayoutNode;
 
 /// A data structure to track a layout root.
 ///

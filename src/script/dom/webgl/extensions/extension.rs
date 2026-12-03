@@ -7,9 +7,9 @@ use script_bindings::reflector::DomObject;
 use servo_canvas_traits::webgl::WebGLVersion;
 
 use super::WebGLExtensions;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::trace::JSTraceable;
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
 
 /// Trait implemented by WebGL extensions.
 pub(crate) trait WebGLExtension: Sized

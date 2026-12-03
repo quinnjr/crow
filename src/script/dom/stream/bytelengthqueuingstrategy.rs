@@ -11,16 +11,16 @@ use js::rust::HandleObject;
 use script_bindings::callback::RootedCallback;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::FunctionBinding::Function;
-use crate::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
+use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
+use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
     ByteLengthQueuingStrategyMethods, QueuingStrategyInit,
 };
-use crate::dom::bindings::conversions::get_property_jsval;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::types::GlobalScope;
-use crate::native_fn;
+use crate::script::dom::bindings::conversions::get_property_jsval;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::types::GlobalScope;
+use crate::script::native_fn;
 
 #[dom_struct]
 pub(crate) struct ByteLengthQueuingStrategy {
@@ -46,7 +46,7 @@ impl ByteLengthQueuingStrategy {
     }
 }
 
-impl ByteLengthQueuingStrategyMethods<crate::DomTypeHolder> for ByteLengthQueuingStrategy {
+impl ByteLengthQueuingStrategyMethods<crate::script::DomTypeHolder> for ByteLengthQueuingStrategy {
     /// <https://streams.spec.whatwg.org/#blqs-constructor>
     fn Constructor(
         cx: &mut JSContext,

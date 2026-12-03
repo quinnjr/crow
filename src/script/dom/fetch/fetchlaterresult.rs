@@ -6,11 +6,11 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::FetchLaterResultBinding::FetchLaterResultMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
-use crate::fetch::fetch::DeferredFetchRecordId;
+use crate::script::dom::bindings::codegen::Bindings::FetchLaterResultBinding::FetchLaterResultMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
+use crate::script::fetch::fetch::DeferredFetchRecordId;
 
 /// <https://fetch.spec.whatwg.org/#fetchlaterresult>
 #[dom_struct]
@@ -43,7 +43,7 @@ impl FetchLaterResult {
     }
 }
 
-impl FetchLaterResultMethods<crate::DomTypeHolder> for FetchLaterResult {
+impl FetchLaterResultMethods<crate::script::DomTypeHolder> for FetchLaterResult {
     /// <https://fetch.spec.whatwg.org/#dom-fetchlaterresult-activated>
     fn Activated(&self) -> bool {
         // The activated getter steps are to return the result of running this’s activated getter steps.

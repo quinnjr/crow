@@ -64,40 +64,40 @@ use servo_config::pref;
 use servo_url::ServoUrl;
 use style::thread_state::{self, ThreadState};
 
-use crate::dom::bindings::codegen::Bindings::ResponseBinding::Response_Binding::ResponseMethods;
-use crate::dom::bindings::codegen::Bindings::ResponseBinding::ResponseType as DOMResponseType;
-use crate::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
-use crate::dom::bindings::conversions::{
+use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::Response_Binding::ResponseMethods;
+use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::ResponseType as DOMResponseType;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
+use crate::script::dom::bindings::conversions::{
     get_dom_class, private_from_object, root_from_handleobject, root_from_object,
 };
-use crate::dom::bindings::error::{Error, report_pending_exception, throw_dom_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{
+use crate::script::dom::bindings::error::{Error, report_pending_exception, throw_dom_exception};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{
     LivePromiseReferences, Trusted, TrustedPromise, trace_refcounted_objects,
 };
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::trace_roots;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::DOM_CALLBACKS;
-use crate::dom::bindings::{principals, settings_stack};
-use crate::dom::console::{Console, stringify_handle_value};
-use crate::dom::csp::CspReporting;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::promiserejectionevent::PromiseRejectionEvent;
-use crate::dom::response::Response;
-use crate::dom::trustedtypes::trustedscript::TrustedScript;
-use crate::dom::window::Window;
-use crate::engine::handle::current_js_engine_handle;
-use crate::fetch::body::BodyMixin;
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::{JobQueue, job_queue_clear};
-use crate::scripting::script_module::EnsureModuleHooksInitialized;
-use crate::tasks::task_source::TaskSourceName;
-use crate::{DomTypeHolder, ScriptThread};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::trace_roots;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::DOM_CALLBACKS;
+use crate::script::dom::bindings::{principals, settings_stack};
+use crate::script::dom::console::{Console, stringify_handle_value};
+use crate::script::dom::csp::CspReporting;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::promiserejectionevent::PromiseRejectionEvent;
+use crate::script::dom::response::Response;
+use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
+use crate::script::dom::window::Window;
+use crate::script::engine::handle::current_js_engine_handle;
+use crate::script::fetch::body::BodyMixin;
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::{JobQueue, job_queue_clear};
+use crate::script::scripting::script_module::EnsureModuleHooksInitialized;
+use crate::script::tasks::task_source::TaskSourceName;
+use crate::script::{DomTypeHolder, ScriptThread};
 
 static SECURITY_CALLBACKS: JSSecurityCallbacks = JSSecurityCallbacks {
     contentSecurityPolicyAllows: Some(content_security_policy_allows),

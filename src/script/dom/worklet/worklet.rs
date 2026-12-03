@@ -38,29 +38,33 @@ use style::thread_state::{self, ThreadState};
 use swapper::{Swapper, swapper};
 use uuid::Uuid;
 
-use crate::conversions::Convert;
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::RequestBinding::RequestCredentials;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::codegen::Bindings::WorkletBinding::{WorkletMethods, WorkletOptions};
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::dom::bindings::trace::{JSTraceable, RootedTraceableBox};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::window::Window;
-use crate::dom::workletglobalscope::{
+use crate::script::conversions::Convert;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::RequestBinding::RequestCredentials;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkletBinding::{
+    WorkletMethods, WorkletOptions,
+};
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::bindings::trace::{JSTraceable, RootedTraceableBox};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::window::Window;
+use crate::script::dom::workletglobalscope::{
     WorkletGlobalScope, WorkletGlobalScopeInit, WorkletGlobalScopeType,
 };
-use crate::messaging::{CommonScriptMsg, MainThreadScriptMsg, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::{IntroductionType, Runtime, ScriptThreadEventCategory};
-use crate::scripting::script_module::fetch_a_module_script_graph;
-use crate::tasks::task_source::TaskSourceName;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::messaging::{CommonScriptMsg, MainThreadScriptMsg, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::{
+    IntroductionType, Runtime, ScriptThreadEventCategory,
+};
+use crate::script::scripting::script_module::fetch_a_module_script_graph;
+use crate::script::tasks::task_source::TaskSourceName;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 // Magic numbers
 const WORKLET_THREAD_POOL_SIZE: u32 = 3;
@@ -154,7 +158,7 @@ impl Worklet {
     }
 }
 
-impl WorkletMethods<crate::DomTypeHolder> for Worklet {
+impl WorkletMethods<crate::script::DomTypeHolder> for Worklet {
     /// <https://html.spec.whatwg.org/multipage/#dom-worklet-addmodule>
     fn AddModule(
         &self,

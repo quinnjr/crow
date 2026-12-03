@@ -13,7 +13,6 @@ use embedder_traits::UntrustedNodeAddress;
 use euclid::default::Size2D;
 use html5ever::{LocalName, Namespace, local_name, ns};
 use js::jsapi::JSObject;
-use layout_api::{DangerousStyleElement, LayoutDamage, LayoutNode};
 use script_bindings::root::DomRoot;
 use selectors::Element as _;
 use selectors::attr::{AttrSelectorOperation, CaseSensitivity, NamespaceConstraint};
@@ -44,14 +43,15 @@ use style::values::{AtomIdent, AtomString};
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::inheritance::{
+use crate::layout_api::{DangerousStyleElement, LayoutDamage, LayoutNode};
+use crate::script::dom::bindings::inheritance::{
     CharacterDataTypeId, DocumentFragmentTypeId, ElementTypeId, HTMLElementTypeId, NodeTypeId,
 };
-use crate::dom::bindings::root::LayoutDom;
-use crate::dom::element::Element;
-use crate::dom::html::htmlslotelement::HTMLSlotElement;
-use crate::dom::node::{Node, NodeFlags};
-use crate::layout_dom::{
+use crate::script::dom::bindings::root::LayoutDom;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlslotelement::HTMLSlotElement;
+use crate::script::dom::node::{Node, NodeFlags};
+use crate::script::layout_dom::{
     DOMDescendantIterator, ServoDangerousStyleNode, ServoDangerousStyleShadowRoot,
     ServoLayoutDomTypeBundle, ServoLayoutElement, ServoLayoutNode,
 };

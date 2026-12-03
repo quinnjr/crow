@@ -11,14 +11,14 @@ use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::{DomObject, reflect_dom_object};
 use script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::Bindings::DebuggerAddDebuggeeEventBinding::DebuggerAddDebuggeeEventMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::event::Event;
-use crate::dom::types::{GlobalScope, PipelineId};
+use crate::script::dom::bindings::codegen::Bindings::DebuggerAddDebuggeeEventBinding::DebuggerAddDebuggeeEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::event::Event;
+use crate::script::dom::types::{GlobalScope, PipelineId};
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].
 pub(crate) struct DebuggerAddDebuggeeEvent {
     event: Event,
     #[ignore_malloc_size_of = "Measured by the JS engine"]
@@ -54,7 +54,7 @@ impl DebuggerAddDebuggeeEvent {
     }
 }
 
-impl DebuggerAddDebuggeeEventMethods<crate::DomTypeHolder> for DebuggerAddDebuggeeEvent {
+impl DebuggerAddDebuggeeEventMethods<crate::script::DomTypeHolder> for DebuggerAddDebuggeeEvent {
     // check-tidy: no specs after this line
     fn Global(&self, mut return_value: MutableHandleObject) {
         return_value.set(self.global.get());
@@ -62,7 +62,7 @@ impl DebuggerAddDebuggeeEventMethods<crate::DomTypeHolder> for DebuggerAddDebugg
 
     fn PipelineId(
         &self,
-    ) -> DomRoot<<crate::DomTypeHolder as script_bindings::DomTypes>::PipelineId> {
+    ) -> DomRoot<<crate::script::DomTypeHolder as script_bindings::DomTypes>::PipelineId> {
         DomRoot::from_ref(&self.pipeline_id)
     }
 

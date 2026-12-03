@@ -8,10 +8,10 @@ use js::context::JSContext;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use style_traits::CSSPixel;
 
-use crate::dom::bindings::codegen::Bindings::PaintSizeBinding::PaintSizeMethods;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::PaintSizeBinding::PaintSizeMethods;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
 
 #[dom_struct]
 pub(crate) struct PaintSize {
@@ -38,7 +38,7 @@ impl PaintSize {
     }
 }
 
-impl PaintSizeMethods<crate::DomTypeHolder> for PaintSize {
+impl PaintSizeMethods<crate::script::DomTypeHolder> for PaintSize {
     /// <https://drafts.css-houdini.org/css-paint-api/#paintsize>
     fn Width(&self) -> Finite<f64> {
         self.width

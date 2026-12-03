@@ -172,24 +172,24 @@ pub(crate) use script_bindings::{callback, iterable, num};
 #[expect(unused)]
 pub(crate) mod codegen {
     pub(crate) mod DomTypeHolder {
-        include!(concat!(env!("OUT_DIR"), "/DomTypeHolder.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script/DomTypeHolder.rs"));
     }
     pub(crate) use script_bindings::codegen::GenericBindings;
     #[expect(dead_code)]
     #[expect(non_camel_case_types)]
     #[expect(clippy::upper_case_acronyms)]
     pub(crate) mod Bindings {
-        include!(concat!(env!("OUT_DIR"), "/ConcreteBindings/mod.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script/ConcreteBindings/mod.rs"));
     }
     pub(crate) mod InterfaceObjectMap {
-        include!(concat!(env!("OUT_DIR"), "/InterfaceObjectMap.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script/InterfaceObjectMap.rs"));
     }
     pub(crate) mod ConcreteInheritTypes {
-        include!(concat!(env!("OUT_DIR"), "/ConcreteInheritTypes.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script/ConcreteInheritTypes.rs"));
     }
     pub(crate) use script_bindings::codegen::{PrototypeList, RegisterBindings};
     #[expect(dead_code)]
     pub(crate) mod UnionTypes {
-        include!(concat!(env!("OUT_DIR"), "/UnionTypes.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script/UnionTypes.rs"));
     }
 }

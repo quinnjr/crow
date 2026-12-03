@@ -14,11 +14,11 @@ use style_traits::ToCss;
 
 use super::cssrule::{CSSRule, SpecificCSSRule};
 use super::cssstylesheet::CSSStyleSheet;
-use crate::dom::bindings::codegen::Bindings::CSSPropertyRuleBinding::CSSPropertyRuleMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssgroupingrule::CSSGroupingRule;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSPropertyRuleBinding::CSSPropertyRuleMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssgroupingrule::CSSGroupingRule;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct CSSPropertyRule {
@@ -74,7 +74,7 @@ impl SpecificCSSRule for CSSPropertyRule {
     }
 }
 
-impl CSSPropertyRuleMethods<crate::DomTypeHolder> for CSSPropertyRule {
+impl CSSPropertyRuleMethods<crate::script::DomTypeHolder> for CSSPropertyRule {
     /// <https://drafts.css-houdini.org/css-properties-values-api/#dom-csspropertyrule-name>
     fn Name(&self) -> DOMString {
         format!("--{}", self.property_rule.borrow().name.0).into()

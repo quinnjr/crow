@@ -13,11 +13,11 @@ use script_bindings::inheritance::Castable;
 use script_bindings::root::{Dom, DomRoot};
 use style::Atom;
 
-use crate::dom::Node;
-use crate::dom::bindings::root::{LayoutDom, MutNullableDom};
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::types::Element;
+use crate::script::dom::Node;
+use crate::script::dom::bindings::root::{LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::types::Element;
 
 /// An entry in the [`TreeOrderedIndexMap`].
 ///

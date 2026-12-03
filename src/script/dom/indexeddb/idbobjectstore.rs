@@ -23,28 +23,28 @@ use storage_traits::indexeddb::{
     IndexedDBKeyType, IndexedDBThreadMsg,
 };
 
-use crate::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
-use crate::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBObjectStoreParameters;
-use crate::dom::bindings::codegen::Bindings::IDBObjectStoreBinding::IDBObjectStoreMethods;
-use crate::dom::bindings::codegen::Bindings::IDBTransactionBinding::{
+use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
+use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBObjectStoreParameters;
+use crate::script::dom::bindings::codegen::Bindings::IDBObjectStoreBinding::IDBObjectStoreMethods;
+use crate::script::dom::bindings::codegen::Bindings::IDBTransactionBinding::{
     IDBTransactionMethods, IDBTransactionMode,
 };
 // We need to alias this name, otherwise test-tidy complains at &String reference.
-use crate::dom::bindings::codegen::UnionTypes::StringOrStringSequence as StrOrStringSequence;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::domstringlist::DOMStringList;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::idbcursor::{IDBCursor, IterationParam, ObjectStoreOrIndex};
-use crate::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
-use crate::dom::indexeddb::idbindex::IDBIndex;
-use crate::dom::indexeddb::idbrequest::IDBRequest;
-use crate::dom::indexeddb::idbtransaction::IDBTransaction;
-use crate::dom::indexeddb::key::{
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrStringSequence as StrOrStringSequence;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::domstringlist::DOMStringList;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::idbcursor::{IDBCursor, IterationParam, ObjectStoreOrIndex};
+use crate::script::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
+use crate::script::dom::indexeddb::idbindex::IDBIndex;
+use crate::script::dom::indexeddb::idbrequest::IDBRequest;
+use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
+use crate::script::dom::indexeddb::key::{
     ExtractionResult, can_inject_key_into_value, convert_value_to_key, convert_value_to_key_range,
     extract_key, inject_key_into_value, is_valid_key_path,
 };
@@ -644,7 +644,7 @@ impl IDBObjectStore {
     }
 }
 
-impl IDBObjectStoreMethods<crate::DomTypeHolder> for IDBObjectStore {
+impl IDBObjectStoreMethods<crate::script::DomTypeHolder> for IDBObjectStore {
     /// <https://www.w3.org/TR/IndexedDB-3/#dom-idbobjectstore-put>
     fn Put(
         &self,

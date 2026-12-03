@@ -8,11 +8,11 @@ use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
 use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
 use script_bindings::inheritance::Castable;
 
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::document::Document;
-use crate::dom::execcommand::contenteditable::selection::SelectionDeletionBlockMerging;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::document::Document;
+use crate::script::dom::execcommand::contenteditable::selection::SelectionDeletionBlockMerging;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-inserthorizontalrule-command>
 pub(crate) fn execute_insert_horizontal_rule_command(

@@ -11,12 +11,12 @@ use script_bindings::cell::DomRefCell;
 use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::TestBindingPairIterableBinding::TestBindingPairIterableMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::iterable::Iterable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::TestBindingPairIterableBinding::TestBindingPairIterableMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::iterable::Iterable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct TestBindingPairIterable {
@@ -62,7 +62,7 @@ impl TestBindingPairIterable {
     }
 }
 
-impl TestBindingPairIterableMethods<crate::DomTypeHolder> for TestBindingPairIterable {
+impl TestBindingPairIterableMethods<crate::script::DomTypeHolder> for TestBindingPairIterable {
     fn Constructor(
         cx: &mut JSContext,
         global: &GlobalScope,

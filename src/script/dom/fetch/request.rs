@@ -26,27 +26,27 @@ use script_bindings::cformat;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use servo_url::ServoUrl;
 
-use crate::conversions::Convert;
-use crate::dom::RootedPromise;
-use crate::dom::abortsignal::AbortSignal;
-use crate::dom::bindings::codegen::Bindings::HeadersBinding::HeadersMethods;
-use crate::dom::bindings::codegen::Bindings::RequestBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::abortsignal::AbortSignal;
+use crate::script::dom::bindings::codegen::Bindings::HeadersBinding::HeadersMethods;
+use crate::script::dom::bindings::codegen::Bindings::RequestBinding::{
     ReferrerPolicy, RequestCache, RequestCredentials, RequestDestination, RequestDuplex,
     RequestInfo, RequestInit, RequestMethods, RequestMode, RequestRedirect,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{ByteString, DOMString, USVString};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::headers::{Guard, Headers};
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::fetch::body::{
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{ByteString, DOMString, USVString};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::headers::{Guard, Headers};
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::fetch::body::{
     BodyMixin, BodyType, Extractable, body_text_stream, clone_body_stream_for_dom_body,
     consume_body,
 };
-use crate::fetch::fetch::{FetchCallState, RequestWithGlobalScope};
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::fetch::fetch::{FetchCallState, RequestWithGlobalScope};
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 #[dom_struct]
 pub(crate) struct Request {
@@ -660,7 +660,7 @@ fn includes_credentials(input: &ServoUrl) -> bool {
     !input.username().is_empty() || input.password().is_some()
 }
 
-impl RequestMethods<crate::DomTypeHolder> for Request {
+impl RequestMethods<crate::script::DomTypeHolder> for Request {
     /// <https://fetch.spec.whatwg.org/#dom-request>
     fn Constructor(
         cx: &mut js::context::JSContext,

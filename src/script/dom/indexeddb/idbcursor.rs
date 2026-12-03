@@ -18,21 +18,21 @@ use storage_traits::indexeddb::{
     IndexedDBKeyType, IndexedDBRecord,
 };
 
-use crate::dom::bindings::codegen::Bindings::IDBCursorBinding::{
+use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::{
     IDBCursorDirection, IDBCursorMethods,
 };
-use crate::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
-use crate::dom::bindings::codegen::UnionTypes::IDBObjectStoreOrIDBIndex;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::structuredclone;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::idbindex::IDBIndex;
-use crate::dom::indexeddb::idbobjectstore::IDBObjectStore;
-use crate::dom::indexeddb::idbrequest::IDBRequest;
-use crate::dom::indexeddb::idbtransaction::IDBTransaction;
-use crate::dom::indexeddb::key::{
+use crate::script::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
+use crate::script::dom::bindings::codegen::UnionTypes::IDBObjectStoreOrIDBIndex;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::idbindex::IDBIndex;
+use crate::script::dom::indexeddb::idbobjectstore::IDBObjectStore;
+use crate::script::dom::indexeddb::idbrequest::IDBRequest;
+use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
+use crate::script::dom::indexeddb::key::{
     ExtractionResult, convert_value_to_key, extract_key, key_type_to_jsval,
 };
 
@@ -213,7 +213,7 @@ impl IDBCursor {
     }
 }
 
-impl IDBCursorMethods<crate::DomTypeHolder> for IDBCursor {
+impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
     /// <https://www.w3.org/TR/IndexedDB-3/#dom-idbcursor-source>
     fn Source(&self) -> IDBObjectStoreOrIDBIndex {
         match &self.source {

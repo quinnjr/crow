@@ -5,9 +5,9 @@
 use dom_struct::dom_struct;
 use script_bindings::reflector::Reflector;
 
-use crate::dom::bindings::codegen::Bindings::XRSubImageBinding::XRSubImage_Binding::XRSubImageMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::xrviewport::XRViewport;
+use crate::script::dom::bindings::codegen::Bindings::XRSubImageBinding::XRSubImage_Binding::XRSubImageMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::xrviewport::XRViewport;
 
 #[dom_struct]
 pub(crate) struct XRSubImage {
@@ -15,7 +15,7 @@ pub(crate) struct XRSubImage {
     viewport: Dom<XRViewport>,
 }
 
-impl XRSubImageMethods<crate::DomTypeHolder> for XRSubImage {
+impl XRSubImageMethods<crate::script::DomTypeHolder> for XRSubImage {
     /// <https://immersive-web.github.io/layers/#dom-xrsubimage-viewport>
     fn Viewport(&self) -> DomRoot<XRViewport> {
         DomRoot::from_ref(&self.viewport)

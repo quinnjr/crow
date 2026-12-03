@@ -12,12 +12,12 @@ use script_bindings::cell::DomRefCell;
 use script_bindings::like::Setlike;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::TestBindingSetlikeWithPrimitiveBinding::TestBindingSetlikeWithPrimitiveMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::setlike;
+use crate::script::dom::bindings::codegen::Bindings::TestBindingSetlikeWithPrimitiveBinding::TestBindingSetlikeWithPrimitiveMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::setlike;
 
 // setlike<DOMString>
 #[dom_struct]
@@ -45,7 +45,7 @@ impl TestBindingSetlikeWithPrimitive {
     }
 }
 
-impl TestBindingSetlikeWithPrimitiveMethods<crate::DomTypeHolder>
+impl TestBindingSetlikeWithPrimitiveMethods<crate::script::DomTypeHolder>
     for TestBindingSetlikeWithPrimitive
 {
     fn Constructor(

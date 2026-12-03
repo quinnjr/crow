@@ -5,8 +5,8 @@
 use script_bindings::reflector::DomGlobalGeneric;
 use script_bindings::root::DomRoot;
 
-use crate::DomTypeHolder;
-use crate::dom::types::GlobalScope;
+use crate::script::DomTypeHolder;
+use crate::script::dom::types::GlobalScope;
 
 pub(crate) trait DomGlobal {
     /// Returns the [relevant global] in the same realm as the callee object.

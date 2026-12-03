@@ -20,13 +20,13 @@ use webgpu_traits::{
     TextureViewDescriptor, WebGPU, WebGPURequest, WebGPUTexture, WebGPUTextureView,
 };
 
-use crate::JSTraceable;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gpuconvert::{WebGPUConvert, convert_texture_descriptor};
-use crate::gputextureview::GPUTextureView;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpuconvert::{WebGPUConvert, convert_texture_descriptor};
+use crate::script_webgpu::gputextureview::GPUTextureView;
+use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUTexture {

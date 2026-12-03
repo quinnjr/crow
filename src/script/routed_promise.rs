@@ -9,13 +9,13 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use servo_base::generic_channel::GenericCallback;
 
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::promise::RootedPromise;
-use crate::tasks::task_source::TaskSource;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::promise::RootedPromise;
+use crate::script::tasks::task_source::TaskSource;
 
 pub(crate) struct RoutedPromiseContext<
     R: Serialize + DeserializeOwned + Send,
-    T: RoutedPromiseListener<crate::DomTypeHolder, R> + DomObject,
+    T: RoutedPromiseListener<crate::script::DomTypeHolder, R> + DomObject,
 > {
     trusted: TrustedPromise,
     receiver: Trusted<T>,
@@ -24,7 +24,7 @@ pub(crate) struct RoutedPromiseContext<
 
 impl<
     R: Serialize + DeserializeOwned + Send,
-    T: RoutedPromiseListener<crate::DomTypeHolder, R> + DomObject,
+    T: RoutedPromiseListener<crate::script::DomTypeHolder, R> + DomObject,
 > RoutedPromiseContext<R, T>
 {
     fn response(self, cx: &mut JSContext, response: R) {
@@ -35,7 +35,7 @@ impl<
 
 pub(crate) fn callback_promise<
     R: Serialize + DeserializeOwned + Send + 'static,
-    T: RoutedPromiseListener<crate::DomTypeHolder, R> + DomObject + 'static,
+    T: RoutedPromiseListener<crate::script::DomTypeHolder, R> + DomObject + 'static,
 >(
     promise: &RootedPromise,
     receiver: &T,

@@ -16,15 +16,15 @@ use script_bindings::str::DOMString;
 use servo_base::text::{RangeAny, Utf32CodeUnits};
 use style::selector_parser::PseudoElement;
 
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::element::{CustomElementCreationMode, Element, ElementCreator};
-use crate::dom::html::form_controls::text_control::TextControlElement;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::{CustomElementCreationMode, Element, ElementCreator};
+use crate::script::dom::html::form_controls::text_control::TextControlElement;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
 
 const PASSWORD_REPLACEMENT_CHAR: char = '●';
 

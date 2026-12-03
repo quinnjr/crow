@@ -10,7 +10,7 @@
 #[macro_export]
 macro_rules! native_fn {
     ($cx:expr, $call:expr, $name:expr, $nargs:expr, $flags:expr) => {{
-        let fun_obj = $crate::native_raw_obj_fn!($cx, $call, $name, $nargs, $flags);
+        let fun_obj = $crate::script::native_raw_obj_fn!($cx, $call, $name, $nargs, $flags);
         let cx = $cx;
         #[expect(unsafe_code)]
         unsafe {

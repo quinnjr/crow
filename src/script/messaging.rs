@@ -29,18 +29,18 @@ use timers::TimerScheduler;
 #[cfg(feature = "webgpu")]
 use webgpu_traits::WebGPUMsg;
 
-use crate::dom::WorkletExecutor;
-use crate::dom::abstractworker::WorkerScriptMsg;
-use crate::dom::bindings::trace::CustomTraceable;
-use crate::dom::csp::Violation;
-use crate::dom::dedicatedworkerglobalscope::DedicatedWorkerScriptMsg;
-use crate::dom::serviceworkerglobalscope::ServiceWorkerScriptMsg;
-use crate::dom::sharedworkerglobalscope::SharedWorkerScriptMsg;
-use crate::dom::worker::TrustedWorkerAddress;
-use crate::runtime::script_runtime::ScriptThreadEventCategory;
-use crate::tasks::task::TaskBox;
-use crate::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
-use crate::tasks::task_source::TaskSourceName;
+use crate::script::dom::WorkletExecutor;
+use crate::script::dom::abstractworker::WorkerScriptMsg;
+use crate::script::dom::bindings::trace::CustomTraceable;
+use crate::script::dom::csp::Violation;
+use crate::script::dom::dedicatedworkerglobalscope::DedicatedWorkerScriptMsg;
+use crate::script::dom::serviceworkerglobalscope::ServiceWorkerScriptMsg;
+use crate::script::dom::sharedworkerglobalscope::SharedWorkerScriptMsg;
+use crate::script::dom::worker::TrustedWorkerAddress;
+use crate::script::runtime::script_runtime::ScriptThreadEventCategory;
+use crate::script::tasks::task::TaskBox;
+use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script::tasks::task_source::TaskSourceName;
 
 #[expect(clippy::large_enum_variant)]
 #[derive(Debug)]

@@ -10,16 +10,16 @@ use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::StorageEventBinding;
-use crate::dom::bindings::codegen::Bindings::StorageEventBinding::StorageEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::storage::Storage;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::StorageEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::StorageEventBinding::StorageEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::storage::Storage;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct StorageEvent {
@@ -135,7 +135,7 @@ impl StorageEvent {
 }
 
 #[expect(non_snake_case)]
-impl StorageEventMethods<crate::DomTypeHolder> for StorageEvent {
+impl StorageEventMethods<crate::script::DomTypeHolder> for StorageEvent {
     /// <https://html.spec.whatwg.org/multipage/#storageevent>
     fn Constructor(
         cx: &mut JSContext,

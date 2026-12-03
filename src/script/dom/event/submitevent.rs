@@ -8,15 +8,15 @@ use js::rust::HandleObject;
 use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::SubmitEventBinding;
-use crate::dom::bindings::codegen::Bindings::SubmitEventBinding::SubmitEventMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::SubmitEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::SubmitEventBinding::SubmitEventMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct SubmitEvent {
@@ -66,7 +66,7 @@ impl SubmitEvent {
     }
 }
 
-impl SubmitEventMethods<crate::DomTypeHolder> for SubmitEvent {
+impl SubmitEventMethods<crate::script::DomTypeHolder> for SubmitEvent {
     /// <https://html.spec.whatwg.org/multipage/#submitevent>
     fn Constructor(
         cx: &mut JSContext,

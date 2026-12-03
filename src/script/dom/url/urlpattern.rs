@@ -13,9 +13,9 @@ use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use script_bindings::root::DomRoot;
 use script_bindings::str::USVString;
 
-use crate::dom::bindings::codegen::Bindings::URLPatternBinding;
-use crate::dom::bindings::codegen::Bindings::URLPatternBinding::URLPatternMethods;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::URLPatternBinding;
+use crate::script::dom::bindings::codegen::Bindings::URLPatternBinding::URLPatternMethods;
+use crate::script::dom::globalscope::GlobalScope;
 
 /// <https://urlpattern.spec.whatwg.org/#urlpattern>
 #[dom_struct]
@@ -69,7 +69,7 @@ impl URLPattern {
     }
 }
 
-impl URLPatternMethods<crate::DomTypeHolder> for URLPattern {
+impl URLPatternMethods<crate::script::DomTypeHolder> for URLPattern {
     // <https://urlpattern.spec.whatwg.org/#dom-urlpattern-urlpattern>
     fn Constructor(
         cx: &mut JSContext,
@@ -197,7 +197,7 @@ impl URLPatternMethods<crate::DomTypeHolder> for URLPattern {
 mod bindings_to_third_party {
     use script_bindings::codegen::GenericBindings::URLPatternBinding::URLPatternInit;
 
-    use crate::dom::urlpattern::USVStringOrURLPatternInit;
+    use crate::script::dom::urlpattern::USVStringOrURLPatternInit;
 
     fn map_urlpatterninit(pattern_init: URLPatternInit) -> urlpattern::quirks::UrlPatternInit {
         urlpattern::quirks::UrlPatternInit {
@@ -238,7 +238,7 @@ mod third_party_to_bindings {
     use script_bindings::record::Record;
     use script_bindings::str::USVString;
 
-    use crate::dom::bindings::codegen::UnionTypes::USVStringOrURLPatternInit;
+    use crate::script::dom::bindings::codegen::UnionTypes::USVStringOrURLPatternInit;
 
     // FIXME: For some reason codegen puts a lot of options into these types that don't make sense
 

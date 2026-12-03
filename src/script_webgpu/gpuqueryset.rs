@@ -18,10 +18,10 @@ use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object
 use script_bindings::root::DomRoot;
 use webgpu_traits::{Features, WebGPU, WebGPUQuerySet, WebGPURequest};
 
-use crate::JSTraceable;
-use crate::dom::bindings::str::USVString;
-use crate::gpuconvert::WebGPUConvert;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpuconvert::WebGPUConvert;
+use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
 
 #[derive(MallocSizeOf)]
 struct DroppableGPUQuerySet {

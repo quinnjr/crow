@@ -9,7 +9,7 @@ use js::jsval::JSVal;
 use js::rust::MutableHandleValue;
 use script_bindings::cell::DomRefCell;
 
-use crate::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::bindings::utils::to_frozen_array;
 
 #[derive(Default, JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

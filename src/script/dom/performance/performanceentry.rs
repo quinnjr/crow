@@ -17,14 +17,14 @@ use strum::VariantArray;
 use time::Duration;
 
 use super::performance::ToDOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformanceEntryBinding::PerformanceEntryMethods;
-use crate::dom::bindings::codegen::Bindings::PerformanceNavigationTimingBinding::PerformanceNavigationTimingMethods;
-use crate::dom::bindings::codegen::Bindings::PerformanceResourceTimingBinding::PerformanceResourceTimingMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::performance::performancenavigationtiming::PerformanceNavigationTiming;
-use crate::dom::performance::performanceresourcetiming::PerformanceResourceTiming;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceEntryBinding::PerformanceEntryMethods;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceNavigationTimingBinding::PerformanceNavigationTimingMethods;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceResourceTimingBinding::PerformanceResourceTimingMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::performance::performancenavigationtiming::PerformanceNavigationTiming;
+use crate::script::dom::performance::performanceresourcetiming::PerformanceResourceTiming;
 
 /// All supported entry types, in alphabetical order.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq, VariantArray)]
@@ -160,7 +160,7 @@ impl PerformanceEntry {
     }
 }
 
-impl PerformanceEntryMethods<crate::DomTypeHolder> for PerformanceEntry {
+impl PerformanceEntryMethods<crate::script::DomTypeHolder> for PerformanceEntry {
     /// <https://w3c.github.io/performance-timeline/#dom-performanceentry-name>
     fn Name(&self) -> DOMString {
         {

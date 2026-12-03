@@ -8,14 +8,14 @@ use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::reflect_dom_object;
 use script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::Bindings::DebuggerEvalEventBinding::DebuggerEvalEventMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::event::Event;
-use crate::dom::types::{GlobalScope, PipelineId};
+use crate::script::dom::bindings::codegen::Bindings::DebuggerEvalEventBinding::DebuggerEvalEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::event::Event;
+use crate::script::dom::types::{GlobalScope, PipelineId};
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].
 pub(crate) struct DebuggerEvalEvent {
     event: Event,
     code: TracedDOMString,
@@ -50,7 +50,7 @@ impl DebuggerEvalEvent {
     }
 }
 
-impl DebuggerEvalEventMethods<crate::DomTypeHolder> for DebuggerEvalEvent {
+impl DebuggerEvalEventMethods<crate::script::DomTypeHolder> for DebuggerEvalEvent {
     // check-tidy: no specs after this line
     fn Code(&self) -> DOMString {
         self.code.clone().root()
@@ -58,7 +58,7 @@ impl DebuggerEvalEventMethods<crate::DomTypeHolder> for DebuggerEvalEvent {
 
     fn PipelineId(
         &self,
-    ) -> DomRoot<<crate::DomTypeHolder as script_bindings::DomTypes>::PipelineId> {
+    ) -> DomRoot<<crate::script::DomTypeHolder as script_bindings::DomTypes>::PipelineId> {
         DomRoot::from_ref(&self.pipeline_id)
     }
 

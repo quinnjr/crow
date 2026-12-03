@@ -29,14 +29,14 @@ use script_bindings::reflector::DomObject as _;
 use script_bindings::root::Dom;
 use script_bindings::settings_stack::{run_a_callback, run_a_script};
 
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::notify_about_rejected_promises;
-use crate::{DomTypeHolder, JSTraceable};
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::notify_about_rejected_promises;
+use crate::script::{DomTypeHolder, JSTraceable};
 
 pub(crate) static JOB_QUEUE_TRAPS: JobQueueTraps = JobQueueTraps {
     getHostDefinedData: Some(get_host_defined_data),

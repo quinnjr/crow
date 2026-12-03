@@ -14,25 +14,27 @@ use script_bindings::str::DOMString;
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
-use crate::conversions::Convert;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::csp::Violation;
-use crate::dom::csppolicyviolationreport::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::csp::Violation;
+use crate::script::dom::csppolicyviolationreport::{
     CSPReportUriViolationReport, SecurityPolicyViolationReport,
 };
-use crate::dom::event::{Event, EventBubbles, EventCancelable, EventComposed};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::reporting::reportingobserver::ReportingObserver;
-use crate::dom::securitypolicyviolationevent::SecurityPolicyViolationEvent;
-use crate::dom::types::GlobalScope;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request_with_claim};
-use crate::fetch::network_listener::{
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable, EventComposed};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::reporting::reportingobserver::ReportingObserver;
+use crate::script::dom::securitypolicyviolationevent::SecurityPolicyViolationEvent;
+use crate::script::dom::types::GlobalScope;
+use crate::script::fetch::fetch::{
+    RequestWithGlobalScope, create_a_potential_cors_request_with_claim,
+};
+use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
-use crate::tasks::task::TaskOnce;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::tasks::task::TaskOnce;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 pub(crate) struct CSPViolationReportTask {
     global: Trusted<GlobalScope>,

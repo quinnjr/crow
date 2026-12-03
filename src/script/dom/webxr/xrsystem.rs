@@ -16,24 +16,24 @@ use servo_config::pref;
 use stylo_atoms::Atom;
 use webxr_api::{Error as XRError, Session, SessionInit, SessionMode};
 
-use crate::conversions::Convert;
-use crate::dom::SimpleEventTask;
-use crate::dom::bindings::codegen::Bindings::XRSystemBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::SimpleEventTask;
+use crate::script::dom::bindings::codegen::Bindings::XRSystemBinding::{
     XRSessionInit, XRSessionMode, XRSystemMethods,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::eventtarget::EventTarget;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::eventtarget::EventTarget;
 #[cfg(feature = "gamepad")]
-use crate::dom::gamepad::Gamepad;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::window::Window;
-use crate::dom::xrsession::XRSession;
-use crate::dom::xrtest::XRTest;
-use crate::event_loop::script_thread::ScriptThread;
+use crate::script::dom::gamepad::Gamepad;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::window::Window;
+use crate::script::dom::xrsession::XRSession;
+use crate::script::dom::xrtest::XRTest;
+use crate::script::event_loop::script_thread::ScriptThread;
 
 #[dom_struct]
 pub(crate) struct XRSystem {
@@ -134,7 +134,7 @@ impl Convert<SessionMode> for XRSessionMode {
     }
 }
 
-impl XRSystemMethods<crate::DomTypeHolder> for XRSystem {
+impl XRSystemMethods<crate::script::DomTypeHolder> for XRSystem {
     /// <https://immersive-web.github.io/webxr/#dom-xr-issessionsupported>
     fn IsSessionSupported(&self, cx: &mut CurrentRealm, mode: XRSessionMode) -> RootedPromise {
         // XXXManishearth this should select an XR device first

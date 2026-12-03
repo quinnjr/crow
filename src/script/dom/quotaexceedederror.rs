@@ -18,8 +18,8 @@ use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{QuotaExceededErrorId, QuotaExceededErrorIndex};
 use servo_constellation_traits::SerializableQuotaExceededError;
 
-use crate::dom::bindings::error::Error;
-use crate::dom::types::{DOMException, GlobalScope};
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::types::{DOMException, GlobalScope};
 
 /// <https://webidl.spec.whatwg.org/#quotaexceedederror>
 #[dom_struct]
@@ -63,7 +63,7 @@ impl QuotaExceededError {
     }
 }
 
-impl QuotaExceededErrorMethods<crate::DomTypeHolder> for QuotaExceededError {
+impl QuotaExceededErrorMethods<crate::script::DomTypeHolder> for QuotaExceededError {
     /// <https://webidl.spec.whatwg.org/#dom-quotaexceedederror-quotaexceedederror>
     fn Constructor(
         cx: &mut JSContext,
@@ -122,7 +122,7 @@ impl QuotaExceededErrorMethods<crate::DomTypeHolder> for QuotaExceededError {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for QuotaExceededError {
+impl Serializable<crate::script::DomTypeHolder> for QuotaExceededError {
     type Index = QuotaExceededErrorIndex;
     type Data = SerializableQuotaExceededError;
 

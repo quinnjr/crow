@@ -4,10 +4,10 @@
 use js::context::JSContext;
 use script_bindings::cell::DomRefCell;
 
-use crate::dom::bindings::str::DOMString;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::SpecificInputType;
-use crate::dom::html::form_controls::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::SpecificInputType;
+use crate::script::dom::html::form_controls::input_type::text_input_widget::TextInputWidget;
 
 #[derive(Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

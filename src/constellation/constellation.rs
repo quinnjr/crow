@@ -122,7 +122,6 @@ use euclid::default::Size2D as UntypedSize2D;
 use fonts::SystemFontServiceProxy;
 use ipc_channel::router::ROUTER;
 use keyboard_types::{Key, KeyState, Modifiers, NamedKey};
-use layout_api::{LayoutFactory, ScriptThreadFactory};
 use log::{debug, error, info, trace, warn};
 use media::WindowGLContext;
 use net::image_cache::ImageCacheFactoryImpl;
@@ -183,16 +182,21 @@ use webgpu::canvas_context::WebGpuExternalImageMap;
 use webgpu_traits::{WebGPU, WebGPURequest};
 
 use super::embedder::ConstellationToEmbedderMsg;
-use crate::broadcastchannel::BroadcastChannels;
-use crate::browsingcontext::{
+use crate::constellation::broadcastchannel::BroadcastChannels;
+use crate::constellation::browsingcontext::{
     AllBrowsingContextsIterator, BrowsingContext, FullyActiveBrowsingContextsIterator,
     NewBrowsingContextInfo,
 };
-use crate::constellation_webview::{ConstellationWebView, OngoingHistoryTraversalRequest};
-use crate::event_loop::EventLoop;
-use crate::pipeline::Pipeline;
-use crate::serviceworker::ServiceWorkerUnprivilegedContent;
-use crate::session_history::{NeedsToReload, SessionHistoryChange, SessionHistoryDiff};
+use crate::constellation::constellation_webview::{
+    ConstellationWebView, OngoingHistoryTraversalRequest,
+};
+use crate::constellation::event_loop::EventLoop;
+use crate::constellation::pipeline::Pipeline;
+use crate::constellation::serviceworker::ServiceWorkerUnprivilegedContent;
+use crate::constellation::session_history::{
+    NeedsToReload, SessionHistoryChange, SessionHistoryDiff,
+};
+use crate::layout_api::{LayoutFactory, ScriptThreadFactory};
 
 struct PendingApprovalNavigation {
     load_data: LoadData,
@@ -527,7 +531,7 @@ pub struct Constellation<STF, SWF> {
 
     /// The process manager.
     #[cfg(feature = "multiprocess")]
-    pub(crate) process_manager: crate::process_manager::ProcessManager,
+    pub(crate) process_manager: crate::constellation::process_manager::ProcessManager,
 
     /// The async runtime.
     async_runtime: Box<dyn AsyncRuntime>,
@@ -765,7 +769,7 @@ where
                     #[cfg(feature = "multiprocess")]
                     broken_image_icon_data: broken_image_icon_data.clone(),
                     #[cfg(feature = "multiprocess")]
-                    process_manager: crate::process_manager::ProcessManager::new(state.mem_profiler_chan),
+                    process_manager: crate::constellation::process_manager::ProcessManager::new(state.mem_profiler_chan),
                     async_runtime: state.async_runtime,
                     event_loop_join_handles: Default::default(),
                     privileged_urls: state.privileged_urls,

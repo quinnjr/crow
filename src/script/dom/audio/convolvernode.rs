@@ -17,15 +17,15 @@ use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
 use servo_media::audio::convolver_node::{ConvolverNodeMessage, ConvolverNodeOptions};
 use servo_media::audio::graph::NodeId;
 
-use crate::conversions::ConvertWithCx;
-use crate::dom::audio::audionode::AudioNodeOptionsHelper;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::ConvolverNodeBinding::ConvolverOptions;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::types::{AudioBuffer, AudioNode};
-use crate::dom::window::Window;
+use crate::script::conversions::ConvertWithCx;
+use crate::script::dom::audio::audionode::AudioNodeOptionsHelper;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::ConvolverNodeBinding::ConvolverOptions;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::types::{AudioBuffer, AudioNode};
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct ConvolverNode {
@@ -51,7 +51,7 @@ impl ConvolverNode {
     }
 }
 
-impl ConvolverNodeMethods<crate::DomTypeHolder> for ConvolverNode {
+impl ConvolverNodeMethods<crate::script::DomTypeHolder> for ConvolverNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-convolvernode-convolvernode>
     fn Constructor(
         cx: &mut JSContext,

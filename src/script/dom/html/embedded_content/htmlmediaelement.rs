@@ -19,7 +19,6 @@ use http::StatusCode;
 use http::header::HeaderMap;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
-use layout_api::MediaFrame;
 use net_traits::fetch::fetch_controller::FetchController;
 use net_traits::request::{Destination, RequestId};
 use net_traits::{CoreResourceThread, FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
@@ -40,78 +39,81 @@ use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
-use crate::dom::audio::audiotrack::AudioTrack;
-use crate::dom::audio::audiotracklist::AudioTrackList;
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::{
+use crate::layout_api::MediaFrame;
+use crate::script::dom::audio::audiotrack::AudioTrack;
+use crate::script::dom::audio::audiotracklist::AudioTrackList;
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::{
     CanPlayTypeResult, HTMLMediaElementConstants, HTMLMediaElementMethods,
 };
-use crate::dom::bindings::codegen::Bindings::MediaErrorBinding::MediaErrorConstants::*;
-use crate::dom::bindings::codegen::Bindings::MediaErrorBinding::MediaErrorMethods;
-use crate::dom::bindings::codegen::Bindings::NavigatorBinding::Navigator_Binding::NavigatorMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::TextTrackBinding::{
+use crate::script::dom::bindings::codegen::Bindings::MediaErrorBinding::MediaErrorConstants::*;
+use crate::script::dom::bindings::codegen::Bindings::MediaErrorBinding::MediaErrorMethods;
+use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::Navigator_Binding::NavigatorMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::TextTrackBinding::{
     TextTrackKind, TextTrackMethods, TextTrackMode,
 };
-use crate::dom::bindings::codegen::Bindings::TextTrackCueBinding::TextTrackCueMethods;
-use crate::dom::bindings::codegen::Bindings::URLBinding::URLMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::TextTrackCueBinding::TextTrackCueMethods;
+use crate::script::dom::bindings::codegen::Bindings::URLBinding::URLMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     MediaStreamOrBlob, VideoTrackOrAudioTrackOrTextTrack,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom, UnrootedDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::blob::Blob;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom, UnrootedDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::blob::Blob;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{
     AttributeMutation, Element, cors_setting_for_element, reflect_cross_origin_attribute,
     set_cross_origin_attribute,
 };
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::embedded_content::media_elements::media_frame_renderer::MediaFrameRenderer;
-use crate::dom::html::htmlaudioelement::HTMLAudioElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlsourceelement::HTMLSourceElement;
-use crate::dom::html::htmlvideoelement::HTMLVideoElement;
-use crate::dom::mediaerror::MediaError;
-use crate::dom::mediafragmentparser::MediaFragmentParser;
-use crate::dom::medialist::MediaList;
-use crate::dom::mediastream::MediaStream;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeDamage, NodeTraits, UnbindContext};
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::promise::Promise;
-use crate::dom::rules_for_rendering::{
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::embedded_content::media_elements::media_frame_renderer::MediaFrameRenderer;
+use crate::script::dom::html::htmlaudioelement::HTMLAudioElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlsourceelement::HTMLSourceElement;
+use crate::script::dom::html::htmlvideoelement::HTMLVideoElement;
+use crate::script::dom::mediaerror::MediaError;
+use crate::script::dom::mediafragmentparser::MediaFragmentParser;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::mediastream::MediaStream;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{Node, NodeDamage, NodeTraits, UnbindContext};
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::rules_for_rendering::{
     RulesForUpdatingTheTextTrackRendering, ShouldResetRenderingControls,
 };
-use crate::dom::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{CreateUAShadowRootForSelf, UAShadowRoot};
-use crate::dom::texttrack::TextTrack;
-use crate::dom::texttrackcue::TextTrackCue;
-use crate::dom::texttracklist::TextTrackList;
-use crate::dom::timeranges::{TimeRanges, TimeRangesContainer};
-use crate::dom::trackevent::TrackEvent;
-use crate::dom::url::URL;
-use crate::dom::videotrack::VideoTrack;
-use crate::dom::videotracklist::VideoTrackList;
-use crate::dom::{RootedPromise, TracedPromise, referrer_policy_for_element};
-use crate::event_loop::document_loader::{LoadBlocker, LoadType};
-use crate::event_loop::script_thread::ScriptThread;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request_with_claim};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::MicrotaskRunnable;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::dom::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{CreateUAShadowRootForSelf, UAShadowRoot};
+use crate::script::dom::texttrack::TextTrack;
+use crate::script::dom::texttrackcue::TextTrackCue;
+use crate::script::dom::texttracklist::TextTrackList;
+use crate::script::dom::timeranges::{TimeRanges, TimeRangesContainer};
+use crate::script::dom::trackevent::TrackEvent;
+use crate::script::dom::url::URL;
+use crate::script::dom::videotrack::VideoTrack;
+use crate::script::dom::videotracklist::VideoTrackList;
+use crate::script::dom::{RootedPromise, TracedPromise, referrer_policy_for_element};
+use crate::script::event_loop::document_loader::{LoadBlocker, LoadType};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::fetch::fetch::{
+    RequestWithGlobalScope, create_a_potential_cors_request_with_claim,
+};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 
 /// A CSS file to style the media controls.
 static MEDIA_CONTROL_CSS: &str = include_str!("../../../resources/media-controls.css");
@@ -3268,7 +3270,7 @@ impl HTMLMediaElement {
     }
 }
 
-impl HTMLMediaElementMethods<crate::DomTypeHolder> for HTMLMediaElement {
+impl HTMLMediaElementMethods<crate::script::DomTypeHolder> for HTMLMediaElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-media-networkstate>
     fn NetworkState(&self) -> u16 {
         self.network_state.get() as u16

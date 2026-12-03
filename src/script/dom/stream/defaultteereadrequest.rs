@@ -12,17 +12,17 @@ use js::jsval::{JSVal, UndefinedValue};
 use js::rust::HandleValue as SafeHandleValue;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::error::ErrorToJsval;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{RootedPromise, TracedPromise};
-use crate::dom::stream::defaultteeunderlyingsource::DefaultTeeUnderlyingSource;
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::MicrotaskRunnable;
+use crate::script::dom::bindings::error::ErrorToJsval;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{RootedPromise, TracedPromise};
+use crate::script::dom::stream::defaultteeunderlyingsource::DefaultTeeUnderlyingSource;
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::MicrotaskRunnable;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, expect(crown::unrooted_must_root))]

@@ -25,23 +25,23 @@ use super::performancemark::PerformanceMark;
 use super::performancemeasure::PerformanceMeasure;
 use super::performancenavigation::PerformanceNavigation;
 use super::performanceobserver::PerformanceObserver as DOMPerformanceObserver;
-use crate::dom::PERFORMANCE_TIMING_ATTRIBUTES;
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::{
+use crate::script::dom::PERFORMANCE_TIMING_ATTRIBUTES;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::{
     DOMHighResTimeStamp, PerformanceMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::StringOrDouble;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performancetiming::PerformanceTiming;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrDouble;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performancetiming::PerformanceTiming;
+use crate::script::dom::window::Window;
 
 /// Implementation of a list of PerformanceEntry items shared by the
 /// Performance and PerformanceObserverEntryList interfaces implementations.
@@ -606,7 +606,7 @@ impl Performance {
     }
 }
 
-impl PerformanceMethods<crate::DomTypeHolder> for Performance {
+impl PerformanceMethods<crate::script::DomTypeHolder> for Performance {
     /// <https://w3c.github.io/navigation-timing/#dom-performance-timing>
     fn Timing(&self) -> DomRoot<PerformanceTiming> {
         DomRoot::from_ref(&*self.timing)

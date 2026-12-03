@@ -15,9 +15,9 @@ use script_bindings::codegen::GenericBindings::WebGPUBinding::{
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
 use webgpu_traits::Limits;
 
-use crate::JSTraceable;
-use crate::dom::bindings::root::DomRoot;
-use crate::traits::Equivalence;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::traits::Equivalence;
 
 /// <https://gpuweb.github.io/gpuweb/#gpusupportedlimits>
 #[dom_struct]

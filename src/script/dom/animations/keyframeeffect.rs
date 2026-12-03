@@ -45,15 +45,15 @@ use style::properties::{
 use style::stylesheets::CssRuleType;
 use style_traits::{CssWriter, ParsingMode, ToCss};
 
-use crate::css::css::parser_context_for_document;
-use crate::dom::Document;
-use crate::dom::animationeffect::AnimationEffect;
-use crate::dom::bindings::codegen::Bindings::KeyframeEffectBinding::{
+use crate::script::css::css::parser_context_for_document;
+use crate::script::dom::Document;
+use crate::script::dom::animationeffect::AnimationEffect;
+use crate::script::dom::bindings::codegen::Bindings::KeyframeEffectBinding::{
     BaseComputedKeyframe, KeyframeEffectMethods,
 };
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::element::Element;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::element::Element;
+use crate::script::dom::window::Window;
 
 /// <https://drafts.csswg.org/web-animations-1/#keyframeeffect>
 #[dom_struct]
@@ -94,7 +94,7 @@ impl KeyframeEffect {
     }
 }
 
-impl KeyframeEffectMethods<crate::DomTypeHolder> for KeyframeEffect {
+impl KeyframeEffectMethods<crate::script::DomTypeHolder> for KeyframeEffect {
     /// <https://drafts.csswg.org/web-animations-1/#dom-keyframeeffect-keyframeeffect>
     fn Constructor(
         cx: &mut JSContext,

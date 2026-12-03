@@ -10,15 +10,15 @@ use js::rust::{HandleObject, HandleValue, MutableHandleValue};
 use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::CustomEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::CustomEventBinding::{
     CustomEventInit, CustomEventMethods,
 };
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{AsHandleValue, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{AsHandleValue, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::globalscope::GlobalScope;
 
 // https://dom.spec.whatwg.org/#interface-customevent
 #[dom_struct]
@@ -82,7 +82,7 @@ impl CustomEvent {
     }
 }
 
-impl CustomEventMethods<crate::DomTypeHolder> for CustomEvent {
+impl CustomEventMethods<crate::script::DomTypeHolder> for CustomEvent {
     /// <https://dom.spec.whatwg.org/#dom-customevent-customevent>
     fn Constructor(
         cx: &mut JSContext,

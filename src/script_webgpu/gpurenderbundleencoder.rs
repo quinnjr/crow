@@ -22,16 +22,16 @@ use webgpu_traits::{
     WebGPURenderBundle, WebGPURenderBundleEncoder, WebGPURequest,
 };
 
-use crate::JSTraceable;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gpubindgroup::GPUBindGroup;
-use crate::gpubuffer::GPUBuffer;
-use crate::gpuconvert::WebGPUConvert;
-use crate::gpurenderbundle::GPURenderBundle;
-use crate::gpurenderpipeline::GPURenderPipeline;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpubindgroup::GPUBindGroup;
+use crate::script_webgpu::gpubuffer::GPUBuffer;
+use crate::script_webgpu::gpuconvert::WebGPUConvert;
+use crate::script_webgpu::gpurenderbundle::GPURenderBundle;
+use crate::script_webgpu::gpurenderpipeline::GPURenderPipeline;
+use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPURenderBundleEncoder {

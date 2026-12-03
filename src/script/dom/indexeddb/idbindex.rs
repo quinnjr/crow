@@ -17,17 +17,17 @@ use script_bindings::reflector::{Reflector, reflect_dom_object};
 use script_bindings::str::DOMString;
 use storage_traits::indexeddb::{AsyncOperation, AsyncReadOnlyOperation};
 
-use crate::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::idbobjectstore::KeyPath;
-use crate::dom::indexeddb::idbcursor::{IDBCursor, IterationParam, ObjectStoreOrIndex};
-use crate::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
-use crate::dom::indexeddb::idbobjectstore::IDBObjectStore;
-use crate::dom::indexeddb::idbrequest::IDBRequest;
-use crate::dom::indexeddb::key::convert_value_to_key_range;
+use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::idbobjectstore::KeyPath;
+use crate::script::dom::indexeddb::idbcursor::{IDBCursor, IterationParam, ObjectStoreOrIndex};
+use crate::script::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
+use crate::script::dom::indexeddb::idbobjectstore::IDBObjectStore;
+use crate::script::dom::indexeddb::idbrequest::IDBRequest;
+use crate::script::dom::indexeddb::key::convert_value_to_key_range;
 
 #[dom_struct]
 pub(crate) struct IDBIndex {
@@ -175,7 +175,7 @@ impl IDBIndex {
     }
 }
 
-impl IDBIndexMethods<crate::DomTypeHolder> for IDBIndex {
+impl IDBIndexMethods<crate::script::DomTypeHolder> for IDBIndex {
     /// <https://www.w3.org/TR/IndexedDB/#dom-idbindex-name>
     fn Name(&self) -> DOMString {
         self.name.borrow().clone().root()

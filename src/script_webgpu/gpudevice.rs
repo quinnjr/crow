@@ -51,33 +51,33 @@ use webgpu_traits::{
 };
 
 use super::gpudevicelostinfo::GPUDeviceLostInfo;
-use crate::PipelineLayout;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gpuadapter::GPUAdapter;
-use crate::gpuadapterinfo::GPUAdapterInfo;
-use crate::gpubindgroup::GPUBindGroup;
-use crate::gpubindgrouplayout::GPUBindGroupLayout;
-use crate::gpubuffer::GPUBuffer;
-use crate::gpucommandencoder::GPUCommandEncoder;
-use crate::gpucomputepipeline::GPUComputePipeline;
-use crate::gpuconvert::WebGPUConvert;
-use crate::gpuerror::{AsWebGpu, GPUError};
-use crate::gpuexternaltexture::GPUExternalTexture;
-use crate::gpupipelineerror::GPUPipelineError;
-use crate::gpupipelinelayout::GPUPipelineLayout;
-use crate::gpuqueryset::GPUQuerySet;
-use crate::gpurenderbundleencoder::GPURenderBundleEncoder;
-use crate::gpurenderpipeline::GPURenderPipeline;
-use crate::gpusampler::GPUSampler;
-use crate::gpushadermodule::GPUShaderModule;
-use crate::gpusupportedfeatures::GPUSupportedFeatures;
-use crate::gpusupportedlimits::GPUSupportedLimits;
-use crate::gputexture::GPUTexture;
-use crate::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
-use crate::traits::{
+use crate::script_webgpu::PipelineLayout;
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::refcounted::Trusted;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpuadapter::GPUAdapter;
+use crate::script_webgpu::gpuadapterinfo::GPUAdapterInfo;
+use crate::script_webgpu::gpubindgroup::GPUBindGroup;
+use crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout;
+use crate::script_webgpu::gpubuffer::GPUBuffer;
+use crate::script_webgpu::gpucommandencoder::GPUCommandEncoder;
+use crate::script_webgpu::gpucomputepipeline::GPUComputePipeline;
+use crate::script_webgpu::gpuconvert::WebGPUConvert;
+use crate::script_webgpu::gpuerror::{AsWebGpu, GPUError};
+use crate::script_webgpu::gpuexternaltexture::GPUExternalTexture;
+use crate::script_webgpu::gpupipelineerror::GPUPipelineError;
+use crate::script_webgpu::gpupipelinelayout::GPUPipelineLayout;
+use crate::script_webgpu::gpuqueryset::GPUQuerySet;
+use crate::script_webgpu::gpurenderbundleencoder::GPURenderBundleEncoder;
+use crate::script_webgpu::gpurenderpipeline::GPURenderPipeline;
+use crate::script_webgpu::gpusampler::GPUSampler;
+use crate::script_webgpu::gpushadermodule::GPUShaderModule;
+use crate::script_webgpu::gpusupportedfeatures::GPUSupportedFeatures;
+use crate::script_webgpu::gpusupportedlimits::GPUSupportedLimits;
+use crate::script_webgpu::gputexture::GPUTexture;
+use crate::script_webgpu::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
+use crate::script_webgpu::traits::{
     Equivalence, EventTargetTrait, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
 };
 
@@ -97,13 +97,13 @@ macro_rules! event_handler(
 macro_rules! define_event_handler(
     ($handler: ty, $event_type: ident, $getter: ident, $setter: ident, $setter_fn: ident) => (
         fn $getter(&self, cx: &mut js::context::JSContext) -> Option<script_bindings::callback::RootedCallback<$handler>> {
-            use crate::dom::bindings::inheritance::Castable;
+            use crate::script_webgpu::dom::bindings::inheritance::Castable;
             let eventtarget = self.upcast::<D::EventTarget>();
             D::EventTarget::get_event_handler_common(eventtarget, cx, stringify!($event_type))
         }
 
         fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<script_bindings::callback::RootedCallback<$handler>>) {
-            use crate::dom::bindings::inheritance::Castable;
+            use crate::script_webgpu::dom::bindings::inheritance::Castable;
             let eventtarget = self.upcast::<D::EventTarget>();
             eventtarget.$setter_fn(cx, stringify!($event_type), listener)
         }

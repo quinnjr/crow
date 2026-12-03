@@ -8,10 +8,10 @@ use js::context::JSContext;
 use script_bindings::domstring::TracedDOMString;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::WebGLActiveInfoBinding::WebGLActiveInfoMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::WebGLActiveInfoBinding::WebGLActiveInfoMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct WebGLActiveInfo {
@@ -47,7 +47,7 @@ impl WebGLActiveInfo {
     }
 }
 
-impl WebGLActiveInfoMethods<crate::DomTypeHolder> for WebGLActiveInfo {
+impl WebGLActiveInfoMethods<crate::script::DomTypeHolder> for WebGLActiveInfo {
     /// <https://www.khronos.org/registry/webgl/specs/latest/1.0/#5.11.1>
     fn Size(&self) -> i32 {
         self.size

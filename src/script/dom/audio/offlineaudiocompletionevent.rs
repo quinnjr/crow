@@ -8,17 +8,17 @@ use js::rust::HandleObject;
 use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::audio::audiobuffer::AudioBuffer;
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::OfflineAudioCompletionEventBinding::{
+use crate::script::dom::audio::audiobuffer::AudioBuffer;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::OfflineAudioCompletionEventBinding::{
     OfflineAudioCompletionEventInit, OfflineAudioCompletionEventMethods,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct OfflineAudioCompletionEvent {
@@ -72,7 +72,9 @@ impl OfflineAudioCompletionEvent {
     }
 }
 
-impl OfflineAudioCompletionEventMethods<crate::DomTypeHolder> for OfflineAudioCompletionEvent {
+impl OfflineAudioCompletionEventMethods<crate::script::DomTypeHolder>
+    for OfflineAudioCompletionEvent
+{
     /// <https://webaudio.github.io/web-audio-api/#dom-offlineaudiocompletionevent-offlineaudiocompletionevent>
     fn Constructor(
         cx: &mut JSContext,

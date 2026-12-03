@@ -25,24 +25,24 @@ use style::Atom;
 use style::str::starts_with_ignore_ascii_case;
 use time::OffsetDateTime;
 
-use crate::dom::bindings::codegen::Bindings::CookieStoreBinding::{
+use crate::script::dom::bindings::codegen::Bindings::CookieStoreBinding::{
     CookieInit, CookieListItem, CookieStoreDeleteOptions, CookieStoreGetOptions, CookieStoreMethods,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::dom::cookiechangeevent::CookieChangeEvent;
-use crate::dom::document::get_registrable_domain_suffix_of_or_is_equal_to;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::window::Window;
-use crate::dom::{RootedPromise, TracedPromise};
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::cookiechangeevent::CookieChangeEvent;
+use crate::script::dom::document::get_registrable_domain_suffix_of_or_is_equal_to;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::window::Window;
+use crate::script::dom::{RootedPromise, TracedPromise};
+use crate::script::tasks::task_source::SendableTaskSource;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableCookieStore {
@@ -254,7 +254,7 @@ fn prepare_lists(changes: Vec<CookieChange>) -> (Vec<CookieListItem>, Vec<Cookie
     (changed_list, deleted_list)
 }
 
-impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
+impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
     /// <https://cookiestore.spec.whatwg.org/#dom-cookiestore-get>
     fn Get(&self, cx: &mut JSContext, name: USVString) -> RootedPromise {
         // 1. Let settings be this’s relevant settings object.

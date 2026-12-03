@@ -21,30 +21,30 @@ use script_bindings::trace::RootedTraceableBox;
 use servo_base::id::PipelineId;
 use servo_media::audio::context::{LatencyCategory, ProcessingState, RealTimeAudioContextOptions};
 
-use crate::conversions::Convert;
-use crate::dom::audio::baseaudiocontext::{BaseAudioContext, BaseAudioContextOptions};
-use crate::dom::audio::mediaelementaudiosourcenode::MediaElementAudioSourceNode;
-use crate::dom::audio::mediastreamaudiodestinationnode::MediaStreamAudioDestinationNode;
-use crate::dom::audio::mediastreamaudiosourcenode::MediaStreamAudioSourceNode;
-use crate::dom::audio::mediastreamtrackaudiosourcenode::MediaStreamTrackAudioSourceNode;
-use crate::dom::bindings::codegen::Bindings::AudioContextBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::audio::baseaudiocontext::{BaseAudioContext, BaseAudioContextOptions};
+use crate::script::dom::audio::mediaelementaudiosourcenode::MediaElementAudioSourceNode;
+use crate::script::dom::audio::mediastreamaudiodestinationnode::MediaStreamAudioDestinationNode;
+use crate::script::dom::audio::mediastreamaudiosourcenode::MediaStreamAudioSourceNode;
+use crate::script::dom::audio::mediastreamtrackaudiosourcenode::MediaStreamTrackAudioSourceNode;
+use crate::script::dom::bindings::codegen::Bindings::AudioContextBinding::{
     AudioContextLatencyCategory, AudioContextMethods, AudioContextOptions, AudioTimestamp,
 };
-use crate::dom::bindings::codegen::Bindings::AudioNodeBinding::AudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::BaseAudioContextBinding::AudioContextState;
-use crate::dom::bindings::codegen::Bindings::BaseAudioContextBinding::BaseAudioContext_Binding::BaseAudioContextMethods;
-use crate::dom::bindings::codegen::UnionTypes::AudioContextLatencyCategoryOrDouble;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::html::htmlmediaelement::HTMLMediaElement;
-use crate::dom::mediastream::MediaStream;
-use crate::dom::mediastreamtrack::MediaStreamTrack;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::AudioNodeBinding::AudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::BaseAudioContextBinding::AudioContextState;
+use crate::script::dom::bindings::codegen::Bindings::BaseAudioContextBinding::BaseAudioContext_Binding::BaseAudioContextMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::AudioContextLatencyCategoryOrDouble;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
+use crate::script::dom::mediastream::MediaStream;
+use crate::script::dom::mediastreamtrack::MediaStreamTrack;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct AudioContext {
@@ -119,7 +119,7 @@ impl AudioContext {
     }
 }
 
-impl AudioContextMethods<crate::DomTypeHolder> for AudioContext {
+impl AudioContextMethods<crate::script::DomTypeHolder> for AudioContext {
     /// <https://webaudio.github.io/web-audio-api/#AudioContext-constructors>
     fn Constructor(
         cx: &mut js::context::JSContext,

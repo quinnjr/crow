@@ -12,14 +12,16 @@ use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{DomRectId, DomRectIndex};
 use servo_constellation_traits::DomRect;
 
-use crate::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
-use crate::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::{
+use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
+use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::{
     DOMRectInit, DOMRectReadOnlyMethods,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::domrectreadonly::{DOMRectReadOnly, create_a_domrectreadonly_from_the_dictionary};
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::domrectreadonly::{
+    DOMRectReadOnly, create_a_domrectreadonly_from_the_dictionary,
+};
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct DOMRect {
@@ -62,7 +64,7 @@ impl DOMRect {
     }
 }
 
-impl DOMRectMethods<crate::DomTypeHolder> for DOMRect {
+impl DOMRectMethods<crate::script::DomTypeHolder> for DOMRect {
     /// <https://drafts.csswg.org/geometry/#dom-domrect-domrect>
     fn Constructor(
         cx: &mut JSContext,
@@ -127,7 +129,7 @@ impl DOMRectMethods<crate::DomTypeHolder> for DOMRect {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for DOMRect {
+impl Serializable<crate::script::DomTypeHolder> for DOMRect {
     type Index = DomRectIndex;
     type Data = DomRect;
 

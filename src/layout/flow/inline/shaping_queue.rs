@@ -16,9 +16,11 @@ use style::properties::ComputedValues;
 use style::properties::style_structs::InheritedText;
 use unicode_script::Script;
 
-use crate::ArcRefCell;
-use crate::flow::inline::line_breaker::LineBreaker;
-use crate::flow::inline::text_run::{FontAndScriptInfo, TextRun, TextRunItem, script_is_specific};
+use crate::layout::ArcRefCell;
+use crate::layout::flow::inline::line_breaker::LineBreaker;
+use crate::layout::flow::inline::text_run::{
+    FontAndScriptInfo, TextRun, TextRunItem, script_is_specific,
+};
 
 /// An entry on the shaping queue that represents text that needs to be shaped.
 /// This contains a lot of duplicated data from `TextRunSegment` so that

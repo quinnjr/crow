@@ -18,28 +18,28 @@ use script_bindings::error::{Error, ErrorResult};
 use script_bindings::root::Dom;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::HTMLDialogElementBinding::HTMLDialogElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::closewatcher::internalclosewatcher::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLDialogElementBinding::HTMLDialogElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::closewatcher::internalclosewatcher::{
     InternalCloseWatcher, InternalCloseWatcherOwner,
 };
-use crate::dom::document::Document;
-use crate::dom::element::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::htmlbuttonelement::{CommandState, HTMLButtonElement};
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::mouseevent::MouseEvent;
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
-use crate::dom::pointerevent::PointerEvent;
-use crate::dom::toggleevent::ToggleEvent;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::htmlbuttonelement::{CommandState, HTMLButtonElement};
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::mouseevent::MouseEvent;
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
+use crate::script::dom::pointerevent::PointerEvent;
+use crate::script::dom::toggleevent::ToggleEvent;
 
 #[dom_struct]
 pub(crate) struct HTMLDialogElement {
@@ -683,7 +683,7 @@ impl HTMLDialogElement {
     }
 }
 
-impl HTMLDialogElementMethods<crate::DomTypeHolder> for HTMLDialogElement {
+impl HTMLDialogElementMethods<crate::script::DomTypeHolder> for HTMLDialogElement {
     // https://html.spec.whatwg.org/multipage/#dom-dialog-open
     make_bool_getter!(Open, "open");
 

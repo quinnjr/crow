@@ -301,11 +301,8 @@ fonts = { package = "servo-fonts", version = "=0.9.0", path = "src/fonts" }
 fonts_traits = { package = "servo-fonts-traits", version = "=0.9.0", path = "src/shared/fonts" }
 hyper_serde = { package = "servo-hyper-serde", version = "=0.9.0", path = "src/hyper_serde" }
 jstraceable_derive = { package = "servo-jstraceable-derive", version = "=0.9.0", path = "src/jstraceable_derive" }
-layout = { package = "servo-layout", version = "=0.9.0", path = "src/layout" }
-layout_api = { package = "servo-layout-api", version = "=0.9.0", path = "src/shared/layout" }
 malloc_size_of = { package = "servo-malloc-size-of", version = "=0.9.0", path = "src/malloc_size_of" }
 media = { package = "servo-media-thread", version = "=0.9.0", path = "src/media/media-thread" }
-metrics = { package = "servo-metrics", version = "=0.9.0", path = "src/metrics" }
 net = { package = "servo-net", version = "=0.9.0", path = "src/net" }
 net_traits = { package = "servo-net-traits", version = "=0.9.0", path = "src/shared/net" }
 paint = { package = "servo-paint", version = "=0.9.0", path = "src/paint" }
@@ -313,11 +310,8 @@ paint_api = { package = "servo-paint-api", version = "=0.9.0", path = "src/share
 pixels = { package = "servo-pixels", version = "=0.9.0", path = "src/pixels" }
 profile = { package = "servo-profile", version = "=0.9.0", path = "src/profile" }
 profile_traits = { package = "servo-profile-traits", version = "=0.9.0", path = "src/shared/profile" }
-script = { package = "servo-script", version = "=0.9.0", path = "src/script" }
 script_bindings = { package = "servo-script-bindings", version = "=0.9.0", path = "src/script_bindings" }
 script_traits = { package = "servo-script-traits", version = "=0.9.0", path = "src/shared/script" }
-script_webcrypto = { package = "servo-script-webcrypto", version = "=0.9.0", path = "src/script_webcrypto" }
-script_webgpu = { package = "servo-script-webgpu", version = "=0.9.0", path = "src/script_webgpu" }
 crow = { version = "=0.9.0", path = "src/servo", default-features = false }
 servo-allocator = { version = "=0.9.0", path = "src/allocator" }
 servo-background-hang-monitor = { version = "=0.9.0", path = "src/background_hang_monitor" }
@@ -329,7 +323,6 @@ servo-canvas = { version = "=0.9.0", path = "src/canvas" }
 servo-canvas-traits = { version = "=0.9.0", path = "src/shared/canvas" }
 servo-config = { version = "=0.9.0", path = "src/config" }
 servo-config-macro = { version = "=0.9.0", path = "src/config/macro" }
-servo-constellation = { version = "=0.9.0", path = "src/constellation" }
 servo-constellation-traits = { version = "=0.9.0", path = "src/shared/constellation" }
 servo-default-resources = { version = "=0.9.0", path = "src/default-resources" }
 servo-geometry = { version = "=0.9.0", path = "src/geometry" }
@@ -378,7 +371,7 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(crown)', 'cfg(coverage)', 
 [profile.dev.package.crypto-bigint]
 opt-level = 3
 
-[profile.dev.package.servo-script]
+[profile.dev.package.crow]
 # On windows builds the default 256 codegen units cause the script rlib file
 # to exceed 4 GB, whichs causes build errors due to
 # https://github.com/rust-lang/rust/issues/151184.

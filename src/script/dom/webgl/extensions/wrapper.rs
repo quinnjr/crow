@@ -8,9 +8,9 @@ use malloc_size_of::MallocSizeOf;
 use script_bindings::reflector::DomObject;
 
 use super::{WebGLExtension, WebGLExtensionSpec, WebGLExtensions};
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::bindings::trace::JSTraceable;
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
 
 /// Trait used internally by WebGLExtensions to store and
 /// handle the different WebGL extensions in a common list.

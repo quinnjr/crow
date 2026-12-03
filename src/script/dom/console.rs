@@ -43,15 +43,15 @@ use script_bindings::js::{
     JS_IdToValue,
 };
 
-use crate::dom::bindings::codegen::Bindings::ConsoleBinding::consoleMethods;
+use crate::script::dom::bindings::codegen::Bindings::ConsoleBinding::consoleMethods;
 #[cfg(feature = "devtools")]
-use crate::dom::bindings::error::report_pending_exception;
+use crate::script::dom::bindings::error::report_pending_exception;
 #[cfg(feature = "devtools")]
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
 #[cfg(feature = "devtools")]
-use crate::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
 
 /// The maximum object depth logged by console methods.
 const MAX_LOG_DEPTH: usize = 10;
@@ -1146,7 +1146,7 @@ enum IncludeStackTrace {
     No,
 }
 
-impl consoleMethods<crate::DomTypeHolder> for Console {
+impl consoleMethods<crate::script::DomTypeHolder> for Console {
     /// <https://developer.mozilla.org/en-US/docs/Web/API/Console/log>
     fn Log(cx: &mut JSContext, global: &GlobalScope, messages: Vec<HandleValue>) {
         Console::method(

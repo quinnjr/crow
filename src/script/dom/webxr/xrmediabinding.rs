@@ -7,16 +7,16 @@ use js::context::JSContext;
 use js::rust::HandleObject;
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::XRMediaBindingBinding::XRMediaBinding_Binding::XRMediaBindingMethods;
-use crate::dom::bindings::codegen::Bindings::XRMediaBindingBinding::XRMediaLayerInit;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::html::htmlvideoelement::HTMLVideoElement;
-use crate::dom::window::Window;
-use crate::dom::xrcylinderlayer::XRCylinderLayer;
-use crate::dom::xrequirectlayer::XREquirectLayer;
-use crate::dom::xrquadlayer::XRQuadLayer;
-use crate::dom::xrsession::XRSession;
+use crate::script::dom::bindings::codegen::Bindings::XRMediaBindingBinding::XRMediaBinding_Binding::XRMediaBindingMethods;
+use crate::script::dom::bindings::codegen::Bindings::XRMediaBindingBinding::XRMediaLayerInit;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::html::htmlvideoelement::HTMLVideoElement;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrcylinderlayer::XRCylinderLayer;
+use crate::script::dom::xrequirectlayer::XREquirectLayer;
+use crate::script::dom::xrquadlayer::XRQuadLayer;
+use crate::script::dom::xrsession::XRSession;
 
 #[dom_struct]
 pub(crate) struct XRMediaBinding {
@@ -47,7 +47,7 @@ impl XRMediaBinding {
     }
 }
 
-impl XRMediaBindingMethods<crate::DomTypeHolder> for XRMediaBinding {
+impl XRMediaBindingMethods<crate::script::DomTypeHolder> for XRMediaBinding {
     /// <https://immersive-web.github.io/layers/#dom-xrmediabinding-xrmediabinding>
     fn Constructor(
         cx: &mut JSContext,

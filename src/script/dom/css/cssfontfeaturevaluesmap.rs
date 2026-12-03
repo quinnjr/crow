@@ -12,11 +12,11 @@ use style::stylesheets::font_feature_values_rule::{
     FFVDeclaration, PairValues, SingleValue, VectorValues,
 };
 
-use crate::dom::GlobalScope;
-use crate::dom::bindings::codegen::Bindings::CSSFontFeatureValuesRuleBinding::CSSFontFeatureValuesMapMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::maplike;
+use crate::script::dom::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::CSSFontFeatureValuesRuleBinding::CSSFontFeatureValuesMapMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::maplike;
 
 /// <https://drafts.csswg.org/css-fonts/#cssfontfeaturevaluesmap>
 #[dom_struct]
@@ -75,7 +75,7 @@ impl Maplike for CSSFontFeatureValuesMap {
     maplike!(self, internal);
 }
 
-impl CSSFontFeatureValuesMapMethods<crate::DomTypeHolder> for CSSFontFeatureValuesMap {
+impl CSSFontFeatureValuesMapMethods<crate::script::DomTypeHolder> for CSSFontFeatureValuesMap {
     fn Size(&self) -> u32 {
         self.internal.borrow().len() as u32
     }

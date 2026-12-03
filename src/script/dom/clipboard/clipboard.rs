@@ -14,22 +14,22 @@ use script_bindings::reflector::reflect_dom_object;
 use servo_constellation_traits::BlobImpl;
 
 use super::clipboarditem::Representation;
-use crate::dom::bindings::codegen::Bindings::ClipboardBinding::{
+use crate::script::dom::bindings::codegen::Bindings::ClipboardBinding::{
     ClipboardMethods, PresentationStyle,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::blob::Blob;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
-use crate::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script::routed_promise::{RoutedPromiseListener, callback_promise};
 
 /// The fulfillment handler for the reacting to representationDataPromise part of
 /// <https://w3c.github.io/clipboard-apis/#dom-clipboard-readtext>.
@@ -95,7 +95,7 @@ impl Clipboard {
     }
 }
 
-impl ClipboardMethods<crate::DomTypeHolder> for Clipboard {
+impl ClipboardMethods<crate::script::DomTypeHolder> for Clipboard {
     /// <https://w3c.github.io/clipboard-apis/#dom-clipboard-readtext>
     fn ReadText(&self, realm: &mut CurrentRealm) -> RootedPromise {
         // Step 1 Let realm be this's relevant realm.
@@ -180,7 +180,7 @@ impl ClipboardMethods<crate::DomTypeHolder> for Clipboard {
     }
 }
 
-impl RoutedPromiseListener<crate::DomTypeHolder, Result<String, String>> for Clipboard {
+impl RoutedPromiseListener<crate::script::DomTypeHolder, Result<String, String>> for Clipboard {
     fn handle_response(
         &self,
         cx: &mut js::context::JSContext,
