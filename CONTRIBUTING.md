@@ -113,8 +113,17 @@ Don't stash, commit, or revert them.
 
 ## Commits and pull requests
 
-- Subject line: `component: Short imperative summary`, for example
-  `script: Fix custom element name validation` or `layout: ...`.
+- Write commit messages in [Conventional Commits](https://www.conventionalcommits.org/),
+  checked by commitlint (`commitlint.config.mjs`) on every pull request:
+  `type(scope): short imperative summary`, for example
+  `fix(script): validate custom element names` or `feat(layout): ...`. The
+  type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
+  `build`, `ci`, `chore` or `revert`; the scope is the component (`script`,
+  `layout`, `net`, ...). Keep the summary lowercase, with no trailing period,
+  and the whole header within 100 characters. Mark a breaking change with `!`
+  after the scope and a `BREAKING CHANGE:` footer. To check your branch
+  before pushing, run
+  `npx -p @commitlint/cli@21 -p @commitlint/config-conventional@21 commitlint --from origin/develop`.
 - Sign off every commit for the
   [Developer Certificate of Origin](https://developercertificate.org/)
   (`git commit -s`).

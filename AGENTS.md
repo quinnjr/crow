@@ -207,8 +207,15 @@ uncommitted changes with yours.
   `upstream` points to `servo/servo` and is **fetch-only**: you may fetch or
   rebase from it, but never `git push upstream`. Its push URL is set to
   `DISABLED` on purpose. Do not change it.
-- Commit subject: `component: Short imperative summary`, for example
-  `script: Fix custom element name validation` or `layout: ...`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/),
+  checked by commitlint (`commitlint.config.mjs`) on every pull request:
+  `type(scope): short imperative summary`, for example
+  `fix(script): validate custom element names` or `feat(layout): ...`. The
+  type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
+  `build`, `ci`, `chore` or `revert`; the scope is the component (`script`,
+  `layout`, `net`, ...). Keep the summary lowercase, with no trailing period,
+  and the whole header within 100 characters. Mark a breaking change with `!`
+  after the scope and a `BREAKING CHANGE:` footer.
 - The PR description becomes the commit message. Use the format in
   `PULL_REQUEST_TEMPLATE.md`. It needs a description, a `Testing:` line
   (which tests cover the change, or why it needs none), and an optional

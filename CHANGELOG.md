@@ -31,6 +31,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Changed
 
+- Commit messages follow Conventional Commits (`type(scope): summary`) in
+  place of Servo's `component: Summary` style, checked by commitlint on every
+  pull request.
 - The project is now called Crow. The embedding crate `servo` is renamed to
   `crow`, so embedders write `use crow::{...}`. The internal `servo-*` crates,
   the `Servo` and `ServoBuilder` types, and the C API symbols keep their names.
