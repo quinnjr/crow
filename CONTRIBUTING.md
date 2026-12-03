@@ -61,16 +61,17 @@ branch. Never edit files or switch branches in the main checkout. Several
 people and AI sessions may use the same clone at once, and a shared checkout
 mixes their uncommitted changes together.
 
-Worktrees live in a `servo-worktrees` directory next to the main checkout, named
-after the branch without its prefix.
+Worktrees live only in the `.worktrees` directory at the root of the main
+checkout, named after the branch without its prefix. Git ignores that
+directory.
 
 **Start work.** From the main checkout, create the git-flow branch and its
 worktree together:
 
 ```sh
 git fetch origin
-git worktree add -b feature/my-change ../servo-worktrees/my-change origin/develop
-cd ../servo-worktrees/my-change
+git worktree add -b feature/my-change .worktrees/my-change origin/develop
+cd .worktrees/my-change
 git submodule update --init
 ```
 
@@ -99,7 +100,7 @@ worktree is a full build. Use `scripts/check.sh` when you only need a quick chec
 **Clean up** once the pull request is merged. From the main checkout:
 
 ```sh
-git worktree remove ../servo-worktrees/my-change
+git worktree remove .worktrees/my-change
 git branch -d feature/my-change
 git pull                      # update develop
 ```
@@ -153,8 +154,8 @@ into `main`:
 git fetch upstream
 git fetch origin
 git worktree add -b feature/sync-upstream-YYYY-MM-DD \
-    ../servo-worktrees/sync-upstream-YYYY-MM-DD origin/develop
-cd ../servo-worktrees/sync-upstream-YYYY-MM-DD
+    .worktrees/sync-upstream-YYYY-MM-DD origin/develop
+cd .worktrees/sync-upstream-YYYY-MM-DD
 git merge upstream/main          # resolve conflicts, build, test
 git push -u origin feature/sync-upstream-YYYY-MM-DD
 # open a PR against develop on quinnjr/crow
