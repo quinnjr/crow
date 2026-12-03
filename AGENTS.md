@@ -32,7 +32,7 @@ way to run the Web Platform Tests. Most documentation lives in the
 | `src/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
 | `src/shared/` | Shared types and traits used across components |
 | `src/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
-| `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-servo-js` crate. Make changes in the Spacey repository, not here. |
+| `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-crow-js` crate. Make changes in the Spacey repository, not here. |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
 | `support/` | Platform packaging, `crown` (custom lint plugin) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
