@@ -207,7 +207,12 @@ fn create_http_states(
         .and_then(|config_dir| servo_base::read_json_from_file(config_dir, "hsts_list.json").ok())
         .unwrap_or_default();
     let cookie_jar = config_dir
-        .and_then(|config_dir| servo_base::read_json_from_file(config_dir, "cookie_jar.json").ok())
+        .and_then(|config_dir| {
+            crate::cookie_jar_crypto::read_jar(
+                crate::cookie_jar_crypto::system_store().as_ref(),
+                config_dir,
+            )
+        })
         .unwrap_or_else(|| CookieStorage::new(150));
 
     let override_manager = CertificateErrorOverrideManager::new();
@@ -654,7 +659,13 @@ impl ResourceChannelManager {
                     let auth_cache = http_state.auth_cache.read();
                     servo_base::write_json_to_file(&*auth_cache, config_dir, "auth_cache.json");
                     let jar = http_state.cookie_jar.read();
-                    servo_base::write_json_to_file(&*jar, config_dir, "cookie_jar.json");
+                    if let Err(error) = crate::cookie_jar_crypto::write_jar(
+                        crate::cookie_jar_crypto::system_store().as_ref(),
+                        &*jar,
+                        config_dir,
+                    ) {
+                        log::warn!("Could not write encrypted cookie jar: {error:?}");
+                    }
                     let hsts = http_state.hsts_list.read();
                     servo_base::write_json_to_file(&*hsts, config_dir, "hsts_list.json");
                 }

@@ -306,6 +306,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "apple-native-keyring-store"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "02e465454e78fda6f7cd9dab7eb47518ca28c59b1bc392ca865af61452741dd3"
+dependencies = [
+ "keyring-core",
+ "log",
+ "security-framework",
+]
+
+[[package]]
 name = "approx"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4693,6 +4704,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "keyring-core"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "281c851dbae0de36d405299dd463126df4826dc32665c1314e931696b8cdee77"
+dependencies = [
+ "log",
+]
+
+[[package]]
 name = "khronos-egl"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8561,6 +8581,8 @@ dependencies = [
 name = "servo-net"
 version = "0.9.0"
 dependencies = [
+ "aes-gcm",
+ "apple-native-keyring-store",
  "async-compression",
  "async-recursion",
  "async-tungstenite",
@@ -8577,6 +8599,7 @@ dependencies = [
  "futures-core",
  "futures-util",
  "headers",
+ "hkdf",
  "http",
  "http-body-util",
  "hyper",
@@ -8586,10 +8609,12 @@ dependencies = [
  "ipc-channel",
  "itertools 0.15.0",
  "jiff 1.0.3",
+ "keyring-core",
  "log",
  "malloc_size_of_derive",
  "mime",
  "mime_guess",
+ "ml-kem",
  "nom 8.0.0",
  "parking_lot",
  "postcard",
@@ -8604,6 +8629,7 @@ dependencies = [
  "sea-query",
  "sea-query-rusqlite",
  "serde",
+ "serde_json",
  "servo-base",
  "servo-config",
  "servo-default-resources",
@@ -8641,6 +8667,9 @@ dependencies = [
  "walkdir",
  "webpki-roots",
  "webrender_api",
+ "windows-native-keyring-store",
+ "zbus",
+ "zeroize",
 ]
 
 [[package]]
@@ -11669,6 +11698,18 @@ name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
+[[package]]
+name = "windows-native-keyring-store"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "063426e76fdec7438d56bb777f67e318a84a25c707b07e575cb8b78e10c028f8"
+dependencies = [
+ "byteorder",
+ "keyring-core",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
 
 [[package]]
 name = "windows-numerics"

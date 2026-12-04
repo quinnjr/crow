@@ -7,9 +7,20 @@
 
 mod cookie;
 mod cookie_http_state;
+mod cookie_jar_crypto;
 mod data_loader;
 mod decoder;
 mod fetch;
+#[cfg(all(
+    unix,
+    not(any(
+        target_os = "macos",
+        target_os = "ios",
+        target_os = "android",
+        target_env = "ohos"
+    ))
+))]
+mod secret_service;
 
 fn fetch(request: Request, dc: Option<Sender<DevtoolsControlMsg>>) -> Response {
     fetch_with_context(request, &mut new_fetch_context(dc, None))
