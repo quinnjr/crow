@@ -11,7 +11,7 @@ members = [
     "tests/unit/*",
 ]
 default-members = ["src/servo"]
-exclude = [".cargo", "support/crown", "third_party/spacey"]
+exclude = [".cargo", "fuzz", "support/crown", "third_party/spacey"]
 
 [workspace.package]
 version = "0.9.0"
