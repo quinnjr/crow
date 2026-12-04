@@ -106,7 +106,6 @@ media-gstreamer = [
     "dep:url",
     "servo-media-gstreamer-render-unix/gl-egl",
     "dep:servo-media-gstreamer-render-unix",
-    "dep:servo-media-gstreamer-render-android",
 ]
 
 # Allows multiprocess and ipc mode. If enabled this still needs the correct preference flags to use multi process mode.
@@ -178,18 +177,11 @@ webgpu = [
     "wgpu-core/serde",
     "wgpu-core/wgsl",
     "dep:wgpu-types",
-    "wgpu-core/metal",
-    "wgpu-core/gles",
-    "wgpu-core/vulkan",
-    "wgpu-core/dx12",
 ]
 webxr = [
     "webgl",
     "x11",
     "dep:raw-window-handle",
-    "winapi/d3d11",
-    "winapi/dxgi",
-    "winapi/winerror",
 ]
 test-util = ["hyper-util/server-graceful", "dep:servo-default-resources"]
 angle = ["surfman/sm-angle"]
@@ -200,11 +192,14 @@ openxr-api = [
     "dep:openxr",
     "dep:wio",
     "surfman/sm-angle-default",
+    "winapi/d3d11",
+    "winapi/dxgi",
+    "winapi/winerror",
 ]
 x11 = ["surfman/sm-x11"]
-glx = ["servo-media-gstreamer-render-unix/gl-x11"]
-wayland = ["servo-media-gstreamer-render-unix/gl-wayland"]
-v1_28 = ["gstreamer/v1_28"]
+glx = ["servo-media-gstreamer-render-unix?/gl-x11"]
+wayland = ["servo-media-gstreamer-render-unix?/gl-wayland"]
+v1_28 = ["gstreamer?/v1_28"]
 bluetooth-test = ["dep:blurmock"]
 
 [dependencies]
@@ -442,18 +437,42 @@ freetype-sys = { workspace = true, features = ["bundled"] }
 
 [target.'cfg(not(any(target_os = "android", target_env = "ohos")))'.dependencies]
 arboard = { workspace = true, optional = true }
+byte-slice-cast = { workspace = true, optional = true }
+data-url = { workspace = true, optional = true }
+glib = { workspace = true, optional = true }
+glib-sys = { workspace = true, optional = true }
 gstreamer = { workspace = true, optional = true }
+gstreamer-app = { workspace = true, optional = true }
+gstreamer-audio = { workspace = true, optional = true }
+gstreamer-base = { workspace = true, optional = true }
+gstreamer-play = { workspace = true, optional = true }
+gstreamer-sdp = { workspace = true, optional = true }
+gstreamer-sys = { workspace = true, optional = true }
+gstreamer-video = { workspace = true, optional = true }
+gstreamer-webrtc = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
+malloc_size_of = { workspace = true, optional = true }
+malloc_size_of_derive = { workspace = true, optional = true }
+servo-base = { workspace = true, optional = true }
+servo-media = { workspace = true, optional = true }
+servo-media-audio = { workspace = true, optional = true }
+servo-media-gstreamer-render = { workspace = true, optional = true }
+servo-media-player = { workspace = true, optional = true }
+servo-media-streams = { workspace = true, optional = true }
+servo-media-traits = { workspace = true, optional = true }
+servo-media-webrtc = { workspace = true, optional = true }
+url = { workspace = true, optional = true }
 
 [target.'cfg(all(not(target_os = "windows"), not(target_os = "ios"), not(target_os = "android"), not(target_env = "ohos"), not(target_arch = "arm"), not(target_arch = "aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64")))'.dependencies]
 gaol = { workspace = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-
-# Used for the geoclue support on Linux
 dwrote = { workspace = true }
 harfbuzz-sys = { workspace = true, optional = true, features = ["directwrite"] }
 winapi = { workspace = true }
 wio = { workspace = true, optional = true }
+
+# Used for the geoclue support on Linux
 [target.'cfg(all(target_os = "linux", not(target_env = "ohos")))'.dependencies]
 zbus = { workspace = true, optional = true }
 futures = { workspace = true, features = ["async-await", "std"], optional = true }
@@ -548,10 +567,6 @@ path = "../net/tests/main.rs"
 name = "storage_main"
 path = "../storage/tests/main.rs"
 
-[target.'cfg(any(all(target_os = "android", any(target_arch = "arm", target_arch = "aarch64")), target_arch = "x86_64",target_arch = "aarch64"))'.dependencies]
-
-[target.'cfg(not(any(all(target_os = "android", any(target_arch = "arm", target_arch = "aarch64")), target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]
-
 [target.'cfg(target_os = "macos")'.dependencies]
 harfbuzz-sys = { workspace = true, optional = true, features = ["coretext"] }
 objc2 = { workspace = true }
@@ -579,13 +594,13 @@ name = "fonts_font_template"
 path = "../fonts/tests/font_template.rs"
 
 [target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]
-wgpu-core = { workspace = true, optional = true }
+wgpu-core = { workspace = true, optional = true, features = ["metal"] }
 
 [target.'cfg(any(windows, all(unix, not(any(target_os = "macos", target_os = "ios")))))'.dependencies]
-wgpu-core = { workspace = true, optional = true }
+wgpu-core = { workspace = true, optional = true, features = ["gles", "vulkan"] }
 
 [target.'cfg(windows)'.dependencies]
-wgpu-core = { workspace = true, optional = true }
+wgpu-core = { workspace = true, optional = true, features = ["dx12", "vulkan"] }
 
 [[test]]
 name = "net_traits_cors_safelisted_request_header"
@@ -607,35 +622,5 @@ path = "../shared/net/tests/pub_domains.rs"
 name = "net_traits_whitespace"
 path = "../shared/net/tests/whitespace.rs"
 
-[target.'cfg(any(any(all(target_os = "android", any(target_arch = "arm", target_arch = "aarch64")), target_arch = "x86_64",target_arch = "aarch64"), not(any(target_os = "android", target_env = "ohos"))))'.dependencies]
-byte-slice-cast = { workspace = true, optional = true }
-data-url = { workspace = true, optional = true }
-glib = { workspace = true, optional = true }
-glib-sys = { workspace = true, optional = true }
-gstreamer = { workspace = true, optional = true }
-gstreamer-app = { workspace = true, optional = true }
-gstreamer-audio = { workspace = true, optional = true }
-gstreamer-base = { workspace = true, optional = true }
-gstreamer-play = { workspace = true, optional = true }
-gstreamer-sdp = { workspace = true, optional = true }
-gstreamer-sys = { workspace = true, optional = true }
-gstreamer-video = { workspace = true, optional = true }
-gstreamer-webrtc = { workspace = true, optional = true }
-log = { workspace = true, optional = true }
-malloc_size_of = { workspace = true, optional = true }
-malloc_size_of_derive = { workspace = true, optional = true }
-servo-base = { workspace = true, optional = true }
-servo-media = { workspace = true, optional = true }
-servo-media-audio = { workspace = true, optional = true }
-servo-media-gstreamer-render = { workspace = true, optional = true }
-servo-media-player = { workspace = true, optional = true }
-servo-media-streams = { workspace = true, optional = true }
-servo-media-traits = { workspace = true, optional = true }
-servo-media-webrtc = { workspace = true, optional = true }
-url = { workspace = true, optional = true }
-
-[target.'cfg(all(any(any(all(target_os = "android", any(target_arch = "arm", target_arch = "aarch64")), target_arch = "x86_64",target_arch = "aarch64"), not(any(target_os = "android", target_env = "ohos"))), any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")))'.dependencies]
+[target.'cfg(all(not(any(target_os = "android", target_env = "ohos")), any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")))'.dependencies]
 servo-media-gstreamer-render-unix = { workspace = true, optional = true }
-
-[target.'cfg(all(any(any(all(target_os = "android", any(target_arch = "arm", target_arch = "aarch64")), target_arch = "x86_64",target_arch = "aarch64"), not(any(target_os = "android", target_env = "ohos"))), target_os = "android"))'.dependencies]
-servo-media-gstreamer-render-android = { workspace = true, optional = true }

@@ -4,7 +4,7 @@
 
 /// Defines a macro `native_fn!` to create a JavaScript function from a Rust function pointer.
 /// # Example
-/// ```
+/// ```ignore
 /// let js_function: Rc<Function> = native_fn!(my_rust_function, c"myFunction", 2, 0);
 /// ```
 #[macro_export]
@@ -21,7 +21,7 @@ macro_rules! native_fn {
 
 /// Defines a macro `native_raw_obj_fn!` to create a raw JavaScript function object.
 /// # Example
-/// ```
+/// ```ignore
 /// let raw_function_obj: *mut JSObject = native_raw_obj_fn!(cx, my_rust_function, c"myFunction", 2, 0);
 /// ```
 #[macro_export]

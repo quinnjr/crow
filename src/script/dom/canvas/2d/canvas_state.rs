@@ -517,7 +517,7 @@ impl CanvasState {
     ///
     /// drawImage coordinates explained
     ///
-    /// ```
+    /// ```text
     ///  Source Image      Destination Canvas
     /// +-------------+     +-------------+
     /// |             |     |             |

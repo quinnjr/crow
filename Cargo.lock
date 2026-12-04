@@ -1764,7 +1764,6 @@ dependencies = [
  "servo-media",
  "servo-media-audio",
  "servo-media-gstreamer-render",
- "servo-media-gstreamer-render-android",
  "servo-media-gstreamer-render-unix",
  "servo-media-player",
  "servo-media-streams",
@@ -8182,19 +8181,6 @@ name = "servo-media-gstreamer-render"
 version = "0.9.0"
 dependencies = [
  "gstreamer",
- "servo-media-player",
-]
-
-[[package]]
-name = "servo-media-gstreamer-render-android"
-version = "0.9.0"
-dependencies = [
- "glib",
- "gstreamer",
- "gstreamer-gl",
- "gstreamer-gl-egl",
- "gstreamer-video",
- "servo-media-gstreamer-render",
  "servo-media-player",
 ]
 

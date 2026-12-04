@@ -107,7 +107,7 @@ impl<T> DomRefCell<T> {
     ///
     /// ```
     /// use js::context::{JSContext, NoGC};
-    /// use crate::script_bindings::cell::DomRefCell;
+    /// use crow::script_bindings::cell::DomRefCell;
     /// fn DomMethod(no_gc: &NoGC, cell: &DomRefCell<usize>) {
     ///     let mut mutably_borrowed = cell.safe_borrow_mut(no_gc);
     /// }
@@ -120,7 +120,7 @@ impl<T> DomRefCell<T> {
     ///
     /// ```
     /// use js::context::{JSContext, NoGC};
-    /// use crate::script_bindings::cell::DomRefCell;
+    /// use crow::script_bindings::cell::DomRefCell;
     /// fn GC(cx: &mut JSContext) {}
     ///
     /// fn DomMethod(cell: &DomRefCell<usize>, cx: &mut JSContext) {
@@ -137,7 +137,7 @@ impl<T> DomRefCell<T> {
     ///
     /// ```compile_fail
     /// use js::context::{JSContext, NoGC};
-    /// use crate::script_bindings::cell::DomRefCell;
+    /// use crow::script_bindings::cell::DomRefCell;
     /// fn GC(cx: &mut JSContext) {}
     ///
     /// fn DomMethod(cell: &DomRefCell<usize>, cx: &mut JSContext) {

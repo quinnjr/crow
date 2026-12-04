@@ -79,7 +79,7 @@ impl TextInputWidget {
 /// shadow tree for `text`, `password`, `url`, `tel`, and `email` input. The following is the
 /// structure of the shadow tree.
 ///
-/// ```
+/// ```text
 /// <input type="text">
 ///     #shadow-root
 ///         <div id="inner-container">
