@@ -45,6 +45,19 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   minute. A nightly workflow, `.github/workflows/fuzz.yml`, fuzzes each
   target for 30 minutes and keeps the corpus between runs. See
   `fuzz/README.md`.
+- `crow-chrome`, an experimental browser window for Windows, macOS and Linux
+  in `chrome/`, with an [egui](https://github.com/emilk/egui) toolbar: back,
+  forward, reload and a location bar over a tabbed webview. The tabs run across
+  the top or down the left side, and each tab has its own webview. Build it with
+  `scripts/build.sh -p crow-chrome`. It is a spike, not a replacement for
+  servoshell: it has no dialogs, context menus, IME, accessibility or
+  media playback yet.
+  On Windows it renders through ANGLE: before running `crow-chrome.exe`
+  directly, copy `libEGL.dll` and `libGLESv2.dll` from
+  `target/debug/build/mozangle-*/out/` (or `target/release/...` for a
+  release build) next to it. `cargo run` finds them
+  without the copy. Release builds have no console window, so startup
+  errors don't show: run a debug build to see them.
 
 ### Changed
 

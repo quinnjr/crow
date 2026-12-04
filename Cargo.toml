@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "chrome",
     "src/media/examples",
     "src/svg",
     "src/webdriver_server",
@@ -72,6 +73,9 @@ ctutils = "0.4"
 data-url = "0.3"
 dpi = "0.1"
 dwrote = "0.11.5"
+egui = "0.34.3"
+egui-winit = { version = "0.34.3", default-features = false }
+egui_glow = "0.34.3"
 ecdsa = "0.17"
 ed25519-dalek = { version = "3.0", features = ["alloc", "pkcs8", "rand_core", "zeroize"] }
 ed448-goldilocks = "=0.14.0-pre.15"

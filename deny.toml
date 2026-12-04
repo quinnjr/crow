@@ -78,7 +78,10 @@ allow = [
 confidence-threshold = 0.8
 # Allow 1 or more licenses on a per-crate basis, so that particular licenses
 # aren't accepted for every possible crate as with the normal allow list
-exceptions = []
+exceptions = [
+    # The fonts bundled with egui, which only crow-chrome uses.
+    { allow = ["OFL-1.1", "Ubuntu-font-1.0"], crate = "epaint_default_fonts" },
+]
 
 
 # This section is considered when running `cargo deny check bans`.
@@ -154,6 +157,24 @@ skip = [
     # Duplicated by wgpu+dependencies
     "read-fonts",
     "skrifa",
+
+    # Duplicated by egui and its winit backend, which only crow-chrome uses.
+    "block2",
+    "calloop",
+    "calloop-wayland-source",
+    "fearless_simd",
+    "font-types",
+    "linux-raw-sys",
+    "objc2",
+    "objc2-app-kit",
+    "objc2-foundation",
+    "objc2-ui-kit",
+    "redox_syscall",
+    "rustix",
+    "smithay-client-toolkit",
+    "vello_common",
+    "vello_cpu",
+    "windows-sys",
 
     # Duplicated by content-security-policy
     "sha2",
