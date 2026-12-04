@@ -6,11 +6,12 @@ members = [
     "src/webdriver_server",
     "src/xpath",
     "ffi/capi",
+    "support/git-hooks",
     "tests/capi",
     "tests/unit/*",
 ]
 default-members = ["src/servo"]
-exclude = [".cargo", "support/crown", "third_party/spacey"]
+exclude = [".cargo", "fuzz", "support/crown", "third_party/spacey"]
 
 [workspace.package]
 version = "0.9.0"
@@ -24,7 +25,7 @@ publish = true
 # The minimum supported Rust version. Record any increase in CHANGELOG.md.
 # Please also note, that the **default** Rust version in rust-toolchain.toml may be
 # bumped freely.
-rust-version = "1.100.1"
+rust-version = "1.100"
 
 [workspace.dependencies]
 accesskit = { version = "0.24.0", features = ["serde"] }
@@ -53,13 +54,14 @@ byte-slice-cast = "1.2.3"
 bytemuck = "1"
 byteorder = "1.5"
 bytes = { version = "1.0", features = ["serde"] }
+cargo-husky = { version = "1.5", default-features = false, features = ["user-hooks"] }
 cbc = { version = "0.2", features = ["alloc", "zeroize"] }
 cc = "1.2"
 chacha20poly1305 = { version = "0.11", features = ["rand_core", "zeroize"] }
 chardetng = "1.0"
 content-security-policy = { version = "0.9", features = ["serde"] }
 cookie = { package = "cookie", version = "0.18" }
-criterion = "0.8"
+criterion = "0.8.2"
 crossbeam-channel = "0.5"
 crypto-bigint = "0.7"
 cshake = "0.2"
@@ -130,10 +132,10 @@ ipc-channel = "0.23"
 itertools = "0.15"
 jiff = "1.0.0"
 # The JavaScript engine is provided by the Spacey repository, which is included as a git
-# submodule at `third_party/spacey` (run `git submodule update --init`). Its `spacey-servo-js`
+# submodule at `third_party/spacey` (run `git submodule update --init`). Its `spacey-crow-js`
 # crate re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey engine, which
 # runs scripts when `js_spacey_enabled` is set.
-js = { package = "spacey-servo-js", path = "third_party/spacey/crates/spacey-servo-js", default-features = false, features = ["intl", "libz-sys"] }
+js = { package = "spacey-crow-js", path = "third_party/spacey/crates/spacey-crow-js", default-features = false, features = ["intl", "libz-sys"] }
 k12 = "0.5"
 keccak = "0.2"
 keyboard-types = { version = "0.8.3", features = ["serde", "webdriver"] }
