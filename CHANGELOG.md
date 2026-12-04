@@ -150,6 +150,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   use this to corrupt memory.
 - WebGL 1 `readPixels` with a negative `y` put rows at the wrong offset when
   `PACK_ALIGNMENT` padded them.
+- WebGL 2 `readPixels` from a framebuffer with a multisampled renderbuffer
+  now fails with `INVALID_OPERATION`, as the specification requires, instead
+  of sending the read to GL.
 - `scripts/bootstrap.sh` no longer stops on Ubuntu 26.04, where apt still
   knows `libgstreamer-plugins-good1.0-dev` but can't install it. It now leaves
   out the packages that apt says it has no candidate for or can't find, and

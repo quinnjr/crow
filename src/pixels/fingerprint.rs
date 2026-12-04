@@ -362,16 +362,27 @@ impl Snapshot {
         add_fingerprint_noise(self.as_raw_bytes_mut(), layout, key);
     }
 
-    /// Replace every pixel with transparent black, for the `block` protection
-    /// mode.
+    /// Replace every pixel with black, for the `block` protection mode: opaque
+    /// for an opaque snapshot, which can hold no other alpha, and transparent
+    /// otherwise.
     pub fn clear_for_fingerprint_protection(&mut self) {
-        *self = Snapshot::cleared(self.size());
+        match self.alpha_mode() {
+            SnapshotAlphaMode::Transparent { .. } => *self = Snapshot::cleared(self.size()),
+            alpha_mode @ (SnapshotAlphaMode::Opaque | SnapshotAlphaMode::AsOpaque { .. }) => {
+                let pixels = self.size().area() as usize;
+                let data = [0, 0, 0, 255].repeat(pixels);
+                *self = Snapshot::from_vec(self.size(), self.format(), alpha_mode, data);
+            },
+        }
     }
 }
 
 #[cfg(test)]
 mod test {
+    use euclid::default::Size2D;
+
     use super::{NoiseLayout, add_fingerprint_noise, text_metrics_noise_scale};
+    use crate::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 
     fn noise(bytes: &mut [u8], key: u64) {
         add_fingerprint_noise(bytes, NoiseLayout::RGBA8, key);
@@ -530,6 +541,28 @@ mod test {
         for pixel in noised.chunks_exact(4) {
             assert!(pixel[..3].iter().all(|&c| c <= pixel[3]), "{pixel:?}");
         }
+    }
+
+    #[test]
+    fn block_mode_keeps_opaque_snapshots_opaque() {
+        let size = Size2D::new(4, 2);
+        let pixels = |alpha_mode| {
+            let mut snapshot = Snapshot::from_vec(
+                size,
+                SnapshotPixelFormat::BGRA,
+                alpha_mode,
+                [10, 20, 30, 255].repeat(8),
+            );
+            snapshot.clear_for_fingerprint_protection();
+            snapshot.as_raw_bytes().to_vec()
+        };
+        assert_eq!(pixels(SnapshotAlphaMode::Opaque), [0, 0, 0, 255].repeat(8));
+        assert_eq!(
+            pixels(SnapshotAlphaMode::Transparent {
+                premultiplied: true
+            }),
+            [0; 32]
+        );
     }
 
     #[test]

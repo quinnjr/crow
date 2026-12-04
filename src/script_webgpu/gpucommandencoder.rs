@@ -407,14 +407,17 @@ where
             .expect("Failed to send Finish");
 
         let buffer = WebGPUCommandBuffer(command_buffer_id);
-        GPUCommandBuffer::new(
+        let command_buffer = GPUCommandBuffer::new(
             cx,
             &*self.global_from_reflector(),
             self.droppable.channel.clone(),
             buffer,
             descriptor.parent.label.clone(),
-            std::mem::take(&mut *self.buffer_copies.borrow_mut()),
-        )
+        );
+        // Move the copies straight from one traced cell to the other, with no
+        // allocation (and so no GC) while they are held anywhere else.
+        command_buffer.take_buffer_copies_from(&self.buffer_copies);
+        command_buffer
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpudebugcommandsmixin-pushdebuggroup>

@@ -595,6 +595,18 @@ impl WebGLFramebuffer {
         // https://github.com/immersive-web/layers/issues/196
     }
 
+    /// Whether a colour attachment is a multisampled renderbuffer. A complete
+    /// framebuffer's attachments all have the same sample count.
+    pub(crate) fn is_multisampled(&self) -> bool {
+        self.colors.iter().any(|attachment| {
+            matches!(
+                &*attachment.borrow(),
+                Some(WebGLFramebufferAttachment::Renderbuffer(renderbuffer))
+                    if renderbuffer.samples() > 0
+            )
+        })
+    }
+
     pub(crate) fn has_color_attachment(&self) -> bool {
         self.colors
             .iter()

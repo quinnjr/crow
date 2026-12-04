@@ -77,7 +77,6 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
         channel: WebGPU,
         command_buffer: WebGPUCommandBuffer,
         label: USVString,
-        buffer_copies: Vec<BufferCopy<D>>,
     ) -> Self {
         Self {
             reflector_: Reflector::new(),
@@ -86,7 +85,7 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
                 channel,
                 command_buffer,
             },
-            buffer_copies: DomRefCell::new(buffer_copies),
+            buffer_copies: Default::default(),
             phantom: PhantomData,
         }
     }
@@ -97,7 +96,6 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
         channel: WebGPU,
         command_buffer: WebGPUCommandBuffer,
         label: USVString,
-        buffer_copies: Vec<BufferCopy<D>>,
     ) -> DomRoot<Self> {
         reflect_dom_object_with_wrap::<D, _, _>(
             cx,
@@ -105,7 +103,6 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
                 channel,
                 command_buffer,
                 label,
-                buffer_copies,
             )),
             global,
             GPUCommandBufferWrap::<D>,
@@ -120,6 +117,15 @@ impl<D: DomTypes> GPUCommandBuffer<D> {
 }
 
 impl<D: Equivalence> GPUCommandBuffer<D> {
+    /// Take the buffer copies recorded by the encoder this was finished from,
+    /// leaving `copies` empty.
+    pub(crate) fn take_buffer_copies_from(&self, copies: &DomRefCell<Vec<BufferCopy<D>>>) {
+        std::mem::swap(
+            &mut *self.buffer_copies.borrow_mut(),
+            &mut *copies.borrow_mut(),
+        );
+    }
+
     /// Mark the destinations of this command buffer's buffer copies whose
     /// source may hold GPU output, for canvas fingerprinting protection. Call
     /// on submission, in submission order: that is the order in which the

@@ -137,14 +137,20 @@ struct ReadPixelsSizes {
 }
 
 impl WebGL2RenderingContext {
-    /// Mark the buffers bound for transform feedback as possibly holding GPU
-    /// output, for canvas fingerprinting protection.
-    fn mark_transform_feedback_buffers(&self) {
-        for binding in self.indexed_transform_feedback_buffer_bindings.iter() {
-            if let Some(buffer) = binding.buffer.get() {
-                buffer.mark_may_hold_gpu_output();
-            }
+    /// <https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.10>: reading
+    /// from a multisampled framebuffer is `INVALID_OPERATION`. GL would reject
+    /// it too, but only after the read was sent.
+    fn validate_read_framebuffer_for_read_pixels(&self) -> WebGLResult<()> {
+        self.base.validate_read_framebuffer()?;
+        if self
+            .base
+            .get_read_framebuffer_slot()
+            .get()
+            .is_some_and(|framebuffer| framebuffer.is_multisampled())
+        {
+            return Err(InvalidOperation);
         }
+        Ok(())
     }
 }
 
@@ -560,7 +566,7 @@ impl WebGL2RenderingContext {
         dst: &mut ArrayBufferView,
         dst_elem_offset: u32,
     ) {
-        if let Err(error) = self.base.validate_read_framebuffer() {
+        if let Err(error) = self.validate_read_framebuffer_for_read_pixels() {
             return self.base.webgl_error(error);
         }
 
@@ -1919,8 +1925,13 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         // Canvas fingerprinting protection: transform feedback output, and
         // copies of it, read back as zeroes.
         if bound_buffer.may_hold_gpu_output() && !fingerprint_protection(&self.global()).is_off() {
-            let dst_buffer = dst_buffer.as_mut_slice_safe(cx.no_gc()).unwrap_or(&mut []);
-            dst_buffer[dst_byte_offset..dst_end].fill(0);
+            let Some(dst) = dst_buffer
+                .as_mut_slice_safe(cx.no_gc())
+                .and_then(|dst_buffer| dst_buffer.get_mut(dst_byte_offset..dst_end))
+            else {
+                return self.base.webgl_error(InvalidOperation);
+            };
+            dst.fill(0);
             return;
         }
         let (sender, receiver) = generic_channel::channel().unwrap();
@@ -1931,8 +1942,14 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             sender,
         ));
         let data = receiver.recv().unwrap();
-        let dst_buffer = dst_buffer.as_mut_slice_safe(cx.no_gc()).unwrap_or(&mut []);
-        dst_buffer[dst_byte_offset..dst_end].copy_from_slice(&data);
+        let Some(dst) = dst_buffer
+            .as_mut_slice_safe(cx.no_gc())
+            .and_then(|dst_buffer| dst_buffer.get_mut(dst_byte_offset..dst_end))
+            .filter(|dst| dst.len() == data.len())
+        else {
+            return self.base.webgl_error(InvalidOperation);
+        };
+        dst.copy_from_slice(&data);
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.6>
@@ -2521,7 +2538,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         pixel_type: u32,
         dst_byte_offset: i64,
     ) {
-        if let Err(error) = self.base.validate_read_framebuffer() {
+        if let Err(error) = self.validate_read_framebuffer_for_read_pixels() {
             return self.base.webgl_error(error);
         }
 
@@ -4803,7 +4820,6 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return;
         };
         current_tf.begin(&self.base, primitiveMode);
-        self.mark_transform_feedback_buffers();
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.15>
@@ -4814,8 +4830,6 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             }
             current_tf.end(&self.base);
-            // Also covers a buffer whose data was replaced while capturing.
-            self.mark_transform_feedback_buffers();
         }
     }
 
@@ -4827,7 +4841,6 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             }
             current_tf.resume(&self.base);
-            self.mark_transform_feedback_buffers();
         }
     }
 
@@ -4960,6 +4973,13 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             if let Err(error) = buffer.set_target_maybe(target) {
                 return self.base.webgl_error(error);
             }
+            // Canvas fingerprinting protection: transform feedback may write GPU
+            // output into any buffer bound for it, through whichever transform
+            // feedback object is current when it runs, so the mark is kept for
+            // good.
+            if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+                buffer.mark_may_hold_gpu_output();
+            }
 
             // for both the generic and the indexed bindings
             buffer.increment_attached_counter();
@@ -5039,6 +5059,13 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             }
             if let Err(error) = buffer.set_target_maybe(target) {
                 return self.base.webgl_error(error);
+            }
+            // Canvas fingerprinting protection: transform feedback may write GPU
+            // output into any buffer bound for it, through whichever transform
+            // feedback object is current when it runs, so the mark is kept for
+            // good.
+            if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+                buffer.mark_may_hold_gpu_output();
             }
 
             // for both the generic and the indexed bindings
