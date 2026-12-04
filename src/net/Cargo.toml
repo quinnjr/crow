@@ -24,6 +24,7 @@ tracing = ["dep:tracing"]
 
 [dependencies]
 aws-lc-rs = { workspace = true, optional = true }
+aes-gcm = { workspace = true }
 async-compression = { workspace = true, features = ["brotli", "gzip", "tokio", "zlib", "zstd"] }
 async-recursion = { workspace = true }
 async-tungstenite = { workspace = true }
@@ -40,6 +41,7 @@ fonts = { workspace = true }
 futures = { workspace = true }
 futures-core = { workspace = true }
 futures-util = { workspace = true }
+hkdf = { workspace = true }
 headers = { workspace = true }
 http = { workspace = true }
 http-body-util = { workspace = true }
@@ -52,12 +54,14 @@ skia-rs-core = { workspace = true }
 skia-rs-svg = { workspace = true }
 skia-rs-text = { workspace = true }
 imsz = { workspace = true }
+keyring-core = { workspace = true }
 ipc-channel = { workspace = true }
 itertools = { workspace = true }
 jiff = { workspace = true }
 log = { workspace = true }
 malloc_size_of = { workspace = true }
 malloc_size_of_derive = { workspace = true }
+ml-kem = { workspace = true }
 mime = { workspace = true }
 mime_guess = { workspace = true }
 net_traits = { workspace = true }
@@ -82,6 +86,7 @@ servo-default-resources = { workspace = true, optional = true }
 servo-tracing = { workspace = true }
 servo-url = { workspace = true }
 servo_arc = { workspace = true }
+serde_json = { workspace = true }
 sea-query = { workspace = true }
 sea-query-rusqlite = { workspace = true }
 sha1 = { workspace = true }
@@ -89,6 +94,7 @@ sha2 = { workspace = true }
 smallvec = { workspace = true }
 tempfile = { workspace = true }
 time = { workspace = true }
+zeroize = { workspace = true }
 tokio = { workspace = true, features = ["fs", "macros", "rt-multi-thread", "sync"] }
 tokio-rustls = { workspace = true }
 tokio-stream = { workspace = true }
@@ -120,3 +126,12 @@ workspace = true
 [[test]]
 name = "main"
 path = "tests/main.rs"
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+apple-native-keyring-store = { workspace = true, features = ["keychain"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-native-keyring-store = { workspace = true }
+
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_env = "ohos"))))'.dependencies]
+zbus = { workspace = true }

@@ -7,6 +7,7 @@
 pub mod async_runtime;
 pub mod connector;
 pub mod cookie;
+pub mod cookie_jar_crypto;
 pub mod cookie_storage;
 mod decoder;
 mod devtools;
