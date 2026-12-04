@@ -15,8 +15,9 @@ Crow is a web browser engine written in Rust, forked from
 library only (the `crow` crate in `src/servo`). Only that crate and the
 user-visible branding are renamed: the internal `servo-*` crates and the `Servo`
 Rust types keep their upstream names. **servoshell, the
-browser application, has been removed**, so there is no binary to run and no
-way to run the Web Platform Tests. Most documentation lives in the
+browser application, has been removed**, so there is no way to run the Web
+Platform Tests. `crow-chrome` in `chrome/` is an experimental egui browser
+window for Windows, macOS and Linux. Most documentation lives in the
 [Servo Book](https://book.servo.org); the files in `docs/` mostly redirect there.
 
 ## Repository layout
@@ -33,6 +34,7 @@ way to run the Web Platform Tests. Most documentation lives in the
 | `src/shared/` | Shared types and traits used across components |
 | `src/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
 | `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-crow-js` crate. Make changes in the Spacey repository, not here. |
+| `chrome/` | `crow-chrome`, an experimental egui browser window around the `crow` crate. Build it with `scripts/build.sh -p crow-chrome` |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
 | `support/` | Platform packaging, `crown` (custom lint plugin), `git-hooks` (installs `.cargo-husky/hooks` with cargo-husky) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
@@ -70,8 +72,9 @@ There is no Python tooling, but the build still needs Python 3.10 or newer on `P
 WebIDL bindings generator in `src/script_bindings/codegen` and Stylo's
 build script both run it.
 
-There is no script to run a browser, package one, or run the Web Platform
-Tests. Don't try to launch a browser to check a change. Verify with
+There is no script to package a browser or run the Web Platform Tests.
+`crow-chrome` opens a window, so it can't be used to check a change here. Don't
+try to launch it. Verify with
 `scripts/check.sh`, unit tests, and the embedding tests in
 `src/servo/tests`.
 

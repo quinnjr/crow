@@ -45,6 +45,19 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   minute. A nightly workflow, `.github/workflows/fuzz.yml`, fuzzes each
   target for 30 minutes and keeps the corpus between runs. See
   `fuzz/README.md`.
+- `crow-chrome`, an experimental browser window for Windows, macOS and Linux
+  in `chrome/`, with an [egui](https://github.com/emilk/egui) toolbar: back,
+  forward, reload and a location bar over a tabbed webview. The tabs run across
+  the top or down the left side, and each tab has its own webview. Build it with
+  `scripts/build.sh -p crow-chrome`. It is a spike, not a replacement for
+  servoshell: it has no dialogs, context menus, IME, accessibility or
+  media playback yet.
+  On Windows it renders through ANGLE: before running `crow-chrome.exe`
+  directly, copy `libEGL.dll` and `libGLESv2.dll` from
+  `target/debug/build/mozangle-*/out/` (or `target/release/...` for a
+  release build) next to it. `cargo run` finds them
+  without the copy. Release builds have no console window, so startup
+  errors don't show: run a debug build to see them.
 
 ### Changed
 
@@ -52,8 +65,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   now comes from crates.io (stylo 0.25.0) instead of a pinned
   `servo/stylo` git revision.
 - Dependencies are upgraded to their latest releases, including semver-major
-  updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4 and
-  accesskit 0.25. A few stay behind until their dependents catch up:
+  updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
+  accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind until their dependents catch up:
   rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
   num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61. zbus stays
   on 5 because the Secret Service cookie-jar key store uses its blocking API,
