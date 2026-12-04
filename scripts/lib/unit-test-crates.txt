@@ -16,6 +16,7 @@ servo-hyper-serde
 servo-layout
 servo-layout-api
 crow
+crow-chrome
 servo-metrics
 servo-media-gstreamer
 servo-net

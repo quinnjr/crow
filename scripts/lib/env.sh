@@ -43,6 +43,7 @@ CROW_TOML_GLOBS=(
     '*.toml'
     '.cargo/*.toml'
     'fuzz/*.toml'
+    'chrome/*.toml'
     'src/*/*.toml'
     'src/*/*/*.toml'
     'src/media/backends/*/*.toml'
