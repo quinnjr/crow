@@ -5081,9 +5081,9 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 
 [[package]]
 name = "llama-rs"
-version = "0.23.1"
+version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "407b42a49d7b6975942d7cd86965c1a41ab95252eed1bc28c29aad454fb4c658"
+checksum = "43c7461975b865494c9a59c79ee31a5876cdbe5c9d166c6ad9694f89c1ccd247"
 dependencies = [
  "ash",
  "bytemuck",
@@ -5091,6 +5091,7 @@ dependencies = [
  "fancy-regex",
  "gpu-allocator",
  "half",
+ "indexmap 2.14.2",
  "memmap2",
  "metal",
  "objc",
@@ -5100,8 +5101,6 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "sha1 0.11.0",
- "sha2 0.11.3",
  "thiserror 2.0.21",
  "toml 1.2.3+spec-1.1.0",
  "tonic-prost-build",

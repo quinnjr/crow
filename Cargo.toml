@@ -147,7 +147,7 @@ keyboard-types = { version = "0.8.3", features = ["serde", "webdriver"] }
 keyring-core = { version = "1.1", default-features = false }
 kurbo = { version = "0.13.1", features = ["euclid"] }
 libc = "0.2"
-llama-rs = { version = "0.23.1", default-features = false, features = ["cpu"] }
+llama-rs = { version = "0.24.0", default-features = false, features = ["cpu"] }
 log = "0.4.35"
 mach2 = "0.8"
 malloc_size_of_derive = "0.1"

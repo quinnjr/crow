@@ -8,7 +8,8 @@
 //!
 //! This binary is its own child: `LlmProcess::spawn` re-runs it with
 //! `--llm-process <token>`. Set `CROW_LLM_TEST_MODEL` to a small GGUF model to
-//! also run a real generation.
+//! also run a real generation, and `CROW_LLM_TEST_BACKEND` to require the
+//! backend it runs on.
 
 use crow::{LLM_PROCESS_FLAG, LlmConfig, LlmEvent, LlmLoadError, LlmProcess, run_llm_process};
 
@@ -38,7 +39,17 @@ fn test_llm_process_generates() -> Result<(), String> {
     let mut config = LlmConfig::new(model);
     config.temperature = 0.0;
     config.seed = Some(1);
-    let process = LlmProcess::start(config)?;
+    let mut process = LlmProcess::spawn(config).map_err(|error| error.to_string())?;
+    let backend = process
+        .wait_until_ready()
+        .map_err(|error| error.to_string())?;
+    println!("LLM process running on: {backend}");
+    // Set CROW_LLM_TEST_BACKEND (for example to `cuda`) to require a backend.
+    if let Ok(expected) = std::env::var("CROW_LLM_TEST_BACKEND") &&
+        backend != expected
+    {
+        return Err(format!("expected the {expected} backend, got {backend}"));
+    }
     let events = process
         .generate("What is the capital of France?", 32)
         .map_err(|error| error.to_string())?;
@@ -57,12 +68,14 @@ fn test_llm_process_generates() -> Result<(), String> {
     Ok(())
 }
 
+type TestFn = fn() -> Result<(), String>;
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if let Some(index) = args.iter().position(|arg| arg == LLM_PROCESS_FLAG) {
-        if let Some(token) = args.get(index + 1) {
-            return run_llm_process(token.clone());
-        }
+    if let Some(index) = args.iter().position(|arg| arg == LLM_PROCESS_FLAG) &&
+        let Some(token) = args.get(index + 1)
+    {
+        return run_llm_process(token.clone());
     }
 
     // See nextest custom test harness requirements:
@@ -70,7 +83,7 @@ fn main() {
     if args.iter().any(|arg| arg == "--ignored") {
         return;
     }
-    let tests: [(&str, fn() -> Result<(), String>); 2] = [
+    let tests: [(&str, TestFn); 2] = [
         (
             "test_llm_process_reports_missing_model",
             test_llm_process_reports_missing_model,
