@@ -73,6 +73,10 @@ scripts/bench.sh --baseline develop
 With `CRITERION_HOME` set, the HTML report is in that directory instead of
 `target/criterion`.
 
+`--baseline` fails if a benchmark has no saved baseline, as happens for one
+added on the branch. Use `scripts/bench.sh -- --baseline-lenient develop` to
+skip the comparison for those instead.
+
 ## Getting stable numbers
 
 - Close other heavy programs. The engine uses many threads, so other load on

@@ -83,12 +83,10 @@ impl EventLoopWaker for Waker {
 #[derive(Default)]
 struct Delegate {
     loads_completed: Cell<u64>,
-    frames_ready: Cell<u64>,
 }
 
 impl WebViewDelegate for Delegate {
     fn notify_new_frame_ready(&self, webview: WebView) {
-        self.frames_ready.set(self.frames_ready.get() + 1);
         webview.paint();
     }
 
@@ -210,6 +208,9 @@ impl BenchHarness {
     /// this, the rendering scheduled by one iteration would be painted during
     /// the next one and counted in its time.
     pub fn settle(&self) {
+        // `session_history_max_length: 0` only closes the earlier documents.
+        // Their history entries, each with its full data: URL, stay until the
+        // history is cleared.
         self.webview.clear_session_history();
         self.screenshot();
     }
@@ -276,11 +277,6 @@ impl BenchHarness {
     /// Resizes the [`WebView`] and its rendering context.
     pub fn resize(&self, size: PhysicalSize<u32>) {
         self.webview.resize(size);
-    }
-
-    /// The number of frames the engine has made ready to paint so far.
-    pub fn frames_ready(&self) -> u64 {
-        self.delegate.frames_ready.get()
     }
 }
 

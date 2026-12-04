@@ -27,7 +27,8 @@ Options:
       --quick               Run each benchmark for a short time, to check that
                             it works rather than to measure it
       --list                List the benchmarks instead of running them
-      --no-run              Compile the benchmarks without running them
+      --no-run              Compile the benchmarks without running them.
+                            Criterion arguments are then ignored
 
 Arguments after -- go to Criterion. A bare word there is a regular expression
 that selects benchmarks by name, as in `scripts\bench.ps1 -- 'layout/'`.

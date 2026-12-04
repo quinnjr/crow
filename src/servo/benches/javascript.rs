@@ -124,16 +124,18 @@ fn bench_dom(c: &mut Criterion, harness: &BenchHarness) {
         );
     }
 
+    // These only read the document, so they schedule no rendering and need
+    // no settling between iterations.
     harness.load_html(&dom_page(1_000));
     group.throughput(Throughput::Elements(1_000));
     group.bench_function("query_selector_all_1000", |b| {
-        harness.iter_settled(b, || {
+        b.iter(|| {
             harness
                 .evaluate("document.querySelectorAll('#root > .item:nth-child(2n) > span').length")
         })
     });
     group.bench_function("get_element_by_id_1000", |b| {
-        harness.iter_settled(b, || {
+        b.iter(|| {
             harness.evaluate(
                 "(() => { let found = 0; \
                   for (let i = 0; i < 1000; i++) { if (document.getElementById('item' + i)) found++; } \
@@ -142,7 +144,7 @@ fn bench_dom(c: &mut Criterion, harness: &BenchHarness) {
         })
     });
     group.bench_function("tree_walk_1000", |b| {
-        harness.iter_settled(b, || {
+        b.iter(|| {
             harness.evaluate(
                 "(() => { const walker = document.createTreeWalker(document.body); \
                   let nodes = 0; while (walker.nextNode()) nodes++; return nodes; })()",
