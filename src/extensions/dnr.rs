@@ -432,8 +432,10 @@ struct RawRedirect {
     transform: Option<serde_json::Value>,
 }
 
+/// Unknown condition keys, such as `responseHeaders`, make the rule fail to
+/// load: ignoring one would make the rule match more than it should.
 #[derive(Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawCondition {
     url_filter: Option<String>,
     regex_filter: Option<String>,
@@ -766,6 +768,17 @@ mod tests {
                 .map(|rule| rule.id);
             assert_eq!(indexed, brute_force, "{url}");
         }
+    }
+
+    #[test]
+    fn unknown_condition_keys_skip_the_rule() {
+        let rules = Ruleset::parse(
+            r#"[{"id":1,"action":{"type":"block"},
+                 "condition":{"urlFilter":"x","responseHeaders":[{"header":"a"}]}}]"#,
+        )
+        .unwrap();
+        assert!(rules.rules.is_empty());
+        assert_eq!(rules.skipped.len(), 1);
     }
 
     #[test]

@@ -14,6 +14,7 @@ use url::Url;
 
 use crate::dnr::{PreparedRequest, RuleOutcome, Ruleset};
 use crate::manifest::{Manifest, Permission};
+use crate::package::ExtensionPackage;
 use crate::request::RequestDetails;
 use crate::web_request::{BeforeRequestListener, BlockingResponse, RequestFilter};
 
@@ -61,10 +62,26 @@ struct Listener {
 
 struct InstalledExtension {
     id: ExtensionId,
+    /// The Chrome extension id, for an extension installed from a package.
+    chrome_id: Option<String>,
+    name: String,
     manifest: Manifest,
     /// Enabled static rulesets, by id.
     rulesets: Vec<(String, Ruleset)>,
     listeners: Vec<Listener>,
+}
+
+/// What an embedder sees of an installed extension.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ExtensionSummary {
+    pub id: ExtensionId,
+    pub chrome_id: Option<String>,
+    pub name: String,
+    pub version: String,
+    /// Rules in the enabled rulesets.
+    pub rule_count: usize,
+    /// Rules in the enabled rulesets that could not be loaded.
+    pub skipped_rule_count: usize,
 }
 
 /// The extensions installed in a browser session.
@@ -102,11 +119,72 @@ impl ExtensionRegistry {
         let id = ExtensionId(self.next_id);
         self.extensions.push(InstalledExtension {
             id,
+            chrome_id: None,
+            name: manifest.name.clone(),
             manifest,
             rulesets: enabled,
             listeners: Vec::new(),
         });
         Ok(id)
+    }
+
+    /// Installs an unpacked extension. An extension with the same Chrome id
+    /// is replaced in place, keeping its [`ExtensionId`]; its listeners are
+    /// dropped, since they belong to the old version's code.
+    pub fn install_package(&mut self, package: ExtensionPackage) -> ExtensionId {
+        let name = package.display_name();
+        let installed = InstalledExtension {
+            id: self.find(&package.id).unwrap_or_else(|| {
+                self.next_id += 1;
+                ExtensionId(self.next_id)
+            }),
+            chrome_id: Some(package.id),
+            name,
+            manifest: package.manifest,
+            rulesets: package.rulesets,
+            listeners: Vec::new(),
+        };
+        let id = installed.id;
+        match self
+            .extensions
+            .iter_mut()
+            .find(|extension| extension.id == id)
+        {
+            Some(existing) => *existing = installed,
+            None => self.extensions.push(installed),
+        }
+        id
+    }
+
+    /// The installed extension with Chrome id `chrome_id`.
+    pub fn find(&self, chrome_id: &str) -> Option<ExtensionId> {
+        self.extensions
+            .iter()
+            .find(|extension| extension.chrome_id.as_deref() == Some(chrome_id))
+            .map(|extension| extension.id)
+    }
+
+    /// The installed extensions, in the order they were installed.
+    pub fn summaries(&self) -> Vec<ExtensionSummary> {
+        self.extensions
+            .iter()
+            .map(|extension| ExtensionSummary {
+                id: extension.id,
+                chrome_id: extension.chrome_id.clone(),
+                name: extension.name.clone(),
+                version: extension.manifest.version.clone(),
+                rule_count: extension
+                    .rulesets
+                    .iter()
+                    .map(|(_, ruleset)| ruleset.rules.len())
+                    .sum(),
+                skipped_rule_count: extension
+                    .rulesets
+                    .iter()
+                    .map(|(_, ruleset)| ruleset.skipped.len())
+                    .sum(),
+            })
+            .collect()
     }
 
     pub fn uninstall(&mut self, id: ExtensionId) -> Result<(), RegistryError> {

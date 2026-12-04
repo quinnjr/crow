@@ -42,6 +42,7 @@
 //! [`winit_minimal`]: https://github.com/quinnjr/crow/blob/main/src/servo/examples/winit_minimal.rs
 
 mod clipboard_delegate;
+mod extension_manager;
 #[cfg(feature = "gamepad")]
 mod gamepad_delegate;
 #[cfg(all(feature = "geolocation", target_os = "linux", not(target_env = "ohos")))]
@@ -70,6 +71,9 @@ mod webview_delegate;
 pub use accesskit;
 pub use embedder_traits::user_contents::UserScript;
 pub use embedder_traits::{submit_resource_reader, *};
+pub use extension_manager::{
+    ExtensionInstallError, ExtensionManager, ExtensionPackage, ExtensionSummary, PackageError,
+};
 pub use image::RgbaImage;
 pub use keyboard_types::{Code, Key, KeyState, Location, Modifiers, NamedKey};
 pub use media::{

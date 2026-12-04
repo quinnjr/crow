@@ -81,9 +81,16 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   permission, which Chrome refuses in Manifest V3, with no limit on the
   number of rules. `net` asks the installed extensions about each request
   before fetching it, so a rule or a blocking listener can block or redirect
-  it. Nothing installs extensions yet, and extension JavaScript cannot run.
+  it. Extension JavaScript cannot run yet.
   Rules are indexed by URL token and matched without regular expressions, so
   a request is checked against 320,000 rules in under a microsecond.
+- Installing extensions from the Chrome Web Store, through the new
+  `Servo::extension_manager()`. `install_from_chrome_web_store` takes an
+  extension id or store page, downloads the CRX3 package through Crow's own
+  network stack, checks its RSA and ECDSA signatures and the store's
+  publisher signature, and installs its `declarativeNetRequest` rules.
+  `install_crx` installs a package from bytes. uBlock Origin Lite installs
+  with 18,141 active rules.
 
 ### Changed
 

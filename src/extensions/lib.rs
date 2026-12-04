@@ -14,6 +14,8 @@
 //! - [`dnr`]: `declarativeNetRequest` rules and their matcher.
 //! - [`web_request`]: blocking `webRequest.onBeforeRequest` listeners.
 //! - [`registry`]: installed extensions, and the verdict for one request.
+//! - [`crx`], [`zip`] and [`package`]: verifying and unpacking packages from
+//!   the Chrome Web Store.
 //!
 //! Crow departs from Chrome's Manifest V3 in two ways, both for content
 //! blockers:
@@ -25,13 +27,17 @@
 //! `net` asks the [`registry::ExtensionRegistry`] for a verdict on each
 //! request before it is fetched.
 
+pub mod crx;
 pub mod dnr;
 pub mod manifest;
 pub mod match_pattern;
+pub mod package;
 pub mod registry;
 pub mod request;
 pub mod url_filter;
 pub mod web_request;
+pub mod zip;
 
-pub use registry::{ExtensionId, ExtensionRegistry, Verdict};
+pub use package::{ExtensionPackage, PackageError};
+pub use registry::{ExtensionId, ExtensionRegistry, ExtensionSummary, Verdict};
 pub use request::{RequestDetails, ResourceType};

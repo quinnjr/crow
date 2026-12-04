@@ -20,11 +20,17 @@ name = "extensions"
 path = "lib.rs"
 
 [dependencies]
+ecdsa = { workspace = true }
+elliptic-curve = { workspace = true }
+flate2 = { workspace = true }
 log = { workspace = true }
+p256 = { workspace = true }
 regex = { workspace = true }
+rsa = { workspace = true }
 rustc-hash = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 url = { workspace = true }
 
 [lints]

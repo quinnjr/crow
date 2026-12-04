@@ -98,6 +98,7 @@ pub struct ContentScript {
 struct RawManifest {
     manifest_version: u32,
     name: String,
+    default_locale: Option<String>,
     version: String,
     #[serde(default)]
     permissions: Vec<String>,
@@ -118,7 +119,10 @@ struct RawDeclarativeNetRequest {
 /// A parsed, validated manifest.
 #[derive(Clone, Debug)]
 pub struct Manifest {
+    /// The name, which may be a `__MSG_name__` placeholder. See
+    /// [`crate::package::ExtensionPackage::display_name`].
     pub name: String,
+    pub default_locale: Option<String>,
     pub version: String,
     pub permissions: Vec<Permission>,
     pub host_permissions: Vec<MatchPattern>,
@@ -174,6 +178,7 @@ impl Manifest {
             .map_err(ManifestError::HostPermission)?;
         let manifest = Manifest {
             name: raw.name,
+            default_locale: raw.default_locale,
             version: raw.version,
             permissions: raw.permissions.into_iter().map(Permission::from).collect(),
             host_permissions,
