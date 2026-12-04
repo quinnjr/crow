@@ -219,6 +219,7 @@ window.fp = {
     const plain = await readThrough(0);
     const original = new Uint8Array(data.buffer);
     return {
+      vendor: adapter.info.vendor,
       hash: fp.hash(storage),
       allZero: storage.every(v => v === 0),
       storageUnchanged: storage.every((v, i) => v === original[i]),
@@ -388,6 +389,10 @@ fn test_canvas_fingerprint_protection() {
         assert_eq!(
             object_field(&noised_gpu, "plainUnchanged"),
             JSValue::Boolean(true)
+        );
+        assert_eq!(
+            object_field(&noised_gpu, "vendor"),
+            JSValue::String(String::new())
         );
         assert_eq!(
             object_field(&webgpu_readback(&servo_test, &site_a), "hash"),

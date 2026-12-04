@@ -1279,6 +1279,13 @@ impl WebGLImpl {
                 unsafe {
                     // We don't want any alignment padding on pixel rows.
                     gl.pixel_store_i32(glow::PACK_ALIGNMENT, 1);
+                    // `pixels` holds exactly the tightly packed rows. A row length or
+                    // skip left over from a `ReadPixelsPP` would make GL write past it.
+                    if state.webgl_version == WebGLVersion::WebGL2 {
+                        gl.pixel_store_i32(glow::PACK_ROW_LENGTH, 0);
+                        gl.pixel_store_i32(glow::PACK_SKIP_ROWS, 0);
+                        gl.pixel_store_i32(glow::PACK_SKIP_PIXELS, 0);
+                    }
                     gl.read_pixels(
                         rect.origin.x as i32,
                         rect.origin.y as i32,

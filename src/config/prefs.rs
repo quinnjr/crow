@@ -420,8 +420,9 @@ pub struct Preferences {
     /// - Any other value is treated as `noise`.
     pub privacy_canvas_fingerprint_protection: String,
     /// Secret mixed into the keys of fingerprinting protections such as
-    /// `privacy_canvas_fingerprint_protection`. When 0, `Servo::new` replaces it
-    /// with a random value, so results change on every start. An embedder can
+    /// `privacy_canvas_fingerprint_protection`. When 0, `Servo::new` (and
+    /// `Servo::set_preference`, if it is set to 0 later) replaces it with a
+    /// random value, so results change on every start. An embedder can
     /// set a stored value instead to keep them stable across restarts, and change
     /// it to rotate them. Web content cannot read it.
     pub privacy_fingerprinting_key: u64,

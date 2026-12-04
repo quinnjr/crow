@@ -11,7 +11,7 @@
 //! - `off` (or empty): data is returned unchanged.
 //! - `noise`: pixels read back by script, and GPU buffer contents that may hold
 //!   GPU output, get sparse keyed noise; `measureText` results are scaled by a
-//!   tiny keyed factor. See `pixels::FingerprintProtection`.
+//!   small factor keyed by the font. See `pixels::FingerprintProtection`.
 //! - `block`: those pixels and buffer contents are zeroes. Text metrics get
 //!   the same keyed scaling as in `noise`.
 //!
@@ -58,14 +58,18 @@ pub(crate) fn protect_readback(
     fingerprint_protection(global).apply_to_snapshot(snapshot, origin);
 }
 
-/// The factor by which to scale the metrics of `text` measured in `font`.
-pub(crate) fn text_metrics_scale(global: &GlobalScope, text: &str, font: &str) -> f64 {
+/// The factor by which to scale `measureText` metrics in `font`. It depends on
+/// the font only; see `pixels::text_metrics_noise_scale`.
+///
+/// This defeats hashing of exact canvas text metrics, but not comparing them
+/// with the unprotected width of the same text laid out in the DOM. Font
+/// detection is addressed by `privacy_font_allowlist_enabled` instead.
+pub(crate) fn text_metrics_scale(global: &GlobalScope, font: &str) -> f64 {
     let protection = fingerprint_protection(global);
     if protection.is_off() {
         return 1.0;
     }
     let mut hasher = DefaultHasher::new();
-    text.hash(&mut hasher);
     font.hash(&mut hasher);
     protection.text_metrics_scale(hasher.finish())
 }

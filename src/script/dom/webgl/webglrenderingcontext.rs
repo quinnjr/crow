@@ -4251,7 +4251,7 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
             dest_offset += -x * bytes_per_pixel;
         }
         if y < 0 {
-            dest_offset += -y * row_len;
+            dest_offset += -y * dest_stride;
         }
 
         let (sender, receiver) = generic_channel::channel().unwrap();

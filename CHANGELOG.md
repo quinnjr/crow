@@ -20,10 +20,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   WebGL `readPixels`, including into pixel pack buffers) and to GPU output read
   from buffers (WebGL 2 transform feedback via `getBufferSubData`, and WebGPU
   storage, query, and texture data via `mapAsync`), and scales `measureText`
-  results by a tiny keyed factor. `block` returns zeroes instead. Results are
-  stable for a site within a session and differ across top-level sites, also
-  for the same third-party frame. Both modes report the masked renderer string
-  for `WEBGL_debug_renderer_info`. The mode can be changed at runtime, also in
+  results by a small factor keyed by the font. `block` returns zeroes instead.
+  Results are stable for a site within a session and differ across top-level
+  sites, also for the same third-party frame. Which pixels change depends on
+  their values, so a calibration image does not reveal the noise. Both modes
+  report the masked renderer string for `WEBGL_debug_renderer_info` and empty
+  `GPUAdapterInfo` strings. The mode can be changed at runtime, also in
   multiprocess mode.
 - The `privacy_fingerprinting_key` pref, the secret behind fingerprinting
   protection keys. `Servo::new` sets a random one when it is 0; embedders can
@@ -139,6 +141,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Fixed
 
+- WebGL 2 `readPixels` into an array could make the WebGL thread write past
+  its buffer when an earlier `readPixels` into a pixel pack buffer had set
+  `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, or `PACK_SKIP_PIXELS`. Web content could
+  use this to corrupt memory.
+- WebGL 1 `readPixels` with a negative `y` put rows at the wrong offset when
+  `PACK_ALIGNMENT` padded them.
 - `scripts/bootstrap.sh` no longer stops on Ubuntu 26.04, where apt still
   knows `libgstreamer-plugins-good1.0-dev` but can't install it. It now leaves
   out the packages that apt says it has no candidate for or can't find, and

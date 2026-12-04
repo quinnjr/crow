@@ -319,9 +319,13 @@ impl FontContext {
         descriptor.pt_size = size;
 
         let font_group = Arc::new(FontGroup::new(&cache_key.style, descriptor));
-        self.resolved_font_groups
-            .write()
-            .insert(cache_key, font_group.clone());
+        // Another thread may have seen a visibility change and cleared the cache
+        // since the check above. Its swap happens before it takes this lock, so
+        // checking under the lock keeps a group for old settings out of the cache.
+        let mut resolved_font_groups = self.resolved_font_groups.write();
+        if self.font_visibility_signature.load(Ordering::Relaxed) == visibility {
+            resolved_font_groups.insert(cache_key, font_group.clone());
+        }
         font_group
     }
 

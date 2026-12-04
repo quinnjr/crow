@@ -12,16 +12,19 @@
 //!
 //! We defeat it by perturbing the pixels on readback: the least significant
 //! bit of one colour element is flipped in a sparse, pseudo-random set of
-//! pixels. The perturbation is keyed, so it is:
+//! pixels. Whether a pixel is flipped depends on the key, the pixel's position,
+//! and the pixel's own value, so the perturbation is:
 //!
 //! - **stable** for a given key, so reading the same canvas twice yields the
 //!   same bytes and averaging repeated reads cannot remove it;
-//! - **different** across keys, so a key per (session, origin) prevents
-//!   cross-site linking.
+//! - **different** across keys, so a key per (session, site) prevents
+//!   cross-site linking;
+//! - **content dependent**, so a page cannot learn where the flips land from a
+//!   calibration image (say, a solid colour) and undo them on another image.
 //!
-//! In four-element pixels, fully transparent pixels and the alpha element are
-//! left alone, so blank canvases still read back as blank and transparency
-//! checks keep working.
+//! Pixels whose bytes are all zero and the alpha element are left alone, so
+//! blank canvases still read back as blank and transparency checks keep
+//! working.
 
 use euclid::default::Point2D;
 
@@ -36,6 +39,17 @@ fn splitmix64(mut z: u64) -> u64 {
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     z ^ (z >> 31)
+}
+
+/// Mix `bytes` into `seed`.
+fn mix_bytes(seed: u64, bytes: &[u8]) -> u64 {
+    bytes
+        .chunks(8)
+        .fold(splitmix64(seed ^ bytes.len() as u64), |hash, chunk| {
+            let mut word = [0; 8];
+            word[..chunk.len()].copy_from_slice(chunk);
+            splitmix64(hash ^ u64::from_le_bytes(word))
+        })
 }
 
 /// How the pixels passed to [`add_fingerprint_noise`] are laid out.
@@ -97,10 +111,10 @@ impl NoiseLayout {
 ///
 /// `bytes` holds tightly packed rows of `width` pixels laid out as `layout`,
 /// copied from the surface rectangle whose first pixel is at `origin`. The
-/// noise depends on `key` and each pixel's position in the surface only, so
-/// reading the same pixels again, through any rectangle, gives the same bytes.
-/// Keying on the position in `bytes` instead would let a page read 1x1
-/// rectangles and get the noise of pixel 0 every time.
+/// noise depends on `key` and on each pixel's position in the surface and
+/// value, so reading the same pixels again, through any rectangle, gives the
+/// same bytes. Keying on the position in `bytes` instead would let a page read
+/// 1x1 rectangles and get the noise of pixel 0 every time.
 pub fn add_fingerprint_noise(
     bytes: &mut [u8],
     layout: NoiseLayout,
@@ -116,17 +130,15 @@ pub fn add_fingerprint_noise(
         return;
     }
     let mask = (1u64 << FLIP_DENSITY_SHIFT) - 1;
-    let alpha =
-        (layout.elements_per_pixel == 4).then(|| 3 * layout.bytes_per_element..bytes_per_pixel);
     for (index, pixel) in bytes.chunks_exact_mut(bytes_per_pixel).enumerate() {
-        if let Some(alpha) = &alpha &&
-            pixel[alpha.clone()].iter().all(|&byte| byte == 0)
-        {
+        // Only an all-zero pixel is skipped: with WebGL, or an opaque canvas,
+        // a pixel whose alpha is zero can still carry colour.
+        if pixel.iter().all(|&byte| byte == 0) {
             continue;
         }
         let x = u64::from(origin.x) + (index as u64 % u64::from(width));
         let y = u64::from(origin.y) + (index as u64 / u64::from(width));
-        let bits = splitmix64(key ^ splitmix64(x ^ splitmix64(y)));
+        let bits = mix_bytes(key ^ splitmix64(x ^ splitmix64(y)), pixel);
         if bits & mask != 0 {
             continue;
         }
@@ -135,13 +147,15 @@ pub fn add_fingerprint_noise(
     }
 }
 
-/// A factor within 0.001% to 0.009% of 1, never exactly 1, by which to scale
-/// the metrics of one `measureText` call. `subject` should identify what was
-/// measured (the text and the font), so measuring the same thing again gives
-/// the same result while different measurements are scaled differently.
-pub fn text_metrics_noise_scale(key: u64, subject: u64) -> f64 {
-    let bits = splitmix64(key ^ splitmix64(subject));
-    let magnitude = (1 + bits % 9) as f64 * 1e-5;
+/// A factor within 0.1% to 0.3% of 1 by which to scale `measureText` metrics.
+/// `font` identifies the font, so every measurement in one font is scaled
+/// alike: measuring several strings and combining the results cannot average
+/// the noise away, as it could if every string were scaled independently. The
+/// factor is large enough that rounding to the 1/60 px layout grid does not
+/// undo it for text wider than about 8 px.
+pub fn text_metrics_noise_scale(key: u64, font: u64) -> f64 {
+    let bits = splitmix64(key ^ splitmix64(font));
+    let magnitude = (10 + bits % 21) as f64 * 1e-4;
     if bits & (1 << 63) == 0 {
         1.0 + magnitude
     } else {
@@ -153,39 +167,32 @@ pub fn text_metrics_noise_scale(key: u64, subject: u64) -> f64 {
 const BUFFER_NOISE_DOMAIN: u64 = 0x6275_6666_6572_6e7a;
 
 /// Perturb a range of a GPU buffer in place, keyed by `key`. `bytes` is the
-/// part of the buffer that starts at byte `buffer_offset`.
+/// part of the buffer that starts at byte `buffer_offset`, which must be a
+/// multiple of 4.
 ///
 /// Buffer contents have no known layout, so the buffer is treated as 4-byte
 /// elements aligned to the start of the buffer, which matches 32-bit floats and
 /// integers and RGBA8 texels. The least significant bit of a sparse, keyed set
-/// of elements is flipped. Elements that are entirely zero (as far as `bytes`
-/// covers them) are left alone. The noise depends on each element's position
-/// in the buffer, so any sub-range reads back the same bytes as a full read.
+/// of elements is flipped, chosen by each element's position and value, as for
+/// pixels. All-zero elements are left alone. A final element shorter than 4
+/// bytes is only possible at the end of the buffer, so it is always seen whole.
+/// Reads must therefore cover whole elements: then any read of an element gives
+/// the same bytes.
 pub fn add_buffer_fingerprint_noise(bytes: &mut [u8], buffer_offset: u64, key: u64) {
+    debug_assert_eq!(buffer_offset % 4, 0, "buffer reads must be 4-byte aligned");
     let low_byte = if cfg!(target_endian = "little") { 0 } else { 3 };
     let mask = (1u64 << FLIP_DENSITY_SHIFT) - 1;
-    let end = buffer_offset + bytes.len() as u64;
-    let first_element = buffer_offset / 4;
-    let last_element = end.div_ceil(4);
-    for element in first_element..last_element {
-        let element_start = element * 4;
-        let target = element_start + low_byte;
-        if target < buffer_offset || target >= end {
+    for (index, element) in bytes.chunks_mut(4).enumerate() {
+        if element.iter().all(|&byte| byte == 0) {
             continue;
         }
-        let covered = element_start.max(buffer_offset) - buffer_offset..
-            (element_start + 4).min(end) - buffer_offset;
-        if bytes[covered.start as usize..covered.end as usize]
-            .iter()
-            .all(|&byte| byte == 0)
-        {
-            continue;
-        }
-        let bits = splitmix64(key ^ BUFFER_NOISE_DOMAIN ^ splitmix64(element));
+        let position = buffer_offset / 4 + index as u64;
+        let bits = mix_bytes(key ^ BUFFER_NOISE_DOMAIN ^ splitmix64(position), element);
         if bits & mask != 0 {
             continue;
         }
-        bytes[(target - buffer_offset) as usize] ^= 1;
+        let target = low_byte.min(element.len() - 1);
+        element[target] ^= 1;
     }
 }
 
@@ -246,12 +253,12 @@ impl FingerprintProtection {
         }
     }
 
-    /// The factor by which to scale text metrics. `subject` identifies what was
-    /// measured; see [`text_metrics_noise_scale`].
-    pub fn text_metrics_scale(&self, subject: u64) -> f64 {
+    /// The factor by which to scale text metrics in the font identified by
+    /// `font`; see [`text_metrics_noise_scale`].
+    pub fn text_metrics_scale(&self, font: u64) -> f64 {
         match *self {
             Self::Off => 1.0,
-            Self::Noise { key } | Self::Block { key } => text_metrics_noise_scale(key, subject),
+            Self::Noise { key } | Self::Block { key } => text_metrics_noise_scale(key, font),
         }
     }
 }
@@ -425,12 +432,17 @@ mod test {
     }
 
     #[test]
-    fn text_scale_is_stable_small_and_never_one() {
-        for subject in 0..1000 {
-            let scale = text_metrics_noise_scale(3, subject);
-            assert_eq!(scale, text_metrics_noise_scale(3, subject));
+    fn text_scale_is_stable_and_survives_layout_rounding() {
+        for font in 0..1000 {
+            let scale = text_metrics_noise_scale(3, font);
+            assert_eq!(scale, text_metrics_noise_scale(3, font));
             let offset = (scale - 1.0).abs();
-            assert!((0.5e-5..1e-4).contains(&offset), "{scale}");
+            assert!((0.999e-3..=3.001e-3).contains(&offset), "{scale}");
+            // A 20 px width moves by at least one 1/60 px layout unit, so
+            // rounding to the layout grid cannot recover it.
+            let width = 20.0;
+            let rounded = (width * scale * 60.0_f64).round() / 60.0;
+            assert_ne!(rounded, width, "{scale}");
         }
         let differing = (0..100)
             .filter(|&subject| {
@@ -455,8 +467,8 @@ mod test {
         }
         assert!((128..=512).contains(&changed), "{changed}");
 
-        // Unaligned and aligned sub-ranges read back the same bytes.
-        for (start, len) in [(0, 64), (3, 61), (8, 4000), (1001, 7), (16380, 4)] {
+        // Sub-ranges of whole elements read back the same bytes.
+        for (start, len) in [(0, 64), (4, 60), (8, 4000), (1000, 8), (16380, 4)] {
             let mut part = original[start..start + len].to_vec();
             add_buffer_fingerprint_noise(&mut part, start as u64, 11);
             assert_eq!(part, full[start..start + len], "range {start}+{len}");
@@ -468,5 +480,52 @@ mod test {
         let mut zeroes = vec![0u8; 4096];
         add_buffer_fingerprint_noise(&mut zeroes, 40, 9);
         assert!(zeroes.iter().all(|&b| b == 0));
+        // A partial final element is still handled.
+        let mut zeroes = vec![0u8; 4097];
+        add_buffer_fingerprint_noise(&mut zeroes, 0, 9);
+        assert!(zeroes.iter().all(|&b| b == 0));
+    }
+
+    #[test]
+    fn calibration_image_does_not_reveal_noise_for_other_content() {
+        // A page reads a solid colour to find where flips land, then hopes to
+        // undo the same flips on other content at the same positions.
+        let solid =
+            |value: u8| -> Vec<u8> { (0..4096).flat_map(|_| [value, value, value, 255]).collect() };
+        let flipped_positions = |value: u8| -> Vec<usize> {
+            let original = solid(value);
+            let mut noised = original.clone();
+            noise(&mut noised, 21);
+            original
+                .chunks_exact(4)
+                .zip(noised.chunks_exact(4))
+                .enumerate()
+                .filter(|(_, (a, b))| a != b)
+                .map(|(index, _)| index)
+                .collect()
+        };
+        let calibration = flipped_positions(100);
+        let other = flipped_positions(150);
+        let shared = calibration.iter().filter(|p| other.contains(p)).count();
+        // Independent 1-in-16 choices share about 1/16 of their positions.
+        assert!(
+            shared * 4 < calibration.len(),
+            "{shared} of {}",
+            calibration.len()
+        );
+    }
+
+    #[test]
+    fn colour_in_zero_alpha_pixels_is_noised() {
+        // WebGL can return colour with alpha 0; those pixels must not escape.
+        let original: Vec<u8> = (0..4096)
+            .flat_map(|i| [(i % 251) as u8 | 1, 7, 9, 0])
+            .collect();
+        let mut noised = original.clone();
+        noise(&mut noised, 13);
+        assert_ne!(original, noised);
+        for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
+            assert_eq!(before[3], after[3], "alpha must not change");
+        }
     }
 }

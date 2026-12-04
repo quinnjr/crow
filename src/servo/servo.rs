@@ -1204,6 +1204,11 @@ impl Servo {
     pub fn set_preference(&self, name: &str, value: PrefValue) {
         let mut preferences = prefs::get().clone();
         preferences.set_value(name, value);
+        // As in `Servo::new`: 0 asks for a random key. It must be chosen here,
+        // once, so that every content process receives the same one.
+        if preferences.privacy_fingerprinting_key == 0 {
+            preferences.privacy_fingerprinting_key = random_fingerprinting_key();
+        }
         prefs::set(preferences);
     }
 

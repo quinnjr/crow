@@ -17,7 +17,7 @@ use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
 
 use crate::dom::bindings::root::DomRoot;
 use crate::dom::bindings::str::DOMString;
-use crate::traits::Equivalence;
+use crate::traits::{Equivalence, WebGPUGlobalTrait};
 
 #[dom_struct]
 pub struct GPUAdapterInfo<D: DomTypes> {
@@ -68,6 +68,15 @@ impl<D: Equivalence> GPUAdapterInfo<D> {
         subgroup_max_size: u32,
         is_fallback_adapter: bool,
     ) -> DomRoot<Self> {
+        // The GPU's identity is a strong fingerprint, so canvas fingerprinting
+        // protection withholds it, as the spec allows by returning empty
+        // strings. WebGL's `WEBGL_debug_renderer_info` is masked likewise.
+        let (vendor, architecture, device, description) =
+            if global.fingerprint_protection().is_off() {
+                (vendor, architecture, device, description)
+            } else {
+                Default::default()
+            };
         reflect_dom_object_with_wrap::<D, _, _>(
             cx,
             Box::new(Self::new_inherited(
