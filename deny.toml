@@ -129,8 +129,7 @@ skip = [
     "rand",
     "rand_core",
     "sha1",
-    # getrandom 0.3 and 0.4 (via jobserver, which cc 1.13 pulls in) use
-    # different r-efi versions
+    # getrandom 0.3 and 0.4 use different r-efi versions
     "r-efi",
 
     # duplicated by blurz/blurmock
