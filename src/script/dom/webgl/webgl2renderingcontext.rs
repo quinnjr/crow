@@ -15,7 +15,7 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
-use pixels::{Alpha, Snapshot};
+use pixels::{Alpha, NoiseLayout, Snapshot};
 use script_bindings::interfaces::WebGL2RenderingContextHelpers;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{self, GenericSharedMemory};
@@ -49,6 +49,7 @@ use crate::dom::bindings::error::{ErrorResult, Fallible};
 use crate::dom::bindings::reflector::DomGlobal;
 use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 use crate::dom::bindings::str::DOMString;
+use crate::dom::canvas::fingerprint_protection::CanvasFingerprintProtection;
 use crate::dom::globalscope::GlobalScope;
 #[cfg(feature = "webxr")]
 use crate::dom::promise::Promise;
@@ -133,6 +134,27 @@ struct ReadPixelsSizes {
     row_stride: usize,
     skipped_bytes: usize,
     size: usize,
+}
+
+/// How the pixels that `readPixels` returns for `pixel_type` are laid out, for
+/// canvas fingerprinting protection.
+fn read_pixels_noise_layout(
+    pixel_type: u32,
+    bytes_per_element: usize,
+    elements_per_pixel: usize,
+) -> NoiseLayout {
+    // In these packed types the lowest bits hold alpha; flip the lowest bit of
+    // blue instead.
+    let flip_bit = match pixel_type {
+        constants::UNSIGNED_SHORT_4_4_4_4 => 4,
+        constants::UNSIGNED_SHORT_5_5_5_1 => 1,
+        _ => 0,
+    };
+    NoiseLayout {
+        bytes_per_element,
+        elements_per_pixel,
+        flip_bit,
+    }
 }
 
 impl WebGL2RenderingContext {
@@ -605,12 +627,80 @@ impl WebGL2RenderingContext {
             src_rect, format, pixel_type, sender,
         ));
         let (src, _) = receiver.recv().unwrap();
+        let mut src = src.to_vec();
+        CanvasFingerprintProtection::for_global(&self.global()).apply_to_pixels(
+            &mut src,
+            read_pixels_noise_layout(
+                pixel_type,
+                dst_array_type.byte_size().unwrap(),
+                elements_per_pixel,
+            ),
+            src_rect.size.width,
+            src_rect.origin,
+        );
 
         for i in 0..src_rect.size.height as usize {
             let src_start = i * src_row_bytes as usize;
             let dst_start = dst_byte_offset + i * row_stride;
             dst_pixels[dst_start..dst_start + src_row_bytes as usize]
                 .copy_from_slice(&src[src_start..src_start + src_row_bytes as usize]);
+        }
+    }
+
+    /// `readPixels` into a pixel pack buffer, when canvas fingerprinting
+    /// protection is on. The protection has to see the pixels, so instead of
+    /// copying them on the GPU, read them into memory, protect them, and write
+    /// each row into the pack buffer where `ReadPixelsPP` would have put it.
+    #[expect(clippy::too_many_arguments)]
+    fn read_pixels_into_pack_buffer_with_protection(
+        &self,
+        dst: &WebGLBuffer,
+        src_rect: Rect<u32>,
+        format: u32,
+        pixel_type: u32,
+        bytes_per_pixel: usize,
+        layout: NoiseLayout,
+        dst_byte_offset: usize,
+        row_stride: usize,
+        protection: CanvasFingerprintProtection,
+    ) {
+        // Read into memory with no pack buffer bound and no row length or skips:
+        // otherwise GL would write into the pack buffer, or lay the rows out
+        // differently from what `ReadPixels` returns.
+        for parameter in [
+            constants::PACK_ROW_LENGTH,
+            constants::PACK_SKIP_ROWS,
+            constants::PACK_SKIP_PIXELS,
+        ] {
+            self.base
+                .send_command(WebGLCommand::PixelStorei(parameter, 0));
+        }
+        self.base
+            .send_command(WebGLCommand::BindBuffer(constants::PIXEL_PACK_BUFFER, None));
+        let (sender, receiver) = generic_channel::channel().unwrap();
+        self.base.send_command(WebGLCommand::ReadPixels(
+            src_rect, format, pixel_type, sender,
+        ));
+        let (src, _) = receiver.recv().unwrap();
+        let mut src = src.to_vec();
+        protection.apply_to_pixels(&mut src, layout, src_rect.size.width, src_rect.origin);
+
+        self.base.send_command(WebGLCommand::BindBuffer(
+            constants::PIXEL_PACK_BUFFER,
+            Some(dst.id()),
+        ));
+        let src_row_bytes = src_rect.size.width as usize * bytes_per_pixel;
+        if src_row_bytes == 0 {
+            return;
+        }
+        for (row_index, row) in src.chunks_exact(src_row_bytes).enumerate() {
+            let (sender, receiver) = generic_channel::channel().unwrap();
+            self.base.send_command(WebGLCommand::BufferSubData(
+                constants::PIXEL_PACK_BUFFER,
+                (dst_byte_offset + row_index * row_stride) as isize,
+                receiver,
+            ));
+            sender.send(GenericSharedMemory::from_bytes(row)).unwrap();
         }
     }
 
@@ -2434,7 +2524,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
 
         let ReadPixelsSizes {
-            row_stride: _,
+            row_stride,
             skipped_bytes,
             size,
         } = match self.calc_read_pixel_sizes(width, height, bytes_per_pixel) {
@@ -2446,17 +2536,45 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return self.base.webgl_error(InvalidOperation);
         }
 
-        {
+        let clipped_rect = {
             let Some((fb_width, fb_height)) = self.base.get_current_framebuffer_size() else {
                 return self.base.webgl_error(InvalidOperation);
             };
             let src_origin = Point2D::new(x, y);
             let src_size = Size2D::new(width as u32, height as u32);
             let fb_size = Size2D::new(fb_width as u32, fb_height as u32);
-            if pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()).is_none() {
-                return;
+            match pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()) {
+                Some(rect) => rect.to_u32(),
+                None => return,
             }
+        };
+
+        let protection = CanvasFingerprintProtection::for_global(&self.global());
+        if !protection.is_off() {
+            let dst_byte_offset = dst_byte_offset +
+                skipped_bytes +
+                cmp::max(0, -x) as usize * bytes_per_pixel +
+                cmp::max(0, -y) as usize * row_stride;
+            let layout = read_pixels_noise_layout(
+                pixel_type,
+                array_types[0]
+                    .byte_size()
+                    .expect("readPixels pixel types map to scalar array types"),
+                elements_per_pixel,
+            );
+            return self.read_pixels_into_pack_buffer_with_protection(
+                &dst,
+                clipped_rect,
+                format,
+                pixel_type,
+                bytes_per_pixel,
+                layout,
+                dst_byte_offset,
+                row_stride,
+                protection,
+            );
         }
+
         let src_rect = Rect::new(Point2D::new(x, y), Size2D::new(width, height));
 
         self.base.send_command(WebGLCommand::PixelStorei(

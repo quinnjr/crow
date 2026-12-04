@@ -75,7 +75,7 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::num::Finite;
 use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::protect_readback;
+use crate::dom::canvas::fingerprint_protection::{CanvasFingerprintProtection, protect_readback};
 use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
 use crate::dom::canvaspattern::CanvasPattern;
 use crate::dom::dommatrix::DOMMatrix;
@@ -1710,21 +1710,29 @@ impl CanvasState {
             CanvasTextBaseline::Bottom => -descent,
         };
 
+        // Canvas fingerprinting protection: scale every metric by a tiny keyed
+        // factor, so exact values cannot be hashed into a cross-site identifier.
+        let scale = CanvasFingerprintProtection::for_global(global).text_metrics_scale(
+            global,
+            &text,
+            &self.font().str(),
+        );
+
         TextMetrics::new(
             global,
             cx,
-            total_advance as f64,
-            anchor_x - bounding_box.min_x(),
-            bounding_box.max_x() - anchor_x,
-            bounding_box.max_y() - anchor_y,
-            anchor_y - bounding_box.min_y(),
-            ascent - anchor_y,
-            descent + anchor_y,
-            ascent - anchor_y,
-            descent + anchor_y,
-            hanging_baseline - anchor_y,
-            alphabetic_baseline - anchor_y,
-            ideographic_baseline - anchor_y,
+            total_advance as f64 * scale,
+            (anchor_x - bounding_box.min_x()) * scale,
+            (bounding_box.max_x() - anchor_x) * scale,
+            (bounding_box.max_y() - anchor_y) * scale,
+            (anchor_y - bounding_box.min_y()) * scale,
+            (ascent - anchor_y) * scale,
+            (descent + anchor_y) * scale,
+            (ascent - anchor_y) * scale,
+            (descent + anchor_y) * scale,
+            (hanging_baseline - anchor_y) * scale,
+            (alphabetic_baseline - anchor_y) * scale,
+            (ideographic_baseline - anchor_y) * scale,
         )
     }
 

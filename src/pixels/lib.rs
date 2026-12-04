@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use euclid::default::{Point2D, Rect, Size2D};
-pub use fingerprint::add_fingerprint_noise;
+pub use fingerprint::{NoiseLayout, add_fingerprint_noise, text_metrics_noise_scale};
 use image::imageops::{self, FilterType};
 use image::{ImageBuffer, ImageFormat, Rgba};
 use log::{debug, error};
