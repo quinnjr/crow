@@ -26,6 +26,7 @@ use std::sync::Arc;
 
 use content_security_policy as csp;
 use crossbeam_channel::{Receiver, Sender, unbounded};
+use crow::devtools_traits::DevtoolsControlMsg;
 use crow::net::async_runtime::spawn_blocking_task;
 use crow::net::connector::{CACertificates, create_http_client, create_tls_config};
 use crow::net::embedder::NetToEmbedderMsg;
@@ -38,13 +39,12 @@ use crow::net::test::HttpState;
 use crow::net::test_util::{
     create_generic_embedder_proxy, make_body, make_server, make_ssl_server, replace_host_table,
 };
-use devtools_traits::DevtoolsControlMsg;
+use crow::net_traits::FetchTaskTarget;
+use crow::net_traits::blob_url_store::BlobTokenCommunicator;
+use crow::net_traits::filemanager_thread::FileTokenCheck;
+use crow::net_traits::request::Request;
+use crow::net_traits::response::Response;
 use embedder_traits::{AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy};
-use net_traits::FetchTaskTarget;
-use net_traits::blob_url_store::BlobTokenCommunicator;
-use net_traits::filemanager_thread::FileTokenCheck;
-use net_traits::request::Request;
-use net_traits::response::Response;
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
 use servo_url::{ImmutableOrigin, ServoUrl};

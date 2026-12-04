@@ -13,17 +13,17 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::image_cache::{
-    ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-};
-use net_traits::request::{Destination, Initiator, ParserMetadata, RequestBuilder};
-use net_traits::{NetworkError, ReferrerPolicy};
 use servo_arc::Arc;
 use style::attr::AttrValue;
 use style::media_queries::MediaList as StyleMediaList;
 use style::stylesheets::Stylesheet;
 use stylo_atoms::Atom;
 
+use crate::net_traits::image_cache::{
+    ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
+};
+use crate::net_traits::request::{Destination, Initiator, ParserMetadata, RequestBuilder};
+use crate::net_traits::{NetworkError, ReferrerPolicy};
 use crate::script::css::stylesheet_loader::{
     ElementStylesheetLoader, StylesheetContextSource, StylesheetOwner,
 };

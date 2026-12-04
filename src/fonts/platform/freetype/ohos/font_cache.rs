@@ -10,7 +10,7 @@ use log::error;
 use postcard::{from_io, to_io};
 use servo_config::opts;
 
-use crate::platform::freetype::ohos::font_list::FontList;
+use crate::fonts::platform::freetype::ohos::font_list::FontList;
 
 const CACHE_FILENAME_SUFFIX: &str = "_font-cache.bin";
 const TMP_FILE_SUFFIX: &str = "tmp";

@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use devtools_traits::BlackboxCoverage;
-use devtools_traits::BlackboxCoverage::{Full, Partial};
 use dom_struct::dom_struct;
 use js::context::JSContext;
 
+use crate::devtools_traits::BlackboxCoverage;
+use crate::devtools_traits::BlackboxCoverage::{Full, Partial};
 use crate::script::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::DebuggerSourceLocation;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
 use crate::script::dom::bindings::root::DomRoot;

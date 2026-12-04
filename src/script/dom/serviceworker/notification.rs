@@ -15,17 +15,17 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, MutableHandleValue};
-use net_traits::image_cache::{
-    ImageCache, ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener,
-    ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-};
-use net_traits::request::{Destination, RequestBuilder, RequestId};
-use net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
 use pixels::RasterImage;
 use rustc_hash::FxHashSet;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
+use crate::net_traits::image_cache::{
+    ImageCache, ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener,
+    ImageOrMetadataAvailable, ImageResponse, PendingImageId,
+};
+use crate::net_traits::request::{Destination, RequestBuilder, RequestId};
+use crate::net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback};
 use crate::script::dom::bindings::codegen::Bindings::NotificationBinding::{
     NotificationAction, NotificationDirection, NotificationMethods, NotificationOptions,

@@ -9,9 +9,6 @@ use std::pin::Pin;
 
 use headers::{ContentLength, ContentRange, ContentType, HeaderMapExt, Range};
 use http::Method;
-use net_traits::request::Request;
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{NetworkError, ResourceFetchTiming};
 use tokio::sync::mpsc::unbounded_channel;
 
 use crate::net::fetch::methods::{DoneChannel, FetchContext};
@@ -20,6 +17,9 @@ use crate::net::local_directory_listing;
 use crate::net::protocols::{
     ProtocolHandler, get_range_request_bounds, partial_content, range_not_satisfiable_error,
 };
+use crate::net_traits::request::Request;
+use crate::net_traits::response::{Response, ResponseBody};
+use crate::net_traits::{NetworkError, ResourceFetchTiming};
 
 #[derive(Default)]
 pub struct FileProtocolHander {}

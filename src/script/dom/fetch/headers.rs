@@ -9,14 +9,14 @@ use dom_struct::dom_struct;
 use http::header::{HeaderMap as HyperHeaders, HeaderName, HeaderValue};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use net_traits::fetch::headers::{
+use style::str::starts_with_ignore_ascii_case;
+
+use crate::net_traits::fetch::headers::{
     extract_mime_type, get_decode_and_split_header_value, get_value_from_header_list,
     is_forbidden_method,
 };
-use net_traits::request::is_cors_safelisted_request_header;
-use net_traits::trim_http_whitespace;
-use style::str::starts_with_ignore_ascii_case;
-
+use crate::net_traits::request::is_cors_safelisted_request_header;
+use crate::net_traits::trim_http_whitespace;
 use crate::script::dom::bindings::codegen::Bindings::HeadersBinding::{
     HeadersInit, HeadersMethods,
 };

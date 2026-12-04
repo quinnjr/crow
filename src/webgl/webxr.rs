@@ -7,11 +7,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 use servo_base::id::PainterId;
-use servo_canvas_traits::webgl::{
-    GenericSender, WebGLMsg, WebXRCommand, WebXRLayerManagerId, webgl_channel,
-};
 use surfman::{Context, Device};
-use webxr::SurfmanGL as WebXRSurfman;
 use webxr_api::{
     ContextId as WebXRContextId, Error as WebXRError, GLContexts as WebXRContexts,
     GLTypes as WebXRTypes, LayerGrandManager as WebXRLayerGrandManager,
@@ -21,7 +17,11 @@ use webxr_api::{
     SubImages as WebXRSubImages,
 };
 
-use crate::webgl_thread::WebGLThread;
+use crate::canvas_traits::webgl::{
+    GenericSender, WebGLMsg, WebXRCommand, WebXRLayerManagerId, webgl_channel,
+};
+use crate::webgl::webgl_thread::WebGLThread;
+use crate::webxr_backends::SurfmanGL as WebXRSurfman;
 
 /// Bridge between WebGL and WebXR
 pub(crate) struct WebXRBridge {

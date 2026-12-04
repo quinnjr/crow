@@ -14,7 +14,6 @@ use embedder_traits::ScriptToEmbedderChan;
 #[cfg(feature = "multiprocess")]
 use embedder_traits::resources::ResourceBytes;
 use log::error;
-use media::WindowGLContext;
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{GenericReceiver, GenericSender, SendError};
 use servo_base::id::ScriptEventLoopId;
@@ -26,6 +25,7 @@ use servo_config::prefs::{self, Preferences};
 use crate::constellation::Constellation;
 use crate::constellation_traits::ServiceWorkerManagerFactory;
 use crate::layout_api::ScriptThreadFactory;
+use crate::media_thread::WindowGLContext;
 use crate::script_traits::{InitialScriptState, ScriptThreadMessage};
 
 /// <https://html.spec.whatwg.org/multipage/#event-loop>

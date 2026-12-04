@@ -14,11 +14,8 @@ use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
 use content_security_policy::CspList;
-#[cfg(feature = "devtools")]
-use devtools_traits::DevtoolScriptControlMsg;
 use dom_struct::dom_struct;
 use encoding_rs::UTF_8;
-use fonts::FontContext;
 use headers::{HeaderMapExt, ReferrerPolicy as ReferrerPolicyHeader};
 use js::context::JSContext;
 #[cfg(feature = "devtools")]
@@ -27,23 +24,28 @@ use js::jsapi::{Heap, JSContext as RawJSContext, Value};
 use js::realm::CurrentRealm;
 use js::rust::{HandleValue, MutableHandleValue, ParentRuntime};
 use mime::Mime;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, RequestBuilder, RequestId,
-};
-use net_traits::{FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
 use profile_traits::mem::{ProcessReports, perform_memory_report};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::generic_channel::{GenericSend, GenericSender, RoutedReceiver};
 use servo_base::id::{PipelineId, PipelineNamespace, WorkerId};
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLChan;
 use servo_url::{MutableOrigin, ServoUrl};
 use style::Atom;
 use timers::TimerScheduler;
 use uuid::Uuid;
 
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::WebGLChan;
 use crate::constellation_traits::WorkerGlobalScopeInit;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::fonts::FontContext;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, RequestBuilder, RequestId,
+};
+use crate::net_traits::{
+    FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
 use crate::script::dom::Window;
 use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
     ImageBitmapOptions, ImageBitmapSource,

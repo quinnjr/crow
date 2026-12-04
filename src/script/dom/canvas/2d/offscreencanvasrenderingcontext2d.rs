@@ -6,8 +6,8 @@ use dom_struct::dom_struct;
 use euclid::default::Size2D;
 use js::context::{JSContext, NoGC};
 use pixels::Snapshot;
-use servo_canvas_traits::canvas::CanvasCommand;
 
+use crate::canvas_traits::canvas::CanvasCommand;
 use crate::script::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
 use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
     CanvasDirection, CanvasFillRule, CanvasImageSource, CanvasLineCap, CanvasLineJoin,

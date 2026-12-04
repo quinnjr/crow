@@ -34,18 +34,6 @@ use servo_base::generic_channel::{
     GenericReceiver, GenericSender, GenericSharedMemory, RoutedReceiver,
 };
 use servo_base::id::PainterId;
-use servo_canvas_traits::webgl;
-#[cfg(feature = "webxr")]
-use servo_canvas_traits::webgl::WebXRCommand;
-use servo_canvas_traits::webgl::{
-    ActiveAttribInfo, ActiveUniformBlockInfo, ActiveUniformInfo, AlphaTreatment,
-    GLContextAttributes, GLLimits, GlType, InternalFormatIntVec, ProgramLinkInfo, TexDataType,
-    TexFormat, WebGLBufferId, WebGLChan, WebGLCommand, WebGLCommandBacktrace, WebGLContextId,
-    WebGLCreateContextResult, WebGLFramebufferBindingRequest, WebGLFramebufferId, WebGLMsg,
-    WebGLMsgSender, WebGLProgramId, WebGLQueryId, WebGLRenderbufferId, WebGLSLVersion,
-    WebGLSamplerId, WebGLShaderId, WebGLSyncId, WebGLTextureId, WebGLVersion, WebGLVertexArrayId,
-    YAxisTreatment,
-};
 use surfman::chains::{PreserveBuffer, SwapChains, SwapChainsAPI};
 use surfman::{
     self, Context, ContextAttributeFlags, ContextAttributes, Device, GLVersion, SurfaceAccess,
@@ -57,9 +45,21 @@ use webrender_api::{
     ImageDescriptorFlags, ImageFormat, ImageKey,
 };
 
-use crate::webgl_limits::GLLimitsDetect;
+use crate::canvas_traits::webgl;
 #[cfg(feature = "webxr")]
-use crate::webxr::{WebXRBridge, WebXRBridgeInit};
+use crate::canvas_traits::webgl::WebXRCommand;
+use crate::canvas_traits::webgl::{
+    ActiveAttribInfo, ActiveUniformBlockInfo, ActiveUniformInfo, AlphaTreatment,
+    GLContextAttributes, GLLimits, GlType, InternalFormatIntVec, ProgramLinkInfo, TexDataType,
+    TexFormat, WebGLBufferId, WebGLChan, WebGLCommand, WebGLCommandBacktrace, WebGLContextId,
+    WebGLCreateContextResult, WebGLFramebufferBindingRequest, WebGLFramebufferId, WebGLMsg,
+    WebGLMsgSender, WebGLProgramId, WebGLQueryId, WebGLRenderbufferId, WebGLSLVersion,
+    WebGLSamplerId, WebGLShaderId, WebGLSyncId, WebGLTextureId, WebGLVersion, WebGLVertexArrayId,
+    YAxisTreatment,
+};
+use crate::webgl::webgl_limits::GLLimitsDetect;
+#[cfg(feature = "webxr")]
+use crate::webgl::webxr::{WebXRBridge, WebXRBridgeInit};
 
 type GLint = i32;
 
@@ -3618,9 +3618,8 @@ fn read_pixels_bytes_per_pixel(format: u32, pixel_type: u32) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use servo_canvas_traits::webgl::{TexDataType, TexFormat};
-
     use super::*;
+    use crate::canvas_traits::webgl::{TexDataType, TexFormat};
 
     #[test]
     fn test_tex_bytes_per_pixel() {

@@ -11,10 +11,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::{
-    ConsoleMessage, ConsoleMessageFields, DebuggerValue, DevtoolScriptControlMsg,
-    GetEnvironmentRequest, PageError, StackFrame, get_time_stamp,
-};
 use embedder_traits::ConsoleLogLevel;
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
@@ -31,6 +27,10 @@ use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStr
 use crate::devtools::resource::{ResourceArrayType, ResourceAvailable};
 use crate::devtools::{
     EmptyReplyMsg, StreamId, UniqueId, console_table_items, debugger_value_to_json,
+};
+use crate::devtools_traits::{
+    ConsoleMessage, ConsoleMessageFields, DebuggerValue, DevtoolScriptControlMsg,
+    GetEnvironmentRequest, PageError, StackFrame, get_time_stamp,
 };
 
 /// Port of the `message.level === "table"` branch of Firefox's

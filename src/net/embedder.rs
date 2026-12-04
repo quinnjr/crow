@@ -9,11 +9,12 @@ use embedder_traits::{
     AuthenticationResponse, EmbedderControlId, FilePickerRequest, WebResourceRequest,
     WebResourceResponseMsg,
 };
-use net_traits::CookieOperationId;
 use servo_base::id::WebViewId;
 use servo_url::ServoUrl;
 use tokio::sync::mpsc::UnboundedSender as TokioSender;
 use tokio::sync::oneshot::Sender as TokioOneshotSender;
+
+use crate::net_traits::CookieOperationId;
 
 /// Messages sent from the network threads to the embedder.
 pub enum NetToEmbedderMsg {

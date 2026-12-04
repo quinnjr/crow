@@ -18,8 +18,8 @@ use uuid::Uuid;
 use webrender_api::ImageKey;
 use webrender_api::units::DeviceIntSize;
 
-use crate::FetchResponseMsg;
-use crate::request::CorsSettings;
+use crate::net_traits::FetchResponseMsg;
+use crate::net_traits::request::CorsSettings;
 
 // ======================================================================
 // Aux structs and enums.

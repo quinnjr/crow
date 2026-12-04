@@ -5,11 +5,11 @@ use std::collections::HashSet;
 
 use embedder_traits::ViewportDetails;
 use log::warn;
-use net_traits::request::UpgradeInsecureNavigations;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 
 use crate::constellation::pipeline::Pipeline;
+use crate::net_traits::request::UpgradeInsecureNavigations;
 
 /// Because a browsing context is only constructed once the document that's
 /// going to be in it becomes active (i.e. not when a pipeline is spawned), some

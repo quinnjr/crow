@@ -11,13 +11,13 @@ use std::sync::{Arc, Mutex};
 
 use cookie::Cookie;
 use crow::net::test_util::{Server, make_body, make_server, replace_host_table};
+use crow::net_traits::CookieSource;
+use crow::net_traits::blob_url_store::UrlWithBlobClaim;
 use crow::{JSValue, Servo, ServoUrl, SiteData, StorageType, WebView, WebViewBuilder};
 use http::HeaderValue;
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net_traits::CookieSource;
-use net_traits::blob_url_store::UrlWithBlobClaim;
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 

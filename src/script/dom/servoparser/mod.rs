@@ -14,8 +14,6 @@ use base64::Engine as _;
 use base64::engine::general_purpose;
 use bytes::Bytes;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-#[cfg(feature = "devtools")]
-use devtools_traits::ScriptToDevtoolsControlMsg;
 use dom_struct::dom_struct;
 use embedder_traits::resources::{self, Resource};
 use encoding_rs::{Encoding, UTF_8};
@@ -27,12 +25,6 @@ use hyper_serde::Serde;
 use js::context::JSContext;
 use markup5ever::TokenizerResult;
 use mime::{self, Mime};
-use net_traits::mime_classifier::{ApacheBugFlag, MediaType, MimeClassifier, NoSniffFlag};
-use net_traits::policy_container::PolicyContainer;
-use net_traits::response::RedirectTaint;
-use net_traits::{
-    FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
-};
 use profile_traits::time::{
     ProfilerCategory, ProfilerChan, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
 };
@@ -45,6 +37,14 @@ use tendril::stream::LossyDecoder;
 use tendril::{ByteTendril, TendrilSink};
 
 use crate::constellation_traits::TargetSnapshotParams;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::net_traits::mime_classifier::{ApacheBugFlag, MediaType, MimeClassifier, NoSniffFlag};
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::response::RedirectTaint;
+use crate::net_traits::{
+    FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
 use crate::script::dom::SuppressObserver;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, DocumentReadyState,
@@ -1561,7 +1561,10 @@ impl ParserContext {
                     let page = page.replace("${reason}", &reason);
                     let encoded_bytes = general_purpose::STANDARD_NO_PAD.encode(bytes);
                     let page = page.replace("${bytes}", encoded_bytes.as_str());
-                    page.replace("${secret}", &net_traits::PRIVILEGED_SECRET.to_string())
+                    page.replace(
+                        "${secret}",
+                        &crate::net_traits::PRIVILEGED_SECRET.to_string(),
+                    )
                 },
                 NetworkError::BlobURLStoreError(reason) |
                 NetworkError::WebsocketConnectionFailure(reason) |
@@ -1647,7 +1650,7 @@ impl ParserContext {
 
     // This method is called via script_thread::handle_fetch_eof, so we must call
     // submit_resource_timing in this function
-    // Resource listeners are called via net_traits::Action::process, which handles submission for them
+    // Resource listeners are called via crate::net_traits::Action::process, which handles submission for them
     pub(crate) fn process_response_eof(
         mut self,
         cx: &mut JSContext,

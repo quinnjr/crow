@@ -4,7 +4,7 @@
 
 use crow::net::cookie::ServoCookie;
 use crow::net::cookie_storage::CookieStorage;
-use net_traits::CookieSource;
+use crow::net_traits::CookieSource;
 use servo_url::ServoUrl;
 
 fn run(set_location: &str, set_cookies: &[&str], final_location: &str) -> String {

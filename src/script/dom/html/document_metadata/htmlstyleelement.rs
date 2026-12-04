@@ -10,12 +10,12 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::ReferrerPolicy;
 use servo_arc::Arc;
 use style::media_queries::MediaList as StyleMediaList;
 use style::stylesheets::{Stylesheet, StylesheetInDocument, UrlExtraData};
 use stylo_atoms::Atom;
 
+use crate::net_traits::ReferrerPolicy;
 use crate::script::css::stylesheet_loader::StylesheetOwner;
 use crate::script::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenList_Binding::DOMTokenListMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLStyleElementBinding::HTMLStyleElementMethods;

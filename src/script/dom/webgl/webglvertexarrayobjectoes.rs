@@ -4,8 +4,8 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use servo_canvas_traits::webgl::{ActiveAttribInfo, WebGLResult, WebGLVertexArrayId};
 
+use crate::canvas_traits::webgl::{ActiveAttribInfo, WebGLResult, WebGLVertexArrayId};
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
 use crate::script::dom::webgl::vertexarrayobject::{

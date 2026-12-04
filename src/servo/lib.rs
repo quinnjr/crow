@@ -88,13 +88,6 @@ pub use embedder_traits::user_contents::UserScript;
 pub use embedder_traits::{submit_resource_reader, *};
 pub use image::RgbaImage;
 pub use keyboard_types::{Code, Key, KeyState, Location, Modifiers, NamedKey};
-pub use media::{
-    GlApi as MediaGlApi, GlContext as MediaGlContext, NativeDisplay as MediaNativeDisplay,
-};
-pub use net_traits::CookieSource;
-// This API should probably not be exposed in this way. Instead there should be a fully
-// fleshed out public domains API if we want to expose it.
-pub use net_traits::pub_domains::is_reg_domain;
 pub use paint_api::rendering_context::{
     OffscreenRenderingContext, RenderingContext, SoftwareRenderingContext, WindowRenderingContext,
 };
@@ -128,7 +121,14 @@ pub use crate::gamepad_delegate::{
     GamepadDelegate, GamepadHapticEffectRequest, GamepadHapticEffectRequestType,
 };
 pub use crate::geolocation_delegate::{GeolocationDelegate, PositionRequest, PositionWatch};
+pub use crate::media_thread::{
+    GlApi as MediaGlApi, GlContext as MediaGlContext, NativeDisplay as MediaNativeDisplay,
+};
 pub use crate::net::image_cache::should_panic_hook_suppress_termination;
+pub use crate::net_traits::CookieSource;
+// This API should probably not be exposed in this way. Instead there should be a fully
+// fleshed out public domains API if we want to expose it.
+pub use crate::net_traits::pub_domains::is_reg_domain;
 pub use crate::network_manager::{CacheEntry, NetworkManager};
 pub use crate::paint::WebRenderDebugOption;
 pub(crate) use crate::script_bindings::inheritance::HasParent;
@@ -151,25 +151,26 @@ pub use crate::webview_delegate::{
 #[cfg(feature = "webxr")]
 pub mod webxr {
     #[cfg(not(any(target_os = "android", target_env = "ohos")))]
-    pub use webxr::glwindow::{GlWindow, GlWindowDiscovery, GlWindowMode, GlWindowRenderTarget};
+    pub use crate::webxr_backends::glwindow::{
+        GlWindow, GlWindowDiscovery, GlWindowMode, GlWindowRenderTarget,
+    };
     #[cfg(not(any(target_os = "android", target_env = "ohos")))]
-    pub use webxr::headless::HeadlessMockDiscovery;
-    #[cfg(target_os = "windows")]
-    pub use webxr::openxr::{AppInfo as OpenXrAppInfo, OpenXrDiscovery};
-    pub use webxr::{Discovery, MainThreadRegistry, WebXrRegistry};
+    pub use crate::webxr_backends::headless::HeadlessMockDiscovery;
+    #[cfg(feature = "openxr-api")]
+    pub use crate::webxr_backends::openxr::{AppInfo as OpenXrAppInfo, OpenXrDiscovery};
+    pub use crate::webxr_backends::{Discovery, MainThreadRegistry, WebXrRegistry};
 }
 
 // TODO: The protocol handler interface needs to be cleaned and simplified.
 pub mod protocol_handler {
-    pub use net_traits::filemanager_thread::RelativePos;
-    pub use net_traits::http_status::HttpStatus;
-    pub use net_traits::request::Request;
-    pub use net_traits::response::{Response, ResponseBody};
-    pub use net_traits::{NetworkError, ResourceFetchTiming};
-
     pub use crate::net::fetch::methods::{DoneChannel, FetchContext};
     pub use crate::net::filemanager_thread::FILE_CHUNK_SIZE;
     pub use crate::net::protocols::{ProtocolHandler, ProtocolRegistry};
+    pub use crate::net_traits::filemanager_thread::RelativePos;
+    pub use crate::net_traits::http_status::HttpStatus;
+    pub use crate::net_traits::request::Request;
+    pub use crate::net_traits::response::{Response, ResponseBody};
+    pub use crate::net_traits::{NetworkError, ResourceFetchTiming};
     pub use crate::webview_delegate::ProtocolHandlerRegistration;
 }
 
@@ -236,3 +237,79 @@ pub mod constellation_traits;
 #[doc(hidden)]
 #[path = "../canvas/lib.rs"]
 pub mod canvas;
+
+#[cfg(feature = "webgl")]
+#[doc(hidden)]
+#[path = "../webgl/lib.rs"]
+pub mod webgl;
+
+#[doc(hidden)]
+#[path = "../storage/lib.rs"]
+pub mod storage;
+
+#[doc(hidden)]
+#[path = "../media/backends/auto/lib.rs"]
+pub mod media_auto;
+
+#[doc(hidden)]
+#[path = "../fonts/lib.rs"]
+pub mod fonts;
+
+#[cfg(feature = "devtools")]
+#[doc(hidden)]
+#[path = "../shared/devtools/lib.rs"]
+pub mod devtools_traits;
+
+#[cfg(feature = "webxr")]
+#[doc(hidden)]
+#[path = "../webxr/lib.rs"]
+pub mod webxr_backends;
+
+#[cfg(feature = "webgpu")]
+#[doc(hidden)]
+#[path = "../webgpu/lib.rs"]
+pub mod webgpu;
+
+#[doc(hidden)]
+#[path = "../shared/net/lib.rs"]
+pub mod net_traits;
+
+#[doc(hidden)]
+#[path = "../media/media-thread/lib.rs"]
+pub mod media_thread;
+
+#[cfg(target_env = "ohos")]
+#[doc(hidden)]
+#[path = "../media/backends/ohos/lib.rs"]
+pub mod media_ohos;
+
+#[cfg(all(
+    any(
+        any(
+            all(
+                target_os = "android",
+                any(target_arch = "arm", target_arch = "aarch64")
+            ),
+            target_arch = "x86_64",
+            target_arch = "aarch64"
+        ),
+        not(any(target_os = "android", target_env = "ohos"))
+    ),
+    feature = "media-gstreamer"
+))]
+#[doc(hidden)]
+#[path = "../media/backends/gstreamer/lib.rs"]
+pub mod media_gstreamer;
+
+#[doc(hidden)]
+#[path = "../media/backends/dummy/lib.rs"]
+pub mod media_dummy;
+
+#[doc(hidden)]
+#[path = "../shared/canvas/lib.rs"]
+pub mod canvas_traits;
+
+#[cfg(feature = "bluetooth")]
+#[doc(hidden)]
+#[path = "../bluetooth/lib.rs"]
+pub mod bluetooth;

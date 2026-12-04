@@ -17,7 +17,6 @@ use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::HandleValue;
 use js::rust::wrappers2::JS_GetScriptedCallerPrivate;
-use net_traits::request::ParserMetadata;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use servo_base::id::PipelineId;
@@ -25,6 +24,7 @@ use servo_config::pref;
 use servo_url::ServoUrl;
 use timers::{BoxedTimerCallback, TimerEventRequest};
 
+use crate::net_traits::request::ParserMetadata;
 use crate::script::dom::bindings::callback::ExceptionHandling::Report;
 use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;

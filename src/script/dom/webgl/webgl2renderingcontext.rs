@@ -17,17 +17,17 @@ use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, Mutable
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
 use pixels::{Alpha, Snapshot};
 use servo_base::generic_channel::{self, GenericSharedMemory};
-use servo_canvas_traits::webgl::WebGLError::*;
-use servo_canvas_traits::webgl::{
-    AlphaTreatment, GLContextAttributes, InternalFormatParameter, TexComponentType, TexDataType,
-    TexFormat, WebGLCommand, WebGLContextId, WebGLResult, WebGLVersion, YAxisTreatment,
-    webgl_channel,
-};
 use servo_config::pref;
 use url::Host;
 use webrender_api::ImageKey;
 
 use super::validations::types::TexImageTarget;
+use crate::canvas_traits::webgl::WebGLError::*;
+use crate::canvas_traits::webgl::{
+    AlphaTreatment, GLContextAttributes, InternalFormatParameter, TexComponentType, TexDataType,
+    TexFormat, WebGLCommand, WebGLContextId, WebGLResult, WebGLVersion, YAxisTreatment,
+    webgl_channel,
+};
 use crate::script::canvas_context::CanvasContext;
 #[cfg(feature = "webxr")]
 use crate::script::dom::RootedPromise;

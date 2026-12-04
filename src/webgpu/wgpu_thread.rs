@@ -33,12 +33,12 @@ use wgpu_types::{
     InstanceDescriptor,
 };
 
-use crate::canvas_context::WebGpuExternalImageMap;
-use crate::encoders::{
+use crate::webgpu::canvas_context::WebGpuExternalImageMap;
+use crate::webgpu::encoders::{
     handle_command_encoder_command, handle_compute_pass_command, handle_render_bundle_command,
     handle_render_pass_command,
 };
-use crate::poll_thread::Poller;
+use crate::webgpu::poll_thread::Poller;
 
 #[derive(Eq, Hash, PartialEq)]
 pub(crate) struct DeviceScope {
@@ -572,7 +572,7 @@ impl WGPU {
                         pipeline_id,
                     } => {
                         let mut desc = DeviceDescriptor {
-                            label: descriptor.label.as_ref().map(crate::Cow::from),
+                            label: descriptor.label.as_ref().map(crate::webgpu::Cow::from),
                             required_features: descriptor.required_features,
                             required_limits: descriptor.required_limits.clone(),
                             memory_hints: MemoryHints::MemoryUsage,

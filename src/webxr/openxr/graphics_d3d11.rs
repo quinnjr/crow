@@ -21,7 +21,7 @@ use winapi::shared::{dxgi, dxgiformat};
 use winapi::um::d3d11::ID3D11Texture2D;
 use wio::com::ComPtr;
 
-use crate::openxr::graphics::{GraphicsProvider, GraphicsProviderMethods};
+use crate::webxr_backends::openxr::graphics::{GraphicsProvider, GraphicsProviderMethods};
 
 pub type Backend = D3D11;
 

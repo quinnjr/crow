@@ -4,10 +4,9 @@
 
 use std::cell::{Cell, RefCell};
 
-use servo_canvas_traits::webgl::{
+use crate::canvas_traits::webgl::{
     ActiveAttribInfo, WebGLCommand, WebGLError, WebGLResult, WebGLVersion, WebGLVertexArrayId,
 };
-
 use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants2;
 use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants as constants;
 use crate::script::dom::bindings::root::{Dom, MutNullableDom};

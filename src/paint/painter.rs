@@ -17,7 +17,6 @@ use euclid::{Point2D, Rect, Scale, Size2D};
 use gleam::gl::RENDERER;
 use image::RgbaImage;
 use log::{debug, error, info, warn};
-use media::WindowGLContext;
 use paint_api::display_list::{
     PaintDisplayListInfo, PaintTimingInfo, PaintTimingReport, ScrollType,
 };
@@ -57,6 +56,7 @@ use webrender_api::{
 use wr_malloc_size_of::MallocSizeOfOps;
 
 use crate::constellation_traits::{EmbedderToConstellationMessage, PaintMetricEvent};
+use crate::media_thread::WindowGLContext;
 use crate::paint::Paint;
 use crate::paint::paint::{RepaintReason, WebRenderDebugOption};
 use crate::paint::refresh_driver::{AnimationRefreshDriverObserver, BaseRefreshDriver};
@@ -181,7 +181,9 @@ impl Painter {
 
         #[cfg(feature = "webgpu")]
         external_image_handlers.set_handler(
-            Box::new(webgpu::WebGpuExternalImages::new(paint.webgpu_image_map())),
+            Box::new(crate::webgpu::WebGpuExternalImages::new(
+                paint.webgpu_image_map(),
+            )),
             WebRenderImageHandlerType::WebGpu,
         );
 

@@ -12,7 +12,6 @@ use accesskit::ActionRequest;
 use crossbeam_channel::{Receiver, Sender, unbounded};
 pub use embedder_traits::*;
 use env_logger::Builder as EnvLoggerBuilder;
-use fonts::{SystemFontService, SystemFontServiceProxy};
 #[cfg(all(
     feature = "multiprocess",
     not(target_os = "windows"),
@@ -28,10 +27,6 @@ use gaol::sandbox::{ChildSandbox, ChildSandboxMethods};
 #[cfg(feature = "multiprocess")]
 use ipc_channel::ipc::{self, IpcSender};
 use log::{Log, Metadata, Record, debug, warn};
-use media::{GlApi, NativeDisplay, WindowGLContext};
-#[cfg(feature = "multiprocess")]
-use net_traits::FetchThread;
-use net_traits::ResourceThreads;
 pub use paint_api::rendering_context::RenderingContext;
 use paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
 use profile::{mem as profile_mem, time as profile_time};
@@ -48,8 +43,6 @@ use servo_base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
 pub use servo_base::id::WebViewId;
 use servo_base::id::{EMBEDDER_PIPELINE_NAMESPACE_ID, PipelineId, PipelineNamespace};
 #[cfg(feature = "bluetooth")]
-use servo_bluetooth::BluetoothThreadFactory;
-#[cfg(feature = "bluetooth")]
 use servo_bluetooth_traits::BluetoothRequest;
 use servo_config::opts::{DiagnosticsLoggingOption, Opts};
 use servo_config::prefs::{PrefValue, Preferences};
@@ -60,13 +53,12 @@ use servo_geometry::{
 use servo_media::ServoMedia;
 use servo_media::player::context::GlContext;
 use servo_wakelock::DefaultWakeLockDelegate;
-use storage::new_storage_threads;
 use storage_traits::StorageThreads;
 #[cfg(feature = "multiprocess")]
 use style::global_style_data::StyleThreadPool;
-#[cfg(feature = "webxr")]
-use webxr::WebXrRegistry;
 
+#[cfg(feature = "bluetooth")]
+use crate::bluetooth::BluetoothThreadFactory;
 use crate::clipboard_delegate::StringRequest;
 #[cfg(feature = "multiprocess")]
 use crate::constellation::UnprivilegedContent;
@@ -90,6 +82,7 @@ use crate::constellation::{FromScriptLogger, NewScriptEventLoopProcessInfo};
 use crate::constellation_traits::EmbedderToConstellationMessage;
 #[cfg(feature = "multiprocess")]
 use crate::constellation_traits::ScriptToConstellationSender;
+use crate::fonts::{SystemFontService, SystemFontServiceProxy};
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{GamepadHapticEffectRequest, GamepadHapticEffectRequestType};
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
@@ -97,11 +90,15 @@ use crate::javascript_evaluator::JavaScriptEvaluator;
 use crate::layout::LayoutFactoryImpl;
 #[cfg(feature = "multiprocess")]
 use crate::layout_api::ScriptThreadFactory;
+use crate::media_thread::{GlApi, NativeDisplay, WindowGLContext};
 use crate::net::embedder::NetToEmbedderMsg;
 #[cfg(feature = "multiprocess")]
 use crate::net::image_cache::ImageCacheFactoryImpl;
 use crate::net::protocols::ProtocolRegistry;
 use crate::net::resource_thread::new_resource_threads;
+#[cfg(feature = "multiprocess")]
+use crate::net_traits::FetchThread;
+use crate::net_traits::ResourceThreads;
 use crate::network_manager::NetworkManager;
 use crate::paint::{InitialPaintState, Paint};
 use crate::proxies::ConstellationProxy;
@@ -111,20 +108,22 @@ use crate::script::JSEngineSetup;
 use crate::script::ServiceWorkerManager;
 use crate::servo_delegate::{DefaultServoDelegate, ServoDelegate, ServoError};
 use crate::site_data_manager::{CookieOperationResponse, SiteDataManager};
+use crate::storage::new_storage_threads;
 use crate::webview::{MINIMUM_WEBVIEW_SIZE, WebView, WebViewInner};
 use crate::webview_delegate::{
     AllowOrDenyRequest, AuthenticationRequest, BluetoothDeviceSelectionRequest, EmbedderControl,
     FilePicker, NavigationRequest, PermissionRequest, ProtocolHandlerRegistration, WebResourceLoad,
 };
+#[cfg(feature = "webxr")]
+use crate::webxr_backends::WebXrRegistry;
 
 #[cfg(all(
     feature = "media-gstreamer",
     not(any(target_os = "android", target_env = "ohos"))
 ))]
 mod media_platform {
-    use servo_media_gstreamer::GStreamerBackend;
-
     use super::ServoMedia;
+    use crate::media_gstreamer::GStreamerBackend;
 
     #[cfg(any(windows, target_os = "macos"))]
     pub fn init() {
@@ -161,9 +160,8 @@ mod media_platform {
 
 #[cfg(target_env = "ohos")]
 mod media_platform {
-    use servo_media_ohos::OhosBackend;
-
     use super::ServoMedia;
+    use crate::media_ohos::OhosBackend;
     pub fn init() {
         ServoMedia::init::<OhosBackend>();
     }
@@ -176,7 +174,7 @@ mod media_platform {
 mod media_platform {
     use super::ServoMedia;
     pub fn init() {
-        ServoMedia::init::<servo_media_dummy::DummyBackend>();
+        ServoMedia::init::<crate::media_dummy::DummyBackend>();
     }
 }
 
@@ -974,7 +972,7 @@ impl Drop for ServoInner {
 }
 
 #[cfg(feature = "devtools")]
-type DevtoolsMessage = devtools_traits::DevtoolsControlMsg;
+type DevtoolsMessage = crate::devtools_traits::DevtoolsControlMsg;
 
 #[cfg(not(feature = "devtools"))]
 type DevtoolsMessage = ();
@@ -1327,12 +1325,12 @@ fn create_constellation(
     time_profiler_chan: time::ProfilerChan,
     mem_profiler_chan: mem::ProfilerChan,
     #[cfg(feature = "devtools")] devtools_sender: Option<
-        Sender<devtools_traits::DevtoolsControlMsg>,
+        Sender<crate::devtools_traits::DevtoolsControlMsg>,
     >,
     protocols: Arc<ProtocolRegistry>,
     public_resource_threads: ResourceThreads,
     private_resource_threads: ResourceThreads,
-    async_runtime: Box<dyn net_traits::AsyncRuntime>,
+    async_runtime: Box<dyn crate::net_traits::AsyncRuntime>,
     public_storage_threads: StorageThreads,
     private_storage_threads: StorageThreads,
 ) {

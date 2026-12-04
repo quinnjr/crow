@@ -31,8 +31,8 @@ use storage_traits::indexeddb::{
 };
 use uuid::Uuid;
 
-use crate::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction, SqliteEngine};
-use crate::shared::is_sqlite_disk_full_error;
+use crate::storage::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction, SqliteEngine};
+use crate::storage::shared::is_sqlite_disk_full_error;
 
 pub trait IndexedDBThreadFactory {
     fn new(mem_profiler_chan: MemProfilerChan, reporter_name: String) -> Self;
@@ -2500,7 +2500,7 @@ mod tests {
     use url::Host;
 
     use super::{IndexedDBDescription, IndexedDBEnvironment};
-    use crate::indexeddb::engines::SqliteEngine;
+    use crate::storage::indexeddb::engines::SqliteEngine;
 
     fn test_origin() -> ImmutableOrigin {
         ImmutableOrigin::Tuple(

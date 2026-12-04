@@ -5,8 +5,8 @@
 use crow::net::subresource_integrity::{
     Algorithm, SriEntry, get_strongest_metadata, is_response_integrity_valid, parsed_metadata,
 };
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{ResourceFetchTiming, ResourceTimingType};
+use crow::net_traits::response::{Response, ResponseBody};
+use crow::net_traits::{ResourceFetchTiming, ResourceTimingType};
 use servo_url::ServoUrl;
 
 #[test]

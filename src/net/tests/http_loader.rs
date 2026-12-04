@@ -11,16 +11,26 @@ use std::time::{Duration, Instant};
 use content_security_policy as csp;
 use cookie::Cookie as CookiePair;
 use crossbeam_channel::{Receiver, unbounded};
+use crow::devtools_traits::{
+    ChromeToDevtoolsControlMsg, DevtoolsControlMsg, HttpRequest as DevtoolsHttpRequest,
+    HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
+    NetworkEvent,
+};
 use crow::net::cookie::ServoCookie;
 use crow::net::cookie_storage::CookieStorage;
 use crow::net::fetch::methods::{self};
 use crow::net::http_loader::{determine_requests_referrer, serialize_origin};
 use crow::net::resource_thread::AuthCacheEntry;
 use crow::net::test::DECODER_BUFFER_SIZE;
-use devtools_traits::{
-    ChromeToDevtoolsControlMsg, DevtoolsControlMsg, HttpRequest as DevtoolsHttpRequest,
-    HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
-    NetworkEvent,
+use crow::net_traits::blob_url_store::UrlWithBlobClaim;
+use crow::net_traits::http_status::HttpStatus;
+use crow::net_traits::request::{
+    CredentialsMode, Destination, Referrer, Request, RequestBuilder, RequestMode,
+    TraversableForUserPrompts, create_request_body_with_content,
+};
+use crow::net_traits::response::{Response, ResponseBody};
+use crow::net_traits::{
+    CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale,
 };
 use embedder_traits::AuthenticationResponse;
 use flate2::Compression;
@@ -35,14 +45,6 @@ use http::{HeaderName, Method, StatusCode};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Body, Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::{
-    CredentialsMode, Destination, Referrer, Request, RequestBuilder, RequestMode,
-    TraversableForUserPrompts, create_request_body_with_content,
-};
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale};
 use parking_lot::{Mutex, RwLock};
 use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
 use servo_url::{ImmutableOrigin, ServoUrl};

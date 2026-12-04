@@ -8,7 +8,6 @@
 use std::fmt;
 
 use atomic_refcell::AtomicRef;
-use net_traits::image_cache::Image;
 use pixels::ImageMetadata;
 use servo_arc::Arc;
 use servo_base::cross_process_instant::CrossProcessInstant;
@@ -26,6 +25,7 @@ use crate::layout_api::{
     GenericLayoutData, HTMLCanvasData, HTMLMediaData, LayoutDataTrait, LayoutElement, LayoutNode,
     LayoutNodeType, PseudoElementChain, SVGElementData, TextAreaSize, TrustedNodeAddress,
 };
+use crate::net_traits::image_cache::Image;
 use crate::script::dom::bindings::root::LayoutDom;
 use crate::script::dom::element::Element;
 use crate::script::dom::layout_dom::NodeTypeIdWrapper;

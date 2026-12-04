@@ -8,8 +8,6 @@ use std::path::PathBuf;
 use std::thread;
 
 use log::error;
-use net_traits::request::Request;
-use net_traits::response::Response;
 use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
 use servo_url::ImmutableOrigin;
 use storage_traits::cache_storage::{
@@ -17,6 +15,9 @@ use storage_traits::cache_storage::{
     CacheStorageThreadResponse,
 };
 use storage_traits::client_storage::StorageProxyMap;
+
+use crate::net_traits::request::Request;
+use crate::net_traits::response::Response;
 
 trait CacheStorageEngine {
     type Error: Debug;

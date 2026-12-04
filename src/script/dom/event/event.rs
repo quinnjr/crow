@@ -6,8 +6,6 @@ use std::cell::Cell;
 use std::default::Default;
 
 use bitflags::bitflags;
-#[cfg(feature = "devtools")]
-use devtools_traits::{TimelineMarker, TimelineMarkerType};
 use dom_struct::dom_struct;
 use embedder_traits::InputEventResult;
 use js::context::JSContext;
@@ -17,6 +15,8 @@ use servo_base::cross_process_instant::CrossProcessInstant;
 use smallvec::SmallVec;
 use stylo_atoms::Atom;
 
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{TimelineMarker, TimelineMarkerType};
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::{EventConstants, EventMethods};

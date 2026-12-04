@@ -17,13 +17,10 @@ use std::time::{Duration, Instant};
 
 use content_security_policy::CspList;
 use crossbeam_channel::Sender;
-#[cfg(feature = "devtools")]
-use devtools_traits::{PageError, ScriptToDevtoolsControlMsg, get_time_stamp};
 use dom_struct::dom_struct;
 use embedder_traits::{
     ConsoleLogLevel, EmbedderMsg, JavaScriptEvaluationError, ScriptToEmbedderChan,
 };
-use fonts::{FontContext, WebFontDocumentContext};
 use js::context::{JSContext, NoGC};
 use js::jsapi::{GetNonCCWObjectGlobal, HandleObject, Heap, JSObject};
 use js::jsval::UndefinedValue;
@@ -34,17 +31,6 @@ use js::rust::{
     HandleValue, MutableHandleValue, ParentRuntime, get_object_class, transform_str_to_source_text,
 };
 use js::{JSCLASS_IS_DOMJSCLASS, JSCLASS_IS_GLOBAL};
-use net_traits::blob_url_store::BlobBuf;
-use net_traits::filemanager_thread::{
-    FileManagerResult, FileManagerThreadMsg, ReadFileProgress, RelativePos,
-};
-use net_traits::image_cache::ImageCache;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    InsecureRequestsPolicy, Origin as RequestOrigin, Referrer, RequestBuilder, RequestClient,
-    UpgradeInsecureNavigations,
-};
-use net_traits::{CoreResourceMsg, CoreResourceThread, ReferrerPolicy, ResourceThreads};
 use profile_traits::{
     generic_callback as profile_generic_callback, generic_channel as profile_generic_channel,
     mem as profile_mem, time as profile_time,
@@ -70,6 +56,20 @@ use crate::constellation_traits::{
     PortMessageTask, ScriptToConstellationChan, ScriptToConstellationMessage,
     ScriptToConstellationSender, ServiceWorkerState,
 };
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{PageError, ScriptToDevtoolsControlMsg, get_time_stamp};
+use crate::fonts::{FontContext, WebFontDocumentContext};
+use crate::net_traits::blob_url_store::BlobBuf;
+use crate::net_traits::filemanager_thread::{
+    FileManagerResult, FileManagerThreadMsg, ReadFileProgress, RelativePos,
+};
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    InsecureRequestsPolicy, Origin as RequestOrigin, Referrer, RequestBuilder, RequestClient,
+    UpgradeInsecureNavigations,
+};
+use crate::net_traits::{CoreResourceMsg, CoreResourceThread, ReferrerPolicy, ResourceThreads};
 use crate::script::DomTypeHolder;
 use crate::script::dom::bindings::codegen::Bindings::BroadcastChannelBinding::BroadcastChannelMethods;
 use crate::script::dom::bindings::codegen::Bindings::EventSourceBinding::EventSource_Binding::EventSourceMethods;

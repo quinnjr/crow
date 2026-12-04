@@ -6,12 +6,12 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use net_traits::request::Referrer;
 use servo_base::id::{ServiceWorkerRegistrationId, WorkerId};
 use servo_url::ServoUrl;
 use uuid::Uuid;
 
 use crate::constellation_traits::{ScopeThings, WorkerScriptLoadOrigin};
+use crate::net_traits::request::Referrer;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerRegistrationBinding::{
     ServiceWorkerRegistrationMethods, ServiceWorkerUpdateViaCache,

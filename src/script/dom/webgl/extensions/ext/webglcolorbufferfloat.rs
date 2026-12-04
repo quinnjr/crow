@@ -4,9 +4,9 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use servo_canvas_traits::webgl::WebGLVersion;
 
 use super::{WebGLExtension, WebGLExtensionSpec, WebGLExtensions};
+use crate::canvas_traits::webgl::WebGLVersion;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::webgl::extensions::oestexturefloat::OESTextureFloat;

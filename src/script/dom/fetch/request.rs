@@ -14,15 +14,15 @@ use http::method::InvalidMethod;
 use js::context::JSContext;
 use js::gc::HandleValue;
 use js::rust::HandleObject;
-use net_traits::fetch::headers::is_forbidden_method;
-use net_traits::request::{
+use servo_url::ServoUrl;
+
+use crate::net_traits::fetch::headers::is_forbidden_method;
+use crate::net_traits::request::{
     CacheMode, CredentialsMode, Destination, Origin, RedirectMode, Referrer,
     Request as NetTraitsRequest, RequestBuilder, RequestMode as NetTraitsRequestMode,
     TraversableForUserPrompts,
 };
-use net_traits::{FetchMetadata, NetworkError, ReferrerPolicy as MsgReferrerPolicy};
-use servo_url::ServoUrl;
-
+use crate::net_traits::{FetchMetadata, NetworkError, ReferrerPolicy as MsgReferrerPolicy};
 use crate::script::conversions::Convert;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::abortsignal::AbortSignal;
@@ -427,7 +427,7 @@ impl Request {
         }
 
         // Step 33.5 depending on how we got here
-        // Copy the headers list onto the headers of net_traits::Request
+        // Copy the headers list onto the headers of crate::net_traits::Request
         request.request.borrow_mut().headers = request.Headers(cx).get_headers_list();
 
         // Step 34. Let inputBody be input’s request’s body if input is a Request object; otherwise null.

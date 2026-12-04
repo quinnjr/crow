@@ -13,21 +13,21 @@ use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::image_cache::{
-    ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-};
-use net_traits::request::{CredentialsMode, Destination, RequestBuilder, RequestId};
-use net_traits::{
-    CoreResourceThread, FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming,
-};
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use servo_media::player::video::VideoFrame;
 use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
 use crate::layout_api::{HTMLMediaData, MediaMetadata};
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::image_cache::{
+    ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
+};
+use crate::net_traits::request::{CredentialsMode, Destination, RequestBuilder, RequestId};
+use crate::net_traits::{
+    CoreResourceThread, FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming,
+};
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
 use crate::script::dom::bindings::codegen::Bindings::HTMLVideoElementBinding::HTMLVideoElementMethods;
 use crate::script::dom::bindings::inheritance::Castable;

@@ -8,10 +8,10 @@ use std::sync::Arc;
 use data_url::mime::Mime;
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use net_traits::image_cache::ImageCache;
-use net_traits::request::InsecureRequestsPolicy;
 use servo_url::{MutableOrigin, ServoUrl};
 
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::request::InsecureRequestsPolicy;
 use crate::script::dom::animations::documenttimeline::DocumentTimeline;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, NamedPropertyValue,

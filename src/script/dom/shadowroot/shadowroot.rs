@@ -726,11 +726,11 @@ impl<'dom> LayoutDom<'dom, ShadowRoot> {
 }
 
 #[cfg(feature = "devtools")]
-impl Convert<devtools_traits::ShadowRootMode> for ShadowRootMode {
-    fn convert(self) -> devtools_traits::ShadowRootMode {
+impl Convert<crate::devtools_traits::ShadowRootMode> for ShadowRootMode {
+    fn convert(self) -> crate::devtools_traits::ShadowRootMode {
         match self {
-            ShadowRootMode::Open => devtools_traits::ShadowRootMode::Open,
-            ShadowRootMode::Closed => devtools_traits::ShadowRootMode::Closed,
+            ShadowRootMode::Open => crate::devtools_traits::ShadowRootMode::Open,
+            ShadowRootMode::Closed => crate::devtools_traits::ShadowRootMode::Closed,
         }
     }
 }

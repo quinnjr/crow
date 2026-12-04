@@ -4,10 +4,10 @@
 
 //! This crate defines the Rust implementation of WebXR for various devices.
 
-#[cfg(feature = "glwindow")]
+#[cfg(not(any(target_os = "android", target_env = "ohos")))]
 pub mod glwindow;
 
-#[cfg(feature = "headless")]
+#[cfg(not(any(target_os = "android", target_env = "ohos")))]
 pub mod headless;
 
 #[cfg(feature = "openxr-api")]
@@ -26,3 +26,8 @@ pub trait WebXrRegistry {
     /// Register services with a WebXR Registry.
     fn register(&self, _registry: &mut MainThreadRegistry) {}
 }
+
+#[cfg(feature = "openxr-api")]
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::ext_string;

@@ -7,13 +7,13 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use content_security_policy::Violation;
 use js::context::JSContext;
-use net_traits::request::RequestId;
-use net_traits::{
+use servo_url::ServoUrl;
+
+use crate::net_traits::request::RequestId;
+use crate::net_traits::{
     BoxedFetchCallback, FetchMetadata, FetchResponseMsg, Metadata, NetworkError,
     ResourceFetchTiming, ResourceTimingType,
 };
-use servo_url::ServoUrl;
-
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::performance::performanceentry::PerformanceEntry;

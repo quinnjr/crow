@@ -8,10 +8,6 @@
 use std::collections::HashMap;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::{
-    AttrModification, DevtoolScriptControlMsg, EventListenerInfo, MatchedRule, NodeInfo,
-    ShadowRootMode,
-};
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
@@ -23,6 +19,10 @@ use crate::devtools::actor::{
 use crate::devtools::actors::inspector::walker::WalkerActor;
 use crate::devtools::protocol::ClientRequest;
 use crate::devtools::{EmptyReplyMsg, StreamId};
+use crate::devtools_traits::{
+    AttrModification, DevtoolScriptControlMsg, EventListenerInfo, MatchedRule, NodeInfo,
+    ShadowRootMode,
+};
 
 /// Text node type constant. This is defined again to avoid depending on `script`, where it is defined originally.
 /// See `crow::script::dom::bindings::codegen::Bindings::NodeBinding::NodeConstants`.

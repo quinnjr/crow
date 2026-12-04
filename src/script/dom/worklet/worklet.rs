@@ -27,8 +27,6 @@ use js::jsapi::{GCReason, JSGCParamKey, JSTracer};
 use js::realm::CurrentRealm;
 use js::rust::wrappers2::{JS_GC, JS_GetGCParameter};
 use malloc_size_of::malloc_size_of_is_0;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{Destination, Origin, PreloadedResources, RequestClient};
 use rustc_hash::FxHashMap;
 use servo_base::id::PipelineId;
 use servo_url::{ImmutableOrigin, ServoUrl};
@@ -36,6 +34,8 @@ use style::thread_state::{self, ThreadState};
 use swapper::{Swapper, swapper};
 use uuid::Uuid;
 
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{Destination, Origin, PreloadedResources, RequestClient};
 use crate::script::conversions::Convert;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::codegen::Bindings::RequestBinding::RequestCredentials;

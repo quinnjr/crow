@@ -18,12 +18,6 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use devtools_traits::{
-    ChromeToDevtoolsControlMsg, ConsoleLogLevel, ConsoleMessage, ConsoleMessageFields,
-    DebuggerValue, DevtoolScriptControlMsg, DevtoolsControlMsg, DevtoolsPageInfo, DomMutation,
-    EnvironmentInfo, FrameInfo, FrameOffset, NavigationState, NetworkEvent, PauseReason,
-    ScriptToDevtoolsControlMsg, SourceInfo, WorkerId, get_time_stamp,
-};
 use embedder_traits::{AllowOrDeny, EmbedderMsg, EmbedderProxy};
 use log::{trace, warn};
 use malloc_size_of::MallocSizeOf;
@@ -60,6 +54,12 @@ use crate::devtools::actors::worker::{WorkerTargetActor, WorkerType};
 use crate::devtools::id::IdMap;
 use crate::devtools::network_handler::handle_network_event;
 use crate::devtools::protocol::{DevtoolsConnection, JsonPacketStream};
+use crate::devtools_traits::{
+    ChromeToDevtoolsControlMsg, ConsoleLogLevel, ConsoleMessage, ConsoleMessageFields,
+    DebuggerValue, DevtoolScriptControlMsg, DevtoolsControlMsg, DevtoolsPageInfo, DomMutation,
+    EnvironmentInfo, FrameInfo, FrameOffset, NavigationState, NetworkEvent, PauseReason,
+    ScriptToDevtoolsControlMsg, SourceInfo, WorkerId, get_time_stamp,
+};
 
 mod actor;
 /// <https://searchfox.org/mozilla-central/source/devtools/server/actors>

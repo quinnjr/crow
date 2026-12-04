@@ -4,10 +4,10 @@
 
 use std::fmt::Debug;
 
-use devtools_traits::GetEnvironmentRequest;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 
+use crate::devtools_traits::GetEnvironmentRequest;
 use crate::script::dom::GlobalScope;
 use crate::script::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::DebuggerGetEnvironmentEventMethods;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;

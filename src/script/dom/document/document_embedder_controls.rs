@@ -14,14 +14,14 @@ use embedder_traits::{
 };
 use euclid::{Point2D, Rect, Size2D};
 use js::context::JSContext;
-use net_traits::CoreResourceMsg;
-use net_traits::filemanager_thread::FileManagerThreadMsg;
 use rustc_hash::FxHashMap;
 use servo_base::Epoch;
 use servo_base::generic_channel::GenericSend;
 use servo_url::ServoUrl;
 use style_traits::CSSPixel;
 
+use crate::net_traits::CoreResourceMsg;
+use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
 use crate::script::dom::activation::Activatable;
 use crate::script::dom::bindings::trace::NoTrace;
 use crate::script::dom::inputevent::HitTestResult;

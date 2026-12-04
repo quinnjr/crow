@@ -16,7 +16,7 @@ use webxr_api::{
     SubImages, Viewports,
 };
 
-use crate::gl_utils::GlClearer;
+use crate::webxr_backends::gl_utils::GlClearer;
 
 #[derive(Clone, Copy, Debug)]
 pub enum SurfmanGL {}

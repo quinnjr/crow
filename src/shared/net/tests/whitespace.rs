@@ -5,7 +5,7 @@
 #[test]
 fn test_trim_http_whitespace() {
     fn test_trim(in_: &[u8], out: &[u8]) {
-        let b = net_traits::trim_http_whitespace(in_);
+        let b = crow::net_traits::trim_http_whitespace(in_);
         assert_eq!(b, out);
     }
 

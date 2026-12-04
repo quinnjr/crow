@@ -19,7 +19,7 @@ use freetype_sys::{
 use memmap2::Mmap;
 use webrender_api::{FontHinting, FontVariation};
 
-use crate::platform::freetype::library_handle::FreeTypeLibraryHandle;
+use crate::fonts::platform::freetype::library_handle::FreeTypeLibraryHandle;
 
 /// The fallback hinting style to use when there is no user-specified default
 /// hinting style.

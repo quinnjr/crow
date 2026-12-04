@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 extern crate servo_media;
-extern crate servo_media_auto;
 
 use std::sync::Arc;
 use std::{thread, time};
@@ -70,7 +69,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<servo_media_auto::Backend>();
+    ServoMedia::init::<crow::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

@@ -2,7 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use net_traits::pub_domains::{is_pub_domain, is_reg_domain, is_same_site, pub_suffix, reg_suffix};
+use crow::net_traits::pub_domains::{
+    is_pub_domain, is_reg_domain, is_same_site, pub_suffix, reg_suffix,
+};
 use servo_default_resources as _;
 use servo_url::ServoUrl;
 

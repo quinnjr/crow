@@ -9,14 +9,14 @@ use headers::{ContentType, HeaderMapExt};
 use http::HeaderMap;
 use hyper_serde::Serde;
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::request::{
-    CredentialsMode, Destination, RequestBody, RequestId, RequestMode,
-    create_request_body_with_content,
-};
-use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use serde::Serialize;
 use servo_url::{ImmutableOrigin, ServoUrl};
 
+use crate::net_traits::request::{
+    CredentialsMode, Destination, RequestBody, RequestId, RequestMode,
+    create_request_body_with_content,
+};
+use crate::net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use crate::script::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
 use crate::script::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
 use crate::script::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::SecurityPolicyViolationEventDisposition;

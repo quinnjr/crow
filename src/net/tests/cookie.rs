@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 
 use crow::net::cookie::ServoCookie;
 use crow::net::cookie_storage::CookieStorage;
-use net_traits::CookieSource;
+use crow::net_traits::CookieSource;
 use servo_url::ServoUrl;
 use time::macros::datetime;
 
@@ -65,7 +65,7 @@ fn test_default_path() {
 
 #[test]
 fn fn_cookie_constructor() {
-    use net_traits::CookieSource;
+    use crow::net_traits::CookieSource;
 
     let url = &ServoUrl::parse("http://example.com/foo").unwrap();
 

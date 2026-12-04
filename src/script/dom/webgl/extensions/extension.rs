@@ -3,9 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use servo_canvas_traits::webgl::WebGLVersion;
 
 use super::WebGLExtensions;
+use crate::canvas_traits::webgl::WebGLVersion;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::trace::JSTraceable;
 use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;

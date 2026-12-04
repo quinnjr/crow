@@ -36,7 +36,6 @@ use bitflags::bitflags;
 pub use container_timing_record::ContainerTimingRecord;
 use embedder_traits::{Cursor, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails};
 use euclid::{Point2D, Rect};
-use fonts::{FontContext, WebFontDocumentContext, WebFontSetDifference};
 pub use largest_contentful_paint_candidate::LCPCandidate;
 pub use layout_damage::LayoutDamage;
 pub use layout_dom::{
@@ -48,8 +47,6 @@ pub use layout_node::{DangerousStyleNode, LayoutNode};
 use libc::c_void;
 use malloc_size_of::{MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps, malloc_size_of_is_0};
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::image_cache::{ImageCache, ImageCacheFactory, PendingImageId};
-use net_traits::request::InternalRequest;
 use paint_api::CrossProcessPaintApi;
 use paint_api::display_list::PaintTimingInfo;
 use parking_lot::RwLock;
@@ -87,7 +84,10 @@ use uuid::Uuid;
 use webrender_api::units::{DeviceIntSize, LayoutPoint, LayoutVector2D};
 use webrender_api::{ExternalScrollId, ImageKey};
 
+use crate::fonts::{FontContext, WebFontDocumentContext, WebFontSetDifference};
 pub use crate::layout_api::writing_mode_ext::WritingModeExt;
+use crate::net_traits::image_cache::{ImageCache, ImageCacheFactory, PendingImageId};
+use crate::net_traits::request::InternalRequest;
 use crate::script_traits::{InitialScriptState, Painter, ScriptThreadMessage};
 
 pub trait GenericLayoutDataTrait: Any + MallocSizeOfTrait + Send + Sync + 'static {

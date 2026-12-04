@@ -10,8 +10,6 @@ use std::sync::{Arc, OnceLock};
 use app_units::Au;
 use atomic_refcell::AtomicRefCell;
 use font_types::Tag;
-use fonts::font_feature_values::ResolvedFontVariantAlternates;
-use fonts::{FontContext, FontRef, ShapedText, ShapedTextSlice, ShapingFlags, ShapingOptions};
 use icu_locale_core::LanguageIdentifier;
 use icu_properties::props::{EnumeratedProperty, LineBreak};
 use log::warn;
@@ -34,6 +32,10 @@ use unicode_bidi::Level;
 use unicode_script::Script;
 
 use super::{InlineFormattingContextLayout, SharedInlineStyles};
+use crate::fonts::font_feature_values::ResolvedFontVariantAlternates;
+use crate::fonts::{
+    FontContext, FontRef, ShapedText, ShapedTextSlice, ShapingFlags, ShapingOptions,
+};
 use crate::layout::ArcRefCell;
 use crate::layout::context::LayoutContext;
 use crate::layout::dom::WeakLayoutBox;

@@ -6,7 +6,6 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::{DevtoolScriptControlMsg, PauseReason};
 use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -20,6 +19,7 @@ use crate::devtools::actors::pause::PauseActor;
 use crate::devtools::generic_channel::channel;
 use crate::devtools::protocol::{ClientRequest, JsonPacketStream};
 use crate::devtools::{EmptyReplyMsg, StreamId};
+use crate::devtools_traits::{DevtoolScriptControlMsg, PauseReason};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

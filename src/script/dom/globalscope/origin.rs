@@ -5,9 +5,9 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, HandleValue};
-use net_traits::pub_domains::is_same_site;
 use servo_url::{ImmutableOrigin, ServoUrl};
 
+use crate::net_traits::pub_domains::is_same_site;
 use crate::script::dom::bindings::codegen::Bindings::OriginBinding::OriginMethods;
 use crate::script::dom::bindings::conversions::{
     ConversionResult, FromJSValConvertible, StringificationBehavior, root_from_handlevalue,

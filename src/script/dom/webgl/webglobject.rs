@@ -4,8 +4,8 @@
 
 // https://www.khronos.org/registry/webgl/specs/latest/1.0/webgl.idl
 use dom_struct::dom_struct;
-use servo_canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLMsgSender};
 
+use crate::canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLMsgSender};
 use crate::script::dom::bindings::codegen::Bindings::WebGLObjectBinding::WebGLObjectMethods;
 use crate::script::dom::bindings::str::USVString;
 use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;

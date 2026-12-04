@@ -8,8 +8,8 @@ use std::time::Duration as StdDuration;
 
 use base64::Engine;
 use crow::net::hsts::{HstsEntry, HstsList, HstsPreloadList};
+use crow::net_traits::IncludeSubdomains;
 use embedder_traits::resources::ResourceBytes;
-use net_traits::IncludeSubdomains;
 
 #[test]
 fn test_hsts_entry_is_not_expired_when_it_has_no_expires_at() {

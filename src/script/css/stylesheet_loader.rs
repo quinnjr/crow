@@ -11,11 +11,6 @@ use bytes::{Bytes, BytesMut};
 use cssparser::SourceLocation;
 use encoding_rs::UTF_8;
 use js::context::JSContext;
-use net_traits::mime_classifier::MimeClassifier;
-use net_traits::request::{CorsSettings, Destination, RequestId};
-use net_traits::{
-    FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
-};
 use pixels::CorsStatus;
 use servo_arc::Arc;
 use servo_config::pref;
@@ -30,6 +25,11 @@ use style::stylesheets::{
 };
 use style::values::CssUrl;
 
+use crate::net_traits::mime_classifier::MimeClassifier;
+use crate::net_traits::request::{CorsSettings, Destination, RequestId};
+use crate::net_traits::{
+    FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::refcounted::Trusted;
 use crate::script::dom::bindings::reflector::DomGlobal;

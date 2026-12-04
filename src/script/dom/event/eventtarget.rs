@@ -1118,7 +1118,7 @@ impl EventTarget {
     #[cfg(feature = "devtools")]
     pub(crate) fn summarize_event_listeners_for_devtools(
         &self,
-    ) -> Vec<devtools_traits::EventListenerInfo> {
+    ) -> Vec<crate::devtools_traits::EventListenerInfo> {
         let handlers = self.handlers.borrow();
         let Some(handlers) = handlers.as_ref() else {
             return Vec::new();
@@ -1127,7 +1127,7 @@ impl EventTarget {
         for (event_type, event_listeners) in &handlers.0 {
             for event_listener in event_listeners.iter() {
                 let event_listener_entry = event_listener.borrow();
-                listener_infos.push(devtools_traits::EventListenerInfo {
+                listener_infos.push(crate::devtools_traits::EventListenerInfo {
                     event_type: event_type.to_string(),
                     capturing: event_listener_entry.phase() == ListenerPhase::Capturing,
                 });

@@ -10,19 +10,11 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, after};
-#[cfg(feature = "devtools")]
-use devtools_traits::DevtoolScriptControlMsg;
 use dom_struct::dom_struct;
-use fonts::FontContext;
 use js::context::{JSContext, RawJSContext};
 use js::jsapi::JS_AddInterruptCallback;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
-use net_traits::CustomResponseMediator;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, Referrer, RequestBuilder,
-};
 use rand::random;
 use servo_base::generic_channel::{GenericReceiver, GenericSend, GenericSender, RoutedReceiver};
 use servo_base::id::{PipelineId, ServiceWorkerId};
@@ -32,6 +24,14 @@ use style::thread_state::{self, ThreadState};
 
 use crate::constellation_traits::{
     ScopeThings, ServiceWorkerMsg, WorkerGlobalScopeInit, WorkerScriptLoadOrigin,
+};
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::fonts::FontContext;
+use crate::net_traits::CustomResponseMediator;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, Referrer, RequestBuilder,
 };
 use crate::script::dom::abstractworker::WorkerScriptMsg;
 use crate::script::dom::abstractworkerglobalscope::{

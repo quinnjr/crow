@@ -11,10 +11,6 @@ use hyper_serde::Serde;
 use itertools::Itertools;
 use js::context::JSContext;
 use js::jsval::NullValue;
-use net_traits::CookieSource::NonHTTP;
-use net_traits::{
-    CookieAsyncResponse, CookieChange, CookieChangeType, CookieData, CoreResourceMsg,
-};
 use servo_base::generic_channel::{GenericCallback, GenericSend, GenericSender};
 use servo_base::id::CookieStoreId;
 use servo_url::ServoUrl;
@@ -22,6 +18,10 @@ use style::Atom;
 use style::str::starts_with_ignore_ascii_case;
 use time::OffsetDateTime;
 
+use crate::net_traits::CookieSource::NonHTTP;
+use crate::net_traits::{
+    CookieAsyncResponse, CookieChange, CookieChangeType, CookieData, CoreResourceMsg,
+};
 use crate::script::dom::bindings::codegen::Bindings::CookieStoreBinding::{
     CookieInit, CookieListItem, CookieStoreDeleteOptions, CookieStoreGetOptions, CookieStoreMethods,
 };

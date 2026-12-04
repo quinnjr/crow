@@ -11,10 +11,6 @@ use std::sync::Once;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use mozangle::shaders::{BuiltInResources, CompileOptions, Output, ShaderValidator};
-use servo_canvas_traits::webgl::{
-    GLLimits, GlType, WebGLCommand, WebGLError, WebGLResult, WebGLSLVersion, WebGLShaderId,
-    WebGLVersion, webgl_channel,
-};
 #[cfg(feature = "webgl")]
 use {
     crate::script::dom::webgl::extensions::WebGLExtensions,
@@ -26,6 +22,10 @@ use {
     crate::script::dom::webglrenderingcontext::capture_webgl_backtrace,
 };
 
+use crate::canvas_traits::webgl::{
+    GLLimits, GlType, WebGLCommand, WebGLError, WebGLResult, WebGLSLVersion, WebGLShaderId,
+    WebGLVersion, webgl_channel,
+};
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;

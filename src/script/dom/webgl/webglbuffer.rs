@@ -9,10 +9,10 @@ use std::rc::Rc;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use servo_base::generic_channel;
-use servo_canvas_traits::webgl::{
+
+use crate::canvas_traits::webgl::{
     WebGLBufferId, WebGLCommand, WebGLError, WebGLResult, webgl_channel,
 };
-
 use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants;
 use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants;
 use crate::script::dom::bindings::reflector::DomGlobal;

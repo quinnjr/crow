@@ -8,8 +8,8 @@ use std::rc::Rc;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, MutableHandleValue};
-use net_traits::image_cache::Image;
 
+use crate::net_traits::image_cache::Image;
 use crate::script::dom::bindings::codegen::Bindings::DataTransferBinding::DataTransferMethods;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::reflector::DomGlobal;

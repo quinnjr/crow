@@ -13,8 +13,6 @@ use embedder_traits::ViewportDetails;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use net_traits::ReferrerPolicy;
-use net_traits::request::Destination;
 use profile_traits::generic_channel::channel;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 use servo_url::ServoUrl;
@@ -25,6 +23,8 @@ use crate::constellation_traits::{
     IFrameLoadInfo, IFrameLoadInfoWithData, LoadData, LoadOrigin, NavigationHistoryBehavior,
     ScriptToConstellationMessage, TargetSnapshotParams,
 };
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::request::Destination;
 use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;

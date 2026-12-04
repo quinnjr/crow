@@ -12,20 +12,10 @@ use std::thread::{self, JoinHandle};
 
 use content_security_policy::Violation;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-#[cfg(feature = "devtools")]
-use devtools_traits::DevtoolScriptControlMsg;
 use dom_struct::dom_struct;
-use fonts::FontContext;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::image_cache::ImageCache;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, PreloadedResources, Referrer,
-    RequestClient,
-};
 use servo_base::generic_channel::{GenericReceiver, RoutedReceiver};
 use servo_base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
@@ -34,6 +24,16 @@ use stylo_atoms::Atom;
 use uuid::Uuid;
 
 use crate::constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit, WorkerScriptLoadOrigin};
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::fonts::FontContext;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, PreloadedResources, Referrer,
+    RequestClient,
+};
 use crate::script::dom::abstractworker::{SimpleWorkerErrorHandler, WorkerScriptMsg};
 use crate::script::dom::abstractworkerglobalscope::{
     WorkerEventLoopMethods, run_worker_event_loop,

@@ -4,9 +4,9 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use servo_canvas_traits::webgl::WebGLContextId;
 use webxr_api::LayerId;
 
+use crate::canvas_traits::webgl::WebGLContextId;
 use crate::script::canvas_context::CanvasContext as _;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::Dom;

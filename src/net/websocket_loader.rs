@@ -23,8 +23,6 @@ use headers::{
 use http::HeaderMap;
 use http::header::{self, HeaderName, HeaderValue};
 use log::{debug, trace, warn};
-use net_traits::request::{RequestBuilder, RequestMode};
-use net_traits::{CookieSource, MessageData, WebSocketDomAction, WebSocketNetworkEvent};
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::CallbackSetter;
 use servo_url::ServoUrl;
@@ -42,6 +40,8 @@ use crate::net::connector::TlsConfig;
 use crate::net::cookie::ServoCookie;
 use crate::net::hosts::replace_host;
 use crate::net::http_loader::HttpState;
+use crate::net_traits::request::{RequestBuilder, RequestMode};
+use crate::net_traits::{CookieSource, MessageData, WebSocketDomAction, WebSocketNetworkEvent};
 
 /// Create a Request object for the initial HTTP request.
 /// This request contains `Origin`, `Sec-WebSocket-Protocol`, `Authorization`,
@@ -51,7 +51,7 @@ use crate::net::http_loader::HttpState;
 pub fn create_handshake_request(
     request: RequestBuilder,
     http_state: Arc<HttpState>,
-) -> Result<net_traits::request::Request, Error> {
+) -> Result<crate::net_traits::request::Request, Error> {
     let origin = request.url.origin();
 
     let mut headers = HeaderMap::new();
@@ -312,7 +312,7 @@ pub(crate) async fn start_websocket(
     http_state: Arc<HttpState>,
     resource_event_sender: ProfileGenericCallback<WebSocketNetworkEvent>,
     protocols: &[String],
-    client: &net_traits::request::Request,
+    client: &crate::net_traits::request::Request,
     tls_config: TlsConfig,
     dom_action_receiver: CallbackSetter<WebSocketDomAction>,
 ) -> Result<Response, Error> {

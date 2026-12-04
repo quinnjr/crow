@@ -4,13 +4,13 @@
 
 use std::ops::Deref;
 
+use crow::net_traits::blob_url_store::UrlWithBlobClaim;
+use crow::net_traits::request::Referrer;
+use crow::net_traits::response::ResponseBody;
+use crow::net_traits::{FetchMetadata, FilteredMetadata, NetworkError};
 use headers::{ContentType, HeaderMapExt};
 use hyper_serde::Serde;
 use mime::{self, Mime};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::Referrer;
-use net_traits::response::ResponseBody;
-use net_traits::{FetchMetadata, FilteredMetadata, NetworkError};
 use servo_base::id::TEST_WEBVIEW_ID;
 use servo_url::ServoUrl;
 
@@ -23,7 +23,7 @@ fn assert_parse(
     charset: Option<&str>,
     data: Option<&[u8]>,
 ) {
-    use net_traits::request::RequestBuilder;
+    use crow::net_traits::request::RequestBuilder;
 
     let url = UrlWithBlobClaim::new(ServoUrl::parse(url).unwrap(), None);
     let request = RequestBuilder::new(Some(TEST_WEBVIEW_ID), url.clone(), Referrer::NoReferrer)

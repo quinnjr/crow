@@ -36,11 +36,6 @@ use background_hang_monitor_api::{
 use bytes::Bytes;
 use crossbeam_channel::unbounded;
 use data_url::mime::Mime;
-#[cfg(feature = "devtools")]
-use devtools_traits::{
-    CSSError, DevtoolScriptControlMsg, DevtoolsPageInfo, NavigationState,
-    ScriptToDevtoolsControlMsg,
-};
 use embedder_traits::user_contents::{UserContentManagerId, UserContents, UserScript};
 use embedder_traits::{
     EmbedderControlId, EmbedderControlResponse, EmbedderMsg, FocusSequenceNumber,
@@ -48,7 +43,6 @@ use embedder_traits::{
     ViewportDetails, WebDriverScriptCommand,
 };
 use encoding_rs::Encoding;
-use fonts::{FontContext, SystemFontServiceProxy, WebFontLoadEvent};
 use headers::{HeaderMapExt, LastModified, ReferrerPolicy as ReferrerPolicyHeader};
 use http::header::REFRESH;
 use hyper_serde::Serde;
@@ -60,17 +54,6 @@ use js::jsval::UndefinedValue;
 use js::rust::ParentRuntime;
 use js::rust::wrappers2::{JS_AddInterruptCallback, JS_GC, SetWindowProxyClass};
 use js::spacey::{RealmId, discard_realm};
-use media::WindowGLContext;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::image_cache::{ImageCache, ImageCacheFactory, ImageCacheResponseMessage};
-use net_traits::pub_domains::is_same_site;
-use net_traits::request::{Referrer, RequestId, UpgradeInsecureNavigations};
-use net_traits::response::ResponseInit;
-use net_traits::{
-    FetchMetadata, FetchResponseMsg, Metadata, NetworkError, ResourceFetchTiming, ResourceThreads,
-    ResourceTimingType,
-};
 use paint_api::{CrossProcessPaintApi, PinchZoomInfos, PipelineExitSource};
 use percent_encoding::percent_decode;
 use profile_traits::mem::{ProcessReports, ReportsChan, perform_memory_report};
@@ -88,8 +71,6 @@ use servo_base::id::{
 };
 use servo_base::threadboost::{BoostAffinity, ThreadPriority};
 use servo_base::{Epoch, generic_channel};
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLPipeline;
 use servo_config::opts::{self, DiagnosticsLoggingOption};
 use servo_config::{pref, prefs};
 use servo_url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
@@ -108,6 +89,8 @@ use url::Position;
 #[cfg(feature = "webgpu")]
 use webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::WebGLPipeline;
 #[cfg(feature = "devtools")]
 use crate::constellation_traits::{
     HistoryTraversalSource, SessionHistoryTraversalRequest, TraversalDirection,
@@ -118,8 +101,25 @@ use crate::constellation_traits::{
     ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData, TargetSnapshotParams,
     WindowSizeType,
 };
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{
+    CSSError, DevtoolScriptControlMsg, DevtoolsPageInfo, NavigationState,
+    ScriptToDevtoolsControlMsg,
+};
+use crate::fonts::{FontContext, SystemFontServiceProxy, WebFontLoadEvent};
 use crate::layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
+use crate::media_thread::WindowGLContext;
 use crate::metrics::MAX_TASK_NS;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::image_cache::{ImageCache, ImageCacheFactory, ImageCacheResponseMessage};
+use crate::net_traits::pub_domains::is_same_site;
+use crate::net_traits::request::{Referrer, RequestId, UpgradeInsecureNavigations};
+use crate::net_traits::response::ResponseInit;
+use crate::net_traits::{
+    FetchMetadata, FetchResponseMsg, Metadata, NetworkError, ResourceFetchTiming, ResourceThreads,
+    ResourceTimingType,
+};
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;

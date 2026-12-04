@@ -8,14 +8,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
 
 use crossbeam_channel::{Sender, unbounded};
-#[cfg(feature = "devtools")]
-use devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::pub_domains::reg_suffix;
-use net_traits::request::{CredentialsMode, Referrer};
 #[cfg(feature = "devtools")]
 use servo_base::generic_channel;
 use servo_base::id::WorkerId;
@@ -23,6 +19,10 @@ use servo_url::{Host, ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
 use crate::constellation_traits::{MessagePortImpl, WorkerScriptLoadOrigin};
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
+use crate::net_traits::pub_domains::reg_suffix;
+use crate::net_traits::request::{CredentialsMode, Referrer};
 use crate::script::conversions::Convert;
 use crate::script::dom::abstractworker::SimpleWorkerErrorHandler;
 use crate::script::dom::bindings::codegen::Bindings::SharedWorkerBinding::{

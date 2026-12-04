@@ -6,13 +6,13 @@ use bytes::Bytes;
 use content_security_policy as csp;
 use headers::{ContentType, HeaderMap, HeaderMapExt};
 use js::context::JSContext;
-use net_traits::request::{
-    CredentialsMode, Destination, RequestBody, RequestId, create_request_body_with_content,
-};
-use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
+use crate::net_traits::request::{
+    CredentialsMode, Destination, RequestBody, RequestId, create_request_body_with_content,
+};
+use crate::net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::refcounted::Trusted;

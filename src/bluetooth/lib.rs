@@ -31,7 +31,7 @@ use servo_bluetooth_traits::{
 };
 use servo_config::pref;
 
-use crate::bluetooth::{
+use crate::bluetooth::bluetooth::{
     BluetoothAdapter, BluetoothDevice, BluetoothGATTCharacteristic, BluetoothGATTDescriptor,
     BluetoothGATTService,
 };

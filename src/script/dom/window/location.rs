@@ -4,10 +4,10 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use net_traits::request::Referrer;
 use servo_url::ServoUrl;
 
 use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
+use crate::net_traits::request::Referrer;
 use crate::script::dom::bindings::codegen::Bindings::LocationBinding::LocationMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};

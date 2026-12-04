@@ -4,7 +4,6 @@
 
 use std::sync::Arc;
 
-use devtools_traits::{BlackboxCoverage, DevtoolScriptControlMsg};
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Deserialize;
 
@@ -12,6 +11,7 @@ use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_
 use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::thread::ThreadActor;
 use crate::devtools::{ActorMsg, EmptyReplyMsg};
+use crate::devtools_traits::{BlackboxCoverage, DevtoolScriptControlMsg};
 
 /// Used for both 'blackbox' and 'unblackbox' requests
 #[derive(Deserialize)]

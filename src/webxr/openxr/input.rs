@@ -23,8 +23,8 @@ use webxr_api::{
 
 use super::IDENTITY_POSE;
 use super::interaction_profiles::InteractionProfile;
-use crate::ext_string;
-use crate::openxr::interaction_profiles::INTERACTION_PROFILES;
+use crate::webxr_backends::ext_string;
+use crate::webxr_backends::openxr::interaction_profiles::INTERACTION_PROFILES;
 
 /// Number of frames to wait with the menu gesture before
 /// opening the menu.

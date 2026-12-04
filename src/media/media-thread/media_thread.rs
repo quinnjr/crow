@@ -12,7 +12,7 @@ use webrender_api::ExternalImageId;
 
 /// GL player threading API entry point that lives in the
 /// constellation.
-use crate::{GLPlayerMsg, GLPlayerMsgForward};
+use crate::media_thread::{GLPlayerMsg, GLPlayerMsgForward};
 
 /// A GLPlayerThread manages the life cycle and message demultiplexing of
 /// a set of video players with GL render.

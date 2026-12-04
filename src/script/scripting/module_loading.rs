@@ -23,9 +23,9 @@ use js::rust::wrappers2::{
     GetModuleNamespace, GetModuleRequestType, IsPromiseObject, JS_GetScriptPrivate,
     LoadRequestedModules1, ModuleEvaluate, ModuleLink, NewFunctionWithReserved,
 };
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{Destination, Referrer, RequestClient};
 
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{Destination, Referrer, RequestClient};
 use crate::script::DomTypeHolder;
 use crate::script::dom::bindings::error::throw_dom_exception;
 use crate::script::dom::bindings::root::DomRoot;

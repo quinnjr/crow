@@ -9,9 +9,9 @@
 use std::collections::HashMap;
 
 use js::context::JSContext;
-use net_traits::ResourceThreads;
 use servo_url::ServoUrl;
 
+use crate::net_traits::ResourceThreads;
 use crate::script::dom::bindings::root::Dom;
 use crate::script::dom::document::Document;
 use crate::script_bindings::cell::DomRefCell;

@@ -15,8 +15,6 @@ use std::fmt;
 use accesskit::ActionRequest;
 use bitflags::bitflags;
 use crossbeam_channel::RecvTimeoutError;
-#[cfg(feature = "devtools")]
-use devtools_traits::ScriptToDevtoolsControlMsg;
 use embedder_traits::user_contents::{UserContentManagerId, UserContents};
 use embedder_traits::{
     EmbedderControlId, EmbedderControlResponse, FocusSequenceNumber, InputEvent, InputEventAndId,
@@ -28,8 +26,6 @@ use fonts_traits::{SystemFontServiceProxySender, WebFontLoadEvent};
 use keyboard_types::Modifiers;
 use malloc_size_of::malloc_size_of_is_0;
 use malloc_size_of_derive::MallocSizeOf;
-use media::WindowGLContext;
-use net_traits::ResourceThreads;
 use paint_api::{CrossProcessPaintApi, PinchZoomInfos};
 use pixels::PixelFormat;
 use profile_traits::mem;
@@ -45,8 +41,6 @@ use servo_base::id::{
 };
 #[cfg(feature = "bluetooth")]
 use servo_bluetooth_traits::BluetoothRequest;
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLPipeline;
 use servo_config::prefs::PrefValue;
 use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
 use storage_traits::StorageThreads;
@@ -59,11 +53,17 @@ use webgpu_traits::WebGPUMsg;
 use webrender_api::ImageKey;
 use webrender_api::units::DevicePixel;
 
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::WebGLPipeline;
 use crate::constellation_traits::{
     KeyboardScroll, LoadData, NavigationHistoryBehavior, PaintMetricEvent, RemoteFocusOperation,
     ScriptToConstellationSender, ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData,
     TargetSnapshotParams, WindowSizeType,
 };
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::media_thread::WindowGLContext;
+use crate::net_traits::ResourceThreads;
 
 /// A representation of the `WebView` state that is kept in each `EventLoop`
 /// and in the `Constellation`.

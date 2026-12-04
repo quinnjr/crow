@@ -7,7 +7,6 @@
 
 use std::sync::Arc;
 
-use devtools_traits::DevtoolScriptControlMsg;
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
@@ -19,6 +18,7 @@ use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::inspector::InspectorActor;
 use crate::devtools::protocol::ClientRequest;
 use crate::devtools::{ActorMsg, EmptyReplyMsg, StreamId};
+use crate::devtools_traits::DevtoolScriptControlMsg;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct HighlighterActor {

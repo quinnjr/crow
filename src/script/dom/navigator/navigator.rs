@@ -15,17 +15,17 @@ use headers::HeaderMap;
 use http::header::{self, HeaderValue};
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
-    CredentialsMode, Destination, RequestBuilder, RequestId, RequestMode,
-    is_cors_safelisted_request_content_type,
-};
-use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use regex::Regex;
 use servo_base::generic_channel;
 use servo_config::pref;
 use servo_url::ServoUrl;
 
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, RequestBuilder, RequestId, RequestMode,
+    is_cors_safelisted_request_content_type,
+};
+use crate::net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use crate::script::ScriptThread;
 use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
 #[cfg(feature = "gamepad")]

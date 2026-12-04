@@ -9,12 +9,12 @@ use std::path::PathBuf;
 use crow::net::async_runtime::init_async_runtime;
 use crow::net::embedder::NetToEmbedderMsg;
 use crow::net::filemanager_thread::FileManager;
+use crow::net_traits::blob_url_store::{BlobTokenCommunicator, BlobURLStoreError};
+use crow::net_traits::filemanager_thread::{
+    FileManagerThreadError, FileManagerThreadMsg, ReadFileProgress,
+};
 use embedder_traits::{
     EmbedderControlId, EmbedderControlResponse, FilePickerRequest, FilterPattern,
-};
-use net_traits::blob_url_store::{BlobTokenCommunicator, BlobURLStoreError};
-use net_traits::filemanager_thread::{
-    FileManagerThreadError, FileManagerThreadMsg, ReadFileProgress,
 };
 use profile_traits::generic_callback::GenericCallback;
 use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};

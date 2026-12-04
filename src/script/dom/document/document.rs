@@ -23,7 +23,7 @@ use content_security_policy::{CspList, Policy as CspPolicy, PolicyDisposition};
 use cookie::Cookie;
 use data_url::mime::Mime;
 #[cfg(feature = "devtools")]
-use devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::devtools_traits::ScriptToDevtoolsControlMsg;
 use dom_struct::dom_struct;
 use embedder_traits::{
     AllowOrDeny, AnimationState, CustomHandlersAutomationMode, EmbedderMsg, Image, LoadStatus,
@@ -44,16 +44,16 @@ use crate::layout_api::{
 };
 use malloc_size_of::MallocSizeOfOps;
 use crate::metrics::{InteractiveFlag, InteractiveWindow, ProgressiveWebMetrics};
-use net_traits::CookieSource::NonHTTP;
-use net_traits::CoreResourceMsg::{GetCookieStringForUrl, SetCookiesForUrl};
-use net_traits::image_cache::ImageCache;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::pub_domains::{Site, is_pub_domain};
-use net_traits::request::{
+use crate::net_traits::CookieSource::NonHTTP;
+use crate::net_traits::CoreResourceMsg::{GetCookieStringForUrl, SetCookiesForUrl};
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::pub_domains::{Site, is_pub_domain};
+use crate::net_traits::request::{
     InsecureRequestsPolicy, PreloadId, PreloadKey, PreloadedResources, RequestBuilder,
     UpgradeInsecureNavigations,
 };
-use net_traits::{ReferrerPolicy, ResourceFetchTiming};
+use crate::net_traits::{ReferrerPolicy, ResourceFetchTiming};
 use paint_api::display_list::PaintTimingInfo;
 use percent_encoding::percent_decode;
 use profile_traits::mem::{Report, ReportKind};

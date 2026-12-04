@@ -6,7 +6,6 @@ use std::cell::Cell;
 use std::vec::IntoIter;
 
 use app_units::Au;
-use fonts::FontRef;
 use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
@@ -21,6 +20,7 @@ use super::{
     InlineContainerState, InlineContainerStateFlags, SharedInlineStyles,
     inline_container_needs_strut,
 };
+use crate::fonts::FontRef;
 use crate::layout::cell::ArcRefCell;
 use crate::layout::containing_block::ContainingBlock;
 use crate::layout::context::LayoutContext;

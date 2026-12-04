@@ -30,7 +30,7 @@ use embedder_traits::{
     SimpleDialogRequest, Theme, UntrustedNodeAddress, ViewportDetails,
 };
 use euclid::{Point2D, Rect, Scale, Size2D, Vector2D};
-use fonts::{CspViolationHandler, FontContext, NetworkTimingHandler, WebFontSetDifference};
+use crate::fonts::{CspViolationHandler, FontContext, NetworkTimingHandler, WebFontSetDifference};
 use html5ever::LocalName;
 use js::context::{JSContext, NoGC};
 use js::conversions::ToJSValConvertible;
@@ -53,13 +53,13 @@ use crate::layout_api::{
     SegmentGranularity, TrustedNodeAddress, combine_id_with_fragment_type,
 };
 use malloc_size_of::MallocSizeOf;
-use media::WindowGLContext;
-use net_traits::image_cache::{
+use crate::media_thread::WindowGLContext;
+use crate::net_traits::image_cache::{
     ImageCache, ImageCacheResponseCallback, ImageCacheResponseMessage, ImageLoadListener,
     ImageResponse, PendingImageId, PendingImageResponse, RasterizationCompleteResponse,
 };
-use net_traits::request::{Origin, Referrer, RequestClient, UpgradeInsecureNavigations};
-use net_traits::{ResourceFetchTiming, ResourceThreads};
+use crate::net_traits::request::{Origin, Referrer, RequestClient, UpgradeInsecureNavigations};
+use crate::net_traits::{ResourceFetchTiming, ResourceThreads};
 use num_traits::ToPrimitive;
 use paint_api::display_list::scroll_range_for_scrolling_area_and_scrollport;
 use paint_api::{CrossProcessPaintApi, PinchZoomInfos};
@@ -88,7 +88,7 @@ use servo_base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
 #[cfg(feature = "bluetooth")]
 use servo_bluetooth_traits::BluetoothRequest;
 #[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLChan;
+use crate::canvas_traits::webgl::WebGLChan;
 use servo_config::pref;
 use crate::constellation_traits::{
     LoadData, LoadOrigin, ScreenshotReadinessResponse, ScriptToConstellationMessage,
@@ -345,11 +345,11 @@ pub(crate) struct Window {
     /// no devtools server
     #[no_trace]
     #[cfg(feature = "devtools")]
-    devtools_markers: DomRefCell<FxHashSet<devtools_traits::TimelineMarkerType>>,
+    devtools_markers: DomRefCell<FxHashSet<crate::devtools_traits::TimelineMarkerType>>,
     #[no_trace]
     #[cfg(feature = "devtools")]
     devtools_marker_sender:
-        DomRefCell<Option<GenericSender<Option<devtools_traits::TimelineMarker>>>>,
+        DomRefCell<Option<GenericSender<Option<crate::devtools_traits::TimelineMarker>>>>,
 
     /// Most recent unhandled resize event, if any.
     #[no_trace]
@@ -2821,12 +2821,14 @@ impl Window {
 
         debug!("script: performing reflow for goal {reflow_goal:?}");
         #[cfg(feature = "devtools")]
-        let marker = if self.need_emit_timeline_marker(devtools_traits::TimelineMarkerType::Reflow)
-        {
-            Some(devtools_traits::TimelineMarker::start("Reflow".to_owned()))
-        } else {
-            None
-        };
+        let marker =
+            if self.need_emit_timeline_marker(crate::devtools_traits::TimelineMarkerType::Reflow) {
+                Some(crate::devtools_traits::TimelineMarker::start(
+                    "Reflow".to_owned(),
+                ))
+            } else {
+                None
+            };
 
         if let Some(selection) = document.selection() {
             selection.update_overlaps_document_selection_flags(cx.no_gc());
@@ -4225,7 +4227,7 @@ impl Window {
         mem_profiler_chan: MemProfilerChan,
         time_profiler_chan: TimeProfilerChan,
         #[cfg(feature = "devtools")] devtools_chan: Option<
-            GenericCallback<devtools_traits::ScriptToDevtoolsControlMsg>,
+            GenericCallback<crate::devtools_traits::ScriptToDevtoolsControlMsg>,
         >,
         script_to_constellation_sender: ScriptToConstellationSender,
         embedder_chan: ScriptToEmbedderChan,
@@ -4419,13 +4421,13 @@ impl Window {
 impl Window {
     pub(crate) fn need_emit_timeline_marker(
         &self,
-        timeline_type: devtools_traits::TimelineMarkerType,
+        timeline_type: crate::devtools_traits::TimelineMarkerType,
     ) -> bool {
         let markers = self.devtools_markers.borrow();
         markers.contains(&timeline_type)
     }
 
-    pub(crate) fn emit_timeline_marker(&self, marker: devtools_traits::TimelineMarker) {
+    pub(crate) fn emit_timeline_marker(&self, marker: crate::devtools_traits::TimelineMarker) {
         let sender = self.devtools_marker_sender.borrow();
         let sender = sender.as_ref().expect("There is no marker sender");
         sender.send(Some(marker)).unwrap();
@@ -4433,8 +4435,8 @@ impl Window {
 
     pub(crate) fn set_devtools_timeline_markers(
         &self,
-        markers: Vec<devtools_traits::TimelineMarkerType>,
-        reply: GenericSender<Option<devtools_traits::TimelineMarker>>,
+        markers: Vec<crate::devtools_traits::TimelineMarkerType>,
+        reply: GenericSender<Option<crate::devtools_traits::TimelineMarker>>,
     ) {
         *self.devtools_marker_sender.borrow_mut() = Some(reply);
         self.devtools_markers.borrow_mut().extend(markers);
@@ -4442,7 +4444,7 @@ impl Window {
 
     pub(crate) fn drop_devtools_timeline_markers(
         &self,
-        markers: Vec<devtools_traits::TimelineMarkerType>,
+        markers: Vec<crate::devtools_traits::TimelineMarkerType>,
     ) {
         let mut devtools_markers = self.devtools_markers.borrow_mut();
         for marker in markers {

@@ -6,8 +6,8 @@ use std::cell::Cell;
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use servo_canvas_traits::webgl::{WebGLCommand, webgl_channel};
 
+use crate::canvas_traits::webgl::{WebGLCommand, webgl_channel};
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::webgl::webglobject::WebGLObject;

@@ -1928,7 +1928,7 @@ impl Node {
     }
 
     #[cfg(feature = "devtools")]
-    pub(crate) fn summarize(&self, cx: &mut JSContext) -> devtools_traits::NodeInfo {
+    pub(crate) fn summarize(&self, cx: &mut JSContext) -> crate::devtools_traits::NodeInfo {
         use crate::script::conversions::Convert;
         use crate::script::dom::bindings::codegen::Bindings::CSSStylePropertiesBinding::CSSStylePropertiesMethods;
         let USVString(base_uri) = self.BaseURI();
@@ -1972,7 +1972,7 @@ impl Node {
             element.is_none_or(|element| !element.is_display_none()) || self.is::<DocumentType>();
         let attrs = element.map(Element::summarize).unwrap_or_default();
 
-        devtools_traits::NodeInfo {
+        crate::devtools_traits::NodeInfo {
             unique_id: self.unique_id(pipeline),
             host,
             base_uri,

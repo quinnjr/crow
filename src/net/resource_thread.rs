@@ -17,17 +17,6 @@ use embedder_traits::GenericEmbedderProxy;
 use hyper_serde::Serde;
 use log::{debug, trace};
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::blob_url_store::{BlobTokenCommunicator, parse_blob_url};
-use net_traits::filemanager_thread::FileTokenCheck;
-use net_traits::pub_domains::public_suffix_list_size_of;
-use net_traits::request::{Destination, PreloadEntry, PreloadId, RequestBuilder, RequestId};
-use net_traits::response::{Response, ResponseInit};
-use net_traits::{
-    AsyncRuntime, CookieData, CookieSource, CoreResourceMsg, CoreResourceThread,
-    CustomResponseMediator, DiscardFetch, FetchChannels, FetchTaskTarget, NetworkError,
-    ResourceFetchTiming, ResourceThreads, ResourceTimingType, WebSocketDomAction,
-    WebSocketNetworkEvent,
-};
 use parking_lot::{Mutex, RwLock};
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use profile_traits::mem::{
@@ -68,6 +57,17 @@ use crate::net::http_loader::{HttpState, http_redirect_fetch};
 use crate::net::protocols::ProtocolRegistry;
 use crate::net::request_interceptor::RequestInterceptor;
 use crate::net::websocket_loader::create_handshake_request;
+use crate::net_traits::blob_url_store::{BlobTokenCommunicator, parse_blob_url};
+use crate::net_traits::filemanager_thread::FileTokenCheck;
+use crate::net_traits::pub_domains::public_suffix_list_size_of;
+use crate::net_traits::request::{Destination, PreloadEntry, PreloadId, RequestBuilder, RequestId};
+use crate::net_traits::response::{Response, ResponseInit};
+use crate::net_traits::{
+    AsyncRuntime, CookieData, CookieSource, CoreResourceMsg, CoreResourceThread,
+    CustomResponseMediator, DiscardFetch, FetchChannels, FetchTaskTarget, NetworkError,
+    ResourceFetchTiming, ResourceThreads, ResourceTimingType, WebSocketDomAction,
+    WebSocketNetworkEvent,
+};
 
 /// Load a file with CA certificate and produce a RootCertStore with the results.
 fn load_root_cert_store_from_file(file_path: String) -> io::Result<Vec<CertificateDer<'static>>> {
@@ -701,7 +701,7 @@ pub struct AuthCache {
 }
 
 #[cfg(feature = "devtools")]
-type DevtoolsMessage = devtools_traits::DevtoolsControlMsg;
+type DevtoolsMessage = crate::devtools_traits::DevtoolsControlMsg;
 
 #[cfg(not(feature = "devtools"))]
 type DevtoolsMessage = ();

@@ -29,20 +29,22 @@ use js::jsval::{JSVal, NullValue};
 use js::rust::wrappers2::{JS_ClearPendingException, JS_ParseJSON};
 use js::rust::{HandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::fetch::headers::extract_mime_type_as_dataurl_mime;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::{CredentialsMode, Referrer, RequestBuilder, RequestId, RequestMode};
-use net_traits::{
-    FetchMetadata, FilteredMetadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
-    trim_http_whitespace,
-};
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use url::Position;
 
 use crate::constellation_traits::BlobImpl;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::fetch::headers::extract_mime_type_as_dataurl_mime;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::request::{
+    CredentialsMode, Referrer, RequestBuilder, RequestId, RequestMode,
+};
+use crate::net_traits::{
+    FetchMetadata, FilteredMetadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+    trim_http_whitespace,
+};
 use crate::script::dom::bindings::buffer_source::{HeapBufferSource, get_buffer_source_copy};
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;

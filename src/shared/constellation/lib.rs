@@ -35,13 +35,14 @@ use servo_base::generic_channel::GenericCallback;
 use servo_base::id::{
     ContainerTimingID, LCPCandidateID, MessagePortId, PipelineId, ScriptEventLoopId, WebViewId,
 };
-use servo_canvas_traits::webgl::GenericSender;
 use servo_config::prefs::PrefValue;
 use servo_url::{ImmutableOrigin, ServoUrl};
 pub use structured_data::*;
 use strum::IntoStaticStr;
 use webrender_api::units::LayoutVector2D;
 use webrender_api::{ExternalScrollId, ImageKey};
+
+use crate::canvas_traits::webgl::GenericSender;
 
 /// Messages to the Constellation from the embedding layer, whether from `ServoRenderer` or
 /// from `libservo` itself.

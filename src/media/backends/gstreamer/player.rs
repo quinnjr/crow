@@ -31,10 +31,12 @@ use servo_media_streams::registry::{MediaStreamId, get_stream};
 use servo_media_traits::{BackendMsg, ClientContextId, MediaInstance};
 
 use super::BACKEND_BASE_TIME;
-use crate::media_stream::GStreamerMediaStream;
-use crate::media_stream_source::{ServoMediaStreamSrc, register_servo_media_stream_src};
-use crate::render::GStreamerRender;
-use crate::source::{ServoSrc, register_servo_src};
+use crate::media_gstreamer::media_stream::GStreamerMediaStream;
+use crate::media_gstreamer::media_stream_source::{
+    ServoMediaStreamSrc, register_servo_media_stream_src,
+};
+use crate::media_gstreamer::render::GStreamerRender;
+use crate::media_gstreamer::source::{ServoSrc, register_servo_src};
 
 const DEFAULT_MUTED: bool = false;
 const DEFAULT_PAUSED: bool = true;

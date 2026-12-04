@@ -6,9 +6,6 @@ use std::cell::{Cell, Ref, RefCell};
 
 use cssparser::Parser;
 use dom_struct::dom_struct;
-use fonts::{
-    FontContext, FontContextWebFontMethods, FontFaceRuleInfo, FontTemplate, LowercaseFontFamilyName,
-};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use servo_arc::Arc as ServoArc;
@@ -18,6 +15,9 @@ use style::properties::font_face::Descriptors;
 use style::stylesheets::{CssRuleType, FontFaceRule, UrlExtraData};
 use style_traits::{ParsingMode, ToCss};
 
+use crate::fonts::{
+    FontContext, FontContextWebFontMethods, FontFaceRuleInfo, FontTemplate, LowercaseFontFamilyName,
+};
 use crate::script::css::css::{
     parser_context_for_document_with_reporter, parser_context_for_worker,
 };

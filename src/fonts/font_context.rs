@@ -20,15 +20,6 @@ use fonts_traits::{
 use log::{debug, trace};
 use malloc_size_of::MallocSizeOf;
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    CredentialsMode, Destination, Referrer, RequestBuilder, RequestClient, RequestMode,
-    ServiceWorkersMode,
-};
-use net_traits::{
-    CoreResourceThread, FetchResponseMsg, ResourceFetchTiming, ResourceThreads, fetch_async,
-};
 use paint_api::CrossProcessPaintApi;
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -56,14 +47,23 @@ use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
-use crate::font::{Font, FontFamilyDescriptor, FontGroup, FontRef, FontSearchScope};
-use crate::font_feature_values::{
+use crate::fonts::font::{Font, FontFamilyDescriptor, FontGroup, FontRef, FontSearchScope};
+use crate::fonts::font_feature_values::{
     AlternateKindRequiringResolution, FontFeatureValue, FontFeatureValueMap,
     ResolvedFontVariantAlternates,
 };
-use crate::font_store::{CrossThreadFontStore, FontStore};
-use crate::system_font_service_proxy::SystemFontServiceProxy;
-use crate::{FontData, LowercaseFontFamilyName, SkrifaFont};
+use crate::fonts::font_store::{CrossThreadFontStore, FontStore};
+use crate::fonts::system_font_service_proxy::SystemFontServiceProxy;
+use crate::fonts::{FontData, LowercaseFontFamilyName, SkrifaFont};
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, Referrer, RequestBuilder, RequestClient, RequestMode,
+    ServiceWorkersMode,
+};
+use crate::net_traits::{
+    CoreResourceThread, FetchResponseMsg, ResourceFetchTiming, ResourceThreads, fetch_async,
+};
 
 static SMALL_CAPS_SCALE_FACTOR: f32 = 0.8; // Matches FireFox (see gfxFont.h)
 

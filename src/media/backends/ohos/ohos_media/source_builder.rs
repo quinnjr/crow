@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 #[cfg(not(sdk_api_21))]
-use crate::ohos_media::dummy_source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::dummy_source::MediaSourceWrapper;
 #[cfg(sdk_api_21)]
-use crate::ohos_media::source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::source::MediaSourceWrapper;
 
 type SeekDataClosure = Box<dyn Fn(u64) -> bool + Send + Sync>;
 

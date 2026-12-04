@@ -4,7 +4,7 @@
 
 #[test]
 fn test_is_cors_safelisted_request_range() {
-    use net_traits::request::is_cors_safelisted_request_range;
+    use crow::net_traits::request::is_cors_safelisted_request_range;
 
     assert!(is_cors_safelisted_request_range(b"bytes=100-200"));
     assert!(is_cors_safelisted_request_range(b"bytes=200-"));

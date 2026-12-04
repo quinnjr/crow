@@ -8,7 +8,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use devtools_traits::CssDatabaseProperty;
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -16,6 +15,7 @@ use serde_json::{Map, Value};
 use crate::devtools::StreamId;
 use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
 use crate::devtools::protocol::ClientRequest;
+use crate::devtools_traits::CssDatabaseProperty;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct CssPropertiesActor {

@@ -112,7 +112,7 @@ pub enum Resource {
     /// A preloaded list of HTTP Strict Transport Security. It can be an empty list and
     /// `HstsList::default()` will be called.
     HstsPreloadList,
-    /// A HTML page to display when `net_traits::NetworkError::SslValidation` network error is
+    /// A HTML page to display when `crow::net_traits::NetworkError::SslValidation` network error is
     /// reported.
     /// The page contains placeholder `${reason}` for the error code and `${bytes}` for the certificate bytes,
     /// and also `${secret}` for the privileged secret.

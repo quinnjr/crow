@@ -8,7 +8,7 @@ use crow::net::connector::CACertificates;
 use crow::net::protocols::ProtocolRegistry;
 use crow::net::resource_thread::new_core_resource_thread;
 use crow::net::test::parse_hostsfile;
-use net_traits::CoreResourceMsg;
+use crow::net_traits::CoreResourceMsg;
 use profile_traits::mem::ProfilerChan as MemProfilerChan;
 use profile_traits::time::ProfilerChan;
 use servo_base::generic_channel;

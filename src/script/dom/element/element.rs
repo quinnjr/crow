@@ -29,8 +29,6 @@ use js::jsapi::{Heap, JSObject};
 use js::jsval::JSVal;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use net_traits::ReferrerPolicy;
-use net_traits::request::{CorsSettings, CredentialsMode};
 use rustc_hash::FxBuildHasher;
 use selectors::attr::CaseSensitivity;
 use selectors::matching::ElementSelectorFlags;
@@ -71,6 +69,8 @@ use crate::layout_api::{
     ACCESSKIT_ROLE_TO_ARIA_ROLE, AccessibilityDamage, LayoutDamage, QueryMsg,
     ScrollContainerQueryFlags, StyleData, TextAreaSize, with_layout_state,
 };
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::request::{CorsSettings, CredentialsMode};
 use crate::script::conversions::Convert;
 use crate::script::css::stylesheet_loader::StylesheetOwner;
 use crate::script::dom::accessors::AttrStrRef;
@@ -2017,7 +2017,7 @@ impl Element {
     }
 
     #[cfg(feature = "devtools")]
-    pub(crate) fn summarize(&self) -> Vec<devtools_traits::AttrInfo> {
+    pub(crate) fn summarize(&self) -> Vec<crate::devtools_traits::AttrInfo> {
         self.attrs
             .borrow()
             .iter()
@@ -5464,9 +5464,9 @@ impl VirtualMethods for Element {
                     let pipeline_id = global.pipeline_id();
                     if ScriptThread::devtools_want_updates_for_node(pipeline_id, self.upcast()) {
                         let devtools_message =
-                            devtools_traits::ScriptToDevtoolsControlMsg::DomMutation(
+                            crate::devtools_traits::ScriptToDevtoolsControlMsg::DomMutation(
                                 pipeline_id,
-                                devtools_traits::DomMutation::AttributeModified {
+                                crate::devtools_traits::DomMutation::AttributeModified {
                                     node: self.upcast::<Node>().unique_id(pipeline_id),
                                     attribute_name: attr.local_name().to_string(),
                                     new_value: mutation

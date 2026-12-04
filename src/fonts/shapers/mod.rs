@@ -14,7 +14,7 @@ use rustc_hash::FxHashMap;
 use style::computed_values::font_variant_position::T as FontVariantPosition;
 use style::values::computed::{FontVariantEastAsian, FontVariantLigatures, FontVariantNumeric};
 
-use crate::{GlyphId, ShapingFlags, ShapingOptions};
+use crate::fonts::{GlyphId, ShapingFlags, ShapingOptions};
 
 #[cfg(all(not(feature = "harfbuzz"), not(feature = "harfrust")))]
 compile_error!(
@@ -46,7 +46,7 @@ pub(crate) use dynamic::DynShaper as Shaper;
 #[cfg(all(feature = "harfbuzz", feature = "harfrust"))]
 mod dynamic {
     use super::Tag;
-    use crate::{Font, ShapedText, ShapingOptions};
+    use crate::fonts::{Font, ShapedText, ShapingOptions};
 
     pub(crate) enum DynShaper {
         HarfRust(super::HarfRustShaper),

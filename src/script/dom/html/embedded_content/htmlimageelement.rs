@@ -14,13 +14,6 @@ use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use mime::{self, Mime};
-use net_traits::image_cache::{
-    Image, ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-};
-use net_traits::request::{CorsSettings, Destination, Initiator, RequestId};
-use net_traits::{
-    FetchMetadata, FetchResponseMsg, NetworkError, ReferrerPolicy, ResourceFetchTiming,
-};
 use num_traits::ToPrimitive;
 use pixels::{CorsStatus, ImageMetadata, Snapshot};
 use servo_base::cross_process_instant::CrossProcessInstant;
@@ -30,6 +23,13 @@ use style::Atom;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto, parse_unsigned_integer};
 
 use crate::layout_api::BoxAreaType;
+use crate::net_traits::image_cache::{
+    Image, ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
+};
+use crate::net_traits::request::{CorsSettings, Destination, Initiator, RequestId};
+use crate::net_traits::{
+    FetchMetadata, FetchResponseMsg, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
 use crate::script::dom::activation::Activatable;
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
 use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRect_Binding::DOMRectMethods;

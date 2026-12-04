@@ -15,17 +15,6 @@ use embedder_traits::ViewportDetails;
 use embedder_traits::user_contents::UserContentManagerId;
 use http::header;
 use js::context::JSContext;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::request::{
-    CredentialsMode, InsecureRequestsPolicy, Origin, PreloadedResources, RedirectMode,
-    RequestBuilder, RequestClient, RequestMode,
-};
-use net_traits::response::ResponseInit;
-use net_traits::{
-    BoxedFetchCallback, CoreResourceThread, DOCUMENT_ACCEPT_HEADER_VALUE, FetchResponseMsg,
-    Metadata, ReferrerPolicy, fetch_async, set_default_accept_language,
-};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
@@ -34,6 +23,17 @@ use url::Position;
 use crate::constellation_traits::{
     LoadData, LoadOrigin, NavigationHistoryBehavior, ScriptToConstellationMessage,
     TargetSnapshotParams,
+};
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::request::{
+    CredentialsMode, InsecureRequestsPolicy, Origin, PreloadedResources, RedirectMode,
+    RequestBuilder, RequestClient, RequestMode,
+};
+use crate::net_traits::response::ResponseInit;
+use crate::net_traits::{
+    BoxedFetchCallback, CoreResourceThread, DOCUMENT_ACCEPT_HEADER_VALUE, FetchResponseMsg,
+    Metadata, ReferrerPolicy, fetch_async, set_default_accept_language,
 };
 use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;

@@ -6,7 +6,6 @@ use std::cell::Cell;
 
 use cssparser::{Parser, UnicodeRange};
 use dom_struct::dom_struct;
-use fonts::FontFaceRuleInfo;
 use js::context::JSContext;
 use js::gc::Handle;
 use js::jsapi::Value;
@@ -21,6 +20,7 @@ use style::values::specified::font as specified_font;
 use style_traits::ParsingMode;
 use stylo_atoms::Atom;
 
+use crate::fonts::FontFaceRuleInfo;
 use crate::layout_api::{QueryMsg, ReflowGoal};
 use crate::script::css::css::{parser_context_for_document, parser_context_for_worker};
 use crate::script::dom::bindings::codegen::Bindings::FontFaceSetBinding::{

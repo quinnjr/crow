@@ -32,9 +32,9 @@ use style::font_face::{FontStyle, FontWidth};
 use style::values::computed::FontWeight;
 use webrender_api::{FontInstanceFlags, FontVariation};
 
-use crate::font::{FontTableMethods, FractionalPixel, map_platform_values_to_style_values};
-use crate::platform::font_list::font_template_for_local_font_descriptor;
-use crate::{
+use crate::fonts::font::{FontTableMethods, FractionalPixel, map_platform_values_to_style_values};
+use crate::fonts::platform::font_list::font_template_for_local_font_descriptor;
+use crate::fonts::{
     FallbackFontSelectionOptions, Font, FontData, FontMetrics, GlyphId, PlatformFontMethods,
 };
 

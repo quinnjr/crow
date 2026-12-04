@@ -17,11 +17,6 @@ use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::offthread::compile_to_stencil_offthread;
 use js::rust::HandleObject;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
-    CorsSettings, Destination, ParserMetadata, Referrer, RequestBuilder, RequestId,
-};
-use net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
 use pixels::CorsStatus;
 use servo_base::id::WebViewId;
 use servo_config::pref;
@@ -30,6 +25,11 @@ use style::attr::AttrValue;
 use style::str::{HTML_SPACE_CHARACTERS, StaticStringVec};
 use stylo_atoms::Atom;
 
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{
+    CorsSettings, Destination, ParserMetadata, Referrer, RequestBuilder, RequestId,
+};
+use crate::net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
 use crate::script::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenListMethods;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLScriptElementBinding::HTMLScriptElementMethods;

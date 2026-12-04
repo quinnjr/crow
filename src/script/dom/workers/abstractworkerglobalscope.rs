@@ -5,12 +5,12 @@
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
 use crossbeam_channel::{Receiver, Select};
-#[cfg(feature = "devtools")]
-use devtools_traits::DevtoolScriptControlMsg;
 use rustc_hash::FxHashSet;
 use servo_base::generic_channel::RoutedReceiver;
 
 use crate::constellation_traits::WorkerAnimationFrameTick;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::DevtoolScriptControlMsg;
 use crate::script::dom::bindings::conversions::DerivedFrom;
 use crate::script::dom::dedicatedworkerglobalscope::AutoWorkerReset;
 use crate::script::dom::globalscope::GlobalScope;

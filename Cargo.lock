@@ -1604,9 +1604,13 @@ dependencies = [
  "base64 0.23.1",
  "base64ct",
  "bitflags 2.13.2",
+ "blurmock",
  "brotli",
+ "btleplug",
  "buf-read-ext",
+ "byte-slice-cast",
  "bytemuck",
+ "byteorder",
  "bytes",
  "cbc",
  "chacha20poly1305",
@@ -1623,6 +1627,7 @@ dependencies = [
  "ctutils",
  "data-url",
  "dpi",
+ "dwrote",
  "ecdsa",
  "ed25519-dalek",
  "ed448-goldilocks",
@@ -1632,6 +1637,8 @@ dependencies = [
  "euclid",
  "flate2",
  "font-types",
+ "fontsan",
+ "freetype-sys",
  "fst",
  "futures",
  "futures-core",
@@ -1639,8 +1646,21 @@ dependencies = [
  "futures-util",
  "gaol",
  "gleam",
+ "glib",
+ "glib-sys",
  "glow",
  "gstreamer",
+ "gstreamer-app",
+ "gstreamer-audio",
+ "gstreamer-base",
+ "gstreamer-play",
+ "gstreamer-sdp",
+ "gstreamer-sys",
+ "gstreamer-video",
+ "gstreamer-webrtc",
+ "half",
+ "harfbuzz-sys",
+ "harfrust",
  "hashlink",
  "headers",
  "hkdf",
@@ -1669,6 +1689,7 @@ dependencies = [
  "log",
  "malloc_size_of_derive",
  "markup5ever",
+ "memmap2",
  "mime",
  "mime_guess",
  "ml-dsa",
@@ -1679,9 +1700,18 @@ dependencies = [
  "num-derive",
  "num-traits",
  "num_cpus",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-text",
  "ocb3",
+ "ohos-deviceinfo",
+ "ohos-media-sys",
  "ohos-pasteboard",
+ "ohos-sys-opaque-types",
+ "ohos-window-sys",
  "once_cell",
+ "openxr",
  "p256",
  "p384",
  "p521",
@@ -1698,7 +1728,9 @@ dependencies = [
  "quick_cache",
  "quickcheck",
  "rand 0.10.4",
+ "raw-window-handle",
  "rayon",
+ "read-fonts 0.46.0",
  "regex",
  "rsa",
  "rusqlite",
@@ -1710,48 +1742,45 @@ dependencies = [
  "sea-query-rusqlite",
  "selectors",
  "serde",
+ "serde_bytes",
  "serde_core",
  "serde_json",
+ "serde_with",
  "servo-allocator",
  "servo-background-hang-monitor",
  "servo-background-hang-monitor-api",
  "servo-base",
- "servo-bluetooth",
  "servo-bluetooth-traits",
- "servo-canvas-traits",
  "servo-config",
  "servo-default-resources",
  "servo-deny-public-fields",
- "servo-devtools-traits",
  "servo-dom-struct",
  "servo-embedder-traits",
- "servo-fonts",
  "servo-fonts-traits",
  "servo-geometry",
  "servo-hyper-serde",
  "servo-jstraceable-derive",
  "servo-malloc-size-of",
  "servo-media",
- "servo-media-dummy",
- "servo-media-gstreamer",
- "servo-media-ohos",
- "servo-media-thread",
- "servo-net-traits",
+ "servo-media-audio",
+ "servo-media-gstreamer-render",
+ "servo-media-gstreamer-render-android",
+ "servo-media-gstreamer-render-unix",
+ "servo-media-player",
+ "servo-media-streams",
+ "servo-media-traits",
+ "servo-media-webrtc",
  "servo-paint-api",
  "servo-pixels",
  "servo-profile",
  "servo-profile-traits",
- "servo-storage",
  "servo-storage-traits",
  "servo-timers",
  "servo-tracing",
  "servo-url",
  "servo-wakelock",
- "servo-webgl",
- "servo-webgpu",
  "servo-webgpu-traits",
  "servo-webvtt",
- "servo-webxr",
  "servo-webxr-api",
  "servo-xpath",
  "servo_arc",
@@ -1762,6 +1791,7 @@ dependencies = [
  "skia-rs-core",
  "skia-rs-svg",
  "skia-rs-text",
+ "skrifa 0.49.0",
  "smallvec",
  "spacey-servo-js",
  "sponge-cursor",
@@ -1775,6 +1805,7 @@ dependencies = [
  "stylo_traits",
  "surfman",
  "swapper",
+ "sys-locale",
  "taffy",
  "tempfile",
  "tendril",
@@ -1788,6 +1819,7 @@ dependencies = [
  "trait-set",
  "tungstenite",
  "unicode-bidi",
+ "unicode-properties",
  "unicode-script",
  "unicode_categories",
  "url",
@@ -1802,13 +1834,19 @@ dependencies = [
  "webrender",
  "webrender_api",
  "wgpu-core",
+ "wgpu-types",
+ "winapi",
  "winit",
+ "wio",
  "wr_malloc_size_of",
  "writeable",
  "x-wing",
  "x25519-dalek",
  "x448",
+ "xml",
  "xml5ever",
+ "yeslogic-fontconfig-sys",
+ "yuv",
  "zbus",
  "zeroize",
 ]
@@ -7526,7 +7564,6 @@ dependencies = [
  "keyboard-types",
  "servo-base",
  "servo-embedder-traits",
- "servo-fonts",
  "servo-url",
  "tempfile",
 ]
@@ -7856,24 +7893,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-bluetooth"
-version = "0.9.0"
-dependencies = [
- "bitflags 2.13.2",
- "blurmock",
- "btleplug",
- "futures",
- "log",
- "rand 0.10.4",
- "servo-base",
- "servo-bluetooth-traits",
- "servo-config",
- "servo-embedder-traits",
- "tokio",
- "uuid",
-]
-
-[[package]]
 name = "servo-bluetooth-traits"
 version = "0.9.0"
 dependencies = [
@@ -7881,28 +7900,6 @@ dependencies = [
  "serde",
  "servo-base",
  "servo-embedder-traits",
-]
-
-[[package]]
-name = "servo-canvas-traits"
-version = "0.9.0"
-dependencies = [
- "crossbeam-channel",
- "euclid",
- "glow",
- "kurbo",
- "log",
- "malloc_size_of_derive",
- "serde",
- "servo-base",
- "servo-fonts-traits",
- "servo-malloc-size-of",
- "servo-pixels",
- "servo-profile-traits",
- "servo-webxr-api",
- "strum",
- "stylo",
- "webrender_api",
 ]
 
 [[package]]
@@ -7963,23 +7960,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-devtools-traits"
-version = "0.9.0"
-dependencies = [
- "bytes",
- "http",
- "malloc_size_of_derive",
- "serde",
- "servo-base",
- "servo-embedder-traits",
- "servo-malloc-size-of",
- "servo-net-traits",
- "servo-profile-traits",
- "servo-url",
- "uuid",
-]
-
-[[package]]
 name = "servo-dom-struct"
 version = "0.9.0"
 dependencies = [
@@ -8021,67 +8001,6 @@ dependencies = [
  "uuid",
  "webdriver",
  "webrender_api",
-]
-
-[[package]]
-name = "servo-fonts"
-version = "0.9.0"
-dependencies = [
- "app_units",
- "atomic_refcell",
- "bitflags 2.13.2",
- "content-security-policy",
- "dwrote",
- "euclid",
- "font-types",
- "fontsan",
- "freetype-sys",
- "harfbuzz-sys",
- "harfrust",
- "hashlink",
- "icu_locale_core",
- "icu_properties",
- "itertools 0.15.0",
- "libc",
- "log",
- "malloc_size_of_derive",
- "memmap2",
- "num-traits",
- "objc2 0.6.5",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-core-text",
- "ohos-deviceinfo",
- "parking_lot",
- "postcard",
- "read-fonts 0.46.0",
- "rustc-hash 2.1.3",
- "serde",
- "servo-allocator",
- "servo-base",
- "servo-config",
- "servo-fonts",
- "servo-fonts-traits",
- "servo-malloc-size-of",
- "servo-net-traits",
- "servo-paint-api",
- "servo-profile-traits",
- "servo-tracing",
- "servo-url",
- "servo_arc",
- "skrifa 0.49.0",
- "smallvec",
- "stylo",
- "stylo_atoms",
- "tracing",
- "unicode-properties",
- "unicode-script",
- "url",
- "uuid",
- "webrender_api",
- "winapi",
- "xml",
- "yeslogic-fontconfig-sys",
 ]
 
 [[package]]
@@ -8238,14 +8157,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-media-auto"
-version = "0.9.0"
-dependencies = [
- "servo-media-dummy",
- "servo-media-gstreamer",
-]
-
-[[package]]
 name = "servo-media-derive"
 version = "0.9.0"
 dependencies = [
@@ -8255,64 +8166,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-media-dummy"
-version = "0.9.0"
-dependencies = [
- "malloc_size_of_derive",
- "servo-base",
- "servo-malloc-size-of",
- "servo-media",
- "servo-media-audio",
- "servo-media-player",
- "servo-media-streams",
- "servo-media-traits",
- "servo-media-webrtc",
-]
-
-[[package]]
 name = "servo-media-examples"
 version = "0.9.0"
 dependencies = [
+ "crow",
  "euclid",
  "freetype-sys",
  "rand 0.10.4",
  "serde",
  "servo-media",
- "servo-media-auto",
- "servo-media-dummy",
-]
-
-[[package]]
-name = "servo-media-gstreamer"
-version = "0.9.0"
-dependencies = [
- "byte-slice-cast",
- "data-url",
- "glib",
- "glib-sys",
- "gstreamer",
- "gstreamer-app",
- "gstreamer-audio",
- "gstreamer-base",
- "gstreamer-play",
- "gstreamer-sdp",
- "gstreamer-sys",
- "gstreamer-video",
- "gstreamer-webrtc",
- "log",
- "malloc_size_of_derive",
- "servo-base",
- "servo-malloc-size-of",
- "servo-media",
- "servo-media-audio",
- "servo-media-gstreamer-render",
- "servo-media-gstreamer-render-android",
- "servo-media-gstreamer-render-unix",
- "servo-media-player",
- "servo-media-streams",
- "servo-media-traits",
- "servo-media-webrtc",
- "url",
 ]
 
 [[package]]
@@ -8354,30 +8216,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-media-ohos"
-version = "0.9.0"
-dependencies = [
- "crossbeam-channel",
- "libc",
- "log",
- "malloc_size_of_derive",
- "mime",
- "ohos-media-sys",
- "ohos-sys-opaque-types",
- "ohos-window-sys",
- "serde_json",
- "servo-base",
- "servo-malloc-size-of",
- "servo-media",
- "servo-media-audio",
- "servo-media-player",
- "servo-media-streams",
- "servo-media-traits",
- "servo-media-webrtc",
- "yuv",
-]
-
-[[package]]
 name = "servo-media-player"
 version = "0.9.0"
 dependencies = [
@@ -8399,24 +8237,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-media-thread"
-version = "0.9.0"
-dependencies = [
- "euclid",
- "ipc-channel",
- "log",
- "malloc_size_of_derive",
- "rustc-hash 2.1.3",
- "serde",
- "servo-base",
- "servo-config",
- "servo-malloc-size-of",
- "servo-media",
- "servo-paint-api",
- "webrender_api",
-]
-
-[[package]]
 name = "servo-media-traits"
 version = "0.9.0"
 dependencies = [
@@ -8433,50 +8253,6 @@ dependencies = [
  "servo-malloc-size-of",
  "servo-media-streams",
  "uuid",
-]
-
-[[package]]
-name = "servo-net-traits"
-version = "0.9.0"
-dependencies = [
- "bytes",
- "content-security-policy",
- "cookie 0.18.3",
- "crossbeam-channel",
- "data-url",
- "headers",
- "http",
- "hyper-util",
- "ipc-channel",
- "log",
- "malloc_size_of_derive",
- "mime",
- "num-traits",
- "parking_lot",
- "percent-encoding",
- "rand 0.10.4",
- "rustc-hash 2.1.3",
- "rustls",
- "rustls-pki-types",
- "serde",
- "serde_bytes",
- "serde_with",
- "servo-base",
- "servo-config",
- "servo-default-resources",
- "servo-embedder-traits",
- "servo-hyper-serde",
- "servo-malloc-size-of",
- "servo-paint-api",
- "servo-pixels",
- "servo-profile-traits",
- "servo-url",
- "servo_arc",
- "sys-locale",
- "tokio",
- "url",
- "uuid",
- "webrender_api",
 ]
 
 [[package]]
@@ -8560,33 +8336,6 @@ dependencies = [
  "servo-malloc-size-of",
  "time",
  "tracing",
-]
-
-[[package]]
-name = "servo-storage"
-version = "0.9.0"
-dependencies = [
- "libc",
- "log",
- "malloc_size_of_derive",
- "postcard",
- "rusqlite",
- "rustc-hash 2.1.3",
- "sea-query",
- "sea-query-rusqlite",
- "serde",
- "servo-base",
- "servo-config",
- "servo-default-resources",
- "servo-malloc-size-of",
- "servo-net-traits",
- "servo-profile",
- "servo-profile-traits",
- "servo-storage-traits",
- "servo-url",
- "tempfile",
- "url",
- "uuid",
 ]
 
 [[package]]
@@ -8676,49 +8425,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-webgl"
-version = "0.9.0"
-dependencies = [
- "bitflags 2.13.2",
- "byteorder",
- "crossbeam-channel",
- "euclid",
- "glow",
- "half",
- "itertools 0.15.0",
- "log",
- "num-traits",
- "parking_lot",
- "rustc-hash 2.1.3",
- "servo-base",
- "servo-canvas-traits",
- "servo-paint-api",
- "servo-pixels",
- "servo-webxr",
- "servo-webxr-api",
- "surfman",
- "webrender_api",
-]
-
-[[package]]
-name = "servo-webgpu"
-version = "0.9.0"
-dependencies = [
- "arrayvec",
- "euclid",
- "log",
- "rustc-hash 2.1.3",
- "servo-base",
- "servo-config",
- "servo-paint-api",
- "servo-pixels",
- "servo-webgpu-traits",
- "webrender_api",
- "wgpu-core",
- "wgpu-types",
-]
-
-[[package]]
 name = "servo-webgpu-traits"
 version = "0.9.0"
 dependencies = [
@@ -8741,24 +8447,6 @@ dependencies = [
  "markup5ever",
  "regex",
  "servo-webvtt",
-]
-
-[[package]]
-name = "servo-webxr"
-version = "0.9.0"
-dependencies = [
- "crossbeam-channel",
- "euclid",
- "glow",
- "log",
- "openxr",
- "raw-window-handle",
- "servo-base",
- "servo-profile-traits",
- "servo-webxr-api",
- "surfman",
- "winapi",
- "wio",
 ]
 
 [[package]]

@@ -11,11 +11,6 @@ use cssparser::{
     AtRuleParser, CowRcStr, DeclarationParser, Delimiter, ParseError, Parser, ParserState,
     QualifiedRuleParser, RuleBodyItemParser, RuleBodyParser, parse_important,
 };
-use devtools_traits::{
-    AncestorData, AttrModification, AutoMargins, ComputedNodeLayout, CssDatabaseProperty,
-    EventListenerInfo, GetHTMLType, MatchedRule, NodeInfo, NodeStyle, RuleModification,
-    StyleSheetInfo, TimelineMarker, TimelineMarkerType,
-};
 use html5ever::local_name;
 use js::context::JSContext;
 use markup5ever::{LocalName, ns};
@@ -27,6 +22,11 @@ use style::properties::{NonCustomPropertyId, PropertyId};
 use style::stylesheets::Origin;
 use style_traits::CssType;
 
+use crate::devtools_traits::{
+    AncestorData, AttrModification, AutoMargins, ComputedNodeLayout, CssDatabaseProperty,
+    EventListenerInfo, GetHTMLType, MatchedRule, NodeInfo, NodeStyle, RuleModification,
+    StyleSheetInfo, TimelineMarker, TimelineMarkerType,
+};
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::CSSGroupingRuleBinding::CSSGroupingRuleMethods;
 use crate::script::dom::bindings::codegen::Bindings::CSSLayerBlockRuleBinding::CSSLayerBlockRuleMethods;

@@ -23,8 +23,6 @@ use js::rust::wrappers2::{
     IsArgumentsObject, JS_CallFunctionName, JS_HasOwnProperty, JS_TypeOfValue,
 };
 use js::rust::{HandleObject, HandleValue, IdVector};
-use net_traits::CookieSource::{HTTP, NonHTTP};
-use net_traits::CoreResourceMsg::{DeleteCookie, DeleteCookies, GetCookiesForUrl, SetCookieForUrl};
 use servo_base::Epoch;
 use servo_base::generic_channel::{self, GenericOneshotSender, GenericSend, GenericSender};
 use servo_base::id::{BrowsingContextId, PipelineId};
@@ -32,6 +30,10 @@ use servo_config::pref;
 use webdriver::command::SetPermissionState;
 use webdriver::error::ErrorStatus;
 
+use crate::net_traits::CookieSource::{HTTP, NonHTTP};
+use crate::net_traits::CoreResourceMsg::{
+    DeleteCookie, DeleteCookies, GetCookiesForUrl, SetCookieForUrl,
+};
 use crate::script::DomTypeHolder;
 use crate::script::dom::Promise;
 use crate::script::dom::attr::is_boolean_attribute;

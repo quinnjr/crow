@@ -7,18 +7,18 @@ use std::sync::Arc;
 use bytes::Bytes;
 use embedder_traits::{Image as EmbedderImage, PixelFormat as EmbedderPixelFormat};
 use js::context::JSContext;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::image_cache::{
-    Image, ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-    RasterizationResult,
-};
-use net_traits::request::{Destination, RequestId};
-use net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
 use pixels::PixelFormat;
 use servo_base::generic_channel::GenericSharedMemory;
 use servo_url::ServoUrl;
 use webrender_api::units::DeviceIntSize;
 
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::image_cache::{
+    Image, ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
+    RasterizationResult,
+};
+use crate::net_traits::request::{Destination, RequestId};
+use crate::net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
 use crate::script::dom::bindings::refcounted::Trusted;
 use crate::script::dom::csp::{GlobalCspReporting, Violation};
 use crate::script::dom::document::Document;

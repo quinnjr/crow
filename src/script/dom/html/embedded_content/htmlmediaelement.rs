@@ -19,9 +19,6 @@ use http::StatusCode;
 use http::header::HeaderMap;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::request::{Destination, RequestId};
-use net_traits::{CoreResourceThread, FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
 use pixels::{CorsStatus, RasterImage};
 use servo_base::generic_channel::{self};
 use servo_config::pref;
@@ -34,6 +31,11 @@ use stylo_atoms::Atom;
 use uuid::Uuid;
 
 use crate::layout_api::MediaFrame;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::request::{Destination, RequestId};
+use crate::net_traits::{
+    CoreResourceThread, FetchMetadata, Metadata, NetworkError, ResourceFetchTiming,
+};
 use crate::script::dom::audio::audiotrack::AudioTrack;
 use crate::script::dom::audio::audiotracklist::AudioTrackList;
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;

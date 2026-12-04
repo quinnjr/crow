@@ -14,13 +14,13 @@ use js::rust::{HandleObject, HandleValue};
 use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
 use servo_base::Epoch;
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
 use servo_media::streams::MediaStreamType;
 use servo_media::streams::registry::MediaStreamId;
 use style::attr::AttrValue;
 use webrender_api::ImageKey;
 
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
 use crate::constellation_traits::BlobImpl;
 #[cfg(feature = "webgpu")]
 use crate::constellation_traits::ScriptToConstellationMessage;

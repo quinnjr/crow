@@ -9,10 +9,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use devtools_traits::DevtoolScriptControlMsg::{
-    GetAttributeStyle, GetComputedStyle, GetDocumentElement, GetStylesheetStyle, ModifyRule,
-};
-use devtools_traits::{AncestorData, MatchedRule};
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -23,6 +19,10 @@ use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_
 use crate::devtools::actors::inspector::node::NodeActor;
 use crate::devtools::actors::inspector::walker::WalkerActor;
 use crate::devtools::protocol::ClientRequest;
+use crate::devtools_traits::DevtoolScriptControlMsg::{
+    GetAttributeStyle, GetComputedStyle, GetDocumentElement, GetStylesheetStyle, ModifyRule,
+};
+use crate::devtools_traits::{AncestorData, MatchedRule};
 
 const ELEMENT_STYLE_TYPE: u32 = 100;
 

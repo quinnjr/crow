@@ -21,10 +21,6 @@ use hyper_serde::Serde;
 use log::{debug, error, info};
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::{CacheMode, Request};
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{CacheEntryDescriptor, Metadata, ResourceFetchTiming};
 use parking_lot::{Mutex as ParkingLotMutex, RwLock as ParkingLotRwLock};
 use quick_cache::sync::{Cache, PlaceholderGuard};
 use quick_cache::{DefaultHashBuilder, Lifecycle, UnitWeighter};
@@ -37,6 +33,10 @@ use tokio::sync::{OwnedRwLockWriteGuard, RwLock as TokioRwLock};
 
 use crate::net::disk_cache::DiskCache;
 use crate::net::fetch::methods::{Data, DoneChannel};
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::request::{CacheMode, Request};
+use crate::net_traits::response::{Response, ResponseBody};
+use crate::net_traits::{CacheEntryDescriptor, Metadata, ResourceFetchTiming};
 
 /// A duration in seconds.
 ///

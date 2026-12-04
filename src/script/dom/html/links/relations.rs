@@ -7,10 +7,10 @@
 use html5ever::local_name;
 use js::context::JSContext;
 use malloc_size_of::malloc_size_of_is_0;
-use net_traits::request::Referrer;
 use style::str::HTML_SPACE_CHARACTERS;
 
 use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
+use crate::net_traits::request::Referrer;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::element::referrer_policy_for_element;

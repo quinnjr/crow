@@ -26,11 +26,11 @@ use servo_media_player::video::{self, Buffer, VideoFrame, VideoFrameData};
 use servo_media_player::{PlaybackState, Player, PlayerEvent, SeekLock, SeekLockMsg};
 use yuv::yuv_nv12_to_bgra;
 
-use crate::ohos_media::avplayer::OhosPlayer as OhosPlayerInner;
+use crate::media_ohos::ohos_media::avplayer::OhosPlayer as OhosPlayerInner;
 #[cfg(not(sdk_api_21))]
-use crate::ohos_media::dummy_source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::dummy_source::MediaSourceWrapper;
 #[cfg(sdk_api_21)]
-use crate::ohos_media::source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::source::MediaSourceWrapper;
 
 // Height of decoded video frame from AVPlayer is padded to multiples of this value by the codec.
 // https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/video-decoding

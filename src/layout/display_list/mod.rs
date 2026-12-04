@@ -10,7 +10,6 @@ use app_units::{AU_PER_PX, Au};
 use clip::Clip;
 pub(crate) use clip::ClipId;
 use euclid::{Box2D, Point2D, Rect, Scale, SideOffsets2D, Size2D, UnknownUnit, Vector2D};
-use fonts::{FontMetrics, ShapedTextSlice};
 use gradient::WebRenderGradient;
 use paint_api::display_list::{PaintDisplayListInfo, SpatialTreeNodeInfo};
 use servo_arc::Arc as ServoArc;
@@ -53,6 +52,7 @@ use webrender_api::{
 };
 use wr::units::LayoutVector2D;
 
+use crate::fonts::{FontMetrics, ShapedTextSlice};
 use crate::layout::context::{ImageResolver, ResolvedImage};
 use crate::layout::display_list::background::BackgroundPainter;
 use crate::layout::display_list::conversions::FilterToWebRender;

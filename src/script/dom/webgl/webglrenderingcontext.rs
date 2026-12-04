@@ -22,17 +22,17 @@ use pixels::{self, Alpha, PixelFormat, Snapshot, SnapshotPixelFormat};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::GenericSharedMemory;
 use servo_base::{Epoch, generic_channel};
-use servo_canvas_traits::webgl::WebGLError::*;
-use servo_canvas_traits::webgl::{
+use servo_config::pref;
+use webrender_api::ImageKey;
+
+use crate::canvas_traits::webgl::WebGLError::*;
+use crate::canvas_traits::webgl::{
     AlphaTreatment, GLContextAttributes, GLLimits, GlType, Parameter, ParameterString,
     SizedDataType, TexComponentType, TexDataType, TexFormat, TexParameter, WebGLCommand,
     WebGLCommandBacktrace, WebGLContextId, WebGLError, WebGLFramebufferBindingRequest, WebGLMsg,
     WebGLMsgSender, WebGLProgramId, WebGLResult, WebGLSLVersion, WebGLVersion, YAxisTreatment,
     webgl_channel,
 };
-use servo_config::pref;
-use webrender_api::ImageKey;
-
 use crate::script::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
 #[cfg(feature = "webxr")]
 use crate::script::dom::RootedPromise;

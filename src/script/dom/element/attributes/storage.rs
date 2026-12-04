@@ -248,8 +248,8 @@ impl<'a> AttrRef<'a> {
 
     /// Returns a summary for devtools.
     #[cfg(feature = "devtools")]
-    pub(crate) fn summarize(&self) -> devtools_traits::AttrInfo {
-        devtools_traits::AttrInfo {
+    pub(crate) fn summarize(&self) -> crate::devtools_traits::AttrInfo {
+        crate::devtools_traits::AttrInfo {
             namespace: (**self.namespace()).to_owned(),
             name: (**self.name()).to_owned(),
             value: (**self.value()).to_owned(),

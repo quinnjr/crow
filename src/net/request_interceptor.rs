@@ -5,12 +5,12 @@
 use content_security_policy::Destination;
 use embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
 use log::error;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::Request;
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{NetworkError, ResourceFetchTimingContainer};
 
 use crate::net::embedder::NetToEmbedderMsg;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::request::Request;
+use crate::net_traits::response::{Response, ResponseBody};
+use crate::net_traits::{NetworkError, ResourceFetchTimingContainer};
 
 #[derive(Clone)]
 pub struct RequestInterceptor {

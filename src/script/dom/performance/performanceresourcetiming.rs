@@ -4,13 +4,13 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use net_traits::ResourceFetchTiming;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_url::ServoUrl;
 use time::Duration;
 use xml5ever::LocalName;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
+use crate::net_traits::ResourceFetchTiming;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceResourceTimingBinding::PerformanceResourceTimingMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;

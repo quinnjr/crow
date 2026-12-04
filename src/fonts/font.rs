@@ -49,11 +49,11 @@ use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontVariation,
 };
 
-use crate::font_context::SkrifaFontCache;
-use crate::font_feature_values::ResolvedFontVariantAlternates;
-use crate::platform::font::{FontTable, PlatformFont};
-use crate::platform::font_list::fallback_font_families;
-use crate::{
+use crate::fonts::font_context::SkrifaFontCache;
+use crate::fonts::font_feature_values::ResolvedFontVariantAlternates;
+use crate::fonts::platform::font::{FontTable, PlatformFont};
+use crate::fonts::platform::font_list::fallback_font_families;
+use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontContext, FontData,
     FontDataAndIndex, FontDataError, FontIdentifier, FontTemplateRef, FontTemplateRefMethods,
     GlyphId, LocalFontIdentifier, ShapedText, Shaper, compute_used_font_features,

@@ -4,7 +4,6 @@
 
 use std::sync::Arc;
 
-use devtools_traits::DevtoolScriptControlMsg;
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Deserialize;
 use serde_json::Map;
@@ -14,6 +13,7 @@ use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::thread::ThreadActor;
 use crate::devtools::protocol::ClientRequest;
 use crate::devtools::{ActorMsg, EmptyReplyMsg};
+use crate::devtools_traits::DevtoolScriptControlMsg;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

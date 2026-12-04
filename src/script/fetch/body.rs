@@ -19,13 +19,13 @@ use js::rust::HandleValue;
 use js::rust::wrappers2::{JS_ClearPendingException, JS_GetPendingException, JS_ParseJSON};
 use js::typedarray::{ArrayBufferU8, Uint8};
 use mime::{self, Mime};
-use net_traits::request::{
-    BodyChunkRequest, BodyChunkResponse, BodySource as NetBodySource, RequestBody,
-};
 use servo_base::generic_channel::GenericSharedMemory;
 use url::form_urlencoded;
 
 use crate::constellation_traits::BlobImpl;
+use crate::net_traits::request::{
+    BodyChunkRequest, BodyChunkResponse, BodySource as NetBodySource, RequestBody,
+};
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_copy};
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::Blob_Binding::BlobMethods;

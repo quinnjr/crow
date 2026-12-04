@@ -14,19 +14,19 @@ use js::jsval::UndefinedValue;
 use js::realm::AutoRealm;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
-    CacheMode, CredentialsMode, RedirectMode, Referrer, RequestBuilder, RequestMode,
-    ServiceWorkersMode,
-};
-use net_traits::{
-    CoreResourceMsg, FetchChannels, MessageData, WebSocketDomAction, WebSocketNetworkEvent,
-};
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::{LazyCallback, lazy_callback};
 use servo_url::{ImmutableOrigin, ServoUrl};
 
 use crate::constellation_traits::BlobImpl;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{
+    CacheMode, CredentialsMode, RedirectMode, Referrer, RequestBuilder, RequestMode,
+    ServiceWorkersMode,
+};
+use crate::net_traits::{
+    CoreResourceMsg, FetchChannels, MessageData, WebSocketDomAction, WebSocketNetworkEvent,
+};
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
 use crate::script::dom::bindings::codegen::Bindings::WebSocketBinding::{

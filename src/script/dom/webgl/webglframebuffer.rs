@@ -9,14 +9,14 @@ use dom_struct::dom_struct;
 #[cfg(feature = "webxr")]
 use euclid::Size2D;
 use js::context::JSContext;
-use servo_canvas_traits::webgl::{
+#[cfg(feature = "webxr")]
+use webxr_api::Viewport;
+
+use crate::canvas_traits::webgl::{
     TexComponentType, TexFormat, WebGLCommand, WebGLError, WebGLFramebufferBindingRequest,
     WebGLFramebufferId, WebGLRenderbufferId, WebGLResult, WebGLTextureId, WebGLVersion,
     webgl_channel,
 };
-#[cfg(feature = "webxr")]
-use webxr_api::Viewport;
-
 use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::reflector::DomGlobal;

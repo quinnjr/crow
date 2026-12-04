@@ -37,8 +37,6 @@ use js::rust::wrappers2::{
 use js::rust::{Handle, MutableHandle, MutableHandleValue, get_object_class};
 use js::typedarray::JSObjectStorage;
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use net_traits::ReferrerPolicy;
-use net_traits::request::Referrer;
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel;
 use servo_base::generic_channel::GenericSend;
@@ -51,6 +49,8 @@ use crate::constellation_traits::{
     AuxiliaryWebViewCreationRequest, LoadData, LoadOrigin, NavigationHistoryBehavior,
     ScriptToConstellationMessage, TargetSnapshotParams,
 };
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::request::Referrer;
 use crate::script::DomTypeHolder;
 use crate::script::dom::bindings::conversions::{ToJSValConvertible, root_from_handleobject};
 use crate::script::dom::bindings::error::{Error, Fallible};

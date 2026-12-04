@@ -8,9 +8,9 @@ use dom_struct::dom_struct;
 use euclid::{Rect, Size2D};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLTextureId};
 use webxr_api::{ContextId as WebXRContextId, LayerId, LayerInit, Viewport};
 
+use crate::canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLTextureId};
 use crate::script::canvas_context::CanvasContext;
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;

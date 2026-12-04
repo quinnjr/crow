@@ -15,7 +15,7 @@ use num_traits::Zero as _;
 use read_fonts::types::GlyphId;
 
 use super::{GlyphShapingResult, unicode_script_to_iso15924_tag};
-use crate::{
+use crate::fonts::{
     Font, ShapedGlyph, ShapedText, ShapingFlags, ShapingOptions, fixed_to_float, float_to_fixed,
 };
 
@@ -117,7 +117,7 @@ impl Shaper {
         &self,
         font: &Font,
         text: &str,
-        options: &crate::ShapingOptions,
+        options: &crate::fonts::ShapingOptions,
         font_features: &[(Tag, u32)],
     ) -> HarfrustGlyphShapingResult {
         let direction = if options.flags.contains(ShapingFlags::RTL_FLAG) {

@@ -9,20 +9,15 @@
 # Read by scripts/test-unit.sh and scripts/test-unit.ps1.
 servo-background-hang-monitor
 servo-base
-servo-fonts
 servo-hyper-serde
 crow
-servo-media-gstreamer
-servo-net-traits
 servo-paint-api
 servo-pixels
 selectors
 servo-config
 servo-url
-servo-storage
 servo-storage-traits
 servo-xpath
 servo-deny-public-fields
 servo-dom-struct
 servo-webvtt
-servo-webgl

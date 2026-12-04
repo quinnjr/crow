@@ -6,11 +6,11 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use servo_canvas_traits::canvas::{
-    CanvasGradientStop, FillOrStrokeStyle, LinearGradientStyle, RadialGradientStyle,
-};
 
 use super::canvas_state::parse_color;
+use crate::canvas_traits::canvas::{
+    CanvasGradientStop, FillOrStrokeStyle, LinearGradientStyle, RadialGradientStyle,
+};
 use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasGradientMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult};
 use crate::script::dom::bindings::num::Finite;

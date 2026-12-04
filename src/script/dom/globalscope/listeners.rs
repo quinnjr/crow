@@ -4,7 +4,6 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use net_traits::filemanager_thread::{FileManagerResult, ReadFileProgress};
 use rustc_hash::{FxBuildHasher, FxHashMap};
 use servo_base::id::{BroadcastChannelRouterId, MessagePortId, MessagePortRouterId};
 use uuid::Uuid;
@@ -12,6 +11,7 @@ use uuid::Uuid;
 use crate::constellation_traits::{
     BlobImpl, BroadcastChannelMsg, MessagePortImpl, MessagePortMsg, ScriptToConstellationMessage,
 };
+use crate::net_traits::filemanager_thread::{FileManagerResult, ReadFileProgress};
 use crate::script::dom::GlobalScope;
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::refcounted::TrustedPromise;

@@ -36,17 +36,19 @@ use js::rust::wrappers2::{
 };
 use js::rust::{Handle, HandleValue, ToString, transform_str_to_source_text};
 use mime::Mime;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::mime_classifier::MimeClassifier;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    CredentialsMode, Destination, ParserMetadata, Referrer, RequestBuilder, RequestClient,
-    RequestId, RequestMode,
-};
-use net_traits::{FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
 use servo_config::pref;
 use servo_url::ServoUrl;
 
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::mime_classifier::MimeClassifier;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, ParserMetadata, Referrer, RequestBuilder, RequestClient,
+    RequestId, RequestMode,
+};
+use crate::net_traits::{
+    FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
 use crate::script::dom::bindings::codegen::Bindings::CSSStyleSheetBinding::{
     CSSStyleSheetInit, CSSStyleSheetMethods,
 };

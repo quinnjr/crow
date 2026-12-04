@@ -9,8 +9,6 @@ use std::thread;
 use std::time::Duration;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::DevtoolScriptControlMsg::{DropTimelineMarkers, SetTimelineMarkers};
-use devtools_traits::{DevtoolScriptControlMsg, TimelineMarker, TimelineMarkerType};
 use malloc_size_of_derive::MallocSizeOf;
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
@@ -23,6 +21,8 @@ use crate::devtools::actor::{Actor, ActorError, ActorRegistry};
 use crate::devtools::actors::framerate::FramerateActor;
 use crate::devtools::actors::memory::{MemoryActor, TimelineMemoryReply};
 use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::devtools_traits::DevtoolScriptControlMsg::{DropTimelineMarkers, SetTimelineMarkers};
+use crate::devtools_traits::{DevtoolScriptControlMsg, TimelineMarker, TimelineMarkerType};
 
 #[derive(MallocSizeOf)]
 pub(crate) struct TimelineActor {

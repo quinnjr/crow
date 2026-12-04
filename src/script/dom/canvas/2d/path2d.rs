@@ -7,8 +7,8 @@ use std::cell::RefCell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_canvas_traits::canvas::Path;
 
+use crate::canvas_traits::canvas::Path;
 use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::Path2DMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::UnrestrictedDoubleOrDOMPointInitOrUnrestrictedDoubleOrDOMPointInitSequence;
 use crate::script::dom::bindings::error::{Error, Fallible};

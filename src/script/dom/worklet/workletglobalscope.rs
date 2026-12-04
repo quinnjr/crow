@@ -10,14 +10,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::Sender;
-#[cfg(feature = "devtools")]
-use devtools_traits::ScriptToDevtoolsControlMsg;
 use dom_struct::dom_struct;
 use embedder_traits::ScriptToEmbedderChan;
 use js::context::JSContext;
-use net_traits::ResourceThreads;
-use net_traits::image_cache::ImageCache;
-use net_traits::request::UpgradeInsecureNavigations;
 use profile_traits::{mem, time};
 #[cfg(feature = "devtools")]
 use servo_base::generic_channel::GenericCallback;
@@ -27,6 +22,11 @@ use storage_traits::StorageThreads;
 use stylo_atoms::Atom;
 
 use crate::constellation_traits::ScriptToConstellationSender;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::net_traits::ResourceThreads;
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::request::UpgradeInsecureNavigations;
 use crate::script::dom::Window;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::DomRoot;

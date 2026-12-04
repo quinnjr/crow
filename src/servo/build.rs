@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "../devtools/build.rs"]
 mod devtools_build;
+#[path = "../media/backends/ohos/build.rs"]
+mod media_ohos_build;
 #[path = "../script_bindings/build.rs"]
 mod script_bindings_build;
 
@@ -29,6 +31,8 @@ fn main() {
     script_bindings_build::generate(&manifest_dir.join("../script_bindings"), &bindings);
     copy_script_bindings_module(&bindings, &out_dir.join("script_bindings"));
     copy_script_bindings_output(&bindings, &out_dir);
+
+    media_ohos_build::emit_sdk_api_cfgs();
 
     if env::var_os("CARGO_FEATURE_DEVTOOLS").is_some() {
         devtools_build::write_build_id(&out_dir.join("devtools"));

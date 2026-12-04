@@ -11,14 +11,14 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::request::RequestId;
-use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use servo_url::ServoUrl;
 use servo_webvtt::cue::settings::WebVttCue;
 use servo_webvtt::{IncrementalWebVTTParser, WebVttParserSink};
 
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::request::RequestId;
+use crate::net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
 use crate::script::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::HTMLMediaElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLTrackElementBinding::{
     HTMLTrackElementConstants, HTMLTrackElementMethods,

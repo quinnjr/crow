@@ -4,7 +4,8 @@
 
 use glow::{self as gl, Context as Gl, HasContext};
 use num_traits::AsPrimitive;
-use servo_canvas_traits::webgl::{GLLimits, WebGLVersion};
+
+use crate::canvas_traits::webgl::{GLLimits, WebGLVersion};
 type GLenum = u32;
 
 pub trait GLLimitsDetect {

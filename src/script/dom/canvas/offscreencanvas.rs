@@ -12,9 +12,9 @@ use js::rust::{HandleObject, HandleValue};
 use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
 use servo_base::id::{OffscreenCanvasId, OffscreenCanvasIndex};
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
 
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
 use crate::constellation_traits::{BlobImpl, TransferableOffscreenCanvas};
 use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext};
 #[cfg(feature = "webgl")]

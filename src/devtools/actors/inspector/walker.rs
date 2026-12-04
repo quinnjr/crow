@@ -7,10 +7,6 @@
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::DevtoolScriptControlMsg::{
-    GetChildren, GetDocumentElement, GetInnerOrOuterHTML, GetRootNode,
-};
-use devtools_traits::{DomMutation, GetHTMLType};
 use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
@@ -25,6 +21,10 @@ use crate::devtools::actors::inspector::node::{NodeActor, NodeActorMsg};
 use crate::devtools::actors::long_string::{LongStringActor, LongStringObj};
 use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
 use crate::devtools::{ActorMsg, EmptyReplyMsg, StreamId};
+use crate::devtools_traits::DevtoolScriptControlMsg::{
+    GetChildren, GetDocumentElement, GetInnerOrOuterHTML, GetRootNode,
+};
+use crate::devtools_traits::{DomMutation, GetHTMLType};
 
 #[derive(Serialize)]
 pub(crate) struct WalkerMsg {

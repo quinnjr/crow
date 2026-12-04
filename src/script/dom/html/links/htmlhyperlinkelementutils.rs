@@ -4,10 +4,10 @@
 
 use html5ever::{local_name, ns};
 use js::context::{JSContext, NoGC};
-use net_traits::blob_url_store::UrlWithBlobClaim;
 use num_traits::ToPrimitive;
 use servo_url::ServoUrl;
 
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::script::dom::activation::Activatable;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
 use crate::script::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;

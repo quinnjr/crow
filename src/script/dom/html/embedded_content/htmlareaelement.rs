@@ -13,11 +13,11 @@ use euclid::default::Point2D;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::blob_url_store::UrlWithBlobClaim;
 use style::attr::AttrValue;
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::script::dom::bindings::codegen::Bindings::HTMLAreaElementBinding::HTMLAreaElementMethods;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};

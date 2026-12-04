@@ -7,7 +7,7 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 
-use devtools_traits::{
+use crate::devtools_traits::{
     BlackboxCoverage, DebuggerValue, DevtoolScriptControlMsg, EvaluateJSReply,
     GetEnvironmentRequest, ScriptToDevtoolsControlMsg, SourceInfo,
 };
@@ -17,7 +17,7 @@ use embedder_traits::resources::{self, Resource};
 use js::context::JSContext;
 use js::rust::HandleValue;
 use js::rust::wrappers2::JS_DefineDebuggerObject;
-use net_traits::ResourceThreads;
+use crate::net_traits::ResourceThreads;
 use profile_traits::{mem, time};
 use crate::script_bindings::callback::{RootedCallback, TracedCallback};
 use crate::script_bindings::cell::DomRefCell;
@@ -73,7 +73,7 @@ pub(crate) struct DebuggerGlobalScope {
     devtools_to_script_sender: GenericSender<DevtoolScriptControlMsg>,
     #[no_trace]
     get_possible_breakpoints_result_sender:
-        RefCell<Option<GenericSender<Vec<devtools_traits::RecommendedBreakpointLocation>>>>,
+        RefCell<Option<GenericSender<Vec<crate::devtools_traits::RecommendedBreakpointLocation>>>>,
     #[no_trace]
     eval_result_sender: RefCell<Option<GenericSender<EvaluateJSReply>>>,
     #[no_trace]
@@ -291,7 +291,7 @@ impl DebuggerGlobalScope {
         &self,
         cx: &mut JSContext,
         spidermonkey_id: u32,
-        result_sender: GenericSender<Vec<devtools_traits::RecommendedBreakpointLocation>>,
+        result_sender: GenericSender<Vec<crate::devtools_traits::RecommendedBreakpointLocation>>,
     ) {
         assert!(
             self.get_possible_breakpoints_result_sender
@@ -596,13 +596,15 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
         let _ = sender.send(
             result
                 .into_iter()
-                .map(|entry| devtools_traits::RecommendedBreakpointLocation {
-                    script_id: entry.scriptId,
-                    offset: entry.offset,
-                    line_number: entry.lineNumber,
-                    column_number: entry.columnNumber,
-                    is_step_start: entry.isStepStart,
-                })
+                .map(
+                    |entry| crate::devtools_traits::RecommendedBreakpointLocation {
+                        script_id: entry.scriptId,
+                        offset: entry.offset,
+                        line_number: entry.lineNumber,
+                        column_number: entry.columnNumber,
+                        is_step_start: entry.isStepStart,
+                    },
+                )
                 .collect(),
         );
     }
@@ -618,13 +620,13 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
             .expect("Guaranteed by Self::fire_eval()");
 
         let has_exception = result.hasException.unwrap_or(false);
-        let value = match serde_json::from_str::<devtools_traits::DebuggerValue>(
+        let value = match serde_json::from_str::<crate::devtools_traits::DebuggerValue>(
             &result.serializedValue.str(),
         ) {
             Ok(value) => value,
             Err(error) => {
                 warn!("Failed to parse serialized debugger eval value: {error}");
-                devtools_traits::DebuggerValue::StringValue(
+                crate::devtools_traits::DebuggerValue::StringValue(
                     "failed to parse eval result".to_string(),
                 )
             },
@@ -648,14 +650,15 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
         let chan = self.upcast::<GlobalScope>().devtools_chan()?;
         let (tx, rx) = channel::<String>().unwrap();
 
-        let value =
-            match serde_json::from_str::<devtools_traits::DebuggerValue>(&serialized_value.str()) {
-                Ok(value) => value,
-                Err(error) => {
-                    warn!("Failed to parse serialized debugger object value: {error}");
-                    return None;
-                },
-            };
+        let value = match serde_json::from_str::<crate::devtools_traits::DebuggerValue>(
+            &serialized_value.str(),
+        ) {
+            Ok(value) => value,
+            Err(error) => {
+                warn!("Failed to parse serialized debugger object value: {error}");
+                return None;
+            },
+        };
 
         let msg = ScriptToDevtoolsControlMsg::CreateObjectActor(tx, value);
         let _ = chan.send(msg);
@@ -674,13 +677,13 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
             index: Index::new(pipeline_id.index).expect("`pipelineId.index` must not be zero"),
         };
 
-        let frame_offset = devtools_traits::FrameOffset {
+        let frame_offset = crate::devtools_traits::FrameOffset {
             actor: frame_offset.frameActorId.clone().into(),
             column: frame_offset.column,
             line: frame_offset.line,
         };
 
-        let pause_reason = devtools_traits::PauseReason {
+        let pause_reason = crate::devtools_traits::PauseReason {
             type_: pause_reason.type_.clone().into(),
             on_next: pause_reason.onNext,
         };
@@ -709,7 +712,7 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
         let chan = self.upcast::<GlobalScope>().devtools_chan()?;
         let (tx, rx) = channel::<String>().unwrap();
 
-        let this_value = match serde_json::from_str::<devtools_traits::DebuggerValue>(
+        let this_value = match serde_json::from_str::<crate::devtools_traits::DebuggerValue>(
             &result.serializedThis.str(),
         ) {
             Ok(this_value) => this_value,
@@ -719,7 +722,7 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
             },
         };
 
-        let frame = devtools_traits::FrameInfo {
+        let frame = crate::devtools_traits::FrameInfo {
             display_name: result.displayName.clone().map(String::from),
             on_stack: result.onStack,
             oldest: result.oldest,
@@ -753,9 +756,10 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
         let chan = self.upcast::<GlobalScope>().devtools_chan()?;
         let (tx, rx) = channel::<String>().unwrap();
 
-        let binding_variables = match serde_json::from_str::<Vec<devtools_traits::PropertyDescriptor>>(
-            &environment.serializedBindings.str(),
-        ) {
+        let binding_variables = match serde_json::from_str::<
+            Vec<crate::devtools_traits::PropertyDescriptor>,
+        >(&environment.serializedBindings.str())
+        {
             Ok(binding_variables) => binding_variables,
             Err(error) => {
                 warn!("Failed to parse serialized debugger environment bindings: {error}");
@@ -774,7 +778,7 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
             },
             None => None,
         };
-        let environment = devtools_traits::EnvironmentInfo {
+        let environment = crate::devtools_traits::EnvironmentInfo {
             type_: environment.type_.clone().map(String::from),
             scope_kind: environment.scopeKind.clone().map(String::from),
             function_display_name: environment.functionDisplayName.clone().map(String::from),

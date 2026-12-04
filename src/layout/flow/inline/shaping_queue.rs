@@ -5,7 +5,6 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use fonts::{ShapedText, ShapedTextSlice, ShapedTextSlicer, ShapingOptions, TrailingWhiteSpace};
 use icu_properties::props::{EnumeratedProperty, GeneralCategory, LineBreak};
 use icu_segmenter::options::LineBreakOptions;
 use servo_base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf32CodeUnits};
@@ -16,6 +15,9 @@ use style::properties::ComputedValues;
 use style::properties::style_structs::InheritedText;
 use unicode_script::Script;
 
+use crate::fonts::{
+    ShapedText, ShapedTextSlice, ShapedTextSlicer, ShapingOptions, TrailingWhiteSpace,
+};
 use crate::layout::ArcRefCell;
 use crate::layout::flow::inline::line_breaker::LineBreaker;
 use crate::layout::flow::inline::text_run::{

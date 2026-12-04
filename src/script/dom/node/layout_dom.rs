@@ -5,7 +5,6 @@
 //! Methods for layout of node
 
 use atomic_refcell::AtomicRef;
-use net_traits::image_cache::Image;
 use pixels::ImageMetadata;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{BrowsingContextId, PipelineId};
@@ -18,6 +17,7 @@ use crate::layout_api::{
     GenericLayoutData, HTMLCanvasData, HTMLMediaData, LayoutElementType, LayoutNodeType,
     SVGElementData,
 };
+use crate::net_traits::image_cache::Image;
 use crate::script::dom::bindings::inheritance::{CharacterDataTypeId, NodeTypeId};
 use crate::script::dom::bindings::root::{LayoutDom, ToLayout, ToLayoutOptional};
 use crate::script::dom::document::Document;

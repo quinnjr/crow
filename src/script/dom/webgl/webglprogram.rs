@@ -9,11 +9,11 @@ use std::collections::HashSet;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use servo_base::text::Utf8CodeUnits;
-use servo_canvas_traits::webgl::{
+
+use crate::canvas_traits::webgl::{
     ActiveAttribInfo, ActiveUniformBlockInfo, ActiveUniformInfo, WebGLCommand, WebGLError,
     WebGLProgramId, WebGLResult, webgl_channel,
 };
-
 use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants2;
 use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants as constants;
 use crate::script::dom::bindings::inheritance::Castable;

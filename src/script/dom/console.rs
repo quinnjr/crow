@@ -7,12 +7,6 @@ use std::fmt::Write as _;
 use std::ptr::{self, NonNull};
 use std::slice;
 
-#[cfg(feature = "devtools")]
-use devtools_traits::{
-    ConsoleMessage, ConsoleMessageFields, DebuggerValue, FunctionPreview, ObjectPreview,
-    PropertyDescriptor as DevtoolsPropertyDescriptor, ScriptToDevtoolsControlMsg, StackFrame,
-    get_time_stamp,
-};
 use embedder_traits::{ConsoleLogLevel, EmbedderMsg};
 use js::context::JSContext;
 use js::conversions::jsstr_to_string;
@@ -36,6 +30,12 @@ use js::rust::wrappers2::{
 use js::rust::{CapturedJSStack, describe_scripted_caller, for_of};
 use js::rust::{HandleObject, HandleValue, IdVector, ToNumber, ToString};
 
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{
+    ConsoleMessage, ConsoleMessageFields, DebuggerValue, FunctionPreview, ObjectPreview,
+    PropertyDescriptor as DevtoolsPropertyDescriptor, ScriptToDevtoolsControlMsg, StackFrame,
+    get_time_stamp,
+};
 use crate::script::dom::bindings::codegen::Bindings::ConsoleBinding::consoleMethods;
 #[cfg(feature = "devtools")]
 use crate::script::dom::bindings::error::report_pending_exception;

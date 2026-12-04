@@ -15,7 +15,6 @@ use http::Method;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use mime::{self, Mime};
-use net_traits::request::Referrer;
 use rand::random;
 use rustc_hash::FxBuildHasher;
 use style::attr::AttrValue;
@@ -24,6 +23,7 @@ use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
 use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
+use crate::net_traits::request::Referrer;
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;

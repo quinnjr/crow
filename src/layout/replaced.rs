@@ -10,8 +10,6 @@ use data_url::DataUrl;
 use embedder_traits::ViewportDetails;
 use euclid::{Scale, Size2D};
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::image_cache::{Image, ImageOrMetadataAvailable, VectorImage};
-use net_traits::request::InternalRequest;
 use servo_arc::Arc as ServoArc;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{BrowsingContextId, PipelineId};
@@ -48,6 +46,8 @@ use crate::layout::style_ext::{AspectRatio, Clamp, ComputedValuesExt, LayoutStyl
 use crate::layout_api::{
     IFrameSize, LayoutElement, LayoutImageDestination, LayoutNode, SVGElementData,
 };
+use crate::net_traits::image_cache::{Image, ImageOrMetadataAvailable, VectorImage};
+use crate::net_traits::request::InternalRequest;
 use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(Debug, MallocSizeOf)]

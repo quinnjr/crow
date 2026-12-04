@@ -13,14 +13,14 @@ use html5ever::tokenizer::{
 use html5ever::{Attribute, LocalName, local_name};
 use js::jsapi::JSTracer;
 use markup5ever::TokenizerResult;
-use net_traits::request::{
-    CorsSettings, CredentialsMode, Destination, ParserMetadata, Referrer, RequestClient,
-};
-use net_traits::{CoreResourceMsg, FetchChannels, ReferrerPolicy, ResourceThreads};
 use servo_base::generic_channel::GenericSend;
 use servo_base::id::{PipelineId, WebViewId};
 use servo_url::ServoUrl;
 
+use crate::net_traits::request::{
+    CorsSettings, CredentialsMode, Destination, ParserMetadata, Referrer, RequestClient,
+};
+use crate::net_traits::{CoreResourceMsg, FetchChannels, ReferrerPolicy, ResourceThreads};
 use crate::script::dom::GlobalScope;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::trace::{CustomTraceable, JSTraceable};

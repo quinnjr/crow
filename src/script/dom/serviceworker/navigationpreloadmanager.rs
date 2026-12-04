@@ -5,8 +5,8 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use net_traits::trim_http_whitespace;
 
+use crate::net_traits::trim_http_whitespace;
 use crate::script::dom::bindings::codegen::Bindings::NavigationPreloadManagerBinding::{
     NavigationPreloadManagerMethods, NavigationPreloadState,
 };

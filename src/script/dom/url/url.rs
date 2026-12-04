@@ -9,15 +9,15 @@ use std::rc::Rc;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use net_traits::CoreResourceMsg;
-use net_traits::blob_url_store::parse_blob_url;
-use net_traits::filemanager_thread::FileManagerThreadMsg;
 use profile_traits::generic_channel;
 use servo_base::generic_channel::GenericSend;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use url::Url;
 use uuid::Uuid;
 
+use crate::net_traits::CoreResourceMsg;
+use crate::net_traits::blob_url_store::parse_blob_url;
+use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
 use crate::script::dom::bindings::codegen::Bindings::URLBinding::URLMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
 use crate::script::dom::bindings::reflector::DomGlobal;

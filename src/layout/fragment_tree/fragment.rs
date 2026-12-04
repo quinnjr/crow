@@ -9,7 +9,6 @@ use std::sync::atomic::AtomicBool;
 use app_units::Au;
 use atomic_refcell::AtomicRef;
 use euclid::{Point2D, Rect, Size2D};
-use fonts::{FontMetrics, ShapedTextSlice};
 use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use servo_base::cross_process_instant::CrossProcessInstant;
@@ -24,6 +23,7 @@ use style_traits::CSSPixel;
 use webrender_api::{FontInstanceKey, ImageKey};
 
 use super::{BaseFragment, BoxFragment, HoistedSharedFragment, PositioningFragment, Tag};
+use crate::fonts::{FontMetrics, ShapedTextSlice};
 use crate::layout::SharedStyle;
 use crate::layout::cell::{ArcRefCell, RefOrAtomicRef};
 use crate::layout::flow::inline::text_run::SharedTextRunData;

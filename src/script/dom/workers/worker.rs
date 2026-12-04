@@ -9,20 +9,20 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::{Sender, unbounded};
-#[cfg(feature = "devtools")]
-use devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleObject, HandleValue};
-use net_traits::request::Referrer;
 #[cfg(feature = "devtools")]
 use servo_base::generic_channel;
 use servo_base::id::WorkerId;
 use uuid::Uuid;
 
 use crate::constellation_traits::{StructuredSerializedData, WorkerScriptLoadOrigin};
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
+use crate::net_traits::request::Referrer;
 use crate::script::dom::abstractworker::{MessageData, SimpleWorkerErrorHandler, WorkerScriptMsg};
 use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
 use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::{

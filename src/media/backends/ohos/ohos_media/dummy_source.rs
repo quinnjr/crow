@@ -4,7 +4,7 @@
 
 use malloc_size_of_derive::MallocSizeOf;
 
-use crate::ohos_media::source_builder::MediaSourceBuilder;
+use crate::media_ohos::ohos_media::source_builder::MediaSourceBuilder;
 
 #[derive(MallocSizeOf)]
 pub struct MediaSourceWrapper {}

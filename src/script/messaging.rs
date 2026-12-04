@@ -10,11 +10,7 @@ use std::result::Result;
 use std::time::Instant;
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Select, SelectedOperation, SendError, Sender};
-#[cfg(feature = "devtools")]
-use devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
 use embedder_traits::{EmbedderControlId, EmbedderControlResponse, ScriptToEmbedderChan};
-use net_traits::FetchResponseMsg;
-use net_traits::image_cache::ImageCacheResponseMessage;
 use profile_traits::mem::{self as profile_mem, OpaqueSender, ReportsChan};
 use profile_traits::time::{self as profile_time};
 use rustc_hash::FxHashSet;
@@ -28,6 +24,10 @@ use timers::TimerScheduler;
 use webgpu_traits::WebGPUMsg;
 
 use crate::constellation_traits::ScriptToConstellationMessage;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
+use crate::net_traits::FetchResponseMsg;
+use crate::net_traits::image_cache::ImageCacheResponseMessage;
 use crate::script::dom::WorkletExecutor;
 use crate::script::dom::abstractworker::WorkerScriptMsg;
 use crate::script::dom::bindings::trace::CustomTraceable;

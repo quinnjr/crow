@@ -7,8 +7,9 @@ use std::thread;
 use std::time::Duration;
 
 use futures::Future;
-use net_traits::AsyncRuntime;
 use tokio::runtime::{Builder, Handle, Runtime};
+
+use crate::net_traits::AsyncRuntime;
 
 /// The actual runtime,
 /// to be used as part of shut-down.

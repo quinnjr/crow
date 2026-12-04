@@ -16,9 +16,9 @@ use storage_traits::indexeddb::{
     IndexedDBRecord, IndexedDBTxnMode, KeyPath, PutItemResult,
 };
 
-use crate::indexeddb::IndexedDBDescription;
-use crate::indexeddb::engines::{KvsEngine, KvsTransaction};
-use crate::shared::{DB_INIT_PRAGMAS, DB_PRAGMAS};
+use crate::storage::indexeddb::IndexedDBDescription;
+use crate::storage::indexeddb::engines::{KvsEngine, KvsTransaction};
+use crate::storage::shared::{DB_INIT_PRAGMAS, DB_PRAGMAS};
 
 mod create;
 mod database_model;
@@ -889,10 +889,12 @@ mod tests {
     };
     use url::Host;
 
-    use crate::ClientStorageThreadFactory;
-    use crate::indexeddb::IndexedDBDescription;
-    use crate::indexeddb::engines::sqlite::encoding;
-    use crate::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction, SqliteEngine};
+    use crate::storage::ClientStorageThreadFactory;
+    use crate::storage::indexeddb::IndexedDBDescription;
+    use crate::storage::indexeddb::engines::sqlite::encoding;
+    use crate::storage::indexeddb::engines::{
+        KvsEngine, KvsOperation, KvsTransaction, SqliteEngine,
+    };
 
     fn install_test_namespace() {
         PipelineNamespace::install(PipelineNamespaceId(1));

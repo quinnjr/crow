@@ -17,14 +17,6 @@ use log::{debug, error, warn};
 use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps};
 use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
-use net_traits::image_cache::{
-    FontResolver, Image, ImageCache, ImageCacheFactory, ImageCacheResponseCallback,
-    ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener, ImageOrMetadataAvailable,
-    ImageResponse, PendingImageId, RasterizationCompleteResponse, RasterizationResult, SvgFontFace,
-    SvgFontRequest, VectorImage,
-};
-use net_traits::request::CorsSettings;
-use net_traits::{FetchResponseMsg, Metadata, NetworkError};
 use paint_api::{CrossProcessPaintApi, ImageUpdate, SerializableImageData};
 use parking_lot::Mutex;
 use pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, load_from_memory};
@@ -46,6 +38,14 @@ use webrender_api::ImageKey as WebRenderImageKey;
 use webrender_api::units::DeviceIntSize;
 
 use crate::net::image_cache::KeyCacheState::PipelineClosed;
+use crate::net_traits::image_cache::{
+    FontResolver, Image, ImageCache, ImageCacheFactory, ImageCacheResponseCallback,
+    ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener, ImageOrMetadataAvailable,
+    ImageResponse, PendingImageId, RasterizationCompleteResponse, RasterizationResult, SvgFontFace,
+    SvgFontRequest, VectorImage,
+};
+use crate::net_traits::request::CorsSettings;
+use crate::net_traits::{FetchResponseMsg, Metadata, NetworkError};
 
 thread_local! {
     pub static SUPPRESS_ABORT_IN_PANIC_HOOK: Cell<bool> = const { Cell::new(false) };

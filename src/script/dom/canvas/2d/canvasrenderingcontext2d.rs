@@ -7,10 +7,10 @@ use euclid::default::Size2D;
 use js::context::{JSContext, NoGC};
 use pixels::Snapshot;
 use servo_base::{Epoch, generic_channel};
-use servo_canvas_traits::canvas::{CanvasCommand, CanvasId};
 use webrender_api::ImageKey;
 
 use super::canvas_state::CanvasState;
+use crate::canvas_traits::canvas::{CanvasCommand, CanvasId};
 use crate::script::canvas_context::{
     CanvasContext, CanvasHelpers, HTMLCanvasElementOrOffscreenCanvas,
 };

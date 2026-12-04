@@ -17,12 +17,6 @@ use embedder_traits::{
 use headers::{ContentLength, ContentRange, ContentType, HeaderMap, HeaderMapExt, Range};
 use log::warn;
 use mime::Mime;
-use net_traits::blob_url_store::{BlobBuf, BlobTokenCommunicator, BlobURLStoreError};
-use net_traits::filemanager_thread::{
-    FileManagerResult, FileManagerThreadError, FileManagerThreadMsg, FileTokenCheck,
-    GetTokenForFileReply, ReadFileProgress, RelativePos,
-};
-use net_traits::response::{Response, ResponseBody};
 use parking_lot::{Mutex, RwLock};
 use profile_traits::generic_callback::GenericCallback;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -39,6 +33,12 @@ use crate::net::async_runtime::spawn_task;
 use crate::net::embedder::NetToEmbedderMsg;
 use crate::net::fetch::methods::{CancellationListener, Data, RangeRequestBounds};
 use crate::net::protocols::get_range_request_bounds;
+use crate::net_traits::blob_url_store::{BlobBuf, BlobTokenCommunicator, BlobURLStoreError};
+use crate::net_traits::filemanager_thread::{
+    FileManagerResult, FileManagerThreadError, FileManagerThreadMsg, FileTokenCheck,
+    GetTokenForFileReply, ReadFileProgress, RelativePos,
+};
+use crate::net_traits::response::{Response, ResponseBody};
 
 pub const FILE_CHUNK_SIZE: usize = 32768; // 32 KB
 
@@ -639,7 +639,7 @@ impl FileManagerStore {
         origin: ImmutableOrigin,
         relative_path: Option<String>,
     ) -> Result<SelectedFile, FileManagerThreadError> {
-        use net_traits::filemanager_thread::FileManagerThreadError::FileSystemError;
+        use crate::net_traits::filemanager_thread::FileManagerThreadError::FileSystemError;
 
         let metadata = file_path
             .metadata()

@@ -29,9 +29,9 @@ use num_traits::Zero;
 use read_fonts::types::Tag;
 
 use super::{GlyphShapingResult, ShapedGlyph, unicode_script_to_iso15924_tag};
-use crate::font::FontTableMethods;
-use crate::platform::font::FontTable;
-use crate::{
+use crate::fonts::font::FontTableMethods;
+use crate::fonts::platform::font::FontTable;
+use crate::fonts::{
     Font, GlyphId, ShapedText, ShapingFlags, ShapingOptions, fixed_to_float, float_to_fixed,
 };
 

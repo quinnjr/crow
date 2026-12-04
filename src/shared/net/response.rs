@@ -14,10 +14,10 @@ use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
 use servo_url::ServoUrl;
 
-use crate::fetch::headers::extract_mime_type_as_mime;
-use crate::http_status::HttpStatus;
-use crate::resource_fetch_timing::{ResourceFetchTimingContainer, ResourceTimingType};
-use crate::{
+use crate::net_traits::fetch::headers::extract_mime_type_as_mime;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::resource_fetch_timing::{ResourceFetchTimingContainer, ResourceTimingType};
+use crate::net_traits::{
     FetchMetadata, FilteredMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
     TlsSecurityInfo,
 };
