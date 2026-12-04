@@ -115,7 +115,9 @@ pub use crate::gamepad_delegate::{
 };
 pub use crate::geolocation_delegate::{GeolocationDelegate, PositionRequest, PositionWatch};
 #[cfg(feature = "llm")]
-pub use crate::llm_process::{LLM_PROCESS_FLAG, LlmConfig, LlmEvent, LlmProcess, run_llm_process};
+pub use crate::llm_process::{
+    LLM_PROCESS_FLAG, LlmConfig, LlmEvent, LlmLoadError, LlmProcess, run_llm_process,
+};
 pub use crate::network_manager::{CacheEntry, NetworkManager};
 #[cfg(feature = "multiprocess")]
 pub use crate::servo::run_content_process;

@@ -88,9 +88,11 @@ js_jit = ["script/js_jit"]
 # Spike: run a small LLM (via llama-rs) in a child process. See `llm_process.rs`.
 llm = ["dep:llama-rs"]
 # GPU inference for the LLM process. Metal (macOS) and DX12 (Windows) come with
-# `llm`. CUDA needs the CUDA toolkit; Vulkan needs `glslc` or
-# `glslangValidator` at build time. At runtime llama-rs picks the first that
-# works, in the order CUDA, Metal, DX12, Vulkan, and falls back to the CPU.
+# `llm`, and their shaders are compiled at build time: Metal needs Xcode's
+# Metal toolchain (`xcrun metal`) and DX12 needs `dxc` from the Windows SDK.
+# CUDA needs the CUDA toolkit; Vulkan needs `glslc` or `glslangValidator`.
+# If a GPU device is found but the model can't start on it, llama-rs exits the
+# process, and `LlmProcess::start` retries on the CPU.
 llm-cuda = ["llm", "llama-rs/cuda"]
 llm-vulkan = ["llm", "llama-rs/vulkan"]
 # The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these

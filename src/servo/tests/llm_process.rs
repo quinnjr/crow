@@ -10,18 +10,19 @@
 //! `--llm-process <token>`. Set `CROW_LLM_TEST_MODEL` to a small GGUF model to
 //! also run a real generation.
 
-use crow::{LLM_PROCESS_FLAG, LlmConfig, LlmEvent, LlmProcess, run_llm_process};
+use crow::{LLM_PROCESS_FLAG, LlmConfig, LlmEvent, LlmLoadError, LlmProcess, run_llm_process};
 
 /// The child starts and talks to the parent, and reports a model that can't
 /// be loaded instead of crashing.
 fn test_llm_process_reports_missing_model() -> Result<(), String> {
     let mut process = LlmProcess::spawn(LlmConfig::new("/nonexistent/model.gguf"))
         .map_err(|error| error.to_string())?;
-    if process.wait_until_ready().is_ok() {
-        return Err("loading a missing model should fail".into());
+    match process.wait_until_ready() {
+        Err(LlmLoadError::LoadFailed(_)) => {},
+        other => return Err(format!("expected a load failure, got {other:?}")),
     }
     let events = process
-        .generate("hello", 4, false)
+        .generate("hello", 4)
         .map_err(|error| error.to_string())?;
     match events.recv() {
         Ok(LlmEvent::Error(_)) => Ok(()),
@@ -37,11 +38,9 @@ fn test_llm_process_generates() -> Result<(), String> {
     let mut config = LlmConfig::new(model);
     config.temperature = 0.0;
     config.seed = Some(1);
-    let mut process = LlmProcess::spawn(config).map_err(|error| error.to_string())?;
-    let backend = process.wait_until_ready()?;
-    println!("LLM process running on backend: {backend}");
+    let process = LlmProcess::start(config)?;
     let events = process
-        .generate("What is the capital of France?", 32, true)
+        .generate("What is the capital of France?", 32)
         .map_err(|error| error.to_string())?;
     let mut text = String::new();
     loop {
@@ -85,14 +84,32 @@ fn main() {
         return;
     }
     // nextest runs each test on its own as `<binary> <name> --exact`.
-    let filter: Vec<&String> = args
-        .iter()
-        .skip(1)
-        .filter(|arg| !arg.starts_with("--"))
-        .collect();
+    // `cargo test` passes substring filters, and options that take a value.
+    let exact = args.iter().any(|arg| arg == "--exact");
+    let mut filters = Vec::new();
+    let mut skips = Vec::new();
+    let mut rest = args.iter().skip(1);
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--skip" => skips.extend(rest.next()),
+            "--test-threads" | "--format" | "--color" | "--logfile" | "-Z" => {
+                rest.next();
+            },
+            _ if arg.starts_with('-') => {},
+            _ => filters.push(arg.as_str()),
+        }
+    }
+    let matches = |name: &str, pattern: &str| {
+        if exact {
+            name == pattern
+        } else {
+            name.contains(pattern)
+        }
+    };
     let mut failed = false;
     for (name, test) in tests {
-        if !filter.is_empty() && !filter.iter().any(|arg| *arg == name) {
+        let selected = filters.is_empty() || filters.iter().any(|pattern| matches(name, pattern));
+        if !selected || skips.iter().any(|pattern| matches(name, pattern)) {
             continue;
         }
         match test() {

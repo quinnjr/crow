@@ -18,7 +18,7 @@
 
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
-use std::{env, io, thread};
+use std::{env, fmt, io, thread};
 
 use ipc_channel::ipc::{self, IpcOneShotServer, IpcReceiver, IpcSender};
 use serde::{Deserialize, Serialize};
@@ -29,7 +29,9 @@ pub const LLM_PROCESS_FLAG: &str = "--llm-process";
 /// How to load the model in the child process.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct LlmConfig {
-    /// Path to a GGUF (or ONNX) model file on disk.
+    /// Path to a GGUF model file, or to a SafeTensors model directory (one
+    /// holding `config.json`). ONNX would need llama-rs's `onnx` feature, which
+    /// this build leaves off.
     pub model_path: String,
     /// Sampling temperature. `0.0` is greedy.
     pub temperature: f32,
@@ -37,9 +39,10 @@ pub struct LlmConfig {
     pub seed: Option<u64>,
     /// Cap on the context length, which bounds the size of the KV cache.
     pub max_context_len: Option<usize>,
-    /// Run on a GPU if one is available. llama-rs tries the GPU backends
-    /// compiled in (CUDA, Metal, DX12, Vulkan, in that order) and falls back
-    /// to the CPU if none of them starts.
+    /// Run on a GPU if one is available, using the GPU backends compiled into
+    /// llama-rs. If no GPU device is found, llama-rs runs on the CPU. If a
+    /// device is found but llama-rs can't start the model on it, llama-rs
+    /// exits the process; [`LlmProcess::start`] then retries on the CPU.
     pub use_gpu: bool,
 }
 
@@ -66,12 +69,29 @@ pub enum LlmEvent {
     Error(String),
 }
 
+/// Why the child process has no model loaded.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LlmLoadError {
+    /// llama-rs could not load the model.
+    LoadFailed(String),
+    /// The child process exited before it reported whether the model loaded.
+    ProcessExited(String),
+}
+
+impl fmt::Display for LlmLoadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::LoadFailed(error) => write!(f, "could not load the model: {error}"),
+            Self::ProcessExited(error) => write!(f, "the LLM process exited: {error}"),
+        }
+    }
+}
+
 #[derive(Deserialize, Serialize)]
 enum LlmRequest {
     Generate {
         prompt: String,
         max_tokens: usize,
-        use_chat_template: bool,
         reply: IpcSender<LlmEvent>,
     },
     Shutdown,
@@ -82,18 +102,41 @@ enum LlmRequest {
 struct LlmSetup {
     config: LlmConfig,
     requests: IpcReceiver<LlmRequest>,
-    ready: IpcSender<Result<String, String>>,
+    ready: IpcSender<Result<(), String>>,
 }
 
 /// A handle to a running LLM child process. Dropping it shuts the child down.
 pub struct LlmProcess {
     child: Child,
     requests: IpcSender<LlmRequest>,
-    ready: Option<IpcReceiver<Result<String, String>>>,
-    backend: Option<String>,
+    ready: Option<IpcReceiver<Result<(), String>>>,
+    load_result: Option<Result<(), LlmLoadError>>,
 }
 
 impl LlmProcess {
+    /// Start the child process and wait for it to load the model. If the
+    /// child exits while loading on the GPU, start a new one on the CPU.
+    pub fn start(config: LlmConfig) -> Result<Self, String> {
+        let mut process = Self::spawn(config.clone()).map_err(|error| error.to_string())?;
+        match process.wait_until_ready() {
+            Ok(()) => Ok(process),
+            Err(LlmLoadError::ProcessExited(error)) if config.use_gpu => {
+                log::warn!("LLM process exited while loading on the GPU ({error}); using the CPU");
+                drop(process);
+                let mut process = Self::spawn(LlmConfig {
+                    use_gpu: false,
+                    ..config
+                })
+                .map_err(|error| error.to_string())?;
+                process
+                    .wait_until_ready()
+                    .map_err(|error| error.to_string())?;
+                Ok(process)
+            },
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
     /// Start the child process and ask it to load the model in `config`.
     ///
     /// This returns once the child has connected, before the model has
@@ -117,52 +160,62 @@ impl LlmProcess {
             },
         };
 
-        let (requests, requests_receiver) = ipc::channel()?;
-        let (ready_sender, ready) = ipc::channel()?;
-        setup_sender
-            .send(LlmSetup {
-                config,
-                requests: requests_receiver,
-                ready: ready_sender,
-            })
-            .map_err(|error| io::Error::other(format!("{error:?}")))?;
-
-        Ok(Self {
-            child,
-            requests,
-            ready: Some(ready),
-            backend: None,
-        })
-    }
-
-    /// Block until the child has loaded the model, or failed to. On success,
-    /// returns the name of the backend the model runs on, such as `"cpu"`.
-    pub fn wait_until_ready(&mut self) -> Result<String, String> {
-        if let Some(ready) = self.ready.take() {
-            let backend = ready
-                .recv()
-                .map_err(|error| format!("LLM process went away: {error:?}"))??;
-            self.backend = Some(backend);
+        let send_setup = || -> io::Result<_> {
+            let (requests, requests_receiver) = ipc::channel()?;
+            let (ready_sender, ready) = ipc::channel()?;
+            setup_sender
+                .send(LlmSetup {
+                    config,
+                    requests: requests_receiver,
+                    ready: ready_sender,
+                })
+                .map_err(|error| io::Error::other(format!("{error:?}")))?;
+            Ok((requests, ready))
+        };
+        match send_setup() {
+            Ok((requests, ready)) => Ok(Self {
+                child,
+                requests,
+                ready: Some(ready),
+                load_result: None,
+            }),
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                Err(error)
+            },
         }
-        self.backend
-            .clone()
-            .ok_or_else(|| "LLM process failed to load its model".into())
     }
 
-    /// Ask the child to complete `prompt`. Events stream back on the receiver
-    /// and end with [`LlmEvent::Done`] or [`LlmEvent::Error`].
+    /// Block until the child has loaded the model, or failed to.
+    ///
+    /// This doesn't say whether the model runs on a GPU: llama-rs reports a
+    /// CPU backend even when the whole model runs on the GPU. Its log output
+    /// (`RUST_LOG=llama_rs=info`) names the device.
+    pub fn wait_until_ready(&mut self) -> Result<(), LlmLoadError> {
+        if let Some(ready) = self.ready.take() {
+            self.load_result = Some(match ready.recv() {
+                Ok(result) => result.map_err(LlmLoadError::LoadFailed),
+                Err(error) => Err(LlmLoadError::ProcessExited(format!("{error:?}"))),
+            });
+        }
+        self.load_result.clone().unwrap_or(Ok(()))
+    }
+
+    /// Ask the child to answer `prompt`. llama-rs wraps the prompt in the
+    /// model's chat template, so this is a chat turn, not raw text completion.
+    /// Events stream back on the receiver and end with [`LlmEvent::Done`] or
+    /// [`LlmEvent::Error`].
     pub fn generate(
         &self,
         prompt: impl Into<String>,
         max_tokens: usize,
-        use_chat_template: bool,
     ) -> io::Result<IpcReceiver<LlmEvent>> {
         let (reply, receiver) = ipc::channel()?;
         self.requests
             .send(LlmRequest::Generate {
                 prompt: prompt.into(),
                 max_tokens,
-                use_chat_template,
                 reply,
             })
             .map_err(|error| io::Error::other(format!("{error:?}")))?;
@@ -219,12 +272,9 @@ pub fn run_llm_process(token: String) {
         ..Default::default()
     };
     let engine = llama_rs::Engine::load(engine_config).map_err(|error| error.to_string());
-    let _ = setup.ready.send(
-        engine
-            .as_ref()
-            .map(|engine| engine.backend().name().to_owned())
-            .map_err(Clone::clone),
-    );
+    let _ = setup
+        .ready
+        .send(engine.as_ref().map(|_| ()).map_err(Clone::clone));
 
     while let Ok(request) = setup.requests.recv() {
         match request {
@@ -232,7 +282,6 @@ pub fn run_llm_process(token: String) {
             LlmRequest::Generate {
                 prompt,
                 max_tokens,
-                use_chat_template,
                 reply,
             } => {
                 let engine = match &engine {
@@ -241,11 +290,6 @@ pub fn run_llm_process(token: String) {
                         let _ = reply.send(LlmEvent::Error(error.clone()));
                         continue;
                     },
-                };
-                let prompt = if use_chat_template {
-                    engine.chat_template().wrap_prompt(&prompt)
-                } else {
-                    prompt
                 };
                 let mut finished = LlmEvent::Done;
                 for token in engine.generate_streaming(&prompt, max_tokens) {
