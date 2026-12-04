@@ -6,11 +6,12 @@ members = [
     "src/webdriver_server",
     "src/xpath",
     "ffi/capi",
+    "support/git-hooks",
     "tests/capi",
     "tests/unit/*",
 ]
 default-members = ["src/servo"]
-exclude = [".cargo", "support/crown", "third_party/spacey"]
+exclude = [".cargo", "fuzz", "support/crown", "third_party/spacey"]
 
 [workspace.package]
 version = "0.9.0"
@@ -24,7 +25,7 @@ publish = true
 # The minimum supported Rust version. Record any increase in CHANGELOG.md.
 # Please also note, that the **default** Rust version in rust-toolchain.toml may be
 # bumped freely.
-rust-version = "1.100.1"
+rust-version = "1.100"
 
 [workspace.dependencies]
 accesskit = { version = "0.24.0", features = ["serde"] }
@@ -53,6 +54,7 @@ byte-slice-cast = "1.2.3"
 bytemuck = "1"
 byteorder = "1.5"
 bytes = { version = "1.0", features = ["serde"] }
+cargo-husky = { version = "1.5", default-features = false, features = ["user-hooks"] }
 cbc = { version = "0.2", features = ["alloc", "zeroize"] }
 cc = "1.2"
 chacha20poly1305 = { version = "0.11", features = ["rand_core", "zeroize"] }

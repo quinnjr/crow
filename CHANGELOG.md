@@ -13,6 +13,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Added
 
+- Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
+  `pre-commit` checks formatting, `commit-msg` checks the sign-off and runs
+  commitlint, and `pre-push` runs `scripts/check.sh`.
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
   features recorded before AI-assisted development began.
@@ -34,6 +37,14 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   its types erased by Spacey. Nothing is type-checked. An external script is
   still blocked when it is served with a media type such as `video/mp2t` or
   with `X-Content-Type-Options: nosniff`.
+- Fuzzing, in `fuzz/`: cargo-fuzz targets for URL parsing (`url_parse`), the
+  WebVTT parser (`webvtt_parse`) and the XPath parser (`xpath_parse`), each with
+  a dictionary, libFuzzer options and seed inputs. `scripts/fuzz.sh` and
+  `scripts\fuzz.ps1` build and run them with AddressSanitizer, debug
+  assertions, and time and memory limits. `smoke` fuzzes every target for a
+  minute. A nightly workflow, `.github/workflows/fuzz.yml`, fuzzes each
+  target for 30 minutes and keeps the corpus between runs. See
+  `fuzz/README.md`.
 
 ### Changed
 
@@ -74,7 +85,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   merge queue and manual runs add macOS arm64, the MSRV build, and the C API
   tests.
 - CI fetches submodules and runs on pushes to `develop` as well as `main`.
-- The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
+- The minimum supported Rust version is 1.100, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
 - SVG images are parsed and rasterized by
