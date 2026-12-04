@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[package]
+name = "crow-git-hooks"
+description = "Installs Crow's git hooks from `.cargo-husky/hooks` with cargo-husky."
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "src/lib.rs"
+doctest = false
+
+# cargo-husky installs the hooks from its build script, which runs when this
+# package's dev-dependencies are built: `cargo test -p crow-git-hooks` in the
+# main checkout. See CONTRIBUTING.md, "Git hooks".
+[dev-dependencies]
+cargo-husky = { workspace = true }
+
+[lints]
+workspace = true
