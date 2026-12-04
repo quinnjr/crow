@@ -156,7 +156,7 @@ pub mod webxr {
     };
     #[cfg(not(any(target_os = "android", target_env = "ohos")))]
     pub use crate::webxr_backends::headless::HeadlessMockDiscovery;
-    #[cfg(feature = "openxr-api")]
+    #[cfg(all(feature = "webxr", target_os = "windows"))]
     pub use crate::webxr_backends::openxr::{AppInfo as OpenXrAppInfo, OpenXrDiscovery};
     pub use crate::webxr_backends::{Discovery, MainThreadRegistry, WebXrRegistry};
 }

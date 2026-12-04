@@ -10,7 +10,7 @@ pub mod glwindow;
 #[cfg(not(any(target_os = "android", target_env = "ohos")))]
 pub mod headless;
 
-#[cfg(feature = "openxr-api")]
+#[cfg(all(feature = "webxr", target_os = "windows"))]
 pub mod openxr;
 
 pub mod inline;
@@ -27,7 +27,7 @@ pub trait WebXrRegistry {
     fn register(&self, _registry: &mut MainThreadRegistry) {}
 }
 
-#[cfg(feature = "openxr-api")]
+#[cfg(all(feature = "webxr", target_os = "windows"))]
 #[doc(hidden)]
 #[allow(unused_imports)]
 pub use crate::ext_string;

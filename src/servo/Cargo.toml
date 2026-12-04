@@ -178,17 +178,12 @@ webgpu = [
     "wgpu-core/wgsl",
     "dep:wgpu-types",
 ]
+# On Windows this also turns on the OpenXR backend and makes ANGLE surfman's default device,
+# as servo-webxr's `openxr-api` did. The surfman, OpenXR and winapi items do nothing elsewhere.
 webxr = [
     "webgl",
     "x11",
     "dep:raw-window-handle",
-]
-test-util = ["hyper-util/server-graceful", "dep:servo-default-resources"]
-angle = ["surfman/sm-angle"]
-# The OpenXR backend of WebXR, for Windows.
-openxr-api = [
-    "webxr",
-    "angle",
     "dep:openxr",
     "dep:wio",
     "surfman/sm-angle-default",
@@ -196,6 +191,7 @@ openxr-api = [
     "winapi/dxgi",
     "winapi/winerror",
 ]
+test-util = ["hyper-util/server-graceful", "dep:servo-default-resources"]
 x11 = ["surfman/sm-x11"]
 glx = ["servo-media-gstreamer-render-unix?/gl-x11"]
 wayland = ["servo-media-gstreamer-render-unix?/gl-wayland"]
@@ -416,7 +412,6 @@ memmap2 = { workspace = true }
 read-fonts = { workspace = true }
 skrifa = { workspace = true }
 unicode-properties = { workspace = true }
-openxr = { workspace = true, optional = true }
 raw-window-handle = { workspace = true, optional = true }
 wgpu-types = { workspace = true, optional = true }
 serde_bytes = { workspace = true }
@@ -470,6 +465,7 @@ gaol = { workspace = true }
 dwrote = { workspace = true }
 harfbuzz-sys = { workspace = true, optional = true, features = ["directwrite"] }
 winapi = { workspace = true }
+openxr = { workspace = true, optional = true }
 wio = { workspace = true, optional = true }
 
 # Used for the geoclue support on Linux
