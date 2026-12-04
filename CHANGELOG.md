@@ -13,21 +13,54 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Added
 
+- Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
+  `pre-commit` checks formatting, `commit-msg` checks the sign-off and runs
+  commitlint, and `pre-push` runs `scripts/check.sh`.
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
   features recorded before AI-assisted development began.
 - A Credits section in the README that attributes the engine to the Servo
   Project Developers.
 - This changelog.
+- `GOVERNANCE.md`, which states that Crow is run by a single maintainer acting
+  as benevolent dictator, with no committees, voting, or public comment
+  periods. Optional RFCs can be filed as GitHub issues.
 - The [Spacey](https://github.com/quinnjr/spacey) JavaScript engine, as a git
   submodule at `third_party/spacey`. Clone with `--recurse-submodules`, or run
   `git submodule update --init` in an existing checkout or new worktree.
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
   scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
   Spacey cannot reach the DOM yet.
+- Fuzzing, in `fuzz/`: cargo-fuzz targets for URL parsing (`url_parse`), the
+  WebVTT parser (`webvtt_parse`) and the XPath parser (`xpath_parse`), each with
+  a dictionary, libFuzzer options and seed inputs. `scripts/fuzz.sh` and
+  `scripts\fuzz.ps1` build and run them with AddressSanitizer, debug
+  assertions, and time and memory limits. `smoke` fuzzes every target for a
+  minute. A nightly workflow, `.github/workflows/fuzz.yml`, fuzzes each
+  target for 30 minutes and keeps the corpus between runs. See
+  `fuzz/README.md`.
 
 ### Changed
 
+- The engine is moving into the single `crow` crate. These packages are now
+  modules of `crow` and are no longer published or built on their own:
+  servo-layout, servo-layout-api, servo-script, servo-script-traits,
+  servo-script-bindings, servo-script-webcrypto, servo-script-webgpu,
+  servo-constellation, servo-constellation-traits, servo-metrics, servo-net,
+  servo-net-traits, servo-paint, servo-devtools, servo-devtools-traits,
+  servo-canvas, servo-canvas-traits, servo-webgl, servo-webgpu, servo-webxr,
+  servo-fonts, servo-storage, servo-bluetooth and the servo-media backends
+  (auto, dummy, GStreamer, OHOS, thread). `crow`'s features and public API keep
+  their names and effects, with these exceptions:
+  - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
+  - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`
+    is on, including on Android, and the dummy backend otherwise.
+  - Log targets of engine code gain a `crow::` prefix, for example
+    `crow::net::http_loader` in place of `net::http_loader`. Update
+    `RUST_LOG` filters.
+- Commit messages follow Conventional Commits (`type(scope): summary`) in
+  place of Servo's `component: Summary` style, checked by commitlint on every
+  pull request.
 - The project is now called Crow. The embedding crate `servo` is renamed to
   `crow`, so embedders write `use crow::{...}`. The internal `servo-*` crates,
   the `Servo` and `ServoBuilder` types, and the C API symbols keep their names.
@@ -39,7 +72,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   Servo that is not intended to be upstreamed.
 - Contributor documentation is rewritten for the fork: git-flow branching,
   one git worktree per branch, and pull requests against `develop`.
-- The `js` dependency is Spacey's `spacey-servo-js` crate in place of `mozjs`.
+- Worktrees now live in `.worktrees/` at the root of the main checkout, in
+  place of a `servo-worktrees` directory next to it. Git ignores `.worktrees/`.
+- The `js` dependency is Spacey's `spacey-crow-js` crate in place of `mozjs`.
   It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
   engine.
 - The build scripts build the `crow` crate with the engine features that
@@ -60,7 +95,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   merge queue and manual runs add macOS arm64, the MSRV build, and the C API
   tests.
 - CI fetches submodules and runs on pushes to `develop` as well as `main`.
-- The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
+- The minimum supported Rust version is 1.100, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
 - SVG images are parsed and rasterized by

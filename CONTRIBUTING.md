@@ -27,6 +27,7 @@ git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
 git flow init -d                               # main / develop, default prefixes
 scripts/bootstrap.sh
+cargo test -p crow-git-hooks                   # installs the git hooks
 ```
 
 Leave this main checkout on `develop` and don't edit files in it. All work
@@ -61,16 +62,17 @@ branch. Never edit files or switch branches in the main checkout. Several
 people and AI sessions may use the same clone at once, and a shared checkout
 mixes their uncommitted changes together.
 
-Worktrees live in a `servo-worktrees` directory next to the main checkout, named
-after the branch without its prefix.
+Worktrees live only in the `.worktrees` directory at the root of the main
+checkout, named after the branch without its prefix. Git ignores that
+directory.
 
 **Start work.** From the main checkout, create the git-flow branch and its
 worktree together:
 
 ```sh
 git fetch origin
-git worktree add -b feature/my-change ../servo-worktrees/my-change origin/develop
-cd ../servo-worktrees/my-change
+git worktree add -b feature/my-change .worktrees/my-change origin/develop
+cd .worktrees/my-change
 git submodule update --init
 ```
 
@@ -99,7 +101,7 @@ worktree is a full build. Use `scripts/check.sh` when you only need a quick chec
 **Clean up** once the pull request is merged. From the main checkout:
 
 ```sh
-git worktree remove ../servo-worktrees/my-change
+git worktree remove .worktrees/my-change
 git branch -d feature/my-change
 git pull                      # update develop
 ```
@@ -112,8 +114,17 @@ Don't stash, commit, or revert them.
 
 ## Commits and pull requests
 
-- Subject line: `component: Short imperative summary`, for example
-  `script: Fix custom element name validation` or `layout: ...`.
+- Write commit messages in [Conventional Commits](https://www.conventionalcommits.org/),
+  checked by commitlint (`commitlint.config.mjs`) on every pull request:
+  `type(scope): short imperative summary`, for example
+  `fix(script): validate custom element names` or `feat(layout): ...`. The
+  type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
+  `build`, `ci`, `chore` or `revert`; the scope is the component (`script`,
+  `layout`, `net`, ...). Keep the summary lowercase, with no trailing period,
+  and the whole header within 100 characters. Mark a breaking change with `!`
+  after the scope and a `BREAKING CHANGE:` footer. To check your branch
+  before pushing, run
+  `npx -p @commitlint/cli@21 -p @commitlint/config-conventional@21 commitlint --from origin/develop`.
 - Sign off every commit for the
   [Developer Certificate of Origin](https://developercertificate.org/)
   (`git commit -s`).
@@ -124,6 +135,34 @@ Don't stash, commit, or revert them.
 - Add an entry to the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) for
   any change that users, embedders, or contributors would notice. Internal
   refactors and test-only changes don't need one.
+
+## Git hooks
+
+[cargo-husky](https://github.com/rhysd/cargo-husky) installs the hooks in
+`.cargo-husky/hooks` into `.git/hooks`:
+
+| Hook | Checks |
+|------|--------|
+| `pre-commit` | Formatting, as `scripts/lint.sh` does: `cargo fmt --check` and `taplo fmt --check` |
+| `commit-msg` | A `Signed-off-by:` line, and commitlint with `commitlint.config.mjs` (needs `npx`; skipped with a warning without it) |
+| `pre-push` | `scripts/check.sh` |
+
+Install them from the main checkout, which holds the `.git` directory every
+worktree shares, so one install covers all of them:
+
+```sh
+cargo test -p crow-git-hooks
+```
+
+`crow-git-hooks` (`support/git-hooks`) is an empty crate that depends on
+cargo-husky, so this builds almost nothing. Running it in a worktree only
+prints a cargo-husky warning: cargo-husky does not follow a worktree's `.git`
+file. cargo-husky copies the hooks once, when its build script runs, so after
+the files in `.cargo-husky/hooks` change, reinstall from an up-to-date main
+checkout with
+`cargo clean -p cargo-husky && cargo test -p crow-git-hooks`.
+
+Skip the hooks for one command with `--no-verify`.
 
 ## Before opening a pull request
 
@@ -153,8 +192,8 @@ into `main`:
 git fetch upstream
 git fetch origin
 git worktree add -b feature/sync-upstream-YYYY-MM-DD \
-    ../servo-worktrees/sync-upstream-YYYY-MM-DD origin/develop
-cd ../servo-worktrees/sync-upstream-YYYY-MM-DD
+    .worktrees/sync-upstream-YYYY-MM-DD origin/develop
+cd .worktrees/sync-upstream-YYYY-MM-DD
 git merge upstream/main          # resolve conflicts, build, test
 git push -u origin feature/sync-upstream-YYYY-MM-DD
 # open a PR against develop on quinnjr/crow
@@ -171,8 +210,10 @@ AI coding agents working in this repository must follow [AGENTS.md](AGENTS.md).
 The human who opens a pull request is responsible for reviewing, testing, and
 understanding every change in it.
 
-## Code of conduct and security
+## Governance, code of conduct, and security
 
+- The maintainer makes the final call on every change. See
+  [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made.
 - This fork follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security issues in this fork privately through
   [GitHub security advisories](https://github.com/quinnjr/crow/security/advisories/new).

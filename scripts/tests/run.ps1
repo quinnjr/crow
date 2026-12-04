@@ -534,6 +534,102 @@ try {
     Expect-Contains 'check on Windows: runs cargo' $pyText 'PYTHON3='
     Expect-NotContains 'check on Windows: leaves PYTHON3 unset' $pyText 'PYTHON3=python'
 
+    # --- fuzz.ps1 -----------------------------------------------------------
+
+    $Fuzz = Join-Path $Root 'fuzz'
+
+    Invoke-Script 'fuzz.ps1' @('list')
+    Expect-Status 'fuzz list: succeeds' 0
+    Expect-Contains 'fuzz list: lists the url target' $Out 'url_parse'
+    Expect-Contains 'fuzz list: lists the webvtt target' $Out 'webvtt_parse'
+    Expect-Contains 'fuzz list: lists the xpath target' $Out 'xpath_parse'
+
+    $corpus = [IO.Path]::Combine($Fuzz, 'corpus', 'url_parse')
+    $seeds = [IO.Path]::Combine($Fuzz, 'seeds', 'url_parse')
+    Invoke-Script 'fuzz.ps1' @('run', 'url_parse')
+    Expect-Status 'fuzz run: succeeds' 0
+    Expect-Contains 'fuzz run: runs cargo-fuzz on nightly' $Out "cargo +nightly fuzz run --fuzz-dir $Fuzz"
+    Expect-Contains 'fuzz run: AddressSanitizer by default' $Out '--sanitizer address'
+    Expect-Contains 'fuzz run: debug assertions by default' $Out '--debug-assertions'
+    Expect-Contains 'fuzz run: writes to the corpus, reads the seeds' $Out "url_parse $corpus $seeds --"
+    Expect-Contains 'fuzz run: default libFuzzer flags' $Out '-- -timeout=10 -rss_limit_mb=4096 -malloc_limit_mb=4096'
+    Expect-Contains 'fuzz run: the target''s dictionary' $Out ('-dict=' + [IO.Path]::Combine($Fuzz, 'dictionaries', 'url_parse.dict'))
+    Expect-Contains 'fuzz run: the target''s options file' $Out '-max_len=2048'
+    Expect-NotContains 'fuzz run: no time limit by default' $Out '-max_total_time'
+    Expect-NotContains 'fuzz run: no comments from the options file' $Out '#'
+
+    Invoke-Script 'fuzz.ps1' @('run', 'url_parse', '--time', '30', '-j', '4', '--', '-max_len=10', '-runs=5')
+    Expect-Contains 'fuzz run --time: sets the time limit' $Out '-max_total_time=30'
+    Expect-Contains 'fuzz run -j: passes the jobs' $Out '--jobs 4 url_parse'
+    Expect-EndsWith 'fuzz run --: the caller''s flags come last' $Out '-max_len=2048 -max_total_time=30 -max_len=10 -runs=5'
+
+    Invoke-Script 'fuzz.ps1' @('run', 'url_parse', '--sanitizer', 'none', '--no-debug-assertions')
+    Expect-Contains 'fuzz run --sanitizer: passes the sanitizer' $Out '--sanitizer none'
+    Expect-Contains 'fuzz run --no-debug-assertions: asks for --release' $Out '--sanitizer none --release url_parse'
+    Expect-NotContains 'fuzz run --no-debug-assertions: no debug assertions' $Out '--debug-assertions'
+
+    Invoke-Script 'fuzz.ps1' @('build') -Env @{ CROW_FUZZ_TOOLCHAIN = 'nightly-2026-01-01' }
+    Expect-Contains 'fuzz CROW_FUZZ_TOOLCHAIN: picks the toolchain' $Out 'cargo +nightly-2026-01-01 fuzz build'
+    Expect-Equal 'fuzz build: builds every target at once' ([regex]::Matches($Out, 'fuzz build').Count) '1'
+
+    Invoke-Script 'fuzz.ps1' @('build', 'url_parse', 'xpath_parse')
+    Expect-Equal 'fuzz build TARGET...: builds each named target' ([regex]::Matches($Out, 'fuzz build').Count) '2'
+
+    Invoke-Script 'fuzz.ps1' @('smoke')
+    Expect-Status 'fuzz smoke: succeeds' 0
+    Expect-Equal 'fuzz smoke: runs every target' ([regex]::Matches($Out, 'fuzz run').Count) '3'
+    Expect-Equal 'fuzz smoke: 60 seconds each by default' ([regex]::Matches($Out, '-max_total_time=60').Count) '3'
+
+    Invoke-Script 'fuzz.ps1' @('smoke', '--time=5', 'webvtt_parse')
+    Expect-Equal 'fuzz smoke TARGET: runs only that target' ([regex]::Matches($Out, 'fuzz run').Count) '1'
+    Expect-Contains 'fuzz smoke --time: sets the time' $Out '-max_total_time=5'
+
+    Invoke-Script 'fuzz.ps1' @('cmin', 'xpath_parse')
+    Expect-Contains 'fuzz cmin: minimizes the corpus' $Out ("fuzz cmin --fuzz-dir $Fuzz --sanitizer address --debug-assertions xpath_parse " + [IO.Path]::Combine($Fuzz, 'corpus', 'xpath_parse') + ' --')
+    Expect-NotContains 'fuzz cmin: leaves the seeds alone' $Out 'seeds'
+
+    Invoke-Script 'fuzz.ps1' @('tmin', 'url_parse', 'crash-input')
+    Expect-EndsWith 'fuzz tmin: passes the input' $Out 'url_parse crash-input'
+
+    Invoke-Script 'fuzz.ps1' @('coverage', 'url_parse')
+    Expect-Contains 'fuzz coverage: covers the corpus and seeds' $Out "url_parse $corpus $seeds"
+    Expect-NotContains 'fuzz coverage: no sanitizer' $Out '--sanitizer'
+
+    Invoke-Script 'fuzz.ps1' @('run', 'nope')
+    Expect-Status 'fuzz run: fails for an unknown target' 1
+    Expect-Contains 'fuzz run: names the unknown target' $Err 'no fuzz target named `nope`'
+
+    Invoke-Script 'fuzz.ps1' @('run')
+    Expect-Status 'fuzz run: needs a target' 1
+
+    Invoke-Script 'fuzz.ps1' @('tmin', 'url_parse')
+    Expect-Status 'fuzz tmin: needs an input' 1
+
+    Invoke-Script 'fuzz.ps1' @('run', 'url_parse', '--time', 'soon')
+    Expect-Status 'fuzz --time: needs a number' 1
+
+    Invoke-Script 'fuzz.ps1' @('run', 'url_parse', '-s', 'bogus')
+    Expect-Status 'fuzz --sanitizer: rejects an unknown sanitizer' 1
+
+    Invoke-Script 'fuzz.ps1' @('run', 'url_parse', '--frob')
+    Expect-Status 'fuzz: rejects an unknown option' 1
+    Expect-Contains 'fuzz: says libFuzzer flags go after --' $Err 'after --'
+
+    Invoke-Script 'fuzz.ps1' @('frob')
+    Expect-Status 'fuzz: rejects an unknown command' 1
+
+    Invoke-Script 'fuzz.ps1'
+    Expect-Status 'fuzz: fails without a command' 1
+    Expect-Contains 'fuzz: prints the usage without a command' $Err 'Usage: scripts\fuzz.ps1'
+
+    Invoke-Script 'fuzz.ps1' @('--help')
+    Expect-Status 'fuzz --help: succeeds' 0
+    Expect-Contains 'fuzz --help: lists the commands' $Out 'smoke [TARGET...]'
+
+    Invoke-Script 'fuzz.ps1' @('build') -Real -Env @{ PATH = (New-TempDir) }
+    Expect-Status 'fuzz: fails without cargo-fuzz' 1
+    Expect-Contains 'fuzz: says how to install cargo-fuzz' $Err 'cargo +nightly install cargo-fuzz'
+
     # --- The PowerShell and bash scripts agree ------------------------------
 
     if (Get-Command bash -ErrorAction SilentlyContinue) {
@@ -557,6 +653,21 @@ try {
         Invoke-Script 'test-unit.ps1'
         $psCrates = @([regex]::Matches($Out, '-p (\S+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
         Expect-Equal 'parity: same unit test crates as test-unit.sh' ($psCrates -join ' ') ($bashCrates -join ' ')
+
+        # The libFuzzer flags and the cargo-fuzz options are the same.
+        $env:CROW_DRY_RUN = '1'
+        try {
+            $bashFuzz = (& bash (Join-Path $Scripts 'fuzz.sh') run url_parse --time 5 2>$null | Out-String)
+        } finally {
+            $env:CROW_DRY_RUN = $null
+        }
+        Invoke-Script 'fuzz.ps1' @('run', 'url_parse', '--time', '5')
+        $bashFlags = [regex]::Match($bashFuzz, ' -- (.*)').Groups[1].Value.Trim()
+        $psFlags = [regex]::Match($Out, ' -- (.*)').Groups[1].Value.Trim()
+        Expect-Equal 'parity: same libFuzzer flags as fuzz.sh' $psFlags $bashFlags
+        $bashOptions = [regex]::Match($bashFuzz, 'fuzz run (.*?) url_parse ').Groups[1].Value
+        $psOptions = [regex]::Match($Out, 'fuzz run (.*?) url_parse ').Groups[1].Value
+        Expect-Equal 'parity: same cargo-fuzz options as fuzz.sh' $psOptions $bashOptions
     } else {
         Write-Output 'Skipping the bash parity tests: bash not found.'
     }
