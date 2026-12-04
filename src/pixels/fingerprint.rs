@@ -108,13 +108,9 @@ impl NoiseLayout {
         }
     }
 
-    /// The index of the alpha element, if the layout may have one.
+    /// The index of the alpha element, for four-element layouts.
     fn alpha_element(&self) -> Option<usize> {
-        match self.elements_per_pixel {
-            2 => Some(1),
-            4 => Some(3),
-            _ => None,
-        }
+        (self.elements_per_pixel == 4).then_some(3)
     }
 
     /// The index in `pixel` of the element that is element `index` in RGBA
@@ -177,33 +173,82 @@ pub fn add_fingerprint_noise(bytes: &mut [u8], layout: NoiseLayout, key: u64) {
 
         if element_size != 1 {
             let element = (bits % layout.colour_elements() as u64) as usize;
-            pixel[layout.physical(element) * element_size + flip_byte] ^= flip_mask;
+            let start = layout.physical(element) * element_size;
+            let element = &mut pixel[start..start + element_size];
+            if !is_float_special(element) {
+                element[flip_byte] ^= flip_mask;
+            }
             continue;
         }
-
-        // 8-bit elements move by one, towards the middle at the ends of the
-        // range. Alpha is a candidate when it is strictly between 0 and 255,
-        // and then stays so.
-        let alpha = layout
-            .alpha_element()
-            .filter(|&index| (1..255).contains(&pixel[layout.physical(index)]));
-        let candidates = layout.colour_elements() + usize::from(alpha.is_some());
-        let element = (bits % candidates as u64) as usize;
-        let (element, low, high) = match alpha {
-            Some(alpha) if element == layout.colour_elements() => (alpha, 1, 254),
-            _ => (element, 0, 255),
-        };
-        let value = &mut pixel[layout.physical(element)];
-        *value = if *value <= low {
-            *value + 1
-        } else if *value >= high {
-            *value - 1
-        } else if bits & (1 << 32) == 0 {
-            *value + 1
-        } else {
-            *value - 1
-        };
+        noise_8bit_pixel(pixel, layout, bits);
     }
+}
+
+/// Whether `element`, read as a native-endian 16- or 32-bit float, is infinite
+/// or NaN. Flipping a mantissa bit of an infinity would make it NaN, so such
+/// elements are left alone. Integer elements with the same bits are rare and
+/// lose nothing by being skipped.
+fn is_float_special(element: &[u8]) -> bool {
+    match *element {
+        [a, b] => u16::from_ne_bytes([a, b]) & 0x7C00 == 0x7C00,
+        [a, b, c, d] => u32::from_ne_bytes([a, b, c, d]) & 0x7F80_0000 == 0x7F80_0000,
+        _ => false,
+    }
+}
+
+/// Move one 8-bit element of `pixel` by one, as chosen by `bits`.
+///
+/// Values move towards the middle at the ends of the range. Alpha is a
+/// candidate when it is strictly between 0 and 255, and then stays so. A move
+/// that would turn a valid premultiplied pixel (colour no greater than alpha)
+/// into an invalid one goes the other way, since WebGL can read premultiplied
+/// pixels back; if that is impossible too, the pixel is left alone.
+fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
+    let colours = layout.colour_elements();
+    let alpha_index = layout.alpha_element();
+    let alpha = alpha_index.map(|index| pixel[layout.physical(index)]);
+    let candidates = colours + usize::from(alpha.is_some_and(|alpha| (1..255).contains(&alpha)));
+    let element = (bits % candidates as u64) as usize;
+    let is_alpha = element == colours;
+    let (index, low, high) = match alpha_index {
+        Some(index) if is_alpha => (index, 1, 254),
+        _ => (element, 0, 255),
+    };
+    let old = pixel[layout.physical(index)];
+    let up = if old <= low {
+        true
+    } else if old >= high {
+        false
+    } else {
+        bits & (1 << 32) == 0
+    };
+    let mut new = if up { old + 1 } else { old - 1 };
+
+    if let Some(alpha) = alpha {
+        let max_colour = (0..colours)
+            .map(|index| pixel[layout.physical(index)])
+            .max()
+            .unwrap_or(0);
+        let breaks = |new: u8| {
+            if is_alpha {
+                old >= max_colour && new < max_colour
+            } else {
+                old <= alpha && new > alpha
+            }
+        };
+        if breaks(new) {
+            let other = if up {
+                old.checked_sub(1)
+            } else {
+                old.checked_add(1)
+            };
+            match other.filter(|&other| (low..=high).contains(&other) && !breaks(other)) {
+                Some(other) => new = other,
+                None => return,
+            }
+        }
+    }
+    pixel[layout.physical(index)] = new;
 }
 
 /// Domain separator, so the per-text offset is independent of the per-font one.
@@ -467,6 +512,48 @@ mod test {
             // Alpha never becomes 0 or 255, nor leaves either.
             assert_eq!(before[3] == 0, after[3] == 0);
             assert_eq!(before[3] == 255, after[3] == 255);
+        }
+    }
+
+    #[test]
+    fn valid_premultiplied_pixels_stay_valid() {
+        let original: Vec<u8> = (0..4096u32)
+            .flat_map(|i| {
+                let alpha = (i % 254) as u8 + 1;
+                let red = alpha.min((i / 254 * 16).min(255) as u8);
+                [red, alpha / 2, alpha, alpha]
+            })
+            .collect();
+        let mut noised = original.clone();
+        noise(&mut noised, 23);
+        assert_ne!(original, noised);
+        for pixel in noised.chunks_exact(4) {
+            assert!(pixel[..3].iter().all(|&c| c <= pixel[3]), "{pixel:?}");
+        }
+    }
+
+    #[test]
+    fn infinities_stay_infinite() {
+        let floats: Vec<f32> = (0..4096 * 4)
+            .map(|i| match i % 3 {
+                0 => f32::INFINITY,
+                1 => f32::NEG_INFINITY,
+                _ => i as f32 * 0.37,
+            })
+            .collect();
+        let mut bytes: Vec<u8> = floats.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let layout = NoiseLayout {
+            bytes_per_element: 4,
+            elements_per_pixel: 4,
+            flip_bit: 0,
+            swap_red_blue: false,
+        };
+        add_fingerprint_noise(&mut bytes, layout, 29);
+        for (before, after) in floats.iter().zip(bytes.chunks_exact(4)) {
+            let after = f32::from_ne_bytes(after.try_into().unwrap());
+            if before.is_infinite() {
+                assert_eq!(*before, after);
+            }
         }
     }
 

@@ -136,6 +136,18 @@ struct ReadPixelsSizes {
     size: usize,
 }
 
+impl WebGL2RenderingContext {
+    /// Mark the buffers bound for transform feedback as possibly holding GPU
+    /// output, for canvas fingerprinting protection.
+    fn mark_transform_feedback_buffers(&self) {
+        for binding in self.indexed_transform_feedback_buffer_bindings.iter() {
+            if let Some(buffer) = binding.buffer.get() {
+                buffer.mark_may_hold_gpu_output();
+            }
+        }
+    }
+}
+
 /// How the pixels that `readPixels` returns for `pixel_type` are laid out, for
 /// canvas fingerprinting protection.
 fn read_pixels_noise_layout(
@@ -680,18 +692,40 @@ impl WebGL2RenderingContext {
             Some(dst.id()),
         ));
         let src_row_bytes = src_rect.size.width as usize * bytes_per_pixel;
-        if src_row_bytes == 0 {
+        let rows = src_rect.size.height as usize;
+        if src_row_bytes == 0 || rows == 0 {
             return;
         }
-        for (row_index, row) in src.chunks_exact(src_row_bytes).enumerate() {
+        // Write the region the rows span in one command. Rows padded apart keep
+        // the buffer's bytes between them, so read those first.
+        let region_len = (rows - 1) * row_stride + src_row_bytes;
+        let region = if row_stride == src_row_bytes {
+            src
+        } else {
             let (sender, receiver) = generic_channel::channel().unwrap();
-            self.base.send_command(WebGLCommand::BufferSubData(
+            self.base.send_command(WebGLCommand::GetBufferSubData(
                 constants::PIXEL_PACK_BUFFER,
-                (dst_byte_offset + row_index * row_stride) as isize,
-                receiver,
+                dst_byte_offset,
+                region_len,
+                sender,
             ));
-            sender.send(GenericSharedMemory::from_bytes(row)).unwrap();
-        }
+            let mut region = receiver.recv().unwrap().to_vec();
+            if region.len() != region_len {
+                return self.base.webgl_error(InvalidOperation);
+            }
+            for (row_index, row) in src.chunks_exact(src_row_bytes).enumerate() {
+                let start = row_index * row_stride;
+                region[start..start + src_row_bytes].copy_from_slice(row);
+            }
+            region
+        };
+        let (sender, receiver) = generic_channel::channel().unwrap();
+        self.base.send_command(WebGLCommand::BufferSubData(
+            constants::PIXEL_PACK_BUFFER,
+            dst_byte_offset as isize,
+            receiver,
+        ));
+        sender.send(GenericSharedMemory::from_vec(region)).unwrap();
     }
 
     fn uniform_vec_section_uint(
@@ -1564,11 +1598,6 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             },
             _ => return self.base.BindBuffer(cx, target, buffer),
         };
-        if target == constants::TRANSFORM_FEEDBACK_BUFFER &&
-            let Some(buffer) = buffer
-        {
-            buffer.mark_may_hold_gpu_output();
-        }
         self.base.bind_buffer_maybe(slot, target, buffer);
     }
 
@@ -4774,6 +4803,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return;
         };
         current_tf.begin(&self.base, primitiveMode);
+        self.mark_transform_feedback_buffers();
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.15>
@@ -4784,6 +4814,8 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             }
             current_tf.end(&self.base);
+            // Also covers a buffer whose data was replaced while capturing.
+            self.mark_transform_feedback_buffers();
         }
     }
 
@@ -4795,6 +4827,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             }
             current_tf.resume(&self.base);
+            self.mark_transform_feedback_buffers();
         }
     }
 
@@ -4927,9 +4960,6 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             if let Err(error) = buffer.set_target_maybe(target) {
                 return self.base.webgl_error(error);
             }
-            if target == constants::TRANSFORM_FEEDBACK_BUFFER {
-                buffer.mark_may_hold_gpu_output();
-            }
 
             // for both the generic and the indexed bindings
             buffer.increment_attached_counter();
@@ -5009,9 +5039,6 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             }
             if let Err(error) = buffer.set_target_maybe(target) {
                 return self.base.webgl_error(error);
-            }
-            if target == constants::TRANSFORM_FEEDBACK_BUFFER {
-                buffer.mark_may_hold_gpu_output();
             }
 
             // for both the generic and the indexed bindings

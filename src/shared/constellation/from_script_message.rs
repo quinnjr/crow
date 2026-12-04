@@ -22,6 +22,7 @@ use fonts_traits::SystemFontServiceProxySender;
 use http::{HeaderMap, Method};
 use malloc_size_of_derive::MallocSizeOf;
 use net_traits::policy_container::PolicyContainer;
+use net_traits::pub_domains::Site;
 use net_traits::request::{
     Destination, InsecureRequestsPolicy, Referrer, RequestBody, UpgradeInsecureNavigations,
 };
@@ -585,6 +586,10 @@ pub struct WorkerGlobalScopeInit {
     pub pipeline_id: PipelineId,
     /// The origin
     pub origin: ImmutableOrigin,
+    /// The top-level site of the global that created the worker, which keys
+    /// fingerprinting protection, so that a worker started by a third-party
+    /// frame on two sites cannot link them.
+    pub top_level_site: Option<Site>,
     /// True if secure context
     pub inherited_secure_context: Option<bool>,
     /// <https://w3c.github.io/webappsec-upgrade-insecure-requests/#upgrade-insecure-navigations-set>

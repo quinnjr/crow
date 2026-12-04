@@ -34,6 +34,7 @@ use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::dom::bindings::inheritance::Castable;
 use crate::dom::globalscope::GlobalScope;
 use crate::dom::window::Window;
+use crate::dom::workerglobalscope::WorkerGlobalScope;
 
 /// The protection that applies to data read back by `global`.
 pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtection {
@@ -83,13 +84,18 @@ fn session_secret() -> u64 {
     }
 }
 
-/// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>, with a
-/// fallback for globals that are not windows.
-fn top_level_site(global: &GlobalScope) -> Site {
+/// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>. A
+/// worker uses the top-level site of the global that created it.
+pub(crate) fn top_level_site(global: &GlobalScope) -> Site {
     if let Some(window) = global.downcast::<Window>() &&
         let Some(site) = window.Document().determine_the_network_partition_key()
     {
         return site;
+    }
+    if let Some(worker) = global.downcast::<WorkerGlobalScope>() &&
+        let Some(site) = worker.top_level_site()
+    {
+        return site.clone();
     }
     let top_level_origin = global
         .top_level_creation_url()

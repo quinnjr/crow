@@ -355,13 +355,14 @@ where
         destination: &GPUTexelCopyBufferInfo<D>,
         copy_size: GPUExtent3D,
     ) -> Fallible<()> {
-        // Textures may hold rendered pixels.
-        destination.buffer.mark_may_hold_gpu_output();
-        self.send_command(CommandEncoderCommand::CopyTextureToBuffer {
+        let command = CommandEncoderCommand::CopyTextureToBuffer {
             source: source.try_convert()?,
             destination: destination.convert(),
             copy_size: (&copy_size).try_convert()?,
-        });
+        };
+        // Textures may hold rendered pixels.
+        destination.buffer.mark_may_hold_gpu_output();
+        self.send_command(command);
 
         Ok(())
     }

@@ -119,8 +119,9 @@ pub(crate) struct WebGLBuffer {
     /// <https://www.khronos.org/registry/OpenGL-Refpages/es2.0/xhtml/glGetBufferParameteriv.xml>
     usage: Cell<u32>,
     /// Whether the GPU may have written into this buffer through transform
-    /// feedback, directly or by a copy from such a buffer. Reads of it are
-    /// subject to canvas fingerprinting protection.
+    /// feedback, directly or by a copy from such a buffer, since its data was
+    /// last replaced. Reads of it are subject to canvas fingerprinting
+    /// protection.
     may_hold_gpu_output: Cell<bool>,
     droppable: DroppableWebGLBuffer,
 }
@@ -186,6 +187,8 @@ impl WebGLBuffer {
             _ => return Err(WebGLError::InvalidEnum),
         }
 
+        // The page's own data replaces anything the GPU wrote.
+        self.may_hold_gpu_output.set(false);
         self.capacity.set(data.len());
         self.reflector()
             .update_memory_size(self, self.capacity.get());

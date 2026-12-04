@@ -28,6 +28,7 @@ use js::realm::CurrentRealm;
 use js::rust::{HandleValue, MutableHandleValue, ParentRuntime};
 use mime::Mime;
 use net_traits::policy_container::PolicyContainer;
+use net_traits::pub_domains::Site;
 use net_traits::request::{
     CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, RequestBuilder, RequestId,
 };
@@ -75,6 +76,7 @@ use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 use crate::dom::bindings::str::{DOMString, USVString};
 use crate::dom::bindings::trace::HashMapTracedValues;
 use crate::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::dom::canvas::fingerprint_protection::top_level_site;
 use crate::dom::crypto::Crypto;
 use crate::dom::csp::{GlobalCspReporting, Violation, parse_csp_list_from_metadata};
 use crate::dom::css::fontfaceset::FontFaceSet;
@@ -161,6 +163,7 @@ pub(crate) fn prepare_workerscope_init(
         animation_frame_provider_supported,
         pipeline_id: global.pipeline_id(),
         origin: global.origin().immutable().clone(),
+        top_level_site: Some(top_level_site(global)),
         inherited_secure_context: Some(global.is_secure_context()),
         inherited_upgrade_insecure_navigations_set: global
             .upgrade_insecure_navigations_set()
@@ -323,6 +326,9 @@ pub(crate) struct WorkerGlobalScope {
 
     #[no_trace]
     worker_id: WorkerId,
+    /// See `WorkerGlobalScopeInit::top_level_site`.
+    #[no_trace]
+    top_level_site: Option<Site>,
     #[no_trace]
     worker_url: DomRefCell<ServoUrl>,
     #[conditional_malloc_size_of]
@@ -452,6 +458,7 @@ impl WorkerGlobalScope {
             ),
             caches: Default::default(),
             worker_id: init.worker_id,
+            top_level_site: init.top_level_site,
             worker_name: worker_name.traced(),
             worker_type,
             worker_url: DomRefCell::new(worker_url),
@@ -567,6 +574,11 @@ impl WorkerGlobalScope {
 
     pub(crate) fn worker_name(&self) -> DOMString {
         self.worker_name.clone().root()
+    }
+
+    /// The top-level site of the global that created this worker.
+    pub(crate) fn top_level_site(&self) -> Option<&Site> {
+        self.top_level_site.as_ref()
     }
 
     pub(crate) fn worker_id(&self) -> WorkerId {
