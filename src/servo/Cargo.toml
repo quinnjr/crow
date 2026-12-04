@@ -90,9 +90,10 @@ llm = ["dep:llama-rs"]
 # GPU inference for the LLM process. Metal (macOS) and DX12 (Windows) come with
 # `llm`, and their shaders are compiled at build time: Metal needs Xcode's
 # Metal toolchain (`xcrun metal`) and DX12 needs `dxc` from the Windows SDK.
-# CUDA needs the CUDA toolkit; Vulkan needs `glslc` or `glslangValidator`.
-# If a GPU device is found but the model can't start on it, llama-rs exits the
-# process, and `LlmProcess::start` retries on the CPU.
+# Vulkan needs `glslc` or `glslangValidator`. CUDA needs nothing at build time;
+# llama-rs compiles its kernels at runtime and needs `libcuda` and `libnvrtc`.
+# If the child dies while loading on a GPU, `LlmProcess::start` retries on the
+# CPU.
 llm-cuda = ["llm", "llama-rs/cuda"]
 llm-vulkan = ["llm", "llama-rs/vulkan"]
 # The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these

@@ -91,10 +91,11 @@ fn main() {
     let mut rest = args.iter().skip(1);
     while let Some(arg) = rest.next() {
         match arg.as_str() {
-            "--skip" => skips.extend(rest.next()),
-            "--test-threads" | "--format" | "--color" | "--logfile" | "-Z" => {
+            "--skip" => skips.extend(rest.next().map(String::as_str)),
+            "--test-threads" | "--format" | "--color" | "--logfile" | "--shuffle-seed" | "-Z" => {
                 rest.next();
             },
+            _ if arg.starts_with("--skip=") => skips.push(&arg["--skip=".len()..]),
             _ if arg.starts_with('-') => {},
             _ => filters.push(arg.as_str()),
         }
@@ -106,21 +107,25 @@ fn main() {
             name.contains(pattern)
         }
     };
-    let mut failed = false;
+    let (mut passed, mut failed) = (0, 0);
     for (name, test) in tests {
         let selected = filters.is_empty() || filters.iter().any(|pattern| matches(name, pattern));
         if !selected || skips.iter().any(|pattern| matches(name, pattern)) {
             continue;
         }
         match test() {
-            Ok(()) => println!("{name} ... ok"),
+            Ok(()) => {
+                println!("{name} ... ok");
+                passed += 1;
+            },
             Err(error) => {
                 println!("{name} ... FAILED: {error}");
-                failed = true;
+                failed += 1;
             },
         }
     }
-    if failed {
+    println!("test result: {passed} passed; {failed} failed");
+    if failed > 0 {
         std::process::exit(1);
     }
 }
