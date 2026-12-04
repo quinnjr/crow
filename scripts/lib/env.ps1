@@ -51,6 +51,7 @@ $CrowRustfmtArgs = @(
 $CrowTomlGlobs = @(
     '*.toml',
     '.cargo/*.toml',
+    'fuzz/*.toml',
     'src/*/*.toml',
     'src/*/*/*.toml',
     'src/media/backends/*/*.toml',

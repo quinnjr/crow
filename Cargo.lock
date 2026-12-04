@@ -1057,6 +1057,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "cargo-husky"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b02b629252fe8ef6460461409564e2c21d0c8e77e0944f3d189ff06c4e932ad"
+
+[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1603,6 +1609,7 @@ dependencies = [
  "bitflags 2.13.2",
  "content-security-policy",
  "cookie 0.18.3",
+ "criterion",
  "crossbeam-channel",
  "crow",
  "dpi",
@@ -1675,6 +1682,13 @@ dependencies = [
  "webrender_api",
  "winit",
  "zbus",
+]
+
+[[package]]
+name = "crow-git-hooks"
+version = "0.9.0"
+dependencies = [
+ "cargo-husky",
 ]
 
 [[package]]
@@ -8917,7 +8931,7 @@ dependencies = [
  "servo-xpath",
  "servo_arc",
  "smallvec",
- "spacey-servo-js",
+ "spacey-crow-js",
  "strum",
  "stylo",
  "stylo_atoms",
@@ -8976,7 +8990,7 @@ dependencies = [
  "servo-webxr-api",
  "servo_arc",
  "smallvec",
- "spacey-servo-js",
+ "spacey-crow-js",
  "string_cache",
  "strum",
  "stylo",
@@ -9071,7 +9085,7 @@ dependencies = [
  "sha1 0.11.0",
  "sha2 0.11.1",
  "sha3",
- "spacey-servo-js",
+ "spacey-crow-js",
  "sponge-cursor",
  "strum",
  "trait-set",
@@ -9103,7 +9117,7 @@ dependencies = [
  "servo-script-bindings",
  "servo-url",
  "servo-webgpu-traits",
- "spacey-servo-js",
+ "spacey-crow-js",
  "stylo_atoms",
  "trait-set",
 ]
@@ -9674,25 +9688,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "spacey-servo"
-version = "0.2.0"
-dependencies = [
- "parking_lot",
- "spacey-spidermonkey",
- "tokio",
-]
-
-[[package]]
-name = "spacey-servo-js"
-version = "0.1.0"
-dependencies = [
- "mozjs",
- "spacey-servo",
- "spacey-spidermonkey",
-]
-
-[[package]]
-name = "spacey-spidermonkey"
+name = "spacey-crow"
 version = "0.2.0"
 dependencies = [
  "futures",
@@ -9702,6 +9698,14 @@ dependencies = [
  "rustc-hash 2.1.3",
  "tokio",
  "unicode-xid",
+]
+
+[[package]]
+name = "spacey-crow-js"
+version = "0.1.0"
+dependencies = [
+ "mozjs",
+ "spacey-crow",
 ]
 
 [[package]]

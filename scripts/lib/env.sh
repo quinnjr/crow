@@ -42,6 +42,7 @@ CROW_RUSTFMT_ARGS=(
 CROW_TOML_GLOBS=(
     '*.toml'
     '.cargo/*.toml'
+    'fuzz/*.toml'
     'src/*/*.toml'
     'src/*/*/*.toml'
     'src/media/backends/*/*.toml'
