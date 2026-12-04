@@ -59,6 +59,16 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
   AccessKit platform adapter built for accesskit 0.25, and should use
   `accesskit::TreeInfo` (`accesskit::Tree` is now a deprecated alias).
+- The persistent cookie jar is now stored encrypted, as `cookie_jar.pq` in the
+  config directory, in place of plaintext `cookie_jar.json`. Each save uses a
+  fresh ML-KEM-768 encapsulation and AES-256-GCM. The ML-KEM key is kept in
+  the system credential store (Keychain on macOS and iOS, Credential Manager
+  on Windows, the freedesktop Secret Service on Linux and the BSDs), never in
+  the profile directory. An existing `cookie_jar.json` is read once and
+  deleted at exit. Without a credential store, cookies last only for the
+  session. A jar that can't be read for a reason that may pass (keyring
+  locked or absent) is kept and not overwritten; one that can never be read
+  is moved to `cookie_jar.pq.unreadable-*`.
 - Commit messages follow Conventional Commits (`type(scope): summary`) in
   place of Servo's `component: Summary` style, checked by commitlint on every
   pull request.
