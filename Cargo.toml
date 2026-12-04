@@ -139,6 +139,7 @@ keccak = "0.2"
 keyboard-types = { version = "0.8.3", features = ["serde", "webdriver"] }
 kurbo = { version = "0.13.1", features = ["euclid"] }
 libc = "0.2"
+llama-rs = { version = "0.23.1", default-features = false, features = ["cpu"] }
 log = "0.4.32"
 mach2 = "0.7"
 malloc_size_of_derive = "0.1"
@@ -389,6 +390,10 @@ codegen-units = 16
 # pbkdf2 could be very slow without compilation optimizations, which
 # causes timeout in the WPT tests for WebCrypto. Building with higher
 # optimization levels help prevent these false negative WPT results.
+# LLM inference is unusably slow without optimizations.
+[profile.dev.package.llama-rs]
+opt-level = 3
+
 [profile.dev.package.sha1]
 opt-level = 3
 [profile.dev.package.sha2]

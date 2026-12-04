@@ -84,6 +84,15 @@ geolocation = ["dep:futures", "dep:zbus"]
 jitspew = ["script/jitspew"]
 js_backtrace = ["script/js_backtrace"]
 js_jit = ["script/js_jit"]
+
+# Spike: run a small LLM (via llama-rs) in a child process. See `llm_process.rs`.
+llm = ["dep:llama-rs"]
+# GPU inference for the LLM process. Metal (macOS) and DX12 (Windows) come with
+# `llm`. CUDA needs the CUDA toolkit; Vulkan needs `glslc` or
+# `glslangValidator` at build time. At runtime llama-rs picks the first that
+# works, in the order CUDA, Metal, DX12, Vulkan, and falls back to the CPU.
+llm-cuda = ["llm", "llama-rs/cuda"]
+llm-vulkan = ["llm", "llama-rs/vulkan"]
 # The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these
 # dependencies aren't declared.
 media-gstreamer = ["dep:servo-media-gstreamer", "dep:gstreamer"]
@@ -158,6 +167,7 @@ ipc-channel = { workspace = true }
 keyboard-types = { workspace = true }
 layout = { workspace = true }
 layout_api = { workspace = true }
+llama-rs = { workspace = true, optional = true }
 log = { workspace = true }
 media = { workspace = true }
 mozangle = { workspace = true, optional = true }
@@ -219,7 +229,11 @@ webxr = { workspace = true, optional = true, features = ["glwindow", "headless"]
 gaol = { workspace = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+llama-rs = { workspace = true, optional = true, features = ["dx12"] }
 webxr = { workspace = true, optional = true, features = ["glwindow", "headless", "openxr-api"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+llama-rs = { workspace = true, optional = true, features = ["metal"] }
 
 # Used for the geoclue support on Linux
 [target.'cfg(all(target_os = "linux", not(target_env = "ohos")))'.dependencies]
@@ -253,3 +267,8 @@ workspace = true
 [[test]]
 name = "multiprocess"
 harness = false
+
+[[test]]
+name = "llm_process"
+harness = false
+required-features = ["llm"]
