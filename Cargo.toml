@@ -306,6 +306,7 @@ deny_public_fields = { package = "servo-deny-public-fields", version = "=0.9.0",
 devtools = { package = "servo-devtools", version = "=0.9.0", path = "src/devtools" }
 devtools_traits = { package = "servo-devtools-traits", version = "=0.9.0", path = "src/shared/devtools" }
 dom_struct = { package = "servo-dom-struct", version = "=0.9.0", path = "src/dom_struct" }
+extensions = { package = "crow-extensions", version = "=0.9.0", path = "src/extensions" }
 embedder_traits = { package = "servo-embedder-traits", version = "=0.9.0", path = "src/shared/embedder" }
 fonts = { package = "servo-fonts", version = "=0.9.0", path = "src/fonts" }
 fonts_traits = { package = "servo-fonts-traits", version = "=0.9.0", path = "src/shared/fonts" }

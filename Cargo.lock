@@ -1734,6 +1734,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "crow-extensions"
+version = "0.9.0"
+dependencies = [
+ "log",
+ "regex",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
 name = "crow-git-hooks"
 version = "0.9.0"
 dependencies = [
@@ -8984,6 +8995,7 @@ dependencies = [
  "content-security-policy",
  "cookie 0.18.3",
  "crossbeam-channel",
+ "crow-extensions",
  "data-url",
  "flate2",
  "fst",

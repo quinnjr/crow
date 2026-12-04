@@ -75,6 +75,13 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   their cookies to follow you from one site to the next. It covers cookies
   only: third-party frames still share an unpartitioned HTTP cache,
   `localStorage`, IndexedDB, HTTP authentication and service workers.
+- A spike of WebExtensions support for content blockers, in the new
+  `crow-extensions` crate. It parses Manifest V3 manifests and
+  `declarativeNetRequest` rulesets, and it accepts the `webRequestBlocking`
+  permission, which Chrome refuses in Manifest V3, with no limit on the
+  number of rules. `net` asks the installed extensions about each request
+  before fetching it, so a rule or a blocking listener can block or redirect
+  it. Nothing installs extensions yet, and extension JavaScript cannot run.
 
 ### Changed
 

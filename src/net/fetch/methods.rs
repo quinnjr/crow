@@ -547,16 +547,32 @@ pub async fn main_fetch(
     // Step 11. If recursive is false, then run the remaining steps in parallel.
     // Not applicable: see fetch_async.
 
+    // Crow: installed extensions may block or redirect the request.
+    let blocked_by_extension = match context
+        .request_interceptor
+        .lock()
+        .await
+        .apply_extensions(request)
+    {
+        Some(blocked) => {
+            response = Some(blocked);
+            true
+        },
+        None => false,
+    };
+
     let current_url = request.current_url();
     let current_scheme = current_url.scheme();
 
     // Intercept the request and maybe override the response.
-    context
-        .request_interceptor
-        .lock()
-        .await
-        .intercept_request(request, &mut response, &fetch_params.timing_info)
-        .await;
+    if !blocked_by_extension {
+        context
+            .request_interceptor
+            .lock()
+            .await
+            .intercept_request(request, &mut response, &fetch_params.timing_info)
+            .await;
+    }
 
     let mut response = match response {
         Some(response) => response,
