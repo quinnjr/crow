@@ -438,7 +438,7 @@ pub async fn main_fetch(
     let mut blocked_by_extension = false;
     if response.is_none() {
         let extensions = context.request_interceptor.lock().await.extensions();
-        if let Some(blocked) = apply_extensions(&extensions, request) {
+        if let Some(blocked) = apply_extensions(&extensions, request).await {
             response = Some(blocked);
             blocked_by_extension = true;
         }

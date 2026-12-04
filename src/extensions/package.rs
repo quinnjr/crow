@@ -7,11 +7,12 @@
 //! An extension's files, unpacked and checked, ready to install.
 
 use std::fmt;
+use std::sync::atomic::AtomicUsize;
 
 use rustc_hash::FxHashMap;
 
 use crate::crx::{Crx, CrxError};
-use crate::dnr::{Ruleset, RulesetError};
+use crate::dnr::{self, Ruleset, RulesetError};
 use crate::manifest::{Manifest, ManifestError};
 use crate::zip::{ZipError, ZipFile, read_archive};
 
@@ -78,13 +79,17 @@ fn parse_rulesets(enabled: Vec<(String, &str)>) -> Result<Vec<(String, Ruleset)>
         .map_or(1, usize::from)
         .min(enabled.len())
         .max(1);
+    // Chrome's limit on `regexFilter` rules is per extension.
+    let regex_budget = AtomicUsize::new(dnr::MAX_REGEX_RULES);
     let parse_share = |worker: usize| -> Vec<(usize, Result<Ruleset, RulesetError>)> {
         enabled
             .iter()
             .enumerate()
             .skip(worker)
             .step_by(workers)
-            .map(|(index, (_, json))| (index, Ruleset::parse(json)))
+            .map(|(index, (_, json))| {
+                (index, Ruleset::parse_with_regex_budget(json, &regex_budget))
+            })
             .collect()
     };
     let mut results: Vec<Option<Result<Ruleset, RulesetError>>> =
@@ -310,7 +315,11 @@ mod tests {
         let package = ExtensionPackage::from_crx(&bytes, None).unwrap();
         assert!(package.signed_by_web_store);
         let rules: usize = package.rulesets.iter().map(|(_, r)| r.rules.len()).sum();
-        let skipped: usize = package.rulesets.iter().map(|(_, r)| r.skipped.len()).sum();
+        let skipped: usize = package
+            .rulesets
+            .iter()
+            .map(|(_, r)| r.skipped_count())
+            .sum();
         println!(
             "{} {} ({}): {} rulesets, {rules} rules, {skipped} skipped, in {:?}",
             package.display_name(),

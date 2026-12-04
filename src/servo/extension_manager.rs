@@ -19,7 +19,9 @@ pub use extensions::{ExtensionId, ExtensionSummary, PackageError};
 use extensions::{ExtensionPackage, ExtensionRegistry};
 use log::{debug, warn};
 use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{CredentialsMode, Referrer, RequestBuilder, RequestId, RequestMode};
+use net_traits::request::{
+    CredentialsMode, InternalRequest, Referrer, RequestBuilder, RequestId, RequestMode,
+};
 use net_traits::{
     FetchMetadata, FetchResponseMsg, ResourceThreads, cancel_async_fetch, fetch_async,
 };
@@ -129,6 +131,9 @@ impl ExtensionManager {
         .origin(url.origin())
         .mode(RequestMode::NoCors)
         .credentials_mode(CredentialsMode::Omit)
+        // Extensions do not see the download, as in Chrome, so an installed
+        // extension cannot block it or swap in another package.
+        .is_internal_request(InternalRequest::Yes)
         .policy_container(Default::default());
 
         let manager = self.clone();

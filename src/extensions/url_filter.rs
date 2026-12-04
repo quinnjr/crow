@@ -237,43 +237,73 @@ impl UrlFilter {
                     return false;
                 }
                 let host = &text[url.host_start..url.host_end];
-                std::iter::once(url.host_start)
-                    .chain(
-                        host.iter()
-                            .enumerate()
-                            .filter(|&(_, &byte)| byte == b'.')
-                            .map(|(index, _)| url.host_start + index + 1),
-                    )
-                    .any(|start| self.match_segments(text, start, true))
+                let mut starts = std::iter::once(url.host_start).chain(
+                    host.iter()
+                        .enumerate()
+                        .filter(|&(_, &byte)| byte == b'.')
+                        .map(|(index, _)| url.host_start + index + 1),
+                );
+                if !self.parts.contains(&Part::Wildcard) {
+                    // One segment: each start costs only the filter's length.
+                    return starts.any(|start| self.match_segments(text, start, true));
+                }
+                // The earliest start where the first segment fits ends it
+                // earliest, which leaves the most room for the rest; so the
+                // rest is matched once, not once per label.
+                let first = self.first_segment();
+                starts
+                    .find_map(|start| segment_end(first, text, start))
+                    .is_some_and(|end| self.match_rest(text, end))
             },
             StartAnchor::None => self.match_segments(text, 0, false),
         }
     }
 
-    /// Matches the filter's segments against `text` from `start`. If
-    /// `anchored`, the first segment must begin exactly at `start`.
+    /// The parts before the first `*`.
+    fn first_segment(&self) -> &[Part] {
+        self.parts
+            .split(|part| *part == Part::Wildcard)
+            .next()
+            .unwrap_or_default()
+    }
+
+    /// Matches the filter against `text` from `start`. If `anchored`, the
+    /// first segment must begin exactly at `start`.
     fn match_segments(&self, text: &[u8], start: usize, anchored: bool) -> bool {
+        let first = self.first_segment();
+        if self.end_anchored && !self.parts.contains(&Part::Wildcard) {
+            return if anchored {
+                segment_end(first, text, start) == Some(text.len())
+            } else {
+                ends_at_end(first, text, start)
+            };
+        }
+        let end = if anchored {
+            segment_end(first, text, start)
+        } else {
+            find_segment(first, text, start)
+        };
+        end.is_some_and(|end| self.match_rest(text, end))
+    }
+
+    /// Matches the segments after the first, from `position`, where the
+    /// first ended.
+    fn match_rest(&self, text: &[u8], mut position: usize) -> bool {
         let last = self
             .parts
             .iter()
             .filter(|part| **part == Part::Wildcard)
             .count();
-        let mut position = start;
-        for (index, segment) in self.parts.split(|part| *part == Part::Wildcard).enumerate() {
-            let exact = index == 0 && anchored;
+        for (index, segment) in self
+            .parts
+            .split(|part| *part == Part::Wildcard)
+            .enumerate()
+            .skip(1)
+        {
             if index == last && self.end_anchored {
-                return if exact {
-                    segment_end(segment, text, position) == Some(text.len())
-                } else {
-                    ends_at_end(segment, text, position)
-                };
+                return ends_at_end(segment, text, position);
             }
-            let end = if exact {
-                segment_end(segment, text, position)
-            } else {
-                find_segment(segment, text, position)
-            };
-            match end {
+            match find_segment(segment, text, position) {
                 Some(end) => position = end,
                 None => return false,
             }
@@ -406,6 +436,32 @@ mod tests {
         assert!(!matches("/*/*/*/*b", &slashes));
         assert!(matches("/*/*/*/*b", &format!("{slashes}b")));
         assert!(start.elapsed() < std::time::Duration::from_secs(2));
+    }
+
+    /// A host with many labels must not make a `||` filter rescan the URL
+    /// once per label.
+    #[test]
+    fn domain_anchor_with_many_labels_is_linear() {
+        let start = std::time::Instant::now();
+        let host = "a.".repeat(20_000);
+        let url = format!("http://{host}example/");
+        assert!(!matches("||a*zzz", &url));
+        assert!(matches("||a*example", &url));
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
+    }
+
+    #[test]
+    fn domain_anchor_with_wildcards() {
+        assert!(matches(
+            "||cdn.example*/ads/",
+            "https://x.cdn.example/a/ads/b"
+        ));
+        assert!(!matches(
+            "||cdn.example*/ads/",
+            "https://xcdn.example/a/ads/b"
+        ));
+        assert!(matches("||example^*.js|", "https://a.example/x.js"));
+        assert!(!matches("||example^*.js|", "https://a.example/x.jsx"));
     }
 
     #[test]

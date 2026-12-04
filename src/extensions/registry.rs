@@ -211,7 +211,7 @@ impl ExtensionRegistry {
                 skipped_rule_count: extension
                     .rulesets
                     .iter()
-                    .map(|(_, ruleset)| ruleset.skipped.len())
+                    .map(|(_, ruleset)| ruleset.skipped_count())
                     .sum(),
             })
             .collect()
@@ -355,9 +355,16 @@ pub struct PendingVerdict {
 }
 
 impl PendingVerdict {
-    /// Keeps the first redirect offered, if it is one Crow allows.
+    /// Whether [`PendingVerdict::finish`] has listeners to run.
+    pub fn has_listeners(&self) -> bool {
+        self.decided.is_none() && !self.listeners.is_empty()
+    }
+
+    /// Keeps the first redirect offered, if it is one Crow allows. A
+    /// redirect to the request's own URL is ignored, as in Chrome, so a rule
+    /// that matches its own target does not loop.
     fn offer_redirect(&mut self, request: &RequestDetails, to: Url, by: ExtensionId) {
-        if self.redirect.is_none() && is_allowed_redirect(&request.url, &to) {
+        if self.redirect.is_none() && to != request.url && is_allowed_redirect(&request.url, &to) {
             self.redirect = Some((to, by));
         }
     }
@@ -587,6 +594,24 @@ mod tests {
             registry.evaluate(&request("data:text/plain,ads")),
             Verdict::Allow
         );
+    }
+
+    #[test]
+    fn redirect_to_the_same_url_is_ignored() {
+        let mut registry = ExtensionRegistry::default();
+        let same = r#"[{"id":1,"action":{"type":"redirect",
+            "redirect":{"url":"https://a.example/x"}},"condition":{"urlFilter":"||a.example^"}}]"#;
+        registry
+            .install(blocker(), vec![("on".into(), rules(same))])
+            .unwrap();
+        assert_eq!(
+            registry.evaluate(&request("https://a.example/x")),
+            Verdict::Allow
+        );
+        assert!(matches!(
+            registry.evaluate(&request("https://a.example/y")),
+            Verdict::Redirect { .. }
+        ));
     }
 
     #[test]

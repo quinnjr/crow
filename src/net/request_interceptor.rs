@@ -13,7 +13,7 @@ use log::{debug, error};
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::http_status::HttpStatus;
 use net_traits::pub_domains::reg_suffix;
-use net_traits::request::{Origin, RedirectMode, Request, RequestMode};
+use net_traits::request::{InternalRequest, Origin, RedirectMode, Request, RequestMode};
 use net_traits::response::{Response, ResponseBody};
 use net_traits::{NetworkError, ResourceFetchTimingContainer};
 use parking_lot::RwLock;
@@ -132,12 +132,19 @@ const MAX_REDIRECTS: u32 = 20;
 /// WebSocket requests may be blocked but not redirected yet: the WebSocket
 /// loader connects to the request's first URL, so a redirect is ignored.
 ///
-/// The registry lock is held only while the rules are applied; blocking
-/// listeners run after it is released.
-pub(crate) fn apply_extensions(
+/// Crow's own requests, such as downloads from the Chrome Web Store, are
+/// internal and not seen, as in Chrome.
+///
+/// The registry lock is held only while the rules are applied. Blocking
+/// listeners run after it is released, on a blocking thread, since they
+/// may be slow.
+pub(crate) async fn apply_extensions(
     extensions: &RwLock<ExtensionRegistry>,
     request: &mut Request,
 ) -> Option<Response> {
+    if request.is_internal_request == InternalRequest::Yes {
+        return None;
+    }
     loop {
         let details = request_details(request)?;
         let pending = {
@@ -147,10 +154,24 @@ pub(crate) fn apply_extensions(
             }
             registry.begin(&details)
         };
-        match pending.finish(&details) {
+        let url = details.url.clone();
+        let verdict = if pending.has_listeners() {
+            match tokio::task::spawn_blocking(move || pending.finish(&details)).await {
+                Ok(verdict) => verdict,
+                // A listener panicked: fail closed.
+                Err(_) => {
+                    return Some(Response::network_error(NetworkError::ResourceLoadError(
+                        "An extension failed".into(),
+                    )));
+                },
+            }
+        } else {
+            pending.finish(&details)
+        };
+        match verdict {
             Verdict::Allow => return None,
             Verdict::Block { by } => {
-                debug!("Extension {by:?} blocked {}", details.url);
+                debug!("Extension {by:?} blocked {url}");
                 return Some(Response::network_error(NetworkError::ResourceLoadError(
                     "Blocked by an extension".into(),
                 )));
@@ -158,14 +179,11 @@ pub(crate) fn apply_extensions(
             Verdict::Redirect { by, .. }
                 if matches!(request.mode, RequestMode::WebSocket { .. }) =>
             {
-                debug!(
-                    "Ignoring extension {by:?}'s redirect of WebSocket {}",
-                    details.url
-                );
+                debug!("Ignoring extension {by:?}'s redirect of WebSocket {url}");
                 return None;
             },
             Verdict::Redirect { to, by } => {
-                debug!("Extension {by:?} redirected {} to {to}", details.url);
+                debug!("Extension {by:?} redirected {url} to {to}");
                 if request.redirect_mode == RedirectMode::Error {
                     return Some(Response::network_error(NetworkError::RedirectError));
                 }
@@ -259,9 +277,9 @@ fn resource_type(request: &Request) -> ResourceType {
             ResourceType::SubFrame
         },
         Destination::Document => ResourceType::MainFrame,
-        // `navigator.sendBeacon` and `<a ping>` send keep-alive requests with
-        // no destination.
-        Destination::None if request.keep_alive => ResourceType::Ping,
+        // `navigator.sendBeacon()` requests. A `fetch()` with `keepalive` is
+        // an `xmlhttprequest`, as in Chrome.
+        Destination::None if request.beacon => ResourceType::Ping,
         Destination::Frame | Destination::IFrame => ResourceType::SubFrame,
         Destination::Style | Destination::Xslt => ResourceType::Stylesheet,
         Destination::Script |
