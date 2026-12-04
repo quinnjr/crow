@@ -29,7 +29,8 @@ use js::rust::{HandleValue, MutableHandleValue, ParentRuntime};
 use mime::Mime;
 use net_traits::policy_container::PolicyContainer;
 use net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, RequestBuilder, RequestId,
+    CredentialsMode, Destination, InsecureRequestsPolicy, NetworkPartitionKey, ParserMetadata,
+    RequestBuilder, RequestId,
 };
 use net_traits::{FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
 use profile_traits::mem::{ProcessReports, perform_memory_report};
@@ -325,6 +326,9 @@ pub(crate) struct WorkerGlobalScope {
     worker_id: WorkerId,
     #[no_trace]
     worker_url: DomRefCell<ServoUrl>,
+    /// The site of the top-level document of the document that created this worker.
+    #[no_trace]
+    network_partition_key: DomRefCell<NetworkPartitionKey>,
     #[conditional_malloc_size_of]
     closing: Arc<AtomicBool>,
     execution_ready: AtomicBool,
@@ -455,6 +459,7 @@ impl WorkerGlobalScope {
             worker_name: worker_name.traced(),
             worker_type,
             worker_url: DomRefCell::new(worker_url),
+            network_partition_key: Default::default(),
             closing: closing.clone(),
             execution_ready: AtomicBool::new(false),
             runtime: DomRefCell::new(Some(runtime)),
@@ -559,6 +564,14 @@ impl WorkerGlobalScope {
 
     pub(crate) fn get_url(&self) -> Ref<'_, ServoUrl> {
         self.worker_url.borrow()
+    }
+
+    pub(crate) fn network_partition_key(&self) -> NetworkPartitionKey {
+        self.network_partition_key.borrow().clone()
+    }
+
+    pub(crate) fn set_network_partition_key(&self, network_partition_key: NetworkPartitionKey) {
+        *self.network_partition_key.borrow_mut() = network_partition_key;
     }
 
     pub(crate) fn set_url(&self, url: ServoUrl) {

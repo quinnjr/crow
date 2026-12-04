@@ -3724,6 +3724,7 @@ impl ScriptThread {
         //   navigation start time set to navigationParams's response's timing
         //   info's start time.
         document.set_navigation_start(incomplete.navigation_start);
+        document.set_navigable_network_partition_key(incomplete.network_partition_key.clone());
 
         let referrer_policy = metadata
             .headers

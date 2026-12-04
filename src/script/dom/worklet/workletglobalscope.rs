@@ -17,7 +17,7 @@ use embedder_traits::ScriptToEmbedderChan;
 use js::context::JSContext;
 use net_traits::ResourceThreads;
 use net_traits::image_cache::ImageCache;
-use net_traits::request::UpgradeInsecureNavigations;
+use net_traits::request::{NetworkPartitionKey, UpgradeInsecureNavigations};
 use profile_traits::{mem, time};
 use script_bindings::cell::DomRefCell;
 use script_traits::Painter;
@@ -79,6 +79,10 @@ pub(crate) struct WorkletGlobalScope {
     /// <https://html.spec.whatwg.org/multipage/#concept-settings-object-module-map>
     #[ignore_malloc_size_of = "mozjs"]
     module_map: DomRefCell<HashMapTracedValues<ModuleRequest, ModuleStatus>>,
+
+    /// The site of the top-level document of the window that owns this worklet.
+    #[no_trace]
+    network_partition_key: DomRefCell<NetworkPartitionKey>,
 }
 
 impl WorkletGlobalScope {
@@ -166,7 +170,16 @@ impl WorkletGlobalScope {
             origin: MutableOrigin::new(ImmutableOrigin::new_opaque()),
             closing,
             module_map: Default::default(),
+            network_partition_key: Default::default(),
         }
+    }
+
+    pub(crate) fn network_partition_key(&self) -> NetworkPartitionKey {
+        self.network_partition_key.borrow().clone()
+    }
+
+    pub(crate) fn set_network_partition_key(&self, network_partition_key: NetworkPartitionKey) {
+        *self.network_partition_key.borrow_mut() = network_partition_key;
     }
 
     pub(crate) fn module_map(

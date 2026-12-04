@@ -206,6 +206,7 @@ impl WorkerMethods<crate::DomTypeHolder> for Worker {
             },
             referrer_policy: global.get_referrer_policy(),
             pipeline_id: global.pipeline_id(),
+            network_partition_key: global.network_partition_key(),
         };
 
         let webview_id = global

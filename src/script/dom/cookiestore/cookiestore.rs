@@ -28,6 +28,7 @@ use time::OffsetDateTime;
 use crate::dom::bindings::codegen::Bindings::CookieStoreBinding::{
     CookieInit, CookieListItem, CookieStoreDeleteOptions, CookieStoreGetOptions, CookieStoreMethods,
 };
+use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::dom::bindings::error::Error;
 use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::refcounted::Trusted;
@@ -105,6 +106,11 @@ impl CookieListener {
                 let Some(window) = global.downcast::<Window>() else {
                     return;
                 };
+                // Crow: A third-party document whose cookies are blocked must not learn
+                // about them through change events either.
+                if window.Document().blocks_third_party_cookies() {
+                    return;
+                }
                 store.fire_a_change_event(cx, atom!("change"), changes, window);
             }));
 
@@ -254,6 +260,14 @@ fn prepare_lists(changes: Vec<CookieChange>) -> (Vec<CookieListItem>, Vec<Cookie
     (changed_list, deleted_list)
 }
 
+/// Whether `global` is a window whose document may not use cookies because it is in a
+/// third-party context and third-party cookies are blocked.
+fn blocks_third_party_cookies(global: &GlobalScope) -> bool {
+    global
+        .downcast::<Window>()
+        .is_some_and(|window| window.Document().blocks_third_party_cookies())
+}
+
 impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
     /// <https://cookiestore.spec.whatwg.org/#dom-cookiestore-get>
     fn Get(&self, cx: &mut JSContext, name: USVString) -> RootedPromise {
@@ -267,7 +281,9 @@ impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        if !origin.is_tuple() {
+        // Crow: Also reject when this is a third-party context and third-party cookies
+        // are blocked.
+        if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
             return p;
         }
@@ -310,7 +326,9 @@ impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        if !origin.is_tuple() {
+        // Crow: Also reject when this is a third-party context and third-party cookies
+        // are blocked.
+        if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
             return p;
         }
@@ -391,7 +409,9 @@ impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        if !origin.is_tuple() {
+        // Crow: Also reject when this is a third-party context and third-party cookies
+        // are blocked.
+        if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
             return p;
         }
@@ -434,7 +454,9 @@ impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        if !origin.is_tuple() {
+        // Crow: Also reject when this is a third-party context and third-party cookies
+        // are blocked.
+        if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
             return p;
         }
@@ -509,7 +531,9 @@ impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        if !origin.is_tuple() {
+        // Crow: Also reject when this is a third-party context and third-party cookies
+        // are blocked.
+        if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
             return p;
         }
@@ -568,7 +592,9 @@ impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        if !origin.is_tuple() {
+        // Crow: Also reject when this is a third-party context and third-party cookies
+        // are blocked.
+        if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
             return p;
         }
@@ -619,7 +645,9 @@ impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        if !origin.is_tuple() {
+        // Crow: Also reject when this is a third-party context and third-party cookies
+        // are blocked.
+        if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
             return p;
         }
@@ -673,7 +701,9 @@ impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        if !origin.is_tuple() {
+        // Crow: Also reject when this is a third-party context and third-party cookies
+        // are blocked.
+        if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
             return p;
         }

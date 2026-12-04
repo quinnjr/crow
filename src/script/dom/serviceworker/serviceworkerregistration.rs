@@ -140,6 +140,9 @@ impl ServiceWorkerRegistration {
             },
             referrer_policy: global.get_referrer_policy(),
             pipeline_id: global.pipeline_id(),
+            // A service worker serves every page in its scope, whatever their top-level
+            // site, so it is not partitioned.
+            network_partition_key: None,
         };
 
         #[cfg(feature = "webgl")]

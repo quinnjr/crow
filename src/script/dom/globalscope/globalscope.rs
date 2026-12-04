@@ -41,8 +41,8 @@ use net_traits::filemanager_thread::{
 use net_traits::image_cache::ImageCache;
 use net_traits::policy_container::PolicyContainer;
 use net_traits::request::{
-    InsecureRequestsPolicy, Origin as RequestOrigin, Referrer, RequestBuilder, RequestClient,
-    UpgradeInsecureNavigations,
+    InsecureRequestsPolicy, NetworkPartitionKey, Origin as RequestOrigin, Referrer, RequestBuilder,
+    RequestClient, UpgradeInsecureNavigations,
 };
 use net_traits::{CoreResourceMsg, CoreResourceThread, ReferrerPolicy, ResourceThreads};
 use profile_traits::{
@@ -2379,8 +2379,25 @@ impl GlobalScope {
             insecure_requests_policy: self.insecure_requests_policy(),
             upgrade_insecure_navigations_set: self.upgrade_insecure_navigations_set().clone(),
             has_trustworthy_ancestor_origin: false,
-            network_partition_key: None,
+            network_partition_key: self.network_partition_key(),
         }
+    }
+
+    /// The site of the top-level document this global belongs to: its own for a window,
+    /// that of the document that created it for a dedicated or shared worker, that of
+    /// the owning window for a worklet, and the worker's own for a service worker.
+    /// <https://fetch.spec.whatwg.org/#determining-the-network-partition-key>
+    pub(crate) fn network_partition_key(&self) -> NetworkPartitionKey {
+        if let Some(window) = self.downcast::<Window>() {
+            return window.Document().determine_the_network_partition_key();
+        }
+        if let Some(worker) = self.downcast::<WorkerGlobalScope>() {
+            return worker.network_partition_key();
+        }
+        if let Some(worklet) = self.downcast::<WorkletGlobalScope>() {
+            return worklet.network_partition_key();
+        }
+        None
     }
 
     /// <https://html.spec.whatwg.org/multipage/#concept-settings-object-policy-container>

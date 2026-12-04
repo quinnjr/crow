@@ -358,6 +358,7 @@ impl HTMLIFrameElement {
                     user_content_manager_id: None,
                     target_snapshot_params,
                     frame_name: self.frame_name(),
+                    network_partition_key: window.Document().determine_the_network_partition_key(),
                 };
 
                 self.pipeline_id.set(Some(new_pipeline_id));
