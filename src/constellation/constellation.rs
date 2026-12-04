@@ -126,7 +126,7 @@ use layout_api::{LayoutFactory, ScriptThreadFactory};
 use log::{debug, error, info, trace, warn};
 use media::WindowGLContext;
 use net::image_cache::ImageCacheFactoryImpl;
-use net_traits::pub_domains::registered_domain_name;
+use net_traits::pub_domains::{Site, registered_domain_name};
 use net_traits::request::UpgradeInsecureNavigations;
 use net_traits::{self, AsyncRuntime, FetchThread, ResourceThreads};
 use paint_api::{
@@ -164,8 +164,8 @@ use servo_config::{opts, pref};
 use servo_constellation_traits::{
     AuxiliaryWebViewCreationRequest, AuxiliaryWebViewCreationResponse, ConstellationInterest,
     EmbedderToConstellationMessage, HistoryTraversalSource, IFrameLoadInfo, IFrameLoadInfoWithData,
-    IFrameSizeMsg, LoadData, LogEntry, MessagePortMsg, NavigationHistoryBehavior, PaintMetricEvent,
-    PortMessageTask, PortTransferInfo, RemoteFocusOperation, SWManagerSenders,
+    IFrameSizeMsg, LoadData, LoadOrigin, LogEntry, MessagePortMsg, NavigationHistoryBehavior,
+    PaintMetricEvent, PortMessageTask, PortTransferInfo, RemoteFocusOperation, SWManagerSenders,
     ScreenshotReadinessResponse, ScriptToConstellationMessage, ScrollStateUpdate,
     ServiceWorkerAlgorithm, ServiceWorkerManagerFactory, ServiceWorkerManagerMsg, ServiceWorkerMsg,
     SessionHistoryTraversalRequest, StructuredSerializedData, TargetSnapshotParams,
@@ -1032,6 +1032,13 @@ where
             .get(&webview_id)
             .and_then(|webview| webview.user_content_manager_id);
 
+        // If the parent chain can't be followed, use a site that matches nothing, so that
+        // third-party cookie blocking fails closed.
+        let network_partition_key = parent_pipeline_id.map(|parent| {
+            self.top_level_site_of(parent)
+                .unwrap_or_else(|| Site::from_origin(&ImmutableOrigin::new_opaque()))
+        });
+
         let new_pipeline_info = NewPipelineInfo {
             webview_state,
             parent_info: parent_pipeline_id,
@@ -1043,6 +1050,7 @@ where
             user_content_manager_id,
             target_snapshot_params,
             frame_name: name,
+            network_partition_key,
         };
         let pipeline = match Pipeline::spawn(new_pipeline_info, event_loop, self, webview_hidden) {
             Ok(pipeline) => pipeline,
@@ -1051,6 +1059,33 @@ where
 
         assert!(!self.pipelines.contains_key(&new_pipeline_id));
         self.pipelines.insert(new_pipeline_id, pipeline);
+    }
+
+    /// The site of the top-level document above `pipeline_id`, found by walking up its own
+    /// chain of parent pipelines. A nested pipeline uses it as its network partition key.
+    fn top_level_site_of(&self, pipeline_id: PipelineId) -> Option<Site> {
+        let mut pipeline = self.pipelines.get(&pipeline_id)?;
+        // Any missing link in the chain gives `None`, so the caller fails closed.
+        while let Some(parent_id) = self
+            .browsing_contexts
+            .get(&pipeline.browsing_context_id)?
+            .parent_pipeline_id
+        {
+            pipeline = self.pipelines.get(&parent_id)?;
+        }
+
+        // An about:blank or about:srcdoc document takes its origin from the document that
+        // created it, which its URL doesn't show.
+        let origin = match &pipeline.load_data.load_origin {
+            LoadOrigin::Script(creator_origin)
+                if pipeline.url.scheme() == "about" &&
+                    matches!(pipeline.url.path(), "blank" | "srcdoc") =>
+            {
+                creator_origin.immutable().clone()
+            },
+            _ => pipeline.url.origin(),
+        };
+        Some(Site::from_origin(&origin))
     }
 
     /// Get an iterator for the fully active browsing contexts in a subtree.

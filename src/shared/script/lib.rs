@@ -30,6 +30,7 @@ use malloc_size_of::malloc_size_of_is_0;
 use malloc_size_of_derive::MallocSizeOf;
 use media::WindowGLContext;
 use net_traits::ResourceThreads;
+use net_traits::request::NetworkPartitionKey;
 use paint_api::{CrossProcessPaintApi, PinchZoomInfos};
 use pixels::PixelFormat;
 use profile_traits::mem;
@@ -101,6 +102,10 @@ pub struct NewPipelineInfo {
     pub target_snapshot_params: TargetSnapshotParams,
     /// Name of this iframe, if any
     pub frame_name: Option<String>,
+    /// The site of the top-level document this pipeline is nested in, used as the
+    /// [network partition key](https://fetch.spec.whatwg.org/#network-partition-keys)
+    /// of its navigation request. `None` for a top-level pipeline.
+    pub network_partition_key: NetworkPartitionKey,
 }
 
 /// When a pipeline is closed, should its browsing context be discarded too?

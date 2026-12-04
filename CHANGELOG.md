@@ -66,6 +66,15 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   release build) next to it. `cargo run` finds them
   without the copy. Release builds have no console window, so startup
   errors don't show: run a debug build to see them.
+- The `network_cookies_block_third_party` preference, off by default. When it
+  is set, cookies are not sent with or stored from requests to a site other
+  than the one in the address bar, including requests from workers and
+  WebSocket connections, and frames from other sites can't use
+  `document.cookie` or the Cookie Store API. This stops trackers embedded
+  across many sites, such as ad pixels and social media buttons, from using
+  their cookies to follow you from one site to the next. It covers cookies
+  only: third-party frames still share an unpartitioned HTTP cache,
+  `localStorage`, IndexedDB, HTTP authentication and service workers.
 
 ### Changed
 
