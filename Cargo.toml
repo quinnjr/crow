@@ -109,7 +109,7 @@ gstreamer-video = "0.25"
 gstreamer-webrtc = { version = "0.25", features = ["v1_18"] }
 half = "2"
 harfbuzz-sys = { version = "0.8", default-features = false }
-hashlink = "0.12"
+hashlink = "0.11"
 harfrust = "0.16"
 headers = "0.4"
 hkdf = "0.13"
@@ -155,7 +155,7 @@ nix = "0.32"
 nom = "8.0.0"
 nom-rfc8288 = "0.4.0"
 num-complex = "0.4.6"
-num-derive = "0.5.1"
+num-derive = "0.4.2"
 num-traits = "0.2"
 num_cpus = "1.17.0"
 num_enum = "0.7"
@@ -174,7 +174,7 @@ openxr = "0.22"
 p256 = { version = "0.14", features = ["ecdh"] }
 p384 = { version = "0.14", features = ["ecdh"] }
 p521 = { version = "0.14", features = ["ecdh"] }
-parking_lot = { version = "0.13", features = ["serde"] }
+parking_lot = { version = "0.12", features = ["serde"] }
 pbkdf2 = { version = "0.13", features = ["hmac"] }
 peniko = "0.6"
 percent-encoding = "2.3"
@@ -261,7 +261,7 @@ unicode-segmentation = "1.13.3"
 unicode_categories = "0.1.1"
 url = "2.5"
 urlpattern = "0.6"
-uuid = { version = "1.29.3", features = ["v4", "v5"] }
+uuid = { version = "1.26", features = ["v4", "v5"] }
 vello = "0.12"
 vello_cpu = { version = "0.4.0", features = ["multithreading"] }
 walkdir = "2.5"
@@ -273,7 +273,7 @@ webrender_api = "0.70"
 wgpu-core = "30"
 wgpu-types = "30"
 winapi = "0.3"
-windows-sys = "0.101"
+windows-sys = "0.61"
 winit = "0.30.13"
 wio = "0.2"
 writeable = "0.6"

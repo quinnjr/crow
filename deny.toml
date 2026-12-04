@@ -129,6 +129,8 @@ skip = [
     "rand",
     "rand_core",
     "sha1",
+    # getrandom 0.3 and 0.4 use different r-efi versions
+    "r-efi",
 
     # duplicated by blurz/blurmock
     "hex",
@@ -181,9 +183,15 @@ skip = [
     "darling_core",
     "darling_macro",
 
-    # env_logger still uses jiff 0.2
-    "jiff",
-    "jiff-core",
+    # polling and anstyle moved to windows-sys 0.101; most crates are on 0.61
+    "windows-sys",
+    "windows-link",
+
+    # flate2 uses miniz_oxide 0.9, png and exr still use 0.8
+    "miniz_oxide",
+
+    # Stylo's derive crates still use synstructure 0.13 (syn 2)
+    "synstructure",
 ]
 
 # github.com organizations to allow git sources for

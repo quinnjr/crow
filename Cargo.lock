@@ -26,7 +26,7 @@ checksum = "4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be"
 dependencies = [
  "enumn",
  "serde",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -109,6 +109,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519"
 dependencies = [
  "cfg-if",
+ "getrandom 0.3.4",
  "getrandom 0.4.3",
  "once_cell",
  "serde",
@@ -311,7 +312,7 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-core-graphics",
  "objc2-foundation 0.3.2",
- "parking_lot 0.12.5",
+ "parking_lot",
  "percent-encoding",
  "windows-sys 0.61.2",
  "wl-clipboard-rs",
@@ -709,7 +710,7 @@ dependencies = [
  "serde-xml-rs",
  "thiserror 2.0.21",
  "tokio",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -782,7 +783,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-stream",
- "uuid 1.29.3",
+ "uuid",
  "windows",
  "windows-future",
 ]
@@ -1473,7 +1474,7 @@ dependencies = [
  "log",
  "mozangle",
  "ohos-pasteboard",
- "parking_lot 0.13.0",
+ "parking_lot",
  "rustc-hash 2.1.3",
  "rustls",
  "serde",
@@ -1620,7 +1621,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1753,9 +1754,9 @@ dependencies = [
  "cfg-if",
  "crossbeam-utils",
  "hashbrown 0.14.5",
- "lock_api 0.4.14",
+ "lock_api",
  "once_cell",
- "parking_lot_core 0.9.12",
+ "parking_lot_core",
 ]
 
 [[package]]
@@ -2550,8 +2551,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1d930c203dd0b6ff06e0201a4a2fe9149b43c684fd4420555b26d21b1a02956f"
 dependencies = [
  "futures-core",
- "lock_api 0.4.14",
- "parking_lot 0.12.5",
+ "lock_api",
+ "parking_lot",
 ]
 
 [[package]]
@@ -3376,15 +3377,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "824e001ac4f3012dd16a264bec811403a67ca9deb6c102fc5049b32c4574b35f"
 dependencies = [
  "hashbrown 0.16.1",
-]
-
-[[package]]
-name = "hashlink"
-version = "0.12.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a596f1b20ed2cc5ecac41a164aaebc7258057060f06c0cf7a2ba3991ee7990fb"
-dependencies = [
- "hashbrown 0.17.2",
 ]
 
 [[package]]
@@ -4217,7 +4209,7 @@ dependencies = [
  "serde_core",
  "tempfile",
  "thiserror 2.0.21",
- "uuid 0.8.2",
+ "uuid",
  "windows",
 ]
 
@@ -4679,15 +4671,6 @@ name = "lock_api"
 version = "0.4.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
-dependencies = [
- "scopeguard",
-]
-
-[[package]]
-name = "lock_api"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
 dependencies = [
  "scopeguard",
  "serde",
@@ -5344,17 +5327,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "num-derive"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e4e98dc3b890f6c23a0f9d3d491a2823d0dea0fa656302a13dd225fa924112a8"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
 ]
 
 [[package]]
@@ -6024,18 +5996,8 @@ version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
 dependencies = [
- "lock_api 0.4.14",
- "parking_lot_core 0.9.12",
-]
-
-[[package]]
-name = "parking_lot"
-version = "0.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
-dependencies = [
- "lock_api 0.5.0",
- "parking_lot_core 0.10.0",
+ "lock_api",
+ "parking_lot_core",
 ]
 
 [[package]]
@@ -6047,18 +6009,6 @@ dependencies = [
  "cfg-if",
  "libc",
  "redox_syscall 0.5.18",
- "smallvec",
- "windows-link 0.2.1",
-]
-
-[[package]]
-name = "parking_lot_core"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
-dependencies = [
- "libc",
- "redox_syscall 0.9.5",
  "smallvec",
  "windows-link 0.2.1",
 ]
@@ -6711,7 +6661,7 @@ dependencies = [
  "maybe-rayon",
  "new_debug_unreachable",
  "noop_proc_macro",
- "num-derive 0.4.2",
+ "num-derive",
  "num-traits",
  "paste",
  "profiling",
@@ -7021,7 +6971,7 @@ dependencies = [
  "bitflags 2.13.2",
  "fallible-iterator",
  "fallible-streaming-iterator",
- "hashlink 0.11.1",
+ "hashlink",
  "libsqlite3-sys",
  "smallvec",
  "sqlite-wasm-rs",
@@ -7078,7 +7028,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7521,7 +7471,7 @@ dependencies = [
  "rustc-hash 2.1.3",
  "tikv-jemalloc-sys",
  "tikv-jemallocator",
- "windows-sys 0.101.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7560,7 +7510,7 @@ dependencies = [
  "log",
  "mach2",
  "malloc_size_of_derive",
- "parking_lot 0.13.0",
+ "parking_lot",
  "rayon",
  "regex",
  "serde",
@@ -7570,9 +7520,9 @@ dependencies = [
  "smallvec",
  "time",
  "unicode-segmentation",
- "uuid 1.29.3",
+ "uuid",
  "webrender_api",
- "windows-sys 0.101.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7590,7 +7540,7 @@ dependencies = [
  "servo-config",
  "servo-embedder-traits",
  "tokio",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -7709,7 +7659,7 @@ dependencies = [
  "ipc-channel",
  "keyboard-types",
  "log",
- "parking_lot 0.13.0",
+ "parking_lot",
  "rand 0.10.4",
  "rustc-hash 2.1.3",
  "serde",
@@ -7771,7 +7721,7 @@ dependencies = [
  "servo-url",
  "servo-webgpu-traits",
  "strum",
- "uuid 1.29.3",
+ "uuid",
  "webrender_api",
  "wgpu-core",
  "zeroize",
@@ -7805,7 +7755,7 @@ dependencies = [
  "jiff 1.1.0",
  "log",
  "malloc_size_of_derive",
- "parking_lot 0.13.0",
+ "parking_lot",
  "rand 0.10.4",
  "rustc-hash 2.1.3",
  "serde",
@@ -7820,7 +7770,7 @@ dependencies = [
  "servo-net-traits",
  "servo-profile-traits",
  "servo-url",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -7837,7 +7787,7 @@ dependencies = [
  "servo-net-traits",
  "servo-profile-traits",
  "servo-url",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -7879,7 +7829,7 @@ dependencies = [
  "stylo",
  "stylo_traits",
  "url",
- "uuid 1.29.3",
+ "uuid",
  "webdriver",
  "webrender_api",
 ]
@@ -7899,7 +7849,7 @@ dependencies = [
  "freetype-sys",
  "harfbuzz-sys",
  "harfrust",
- "hashlink 0.12.2",
+ "hashlink",
  "icu_locale_core",
  "icu_properties",
  "itertools 0.15.0",
@@ -7913,7 +7863,7 @@ dependencies = [
  "objc2-core-graphics",
  "objc2-core-text",
  "ohos-deviceinfo",
- "parking_lot 0.13.0",
+ "parking_lot",
  "postcard",
  "read-fonts 0.47.0",
  "rustc-hash 2.1.3",
@@ -7938,7 +7888,7 @@ dependencies = [
  "unicode-properties",
  "unicode-script",
  "url",
- "uuid 1.29.3",
+ "uuid",
  "webrender_api",
  "winapi",
  "xml",
@@ -7955,9 +7905,9 @@ dependencies = [
  "log",
  "malloc_size_of_derive",
  "memmap2",
- "num-derive 0.5.1",
+ "num-derive",
  "num-traits",
- "parking_lot 0.13.0",
+ "parking_lot",
  "read-fonts 0.47.0",
  "serde",
  "servo-base",
@@ -7967,7 +7917,7 @@ dependencies = [
  "servo_arc",
  "skrifa 0.50.0",
  "stylo",
- "uuid 1.29.3",
+ "uuid",
  "webrender_api",
 ]
 
@@ -8030,10 +7980,10 @@ dependencies = [
  "kurbo",
  "log",
  "malloc_size_of_derive",
- "num-derive 0.5.1",
+ "num-derive",
  "num-traits",
  "once_cell",
- "parking_lot 0.13.0",
+ "parking_lot",
  "phf",
  "quickcheck",
  "rayon",
@@ -8068,7 +8018,7 @@ dependencies = [
  "unicode-script",
  "unicode_categories",
  "url",
- "uuid 1.29.3",
+ "uuid",
  "web_atoms",
  "webrender_api",
  "writeable",
@@ -8087,7 +8037,7 @@ dependencies = [
  "libc",
  "log",
  "malloc_size_of_derive",
- "parking_lot 0.13.0",
+ "parking_lot",
  "rustc-hash 2.1.3",
  "selectors",
  "serde",
@@ -8105,7 +8055,7 @@ dependencies = [
  "servo_arc",
  "stylo",
  "stylo_traits",
- "uuid 1.29.3",
+ "uuid",
  "webrender_api",
 ]
 
@@ -8123,7 +8073,7 @@ dependencies = [
  "encoding_rs",
  "euclid",
  "font-types",
- "hashlink 0.12.2",
+ "hashlink",
  "headers",
  "http",
  "icu_locale_core",
@@ -8134,7 +8084,7 @@ dependencies = [
  "memmap2",
  "mime",
  "once_cell",
- "parking_lot 0.13.0",
+ "parking_lot",
  "serde_core",
  "servo-allocator",
  "servo-hyper-serde",
@@ -8153,7 +8103,7 @@ dependencies = [
  "unicode-script",
  "url",
  "urlpattern",
- "uuid 1.29.3",
+ "uuid",
  "vello_cpu",
  "webrender",
  "webrender_api",
@@ -8183,7 +8133,7 @@ dependencies = [
  "malloc_size_of_derive",
  "num-complex",
  "num-traits",
- "parking_lot 0.13.0",
+ "parking_lot",
  "petgraph",
  "realfft",
  "rustc-hash 2.1.3",
@@ -8356,7 +8306,7 @@ version = "0.9.0"
 dependencies = [
  "malloc_size_of_derive",
  "servo-malloc-size-of",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -8393,7 +8343,7 @@ dependencies = [
  "malloc_size_of_derive",
  "servo-malloc-size-of",
  "servo-media-streams",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -8444,7 +8394,7 @@ dependencies = [
  "mime",
  "mime_guess",
  "nom 8.0.0",
- "parking_lot 0.13.0",
+ "parking_lot",
  "postcard",
  "quick_cache",
  "rand 0.10.4",
@@ -8490,7 +8440,7 @@ dependencies = [
  "tracing",
  "tungstenite",
  "url",
- "uuid 1.29.3",
+ "uuid",
  "walkdir",
  "webpki-roots",
  "webrender_api",
@@ -8513,7 +8463,7 @@ dependencies = [
  "malloc_size_of_derive",
  "mime",
  "num-traits",
- "parking_lot 0.13.0",
+ "parking_lot",
  "percent-encoding",
  "rand 0.10.4",
  "rustc-hash 2.1.3",
@@ -8536,7 +8486,7 @@ dependencies = [
  "sys-locale",
  "tokio",
  "url",
- "uuid 1.29.3",
+ "uuid",
  "webrender_api",
 ]
 
@@ -8592,7 +8542,7 @@ dependencies = [
  "image",
  "log",
  "malloc_size_of_derive",
- "parking_lot 0.13.0",
+ "parking_lot",
  "raw-window-handle",
  "rustc-hash 2.1.3",
  "serde",
@@ -8686,7 +8636,7 @@ dependencies = [
  "euclid",
  "flate2",
  "glow",
- "hashlink 0.12.2",
+ "hashlink",
  "headers",
  "html5ever",
  "http",
@@ -8707,7 +8657,7 @@ dependencies = [
  "nom-rfc8288",
  "num-traits",
  "num_cpus",
- "parking_lot 0.13.0",
+ "parking_lot",
  "percent-encoding",
  "phf",
  "postcard",
@@ -8771,7 +8721,7 @@ dependencies = [
  "unicode-script",
  "url",
  "urlpattern",
- "uuid 1.29.3",
+ "uuid",
  "web_atoms",
  "webdriver",
  "webrender_api",
@@ -8794,7 +8744,7 @@ dependencies = [
  "log",
  "malloc_size_of_derive",
  "num-traits",
- "parking_lot 0.13.0",
+ "parking_lot",
  "phf",
  "phf_codegen",
  "phf_shared",
@@ -8913,7 +8863,7 @@ dependencies = [
  "sponge-cursor",
  "strum",
  "trait-set",
- "uuid 1.29.3",
+ "uuid",
  "x-wing",
  "x25519-dalek",
  "x448",
@@ -8970,7 +8920,7 @@ dependencies = [
  "servo-url",
  "tempfile",
  "url",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -8983,7 +8933,7 @@ dependencies = [
  "servo-malloc-size-of",
  "servo-profile-traits",
  "servo-url",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -9022,7 +8972,7 @@ dependencies = [
  "servo-malloc-size-of",
  "servo_arc",
  "url",
- "uuid 1.29.3",
+ "uuid",
 ]
 
 [[package]]
@@ -9055,7 +9005,7 @@ dependencies = [
  "servo-url",
  "stylo_traits",
  "time",
- "uuid 1.29.3",
+ "uuid",
  "webdriver",
 ]
 
@@ -9072,7 +9022,7 @@ dependencies = [
  "itertools 0.15.0",
  "log",
  "num-traits",
- "parking_lot 0.13.0",
+ "parking_lot",
  "rustc-hash 2.1.3",
  "servo-base",
  "servo-canvas-traits",
@@ -9345,7 +9295,7 @@ source = "git+https://github.com/quinnjr/skia-rs?rev=40363f202ddc0ab3eb9708136d1
 dependencies = [
  "gif",
  "jpeg-decoder",
- "parking_lot 0.12.5",
+ "parking_lot",
  "png",
  "skia-rs-core",
  "skia-rs-paint",
@@ -9631,7 +9581,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ffa8a5dbe8b3f0bbe29d4c3225daafaeead63afdc1b65fc4c01a1384166038e6"
 dependencies = [
  "new_debug_unreachable",
- "parking_lot 0.12.5",
+ "parking_lot",
  "phf_shared",
  "precomputed-hash",
  "serde",
@@ -9718,11 +9668,11 @@ dependencies = [
  "malloc_size_of_derive",
  "mime",
  "new_debug_unreachable",
- "num-derive 0.4.2",
+ "num-derive",
  "num-integer",
  "num-traits",
  "num_cpus",
- "parking_lot 0.12.5",
+ "parking_lot",
  "precomputed-hash",
  "rand 0.8.8",
  "rayon",
@@ -9797,7 +9747,7 @@ dependencies = [
  "cssparser",
  "euclid",
  "hashbrown 0.17.2",
- "parking_lot 0.12.5",
+ "parking_lot",
  "selectors",
  "servo_arc",
  "smallbitvec",
@@ -10009,7 +9959,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
@@ -10685,18 +10635,9 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
-version = "0.8.2"
+version = "1.26.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc5cf98d8186244414c848017f0e2676b3fcb46807f6668a97dfe67359a3c4b7"
-dependencies = [
- "getrandom 0.2.17",
-]
-
-[[package]]
-name = "uuid"
-version = "1.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+checksum = "2ef6dac1e96601b4fb3acccccff2139741fcb757cb9a36089bf5be91cfb285ce"
 dependencies = [
  "getrandom 0.4.3",
  "js-sys",
@@ -11208,7 +11149,7 @@ dependencies = [
  "js-sys",
  "log",
  "naga",
- "parking_lot 0.12.5",
+ "parking_lot",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
@@ -11242,7 +11183,7 @@ dependencies = [
  "naga",
  "naga-types",
  "once_cell",
- "parking_lot 0.12.5",
+ "parking_lot",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
@@ -11320,7 +11261,7 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "once_cell",
  "ordered-float",
- "parking_lot 0.12.5",
+ "parking_lot",
  "portable-atomic",
  "portable-atomic-util",
  "profiling",
@@ -11511,15 +11452,6 @@ name = "windows-sys"
 version = "0.52.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
-dependencies = [
- "windows-targets",
-]
-
-[[package]]
-name = "windows-sys"
-version = "0.59.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e38bc4d79ed67fd075bcc251a1c39b32a1776bbe92e5bef1f0bf1f8c531853b"
 dependencies = [
  "windows-targets",
 ]
@@ -11994,7 +11926,7 @@ dependencies = [
  "tokio",
  "tracing",
  "uds_windows",
- "uuid 1.29.3",
+ "uuid",
  "windows-sys 0.61.2",
  "winnow 1.0.5",
  "zbus_macros",
