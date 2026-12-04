@@ -28,6 +28,14 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
   scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
   Spacey cannot reach the DOM yet.
+- An experimental `llm` feature on the `crow` crate that runs a small language
+  model, through the [llama-rs](https://crates.io/crates/llama-rs) crate, in a
+  child process of the embedder. `LlmProcess::start` re-runs the embedder's
+  executable with `--llm-process <token>`, and the embedder's `main` passes
+  that token to `run_llm_process`. The child uses a GPU when one is available:
+  Metal on macOS and DX12 on Windows come with `llm`, and the `llm-cuda` and
+  `llm-vulkan` features add CUDA and Vulkan. It is not yet sandboxed, wired
+  into `Servo`, or reachable from web content.
 
 ### Changed
 
