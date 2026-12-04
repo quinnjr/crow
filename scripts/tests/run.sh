@@ -313,6 +313,55 @@ expect_not_contains "test-unit -p without crow: no engine features" "$OUT" "blue
 dry "$S/test-unit.sh" --no-run
 expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
 
+# --- bench.sh ---------------------------------------------------------------
+
+dry "$S/bench.sh"
+expect_contains "bench: runs cargo bench" "$OUT" "cargo bench --manifest-path"
+expect_contains "bench: uses the crow manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
+expect_contains "bench: default features" "$OUT" "--features $DEFAULT_FEATURES"
+expect_contains "bench: does not stop at the first failure" "$OUT" "--no-fail-fast"
+expect_not_contains "bench: cargo's bench profile by default" "$OUT" "--profile"
+expect_not_contains "bench: no --release, which cargo bench rejects" "$OUT" "--release"
+expect_not_contains "bench: no Criterion arguments by default" "$OUT" " -- "
+
+dry "$S/bench.sh" -r
+expect_contains "bench -r: the release profile, by name" "$OUT" "--profile release"
+expect_not_contains "bench -r: no --release" "$OUT" "--release"
+
+dry "$S/bench.sh" -d
+expect_not_contains "bench -d: still the bench profile" "$OUT" "--profile"
+
+dry "$S/bench.sh" --profile production
+expect_contains "bench --profile: the named profile" "$OUT" "--profile production"
+
+dry "$S/bench.sh" --bench layout --save-baseline before
+expect_contains "bench --bench: selects the target" "$OUT" "--bench layout"
+expect_ends_with "bench --save-baseline: goes to Criterion" "$OUT" "--no-fail-fast -- --save-baseline before "
+
+dry "$S/bench.sh" --baseline=before --quick -- 'layout/'
+expect_ends_with "bench --baseline=, --quick and a filter: go to Criterion in order" "$OUT" "-- --baseline=before --quick layout/ "
+
+dry "$S/bench.sh" --list
+expect_ends_with "bench --list: goes to Criterion" "$OUT" "-- --list "
+
+dry "$S/bench.sh" --no-run --quick
+expect_contains "bench --no-run: passed to cargo" "$OUT" "--no-run"
+expect_not_contains "bench --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
+expect_not_contains "bench --no-run: no Criterion arguments" "$OUT" "--quick"
+
+dry "$S/bench.sh" -p servo-pixels
+expect_contains "bench -p: passes the package" "$OUT" "-p servo-pixels"
+expect_not_contains "bench -p without crow: no engine features" "$OUT" "--features"
+
+dry "$S/bench.sh" --baseline
+expect_status "bench --baseline without a name: fails" 1
+expect_contains "bench --baseline without a name: says why" "$ERR" "needs a baseline name"
+
+dry "$S/bench.sh" --help
+expect_status "bench --help: exits 0" 0
+expect_contains "bench --help: prints usage" "$OUT" "Usage: scripts/bench.sh"
+expect_not_contains "bench --help: does not run cargo" "$OUT" "--manifest-path"
+
 # --- bootstrap.sh -----------------------------------------------------------
 
 # Makes a directory to use as the whole PATH, so that the tests decide which

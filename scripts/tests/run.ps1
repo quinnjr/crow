@@ -390,6 +390,55 @@ try {
     Invoke-Script 'test-unit.ps1' @('--no-run')
     Expect-NotContains 'test-unit --no-run: no --no-fail-fast' $Out '--no-fail-fast'
 
+    # --- bench.ps1 ----------------------------------------------------------
+
+    Invoke-Script 'bench.ps1' -Env @{ CROW_PLATFORM = 'linux' }
+    Expect-Contains 'bench: runs cargo bench' $Out 'cargo bench --manifest-path'
+    Expect-Contains 'bench: uses the crow manifest' $Out $Manifest
+    Expect-Contains 'bench: default features' $Out $DefaultFeatures
+    Expect-Contains 'bench: does not stop at the first failure' $Out '--no-fail-fast'
+    Expect-NotContains 'bench: cargo''s bench profile by default' $Out '--profile'
+    Expect-NotContains 'bench: no --release, which cargo bench rejects' $Out '--release'
+    Expect-NotContains 'bench: no Criterion arguments by default' $Out ' -- '
+
+    Invoke-Script 'bench.ps1' @('-r')
+    Expect-Contains 'bench -r: the release profile, by name' $Out '--profile release'
+    Expect-NotContains 'bench -r: no --release' $Out '--release'
+
+    Invoke-Script 'bench.ps1' @('-d')
+    Expect-NotContains 'bench -d: still the bench profile' $Out '--profile'
+
+    Invoke-Script 'bench.ps1' @('--profile', 'production')
+    Expect-Contains 'bench --profile: the named profile' $Out '--profile production'
+
+    Invoke-Script 'bench.ps1' @('--bench', 'layout', '--save-baseline', 'before')
+    Expect-Contains 'bench --bench: selects the target' $Out '--bench layout'
+    Expect-EndsWith 'bench --save-baseline: goes to Criterion' $Out.TrimEnd() '--no-fail-fast -- --save-baseline before'
+
+    Invoke-Script 'bench.ps1' @('--baseline=before', '--quick', '--', 'layout/')
+    Expect-EndsWith 'bench --baseline=, --quick and a filter: go to Criterion in order' $Out.TrimEnd() '-- --baseline=before --quick layout/'
+
+    Invoke-Script 'bench.ps1' @('--list')
+    Expect-EndsWith 'bench --list: goes to Criterion' $Out.TrimEnd() '-- --list'
+
+    Invoke-Script 'bench.ps1' @('--no-run', '--quick')
+    Expect-Contains 'bench --no-run: passed to cargo' $Out '--no-run'
+    Expect-NotContains 'bench --no-run: no --no-fail-fast' $Out '--no-fail-fast'
+    Expect-NotContains 'bench --no-run: no Criterion arguments' $Out '--quick'
+
+    Invoke-Script 'bench.ps1' @('-p', 'servo-pixels')
+    Expect-Contains 'bench -p: passes the package' $Out '-p servo-pixels'
+    Expect-NotContains 'bench -p without crow: no engine features' $Out '--features'
+
+    Invoke-Script 'bench.ps1' @('--baseline')
+    Expect-Status 'bench --baseline without a name: fails' 1
+    Expect-Contains 'bench --baseline without a name: says why' $Err 'needs a baseline name'
+
+    Invoke-Script 'bench.ps1' @('--help')
+    Expect-Status 'bench --help: exits 0' 0
+    Expect-Contains 'bench --help: prints usage' $Out 'Usage: scripts\bench.ps1'
+    Expect-NotContains 'bench --help: does not run cargo' $Out '--manifest-path'
+
     # --- bootstrap.ps1 ------------------------------------------------------
 
     # New-FakePath NAME... makes a directory holding fake commands that succeed

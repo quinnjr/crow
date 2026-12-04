@@ -14,6 +14,9 @@ readme = "../../README.md"
 name = "crow"
 path = "lib.rs"
 crate-type = ["rlib"]
+# The library has no benchmarks. Without this, `cargo bench` also runs its
+# libtest harness, which rejects Criterion's flags such as `--quick`.
+bench = false
 
 [features]
 default = ["aws-lc-rs", "bundled", "clipboard", "default_tooling", "js_jit", "multiprocess", "harfrust"]
@@ -233,6 +236,7 @@ ohos-pasteboard = { workspace = true, optional = true }
 [dev-dependencies]
 accesskit_consumer = { workspace = true }
 content-security-policy = { workspace = true }
+criterion = { workspace = true, features = ["html_reports"] }
 gleam = { workspace = true }
 glow = { workspace = true }
 http = { workspace = true }
@@ -252,4 +256,27 @@ workspace = true
 
 [[test]]
 name = "multiprocess"
+harness = false
+
+# The benchmarks use Criterion, so they need `harness = false`. Each one runs
+# in its own process, because Servo can only be started once per process.
+# Run them with `scripts/bench.sh`.
+[[bench]]
+name = "page_load"
+path = "benches/page_load.rs"
+harness = false
+
+[[bench]]
+name = "javascript"
+path = "benches/javascript.rs"
+harness = false
+
+[[bench]]
+name = "layout"
+path = "benches/layout.rs"
+harness = false
+
+[[bench]]
+name = "paint"
+path = "benches/paint.rs"
 harness = false
