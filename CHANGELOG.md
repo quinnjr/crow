@@ -71,7 +71,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   merge queue and manual runs add macOS arm64, the MSRV build, and the C API
   tests.
 - CI fetches submodules and runs on pushes to `develop` as well as `main`.
-- The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
+- The minimum supported Rust version is 1.100, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
 - SVG images are parsed and rasterized by
