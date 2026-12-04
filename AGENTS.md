@@ -37,6 +37,7 @@ way to run the Web Platform Tests. Most documentation lives in the
 | `support/` | Platform packaging, `crown` (custom lint plugin) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
 | `tests/unit/` | Rust unit tests for some components |
+| `fuzz/` | cargo-fuzz targets for parsers of web content, with dictionaries and seeds. A workspace of its own, built with nightly |
 | `resources/` | Runtime resources (prefs, UA stylesheets, etc.) |
 
 ## Building and running
@@ -81,7 +82,15 @@ scripts/test-unit.sh -p <crate>        # unit tests for one crate
 scripts/lint.sh                        # lint (rustfmt, taplo, clippy)
 bash scripts/tests/run.sh              # tests for the bash scripts
 pwsh scripts/tests/run.ps1             # tests for the PowerShell scripts
+scripts/fuzz.sh smoke                  # fuzz every target for 60 seconds
 ```
+
+- Fuzzing needs a nightly toolchain and cargo-fuzz. See `fuzz/README.md` for
+  the targets, the defaults, and how to add a target. A change to a fuzzed
+  parser (`src/url`, `src/webvtt`, `src/xpath`) should pass
+  `scripts/fuzz.sh smoke <target>`, unless it fails on a known bug that the
+  change does not touch. When fuzzing finds a bug, fix it with a regression
+  test, and add the minimized input to `fuzz/seeds/<target>/`.
 
 - The Web Platform Tests and their expectations are still in `tests/wpt/`, but
   nothing in this fork can run them, because that needs a browser binary. The

@@ -28,6 +28,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
   scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
   Spacey cannot reach the DOM yet.
+- Fuzzing, in `fuzz/`: cargo-fuzz targets for URL parsing (`url_parse`), the
+  WebVTT parser (`webvtt_parse`) and the XPath parser (`xpath_parse`), each with
+  a dictionary, libFuzzer options and seed inputs. `scripts/fuzz.sh` and
+  `scripts\fuzz.ps1` build and run them with AddressSanitizer, debug
+  assertions, and time and memory limits. `smoke` fuzzes every target for a
+  minute. See `fuzz/README.md`.
 
 ### Changed
 
