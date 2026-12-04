@@ -52,10 +52,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   now comes from crates.io (stylo 0.25.0) instead of a pinned
   `servo/stylo` git revision.
 - Dependencies are upgraded to their latest releases, including semver-major
-  updates such as syn 3, zbus 6, nix 0.32, urlpattern 0.6, vello_cpu 0.4 and
+  updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4 and
   accesskit 0.25. A few stay behind until their dependents catch up:
   rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
-  num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61.
+  num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61. zbus stays
+  on 5 because the Secret Service cookie-jar key store uses its blocking API,
+  which zbus 6 removed.
 - The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
   AccessKit platform adapter built for accesskit 0.25, and should use
   `accesskit::TreeInfo` (`accesskit::Tree` is now a deprecated alias).
