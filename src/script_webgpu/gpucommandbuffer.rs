@@ -17,7 +17,7 @@ use script_bindings::codegen::GenericBindings::WebGPUBinding::{
 use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
 use webgpu_traits::{WebGPU, WebGPUCommandBuffer, WebGPURequest};
 
-use crate::dom::bindings::root::DomRoot;
+use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::USVString;
 use crate::traits::Equivalence;
 
@@ -44,11 +44,30 @@ impl Drop for DroppableGPUCommandBuffer {
     }
 }
 
+/// A `copyBufferToBuffer` in a command buffer, recorded for canvas
+/// fingerprinting protection.
+#[derive(JSTraceable, MallocSizeOf)]
+#[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
+pub(crate) struct BufferCopy<D: DomTypes> {
+    source: Dom<D::GPUBuffer>,
+    destination: Dom<D::GPUBuffer>,
+}
+
+impl<D: DomTypes> BufferCopy<D> {
+    pub(crate) fn new(source: &D::GPUBuffer, destination: &D::GPUBuffer) -> Self {
+        Self {
+            source: Dom::from_ref(source),
+            destination: Dom::from_ref(destination),
+        }
+    }
+}
+
 #[dom_struct]
 pub struct GPUCommandBuffer<D: DomTypes> {
     reflector_: Reflector,
     label: DomRefCell<USVString>,
     droppable: DroppableGPUCommandBuffer,
+    buffer_copies: DomRefCell<Vec<BufferCopy<D>>>,
     #[no_trace = "PhantomData does not exist"]
     phantom: PhantomData<D>,
 }
@@ -58,6 +77,7 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
         channel: WebGPU,
         command_buffer: WebGPUCommandBuffer,
         label: USVString,
+        buffer_copies: Vec<BufferCopy<D>>,
     ) -> Self {
         Self {
             reflector_: Reflector::new(),
@@ -66,6 +86,7 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
                 channel,
                 command_buffer,
             },
+            buffer_copies: DomRefCell::new(buffer_copies),
             phantom: PhantomData,
         }
     }
@@ -76,6 +97,7 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
         channel: WebGPU,
         command_buffer: WebGPUCommandBuffer,
         label: USVString,
+        buffer_copies: Vec<BufferCopy<D>>,
     ) -> DomRoot<Self> {
         reflect_dom_object_with_wrap::<D, _, _>(
             cx,
@@ -83,6 +105,7 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
                 channel,
                 command_buffer,
                 label,
+                buffer_copies,
             )),
             global,
             GPUCommandBufferWrap::<D>,
@@ -93,6 +116,20 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
 impl<D: DomTypes> GPUCommandBuffer<D> {
     pub fn id(&self) -> WebGPUCommandBuffer {
         self.droppable.command_buffer
+    }
+}
+
+impl<D: Equivalence> GPUCommandBuffer<D> {
+    /// Mark the destinations of this command buffer's buffer copies whose
+    /// source may hold GPU output, for canvas fingerprinting protection. Call
+    /// on submission, in submission order: that is the order in which the
+    /// copies run.
+    pub(crate) fn propagate_gpu_output_marks(&self) {
+        for copy in self.buffer_copies.borrow().iter() {
+            if copy.source.may_hold_gpu_output() {
+                copy.destination.mark_may_hold_gpu_output();
+            }
+        }
     }
 }
 

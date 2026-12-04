@@ -408,15 +408,18 @@ pub struct Preferences {
     pub perf_thread_boost_enabled: bool,
     /// Canvas fingerprinting protection mode. Applies to pixels that script reads
     /// back from a canvas (`toDataURL`, `toBlob`, `getImageData`,
-    /// `convertToBlob`, WebGL `readPixels`) and to `measureText` results.
+    /// `convertToBlob`, WebGL `readPixels`), to GPU buffers that may hold GPU
+    /// output, and to `measureText` results.
     ///
     /// Available values:
     /// - `off` or empty: no protection.
-    /// - `noise`: add sparse keyed noise to pixels and scale text metrics by a
-    ///   tiny keyed factor. Stable for a site within a session, different across
-    ///   sites.
-    /// - `block`: pixels read back are transparent black. Text metrics are
-    ///   scaled as in `noise`.
+    /// - `noise`: add sparse keyed noise to pixels, read GPU buffers back as
+    ///   zeroes, and scale text metrics by small keyed factors. Stable for a
+    ///   site within a session, different across sites. This stops scripts
+    ///   that hash what they read, but a script written to average the noise
+    ///   away can still remove much of it.
+    /// - `block`: pixels read back are transparent black, and GPU buffers are
+    ///   zeroes. Text metrics are scaled as in `noise`.
     /// - Any other value is treated as `noise`.
     pub privacy_canvas_fingerprint_protection: String,
     /// Secret mixed into the keys of fingerprinting protections such as

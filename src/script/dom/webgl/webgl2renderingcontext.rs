@@ -154,6 +154,7 @@ fn read_pixels_noise_layout(
         bytes_per_element,
         elements_per_pixel,
         flip_bit,
+        swap_red_blue: false,
     }
 }
 
@@ -635,8 +636,6 @@ impl WebGL2RenderingContext {
                 dst_array_type.byte_size().unwrap(),
                 elements_per_pixel,
             ),
-            src_rect.size.width,
-            src_rect.origin,
         );
 
         for i in 0..src_rect.size.height as usize {
@@ -674,7 +673,7 @@ impl WebGL2RenderingContext {
         ));
         let (src, _) = receiver.recv().unwrap();
         let mut src = src.to_vec();
-        protection.apply_to_pixels(&mut src, layout, src_rect.size.width, src_rect.origin);
+        protection.apply_to_pixels(&mut src, layout);
 
         self.base.send_command(WebGLCommand::BindBuffer(
             constants::PIXEL_PACK_BUFFER,
@@ -1887,40 +1886,24 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return self.base.webgl_error(InvalidValue);
         }
 
-        // Canvas fingerprinting protection decides per aligned 4-byte element of
-        // the buffer, so read whole elements and return the requested part.
-        let protection = if bound_buffer.may_hold_gpu_output() {
-            fingerprint_protection(&self.global())
-        } else {
-            FingerprintProtection::Off
-        };
-        let (read_start, read_end) = if protection.is_off() {
-            (src_byte_offset, src_byte_offset + copy_bytes)
-        } else {
-            (
-                src_byte_offset - src_byte_offset % 4,
-                (src_byte_offset + copy_bytes)
-                    .next_multiple_of(4)
-                    .min(bound_buffer.capacity()),
-            )
-        };
+        let dst_end = dst_byte_offset + copy_bytes;
+        // Canvas fingerprinting protection: transform feedback output, and
+        // copies of it, read back as zeroes.
+        if bound_buffer.may_hold_gpu_output() && !fingerprint_protection(&self.global()).is_off() {
+            let dst_buffer = dst_buffer.as_mut_slice_safe(cx.no_gc()).unwrap_or(&mut []);
+            dst_buffer[dst_byte_offset..dst_end].fill(0);
+            return;
+        }
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.base.send_command(WebGLCommand::GetBufferSubData(
             target,
-            read_start,
-            read_end - read_start,
+            src_byte_offset,
+            copy_bytes,
             sender,
         ));
         let data = receiver.recv().unwrap();
-        let mut data = data.to_vec();
-        protection.apply_to_buffer(&mut data, read_start as u64);
-        let skipped = src_byte_offset - read_start;
-        let Some(data) = data.get(skipped..skipped + copy_bytes) else {
-            return self.base.webgl_error(InvalidOperation);
-        };
-        let dst_end = dst_byte_offset + copy_bytes;
         let dst_buffer = dst_buffer.as_mut_slice_safe(cx.no_gc()).unwrap_or(&mut []);
-        dst_buffer[dst_byte_offset..dst_end].copy_from_slice(data);
+        dst_buffer[dst_byte_offset..dst_end].copy_from_slice(&data);
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.6>

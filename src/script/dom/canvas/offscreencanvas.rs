@@ -5,7 +5,7 @@
 use std::cell::Cell;
 
 use dom_struct::dom_struct;
-use euclid::default::{Point2D, Size2D};
+use euclid::default::Size2D;
 use js::error::throw_type_error;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue};
@@ -573,7 +573,7 @@ impl OffscreenCanvasMethods<crate::DomTypeHolder> for OffscreenCanvas {
             promise.reject_error(cx, Error::InvalidState(None));
             return promise;
         };
-        protect_readback(&self.global(), &mut snapshot, Point2D::zero());
+        protect_readback(&self.global(), &mut snapshot);
 
         // Step 7. Run these steps in parallel:
         // Step 7.1. Let file be a serialization of bitmap as a file, with

@@ -550,7 +550,8 @@ where
         assert!(p.is_pending());
 
         // Canvas fingerprinting protection: GPU output read back through a
-        // mapping is protected like pixels read back from a canvas.
+        // mapping is protected like pixels read back from a canvas. `data` holds
+        // the whole buffer, with the mapped bytes at `range`.
         let data = match mode {
             HostMap::Read if self.may_hold_gpu_output() => {
                 let protection =
@@ -560,7 +561,13 @@ where
                     data
                 } else {
                     let mut bytes = data.to_vec();
-                    protection.apply_to_buffer(&mut bytes, range.start);
+                    let mapped = range.start as usize..range.end as usize;
+                    if let Some(mapped) = bytes.get_mut(mapped) {
+                        protection.apply_to_buffer(mapped);
+                    } else {
+                        // Not expected: protect everything rather than nothing.
+                        protection.apply_to_buffer(&mut bytes);
+                    }
                     GenericSharedMemory::from_vec(bytes)
                 }
             },

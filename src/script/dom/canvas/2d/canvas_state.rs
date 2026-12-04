@@ -1710,10 +1710,10 @@ impl CanvasState {
             CanvasTextBaseline::Bottom => -descent,
         };
 
-        // Canvas fingerprinting protection: scale every metric by a small factor
-        // keyed by the font, so exact values cannot be hashed into a cross-site
-        // identifier.
-        let scale = text_metrics_scale(global, &self.font().str());
+        // Canvas fingerprinting protection: scale every metric by small factors
+        // keyed by the font and the text, so exact values cannot be hashed into a
+        // cross-site identifier.
+        let scale = text_metrics_scale(global, &text, &self.font().str());
 
         TextMetrics::new(
             global,
@@ -1991,7 +1991,7 @@ impl CanvasState {
                 },
                 SnapshotPixelFormat::RGBA,
             );
-            protect_readback(global, &mut snapshot, read_rect.origin);
+            protect_readback(global, &mut snapshot);
             Some(snapshot.into())
         } else {
             None

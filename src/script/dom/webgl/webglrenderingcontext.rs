@@ -4260,12 +4260,7 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
         ));
         let (src, _) = receiver.recv().unwrap();
         let mut src = src.to_vec();
-        fingerprint_protection(&self.global()).apply_to_pixels(
-            &mut src,
-            NoiseLayout::RGBA8,
-            src_rect.size.width,
-            src_rect.origin,
-        );
+        fingerprint_protection(&self.global()).apply_to_pixels(&mut src, NoiseLayout::RGBA8);
 
         let src_row_len = src_rect.size.width as usize * bytes_per_pixel as usize;
         for i in 0..src_rect.size.height {

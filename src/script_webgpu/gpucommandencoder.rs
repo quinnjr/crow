@@ -28,7 +28,7 @@ use crate::dom::bindings::error::Fallible;
 use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::USVString;
 use crate::gpubuffer::GPUBuffer;
-use crate::gpucommandbuffer::GPUCommandBuffer;
+use crate::gpucommandbuffer::{BufferCopy, GPUCommandBuffer};
 use crate::gpucomputepassencoder::GPUComputePassEncoder;
 use crate::gpuconvert::{
     WebGPUConvert, WebGPUTryConvert, convert_load_op, convert_texture_for_wgpu_with_cx,
@@ -51,6 +51,11 @@ pub struct GPUCommandEncoder<D: DomTypes> {
     droppable: DroppableGPUCommandEncoder,
     label: DomRefCell<USVString>,
     device: Dom<D::GPUDevice>,
+    /// The source and destination of each `copyBufferToBuffer`, in order, for
+    /// canvas fingerprinting protection. Whether a destination may receive GPU
+    /// output depends on its source when the copy runs, which is when the
+    /// command buffer is submitted, not when the copy is encoded.
+    buffer_copies: DomRefCell<Vec<BufferCopy<D>>>,
 }
 
 impl Drop for DroppableGPUCommandEncoder {
@@ -77,6 +82,7 @@ impl<D: Equivalence> GPUCommandEncoder<D> {
             reflector_: Reflector::new(),
             label: DomRefCell::new(label),
             device: Dom::from_ref(device),
+            buffer_copies: Default::default(),
         }
     }
 
@@ -314,9 +320,9 @@ where
         destination_offset: GPUSize64,
         size: GPUSize64,
     ) {
-        if source.may_hold_gpu_output() {
-            destination.mark_may_hold_gpu_output();
-        }
+        self.buffer_copies
+            .borrow_mut()
+            .push(BufferCopy::new(source, destination));
         self.send_command(CommandEncoderCommand::CopyBufferToBuffer {
             source: source.id().0,
             source_offset,
@@ -406,6 +412,7 @@ where
             self.droppable.channel.clone(),
             buffer,
             descriptor.parent.label.clone(),
+            std::mem::take(&mut *self.buffer_copies.borrow_mut()),
         )
     }
 

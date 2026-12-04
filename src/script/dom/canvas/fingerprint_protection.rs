@@ -9,11 +9,12 @@
 //! The `privacy_canvas_fingerprint_protection` pref selects a mode:
 //!
 //! - `off` (or empty): data is returned unchanged.
-//! - `noise`: pixels read back by script, and GPU buffer contents that may hold
-//!   GPU output, get sparse keyed noise; `measureText` results are scaled by a
-//!   small factor keyed by the font. See `pixels::FingerprintProtection`.
-//! - `block`: those pixels and buffer contents are zeroes. Text metrics get
-//!   the same keyed scaling as in `noise`.
+//! - `noise`: pixels read back by script get sparse keyed noise, and
+//!   `measureText` results are scaled by small keyed factors. GPU buffer
+//!   contents that may hold GPU output read back as zeroes. See
+//!   `pixels::FingerprintProtection`.
+//! - `block`: pixels read back are zeroes too. Text metrics get the same keyed
+//!   scaling as in `noise`.
 //!
 //! Any other value means `noise`, so a mistyped value leaves protection on.
 //!
@@ -25,7 +26,6 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::LazyLock;
 
-use euclid::default::Point2D;
 use net_traits::pub_domains::Site;
 use pixels::{FingerprintProtection, Snapshot};
 use servo_config::pref;
@@ -48,30 +48,28 @@ pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtect
     }
 }
 
-/// Protect a canvas snapshot that `global` is about to read back. `origin` is
-/// where the snapshot's top-left pixel sits in the canvas.
-pub(crate) fn protect_readback(
-    global: &GlobalScope,
-    snapshot: &mut Snapshot,
-    origin: Point2D<u32>,
-) {
-    fingerprint_protection(global).apply_to_snapshot(snapshot, origin);
+/// Protect a canvas snapshot that `global` is about to read back.
+pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
+    fingerprint_protection(global).apply_to_snapshot(snapshot);
 }
 
-/// The factor by which to scale `measureText` metrics in `font`. It depends on
-/// the font only; see `pixels::text_metrics_noise_scale`.
+/// The factor by which to scale the `measureText` metrics of `text` in `font`;
+/// see `pixels::text_metrics_noise_scale`.
 ///
 /// This defeats hashing of exact canvas text metrics, but not comparing them
 /// with the unprotected width of the same text laid out in the DOM. Font
 /// detection is addressed by `privacy_font_allowlist_enabled` instead.
-pub(crate) fn text_metrics_scale(global: &GlobalScope, font: &str) -> f64 {
+pub(crate) fn text_metrics_scale(global: &GlobalScope, text: &str, font: &str) -> f64 {
     let protection = fingerprint_protection(global);
     if protection.is_off() {
         return 1.0;
     }
-    let mut hasher = DefaultHasher::new();
-    font.hash(&mut hasher);
-    protection.text_metrics_scale(hasher.finish())
+    let hash = |value: &str| {
+        let mut hasher = DefaultHasher::new();
+        value.hash(&mut hasher);
+        hasher.finish()
+    };
+    protection.text_metrics_scale(hash(font), hash(text))
 }
 
 /// Used when the embedder has not set `privacy_fingerprinting_key`, which

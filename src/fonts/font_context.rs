@@ -300,14 +300,21 @@ impl FontContext {
         size: Au,
     ) -> Arc<FontGroup> {
         // Groups resolved under different font visibility settings may name
-        // fonts that are now hidden, or miss fonts that are now visible.
+        // fonts that are now hidden, or miss fonts that are now visible. The
+        // stored signature only changes under the cache's write lock, and is
+        // read again there, so a thread that read the settings before a change
+        // cannot store the old signature back.
         let visibility = font_visibility::signature();
-        if self
-            .font_visibility_signature
-            .swap(visibility, Ordering::Relaxed) !=
-            visibility
-        {
-            self.resolved_font_groups.write().clear();
+        if self.font_visibility_signature.load(Ordering::Relaxed) != visibility {
+            let mut resolved_font_groups = self.resolved_font_groups.write();
+            let current = font_visibility::signature();
+            if self
+                .font_visibility_signature
+                .swap(current, Ordering::Relaxed) !=
+                current
+            {
+                resolved_font_groups.clear();
+            }
         }
 
         let cache_key = FontGroupCacheKey { size, style };
@@ -319,11 +326,12 @@ impl FontContext {
         descriptor.pt_size = size;
 
         let font_group = Arc::new(FontGroup::new(&cache_key.style, descriptor));
-        // Another thread may have seen a visibility change and cleared the cache
-        // since the check above. Its swap happens before it takes this lock, so
-        // checking under the lock keeps a group for old settings out of the cache.
+        // Only cache the group if the settings it may have been resolved under
+        // are still the current ones, and the cache is for them.
         let mut resolved_font_groups = self.resolved_font_groups.write();
-        if self.font_visibility_signature.load(Ordering::Relaxed) == visibility {
+        if font_visibility::signature() == visibility &&
+            self.font_visibility_signature.load(Ordering::Relaxed) == visibility
+        {
             resolved_font_groups.insert(cache_key, font_group.clone());
         }
         font_group

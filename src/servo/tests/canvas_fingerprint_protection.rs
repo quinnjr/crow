@@ -65,14 +65,39 @@ window.fp = {
     }
     return true;
   },
+  // Writes the same varied, opaque pattern at two places in a canvas and
+  // compares what reading each back gives.
+  shiftedMatches() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 160;
+    canvas.height = 80;
+    const ctx = canvas.getContext("2d");
+    const pattern = ctx.createImageData(64, 32);
+    for (let i = 0; i < 64 * 32; i++) {
+      pattern.data.set([i % 251, (i * 7) % 241, (i * 13) % 239, 255], i * 4);
+    }
+    ctx.putImageData(pattern, 0, 0);
+    ctx.putImageData(pattern, 77, 41);
+    const a = ctx.getImageData(0, 0, 64, 32).data;
+    const b = ctx.getImageData(77, 41, 64, 32).data;
+    return a.every((v, i) => v === b[i]);
+  },
   textWidth() { return fp.draw().measureText("Crow fingerprinting").width; },
   gl(type) {
     const canvas = document.createElement("canvas");
     canvas.width = 16;
     canvas.height = 16;
     const gl = canvas.getContext(type);
-    gl.clearColor(0.2, 0.4, 0.6, 1.0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    // Noise depends on pixel values, so give every pixel its own colour.
+    gl.enable(gl.SCISSOR_TEST);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        gl.scissor(x, y, 1, 1);
+        gl.clearColor(x / 15, y / 15, ((x * 7 + y * 3) % 16) / 15, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+    }
+    gl.disable(gl.SCISSOR_TEST);
     return gl;
   },
   readPixels(type) {
@@ -217,12 +242,27 @@ window.fp = {
     const storage = await readThrough(GPUBufferUsage.STORAGE);
     // A buffer that only ever held the page's own data is returned unchanged.
     const plain = await readThrough(0);
+    // A copy encoded before its source receives shader-writable data, but
+    // submitted after it.
+    const middle = device.createBuffer({ size, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    const late = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const second = device.createCommandEncoder();
+    second.copyBufferToBuffer(middle, 0, late, 0, size);
+    const storageSource = device.createBuffer({ size, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(storageSource, 0, data);
+    const first = device.createCommandEncoder();
+    first.copyBufferToBuffer(storageSource, 0, middle, 0, size);
+    device.queue.submit([first.finish(), second.finish()]);
+    await late.mapAsync(GPUMapMode.READ);
+    const reordered = new Uint8Array(late.getMappedRange().slice(0));
+    late.unmap();
     const original = new Uint8Array(data.buffer);
     return {
       vendor: adapter.info.vendor,
-      hash: fp.hash(storage),
       allZero: storage.every(v => v === 0),
       storageUnchanged: storage.every((v, i) => v === original[i]),
+      reorderedUnchanged: reordered.every((v, i) => v === original[i]),
+      reorderedAllZero: reordered.every(v => v === 0),
       plainUnchanged: plain.every((v, i) => v === original[i]),
     };
   },
@@ -315,6 +355,7 @@ fn test_canvas_fingerprint_protection() {
     let clean_webgl = eval_a("fp.readPixelsHash('webgl')");
     let clean_webgl2 = eval_a("fp.readPixelsHash('webgl2')");
     assert_eq!(eval_a("fp.imageHash()"), clean_image);
+    assert_eq!(eval_a("fp.shiftedMatches()"), JSValue::Boolean(true));
     let clean_feedback = eval_a("fp.transformFeedback()");
     assert!(
         matches!(clean_feedback, JSValue::Object(_)),
@@ -329,6 +370,10 @@ fn test_canvas_fingerprint_protection() {
     if webgpu_available {
         assert_eq!(
             object_field(&clean_gpu, "storageUnchanged"),
+            JSValue::Boolean(true)
+        );
+        assert_eq!(
+            object_field(&clean_gpu, "reorderedUnchanged"),
             JSValue::Boolean(true)
         );
     } else {
@@ -348,6 +393,9 @@ fn test_canvas_fingerprint_protection() {
     assert_ne!(noised_image, clean_image);
     assert_eq!(eval_a("fp.imageHash()"), noised_image);
     assert_eq!(eval_a("fp.subRectsMatchFullRead()"), JSValue::Boolean(true));
+    // Noise depends on pixel values, not positions, so shifted copies of the
+    // same drawing read back the same and cannot be averaged.
+    assert_eq!(eval_a("fp.shiftedMatches()"), JSValue::Boolean(true));
     let noised_width = eval_a("fp.textWidth()");
     assert_ne!(noised_width, clean_width);
     assert_eq!(eval_a("fp.textWidth()"), noised_width);
@@ -364,16 +412,12 @@ fn test_canvas_fingerprint_protection() {
         JSValue::String("Mozilla/Servo".into()),
     );
 
-    // GPU output read back from WebGL 2 and WebGPU buffers is noised, and so is
-    // a copy of it, while the page's own buffer data is not.
+    // GPU output read back from WebGL 2 and WebGPU buffers is zeroes, and so
+    // is a copy of it, while the page's own buffer data is not.
     let noised_feedback = eval_a("fp.transformFeedback()");
-    assert_ne!(
-        object_field(&noised_feedback, "hash"),
-        object_field(&clean_feedback, "hash")
-    );
     assert_eq!(
-        object_field(&eval_a("fp.transformFeedback()"), "hash"),
-        object_field(&noised_feedback, "hash")
+        object_field(&noised_feedback, "allZero"),
+        JSValue::Boolean(true)
     );
     assert_eq!(
         object_field(&noised_feedback, "copyMatches"),
@@ -382,9 +426,10 @@ fn test_canvas_fingerprint_protection() {
     assert_eq!(eval_a("fp.plainBufferUntouched()"), JSValue::Boolean(true));
     if webgpu_available {
         let noised_gpu = webgpu_readback(&servo_test, &site_a);
+        assert_eq!(object_field(&noised_gpu, "allZero"), JSValue::Boolean(true));
         assert_eq!(
-            object_field(&noised_gpu, "storageUnchanged"),
-            JSValue::Boolean(false)
+            object_field(&noised_gpu, "reorderedAllZero"),
+            JSValue::Boolean(true)
         );
         assert_eq!(
             object_field(&noised_gpu, "plainUnchanged"),
@@ -393,10 +438,6 @@ fn test_canvas_fingerprint_protection() {
         assert_eq!(
             object_field(&noised_gpu, "vendor"),
             JSValue::String(String::new())
-        );
-        assert_eq!(
-            object_field(&webgpu_readback(&servo_test, &site_a), "hash"),
-            object_field(&noised_gpu, "hash")
         );
     }
 

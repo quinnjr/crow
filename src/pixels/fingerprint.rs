@@ -10,28 +10,36 @@
 //! pixels read back. Small differences in fonts, antialiasing, and GPU drivers
 //! make that hash stable per machine and different across machines.
 //!
-//! We defeat it by perturbing the pixels on readback: the least significant
-//! bit of one colour element is flipped in a sparse, pseudo-random set of
-//! pixels. Whether a pixel is flipped depends on the key, the pixel's position,
-//! and the pixel's own value, so the perturbation is:
+//! In `Noise` mode one element of a sparse, pseudo-random set of pixels is
+//! moved by the smallest step its format allows. Whether and how a pixel moves
+//! depends only on the key and on the pixel's value, read in RGBA order. So the
+//! noise is:
 //!
-//! - **stable** for a given key, so reading the same canvas twice yields the
-//!   same bytes and averaging repeated reads cannot remove it;
+//! - **stable** for a given key: reading the same pixels again, through any
+//!   rectangle, readback path, or row order, gives the same bytes, so a page
+//!   cannot average repeated or shifted reads;
 //! - **different** across keys, so a key per (session, site) prevents
 //!   cross-site linking;
-//! - **content dependent**, so a page cannot learn where the flips land from a
-//!   calibration image (say, a solid colour) and undo them on another image.
+//! - **not masked off by rounding**: 8-bit values move by +1 or -1, not by
+//!   flipping their lowest bit, so a page that clears or rounds away low bits
+//!   still sees the change in some pixels.
 //!
-//! Pixels whose bytes are all zero and the alpha element are left alone, so
-//! blank canvases still read back as blank and transparency checks keep
-//! working.
-
-use euclid::default::Point2D;
+//! Noise stops scripts that hash what they read back. It is not proof against
+//! a script built to remove it: such a script can draw the same content in
+//! several colours, which the noise treats as different pixels, and vote. The
+//! `Block` mode, which returns no pixels at all, is the robust choice.
+//!
+//! Pixels whose bytes are all zero are left alone, so blank canvases still
+//! read back as blank, and alpha is only changed when it is neither 0 nor the
+//! maximum, so transparency and opacity checks keep working.
 
 use crate::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 
 /// About one pixel in `1 << FLIP_DENSITY_SHIFT` is perturbed.
 const FLIP_DENSITY_SHIFT: u32 = 4;
+
+/// The largest pixel [`add_fingerprint_noise`] handles: four 32-bit floats.
+const MAX_BYTES_PER_PIXEL: usize = 16;
 
 /// <https://prng.di.unimi.it/splitmix64.c>
 fn splitmix64(mut z: u64) -> u64 {
@@ -62,18 +70,29 @@ fn mix_bytes(seed: u64, bytes: &[u8]) -> u64 {
 pub struct NoiseLayout {
     pub bytes_per_element: usize,
     pub elements_per_pixel: usize,
-    /// The bit of an element's value to flip: the least significant bit of a
-    /// colour component. 0 except for packed formats whose lowest bits hold
-    /// alpha, such as `UNSIGNED_SHORT_5_5_5_1`.
+    /// The bit of an element's value to flip in elements wider than a byte:
+    /// the least significant bit of a colour component. 0 except for packed
+    /// formats whose lowest bits hold alpha, such as `UNSIGNED_SHORT_5_5_5_1`.
     pub flip_bit: u32,
+    /// Whether the first and third elements are blue and red, as in BGRA.
+    /// Pixels are read in RGBA order either way, so that the same pixel gets
+    /// the same noise whichever way it is read back.
+    pub swap_red_blue: bool,
 }
 
 impl NoiseLayout {
-    /// Four 8-bit elements with alpha last: RGBA8 or BGRA8.
+    /// Four 8-bit elements in RGBA order.
     pub const RGBA8: Self = Self {
         bytes_per_element: 1,
         elements_per_pixel: 4,
         flip_bit: 0,
+        swap_red_blue: false,
+    };
+
+    /// Four 8-bit elements in BGRA order.
+    pub const BGRA8: Self = Self {
+        swap_red_blue: true,
+        ..Self::RGBA8
     };
 
     fn bytes_per_pixel(&self) -> usize {
@@ -81,7 +100,7 @@ impl NoiseLayout {
     }
 
     /// How many leading elements are colour. With two elements the second may
-    /// be alpha (`LUMINANCE_ALPHA`), so only the first is touched.
+    /// be alpha (`LUMINANCE_ALPHA`), so only the first is.
     fn colour_elements(&self) -> usize {
         match self.elements_per_pixel {
             0..=2 => 1,
@@ -89,10 +108,26 @@ impl NoiseLayout {
         }
     }
 
+    /// The index of the alpha element, if the layout may have one.
+    fn alpha_element(&self) -> Option<usize> {
+        match self.elements_per_pixel {
+            2 => Some(1),
+            4 => Some(3),
+            _ => None,
+        }
+    }
+
+    /// The index in `pixel` of the element that is element `index` in RGBA
+    /// order.
+    fn physical(&self, index: usize) -> usize {
+        match index {
+            0 | 2 if self.swap_red_blue && self.elements_per_pixel >= 3 => 2 - index,
+            _ => index,
+        }
+    }
+
     /// The byte offset within an element, and the mask within that byte, of
-    /// `flip_bit`. With the default bit 0 this is the least significant bit:
-    /// for integers, normalized integers, and floats alike, flipping it is the
-    /// smallest change the format can represent.
+    /// `flip_bit`.
     fn flip_position(&self) -> Option<(usize, u8)> {
         let byte = (self.flip_bit / 8) as usize;
         if byte >= self.bytes_per_element {
@@ -107,92 +142,92 @@ impl NoiseLayout {
     }
 }
 
-/// Perturb pixels in place, keyed by `key`.
+/// Perturb pixels in place, keyed by `key`. `bytes` holds pixels laid out as
+/// `layout`; trailing bytes that do not make a whole pixel are left alone.
 ///
-/// `bytes` holds tightly packed rows of `width` pixels laid out as `layout`,
-/// copied from the surface rectangle whose first pixel is at `origin`. The
-/// noise depends on `key` and on each pixel's position in the surface and
-/// value, so reading the same pixels again, through any rectangle, gives the
-/// same bytes. Keying on the position in `bytes` instead would let a page read
-/// 1x1 rectangles and get the noise of pixel 0 every time.
-pub fn add_fingerprint_noise(
-    bytes: &mut [u8],
-    layout: NoiseLayout,
-    width: u32,
-    origin: Point2D<u32>,
-    key: u64,
-) {
+/// The noise of each pixel depends only on `key` and the pixel's value, so the
+/// same pixel value reads back the same wherever it is in the image, and
+/// whatever rectangle, row order, or channel order it is read through.
+pub fn add_fingerprint_noise(bytes: &mut [u8], layout: NoiseLayout, key: u64) {
     let bytes_per_pixel = layout.bytes_per_pixel();
     let Some((flip_byte, flip_mask)) = layout.flip_position() else {
         return;
     };
-    if width == 0 || bytes_per_pixel == 0 {
+    if bytes_per_pixel == 0 || bytes_per_pixel > MAX_BYTES_PER_PIXEL {
         return;
     }
+    let element_size = layout.bytes_per_element;
     let mask = (1u64 << FLIP_DENSITY_SHIFT) - 1;
-    for (index, pixel) in bytes.chunks_exact_mut(bytes_per_pixel).enumerate() {
-        // Only an all-zero pixel is skipped: with WebGL, or an opaque canvas,
-        // a pixel whose alpha is zero can still carry colour.
+    let mut rgba = [0u8; MAX_BYTES_PER_PIXEL];
+    for pixel in bytes.chunks_exact_mut(bytes_per_pixel) {
         if pixel.iter().all(|&byte| byte == 0) {
             continue;
         }
-        let x = u64::from(origin.x) + (index as u64 % u64::from(width));
-        let y = u64::from(origin.y) + (index as u64 / u64::from(width));
-        let bits = mix_bytes(key ^ splitmix64(x ^ splitmix64(y)), pixel);
+        // Hash the pixel in RGBA order.
+        for index in 0..layout.elements_per_pixel {
+            let from = layout.physical(index) * element_size;
+            rgba[index * element_size..(index + 1) * element_size]
+                .copy_from_slice(&pixel[from..from + element_size]);
+        }
+        let bits = mix_bytes(key, &rgba[..bytes_per_pixel]);
         if bits & mask != 0 {
             continue;
         }
-        let element = ((bits >> FLIP_DENSITY_SHIFT) % layout.colour_elements() as u64) as usize;
-        pixel[element * layout.bytes_per_element + flip_byte] ^= flip_mask;
+        let bits = bits >> FLIP_DENSITY_SHIFT;
+
+        if element_size != 1 {
+            let element = (bits % layout.colour_elements() as u64) as usize;
+            pixel[layout.physical(element) * element_size + flip_byte] ^= flip_mask;
+            continue;
+        }
+
+        // 8-bit elements move by one, towards the middle at the ends of the
+        // range. Alpha is a candidate when it is strictly between 0 and 255,
+        // and then stays so.
+        let alpha = layout
+            .alpha_element()
+            .filter(|&index| (1..255).contains(&pixel[layout.physical(index)]));
+        let candidates = layout.colour_elements() + usize::from(alpha.is_some());
+        let element = (bits % candidates as u64) as usize;
+        let (element, low, high) = match alpha {
+            Some(alpha) if element == layout.colour_elements() => (alpha, 1, 254),
+            _ => (element, 0, 255),
+        };
+        let value = &mut pixel[layout.physical(element)];
+        *value = if *value <= low {
+            *value + 1
+        } else if *value >= high {
+            *value - 1
+        } else if bits & (1 << 32) == 0 {
+            *value + 1
+        } else {
+            *value - 1
+        };
     }
 }
 
-/// A factor within 0.1% to 0.3% of 1 by which to scale `measureText` metrics.
-/// `font` identifies the font, so every measurement in one font is scaled
-/// alike: measuring several strings and combining the results cannot average
-/// the noise away, as it could if every string were scaled independently. The
-/// factor is large enough that rounding to the 1/60 px layout grid does not
-/// undo it for text wider than about 8 px.
-pub fn text_metrics_noise_scale(key: u64, font: u64) -> f64 {
-    let bits = splitmix64(key ^ splitmix64(font));
-    let magnitude = (10 + bits % 21) as f64 * 1e-4;
-    if bits & (1 << 63) == 0 {
+/// Domain separator, so the per-text offset is independent of the per-font one.
+const TEXT_NOISE_DOMAIN: u64 = 0x7465_7874_6e6f_6973;
+
+/// The factor by which to scale the `measureText` metrics of `text` (a hash of
+/// the string) in `font` (a hash of the font). Its offset from 1 has a sign and
+/// a base of 0.1% to 0.3% chosen per font, so averaging many strings in one
+/// font leaves a bias, plus 0% to 0.1% more chosen per string, so dividing two
+/// measurements in one font does not cancel out. The parts never cancel each
+/// other, and the offset is large enough that rounding to the 1/60 px layout
+/// grid does not undo it for text wider than about 8 px.
+///
+/// This defeats hashing exact metrics. Measuring many strings and solving for
+/// per-glyph widths can still estimate them, and text laid out in the page is
+/// not scaled at all; font detection is what the font allowlist is for.
+pub fn text_metrics_noise_scale(key: u64, font: u64, text: u64) -> f64 {
+    let font_bits = splitmix64(key ^ splitmix64(font));
+    let text_bits = splitmix64(key ^ TEXT_NOISE_DOMAIN ^ splitmix64(font ^ splitmix64(text)));
+    let magnitude = (10 + font_bits % 21) as f64 * 1e-4 + (text_bits % 101) as f64 * 1e-5;
+    if font_bits & (1 << 63) == 0 {
         1.0 + magnitude
     } else {
         1.0 - magnitude
-    }
-}
-
-/// Domain separator, so buffer noise never lines up with pixel noise.
-const BUFFER_NOISE_DOMAIN: u64 = 0x6275_6666_6572_6e7a;
-
-/// Perturb a range of a GPU buffer in place, keyed by `key`. `bytes` is the
-/// part of the buffer that starts at byte `buffer_offset`, which must be a
-/// multiple of 4.
-///
-/// Buffer contents have no known layout, so the buffer is treated as 4-byte
-/// elements aligned to the start of the buffer, which matches 32-bit floats and
-/// integers and RGBA8 texels. The least significant bit of a sparse, keyed set
-/// of elements is flipped, chosen by each element's position and value, as for
-/// pixels. All-zero elements are left alone. A final element shorter than 4
-/// bytes is only possible at the end of the buffer, so it is always seen whole.
-/// Reads must therefore cover whole elements: then any read of an element gives
-/// the same bytes.
-pub fn add_buffer_fingerprint_noise(bytes: &mut [u8], buffer_offset: u64, key: u64) {
-    debug_assert_eq!(buffer_offset % 4, 0, "buffer reads must be 4-byte aligned");
-    let low_byte = if cfg!(target_endian = "little") { 0 } else { 3 };
-    let mask = (1u64 << FLIP_DENSITY_SHIFT) - 1;
-    for (index, element) in bytes.chunks_mut(4).enumerate() {
-        if element.iter().all(|&byte| byte == 0) {
-            continue;
-        }
-        let position = buffer_offset / 4 + index as u64;
-        let bits = mix_bytes(key ^ BUFFER_NOISE_DOMAIN ^ splitmix64(position), element);
-        if bits & mask != 0 {
-            continue;
-        }
-        let target = low_byte.min(element.len() - 1);
-        element[target] ^= 1;
     }
 }
 
@@ -202,7 +237,7 @@ pub fn add_buffer_fingerprint_noise(bytes: &mut [u8], buffer_offset: u64, key: u
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FingerprintProtection {
     Off,
-    /// Add sparse noise keyed by `key`.
+    /// Add sparse noise keyed by `key` to pixels; zero GPU buffers.
     Noise {
         key: u64,
     },
@@ -217,59 +252,53 @@ impl FingerprintProtection {
         *self == Self::Off
     }
 
-    /// Protect a snapshot of a canvas region whose top-left pixel is at
-    /// `origin` in the canvas.
-    pub fn apply_to_snapshot(&self, snapshot: &mut Snapshot, origin: Point2D<u32>) {
+    /// Protect a snapshot of a canvas region.
+    pub fn apply_to_snapshot(&self, snapshot: &mut Snapshot) {
         match *self {
             Self::Off => {},
-            Self::Noise { key } => snapshot.add_fingerprint_noise(origin, key),
+            Self::Noise { key } => snapshot.add_fingerprint_noise(key),
             Self::Block { .. } => snapshot.clear_for_fingerprint_protection(),
         }
     }
 
-    /// Protect tightly packed rows of `width` pixels laid out as `layout`, read
-    /// from the surface rectangle whose first pixel is at `origin`.
-    pub fn apply_to_pixels(
-        &self,
-        bytes: &mut [u8],
-        layout: NoiseLayout,
-        width: u32,
-        origin: Point2D<u32>,
-    ) {
+    /// Protect pixels laid out as `layout`.
+    pub fn apply_to_pixels(&self, bytes: &mut [u8], layout: NoiseLayout) {
         match *self {
             Self::Off => {},
-            Self::Noise { key } => add_fingerprint_noise(bytes, layout, width, origin, key),
+            Self::Noise { key } => add_fingerprint_noise(bytes, layout, key),
             Self::Block { .. } => bytes.fill(0),
         }
     }
 
-    /// Protect bytes read from a GPU buffer that may hold GPU output, starting
-    /// at byte `buffer_offset` of the buffer.
-    pub fn apply_to_buffer(&self, bytes: &mut [u8], buffer_offset: u64) {
-        match *self {
-            Self::Off => {},
-            Self::Noise { key } => add_buffer_fingerprint_noise(bytes, buffer_offset, key),
-            Self::Block { .. } => bytes.fill(0),
+    /// Protect bytes read from a GPU buffer that may hold GPU output.
+    ///
+    /// They are zeroed in both modes. A shader decides how its output is laid
+    /// out in a buffer, so it can put results in bytes that any small
+    /// perturbation we choose leaves alone, or spread one result over several
+    /// differently perturbed copies and vote.
+    pub fn apply_to_buffer(&self, bytes: &mut [u8]) {
+        if !self.is_off() {
+            bytes.fill(0);
         }
     }
 
-    /// The factor by which to scale text metrics in the font identified by
-    /// `font`; see [`text_metrics_noise_scale`].
-    pub fn text_metrics_scale(&self, font: u64) -> f64 {
+    /// The factor by which to scale the metrics of the text identified by
+    /// `text` in the font identified by `font`; see
+    /// [`text_metrics_noise_scale`].
+    pub fn text_metrics_scale(&self, font: u64, text: u64) -> f64 {
         match *self {
             Self::Off => 1.0,
-            Self::Noise { key } | Self::Block { key } => text_metrics_noise_scale(key, font),
+            Self::Noise { key } | Self::Block { key } => text_metrics_noise_scale(key, font, text),
         }
     }
 }
 
 impl Snapshot {
     /// Convert to unpremultiplied pixels and add keyed fingerprinting noise.
-    /// `origin` is where this snapshot's top-left pixel sits in the canvas.
     ///
-    /// Unpremultiplied data is needed so that flipping a colour bit can never
-    /// produce a colour value greater than alpha.
-    pub fn add_fingerprint_noise(&mut self, origin: Point2D<u32>, key: u64) {
+    /// Unpremultiplied data is what script reads back, and is needed so that
+    /// moving a colour value can never make it greater than alpha.
+    pub fn add_fingerprint_noise(&mut self, key: u64) {
         let format = self.format();
         let unpremultiplied = match self.alpha_mode() {
             SnapshotAlphaMode::Transparent { .. } => SnapshotAlphaMode::Transparent {
@@ -281,18 +310,11 @@ impl Snapshot {
             SnapshotAlphaMode::Opaque => SnapshotAlphaMode::Opaque,
         };
         self.transform(unpremultiplied, format);
-        debug_assert!(matches!(
-            format,
-            SnapshotPixelFormat::RGBA | SnapshotPixelFormat::BGRA
-        ));
-        let width = self.size().width;
-        add_fingerprint_noise(
-            self.as_raw_bytes_mut(),
-            NoiseLayout::RGBA8,
-            width,
-            origin,
-            key,
-        );
+        let layout = match format {
+            SnapshotPixelFormat::RGBA => NoiseLayout::RGBA8,
+            SnapshotPixelFormat::BGRA => NoiseLayout::BGRA8,
+        };
+        add_fingerprint_noise(self.as_raw_bytes_mut(), layout, key);
     }
 
     /// Replace every pixel with transparent black, for the `block` protection
@@ -304,22 +326,23 @@ impl Snapshot {
 
 #[cfg(test)]
 mod test {
-    use euclid::default::Point2D;
-
-    use super::{
-        NoiseLayout, add_buffer_fingerprint_noise, add_fingerprint_noise, text_metrics_noise_scale,
-    };
-
-    const WIDTH: u32 = 64;
+    use super::{NoiseLayout, add_fingerprint_noise, text_metrics_noise_scale};
 
     fn noise(bytes: &mut [u8], key: u64) {
-        add_fingerprint_noise(bytes, NoiseLayout::RGBA8, WIDTH, Point2D::zero(), key);
+        add_fingerprint_noise(bytes, NoiseLayout::RGBA8, key);
     }
 
     fn opaque_canvas(pixels: usize) -> Vec<u8> {
         (0..pixels)
             .flat_map(|i| [(i % 251) as u8, (i % 241) as u8, (i % 239) as u8, 255])
             .collect()
+    }
+
+    fn changed_pixels(a: &[u8], b: &[u8], bytes_per_pixel: usize) -> usize {
+        a.chunks_exact(bytes_per_pixel)
+            .zip(b.chunks_exact(bytes_per_pixel))
+            .filter(|(a, b)| a != b)
+            .count()
     }
 
     #[test]
@@ -332,7 +355,7 @@ mod test {
     }
 
     #[test]
-    fn noise_differs_between_keys() {
+    fn different_keys_give_different_noise() {
         let mut a = opaque_canvas(4096);
         let mut b = a.clone();
         noise(&mut a, 1);
@@ -341,191 +364,181 @@ mod test {
     }
 
     #[test]
-    fn noise_is_sparse_and_small() {
+    fn noise_is_sparse_and_moves_one_element_by_one() {
         let original = opaque_canvas(4096);
         let mut noised = original.clone();
         noise(&mut noised, 7);
-        let mut changed_pixels = 0;
+        let changed = changed_pixels(&original, &noised, 4);
+        // About 1 in 16; allow wide bounds.
+        assert!((100..600).contains(&changed), "{changed}");
         for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
-            assert_eq!(before[3], after[3], "alpha must not change");
-            let diff: u32 = before
+            let moved: Vec<i16> = before
                 .iter()
                 .zip(after)
-                .map(|(x, y)| x.abs_diff(*y) as u32)
-                .sum();
-            assert!(diff <= 1, "at most one bit of one channel changes");
-            changed_pixels += diff;
+                .map(|(&a, &b)| i16::from(b) - i16::from(a))
+                .filter(|&delta| delta != 0)
+                .collect();
+            assert!(
+                moved.is_empty() || moved == [1] || moved == [-1],
+                "{moved:?}"
+            );
+            assert_eq!(before[3], after[3], "opaque alpha must not change");
         }
-        // Expect about 1/16 of 4096 = 256 pixels.
-        assert!((128..=512).contains(&changed_pixels), "{changed_pixels}");
     }
 
     #[test]
-    fn transparent_pixels_are_untouched() {
+    fn blank_pixels_are_untouched() {
         let mut blank = vec![0u8; 4096 * 4];
-        noise(&mut blank, 1234);
+        noise(&mut blank, 3);
         assert!(blank.iter().all(|&b| b == 0));
     }
 
     #[test]
-    fn noise_matches_between_full_and_sub_rect_reads() {
-        let mut full = opaque_canvas((WIDTH * WIDTH) as usize);
-        let original = full.clone();
-        noise(&mut full, 99);
-        // Read every pixel through its own 1x1 rectangle.
-        for y in 0..WIDTH {
-            for x in 0..WIDTH {
-                let offset = ((y * WIDTH + x) * 4) as usize;
-                let mut pixel = original[offset..offset + 4].to_vec();
-                add_fingerprint_noise(&mut pixel, NoiseLayout::RGBA8, 1, Point2D::new(x, y), 99);
-                assert_eq!(pixel, full[offset..offset + 4], "pixel ({x}, {y})");
-            }
+    fn noise_depends_on_value_not_position() {
+        // The same image shifted by any number of pixels, or with its rows
+        // reversed as WebGL reads them, gets the same noise.
+        let image = opaque_canvas(4096);
+        let mut noised = image.clone();
+        noise(&mut noised, 5);
+        let mut shifted: Vec<u8> = [&image[4 * 17..], &image[..4 * 17]].concat();
+        noise(&mut shifted, 5);
+        assert_eq!(shifted, [&noised[4 * 17..], &noised[..4 * 17]].concat());
+        let mut reversed: Vec<u8> = image
+            .chunks_exact(64 * 4)
+            .rev()
+            .flatten()
+            .copied()
+            .collect();
+        noise(&mut reversed, 5);
+        let expected: Vec<u8> = noised
+            .chunks_exact(64 * 4)
+            .rev()
+            .flatten()
+            .copied()
+            .collect();
+        assert_eq!(reversed, expected);
+    }
+
+    #[test]
+    fn bgra_and_rgba_reads_of_a_pixel_agree() {
+        let rgba = opaque_canvas(4096);
+        let mut bgra: Vec<u8> = rgba
+            .chunks_exact(4)
+            .flat_map(|p| [p[2], p[1], p[0], p[3]])
+            .collect();
+        let mut noised_rgba = rgba.clone();
+        noise(&mut noised_rgba, 9);
+        add_fingerprint_noise(&mut bgra, NoiseLayout::BGRA8, 9);
+        let back: Vec<u8> = bgra
+            .chunks_exact(4)
+            .flat_map(|p| [p[2], p[1], p[0], p[3]])
+            .collect();
+        assert_eq!(back, noised_rgba);
+    }
+
+    #[test]
+    fn clearing_the_low_bit_does_not_remove_noise() {
+        let original = opaque_canvas(4096);
+        let mut noised = original.clone();
+        noise(&mut noised, 11);
+        let mask = |bytes: &[u8]| bytes.iter().map(|b| b & 0xFE).collect::<Vec<_>>();
+        assert_ne!(mask(&original), mask(&noised));
+    }
+
+    #[test]
+    fn alpha_and_colour_in_translucent_pixels_are_noised() {
+        // Antialiased text on a transparent canvas: the information is in
+        // alpha, and in WebGL colour can come with alpha 0.
+        let original: Vec<u8> = (0..4096)
+            .flat_map(|i| [0, 0, (i / 253) as u8, (i % 253) as u8 + 1])
+            .chain((0..4096).flat_map(|i| [(i % 251) as u8 | 1, 7, 9, 0]))
+            .collect();
+        let mut noised = original.clone();
+        noise(&mut noised, 13);
+        let (text, zero_alpha) = original.split_at(4096 * 4);
+        let (noised_text, noised_zero_alpha) = noised.split_at(4096 * 4);
+        assert_ne!(
+            text.iter().skip(3).step_by(4).collect::<Vec<_>>(),
+            noised_text.iter().skip(3).step_by(4).collect::<Vec<_>>(),
+            "translucent alpha must be noised"
+        );
+        assert_ne!(zero_alpha, noised_zero_alpha);
+        for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
+            // Alpha never becomes 0 or 255, nor leaves either.
+            assert_eq!(before[3] == 0, after[3] == 0);
+            assert_eq!(before[3] == 255, after[3] == 255);
         }
     }
 
     #[test]
-    fn float_noise_changes_values_by_one_ulp_and_keeps_alpha() {
+    fn wide_elements_flip_the_lowest_bit() {
+        // RGBA32F: one float in about 16 pixels changes by one ULP.
+        let floats: Vec<f32> = (1..=4096 * 4).map(|i| i as f32 * 0.37).collect();
+        let original: Vec<u8> = floats.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let mut noised = original.clone();
         let layout = NoiseLayout {
             bytes_per_element: 4,
             elements_per_pixel: 4,
             flip_bit: 0,
+            swap_red_blue: false,
         };
-        let pixels: Vec<f32> = (0..4096)
-            .flat_map(|i| [i as f32 / 4096.0, 0.25, 0.75, 1.0])
-            .collect();
-        let mut bytes: Vec<u8> = pixels.iter().flat_map(|v| v.to_ne_bytes()).collect();
-        add_fingerprint_noise(&mut bytes, layout, WIDTH, Point2D::zero(), 5);
-        let noised: Vec<f32> = bytes
-            .chunks_exact(4)
-            .map(|b| f32::from_ne_bytes([b[0], b[1], b[2], b[3]]))
-            .collect();
-        let mut changed = 0;
-        for (index, (before, after)) in pixels.iter().zip(&noised).enumerate() {
-            if index % 4 == 3 {
-                assert_eq!(before, after, "alpha must not change");
-            }
-            let ulps = before.to_bits().abs_diff(after.to_bits());
-            assert!(ulps <= 1);
-            changed += ulps;
+        add_fingerprint_noise(&mut noised, layout, 17);
+        let changed = changed_pixels(&original, &noised, 16);
+        assert!((100..600).contains(&changed), "{changed}");
+        for (a, b) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
+            let a = u32::from_ne_bytes(a.try_into().unwrap());
+            let b = u32::from_ne_bytes(b.try_into().unwrap());
+            assert!(a == b || a ^ b == 1);
         }
-        assert!((128..=512).contains(&changed), "{changed}");
     }
 
     #[test]
-    fn packed_noise_flips_only_the_chosen_bit() {
-        // UNSIGNED_SHORT_5_5_5_1: alpha is bit 0, blue's low bit is bit 1.
+    fn packed_formats_flip_the_given_bit() {
+        // UNSIGNED_SHORT_5_5_5_1: bit 0 is alpha, bit 1 the lowest blue bit.
+        let original: Vec<u8> = (1..=4096u16).flat_map(|v| v.to_ne_bytes()).collect();
+        let mut noised = original.clone();
         let layout = NoiseLayout {
             bytes_per_element: 2,
             elements_per_pixel: 1,
             flip_bit: 1,
+            swap_red_blue: false,
         };
-        let pixels: Vec<u16> = (0..4096).map(|i| (i * 7) as u16 | 1).collect();
-        let mut bytes: Vec<u8> = pixels.iter().flat_map(|v| v.to_ne_bytes()).collect();
-        add_fingerprint_noise(&mut bytes, layout, WIDTH, Point2D::zero(), 5);
-        let mut changed = 0;
-        for (before, after) in pixels.iter().zip(bytes.chunks_exact(2)) {
-            let after = u16::from_ne_bytes([after[0], after[1]]);
-            assert!(before ^ after == 0 || before ^ after == 0b10);
-            changed += u32::from(before != &after);
+        add_fingerprint_noise(&mut noised, layout, 19);
+        assert_ne!(original, noised);
+        for (a, b) in original.chunks_exact(2).zip(noised.chunks_exact(2)) {
+            let a = u16::from_ne_bytes(a.try_into().unwrap());
+            let b = u16::from_ne_bytes(b.try_into().unwrap());
+            assert!(a == b || a ^ b == 2);
         }
-        assert!((128..=512).contains(&changed), "{changed}");
     }
 
     #[test]
     fn text_scale_is_stable_and_survives_layout_rounding() {
-        for font in 0..1000 {
-            let scale = text_metrics_noise_scale(3, font);
-            assert_eq!(scale, text_metrics_noise_scale(3, font));
-            let offset = (scale - 1.0).abs();
-            assert!((0.999e-3..=3.001e-3).contains(&offset), "{scale}");
-            // A 20 px width moves by at least one 1/60 px layout unit, so
-            // rounding to the layout grid cannot recover it.
-            let width = 20.0;
-            let rounded = (width * scale * 60.0_f64).round() / 60.0;
-            assert_ne!(rounded, width, "{scale}");
-        }
-        let differing = (0..100)
-            .filter(|&subject| {
-                text_metrics_noise_scale(3, subject) != text_metrics_noise_scale(4, subject)
-            })
-            .count();
-        assert!(differing > 50, "{differing}");
-    }
-
-    #[test]
-    fn buffer_noise_is_one_ulp_per_float_and_matches_sub_ranges() {
-        let floats: Vec<f32> = (1..=4096).map(|i| i as f32 * 0.37).collect();
-        let original: Vec<u8> = floats.iter().flat_map(|v| v.to_ne_bytes()).collect();
-        let mut full = original.clone();
-        add_buffer_fingerprint_noise(&mut full, 0, 11);
-        let mut changed = 0;
-        for (before, after) in original.chunks_exact(4).zip(full.chunks_exact(4)) {
-            let before = u32::from_ne_bytes(before.try_into().unwrap());
-            let after = u32::from_ne_bytes(after.try_into().unwrap());
-            assert!(before.abs_diff(after) <= 1);
-            changed += u32::from(before != after);
-        }
-        assert!((128..=512).contains(&changed), "{changed}");
-
-        // Sub-ranges of whole elements read back the same bytes.
-        for (start, len) in [(0, 64), (4, 60), (8, 4000), (1000, 8), (16380, 4)] {
-            let mut part = original[start..start + len].to_vec();
-            add_buffer_fingerprint_noise(&mut part, start as u64, 11);
-            assert_eq!(part, full[start..start + len], "range {start}+{len}");
+        for font in 0..100 {
+            for text in 0..10 {
+                let scale = text_metrics_noise_scale(3, font, text);
+                assert_eq!(scale, text_metrics_noise_scale(3, font, text));
+                let offset = (scale - 1.0).abs();
+                assert!((0.999e-3..=4.001e-3).contains(&offset), "{scale}");
+                // A 20 px width moves by at least one 1/60 px layout unit.
+                let width = 20.0 * scale;
+                assert_ne!((width * 60.0_f64).round() / 60.0, 20.0, "{scale}");
+            }
         }
     }
 
     #[test]
-    fn buffer_noise_leaves_zero_elements_alone() {
-        let mut zeroes = vec![0u8; 4096];
-        add_buffer_fingerprint_noise(&mut zeroes, 40, 9);
-        assert!(zeroes.iter().all(|&b| b == 0));
-        // A partial final element is still handled.
-        let mut zeroes = vec![0u8; 4097];
-        add_buffer_fingerprint_noise(&mut zeroes, 0, 9);
-        assert!(zeroes.iter().all(|&b| b == 0));
-    }
-
-    #[test]
-    fn calibration_image_does_not_reveal_noise_for_other_content() {
-        // A page reads a solid colour to find where flips land, then hopes to
-        // undo the same flips on other content at the same positions.
-        let solid =
-            |value: u8| -> Vec<u8> { (0..4096).flat_map(|_| [value, value, value, 255]).collect() };
-        let flipped_positions = |value: u8| -> Vec<usize> {
-            let original = solid(value);
-            let mut noised = original.clone();
-            noise(&mut noised, 21);
-            original
-                .chunks_exact(4)
-                .zip(noised.chunks_exact(4))
-                .enumerate()
-                .filter(|(_, (a, b))| a != b)
-                .map(|(index, _)| index)
-                .collect()
+    fn text_scale_ratios_within_a_font_are_noised() {
+        // Dividing two measurements in one font cancels the font's part of the
+        // offset, but not the per-text parts.
+        let ratio = |key, text| {
+            text_metrics_noise_scale(key, 1, text) / text_metrics_noise_scale(key, 1, text + 1000)
         };
-        let calibration = flipped_positions(100);
-        let other = flipped_positions(150);
-        let shared = calibration.iter().filter(|p| other.contains(p)).count();
-        // Independent 1-in-16 choices share about 1/16 of their positions.
-        assert!(
-            shared * 4 < calibration.len(),
-            "{shared} of {}",
-            calibration.len()
-        );
-    }
-
-    #[test]
-    fn colour_in_zero_alpha_pixels_is_noised() {
-        // WebGL can return colour with alpha 0; those pixels must not escape.
-        let original: Vec<u8> = (0..4096)
-            .flat_map(|i| [(i % 251) as u8 | 1, 7, 9, 0])
-            .collect();
-        let mut noised = original.clone();
-        noise(&mut noised, 13);
-        assert_ne!(original, noised);
-        for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
-            assert_eq!(before[3], after[3], "alpha must not change");
-        }
+        let noised = (0..1000).filter(|&text| ratio(3, text) != 1.0).count();
+        assert!(noised > 950, "{noised}");
+        let differing = (0..1000)
+            .filter(|&text| ratio(3, text) != ratio(4, text))
+            .count();
+        assert!(differing > 950, "{differing}");
     }
 }

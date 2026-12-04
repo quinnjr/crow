@@ -17,16 +17,19 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `privacy_canvas_fingerprint_protection` pref selects `off`, `noise`, or
   `block`. `noise` adds sparse keyed noise to pixels that script reads back
   (`toDataURL`, `toBlob`, `getImageData`, `OffscreenCanvas.convertToBlob`, and
-  WebGL `readPixels`, including into pixel pack buffers) and to GPU output read
-  from buffers (WebGL 2 transform feedback via `getBufferSubData`, and WebGPU
-  storage, query, and texture data via `mapAsync`), and scales `measureText`
-  results by a small factor keyed by the font. `block` returns zeroes instead.
-  Results are stable for a site within a session and differ across top-level
-  sites, also for the same third-party frame. Which pixels change depends on
-  their values, so a calibration image does not reveal the noise. Both modes
-  report the masked renderer string for `WEBGL_debug_renderer_info` and empty
-  `GPUAdapterInfo` strings. The mode can be changed at runtime, also in
-  multiprocess mode.
+  WebGL `readPixels`, including into pixel pack buffers) and scales
+  `measureText` results by small keyed factors. `block` returns transparent
+  black pixels instead. Results are stable for a site within a session and
+  differ across top-level sites, also for the same third-party frame. The noise
+  depends on each pixel's value, not its position, so shifted or repeated
+  reads of the same content give the same bytes. `noise` stops scripts that
+  hash what they read back; a script written to average it away can remove
+  much of it, so use `block` where that matters. In both modes, GPU output
+  read from buffers (WebGL 2 transform feedback via `getBufferSubData`, and
+  WebGPU storage, query, and texture data via `mapAsync`) reads back as
+  zeroes, `WEBGL_debug_renderer_info` reports a masked renderer, and
+  `GPUAdapterInfo` strings are empty. The mode can be changed at runtime, also
+  in multiprocess mode.
 - The `privacy_fingerprinting_key` pref, the secret behind fingerprinting
   protection keys. `Servo::new` sets a random one when it is 0; embedders can
   store their own to keep results stable across restarts.

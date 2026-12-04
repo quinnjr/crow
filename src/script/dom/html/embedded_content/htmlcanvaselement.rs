@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use dom_struct::dom_struct;
-use euclid::default::{Point2D, Size2D};
+use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::NoGC;
 use js::error::throw_type_error;
@@ -557,7 +557,7 @@ impl HTMLCanvasElementMethods<crate::DomTypeHolder> for HTMLCanvasElement {
         let Some(mut snapshot) = self.get_image_data() else {
             return Ok(USVString("data:,".into()));
         };
-        protect_readback(&self.global(), &mut snapshot, Point2D::zero());
+        protect_readback(&self.global(), &mut snapshot);
 
         let image_type = EncodedImageType::from(&mime_type.str() as &str);
 
@@ -603,7 +603,7 @@ impl HTMLCanvasElementMethods<crate::DomTypeHolder> for HTMLCanvasElement {
             None
         } else {
             self.get_image_data().map(|mut snapshot| {
-                protect_readback(&self.global(), &mut snapshot, Point2D::zero());
+                protect_readback(&self.global(), &mut snapshot);
                 snapshot
             })
         };
