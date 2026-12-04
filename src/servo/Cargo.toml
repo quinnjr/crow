@@ -95,8 +95,8 @@ llm = ["dep:llama-rs"]
 # Metal toolchain (`xcrun metal`) and DX12 needs `dxc` from the Windows SDK.
 # Vulkan needs `glslc` or `glslangValidator`. CUDA needs nothing at build time;
 # llama-rs compiles its kernels at runtime and needs `libcuda` and `libnvrtc`.
-# If the child dies while loading on a GPU, `LlmProcess::start` retries on the
-# CPU.
+# llama-rs falls back to the next backend, and finally the CPU, when a GPU can't
+# start the model or a CUDA library is missing.
 llm-cuda = ["llm", "llama-rs/cuda"]
 llm-vulkan = ["llm", "llama-rs/vulkan"]
 # The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these

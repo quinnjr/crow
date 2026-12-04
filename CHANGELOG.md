@@ -69,6 +69,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Changed
 
+- The experimental `llm` feature uses llama-rs 0.24. llama-rs now falls back to the
+  CPU by itself when a GPU can't start the model or a CUDA library is missing,
+  so `LlmProcess::start` no longer restarts the child on the CPU.
+  `LlmProcess::wait_until_ready` returns the name of the backend that runs
+  inference, such as `cuda`, `metal` or `cpu`.
 - Stylo (`stylo`, `selectors`, `servo_arc` and the other `stylo_*` crates)
   now comes from crates.io (stylo 0.25.0) instead of a pinned
   `servo/stylo` git revision.
