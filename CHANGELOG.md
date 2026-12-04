@@ -56,9 +56,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   accesskit 0.25. A few stay behind until their dependents catch up:
   rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
   num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61.
-- The `crow` crate re-exports accesskit, which is now 0.25. Embedders must
-  use `accesskit::TreeInfo` in place of the deprecated `accesskit::Tree`, and
-  an AccessKit platform adapter built for accesskit 0.25.
+- The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
+  AccessKit platform adapter built for accesskit 0.25, and should use
+  `accesskit::TreeInfo` (`accesskit::Tree` is now a deprecated alias).
 - Commit messages follow Conventional Commits (`type(scope): summary`) in
   place of Servo's `component: Summary` style, checked by commitlint on every
   pull request.
