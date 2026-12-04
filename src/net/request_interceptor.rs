@@ -8,14 +8,15 @@ use content_security_policy::Destination;
 use embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
 use extensions::request::is_extension_visible_scheme;
 use extensions::{ExtensionRegistry, RequestDetails, ResourceType, Verdict};
+use http::StatusCode;
 use http::header::AUTHORIZATION;
 use log::{debug, error};
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::http_status::HttpStatus;
 use net_traits::pub_domains::reg_suffix;
 use net_traits::request::{InternalRequest, Origin, RedirectMode, Request, RequestMode};
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{NetworkError, ResourceFetchTimingContainer};
+use net_traits::response::{Response, ResponseBody, ResponseType};
+use net_traits::{NetworkError, ResourceFetchTiming, ResourceFetchTimingContainer};
 use parking_lot::RwLock;
 use servo_url::ServoUrl;
 
@@ -191,6 +192,21 @@ pub(crate) async fn apply_extensions(
                     return Some(Response::network_error(NetworkError::TooManyRedirects));
                 }
                 let to = ServoUrl::from_url(to);
+                // A request that handles its own redirects, such as
+                // `fetch(url, {redirect: "manual"})`, gets an opaque redirect,
+                // as for an HTTP 307. Navigations follow it.
+                if request.redirect_mode == RedirectMode::Manual &&
+                    request.mode != RequestMode::Navigate
+                {
+                    let mut redirect = Response::new(
+                        request.current_url(),
+                        ResourceFetchTiming::new(request.timing_type()),
+                    );
+                    redirect.status = StatusCode::TEMPORARY_REDIRECT.into();
+                    redirect.location_url = Some(Ok(to));
+                    *redirect.body.lock() = ResponseBody::Done(Vec::new());
+                    return Some(redirect.to_filtered(ResponseType::OpaqueRedirect));
+                }
                 if to.origin() != request.current_url().origin() {
                     request.headers.remove(AUTHORIZATION);
                 }

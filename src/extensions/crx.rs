@@ -180,6 +180,11 @@ fn length_delimited_fields(mut message: &[u8]) -> Result<Vec<(u64, &[u8])>, CrxE
             2 => {
                 let length = usize::try_from(varint(&mut message)?)
                     .map_err(|_| CrxError::MalformedHeader)?;
+                // The messages Crow reads have a handful of fields; a
+                // header of many empty ones is not a real package.
+                if fields.len() >= MAX_FIELDS {
+                    return Err(CrxError::MalformedHeader);
+                }
                 fields.push((key >> 3, skip(&mut message, length)?));
             },
             5 => {
@@ -190,6 +195,9 @@ fn length_delimited_fields(mut message: &[u8]) -> Result<Vec<(u64, &[u8])>, CrxE
     }
     Ok(fields)
 }
+
+/// The most length-delimited fields a header message may have.
+const MAX_FIELDS: usize = 64;
 
 /// Field numbers in `CrxFileHeader`, `AsymmetricKeyProof` and `SignedData`.
 const HEADER_SHA256_WITH_RSA: u64 = 2;
@@ -361,6 +369,18 @@ impl<'a> Crx<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn headers_of_many_empty_fields_are_refused() {
+        // Field 1, length 0, repeated.
+        let few = [0x0A, 0x00].repeat(MAX_FIELDS);
+        assert_eq!(length_delimited_fields(&few).unwrap().len(), MAX_FIELDS);
+        let many = [0x0A, 0x00].repeat(MAX_FIELDS + 1);
+        assert!(matches!(
+            length_delimited_fields(&many),
+            Err(CrxError::MalformedHeader)
+        ));
+    }
 
     #[test]
     fn ids() {

@@ -22,7 +22,6 @@
 
 use std::cmp::Reverse;
 use std::fmt;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use regex::{Regex, RegexBuilder};
 use rustc_hash::FxHashMap;
@@ -276,54 +275,83 @@ impl Rule {
     }
 }
 
-/// Reads a ruleset's array of rules, compiling each as it is read.
-struct RulesVisitor<'a> {
-    regex_budget: &'a AtomicUsize,
-}
+/// Reads a ruleset's array of rules, compiling each as it is read, except
+/// `regexFilter` rules, which wait for [`ParsedRuleset::compile`].
+struct RulesVisitor;
 
-impl<'de> Visitor<'de> for RulesVisitor<'_> {
-    type Value = (Vec<Rule>, Vec<SkippedRule>, usize);
+impl<'de> Visitor<'de> for RulesVisitor {
+    type Value = ParsedRuleset;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("a JSON array of rules")
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-        let mut rules = Vec::new();
-        let mut skipped = Vec::new();
-        let mut skipped_count = 0;
+        let mut parsed = ParsedRuleset::default();
         while let Some(value) = seq.next_element::<serde_json::Value>()? {
             let id = value
                 .get("id")
                 .and_then(serde_json::Value::as_u64)
                 .and_then(|id| u32::try_from(id).ok());
-            let compiled = serde_json::from_value::<RawRule>(value)
-                .map_err(|error| error.to_string())
-                .and_then(|raw| {
-                    // Take from the budget before compiling, so rules past it
-                    // cost nothing.
-                    if raw.condition.regex_filter.is_some() &&
-                        self.regex_budget
-                            .try_update(Ordering::Relaxed, Ordering::Relaxed, |left| {
-                                left.checked_sub(1)
-                            })
-                            .is_err()
-                    {
-                        return Err(format!("more than {MAX_REGEX_RULES} regexFilter rules"));
-                    }
-                    raw.compile()
-                });
-            match compiled {
-                Ok(rule) => rules.push(rule),
-                Err(reason) => {
-                    skipped_count += 1;
-                    if skipped.len() < MAX_SKIPPED_REASONS {
-                        skipped.push(SkippedRule { id, reason });
-                    }
+            let compiled = match serde_json::from_value::<RawRule>(value) {
+                Ok(raw) if raw.condition.regex_filter.is_some() => {
+                    parsed.regex_rules.push((id, raw));
+                    continue;
                 },
+                Ok(raw) => raw.compile(),
+                Err(error) => Err(error.to_string()),
+            };
+            match compiled {
+                Ok(rule) => parsed.rules.push(rule),
+                Err(reason) => parsed.skip(id, reason),
             }
         }
-        Ok((rules, skipped, skipped_count))
+        Ok(parsed)
+    }
+}
+
+/// A ruleset that has been read but whose `regexFilter` rules are not
+/// compiled yet. See [`Ruleset::read`].
+#[derive(Default)]
+pub struct ParsedRuleset {
+    rules: Vec<Rule>,
+    regex_rules: Vec<(Option<u32>, RawRule)>,
+    skipped: Vec<SkippedRule>,
+    skipped_count: usize,
+}
+
+impl ParsedRuleset {
+    /// How many `regexFilter` rules the ruleset has.
+    pub fn regex_rule_count(&self) -> usize {
+        self.regex_rules.len()
+    }
+
+    /// Compiles the first `regex_quota` `regexFilter` rules, in file order,
+    /// skipping the rest, and indexes the ruleset.
+    pub fn compile(mut self, regex_quota: usize) -> Ruleset {
+        for (position, (id, raw)) in std::mem::take(&mut self.regex_rules)
+            .into_iter()
+            .enumerate()
+        {
+            if position >= regex_quota {
+                self.skip(id, format!("more than {MAX_REGEX_RULES} regexFilter rules"));
+                continue;
+            }
+            match raw.compile() {
+                Ok(rule) => self.rules.push(rule),
+                Err(reason) => self.skip(id, reason),
+            }
+        }
+        let mut ruleset = Ruleset::new(self.rules, self.skipped);
+        ruleset.skipped_count = self.skipped_count;
+        ruleset
+    }
+
+    fn skip(&mut self, id: Option<u32>, reason: String) {
+        self.skipped_count += 1;
+        if self.skipped.len() < MAX_SKIPPED_REASONS {
+            self.skipped.push(SkippedRule { id, reason });
+        }
     }
 }
 
@@ -424,28 +452,23 @@ impl Ruleset {
     ///
     /// Crow sets no limit on the number of rules, but keeps Chrome's limit
     /// of 1,000 `regexFilter` rules: they are slower to match, and many are
-    /// tried on every request. Rules past it are skipped. Use
-    /// [`Ruleset::parse_with_regex_budget`] to share the limit between an
-    /// extension's rulesets.
+    /// tried on every request. Rules past it are skipped. To share the limit
+    /// between an extension's rulesets, use [`Ruleset::read`] and
+    /// [`ParsedRuleset::compile`].
     pub fn parse(json: &str) -> Result<Ruleset, RulesetError> {
-        Ruleset::parse_with_regex_budget(json, &AtomicUsize::new(MAX_REGEX_RULES))
+        Ok(Ruleset::read(json)?.compile(MAX_REGEX_RULES))
     }
 
-    /// [`Ruleset::parse`], taking `regexFilter` rules from `regex_budget`.
-    /// The array is read one rule at a time, so a large file is never held
-    /// as JSON values all at once.
-    pub fn parse_with_regex_budget(
-        json: &str,
-        regex_budget: &AtomicUsize,
-    ) -> Result<Ruleset, RulesetError> {
+    /// Reads a ruleset file, compiling all but its `regexFilter` rules. The
+    /// array is read one rule at a time, so a large file is never held as
+    /// JSON values all at once.
+    pub fn read(json: &str) -> Result<ParsedRuleset, RulesetError> {
         let mut deserializer = serde_json::Deserializer::from_str(json);
-        let (rules, skipped, skipped_count) = deserializer
-            .deserialize_seq(RulesVisitor { regex_budget })
+        let parsed = deserializer
+            .deserialize_seq(RulesVisitor)
             .map_err(RulesetError)?;
         deserializer.end().map_err(RulesetError)?;
-        let mut ruleset = Ruleset::new(rules, skipped);
-        ruleset.skipped_count = skipped_count;
-        Ok(ruleset)
+        Ok(parsed)
     }
 
     /// How many rules were skipped.
@@ -820,23 +843,14 @@ mod tests {
         assert_eq!(ruleset.rules.len(), MAX_REGEX_RULES);
         assert_eq!(ruleset.skipped.len(), 2);
 
-        // The limit is shared by the rulesets that share a budget.
-        let budget = AtomicUsize::new(1);
-        let one = r#"[{"id":1,"action":{"type":"block"},"condition":{"regexFilter":"a"}}]"#;
-        assert_eq!(
-            Ruleset::parse_with_regex_budget(one, &budget)
-                .unwrap()
-                .rules
-                .len(),
-            1
-        );
-        assert_eq!(
-            Ruleset::parse_with_regex_budget(one, &budget)
-                .unwrap()
-                .rules
-                .len(),
-            0
-        );
+        // A ruleset compiled with a smaller share keeps its first rules.
+        let two = r#"[{"id":1,"action":{"type":"block"},"condition":{"regexFilter":"a"}},
+                      {"id":2,"action":{"type":"block"},"condition":{"regexFilter":"b"}}]"#;
+        let parsed = Ruleset::read(two).unwrap();
+        assert_eq!(parsed.regex_rule_count(), 2);
+        let ruleset = parsed.compile(1);
+        assert_eq!(ruleset.rules[0].id, 1);
+        assert_eq!(ruleset.skipped[0].id, Some(2));
     }
 
     #[test]

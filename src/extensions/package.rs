@@ -7,7 +7,7 @@
 //! An extension's files, unpacked and checked, ready to install.
 
 use std::fmt;
-use std::sync::atomic::AtomicUsize;
+use std::sync::{Mutex, PoisonError};
 
 use rustc_hash::FxHashMap;
 
@@ -72,57 +72,107 @@ pub struct ExtensionPackage {
 }
 
 /// Parses and indexes `(id, json)` rulesets, in order, on a few threads:
-/// rulesets can be large. If a thread cannot be started, its share is parsed
-/// on this one.
+/// rulesets can be large.
+///
+/// Chrome's limit of 1,000 `regexFilter` rules is per extension. So that the
+/// rules it keeps do not depend on which thread finishes first, rulesets are
+/// read first, then each is given a share of the limit in manifest order,
+/// then their `regexFilter` rules are compiled and the rulesets indexed.
 fn parse_rulesets(enabled: Vec<(String, &str)>) -> Result<Vec<(String, Ruleset)>, PackageError> {
+    let (ids, jsons): (Vec<String>, Vec<&str>) = enabled.into_iter().unzip();
+    let mut read = Vec::with_capacity(ids.len());
+    for (id, result) in ids.iter().zip(in_parallel(jsons, Ruleset::read)) {
+        match result {
+            Some(Ok(parsed)) => read.push(parsed),
+            Some(Err(error)) => {
+                return Err(PackageError::Ruleset {
+                    id: id.clone(),
+                    error,
+                });
+            },
+            // The thread reading this ruleset panicked.
+            None => return Err(PackageError::RulesetFailed(id.clone())),
+        }
+    }
+    let mut regex_budget = dnr::MAX_REGEX_RULES;
+    let shares: Vec<_> = read
+        .into_iter()
+        .map(|parsed| {
+            let share = parsed.regex_rule_count().min(regex_budget);
+            regex_budget -= share;
+            (parsed, share)
+        })
+        .collect();
+    ids.into_iter()
+        .zip(in_parallel(shares, |(parsed, share)| parsed.compile(share)))
+        .map(|(id, ruleset)| match ruleset {
+            Some(ruleset) => Ok((id, ruleset)),
+            None => Err(PackageError::RulesetFailed(id)),
+        })
+        .collect()
+}
+
+/// A thread's share of [`in_parallel`]'s items, with their positions, until
+/// the thread takes it.
+type Slot<T> = Mutex<Option<Vec<(usize, T)>>>;
+
+/// Runs `work` on each of `items` on a few threads, keeping their order.
+/// An item's result is `None` if its thread panicked. If a thread cannot be
+/// started, its share runs on this one.
+fn in_parallel<T: Send, R: Send>(items: Vec<T>, work: impl Fn(T) -> R + Sync) -> Vec<Option<R>> {
+    let count = items.len();
     let workers = std::thread::available_parallelism()
         .map_or(1, usize::from)
-        .min(enabled.len())
+        .min(count)
         .max(1);
-    // Chrome's limit on `regexFilter` rules is per extension.
-    let regex_budget = AtomicUsize::new(dnr::MAX_REGEX_RULES);
-    let parse_share = |worker: usize| -> Vec<(usize, Result<Ruleset, RulesetError>)> {
-        enabled
-            .iter()
-            .enumerate()
-            .skip(worker)
-            .step_by(workers)
-            .map(|(index, (_, json))| {
-                (index, Ruleset::parse_with_regex_budget(json, &regex_budget))
-            })
+    let mut shares: Vec<Vec<(usize, T)>> = (0..workers).map(|_| Vec::new()).collect();
+    for (index, item) in items.into_iter().enumerate() {
+        shares[index % workers].push((index, item));
+    }
+    let work = &work;
+    let run = move |share: Vec<(usize, T)>| -> Vec<(usize, R)> {
+        share
+            .into_iter()
+            .map(|(index, item)| (index, work(item)))
             .collect()
     };
-    let mut results: Vec<Option<Result<Ruleset, RulesetError>>> =
-        (0..enabled.len()).map(|_| None).collect();
+    // `spawn_scoped` consumes its closure even when the thread cannot start,
+    // so each share waits in a slot that a failed start can take it back from.
+    let slots: Vec<Slot<T>> = shares
+        .into_iter()
+        .map(|share| Mutex::new(Some(share)))
+        .collect();
+    let take = |slot: &Slot<T>| {
+        slot.lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+            .unwrap_or_default()
+    };
+    let mut results: Vec<Option<R>> = (0..count).map(|_| None).collect();
     std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..workers)
-            .map(|worker| {
-                std::thread::Builder::new()
-                    .name("ExtensionRulesets".into())
-                    .spawn_scoped(scope, move || parse_share(worker))
-                    .map_err(|_| worker)
-            })
-            .collect();
+        let mut handles = Vec::new();
+        let mut inline = Vec::new();
+        for slot in &slots {
+            match std::thread::Builder::new()
+                .name("ExtensionRulesets".into())
+                .spawn_scoped(scope, move || run(take(slot)))
+            {
+                Ok(handle) => handles.push(handle),
+                Err(_) => inline.push(take(slot)),
+            }
+        }
         for handle in handles {
-            let share = match handle {
-                Ok(handle) => handle.join().unwrap_or_default(),
-                Err(worker) => parse_share(worker),
-            };
-            for (index, result) in share {
+            for (index, result) in handle.join().unwrap_or_default() {
+                results[index] = Some(result);
+            }
+        }
+        for share in inline {
+            for (index, result) in run(share) {
                 results[index] = Some(result);
             }
         }
     });
-    enabled
-        .into_iter()
-        .zip(results)
-        .map(|((id, _), result)| match result {
-            Some(Ok(ruleset)) => Ok((id, ruleset)),
-            Some(Err(error)) => Err(PackageError::Ruleset { id, error }),
-            // The thread parsing this ruleset panicked.
-            None => Err(PackageError::RulesetFailed(id)),
-        })
-        .collect()
+    results
 }
 
 /// A manifest path relative to the extension's root: `/js/a.js` and

@@ -88,7 +88,15 @@ impl MatchPattern {
         let host = match host {
             "*" => HostPattern::Any,
             "" if scheme == SchemePattern::Exact("file".to_owned()) => HostPattern::Any,
-            _ if host.starts_with("*.") => HostPattern::Subdomains(host[2..].to_ascii_lowercase()),
+            // `*.` must be followed by a domain: `*.` and `*..com` are refused,
+            // as in Chrome.
+            _ if host.starts_with("*.") => {
+                let domain = &host[2..];
+                if domain.is_empty() || domain.starts_with('.') || domain.contains('*') {
+                    return Err(invalid());
+                }
+                HostPattern::Subdomains(domain.to_ascii_lowercase())
+            },
             _ if host.contains('*') || host.is_empty() => return Err(invalid()),
             _ => HostPattern::Exact(host.to_ascii_lowercase()),
         };
@@ -203,6 +211,8 @@ mod tests {
             "example.com",
             "gopher://x/",
             "https://exa*mple.com/",
+            "https://*./",
+            "https://*..com/",
             "https://x",
         ] {
             assert!(MatchPattern::parse(bad).is_err(), "{bad}");

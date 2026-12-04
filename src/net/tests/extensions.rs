@@ -21,7 +21,7 @@ use net::request_interceptor::RequestInterceptor;
 use net_traits::NetworkError;
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::request::{RedirectMode, Referrer, RequestBuilder};
-use net_traits::response::{Response, ResponseBody};
+use net_traits::response::{Response, ResponseBody, ResponseType};
 use parking_lot::RwLock;
 use servo_base::id::TEST_WEBVIEW_ID;
 use tokio::sync::Mutex as TokioMutex;
@@ -261,4 +261,13 @@ fn test_fetch_drops_authorization_on_cross_origin_extension_redirect() {
     assert!(!response.is_network_error());
     assert_eq!(body(response.actual_response()), b"/light.js");
     assert_eq!(hits, 1);
+}
+
+#[test]
+fn test_fetch_with_redirect_mode_manual_gets_opaque_redirect_from_extension() {
+    let (response, hits) =
+        fetch_with_extensions_and_mode(heavy_to_light(), "/heavy.js", RedirectMode::Manual, false);
+
+    assert_eq!(response.response_type, ResponseType::OpaqueRedirect);
+    assert_eq!(hits, 0);
 }
