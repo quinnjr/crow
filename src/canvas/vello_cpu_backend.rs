@@ -510,11 +510,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
 
     fn surface(&mut self) -> Self::SourceSurface {
         self.pixmap(); // sync pixmap
-        Arc::new(vello_cpu::Pixmap::from_parts(
-            self.pixmap.clone().take(),
-            self.pixmap.width(),
-            self.pixmap.height(),
-        ))
+        Arc::new(self.pixmap.clone())
     }
 
     fn create_source_surface_from_data(&self, data: Snapshot) -> Option<Self::SourceSurface> {
@@ -535,6 +531,7 @@ fn snapshot_as_pixmap(mut snapshot: Snapshot) -> Arc<vello_cpu::Pixmap> {
         bytemuck::cast_vec(snapshot.into()),
         size.width,
         size.height,
+        vello_cpu::PixelMetadata::default(),
     ))
 }
 
@@ -604,7 +601,8 @@ fn paint(style: FillOrStrokeStyle, alpha: f64) -> vello_cpu::PaintType {
                     vello_cpu::ImageSource::Pixmap(pixmap) => Arc::get_mut(pixmap)
                         .expect("pixmap should not be shared with anyone at this point")
                         .multiply_alpha((alpha * 255.0) as u8),
-                    vello_cpu::ImageSource::OpaqueId { .. } => unimplemented!(),
+                    vello_cpu::ImageSource::Atlas(_) |
+                    vello_cpu::ImageSource::ExternalTexture { .. } => unimplemented!(),
                 };
                 vello_cpu::PaintType::Image(image)
             },
