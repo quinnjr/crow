@@ -43,6 +43,10 @@
 
 #![cfg_attr(crown, feature(register_tool))]
 #![cfg_attr(crown, register_tool(crown))]
+// Each former crate is mounted as a module of the same name, so a crate root
+// that has a module named after itself (`constellation::constellation`) now
+// nests it inside a same-named module.
+#![allow(clippy::module_inception)]
 
 extern crate js as mozjs;
 #[macro_use]
