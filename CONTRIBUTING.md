@@ -176,8 +176,9 @@ On Windows, use the PowerShell versions (`scripts\fmt.ps1` and so on), which
 take the same flags. If you change a script, change both versions, and run
 `bash scripts/tests/run.sh` and `pwsh scripts/tests/run.ps1`.
 
-- This fork builds the engine as a library only. servoshell has been removed,
-  so there is no browser to run and the Web Platform Tests can't be run here.
+- This fork builds the engine as a library. servoshell has been removed, so the
+  Web Platform Tests can't be run here. `crow-chrome` in `chrome/` is an
+  experimental egui browser window for trying the engine by hand.
 - Don't edit `tests/wpt/tests/`. It mirrors upstream WPT. Put fork-specific
   tests in `tests/wpt/mozilla/tests/`.
 - Follow the [Servo style guide](https://book.servo.org/contributing/style-guide.html).

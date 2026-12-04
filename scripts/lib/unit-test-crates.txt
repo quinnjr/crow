@@ -11,6 +11,7 @@ servo-background-hang-monitor
 servo-base
 servo-hyper-serde
 crow
+crow-chrome
 servo-paint-api
 servo-pixels
 selectors

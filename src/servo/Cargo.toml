@@ -16,6 +16,9 @@ readme = "../../README.md"
 name = "crow"
 path = "lib.rs"
 crate-type = ["rlib"]
+# The library has no benchmarks. Without this, `cargo bench` also runs its
+# libtest harness, which rejects Criterion's flags such as `--quick`.
+bench = false
 
 [features]
 default = ["aws-lc-rs", "bundled", "clipboard", "default_tooling", "js_jit", "multiprocess", "harfrust"]
@@ -72,10 +75,22 @@ debugmozjs = ["js/debugmozjs"]
 devtools = ["uuid/serde"]
 dynamic_freetype = ["webrender/dynamic_freetype"]
 gamepad = ["embedder_traits/gamepad"]
-geolocation = ["dep:futures", "dep:zbus"]
+geolocation = ["dep:futures"]
 jitspew = ["js/jitspew"]
 js_backtrace = []
 js_jit = ["js/jit"]
+
+# Spike: run a small LLM (via llama-rs) in a child process. See `llm_process.rs`.
+llm = ["dep:llama-rs"]
+# GPU inference for the LLM process. Metal (macOS) and DX12 (Windows) come with
+# `llm`, and their shaders are compiled at build time: Metal needs Xcode's
+# Metal toolchain (`xcrun metal`) and DX12 needs `dxc` from the Windows SDK.
+# Vulkan needs `glslc` or `glslangValidator`. CUDA needs nothing at build time;
+# llama-rs compiles its kernels at runtime and needs `libcuda` and `libnvrtc`.
+# If the child dies while loading on a GPU, `LlmProcess::start` retries on the
+# CPU.
+llm-cuda = ["llm", "llama-rs/cuda"]
+llm-vulkan = ["llm", "llama-rs/vulkan"]
 # The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these
 # dependencies aren't declared.
 media-gstreamer = [
@@ -130,7 +145,6 @@ vello = [
 ## Without this feature only the core `Crypto` Object is available.
 subtlecrypto = [
     "dep:aes",
-    "dep:aes-gcm",
     "dep:aes-kw",
     "dep:argon2",
     "dep:base64ct",
@@ -144,11 +158,9 @@ subtlecrypto = [
     "dep:ed25519-dalek",
     "dep:ed448-goldilocks",
     "dep:elliptic-curve",
-    "dep:hkdf",
     "dep:k12",
     "dep:keccak",
     "dep:ml-dsa",
-    "dep:ml-kem",
     "dep:ocb3",
     "dep:p256",
     "dep:p384",
@@ -211,6 +223,8 @@ http = { workspace = true }
 image = { workspace = true }
 ipc-channel = { workspace = true }
 keyboard-types = { workspace = true }
+keyring-core = { workspace = true }
+llama-rs = { workspace = true, optional = true }
 log = { workspace = true }
 mozangle = { workspace = true, optional = true }
 paint_api = { workspace = true }
@@ -324,7 +338,7 @@ xpath = { workspace = true }
 serde_core = { workspace = true, optional = true }
 trait-set = { workspace = true }
 aes = { workspace = true, optional = true }
-aes-gcm = { workspace = true, optional = true }
+aes-gcm = { workspace = true }
 aes-kw = { workspace = true, optional = true }
 argon2 = { workspace = true, optional = true }
 base64ct = { workspace = true, optional = true }
@@ -338,11 +352,11 @@ ecdsa = { workspace = true, optional = true }
 ed25519-dalek = { workspace = true, optional = true }
 ed448-goldilocks = { workspace = true, optional = true }
 elliptic-curve = { workspace = true, optional = true }
-hkdf = { workspace = true, optional = true }
+hkdf = { workspace = true }
 k12 = { workspace = true, optional = true }
 keccak = { workspace = true, optional = true }
 ml-dsa = { workspace = true, optional = true }
-ml-kem = { workspace = true, optional = true }
+ml-kem = { workspace = true }
 ocb3 = { workspace = true, optional = true }
 p256 = { workspace = true, optional = true }
 p384 = { workspace = true, optional = true }
@@ -467,10 +481,15 @@ harfbuzz-sys = { workspace = true, optional = true, features = ["directwrite"] }
 winapi = { workspace = true }
 openxr = { workspace = true, optional = true }
 wio = { workspace = true, optional = true }
+llama-rs = { workspace = true, optional = true, features = ["dx12"] }
+windows-native-keyring-store = { workspace = true }
+
+# The cookie jar's key lives in the Secret Service; geoclue support also uses zbus.
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_env = "ohos"))))'.dependencies]
+zbus = { workspace = true }
 
 # Used for the geoclue support on Linux
 [target.'cfg(all(target_os = "linux", not(target_env = "ohos")))'.dependencies]
-zbus = { workspace = true, optional = true }
 futures = { workspace = true, features = ["async-await", "std"], optional = true }
 
 [target.'cfg(target_env = "ohos")'.dependencies]
@@ -497,6 +516,7 @@ yuv = { workspace = true }
 [dev-dependencies]
 accesskit_consumer = { workspace = true }
 content-security-policy = { workspace = true }
+criterion = { workspace = true, features = ["html_reports"] }
 gleam = { workspace = true }
 glow = { workspace = true }
 http = { workspace = true }
@@ -510,7 +530,6 @@ crow = { path = ".", features = ["devtools", "harfrust", "test-util", "testbindi
 tracing = { workspace = true }
 winit = { workspace = true }
 quickcheck = { workspace = true }
-criterion = { workspace = true }
 surfman = { workspace = true }
 flate2 = { workspace = true }
 fst = { workspace = true }
@@ -569,6 +588,7 @@ objc2 = { workspace = true }
 objc2-core-foundation = { workspace = true }
 objc2-core-graphics = { workspace = true }
 objc2-core-text = { workspace = true }
+llama-rs = { workspace = true, optional = true, features = ["metal"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))'.dependencies]
 freetype-sys = { workspace = true }
@@ -590,6 +610,7 @@ name = "fonts_font_template"
 path = "../fonts/tests/font_template.rs"
 
 [target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]
+apple-native-keyring-store = { workspace = true, features = ["keychain"] }
 wgpu-core = { workspace = true, optional = true, features = ["metal"] }
 
 [target.'cfg(any(windows, all(unix, not(any(target_os = "macos", target_os = "ios")))))'.dependencies]
@@ -620,3 +641,31 @@ path = "../shared/net/tests/whitespace.rs"
 
 [target.'cfg(all(not(any(target_os = "android", target_env = "ohos")), any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")))'.dependencies]
 servo-media-gstreamer-render-unix = { workspace = true, optional = true }
+
+[[test]]
+name = "llm_process"
+harness = false
+required-features = ["llm"]
+
+# The benchmarks use Criterion, so they need `harness = false`. Each one runs
+# in its own process, because Servo can only be started once per process.
+# Run them with `scripts/bench.sh`.
+[[bench]]
+name = "page_load"
+path = "benches/page_load.rs"
+harness = false
+
+[[bench]]
+name = "javascript"
+path = "benches/javascript.rs"
+harness = false
+
+[[bench]]
+name = "layout"
+path = "benches/layout.rs"
+harness = false
+
+[[bench]]
+name = "paint"
+path = "benches/paint.rs"
+harness = false
