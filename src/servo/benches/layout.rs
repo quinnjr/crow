@@ -30,8 +30,12 @@ fn bench_reflow(c: &mut Criterion, harness: &BenchHarness) {
     let mut group = c.benchmark_group("layout");
 
     for count in [100, 1_000, 5_000] {
-        harness.load_html(&dom_page(count));
+        // Each benchmark leaves the page changed, so each one gets a fresh
+        // copy. Otherwise its result would depend on which ran before it.
+        let page = dom_page(count);
         group.throughput(Throughput::Elements(count as u64));
+
+        harness.load_html(&page);
 
         // A change to the root's style invalidates the style of every element.
         let script = forced_layout_script(
@@ -45,6 +49,7 @@ fn bench_reflow(c: &mut Criterion, harness: &BenchHarness) {
         );
 
         // A change to one element's box needs only part of the page relaid out.
+        harness.load_html(&page);
         let script = forced_layout_script(
             "document.getElementById('item0').style.paddingTop = (i % 2) + 'px'",
             10,
@@ -56,6 +61,7 @@ fn bench_reflow(c: &mut Criterion, harness: &BenchHarness) {
         );
 
         // Toggling a class goes through selector matching.
+        harness.load_html(&page);
         let script = forced_layout_script(
             "document.getElementById('root').classList.toggle('alternate')",
             10,
@@ -107,8 +113,12 @@ fn bench_resize(c: &mut Criterion, harness: &BenchHarness) {
             height: VIEWPORT.height,
         },
     ];
+    // Criterion calls the closure again for every sample, so the state lives
+    // outside it. Otherwise a sample with an odd number of iterations would
+    // leave the size that the next sample's first iteration then sets again,
+    // and that iteration would do nothing.
+    let mut next = 0;
     group.bench_function("dom_1000", |b| {
-        let mut next = 0;
         b.iter(|| {
             next = 1 - next;
             harness.resize(sizes[next]);

@@ -8,6 +8,12 @@
 //! navigate until the document and its subresources have loaded. This covers
 //! the navigation through the constellation, HTML parsing, the DOM, style and
 //! the first layout.
+//!
+//! The pages are `data:` URLs, whose origins are opaque, so the engine cannot
+//! reuse a script thread for them: every load starts a new script thread with
+//! its own JavaScript runtime, as a cross-site navigation does. For small pages
+//! that dominates the time. The previous page's script thread shuts down in the
+//! background, and its teardown can overlap the next measured load.
 
 mod common;
 
@@ -59,7 +65,8 @@ fn bench_webview_lifecycle(c: &mut Criterion, harness: &BenchHarness) {
 
     // Creating a WebView starts a new browsing context. Dropping it only asks
     // the engine to tear the context down, so the drop happens outside the
-    // measured time, followed by a settle to let the teardown get going.
+    // measured time. The teardown itself runs in the background and can
+    // overlap the next measured creation.
     group.bench_function("create_and_load_blank", |b| {
         b.iter_custom(|iterations| {
             let mut total = Duration::ZERO;

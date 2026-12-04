@@ -52,16 +52,20 @@ fn bench_screenshot(c: &mut Criterion, harness: &BenchHarness) {
 
     for (name, html) in &pages {
         harness.load_html(html);
-        // Nothing changes between iterations, so this measures reading back a
-        // rendering that is already up to date.
+        // Nothing changes between iterations, so no new display list is built.
+        // This measures the screenshot itself: a readiness check through the
+        // constellation and the script thread, a full WebRender composite and
+        // reading the pixels back.
         group.bench_function(BenchmarkId::new("screenshot_static", name), |b| {
             b.iter(|| harness.screenshot())
         });
 
         // A change to the background colour needs a new display list and a
         // new frame, but no layout of the boxes.
+        // The state lives outside the closure, which Criterion calls again for
+        // every sample: see the resize benchmark in layout.rs.
+        let mut toggle = false;
         group.bench_function(BenchmarkId::new("repaint_after_change", name), |b| {
-            let mut toggle = false;
             b.iter(|| {
                 toggle = !toggle;
                 let colour = if toggle { "white" } else { "ivory" };

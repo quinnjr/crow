@@ -18,8 +18,8 @@ USAGE="Usage: scripts/bench.sh [options] [cargo arguments] [-- criterion argumen
 Run the Criterion benchmarks with \`cargo bench\`. Without -p, the benchmarks
 of the crow crate run: page_load, javascript, layout and paint. Only bench
 targets run unless cargo arguments select others. The benchmarks use cargo's
-bench profile unless -r or --profile is given; -d also means the bench
-profile. Reports go to target/criterion, with an HTML report at
+bench profile unless -r or --profile is given. Here -d means the bench
+profile too, not the dev profile. Reports go to target/criterion, with an HTML report at
 target/criterion/report/index.html.
 
 Options:

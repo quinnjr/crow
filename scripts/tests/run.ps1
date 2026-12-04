@@ -440,6 +440,7 @@ try {
 
     foreach ($targets in @('--benches', '--lib', '--all-targets', '--bench=paint')) {
         Invoke-Script 'bench.ps1' @($targets)
+        Expect-Contains "bench ${targets}: passed to cargo" $Out " $targets "
         Expect-NotContains "bench ${targets}: the caller's targets only" $Out '--bench *'
     }
 

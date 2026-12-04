@@ -363,6 +363,7 @@ expect_ends_with "bench -p --quick: --quick goes to Criterion" "$OUT" "-- --quic
 
 for targets in --benches --lib --all-targets --bench=paint; do
     dry "$S/bench.sh" "$targets"
+    expect_contains "bench $targets: passed to cargo" "$OUT" " $targets "
     expect_not_contains "bench $targets: the caller's targets only" "$OUT" '--bench \*'
 done
 

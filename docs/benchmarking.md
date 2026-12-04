@@ -15,6 +15,12 @@ Each measurement goes through the embedding API, so it includes the messages
 between the embedder and the engine's threads. `javascript/round_trip` measures
 that cost on its own.
 
+The `page_load` pages are `data:` URLs. Their origins are opaque, so every load
+starts a new script thread and JavaScript runtime, like a cross-site
+navigation. For small pages that is most of the time. The previous page's
+script thread shuts down in the background, so its teardown can overlap the
+next load.
+
 ## Running
 
 ```sh
@@ -31,7 +37,12 @@ The benchmarks build with cargo's `bench` profile, which inherits `release`.
 Pass `--profile NAME` to use another one, such as `production` or `profiling`.
 The script runs only bench targets (`--bench '*'`) unless you pick targets
 yourself, because a library's test harness would reject Criterion's flags.
-Use `scripts\bench.ps1` with the same flags on Windows.
+Use `scripts\bench.ps1` with the same flags on Windows. In a PowerShell
+session, quote the separator, as in `scripts\bench.ps1 '--' 'dom/'`, because
+PowerShell drops a bare `--`.
+
+`scripts/test-unit.sh --bench` runs every crate's benchmarks, these included,
+so it takes a long time. Use `scripts/bench.sh` to run only these.
 
 A full run takes a while, because each sample runs the whole engine. The
 defaults are 30 samples, 3 seconds of warm-up and 10 seconds of measurement per
@@ -40,19 +51,27 @@ benchmark. Criterion's own flags, given after `--`, override them, for example
 
 ## Comparing changes
 
-Criterion compares each run with the previous one and reports the change. To
-compare a branch with a fixed point, save a named baseline first:
+Criterion compares each run with the previous one and reports the change.
+Results go to `target/criterion`, and the HTML report is at
+`target/criterion/report/index.html`.
+
+To compare a branch with `develop`, save a named baseline from a `develop`
+worktree and compare against it from your branch's worktree. Each worktree has
+its own `target/`, so point both at one results directory with
+`CRITERION_HOME`, which Criterion reads before anything else:
 
 ```sh
-git switch develop
+export CRITERION_HOME="$HOME/crow-criterion"
+
+# In a worktree that has develop checked out (or a detached copy of it):
 scripts/bench.sh --save-baseline develop
-git switch feature/my-change
+
+# In your feature branch's worktree:
 scripts/bench.sh --baseline develop
 ```
 
-Results go to `target/criterion`. The HTML report is at
-`target/criterion/report/index.html`. Each worktree has its own `target/`, so
-its baselines stay with it unless `CARGO_TARGET_DIR` is shared.
+With `CRITERION_HOME` set, the HTML report is in that directory instead of
+`target/criterion`.
 
 ## Getting stable numbers
 

@@ -16,8 +16,8 @@ Usage: scripts\bench.ps1 [options] [cargo arguments] [-- criterion arguments]
 Run the Criterion benchmarks with `cargo bench`. Without -p, the benchmarks
 of the crow crate run: page_load, javascript, layout and paint. Only bench
 targets run unless cargo arguments select others. The benchmarks use cargo's
-bench profile unless -r or --profile is given; -d also means the bench
-profile. Reports go to target\criterion, with an HTML report at
+bench profile unless -r or --profile is given. Here -d means the bench
+profile too, not the dev profile. Reports go to target\criterion, with an HTML report at
 target\criterion\report\index.html.
 
 Options:
@@ -40,7 +40,7 @@ try {
     # `cargo bench` has no --release flag, so -r names the release profile.
     # Without a profile, or with -d, cargo uses its bench profile: a dev build
     # is not worth measuring. `--profile dev` still asks for one explicitly.
-    if ($CrowProfileName -eq 'release') {
+    if ($CrowProfileName -ceq 'release') {
         $script:CrowProfileArgs = @('--profile', 'release')
     }
 
