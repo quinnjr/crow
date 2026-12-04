@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 mod decoding;
+mod fingerprint;
 mod snapshot;
 
 use std::borrow::Cow;
@@ -13,6 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use euclid::default::{Point2D, Rect, Size2D};
+pub use fingerprint::add_fingerprint_noise;
 use image::imageops::{self, FilterType};
 use image::{ImageBuffer, ImageFormat, Rgba};
 use log::{debug, error};

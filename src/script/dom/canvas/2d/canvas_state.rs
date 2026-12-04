@@ -75,6 +75,7 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::num::Finite;
 use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::DOMString;
+use crate::dom::canvas::fingerprint_protection::protect_readback;
 use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
 use crate::dom::canvaspattern::CanvasPattern;
 use crate::dom::dommatrix::DOMMatrix;
@@ -1985,6 +1986,7 @@ impl CanvasState {
                 },
                 SnapshotPixelFormat::RGBA,
             );
+            protect_readback(global, &mut snapshot, read_rect.origin);
             Some(snapshot.into())
         } else {
             None

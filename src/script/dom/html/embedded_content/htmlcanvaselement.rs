@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use dom_struct::dom_struct;
-use euclid::default::Size2D;
+use euclid::default::{Point2D, Size2D};
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::NoGC;
 use js::error::throw_type_error;
@@ -50,6 +50,7 @@ use crate::dom::bindings::reflector::DomGlobal;
 use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom};
 use crate::dom::bindings::str::{DOMString, USVString};
 use crate::dom::blob::Blob;
+use crate::dom::canvas::fingerprint_protection::protect_readback;
 use crate::dom::canvasrenderingcontext2d::CanvasRenderingContext2D;
 use crate::dom::document::Document;
 use crate::dom::element::attributes::storage::AttrRef;
@@ -556,6 +557,7 @@ impl HTMLCanvasElementMethods<crate::DomTypeHolder> for HTMLCanvasElement {
         let Some(mut snapshot) = self.get_image_data() else {
             return Ok(USVString("data:,".into()));
         };
+        protect_readback(&self.global(), &mut snapshot, Point2D::zero());
 
         let image_type = EncodedImageType::from(&mime_type.str() as &str);
 
@@ -600,7 +602,10 @@ impl HTMLCanvasElementMethods<crate::DomTypeHolder> for HTMLCanvasElement {
         let result = if self.Width() == 0 || self.Height() == 0 {
             None
         } else {
-            self.get_image_data()
+            self.get_image_data().map(|mut snapshot| {
+                protect_readback(&self.global(), &mut snapshot, Point2D::zero());
+                snapshot
+            })
         };
 
         let this = Trusted::new(self);

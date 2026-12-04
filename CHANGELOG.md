@@ -13,6 +13,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Added
 
+- Experimental canvas fingerprinting protection, off by default behind the
+  `privacy_canvas_fingerprint_protection_enabled` pref. When on, `toDataURL`,
+  `toBlob`, `getImageData`, and `OffscreenCanvas.convertToBlob` return pixels
+  with sparse, keyed noise that is stable per origin for the session and
+  different across origins. WebGL `readPixels` is not covered yet.
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
   features recorded before AI-assisted development began.
