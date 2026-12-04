@@ -6,7 +6,7 @@ render into a `SoftwareRenderingContext`, and need no window or GPU.
 
 | Target | What it measures |
 |--------|------------------|
-| `page_load` | Navigating to a document until it has loaded: `about:blank`, documents with many elements, paragraphs of text, and tables. Also creating and dropping a `WebView`. |
+| `page_load` | Navigating to a document until it has loaded: `about:blank`, documents with many elements, paragraphs of text, and tables. Also creating a `WebView` and loading `about:blank` in it. |
 | `javascript` | `evaluate_javascript` round trips, pure JavaScript (loops, recursion, allocation, JSON, strings, regular expressions), and DOM operations (creating elements, `innerHTML`, `querySelectorAll`, `getElementById`, tree walking). |
 | `layout` | Restyle and relayout forced by reading `offsetHeight` after a change: restyling everything, relaying out one element, toggling a class, rewrapping text, and table relayout. Also resizing the `WebView`. |
 | `paint` | Screenshots of static pages, and the time from a style change to a finished screenshot, for plain, text, table, and effect-heavy pages. The second waits for the next frame, so it is bounded below by the refresh driver's frame interval: a change shows up only when it grows past that. |
@@ -29,6 +29,8 @@ scripts/bench.sh -p servo-pixels          # another crate's benchmarks
 
 The benchmarks build with cargo's `bench` profile, which inherits `release`.
 Pass `--profile NAME` to use another one, such as `production` or `profiling`.
+The script runs only bench targets (`--bench '*'`) unless you pick targets
+yourself, because a library's test harness would reject Criterion's flags.
 Use `scripts\bench.ps1` with the same flags on Windows.
 
 A full run takes a while, because each sample runs the whole engine. The
@@ -70,8 +72,14 @@ file as a `[[bench]]` target with `harness = false` in `src/servo/Cargo.toml`.
 
 `benches/common/mod.rs` has the harness and page generators:
 
-- `BenchHarness::load_html` and `load` navigate and wait for the load to
-  finish.
+- `BenchHarness::load` navigates and waits for the load to finish.
+  `load_html` loads a page for a benchmark to work on, and also waits for it
+  to be rendered.
+- `iter_settled` times one run of the routine, like `Bencher::iter`, then
+  calls `settle` outside the measured time. `settle` clears the session
+  history and waits until the rendering is up to date, so that one
+  iteration's rendering is not counted in the next. Use it for anything that
+  loads a page or changes it.
 - `evaluate` runs a script and returns its value. It panics if the script
   throws, so a broken benchmark fails instead of measuring an error path.
 - `screenshot` waits until the rendering is up to date and reads it back.

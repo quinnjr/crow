@@ -323,6 +323,7 @@ expect_contains "bench: does not stop at the first failure" "$OUT" "--no-fail-fa
 expect_not_contains "bench: cargo's bench profile by default" "$OUT" "--profile"
 expect_not_contains "bench: no --release, which cargo bench rejects" "$OUT" "--release"
 expect_not_contains "bench: no Criterion arguments by default" "$OUT" " -- "
+expect_contains "bench: only the bench targets" "$OUT" '--bench \* '
 
 dry "$S/bench.sh" -r
 expect_contains "bench -r: the release profile, by name" "$OUT" "--profile release"
@@ -334,8 +335,12 @@ expect_not_contains "bench -d: still the bench profile" "$OUT" "--profile"
 dry "$S/bench.sh" --profile production
 expect_contains "bench --profile: the named profile" "$OUT" "--profile production"
 
+dry "$S/bench.sh" --profile dev
+expect_contains "bench --profile dev: kept, since it was asked for" "$OUT" "--profile dev"
+
 dry "$S/bench.sh" --bench layout --save-baseline before
 expect_contains "bench --bench: selects the target" "$OUT" "--bench layout"
+expect_not_contains "bench --bench: no other bench targets" "$OUT" '--bench \*'
 expect_ends_with "bench --save-baseline: goes to Criterion" "$OUT" "--no-fail-fast -- --save-baseline before "
 
 dry "$S/bench.sh" --baseline=before --quick -- 'layout/'
@@ -349,13 +354,25 @@ expect_contains "bench --no-run: passed to cargo" "$OUT" "--no-run"
 expect_not_contains "bench --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
 expect_not_contains "bench --no-run: no Criterion arguments" "$OUT" "--quick"
 
-dry "$S/bench.sh" -p servo-pixels
+dry "$S/bench.sh" -p servo-pixels --quick
 expect_contains "bench -p: passes the package" "$OUT" "-p servo-pixels"
 expect_not_contains "bench -p without crow: no engine features" "$OUT" "--features"
+# The library's libtest harness rejects --quick, so only bench targets run.
+expect_contains "bench -p --quick: only the bench targets" "$OUT" '--bench \* '
+expect_ends_with "bench -p --quick: --quick goes to Criterion" "$OUT" "-- --quick "
+
+for targets in --benches --lib --all-targets --bench=paint; do
+    dry "$S/bench.sh" "$targets"
+    expect_not_contains "bench $targets: the caller's targets only" "$OUT" '--bench \*'
+done
 
 dry "$S/bench.sh" --baseline
 expect_status "bench --baseline without a name: fails" 1
 expect_contains "bench --baseline without a name: says why" "$ERR" "needs a baseline name"
+
+dry "$S/bench.sh" --save-baseline --quick
+expect_status "bench --save-baseline followed by a flag: fails" 1
+expect_contains "bench --save-baseline followed by a flag: says why" "$ERR" "needs a baseline name"
 
 dry "$S/bench.sh" --help
 expect_status "bench --help: exits 0" 0

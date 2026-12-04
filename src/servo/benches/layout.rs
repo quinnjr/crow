@@ -41,7 +41,7 @@ fn bench_reflow(c: &mut Criterion, harness: &BenchHarness) {
         group.bench_with_input(
             BenchmarkId::new("restyle_all", count),
             &script,
-            |b, script| b.iter(|| harness.evaluate(script)),
+            |b, script| harness.iter_settled(b, || harness.evaluate(script)),
         );
 
         // A change to one element's box needs only part of the page relaid out.
@@ -52,7 +52,7 @@ fn bench_reflow(c: &mut Criterion, harness: &BenchHarness) {
         group.bench_with_input(
             BenchmarkId::new("relayout_one", count),
             &script,
-            |b, script| b.iter(|| harness.evaluate(script)),
+            |b, script| harness.iter_settled(b, || harness.evaluate(script)),
         );
 
         // Toggling a class goes through selector matching.
@@ -63,7 +63,7 @@ fn bench_reflow(c: &mut Criterion, harness: &BenchHarness) {
         group.bench_with_input(
             BenchmarkId::new("class_toggle", count),
             &script,
-            |b, script| b.iter(|| harness.evaluate(script)),
+            |b, script| harness.iter_settled(b, || harness.evaluate(script)),
         );
     }
 
@@ -77,7 +77,7 @@ fn bench_reflow(c: &mut Criterion, harness: &BenchHarness) {
         group.bench_with_input(
             BenchmarkId::new("text_rewrap", count),
             &script,
-            |b, script| b.iter(|| harness.evaluate(script)),
+            |b, script| harness.iter_settled(b, || harness.evaluate(script)),
         );
     }
 
@@ -88,7 +88,7 @@ fn bench_reflow(c: &mut Criterion, harness: &BenchHarness) {
         10,
     );
     group.bench_function("table_relayout_500_rows", |b| {
-        b.iter(|| harness.evaluate(&script))
+        harness.iter_settled(b, || harness.evaluate(&script))
     });
 
     group.finish();
@@ -116,6 +116,7 @@ fn bench_resize(c: &mut Criterion, harness: &BenchHarness) {
         })
     });
     harness.resize(VIEWPORT);
+    harness.screenshot();
 
     group.finish();
 }

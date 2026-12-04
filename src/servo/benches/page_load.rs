@@ -11,7 +11,7 @@
 
 mod common;
 
-use std::hint::black_box;
+use std::time::{Duration, Instant};
 
 use criterion::{BenchmarkId, Criterion, Throughput};
 use crow::WebViewBuilder;
@@ -23,13 +23,15 @@ fn bench_documents(c: &mut Criterion, harness: &BenchHarness) {
     let mut group = c.benchmark_group("page_load");
 
     let blank = Url::parse("about:blank").expect("about:blank is a valid URL");
-    group.bench_function("about_blank", |b| b.iter(|| harness.load(blank.clone())));
+    group.bench_function("about_blank", |b| {
+        harness.iter_settled(b, || harness.load(blank.clone()))
+    });
 
     for count in [100, 1_000, 5_000] {
         let url = html_url(&dom_page(count));
         group.throughput(Throughput::Elements(count as u64));
         group.bench_with_input(BenchmarkId::new("dom_elements", count), &url, |b, url| {
-            b.iter(|| harness.load(url.clone()))
+            harness.iter_settled(b, || harness.load(url.clone()))
         });
     }
 
@@ -37,7 +39,7 @@ fn bench_documents(c: &mut Criterion, harness: &BenchHarness) {
         let url = html_url(&text_page(count));
         group.throughput(Throughput::Elements(count as u64));
         group.bench_with_input(BenchmarkId::new("paragraphs", count), &url, |b, url| {
-            b.iter(|| harness.load(url.clone()))
+            harness.iter_settled(b, || harness.load(url.clone()))
         });
     }
 
@@ -45,7 +47,7 @@ fn bench_documents(c: &mut Criterion, harness: &BenchHarness) {
         let url = html_url(&table_page(rows));
         group.throughput(Throughput::Elements(rows as u64));
         group.bench_with_input(BenchmarkId::new("table_rows", rows), &url, |b, url| {
-            b.iter(|| harness.load(url.clone()))
+            harness.iter_settled(b, || harness.load(url.clone()))
         });
     }
 
@@ -55,20 +57,28 @@ fn bench_documents(c: &mut Criterion, harness: &BenchHarness) {
 fn bench_webview_lifecycle(c: &mut Criterion, harness: &BenchHarness) {
     let mut group = c.benchmark_group("webview");
 
-    // Creating a WebView starts a new browsing context, and dropping it tears
-    // the browsing context down again.
-    group.bench_function("create_load_blank_and_drop", |b| {
-        b.iter(|| {
-            let webview = WebViewBuilder::new(harness.servo(), harness.rendering_context())
-                .url(Url::parse("about:blank").expect("about:blank is a valid URL"))
-                .build();
-            harness.spin_until("a new WebView to load", || {
-                matches!(
-                    webview.load_status(),
-                    crow::LoadStatus::Complete | crow::LoadStatus::Stopped
-                )
-            });
-            black_box(webview);
+    // Creating a WebView starts a new browsing context. Dropping it only asks
+    // the engine to tear the context down, so the drop happens outside the
+    // measured time, followed by a settle to let the teardown get going.
+    group.bench_function("create_and_load_blank", |b| {
+        b.iter_custom(|iterations| {
+            let mut total = Duration::ZERO;
+            for _ in 0..iterations {
+                let start = Instant::now();
+                let webview = WebViewBuilder::new(harness.servo(), harness.rendering_context())
+                    .url(Url::parse("about:blank").expect("about:blank is a valid URL"))
+                    .build();
+                harness.spin_until("a new WebView to load", || {
+                    matches!(
+                        webview.load_status(),
+                        crow::LoadStatus::Complete | crow::LoadStatus::Stopped
+                    )
+                });
+                total += start.elapsed();
+                drop(webview);
+                harness.settle();
+            }
+            total
         })
     });
 

@@ -103,7 +103,7 @@ fn bench_dom(c: &mut Criterion, harness: &BenchHarness) {
                       }} \
                       return container.childElementCount; }})()"
                 );
-                b.iter(|| harness.evaluate(&script))
+                harness.iter_settled(b, || harness.evaluate(&script))
             },
         );
     }
@@ -119,7 +119,7 @@ fn bench_dom(c: &mut Criterion, harness: &BenchHarness) {
                   container.innerHTML = '<p class=row><b>bold</b> text</p>'.repeat({count}); \
                   return container.childElementCount; }})()"
                 );
-                b.iter(|| harness.evaluate(&script))
+                harness.iter_settled(b, || harness.evaluate(&script))
             },
         );
     }
@@ -127,13 +127,13 @@ fn bench_dom(c: &mut Criterion, harness: &BenchHarness) {
     harness.load_html(&dom_page(1_000));
     group.throughput(Throughput::Elements(1_000));
     group.bench_function("query_selector_all_1000", |b| {
-        b.iter(|| {
+        harness.iter_settled(b, || {
             harness
                 .evaluate("document.querySelectorAll('#root > .item:nth-child(2n) > span').length")
         })
     });
     group.bench_function("get_element_by_id_1000", |b| {
-        b.iter(|| {
+        harness.iter_settled(b, || {
             harness.evaluate(
                 "(() => { let found = 0; \
                   for (let i = 0; i < 1000; i++) { if (document.getElementById('item' + i)) found++; } \
@@ -142,7 +142,7 @@ fn bench_dom(c: &mut Criterion, harness: &BenchHarness) {
         })
     });
     group.bench_function("tree_walk_1000", |b| {
-        b.iter(|| {
+        harness.iter_settled(b, || {
             harness.evaluate(
                 "(() => { const walker = document.createTreeWalker(document.body); \
                   let nodes = 0; while (walker.nextNode()) nodes++; return nodes; })()",

@@ -15,11 +15,12 @@
 #![allow(dead_code)]
 
 use std::cell::Cell;
+use std::hint::black_box;
 use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use criterion::Criterion;
+use criterion::{Bencher, Criterion};
 use crow::{
     JSValue, LoadStatus, Preferences, Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate,
 };
@@ -121,10 +122,13 @@ impl BenchHarness {
             .expect("Could not make the rendering context current");
 
         // The benchmarks load only data: URLs, so make sure that a proxy from
-        // the environment is never involved.
+        // the environment is never involved. Keep no earlier documents alive
+        // in the session history: thousands of loads would otherwise keep
+        // their pipelines and URLs, and every load would get slower.
         let preferences = Preferences {
             network_http_proxy_uri: String::new(),
             network_https_proxy_uri: String::new(),
+            session_history_max_length: 0,
             ..Preferences::default()
         };
 
@@ -183,7 +187,9 @@ impl BenchHarness {
     }
 
     /// Navigates the [`WebView`] to `url` and waits until the document and its
-    /// subresources have loaded.
+    /// subresources have loaded. This is the operation the page load
+    /// benchmarks time, so it does not wait for rendering: call
+    /// [`Self::settle`] afterwards, outside the measurement.
     pub fn load(&self, url: Url) {
         let loads_before = self.delegate.loads_completed.get();
         self.webview.load(url);
@@ -192,9 +198,36 @@ impl BenchHarness {
         });
     }
 
-    /// Loads an HTML document given as a string.
+    /// Loads an HTML document given as a string, for a benchmark to work on,
+    /// and waits until it has been rendered.
     pub fn load_html(&self, html: &str) {
         self.load(html_url(html));
+        self.settle();
+    }
+
+    /// Brings the engine back to a quiet state between iterations: drops the
+    /// session history and waits until the rendering is up to date. Without
+    /// this, the rendering scheduled by one iteration would be painted during
+    /// the next one and counted in its time.
+    pub fn settle(&self) {
+        self.webview.clear_session_history();
+        self.screenshot();
+    }
+
+    /// Times `routine` like [`Bencher::iter`], but calls [`Self::settle`]
+    /// after each run, outside the measured time. Use it for anything that
+    /// changes the page, loads a document or otherwise schedules rendering.
+    pub fn iter_settled<O>(&self, b: &mut Bencher<'_>, mut routine: impl FnMut() -> O) {
+        b.iter_custom(|iterations| {
+            let mut total = Duration::ZERO;
+            for _ in 0..iterations {
+                let start = Instant::now();
+                black_box(routine());
+                total += start.elapsed();
+                self.settle();
+            }
+            total
+        });
     }
 
     /// Evaluates `script` in the current document and returns its value.
@@ -254,8 +287,16 @@ impl BenchHarness {
 /// Makes a `data:` URL for an HTML document.
 pub fn html_url(html: &str) -> Url {
     // A `data:` URL keeps most characters as they are, but `%` starts an
-    // escape and `#` starts the fragment, so those two must be escaped.
-    let encoded = html.replace('%', "%25").replace('#', "%23");
+    // escape, `#` starts the fragment, and the URL parser drops tabs and
+    // newlines and trims control characters and spaces at the ends.
+    let mut encoded = String::with_capacity(html.len());
+    for character in html.chars() {
+        if matches!(character, '%' | '#' | ' ') || character.is_ascii_control() {
+            encoded.push_str(&format!("%{:02X}", character as u32));
+        } else {
+            encoded.push(character);
+        }
+    }
     Url::parse(&format!("data:text/html;charset=utf-8,{encoded}"))
         .expect("A data: URL with escaped content is valid")
 }

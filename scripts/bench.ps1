@@ -14,9 +14,11 @@ $usage = @'
 Usage: scripts\bench.ps1 [options] [cargo arguments] [-- criterion arguments]
 
 Run the Criterion benchmarks with `cargo bench`. Without -p, the benchmarks
-of the crow crate run: page_load, javascript, layout and paint. They use
-cargo's bench profile unless --release or --profile is given. Reports go to
-target\criterion, with an HTML report at target\criterion\report\index.html.
+of the crow crate run: page_load, javascript, layout and paint. Only bench
+targets run unless cargo arguments select others. The benchmarks use cargo's
+bench profile unless -r or --profile is given; -d also means the bench
+profile. Reports go to target\criterion, with an HTML report at
+target\criterion\report\index.html.
 
 Options:
       --bench NAME          Run only the named benchmark target (repeatable)
@@ -35,15 +37,15 @@ try {
     ConvertFrom-CrowArgs $args $usage
     Initialize-CrowEnv
 
-    # `cargo bench` has no --release flag, and builds with the bench profile by
-    # default. A dev build is not worth measuring, so -d also means that profile.
-    if ($CrowProfileName -eq 'dev') {
-        $script:CrowProfileArgs = @()
-    } else {
-        $script:CrowProfileArgs = @('--profile', $CrowProfileName)
+    # `cargo bench` has no --release flag, so -r names the release profile.
+    # Without a profile, or with -d, cargo uses its bench profile: a dev build
+    # is not worth measuring. `--profile dev` still asks for one explicitly.
+    if ($CrowProfileName -eq 'release') {
+        $script:CrowProfileArgs = @('--profile', 'release')
     }
 
     $noRun = $false
+    $hasTarget = $false
     $cargoArgs = @()
     $criterionArgs = @()
 
@@ -52,7 +54,9 @@ try {
         $arg = $CrowCargoArgs[$i]
         switch -CaseSensitive -Regex ($arg) {
             '^(--save-baseline|--baseline)$' {
-                if ($i + 1 -ge $CrowCargoArgs.Count) { Stop-Crow "$arg needs a baseline name" }
+                if ($i + 1 -ge $CrowCargoArgs.Count -or $CrowCargoArgs[$i + 1].StartsWith('-')) {
+                    Stop-Crow "$arg needs a baseline name"
+                }
                 $i++
                 $criterionArgs += @($arg, $CrowCargoArgs[$i])
                 break
@@ -67,10 +71,20 @@ try {
                 $i = $CrowCargoArgs.Count
                 break
             }
+            '^(--lib|--bins|--bin|--examples|--example|--tests|--test|--benches|--bench|--all-targets|--doc)$' {
+                $hasTarget = $true
+                $cargoArgs += $arg
+                break
+            }
+            '^(--bin|--example|--test|--bench)=' { $hasTarget = $true; $cargoArgs += $arg; break }
             default { $cargoArgs += $arg }
         }
         $i++
     }
+
+    # Unless the caller picked targets, run only the bench targets. A library's
+    # libtest harness would also run otherwise, and it rejects Criterion's flags.
+    if (-not $hasTarget) { $cargoArgs += @('--bench', '*') }
 
     $script:CrowCargoArgs = $cargoArgs
     $extra = @()

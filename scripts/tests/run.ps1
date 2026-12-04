@@ -400,6 +400,7 @@ try {
     Expect-NotContains 'bench: cargo''s bench profile by default' $Out '--profile'
     Expect-NotContains 'bench: no --release, which cargo bench rejects' $Out '--release'
     Expect-NotContains 'bench: no Criterion arguments by default' $Out ' -- '
+    Expect-Contains 'bench: only the bench targets' $Out '--bench * '
 
     Invoke-Script 'bench.ps1' @('-r')
     Expect-Contains 'bench -r: the release profile, by name' $Out '--profile release'
@@ -411,8 +412,12 @@ try {
     Invoke-Script 'bench.ps1' @('--profile', 'production')
     Expect-Contains 'bench --profile: the named profile' $Out '--profile production'
 
+    Invoke-Script 'bench.ps1' @('--profile', 'dev')
+    Expect-Contains 'bench --profile dev: kept, since it was asked for' $Out '--profile dev'
+
     Invoke-Script 'bench.ps1' @('--bench', 'layout', '--save-baseline', 'before')
     Expect-Contains 'bench --bench: selects the target' $Out '--bench layout'
+    Expect-NotContains 'bench --bench: no other bench targets' $Out '--bench *'
     Expect-EndsWith 'bench --save-baseline: goes to Criterion' $Out.TrimEnd() '--no-fail-fast -- --save-baseline before'
 
     Invoke-Script 'bench.ps1' @('--baseline=before', '--quick', '--', 'layout/')
@@ -426,13 +431,25 @@ try {
     Expect-NotContains 'bench --no-run: no --no-fail-fast' $Out '--no-fail-fast'
     Expect-NotContains 'bench --no-run: no Criterion arguments' $Out '--quick'
 
-    Invoke-Script 'bench.ps1' @('-p', 'servo-pixels')
+    Invoke-Script 'bench.ps1' @('-p', 'servo-pixels', '--quick')
     Expect-Contains 'bench -p: passes the package' $Out '-p servo-pixels'
     Expect-NotContains 'bench -p without crow: no engine features' $Out '--features'
+    # The library's libtest harness rejects --quick, so only bench targets run.
+    Expect-Contains 'bench -p --quick: only the bench targets' $Out '--bench * '
+    Expect-EndsWith 'bench -p --quick: --quick goes to Criterion' $Out.TrimEnd() '-- --quick'
+
+    foreach ($targets in @('--benches', '--lib', '--all-targets', '--bench=paint')) {
+        Invoke-Script 'bench.ps1' @($targets)
+        Expect-NotContains "bench ${targets}: the caller's targets only" $Out '--bench *'
+    }
 
     Invoke-Script 'bench.ps1' @('--baseline')
     Expect-Status 'bench --baseline without a name: fails' 1
     Expect-Contains 'bench --baseline without a name: says why' $Err 'needs a baseline name'
+
+    Invoke-Script 'bench.ps1' @('--save-baseline', '--quick')
+    Expect-Status 'bench --save-baseline followed by a flag: fails' 1
+    Expect-Contains 'bench --save-baseline followed by a flag: says why' $Err 'needs a baseline name'
 
     Invoke-Script 'bench.ps1' @('--help')
     Expect-Status 'bench --help: exits 0' 0
