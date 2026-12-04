@@ -72,7 +72,8 @@ pub use accesskit;
 pub use embedder_traits::user_contents::UserScript;
 pub use embedder_traits::{submit_resource_reader, *};
 pub use extension_manager::{
-    ExtensionInstallError, ExtensionManager, ExtensionPackage, ExtensionSummary, PackageError,
+    CrxError, ExtensionId, ExtensionInstallError, ExtensionManager, ExtensionSummary,
+    ManifestError, PackageError, RegistryError, RulesetError, ZipError,
 };
 pub use image::RgbaImage;
 pub use keyboard_types::{Code, Key, KeyState, Location, Modifiers, NamedKey};

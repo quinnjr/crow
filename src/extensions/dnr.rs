@@ -26,7 +26,7 @@ use rustc_hash::FxHashMap;
 use serde::Deserialize;
 use url::Url;
 
-use crate::request::{RequestDetails, ResourceType, host_is_within};
+use crate::request::{RequestDetails, ResourceType, host_is_within, is_allowed_redirect_target};
 use crate::url_filter::{PreparedUrl, UrlFilter};
 
 /// A request with its URL prepared for matching. Make one per request and
@@ -68,8 +68,9 @@ pub enum RuleAction {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Redirect {
     Url(Url),
-    /// `regexSubstitution`: the `regexFilter` match, with `\1`..`\9`
-    /// replaced by its groups.
+    /// `regexSubstitution`: the first match of `regexFilter` in the URL is
+    /// replaced by this, with `\1`..`\9` standing for its groups. The rest
+    /// of the URL is kept.
     RegexSubstitution(String),
 }
 
@@ -115,7 +116,21 @@ pub struct Rule {
 pub enum RuleOutcome {
     Allow,
     Block,
+    /// `upgradeScheme`: the request's URL with `https` or `wss`.
+    Upgrade(Url),
     Redirect(Url),
+}
+
+impl RuleOutcome {
+    /// Chrome's order between outcomes of the same priority. Lower wins.
+    pub(crate) fn rank(&self) -> u8 {
+        match self {
+            RuleOutcome::Allow => 0,
+            RuleOutcome::Block => 1,
+            RuleOutcome::Upgrade(_) => 2,
+            RuleOutcome::Redirect(_) => 3,
+        }
+    }
 }
 
 impl Rule {
@@ -239,21 +254,26 @@ impl Rule {
                 };
                 let mut upgraded = request.url.clone();
                 upgraded.set_scheme(scheme).ok()?;
-                Some(RuleOutcome::Redirect(upgraded))
+                Some(RuleOutcome::Upgrade(upgraded))
             },
             RuleAction::Redirect(Redirect::Url(url)) => Some(RuleOutcome::Redirect(url.clone())),
             RuleAction::Redirect(Redirect::RegexSubstitution(substitution)) => {
                 let Some(UrlPattern::Regex(pattern)) = &self.url_pattern else {
                     return None;
                 };
-                let captures = pattern.captures(request.url.as_str())?;
-                let mut target = String::new();
-                captures.expand(substitution, &mut target);
+                let url = request.url.as_str();
+                if !pattern.is_match(url) {
+                    return None;
+                }
+                let target = pattern.replace(url, substitution.as_str());
                 Url::parse(&target).ok().map(RuleOutcome::Redirect)
             },
         }
     }
 }
+
+/// The most `regexFilter` rules a ruleset may have, as in Chrome.
+const MAX_REGEX_RULES: usize = 1000;
 
 /// The rules of one ruleset, highest precedence first, and their index.
 #[derive(Clone, Debug, Default)]
@@ -338,9 +358,14 @@ impl std::error::Error for RulesetError {}
 
 impl Ruleset {
     /// Parses a ruleset file: a JSON array of rules.
+    ///
+    /// Crow sets no limit on the number of rules, but keeps Chrome's limit
+    /// of 1,000 `regexFilter` rules per ruleset: they are slower to match,
+    /// and many are tried on every request. Rules past it are skipped.
     pub fn parse(json: &str) -> Result<Ruleset, RulesetError> {
         let values: Vec<serde_json::Value> = serde_json::from_str(json).map_err(RulesetError)?;
         let mut ruleset = Ruleset::default();
+        let mut regex_rules = 0;
         for value in values {
             let id = value
                 .get("id")
@@ -350,6 +375,17 @@ impl Ruleset {
                 .map_err(|error| error.to_string())
                 .and_then(RawRule::compile);
             match compiled {
+                Ok(rule) if matches!(rule.url_pattern, Some(UrlPattern::Regex(_))) => {
+                    regex_rules += 1;
+                    if regex_rules > MAX_REGEX_RULES {
+                        ruleset.skipped.push(SkippedRule {
+                            id,
+                            reason: format!("more than {MAX_REGEX_RULES} regexFilter rules"),
+                        });
+                    } else {
+                        ruleset.rules.push(rule);
+                    }
+                },
                 Ok(rule) => ruleset.rules.push(rule),
                 Err(reason) => ruleset.skipped.push(SkippedRule { id, reason }),
             }
@@ -478,9 +514,13 @@ impl RawRule {
                         .into());
                 }
                 match (redirect.url, redirect.regex_substitution) {
-                    (Some(url), None) => RuleAction::Redirect(Redirect::Url(
-                        Url::parse(&url).map_err(|error| error.to_string())?,
-                    )),
+                    (Some(url), None) => {
+                        let url = Url::parse(&url).map_err(|error| error.to_string())?;
+                        if !is_allowed_redirect_target(&url) {
+                            return Err(format!("{url} is not a redirect target Crow allows"));
+                        }
+                        RuleAction::Redirect(Redirect::Url(url))
+                    },
                     (None, Some(substitution)) if condition.regex_filter.is_some() => {
                         RuleAction::Redirect(Redirect::RegexSubstitution(
                             substitution_to_regex_syntax(&substitution),
@@ -669,21 +709,53 @@ mod tests {
         let insecure = request("http://site.example/a", ResourceType::Image);
         assert_eq!(
             rules.evaluate(&insecure).unwrap().1,
-            RuleOutcome::Redirect(Url::parse("https://site.example/a").unwrap())
+            RuleOutcome::Upgrade(Url::parse("https://site.example/a").unwrap())
         );
         let ad = request("https://ads.example/a", ResourceType::Image);
         assert_eq!(
             rules.evaluate(&ad).unwrap().1,
             RuleOutcome::Redirect(Url::parse("https://noop.example/").unwrap())
         );
-        let dirty = request("https://cdn.example/dirty", ResourceType::Image);
+        // The rest of the URL after the match is kept.
+        let dirty = request("https://cdn.example/dirty/page?x=1", ResourceType::Image);
         assert_eq!(
             rules.evaluate(&dirty).unwrap().1,
-            RuleOutcome::Redirect(Url::parse("https://cdn.example/clean").unwrap())
+            RuleOutcome::Redirect(Url::parse("https://cdn.example/clean/page?x=1").unwrap())
         );
         // An https URL has nothing to upgrade, so rule 1 does not apply.
         let secure = request("https://site.example/a", ResourceType::Image);
         assert!(rules.evaluate(&secure).is_none());
+    }
+
+    #[test]
+    fn redirects_to_unsafe_schemes_are_skipped() {
+        for target in [
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+            "data:text/html,x",
+            "https://user:pass@a.example/",
+        ] {
+            let rules = Ruleset::parse(&format!(
+                r#"[{{"id":1,"action":{{"type":"redirect","redirect":{{"url":"{target}"}}}},
+                     "condition":{{"urlFilter":"x"}}}}]"#
+            ))
+            .unwrap();
+            assert!(rules.rules.is_empty(), "{target}");
+        }
+    }
+
+    #[test]
+    fn regex_rules_past_the_limit_are_skipped() {
+        let rules: Vec<String> = (1..=MAX_REGEX_RULES + 2)
+            .map(|id| {
+                format!(
+                    r#"{{"id":{id},"action":{{"type":"block"}},"condition":{{"regexFilter":"a{id}b"}}}}"#
+                )
+            })
+            .collect();
+        let ruleset = Ruleset::parse(&format!("[{}]", rules.join(","))).unwrap();
+        assert_eq!(ruleset.rules.len(), MAX_REGEX_RULES);
+        assert_eq!(ruleset.skipped.len(), 2);
     }
 
     #[test]

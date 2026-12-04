@@ -57,7 +57,7 @@ use crate::fetch::fetch_params::{
 use crate::filemanager_thread::FileManager;
 use crate::http_loader::{HttpState, determine_requests_referrer, http_fetch, set_default_accept};
 use crate::protocols::{ProtocolRegistry, is_url_potentially_trustworthy};
-use crate::request_interceptor::RequestInterceptor;
+use crate::request_interceptor::{RequestInterceptor, apply_extensions};
 use crate::subresource_integrity::is_response_integrity_valid;
 
 pub type Target<'a> = &'a mut (dyn FetchTaskTarget + Send);
@@ -432,6 +432,18 @@ pub async fn main_fetch(
         response = Some(Response::network_error(NetworkError::UnsupportedScheme));
     }
 
+    // Crow: installed extensions may block or redirect the request. This
+    // runs before the steps below, so their checks apply to the URL an
+    // extension redirects to.
+    let mut blocked_by_extension = false;
+    if response.is_none() {
+        let extensions = context.request_interceptor.lock().await.extensions();
+        if let Some(blocked) = apply_extensions(&extensions, request) {
+            response = Some(blocked);
+            blocked_by_extension = true;
+        }
+    }
+
     // The request should have a valid policy_container associated with it.
     // Step 4. Run report Content Security Policy violations for request.
     let csp_request = convert_request_to_csp_request(request);
@@ -546,20 +558,6 @@ pub async fn main_fetch(
 
     // Step 11. If recursive is false, then run the remaining steps in parallel.
     // Not applicable: see fetch_async.
-
-    // Crow: installed extensions may block or redirect the request.
-    let blocked_by_extension = match context
-        .request_interceptor
-        .lock()
-        .await
-        .apply_extensions(request)
-    {
-        Some(blocked) => {
-            response = Some(blocked);
-            true
-        },
-        None => false,
-    };
 
     let current_url = request.current_url();
     let current_scheme = current_url.scheme();

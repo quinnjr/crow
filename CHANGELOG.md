@@ -79,18 +79,25 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `crow-extensions` crate. It parses Manifest V3 manifests and
   `declarativeNetRequest` rulesets, and it accepts the `webRequestBlocking`
   permission, which Chrome refuses in Manifest V3, with no limit on the
-  number of rules. `net` asks the installed extensions about each request
-  before fetching it, so a rule or a blocking listener can block or redirect
-  it. Extension JavaScript cannot run yet.
-  Rules are indexed by URL token and matched without regular expressions, so
-  a request is checked against 320,000 rules in under a microsecond.
+  number of rules other than Chrome's 1,000 `regexFilter` rules per ruleset. `net` asks the installed extensions about each `http`,
+  `https`, `ws` and `wss` request before Fetch's own checks, so a rule can
+  block, upgrade or redirect it, and Content Security Policy, mixed content
+  and the redirect limit apply to the target. Redirects go only to `http`,
+  `https`, `ws` and `wss` URLs, and the target is checked by the
+  extensions again. WebSocket requests can be blocked but not yet
+  redirected. Blocking listeners exist in the crate but
+  have no public API, since extension JavaScript cannot run yet.
+  Rules are indexed by URL token and matched without regular expressions or
+  backtracking. In the crate's benchmark, a synthetic list of 320,000 rules,
+  a request takes under a microsecond.
 - Installing extensions from the Chrome Web Store, through the new
   `Servo::extension_manager()`. `install_from_chrome_web_store` takes an
   extension id or store page, downloads the CRX3 package through Crow's own
   network stack, checks its RSA and ECDSA signatures and the store's
   publisher signature, and installs its `declarativeNetRequest` rules.
-  `install_crx` installs a package from bytes. uBlock Origin Lite installs
-  with 18,141 active rules.
+  `install_crx` installs a package from bytes. An older version of an
+  installed extension is refused. uBlock Origin Lite installs with 18,141
+  active rules.
 
 ### Changed
 

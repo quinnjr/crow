@@ -29,6 +29,10 @@ use url::Url;
 
 const MAGIC: &[u8; 4] = b"Cr24";
 const SIGNATURE_CONTEXT: &[u8] = b"CRX3 SignedData\x00";
+/// The most proofs a package may carry. Each is checked over the whole
+/// archive, so a package must not be able to ask for many checks. Store
+/// packages carry three.
+const MAX_PROOFS: usize = 8;
 /// The Chrome version sent to the Web Store. It refuses packages whose
 /// `minimum_chrome_version` is newer than this.
 pub const CHROME_VERSION: &str = "143.0.0.0";
@@ -298,6 +302,9 @@ impl<'a> Crx<'a> {
                 HEADER_SIGNED_HEADER_DATA => signed_header_data = Some(value),
                 _ => {},
             }
+        }
+        if rsa_proofs.len() + ecdsa_proofs.len() > MAX_PROOFS {
+            return Err(CrxError::MalformedHeader);
         }
         let signed_header_data = signed_header_data.ok_or(CrxError::MalformedHeader)?;
         let crx_id = length_delimited_fields(signed_header_data)?

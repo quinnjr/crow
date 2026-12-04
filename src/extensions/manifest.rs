@@ -207,11 +207,12 @@ impl Manifest {
             self.has(&Permission::DeclarativeNetRequestWithHostAccess)
     }
 
-    /// Whether the extension has host access to `url`.
+    /// Whether the extension has host access to `url`. As in Chrome, only
+    /// the scheme and host of each host permission count.
     pub fn has_host_access(&self, url: &url::Url) -> bool {
         self.host_permissions
             .iter()
-            .any(|pattern| pattern.matches(url))
+            .any(|pattern| pattern.matches_scheme_and_host(url))
     }
 }
 

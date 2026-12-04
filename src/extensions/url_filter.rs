@@ -19,6 +19,7 @@
 //! each rule under one token, so a request only tries the rules filed under
 //! the tokens of its URL.
 
+use rustc_hash::FxHashSet;
 use url::{Position, Url};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -64,12 +65,9 @@ impl<'a> PreparedUrl<'a> {
         let host_start = url[..Position::BeforeHost].len();
         let host_end = url[..Position::AfterHost].len();
         let mut tokens: Vec<(usize, usize)> = Vec::new();
+        let mut seen: FxHashSet<&[u8]> = FxHashSet::default();
         for_each_token(lower.as_bytes(), |start, end| {
-            let token = &lower.as_bytes()[start..end];
-            if !tokens
-                .iter()
-                .any(|&(s, e)| &lower.as_bytes()[s..e] == token)
-            {
+            if seen.insert(&lower.as_bytes()[start..end]) {
                 tokens.push((start, end));
             }
         });
@@ -219,6 +217,13 @@ impl UrlFilter {
     }
 
     /// Whether the filter matches `url`.
+    ///
+    /// The filter is split at its `*`s into segments, and each segment is
+    /// matched at the first place it fits after the one before. A `^` can
+    /// match nothing only at the end of the URL, so an earlier start never
+    /// gives a later end, and taking the earliest match leaves the most room
+    /// for the segments after it. Each segment costs at most the URL's length
+    /// times the segment's, with no backtracking.
     pub fn matches(&self, url: &PreparedUrl) -> bool {
         let text = if self.case_sensitive {
             url.original.as_bytes()
@@ -226,7 +231,7 @@ impl UrlFilter {
             url.lower.as_bytes()
         };
         match self.start {
-            StartAnchor::Url => self.match_from(0, text, 0),
+            StartAnchor::Url => self.match_segments(text, 0, true),
             StartAnchor::Domain => {
                 if url.host_start >= url.host_end {
                     return false;
@@ -239,61 +244,105 @@ impl UrlFilter {
                             .filter(|&(_, &byte)| byte == b'.')
                             .map(|(index, _)| url.host_start + index + 1),
                     )
-                    .any(|start| self.match_from(0, text, start))
+                    .any(|start| self.match_segments(text, start, true))
             },
-            StartAnchor::None => match self.parts.first() {
-                // Jump straight to each place the first literal occurs.
-                Some(Part::Literal(literal)) => {
-                    let mut from = 0;
-                    while let Some(found) = find(text, literal, from) {
-                        if self.match_from(0, text, found) {
-                            return true;
-                        }
-                        from = found + 1;
-                    }
-                    false
-                },
-                _ => (0..=text.len()).any(|start| self.match_from(0, text, start)),
-            },
+            StartAnchor::None => self.match_segments(text, 0, false),
         }
     }
 
-    /// Whether `parts[part..]` matches `text` from `position`.
-    fn match_from(&self, part: usize, text: &[u8], position: usize) -> bool {
-        let Some(current) = self.parts.get(part) else {
-            return !self.end_anchored || position == text.len();
-        };
-        match current {
-            Part::Literal(literal) => {
-                text[position..].starts_with(literal) &&
-                    self.match_from(part + 1, text, position + literal.len())
-            },
-            Part::Separator => {
-                if position == text.len() {
-                    // `^` matches the end of the URL.
-                    self.match_from(part + 1, text, position)
+    /// Matches the filter's segments against `text` from `start`. If
+    /// `anchored`, the first segment must begin exactly at `start`.
+    fn match_segments(&self, text: &[u8], start: usize, anchored: bool) -> bool {
+        let last = self
+            .parts
+            .iter()
+            .filter(|part| **part == Part::Wildcard)
+            .count();
+        let mut position = start;
+        for (index, segment) in self.parts.split(|part| *part == Part::Wildcard).enumerate() {
+            let exact = index == 0 && anchored;
+            if index == last && self.end_anchored {
+                return if exact {
+                    segment_end(segment, text, position) == Some(text.len())
                 } else {
-                    is_separator(text[position]) && self.match_from(part + 1, text, position + 1)
+                    ends_at_end(segment, text, position)
+                };
+            }
+            let end = if exact {
+                segment_end(segment, text, position)
+            } else {
+                find_segment(segment, text, position)
+            };
+            match end {
+                Some(end) => position = end,
+                None => return false,
+            }
+        }
+        true
+    }
+}
+
+/// Where `segment` ends if it matches `text` at `position`.
+fn segment_end(segment: &[Part], text: &[u8], mut position: usize) -> Option<usize> {
+    for part in segment {
+        match part {
+            Part::Literal(literal) => {
+                if !text.get(position..)?.starts_with(literal) {
+                    return None;
+                }
+                position += literal.len();
+            },
+            // `^` matches one separator, or the end of the URL.
+            Part::Separator => {
+                if position < text.len() {
+                    if !is_separator(text[position]) {
+                        return None;
+                    }
+                    position += 1;
                 }
             },
-            Part::Wildcard => match self.parts.get(part + 1) {
-                None => true,
-                Some(Part::Literal(literal)) => {
-                    let mut from = position;
-                    while let Some(found) = find(text, literal, from) {
-                        if self.match_from(part + 1, text, found) {
-                            return true;
-                        }
-                        from = found + 1;
-                    }
-                    false
-                },
-                Some(_) => {
-                    (position..=text.len()).any(|next| self.match_from(part + 1, text, next))
-                },
-            },
+            Part::Wildcard => unreachable!("segments are split at wildcards"),
         }
     }
+    Some(position)
+}
+
+/// Where the earliest match of `segment` in `text` at or after `from` ends.
+fn find_segment(segment: &[Part], text: &[u8], from: usize) -> Option<usize> {
+    if let Some(Part::Literal(literal)) = segment.first() {
+        let mut candidate = from;
+        while let Some(found) = find(text, literal, candidate) {
+            if let Some(end) = segment_end(segment, text, found) {
+                return Some(end);
+            }
+            candidate = found + 1;
+        }
+        return None;
+    }
+    (from..=text.len()).find_map(|start| segment_end(segment, text, start))
+}
+
+/// Whether `segment` matches `text` somewhere at or after `from`, ending at
+/// the end of `text`. Only the few starts that leave the right length are
+/// tried: trailing `^`s may match nothing there.
+fn ends_at_end(segment: &[Part], text: &[u8], from: usize) -> bool {
+    let width: usize = segment
+        .iter()
+        .map(|part| match part {
+            Part::Literal(literal) => literal.len(),
+            _ => 1,
+        })
+        .sum();
+    let optional = segment
+        .iter()
+        .rev()
+        .take_while(|part| **part == Part::Separator)
+        .count();
+    let earliest = text.len().saturating_sub(width).max(from);
+    let latest = text.len().saturating_sub(width - optional);
+    (earliest..=latest)
+        .filter(|&start| start >= from)
+        .any(|start| segment_end(segment, text, start) == Some(text.len()))
 }
 
 #[cfg(test)]
@@ -344,6 +393,32 @@ mod tests {
         assert!(matches("^ad^", "https://a.example/ad/x"));
         assert!(matches("/ad^", "https://a.example/ad"));
         assert!(!matches("/ad^", "https://a.example/ad.js"));
+    }
+
+    /// Filters with several wildcards must not backtrack: these took
+    /// seconds with a backtracking matcher.
+    #[test]
+    fn many_wildcards_are_linear() {
+        let start = std::time::Instant::now();
+        let long = format!("https://a.example/{}", "adbanner".repeat(20_000));
+        assert!(!matches("ad*banner*.gif", &long));
+        let slashes = format!("https://a.example/{}", "/".repeat(20_000));
+        assert!(!matches("/*/*/*/*b", &slashes));
+        assert!(matches("/*/*/*/*b", &format!("{slashes}b")));
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
+    }
+
+    #[test]
+    fn end_anchor_with_wildcards_and_separators() {
+        assert!(matches("*.gif|", "https://a.example/x.gif"));
+        assert!(!matches("*.gif|", "https://a.example/x.gif?y"));
+        assert!(matches("/ad^|", "https://a.example/ad"));
+        assert!(matches("/ad^|", "https://a.example/x/ad/"));
+        assert!(!matches("/ad^|", "https://a.example/ad/x"));
+        assert!(matches("|https://a.example/*|", "https://a.example/q"));
+        assert!(matches("||a.example^*|", "https://a.example/q"));
+        assert!(matches("ad*ad|", "https://a.example/ad/ad"));
+        assert!(!matches("ad*ad|", "https://a.example/ad"));
     }
 
     #[test]

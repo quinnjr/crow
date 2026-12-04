@@ -15,19 +15,36 @@ use crate::dnr::{Ruleset, RulesetError};
 use crate::manifest::{Manifest, ManifestError};
 use crate::zip::{ZipError, ZipFile, read_archive};
 
+/// The most rulesets a manifest may list, as in Chrome.
+const MAX_RULESETS: usize = 100;
+
 #[derive(Debug)]
 pub enum PackageError {
+    /// The manifest lists more than 100 rulesets.
+    TooManyRulesets(usize),
+    /// Parsing a ruleset failed unexpectedly.
+    RulesetFailed(String),
     Crx(CrxError),
     Zip(ZipError),
     MissingFile(String),
     NotUtf8(String),
     Manifest(ManifestError),
-    Ruleset { id: String, error: RulesetError },
+    Ruleset {
+        id: String,
+        error: RulesetError,
+    },
 }
 
 impl fmt::Display for PackageError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            PackageError::TooManyRulesets(count) => {
+                write!(
+                    f,
+                    "the manifest lists {count} rulesets; at most {MAX_RULESETS} are allowed"
+                )
+            },
+            PackageError::RulesetFailed(id) => write!(f, "ruleset {id} could not be parsed"),
             PackageError::Crx(error) => error.fmt(f),
             PackageError::Zip(error) => error.fmt(f),
             PackageError::MissingFile(path) => write!(f, "the package has no {path}"),
@@ -51,6 +68,56 @@ pub struct ExtensionPackage {
     /// The rulesets the manifest enables, parsed and indexed.
     pub rulesets: Vec<(String, Ruleset)>,
     files: FxHashMap<String, Vec<u8>>,
+}
+
+/// Parses and indexes `(id, json)` rulesets, in order, on a few threads:
+/// rulesets can be large. If a thread cannot be started, its share is parsed
+/// on this one.
+fn parse_rulesets(enabled: Vec<(String, &str)>) -> Result<Vec<(String, Ruleset)>, PackageError> {
+    let workers = std::thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(enabled.len())
+        .max(1);
+    let parse_share = |worker: usize| -> Vec<(usize, Result<Ruleset, RulesetError>)> {
+        enabled
+            .iter()
+            .enumerate()
+            .skip(worker)
+            .step_by(workers)
+            .map(|(index, (_, json))| (index, Ruleset::parse(json)))
+            .collect()
+    };
+    let mut results: Vec<Option<Result<Ruleset, RulesetError>>> =
+        (0..enabled.len()).map(|_| None).collect();
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|worker| {
+                std::thread::Builder::new()
+                    .name("ExtensionRulesets".into())
+                    .spawn_scoped(scope, move || parse_share(worker))
+                    .map_err(|_| worker)
+            })
+            .collect();
+        for handle in handles {
+            let share = match handle {
+                Ok(handle) => handle.join().unwrap_or_default(),
+                Err(worker) => parse_share(worker),
+            };
+            for (index, result) in share {
+                results[index] = Some(result);
+            }
+        }
+    });
+    enabled
+        .into_iter()
+        .zip(results)
+        .map(|((id, _), result)| match result {
+            Some(Ok(ruleset)) => Ok((id, ruleset)),
+            Some(Err(error)) => Err(PackageError::Ruleset { id, error }),
+            // The thread parsing this ruleset panicked.
+            None => Err(PackageError::RulesetFailed(id)),
+        })
+        .collect()
 }
 
 /// A manifest path relative to the extension's root: `/js/a.js` and
@@ -87,28 +154,16 @@ impl ExtensionPackage {
 
         let manifest = Manifest::parse(text("manifest.json")?).map_err(PackageError::Manifest)?;
 
-        // Rulesets can be large, so parse and index them in parallel.
+        if manifest.rule_resources.len() > MAX_RULESETS {
+            return Err(PackageError::TooManyRulesets(manifest.rule_resources.len()));
+        }
         let enabled: Vec<_> = manifest
             .rule_resources
             .iter()
             .filter(|resource| resource.enabled)
             .map(|resource| Ok((resource.id.clone(), text(&resource.path)?)))
             .collect::<Result<_, PackageError>>()?;
-        let rulesets = std::thread::scope(|scope| {
-            let handles: Vec<_> = enabled
-                .into_iter()
-                .map(|(id, json)| scope.spawn(move || (id, Ruleset::parse(json))))
-                .collect();
-            handles
-                .into_iter()
-                .map(|handle| {
-                    let (id, result) = handle.join().expect("ruleset parsing does not panic");
-                    result
-                        .map(|ruleset| (id.clone(), ruleset))
-                        .map_err(|error| PackageError::Ruleset { id, error })
-                })
-                .collect::<Result<Vec<_>, _>>()
-        })?;
+        let rulesets = parse_rulesets(enabled)?;
 
         Ok(ExtensionPackage {
             id,

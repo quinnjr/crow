@@ -62,17 +62,17 @@ fn test_install_crx_rejects_tampered_package() {
 #[test]
 fn test_install_from_store_rejects_bad_ids() {
     let servo_test = ServoTest::new();
-    let result = Arc::new(Mutex::new(None));
-    let result_clone = result.clone();
+    let (sender, receiver) = std::sync::mpsc::channel();
     servo_test
         .servo()
         .extension_manager()
         .install_from_chrome_web_store("https://example.com/not-a-store-page", move |result| {
-            *result_clone.lock().unwrap() = Some(result);
+            let _ = sender.send(result);
         });
+    // The callback is called on another thread, even for a bad id.
     assert!(matches!(
-        result.lock().unwrap().take(),
-        Some(Err(ExtensionInstallError::InvalidId(_)))
+        receiver.recv_timeout(std::time::Duration::from_secs(5)),
+        Ok(Err(ExtensionInstallError::InvalidId(_)))
     ));
 }
 

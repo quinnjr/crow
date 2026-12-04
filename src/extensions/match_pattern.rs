@@ -73,6 +73,18 @@ impl MatchPattern {
             Some(slash) => rest.split_at(slash),
             None => return Err(invalid()),
         };
+        // A port, as in `https://localhost:8080/*`, is allowed but not
+        // matched on, as in Chrome.
+        let host = match host.rsplit_once(':') {
+            Some((name, port))
+                if !host.ends_with(']') &&
+                    (port == "*" ||
+                        (!port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()))) =>
+            {
+                name
+            },
+            _ => host,
+        };
         let host = match host {
             "*" => HostPattern::Any,
             "" if scheme == SchemePattern::Exact("file".to_owned()) => HostPattern::Any,
@@ -89,6 +101,20 @@ impl MatchPattern {
 
     /// Whether `url` matches this pattern.
     pub fn matches(&self, url: &Url) -> bool {
+        if !self.matches_scheme_and_host(url) {
+            return false;
+        }
+        let mut path = url.path().to_owned();
+        if let Some(query) = url.query() {
+            path.push('?');
+            path.push_str(query);
+        }
+        glob_matches(&self.path, &path)
+    }
+
+    /// Whether `url`'s scheme and host match, whatever its path. Host
+    /// permissions are checked this way: Chrome ignores their paths.
+    pub fn matches_scheme_and_host(&self, url: &Url) -> bool {
         let scheme_matches = match &self.scheme {
             SchemePattern::AllUrls => ALL_URLS_SCHEMES.contains(&url.scheme()),
             SchemePattern::Web => matches!(url.scheme(), "http" | "https" | "ws" | "wss"),
@@ -98,20 +124,11 @@ impl MatchPattern {
             return false;
         }
         let host = url.host_str().unwrap_or("");
-        let host_matches = match &self.host {
+        match &self.host {
             HostPattern::Any => true,
             HostPattern::Subdomains(domain) => crate::request::host_is_within(host, domain),
             HostPattern::Exact(exact) => host.eq_ignore_ascii_case(exact),
-        };
-        if !host_matches {
-            return false;
         }
-        let mut path = url.path().to_owned();
-        if let Some(query) = url.query() {
-            path.push('?');
-            path.push_str(query);
-        }
-        glob_matches(&self.path, &path)
     }
 }
 
@@ -169,6 +186,15 @@ mod tests {
         assert!(pattern.matches(&url("https://example.com/ads/a/b.js")));
         assert!(!pattern.matches(&url("https://example.com/ads/a.css")));
         assert!(!pattern.matches(&url("https://example.com/other/a.js")));
+    }
+
+    #[test]
+    fn ports_are_ignored_and_host_checks_ignore_paths() {
+        let pattern = MatchPattern::parse("https://localhost:8080/app/*").unwrap();
+        assert!(pattern.matches(&url("https://localhost:8080/app/x")));
+        assert!(pattern.matches(&url("https://localhost/app/x")));
+        assert!(!pattern.matches(&url("https://localhost/other")));
+        assert!(pattern.matches_scheme_and_host(&url("https://localhost/other")));
     }
 
     #[test]

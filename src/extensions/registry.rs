@@ -6,6 +6,7 @@
 
 //! Installed extensions, and the verdict on one request.
 
+use std::cmp::{Ordering, Reverse};
 use std::fmt;
 use std::sync::Arc;
 
@@ -15,7 +16,7 @@ use url::Url;
 use crate::dnr::{PreparedRequest, RuleOutcome, Ruleset};
 use crate::manifest::{Manifest, Permission};
 use crate::package::ExtensionPackage;
-use crate::request::RequestDetails;
+use crate::request::{RequestDetails, is_allowed_redirect, is_extension_visible_scheme};
 use crate::web_request::{BeforeRequestListener, BlockingResponse, RequestFilter};
 
 /// Identifies an installed extension for this session.
@@ -33,6 +34,11 @@ pub enum Verdict {
 #[derive(Debug, Eq, PartialEq)]
 pub enum RegistryError {
     UnknownExtension(ExtensionId),
+    /// A package older than the installed version of the same extension.
+    Downgrade {
+        installed: String,
+        offered: String,
+    },
     /// A ruleset given at install time that the manifest does not list.
     UnknownRuleset(String),
     /// A listener needs `webRequest`, and `webRequestBlocking` to block.
@@ -43,6 +49,12 @@ impl fmt::Display for RegistryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             RegistryError::UnknownExtension(id) => write!(f, "no extension {id:?}"),
+            RegistryError::Downgrade { installed, offered } => {
+                write!(
+                    f,
+                    "version {offered} is older than the installed {installed}"
+                )
+            },
             RegistryError::UnknownRuleset(id) => {
                 write!(f, "ruleset {id:?} is not in the manifest")
             },
@@ -130,8 +142,26 @@ impl ExtensionRegistry {
 
     /// Installs an unpacked extension. An extension with the same Chrome id
     /// is replaced in place, keeping its [`ExtensionId`]; its listeners are
-    /// dropped, since they belong to the old version's code.
-    pub fn install_package(&mut self, package: ExtensionPackage) -> ExtensionId {
+    /// dropped, since they belong to the old version's code. A package
+    /// older than the installed version is refused, as in Chrome.
+    pub fn install_package(
+        &mut self,
+        package: ExtensionPackage,
+    ) -> Result<ExtensionId, RegistryError> {
+        if let Some(existing) = self
+            .extensions
+            .iter()
+            .find(|extension| extension.chrome_id.as_deref() == Some(package.id.as_str()))
+        {
+            let installed = &existing.manifest.version;
+            let offered = &package.manifest.version;
+            if compare_versions(offered, installed) == Some(Ordering::Less) {
+                return Err(RegistryError::Downgrade {
+                    installed: installed.clone(),
+                    offered: offered.clone(),
+                });
+            }
+        }
         let name = package.display_name();
         let installed = InstalledExtension {
             id: self.find(&package.id).unwrap_or_else(|| {
@@ -153,7 +183,7 @@ impl ExtensionRegistry {
             Some(existing) => *existing = installed,
             None => self.extensions.push(installed),
         }
-        id
+        Ok(id)
     }
 
     /// The installed extension with Chrome id `chrome_id`.
@@ -222,70 +252,132 @@ impl ExtensionRegistry {
         Ok(())
     }
 
-    /// Decides what happens to `request`.
-    ///
-    /// `declarativeNetRequest` rules go first, then blocking listeners, as
-    /// in Firefox. Across extensions a block wins over a redirect, and a
-    /// redirect over an allow; among redirects, the earliest-installed
-    /// extension wins.
+    /// Decides what happens to `request`. Equivalent to
+    /// [`ExtensionRegistry::begin`] followed by [`PendingVerdict::finish`].
     pub fn evaluate(&self, request: &RequestDetails) -> Verdict {
-        let mut redirect = None;
-        let prepared = PreparedRequest::new(request);
+        self.begin(request).finish(request)
+    }
 
-        for extension in &self.extensions {
+    /// Applies the `declarativeNetRequest` rules to `request` and picks the
+    /// blocking listeners that see it. Call [`PendingVerdict::finish`] after
+    /// releasing any lock on the registry: it runs the listeners, which may
+    /// be slow or use the registry themselves.
+    ///
+    /// Only `http`, `https`, `ws` and `wss` requests are seen, as in Chrome.
+    /// Across extensions a block wins over an upgrade or redirect, and those
+    /// over an allow; between upgrades and redirects of different extensions,
+    /// the most recently installed extension wins. Rules go before
+    /// listeners, as in Firefox.
+    pub fn begin(&self, request: &RequestDetails) -> PendingVerdict {
+        let mut pending = PendingVerdict::default();
+        if self.extensions.is_empty() || !is_extension_visible_scheme(request.url.scheme()) {
+            return pending;
+        }
+        let prepared = PreparedRequest::new(request);
+        let initiator_access = |manifest: &Manifest| {
+            request
+                .initiator
+                .as_ref()
+                .is_none_or(|initiator| manifest.has_host_access(initiator))
+        };
+
+        for extension in self.extensions.iter().rev() {
+            let manifest = &extension.manifest;
+            // With only `declarativeNetRequestWithHostAccess`, every action
+            // needs host access to the request.
+            if !manifest.has(&Permission::DeclarativeNetRequest) &&
+                !manifest.has_host_access(&request.url)
+            {
+                continue;
+            }
             let outcome = extension
                 .rulesets
                 .iter()
                 .filter_map(|(_, ruleset)| ruleset.evaluate_prepared(&prepared))
-                .min_by_key(|(rule, outcome)| {
-                    (
-                        std::cmp::Reverse(rule.priority),
-                        match outcome {
-                            RuleOutcome::Allow => 0,
-                            RuleOutcome::Block => 1,
-                            RuleOutcome::Redirect(_) => 2,
-                        },
-                    )
-                })
+                .min_by_key(|(rule, outcome)| (Reverse(rule.priority), outcome.rank()))
                 .map(|(_, outcome)| outcome);
             match outcome {
                 Some(RuleOutcome::Block) => {
                     debug!("{:?} blocked {} by rule", extension.id, request.url);
-                    return Verdict::Block { by: extension.id };
+                    pending.decided = Some(Verdict::Block { by: extension.id });
+                    return pending;
                 },
-                // Redirects need host access to the request's URL.
+                Some(RuleOutcome::Upgrade(to)) => {
+                    pending.offer_redirect(request, to, extension.id);
+                },
+                // Redirects need host access to the request and its initiator.
                 Some(RuleOutcome::Redirect(to))
-                    if extension.manifest.has_host_access(&request.url) =>
+                    if manifest.has_host_access(&request.url) && initiator_access(manifest) =>
                 {
-                    redirect.get_or_insert((to, extension.id));
+                    pending.offer_redirect(request, to, extension.id);
                 },
                 _ => {},
             }
         }
 
-        for extension in &self.extensions {
+        for extension in self.extensions.iter().rev() {
             // A listener sees only requests its extension has host access to.
             if !extension.manifest.has_host_access(&request.url) {
                 continue;
             }
             for listener in &extension.listeners {
-                if !listener.filter.matches(request) {
-                    continue;
-                }
-                match listener.callback.on_before_request(request) {
-                    BlockingResponse::Continue => {},
-                    BlockingResponse::Cancel => {
-                        debug!("{:?} cancelled {}", extension.id, request.url);
-                        return Verdict::Block { by: extension.id };
-                    },
-                    BlockingResponse::Redirect(to) => {
-                        redirect.get_or_insert((to, extension.id));
-                    },
+                if listener.filter.matches(request) {
+                    pending
+                        .listeners
+                        .push((extension.id, listener.callback.clone()));
                 }
             }
         }
+        pending
+    }
+}
 
-        match redirect {
+/// Compares extension versions: one to four dot-separated integers. `None`
+/// if either is not such a version.
+fn compare_versions(a: &str, b: &str) -> Option<Ordering> {
+    let parse = |version: &str| -> Option<Vec<u64>> {
+        version.split('.').map(|part| part.parse().ok()).collect()
+    };
+    let (mut a, mut b) = (parse(a)?, parse(b)?);
+    let length = a.len().max(b.len());
+    a.resize(length, 0);
+    b.resize(length, 0);
+    Some(a.cmp(&b))
+}
+
+/// A verdict decided as far as rules can take it, and the blocking listeners
+/// still to ask. See [`ExtensionRegistry::begin`].
+#[derive(Default)]
+pub struct PendingVerdict {
+    decided: Option<Verdict>,
+    redirect: Option<(Url, ExtensionId)>,
+    listeners: Vec<(ExtensionId, Arc<dyn BeforeRequestListener>)>,
+}
+
+impl PendingVerdict {
+    /// Keeps the first redirect offered, if it is one Crow allows.
+    fn offer_redirect(&mut self, request: &RequestDetails, to: Url, by: ExtensionId) {
+        if self.redirect.is_none() && is_allowed_redirect(&request.url, &to) {
+            self.redirect = Some((to, by));
+        }
+    }
+
+    /// Runs the listeners and gives the final verdict.
+    pub fn finish(mut self, request: &RequestDetails) -> Verdict {
+        if let Some(verdict) = self.decided.take() {
+            return verdict;
+        }
+        for (id, listener) in std::mem::take(&mut self.listeners) {
+            match listener.on_before_request(request) {
+                BlockingResponse::Continue => {},
+                BlockingResponse::Cancel => {
+                    debug!("{id:?} cancelled {}", request.url);
+                    return Verdict::Block { by: id };
+                },
+                BlockingResponse::Redirect(to) => self.offer_redirect(request, to, id),
+            }
+        }
+        match self.redirect {
             Some((to, by)) => Verdict::Redirect { to, by },
             None => Verdict::Allow,
         }
@@ -458,6 +550,75 @@ mod tests {
     }
 
     #[test]
+    fn newest_extension_wins_redirects_and_unsafe_targets_are_ignored() {
+        let mut registry = ExtensionRegistry::default();
+        let to = |target: &str| {
+            format!(
+                r#"[{{"id":1,"action":{{"type":"redirect","redirect":{{"url":"{target}"}}}},
+                    "condition":{{"urlFilter":"ads"}}}}]"#
+            )
+        };
+        registry
+            .install(
+                blocker(),
+                vec![("on".into(), rules(&to("https://old.example/")))],
+            )
+            .unwrap();
+        let newer = registry
+            .install(
+                blocker(),
+                vec![("on".into(), rules(&to("https://new.example/")))],
+            )
+            .unwrap();
+        assert_eq!(
+            registry.evaluate(&request("https://ads.example/")),
+            Verdict::Redirect {
+                to: Url::parse("https://new.example/").unwrap(),
+                by: newer
+            }
+        );
+        // A WebSocket request is not redirected to http, nor http to ws.
+        assert_eq!(
+            registry.evaluate(&request("wss://ads.example/")),
+            Verdict::Allow
+        );
+        // Requests for other schemes are not seen at all.
+        assert_eq!(
+            registry.evaluate(&request("data:text/plain,ads")),
+            Verdict::Allow
+        );
+    }
+
+    #[test]
+    fn listener_redirects_to_unsafe_targets_are_ignored() {
+        let mut registry = ExtensionRegistry::default();
+        let id = registry.install(blocker(), Vec::new()).unwrap();
+        registry
+            .add_blocking_listener(
+                id,
+                RequestFilter::new(&["<all_urls>"], None).unwrap(),
+                Arc::new(|_: &RequestDetails| {
+                    BlockingResponse::Redirect(Url::parse("file:///etc/passwd").unwrap())
+                }),
+            )
+            .unwrap();
+        assert_eq!(
+            registry.evaluate(&request("https://a.example/")),
+            Verdict::Allow
+        );
+    }
+
+    #[test]
+    fn versions() {
+        assert_eq!(compare_versions("1.2", "1.10"), Some(Ordering::Less));
+        assert_eq!(
+            compare_versions("2026.1127.1828", "2026.1127.1828.0"),
+            Some(Ordering::Equal)
+        );
+        assert_eq!(compare_versions("1.a", "1"), None);
+    }
+
+    #[test]
     fn block_from_any_extension_beats_redirect() {
         let mut registry = ExtensionRegistry::default();
         let redirect = r#"[{"id":1,"action":{"type":"redirect",
@@ -475,9 +636,26 @@ mod tests {
     }
 
     #[test]
-    fn rule_redirect_needs_host_access() {
+    fn upgrade_needs_no_host_access_but_redirect_does() {
         let mut registry = ExtensionRegistry::default();
-        let redirect = r#"[{"id":1,"action":{"type":"upgradeScheme"},"condition":{}}]"#;
+        let upgrade = r#"[{"id":1,"action":{"type":"upgradeScheme"},"condition":{}}]"#;
+        let id = registry
+            .install(
+                manifest(r#""declarativeNetRequest""#, ""),
+                vec![("on".into(), rules(upgrade))],
+            )
+            .unwrap();
+        assert_eq!(
+            registry.evaluate(&request("http://a.example/")),
+            Verdict::Redirect {
+                to: Url::parse("https://a.example/").unwrap(),
+                by: id
+            }
+        );
+
+        let mut registry = ExtensionRegistry::default();
+        let redirect = r#"[{"id":1,"action":{"type":"redirect",
+            "redirect":{"url":"https://r.example/"}},"condition":{}}]"#;
         registry
             .install(
                 manifest(r#""declarativeNetRequest""#, ""),

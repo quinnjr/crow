@@ -6,11 +6,14 @@ use std::sync::Arc;
 
 use content_security_policy::Destination;
 use embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
+use extensions::request::is_extension_visible_scheme;
 use extensions::{ExtensionRegistry, RequestDetails, ResourceType, Verdict};
+use http::header::AUTHORIZATION;
 use log::{debug, error};
+use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::http_status::HttpStatus;
 use net_traits::pub_domains::reg_suffix;
-use net_traits::request::{Origin, Request, RequestMode};
+use net_traits::request::{Origin, RedirectMode, Request, RequestMode};
 use net_traits::response::{Response, ResponseBody};
 use net_traits::{NetworkError, ResourceFetchTimingContainer};
 use parking_lot::RwLock;
@@ -41,30 +44,9 @@ impl RequestInterceptor {
         }
     }
 
-    /// Crow: asks the installed extensions about `request`. Returns a
-    /// network error if one blocks it. A redirect rewrites the request's
-    /// current URL in place, as the upgrade to a potentially trustworthy URL
-    /// does, rather than going through redirect handling.
-    pub(crate) fn apply_extensions(&self, request: &mut Request) -> Option<Response> {
-        let extensions = self.extensions.read();
-        if extensions.is_empty() {
-            return None;
-        }
-        let details = request_details(request);
-        match extensions.evaluate(&details) {
-            Verdict::Allow => None,
-            Verdict::Block { by } => {
-                debug!("Extension {by:?} blocked {}", details.url);
-                Some(Response::network_error(NetworkError::ResourceLoadError(
-                    "Blocked by an extension".into(),
-                )))
-            },
-            Verdict::Redirect { to, by } => {
-                debug!("Extension {by:?} redirected {} to {to}", details.url);
-                *request.current_url_mut() = ServoUrl::from_url(to);
-                None
-            },
-        }
+    /// Crow: the installed extensions.
+    pub(crate) fn extensions(&self) -> Arc<RwLock<ExtensionRegistry>> {
+        self.extensions.clone()
     }
 
     pub(crate) async fn intercept_request(
@@ -132,25 +114,131 @@ impl RequestInterceptor {
     }
 }
 
-/// The request as an extension sees it.
-fn request_details(request: &Request) -> RequestDetails {
-    let url = request.current_url().into_url();
+/// The most redirects a request may go through, as in Fetch.
+const MAX_REDIRECTS: u32 = 20;
+
+/// Crow: asks the installed extensions about `request`, before Fetch's
+/// checks run, so they apply to wherever an extension sends it. Returns a
+/// network error if an extension blocks the request.
+///
+/// A redirect is internal, as in Chrome: the target is added to the
+/// request's URL list and counts towards the redirect limit, the
+/// `Authorization` header is dropped if the origin changes, as for an HTTP
+/// redirect, and the extensions are asked again about the target. A request
+/// whose redirect mode is `error` fails. Only `http`, `https`, `ws` and
+/// `wss` requests are seen, and the registry allows redirects only to those
+/// schemes.
+///
+/// WebSocket requests may be blocked but not redirected yet: the WebSocket
+/// loader connects to the request's first URL, so a redirect is ignored.
+///
+/// The registry lock is held only while the rules are applied; blocking
+/// listeners run after it is released.
+pub(crate) fn apply_extensions(
+    extensions: &RwLock<ExtensionRegistry>,
+    request: &mut Request,
+) -> Option<Response> {
+    loop {
+        let details = request_details(request)?;
+        let pending = {
+            let registry = extensions.read();
+            if registry.is_empty() {
+                return None;
+            }
+            registry.begin(&details)
+        };
+        match pending.finish(&details) {
+            Verdict::Allow => return None,
+            Verdict::Block { by } => {
+                debug!("Extension {by:?} blocked {}", details.url);
+                return Some(Response::network_error(NetworkError::ResourceLoadError(
+                    "Blocked by an extension".into(),
+                )));
+            },
+            Verdict::Redirect { by, .. }
+                if matches!(request.mode, RequestMode::WebSocket { .. }) =>
+            {
+                debug!(
+                    "Ignoring extension {by:?}'s redirect of WebSocket {}",
+                    details.url
+                );
+                return None;
+            },
+            Verdict::Redirect { to, by } => {
+                debug!("Extension {by:?} redirected {} to {to}", details.url);
+                if request.redirect_mode == RedirectMode::Error {
+                    return Some(Response::network_error(NetworkError::RedirectError));
+                }
+                if request.redirect_count >= MAX_REDIRECTS {
+                    return Some(Response::network_error(NetworkError::TooManyRedirects));
+                }
+                let to = ServoUrl::from_url(to);
+                if to.origin() != request.current_url().origin() {
+                    request.headers.remove(AUTHORIZATION);
+                }
+                request.redirect_count += 1;
+                request
+                    .url_list
+                    .push(UrlWithBlobClaim::from_url_without_having_claimed_blob(to));
+            },
+        }
+    }
+}
+
+/// The request as an extension sees it, or `None` if extensions do not see
+/// it. A WebSocket request's URL is `http` or `https` by the time it is
+/// fetched; extensions see its `ws` or `wss` URL.
+fn request_details(request: &Request) -> Option<RequestDetails> {
+    let mut url = request.current_url().into_url();
+    if matches!(request.mode, RequestMode::WebSocket { .. }) {
+        let scheme = match url.scheme() {
+            "http" => "ws",
+            "https" => "wss",
+            _ => return None,
+        };
+        url.set_scheme(scheme).ok()?;
+    }
+    if !is_extension_visible_scheme(url.scheme()) {
+        return None;
+    }
     let initiator = match &request.origin {
         Origin::Origin(origin) if origin.is_tuple() => {
             url::Url::parse(&origin.ascii_serialization()).ok()
         },
         _ => None,
     };
-    let is_third_party = initiator.as_ref().map(|initiator| {
-        let site = |url: &url::Url| url.host_str().map(|host| reg_suffix(host).to_owned());
-        site(initiator) != site(&url)
-    });
-    RequestDetails {
+    let is_third_party = match &request.origin {
+        // A navigation the user started, from the address bar, has an
+        // opaque origin but no initiator: it is not third-party.
+        Origin::Origin(origin) if !origin.is_tuple() => {
+            let top_level_navigation = matches!(request.destination, Destination::Document) &&
+                !request
+                    .client
+                    .as_ref()
+                    .is_some_and(|client| client.is_nested_browsing_context);
+            // Anything else from an opaque origin, such as a sandboxed
+            // frame, is third-party to everything.
+            (!top_level_navigation).then_some(true)
+        },
+        _ => initiator
+            .as_ref()
+            .map(|initiator| site(initiator) != site(&url)),
+    };
+    Some(RequestDetails {
         url,
         method: request.method.as_str().to_owned(),
         resource_type: resource_type(request),
         initiator,
         is_third_party,
+    })
+}
+
+/// The site of `url`: its registrable domain, or its host if that is an IP
+/// address.
+fn site(url: &url::Url) -> Option<String> {
+    match url.host()? {
+        url::Host::Domain(domain) => Some(reg_suffix(domain).to_owned()),
+        host => Some(host.to_string()),
     }
 }
 
@@ -160,7 +248,20 @@ fn resource_type(request: &Request) -> ResourceType {
         return ResourceType::Websocket;
     }
     match request.destination {
+        // A navigation's client says whether the browsing context it loads
+        // into is nested: an iframe that navigates itself is a sub frame.
+        Destination::Document
+            if request
+                .client
+                .as_ref()
+                .is_some_and(|client| client.is_nested_browsing_context) =>
+        {
+            ResourceType::SubFrame
+        },
         Destination::Document => ResourceType::MainFrame,
+        // `navigator.sendBeacon` and `<a ping>` send keep-alive requests with
+        // no destination.
+        Destination::None if request.keep_alive => ResourceType::Ping,
         Destination::Frame | Destination::IFrame => ResourceType::SubFrame,
         Destination::Style | Destination::Xslt => ResourceType::Stylesheet,
         Destination::Script |

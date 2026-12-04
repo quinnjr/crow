@@ -61,6 +61,30 @@ impl RequestDetails {
     }
 }
 
+/// The schemes extensions see requests for. Chrome applies
+/// `declarativeNetRequest` and `webRequest` only to these.
+pub fn is_extension_visible_scheme(scheme: &str) -> bool {
+    matches!(scheme, "http" | "https" | "ws" | "wss")
+}
+
+/// Whether an extension may redirect a request to `url`: an `http`,
+/// `https`, `ws` or `wss` URL without credentials. Redirects to `file:`,
+/// `data:`, `javascript:` and other local schemes would get past checks a
+/// page's own requests face.
+pub fn is_allowed_redirect_target(url: &Url) -> bool {
+    is_extension_visible_scheme(url.scheme()) &&
+        url.username().is_empty() &&
+        url.password().is_none()
+}
+
+/// Whether redirecting a request for `from` to `to` keeps it the same kind
+/// of request: WebSocket requests go to `ws` or `wss`, others to `http` or
+/// `https`.
+pub fn is_allowed_redirect(from: &Url, to: &Url) -> bool {
+    let websocket = |url: &Url| matches!(url.scheme(), "ws" | "wss");
+    is_allowed_redirect_target(to) && websocket(from) == websocket(to)
+}
+
 /// Whether `host` is `domain` or one of its subdomains.
 pub(crate) fn host_is_within(host: &str, domain: &str) -> bool {
     let domain = domain.trim_start_matches('.');

@@ -23,7 +23,11 @@ const CENTRAL_DIRECTORY_ENTRY: u32 = 0x0201_4b50;
 const LOCAL_FILE_HEADER: u32 = 0x0403_4b50;
 /// The largest total size of the files in one archive, to stop archives
 /// that inflate without end.
-const MAX_UNCOMPRESSED_TOTAL: u64 = 1 << 30;
+const MAX_UNCOMPRESSED_TOTAL: u64 = 256 << 20;
+/// The most a file's declared size can make the reader allocate up front.
+const MAX_PREALLOCATION: usize = 16 << 20;
+/// The shortest archive: an empty end-of-central-directory record.
+const END_RECORD_LENGTH: usize = 22;
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum ZipError {
@@ -94,9 +98,12 @@ impl<'a> Reader<'a> {
 
 /// Reads every file in `archive`. Directories are left out.
 pub fn read_archive(archive: &[u8]) -> Result<Vec<ZipFile>, ZipError> {
+    if archive.len() < END_RECORD_LENGTH {
+        return Err(ZipError::NoEndOfCentralDirectory);
+    }
     // The end record is 22 bytes plus a comment of up to 64 KiB.
-    let search_start = archive.len().saturating_sub(22 + 0xFFFF);
-    let end_record = (search_start..=archive.len().saturating_sub(22))
+    let search_start = archive.len().saturating_sub(END_RECORD_LENGTH + 0xFFFF);
+    let end_record = (search_start..=archive.len() - END_RECORD_LENGTH)
         .rev()
         .find(|&position| archive[position..position + 4] == END_OF_CENTRAL_DIRECTORY.to_le_bytes())
         .ok_or(ZipError::NoEndOfCentralDirectory)?;
@@ -117,6 +124,10 @@ pub fn read_archive(archive: &[u8]) -> Result<Vec<ZipFile>, ZipError> {
 
     let mut files = Vec::with_capacity(entries.into());
     let mut total: u64 = 0;
+    // Entries of a real archive do not overlap, so their compressed data
+    // adds up to less than the archive. Entries that share compressed bytes
+    // could otherwise make the reader inflate the same bytes many times.
+    let mut compressed_total: u64 = 0;
     let mut directory = Reader::at(archive, directory_offset as usize);
     for _ in 0..entries {
         if directory.u32()? != CENTRAL_DIRECTORY_ENTRY {
@@ -152,7 +163,8 @@ pub fn read_archive(archive: &[u8]) -> Result<Vec<ZipFile>, ZipError> {
         check_path(&path)?;
 
         total += u64::from(size);
-        if total > MAX_UNCOMPRESSED_TOTAL {
+        compressed_total += u64::from(compressed_size);
+        if total > MAX_UNCOMPRESSED_TOTAL || compressed_total > archive.len() as u64 {
             return Err(ZipError::TooLarge);
         }
 
@@ -169,7 +181,7 @@ pub fn read_archive(archive: &[u8]) -> Result<Vec<ZipFile>, ZipError> {
         let contents = match method {
             0 => compressed.to_vec(),
             8 => {
-                let mut contents = Vec::with_capacity(size as usize);
+                let mut contents = Vec::with_capacity((size as usize).min(MAX_PREALLOCATION));
                 DeflateDecoder::new(compressed)
                     .take(u64::from(size) + 1)
                     .read_to_end(&mut contents)
@@ -261,6 +273,29 @@ pub(crate) mod tests {
         archive
     }
 
+    /// Central directory entries that all point at the same file data are
+    /// refused, rather than decoded once each.
+    #[test]
+    fn refuses_entries_sharing_file_data() {
+        let single = build_archive(&[("a.txt", &[b'x'; 1000])], false);
+        let entry_length = 46 + "a.txt".len();
+        let directory_offset = single.len() - 22 - entry_length;
+        let entry = &single[directory_offset..directory_offset + entry_length];
+        let copies: u16 = 3;
+        let mut archive = single[..directory_offset].to_vec();
+        for _ in 0..copies {
+            archive.extend_from_slice(entry);
+        }
+        archive.extend_from_slice(&END_OF_CENTRAL_DIRECTORY.to_le_bytes());
+        archive.extend_from_slice(&[0; 4]);
+        archive.extend_from_slice(&copies.to_le_bytes());
+        archive.extend_from_slice(&copies.to_le_bytes());
+        archive.extend_from_slice(&((entry_length as u32) * u32::from(copies)).to_le_bytes());
+        archive.extend_from_slice(&(directory_offset as u32).to_le_bytes());
+        archive.extend_from_slice(&0u16.to_le_bytes());
+        assert_eq!(read_archive(&archive), Err(ZipError::TooLarge));
+    }
+
     #[test]
     fn reads_stored_and_deflated_files() {
         for deflate in [false, true] {
@@ -300,6 +335,9 @@ pub(crate) mod tests {
             read_archive(b"not a zip"),
             Err(ZipError::NoEndOfCentralDirectory)
         );
+        for short in [&b""[..], b"P", b"PK", b"PK\x05\x06"] {
+            assert_eq!(read_archive(short), Err(ZipError::NoEndOfCentralDirectory));
+        }
         let archive = build_archive(&[("a.txt", b"hello")], false);
         assert!(read_archive(&archive[10..]).is_err());
     }
