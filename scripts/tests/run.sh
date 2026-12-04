@@ -493,5 +493,110 @@ old_python "$OLD_PATH" python3
 PYTHON3="$PY_DIR/my-python" bootstrap "$OLD_PATH" --yes --skip-platform
 expect_status "bootstrap: uses the Python that PYTHON3 names" 0
 
+# --- fuzz.sh ----------------------------------------------------------------
+
+FUZZ="$ROOT/fuzz"
+
+dry "$S/fuzz.sh" list
+expect_status "fuzz list: succeeds" 0
+expect_contains "fuzz list: lists the url target" "$OUT" "url_parse"
+expect_contains "fuzz list: lists the webvtt target" "$OUT" "webvtt_parse"
+expect_contains "fuzz list: lists the xpath target" "$OUT" "xpath_parse"
+
+dry "$S/fuzz.sh" run url_parse
+expect_status "fuzz run: succeeds" 0
+expect_contains "fuzz run: runs cargo-fuzz on nightly" "$OUT" "cargo +nightly fuzz run --fuzz-dir $FUZZ"
+expect_contains "fuzz run: AddressSanitizer by default" "$OUT" "--sanitizer address"
+expect_contains "fuzz run: debug assertions by default" "$OUT" "--debug-assertions"
+expect_contains "fuzz run: writes to the corpus, reads the seeds" "$OUT" "url_parse $FUZZ/corpus/url_parse $FUZZ/seeds/url_parse --"
+expect_contains "fuzz run: default libFuzzer flags" "$OUT" "-- -timeout=10 -rss_limit_mb=4096 -malloc_limit_mb=4096"
+expect_contains "fuzz run: the target's dictionary" "$OUT" "-dict=$FUZZ/dictionaries/url_parse.dict"
+expect_contains "fuzz run: the target's options file" "$OUT" "-max_len=2048"
+expect_not_contains "fuzz run: no time limit by default" "$OUT" "-max_total_time"
+expect_not_contains "fuzz run: no comments from the options file" "$OUT" "#"
+
+dry "$S/fuzz.sh" run url_parse --time 30 -j 4 -- -max_len=10 -runs=5
+expect_contains "fuzz run --time: sets the time limit" "$OUT" "-max_total_time=30"
+expect_contains "fuzz run -j: passes the jobs" "$OUT" "--jobs 4 url_parse"
+expect_ends_with "fuzz run --: the caller's flags come last" "$OUT" "-max_len=2048 -max_total_time=30 -max_len=10 -runs=5 "
+
+dry "$S/fuzz.sh" run url_parse --sanitizer none --no-debug-assertions
+expect_contains "fuzz run --sanitizer: passes the sanitizer" "$OUT" "--sanitizer none"
+expect_contains "fuzz run --no-debug-assertions: asks for --release" "$OUT" "--sanitizer none --release url_parse"
+expect_not_contains "fuzz run --no-debug-assertions: no debug assertions" "$OUT" "--debug-assertions"
+
+CROW_FUZZ_TOOLCHAIN=nightly-2026-01-01 dry "$S/fuzz.sh" build
+expect_contains "fuzz CROW_FUZZ_TOOLCHAIN: picks the toolchain" "$OUT" "cargo +nightly-2026-01-01 fuzz build"
+expect_count "fuzz build: builds every target at once" "$OUT" "fuzz build" 1
+
+dry "$S/fuzz.sh" build url_parse xpath_parse
+expect_count "fuzz build TARGET...: builds each named target" "$OUT" "fuzz build" 2
+
+dry "$S/fuzz.sh" smoke
+expect_status "fuzz smoke: succeeds" 0
+expect_count "fuzz smoke: runs every target" "$OUT" "fuzz run" 3
+expect_count "fuzz smoke: 60 seconds each by default" "$OUT" "-max_total_time=60" 3
+
+dry "$S/fuzz.sh" smoke --time=5 webvtt_parse
+expect_count "fuzz smoke TARGET: runs only that target" "$OUT" "fuzz run" 1
+expect_contains "fuzz smoke --time: sets the time" "$OUT" "-max_total_time=5"
+
+dry "$S/fuzz.sh" cmin xpath_parse
+expect_contains "fuzz cmin: minimizes the corpus" "$OUT" "fuzz cmin --fuzz-dir $FUZZ --sanitizer address --debug-assertions xpath_parse $FUZZ/corpus/xpath_parse --"
+expect_not_contains "fuzz cmin: leaves the seeds alone" "$OUT" "seeds"
+
+dry "$S/fuzz.sh" tmin url_parse /tmp/crash
+expect_ends_with "fuzz tmin: passes the input" "$OUT" "url_parse /tmp/crash "
+
+dry "$S/fuzz.sh" coverage url_parse
+expect_contains "fuzz coverage: covers the corpus and seeds" "$OUT" "url_parse $FUZZ/corpus/url_parse $FUZZ/seeds/url_parse"
+expect_not_contains "fuzz coverage: no sanitizer" "$OUT" "--sanitizer"
+
+dry "$S/fuzz.sh" run nope
+expect_status "fuzz run: fails for an unknown target" 1
+expect_contains "fuzz run: names the unknown target" "$ERR" "no fuzz target named \`nope\`"
+
+dry "$S/fuzz.sh" run
+expect_status "fuzz run: needs a target" 1
+
+dry "$S/fuzz.sh" tmin url_parse
+expect_status "fuzz tmin: needs an input" 1
+
+dry "$S/fuzz.sh" run url_parse --time soon
+expect_status "fuzz --time: needs a number" 1
+
+dry "$S/fuzz.sh" run url_parse -s bogus
+expect_status "fuzz --sanitizer: rejects an unknown sanitizer" 1
+
+dry "$S/fuzz.sh" run url_parse --frob
+expect_status "fuzz: rejects an unknown option" 1
+expect_contains "fuzz: says libFuzzer flags go after --" "$ERR" "after --"
+
+dry "$S/fuzz.sh" frob
+expect_status "fuzz: rejects an unknown command" 1
+
+dry "$S/fuzz.sh"
+expect_status "fuzz: fails without a command" 1
+expect_contains "fuzz: prints the usage without a command" "$ERR" "Usage: scripts/fuzz.sh"
+
+dry "$S/fuzz.sh" --help
+expect_status "fuzz --help: succeeds" 0
+expect_contains "fuzz --help: lists the commands" "$OUT" "smoke [TARGET...]"
+
+FUZZ_PATH="$(make_path cargo)"
+OUT="$(env -u CROW_DRY_RUN PATH="$FUZZ_PATH" "$FUZZ_PATH/bash" "$S/fuzz.sh" build 2>&1)"
+STATUS=$?
+expect_status "fuzz: fails without cargo-fuzz" 1
+expect_contains "fuzz: says how to install cargo-fuzz" "$OUT" "cargo +nightly install cargo-fuzz"
+
+# Every fuzz target has a dictionary, an options file and seeds.
+for file in "$FUZZ"/fuzz_targets/*.rs; do
+    target="$(basename "$file" .rs)"
+    if [[ -f "$FUZZ/dictionaries/$target.dict" ]]; then pass; else fail "fuzz: $target has a dictionary"; fi
+    if [[ -f "$FUZZ/options/$target.options" ]]; then pass; else fail "fuzz: $target has an options file"; fi
+    if compgen -G "$FUZZ/seeds/$target/*" >/dev/null; then pass; else fail "fuzz: $target has seeds"; fi
+    expect_contains "fuzz: $target is a [[bin]] in fuzz/Cargo.toml" "$(cat "$FUZZ/Cargo.toml")" "name = \"$target\""
+done
+
 printf '%s passed, %s failed\n' "$PASSED" "$FAILED"
 [[ "$FAILED" == 0 ]]
