@@ -89,7 +89,7 @@ use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::headers::get_value_from_header_list;
 use crate::net_traits::http_status::HttpStatus;
 use crate::net_traits::policy_container::{EmbedderPolicyValue, RequestPolicyContainer};
-use crate::net_traits::pub_domains::{is_same_site, reg_suffix};
+use crate::net_traits::pub_domains::{Site, is_same_site, reg_suffix};
 use crate::net_traits::request::{
     BodyChunkRequest, BodyChunkResponse, CacheMode, CredentialsMode, Destination, Initiator,
     Origin, RedirectMode, Referrer, Request, RequestBuilder, RequestClient, RequestMode,
@@ -372,6 +372,30 @@ fn set_request_cookies(
     {
         headers.insert(header::COOKIE, cookie_list_header_value);
     }
+}
+
+/// Whether the `network_cookies_block_third_party` preference forbids sending or storing
+/// cookies for a request to `url` made by `client`.
+pub(crate) fn should_block_third_party_cookies(
+    client: Option<&RequestClient>,
+    url: &ServoUrl,
+) -> bool {
+    pref!(network_cookies_block_third_party) && is_third_party_cookie_request(client, url)
+}
+
+/// Whether `url` is not same-site with the top-level site of the page behind `client`,
+/// which makes cookies for it third-party cookies.
+///
+/// The top-level site is the client's network partition key. Top-level navigations have
+/// none, so they, and requests without a client, are first-party.
+///
+/// Only the top-level site is compared, as in other browsers' third-party cookie
+/// blocking: a frame that is same-site with the top-level page counts as first-party
+/// even when a cross-site frame sits between them.
+pub fn is_third_party_cookie_request(client: Option<&RequestClient>, url: &ServoUrl) -> bool {
+    client
+        .and_then(|client| client.network_partition_key.as_ref())
+        .is_some_and(|top_level_site| Site::from_origin(&url.origin()) != *top_level_site)
 }
 
 fn set_cookie_for_url(cookie_jar: &RwLock<CookieStorage>, request: &ServoUrl, cookie_val: &str) {
@@ -1579,13 +1603,13 @@ async fn http_network_or_cache_fetch(
     // TODO some of this step can't be implemented yet
     if include_credentials {
         // Substep 1
-        // TODO http://mxr.mozilla.org/servo/source/components/net/http_loader.rs#504
-        // XXXManishearth http_loader has block_cookies: support content blocking here too
-        set_request_cookies(
-            &current_url,
-            &mut http_request.headers,
-            &context.state.cookie_jar,
-        );
+        if !should_block_third_party_cookies(http_request.client.as_ref(), &current_url) {
+            set_request_cookies(
+                &current_url,
+                &mut http_request.headers,
+                &context.state.cookie_jar,
+            );
+        }
         // Substep 2
         if !http_request.headers.contains_key(header::AUTHORIZATION) {
             // Substep 3
@@ -2207,6 +2231,7 @@ async fn http_network_fetch(
 
     let url = request.current_url();
     let request_id = request.id.0;
+    let block_third_party_cookies = should_block_third_party_cookies(request.client.as_ref(), &url);
     if log_enabled!(log::Level::Info) {
         info!("{:?} request for {}", request.method, url);
         for header in request.headers.iter() {
@@ -2508,7 +2533,7 @@ async fn http_network_fetch(
 
     // TODO this step isn't possible yet
     // Step 15
-    if credentials_flag {
+    if credentials_flag && !block_third_party_cookies {
         set_cookies_from_headers(&url, &response.headers, &context.state.cookie_jar);
     }
     context

@@ -50,7 +50,8 @@ use crate::constellation_traits::{
 use crate::devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
 use crate::net_traits::policy_container::PolicyContainer;
 use crate::net_traits::request::{
-    Destination, InsecureRequestsPolicy, Referrer, RequestBody, UpgradeInsecureNavigations,
+    Destination, InsecureRequestsPolicy, NetworkPartitionKey, Referrer, RequestBody,
+    UpgradeInsecureNavigations,
 };
 use crate::net_traits::{ReferrerPolicy, ResourceThreads};
 
@@ -611,6 +612,9 @@ pub struct WorkerScriptLoadOrigin {
     pub referrer_policy: ReferrerPolicy,
     /// the pipeline id of the entity requesting the load
     pub pipeline_id: PipelineId,
+    /// The network partition key of the entity requesting the load: the site of its
+    /// top-level document, if it has one.
+    pub network_partition_key: NetworkPartitionKey,
 }
 
 /// An iframe sizing operation.

@@ -30,6 +30,7 @@ use crate::devtools_traits::DevtoolScriptControlMsg;
 use crate::fonts::FontContext;
 use crate::net_traits::CustomResponseMediator;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::pub_domains::Site;
 use crate::net_traits::request::{
     CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, Referrer, RequestBuilder,
 };
@@ -361,6 +362,7 @@ impl ServiceWorkerGlobalScope {
                     referrer_url,
                     referrer_policy,
                     pipeline_id,
+                    network_partition_key: _,
                 } = worker_load_origin;
 
                 #[cfg(feature = "devtools")]
@@ -397,6 +399,8 @@ impl ServiceWorkerGlobalScope {
                 let resource_threads_sender = init.resource_threads.sender();
                 #[cfg(feature = "devtools")]
                 let devtools_enabled = init.to_devtools_sender.is_some();
+                // Crow: A service worker's own requests are partitioned by its own site.
+                let own_site = Site::from_origin(&script_url.origin());
                 let service_worker_global_scope = ServiceWorkerGlobalScope::new(
                     init,
                     script_url.clone(),
@@ -416,6 +420,7 @@ impl ServiceWorkerGlobalScope {
                 );
 
                 let worker_global_scope = service_worker_global_scope.upcast::<WorkerGlobalScope>();
+                worker_global_scope.set_network_partition_key(Some(own_site));
                 let global_scope = service_worker_global_scope.upcast::<GlobalScope>();
 
                 #[cfg(feature = "devtools")]

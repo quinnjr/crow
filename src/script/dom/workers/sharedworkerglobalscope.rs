@@ -421,6 +421,7 @@ impl SharedWorkerGlobalScope {
                 let WorkerScriptLoadOrigin {
                     referrer_url,
                     pipeline_id,
+                    network_partition_key,
                     ..
                 } = worker_load_origin;
 
@@ -434,7 +435,7 @@ impl SharedWorkerGlobalScope {
                     insecure_requests_policy,
                     upgrade_insecure_navigations_set,
                     has_trustworthy_ancestor_origin: current_global_ancestor_trustworthy,
-                    network_partition_key: None,
+                    network_partition_key: network_partition_key.clone(),
                 };
 
                 let event_loop_sender = ScriptEventLoopSender::SharedWorker(own_sender.clone());
@@ -515,6 +516,9 @@ impl SharedWorkerGlobalScope {
                     registration_id,
                     cx,
                 );
+                global
+                    .upcast::<WorkerGlobalScope>()
+                    .set_network_partition_key(network_partition_key);
 
                 /// A data structure that ensures that a panicking SharedWorker will
                 /// always call `clear_js_runtime` in order to prevent it from leaking.

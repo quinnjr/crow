@@ -19,14 +19,18 @@ use crow::devtools_traits::{
 use crow::net::cookie::ServoCookie;
 use crow::net::cookie_storage::CookieStorage;
 use crow::net::fetch::methods::{self};
-use crow::net::http_loader::{determine_requests_referrer, serialize_origin};
+use crow::net::http_loader::{
+    determine_requests_referrer, is_third_party_cookie_request, serialize_origin,
+};
 use crow::net::resource_thread::AuthCacheEntry;
 use crow::net::test::DECODER_BUFFER_SIZE;
 use crow::net_traits::blob_url_store::UrlWithBlobClaim;
 use crow::net_traits::http_status::HttpStatus;
+use crow::net_traits::pub_domains::Site;
 use crow::net_traits::request::{
-    CredentialsMode, Destination, Referrer, Request, RequestBuilder, RequestMode,
-    TraversableForUserPrompts, create_request_body_with_content,
+    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, Referrer, Request,
+    RequestBuilder, RequestClient, RequestMode, TraversableForUserPrompts,
+    create_request_body_with_content,
 };
 use crow::net_traits::response::{Response, ResponseBody};
 use crow::net_traits::{
@@ -2213,4 +2217,184 @@ fn test_stale_while_revalidate_serves_cached_and_revalidates_in_background() {
     );
 
     let _ = server.close();
+}
+
+fn request_with_client(
+    url: &ServoUrl,
+    origin: &ServoUrl,
+    is_nested_browsing_context: bool,
+    top_level: Option<&ServoUrl>,
+) -> Request {
+    let client = RequestClient {
+        preloaded_resources: Default::default(),
+        policy_container: Default::default(),
+        origin: Origin::Origin(origin.origin()),
+        is_nested_browsing_context,
+        insecure_requests_policy: InsecureRequestsPolicy::DoNotUpgrade,
+        upgrade_insecure_navigations_set: Default::default(),
+        has_trustworthy_ancestor_origin: false,
+        network_partition_key: top_level.map(|url| Site::from_origin(&url.origin())),
+    };
+    RequestBuilder::new(
+        None,
+        UrlWithBlobClaim::from_url_without_having_claimed_blob(url.clone()),
+        Referrer::NoReferrer,
+    )
+    .client(client)
+    .build()
+}
+
+#[test]
+fn test_third_party_cookie_request_uses_top_level_site() {
+    let news = ServoUrl::parse("https://www.news.example/article").unwrap();
+    let news_cdn = ServoUrl::parse("https://cdn.news.example/app.js").unwrap();
+    let tracker = ServoUrl::parse("https://pixel.tracker.example/tr?id=1").unwrap();
+
+    // A subresource on the same site as the page is first-party, even on another host.
+    let request = request_with_client(&news_cdn, &news, false, Some(&news));
+    assert!(!is_third_party_cookie_request(
+        request.client.as_ref(),
+        &news_cdn
+    ));
+
+    // A tracking pixel embedded in the page is third-party.
+    let request = request_with_client(&tracker, &news, false, Some(&news));
+    assert!(is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+
+    // The tracker's own frame loading its own script is still third-party: what matters is
+    // the top-level site, not the origin of the frame that made the request.
+    let request = request_with_client(&tracker, &tracker, true, Some(&news));
+    assert!(is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+}
+
+#[test]
+fn test_third_party_cookie_request_for_navigations() {
+    let news = ServoUrl::parse("https://www.news.example/").unwrap();
+    let tracker = ServoUrl::parse("https://www.tracker.example/plugins/like").unwrap();
+
+    // Navigating the top-level page to the tracker's site is first-party.
+    let request = request_with_client(&tracker, &news, false, None);
+    assert!(!is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+
+    // Loading the tracker in an iframe of the news page is third-party, and so is the
+    // tracker's frame loading a nested frame of its own: the constellation gives every
+    // nested navigation the top-level site.
+    let request = request_with_client(&tracker, &news, true, Some(&news));
+    assert!(is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+    let request = request_with_client(&tracker, &tracker, true, Some(&news));
+    assert!(is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+
+    // A request without a client is never blocked.
+    let request = RequestBuilder::new(
+        None,
+        UrlWithBlobClaim::from_url_without_having_claimed_blob(tracker.clone()),
+        Referrer::NoReferrer,
+    )
+    .build();
+    assert!(!is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+}
+
+/// Fetches `url`, which has the cookie `mozillaIs=theBest` and responds with
+/// `Set-Cookie: tracker=1`, for a page whose top-level site is `top_level`, with
+/// third-party cookie blocking on. Returns whether the request carried a `Cookie` header,
+/// and the cookies stored for `url` afterwards.
+fn fetch_with_third_party_cookies_blocked(top_level: &str) -> (bool, Option<String>) {
+    servo_config::prefs::set(servo_config::prefs::Preferences {
+        network_cookies_block_third_party: true,
+        ..Default::default()
+    });
+
+    let sent_cookie = Arc::new(AtomicBool::new(false));
+    let sent_cookie_in_handler = sent_cookie.clone();
+    let handler =
+        move |request: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            sent_cookie_in_handler.store(
+                request.headers().contains_key(header::COOKIE),
+                Ordering::SeqCst,
+            );
+            response
+                .headers_mut()
+                .insert(header::SET_COOKIE, HeaderValue::from_static("tracker=1"));
+            *response.body_mut() = make_body(b"Yay!".to_vec());
+        };
+    let (server, url) = make_server(handler);
+
+    let mut context = new_fetch_context(None, None);
+    {
+        let mut cookie_jar = context.state.cookie_jar.write();
+        let cookie = ServoCookie::new_wrapped(
+            CookiePair::new("mozillaIs".to_owned(), "theBest".to_owned()),
+            &url,
+            CookieSource::HTTP,
+        )
+        .unwrap();
+        cookie_jar.push(cookie, &url, CookieSource::HTTP);
+    }
+
+    let top_level = ServoUrl::parse(top_level).unwrap();
+    let client = request_with_client(&url, &top_level, false, Some(&top_level))
+        .client
+        .unwrap();
+    let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
+        .method(Method::GET)
+        .destination(Destination::Script)
+        .origin(top_level.origin())
+        .pipeline_id(Some(TEST_PIPELINE_ID))
+        .credentials_mode(CredentialsMode::Include)
+        .policy_container(Default::default())
+        .client(client)
+        .build();
+
+    let response = fetch_with_context(request, &mut context);
+    let _ = server.close();
+    assert!(
+        response
+            .internal_response
+            .unwrap()
+            .status
+            .code()
+            .is_success()
+    );
+
+    let cookies = context
+        .state
+        .cookie_jar
+        .write()
+        .cookies_for_url(&url, CookieSource::HTTP);
+    (sent_cookie.load(Ordering::SeqCst), cookies)
+}
+
+#[test]
+fn test_third_party_cookies_are_neither_sent_nor_stored_when_blocked() {
+    let (sent_cookie, cookies) = fetch_with_third_party_cookies_blocked("https://news.example/");
+    assert!(!sent_cookie, "a third-party request must not carry cookies");
+    assert_eq!(cookies.as_deref(), Some("mozillaIs=theBest"));
+}
+
+#[test]
+fn test_first_party_cookies_are_unaffected_by_third_party_blocking() {
+    // The test server's URL is http://localhost:<port>, which is same-site with this.
+    let (sent_cookie, cookies) = fetch_with_third_party_cookies_blocked("http://localhost/");
+    assert!(sent_cookie, "a first-party request must carry cookies");
+    let cookies = cookies.unwrap();
+    assert!(cookies.contains("mozillaIs=theBest") && cookies.contains("tracker=1"));
 }

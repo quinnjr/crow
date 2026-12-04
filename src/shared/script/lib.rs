@@ -64,6 +64,7 @@ use crate::constellation_traits::{
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
 use crate::media_thread::WindowGLContext;
 use crate::net_traits::ResourceThreads;
+use crate::net_traits::request::NetworkPartitionKey;
 
 /// A representation of the `WebView` state that is kept in each `EventLoop`
 /// and in the `Constellation`.
@@ -102,6 +103,10 @@ pub struct NewPipelineInfo {
     pub target_snapshot_params: TargetSnapshotParams,
     /// Name of this iframe, if any
     pub frame_name: Option<String>,
+    /// The site of the top-level document this pipeline is nested in, used as the
+    /// [network partition key](https://fetch.spec.whatwg.org/#network-partition-keys)
+    /// of its navigation request. `None` for a top-level pipeline.
+    pub network_partition_key: NetworkPartitionKey,
 }
 
 /// When a pipeline is closed, should its browsing context be discarded too?

@@ -376,6 +376,13 @@ pub struct Preferences {
     /// associated with multiple IP addresses, this timeout will be divided equally among
     /// each IP address.
     pub network_connection_timeout: u64,
+    /// Block third-party cookies: cookies are neither sent with nor stored from a request
+    /// whose URL is not same-site with the top-level site of the page that made it.
+    /// This stops trackers embedded across many sites (ad pixels, social widgets)
+    /// from recognising the user from one site to the next by their cookies. It covers
+    /// cookies only: the HTTP cache, `localStorage`, IndexedDB, HTTP authentication and
+    /// service workers are not partitioned.
+    pub network_cookies_block_third_party: bool,
     pub network_enforce_tls_enabled: bool,
     pub network_enforce_tls_localhost: bool,
     pub network_enforce_tls_onion: bool,
@@ -609,6 +616,7 @@ impl Preferences {
             media_glvideo_enabled: false,
             media_testing_enabled: false,
             network_connection_timeout: 15,
+            network_cookies_block_third_party: false,
             network_enforce_tls_enabled: false,
             network_enforce_tls_localhost: false,
             network_enforce_tls_onion: false,

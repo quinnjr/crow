@@ -66,6 +66,15 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   release build) next to it. `cargo run` finds them
   without the copy. Release builds have no console window, so startup
   errors don't show: run a debug build to see them.
+- The `network_cookies_block_third_party` preference, off by default. When it
+  is set, cookies are not sent with or stored from requests to a site other
+  than the one in the address bar, including requests from workers and
+  WebSocket connections, and frames from other sites can't use
+  `document.cookie` or the Cookie Store API. This stops trackers embedded
+  across many sites, such as ad pixels and social media buttons, from using
+  their cookies to follow you from one site to the next. It covers cookies
+  only: third-party frames still share an unpartitioned HTTP cache,
+  `localStorage`, IndexedDB, HTTP authentication and service workers.
 
 ### Changed
 
@@ -85,6 +94,19 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   - Log targets of engine code gain a `crow::` prefix, for example
     `crow::net::http_loader` in place of `net::http_loader`. Update
     `RUST_LOG` filters.
+- Stylo (`stylo`, `selectors`, `servo_arc` and the other `stylo_*` crates)
+  now comes from crates.io (stylo 0.25.0) instead of a pinned
+  `servo/stylo` git revision.
+- Dependencies are upgraded to their latest releases, including semver-major
+  updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
+  accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind until their dependents catch up:
+  rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
+  num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61. zbus stays
+  on 5 because the Secret Service cookie-jar key store uses its blocking API,
+  which zbus 6 removed.
+- The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
+  AccessKit platform adapter built for accesskit 0.25, and should use
+  `accesskit::TreeInfo` (`accesskit::Tree` is now a deprecated alias).
 - The persistent cookie jar is now stored encrypted, as `cookie_jar.pq` in the
   config directory, in place of plaintext `cookie_jar.json`. Each save uses a
   fresh ML-KEM-768 encapsulation and AES-256-GCM. The ML-KEM key is kept in

@@ -115,12 +115,12 @@ impl Chrome {
     pub(crate) fn location_has_focus(&self) -> bool {
         self.egui
             .egui_ctx
-            .memory(|memory| memory.has_focus(egui::Id::new(LOCATION_ID)))
+            .memory(|memory| memory.has_focus(egui::Id::unique(LOCATION_ID)))
     }
 
     /// Move keyboard focus to the location bar and select its text.
     pub(crate) fn focus_location(&mut self) {
-        let id = egui::Id::new(LOCATION_ID);
+        let id = egui::Id::unique(LOCATION_ID);
         self.egui
             .egui_ctx
             .memory_mut(|memory| memory.request_focus(id));
@@ -193,7 +193,7 @@ impl Chrome {
                 Placement::Top => {
                     Panel::top("top-tabs")
                         .frame(frame)
-                        .show_inside(ctx, |ui| tabs::bar(ui, tabs, active, Placement::Top))
+                        .show(ctx, |ui| tabs::bar(ui, tabs, active, Placement::Top))
                         .inner
                 },
                 Placement::Side => {
@@ -201,7 +201,7 @@ impl Chrome {
                         .resizable(false)
                         .exact_size(200.0)
                         .frame(frame)
-                        .show_inside(ctx, |ui| tabs::bar(ui, tabs, active, Placement::Side))
+                        .show(ctx, |ui| tabs::bar(ui, tabs, active, Placement::Side))
                         .inner
                 },
             };
@@ -226,7 +226,7 @@ impl Chrome {
                 }
             }
 
-            Panel::top("toolbar").frame(frame).show_inside(ctx, |ui| {
+            Panel::top("toolbar").frame(frame).show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if ui
                         .add_enabled(page.can_go_back, toolbar_button("⏴"))
@@ -264,7 +264,7 @@ impl Chrome {
                         *tab_placement = tab_placement.other();
                     }
 
-                    let location_id = egui::Id::new(LOCATION_ID);
+                    let location_id = egui::Id::unique(LOCATION_ID);
                     let location_field = ui.add_sized(
                         ui.available_size(),
                         egui::TextEdit::singleline(location)
@@ -308,8 +308,8 @@ impl Chrome {
             if let Some(status_text) = &page.status_text {
                 egui::Tooltip::always_open(
                     ctx.clone(),
-                    LayerId::new(egui::Order::Tooltip, egui::Id::new("status")),
-                    "status".into(),
+                    LayerId::new(egui::Order::Tooltip, egui::Id::unique("status")),
+                    egui::Id::unique("status"),
                     webview_rect.left_bottom(),
                 )
                 .show(|ui| ui.add(egui::Label::new(status_text.clone()).extend()));

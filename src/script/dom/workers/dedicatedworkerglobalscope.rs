@@ -463,6 +463,7 @@ impl DedicatedWorkerGlobalScope {
                 let WorkerScriptLoadOrigin {
                     referrer_url,
                     pipeline_id,
+                    network_partition_key,
                     ..
                 } = worker_load_origin;
 
@@ -476,7 +477,7 @@ impl DedicatedWorkerGlobalScope {
                     insecure_requests_policy,
                     upgrade_insecure_navigations_set,
                     has_trustworthy_ancestor_origin: current_global_ancestor_trustworthy,
-                    network_partition_key: None,
+                    network_partition_key: network_partition_key.clone(),
                 };
 
                 let event_loop_sender = ScriptEventLoopSender::DedicatedWorker {
@@ -572,6 +573,9 @@ impl DedicatedWorkerGlobalScope {
                     debugger_global.as_deref(),
                     cx,
                 );
+                dedicated_worker_global_scope
+                    .upcast::<WorkerGlobalScope>()
+                    .set_network_partition_key(network_partition_key);
 
                 #[cfg(feature = "devtools")]
                 if devtools_enabled && let Some(debugger_global) = &debugger_global {
