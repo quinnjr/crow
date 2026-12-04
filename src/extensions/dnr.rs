@@ -8,20 +8,49 @@
 //!
 //! <https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest>
 //!
-//! Each rule's `urlFilter` is compiled to a regular expression, and every
-//! rule is tried on every request. That is enough for a spike. Filter lists
-//! with tens of thousands of rules need an index, as the `adblock` crate
-//! builds, before this goes further.
+//! A [`Ruleset`] keeps its rules in the order they take precedence, and an
+//! index from URL tokens to rules. Each rule is filed under one token that
+//! any URL it matches must contain whole, the rarest such token among the
+//! ruleset's rules. A request tries only the rules filed under its URL's
+//! tokens, plus the few rules that have no token, and stops at the first
+//! that applies. `urlFilter` patterns are matched by hand, without regular
+//! expressions; only `regexFilter` rules use the `regex` crate.
 //!
 //! Crow sets no limit on the number of rules or regex rules.
 
+use std::cmp::Reverse;
 use std::fmt;
 
 use regex::{Regex, RegexBuilder};
+use rustc_hash::FxHashMap;
 use serde::Deserialize;
 use url::Url;
 
 use crate::request::{RequestDetails, ResourceType, host_is_within};
+use crate::url_filter::{PreparedUrl, UrlFilter};
+
+/// A request with its URL prepared for matching. Make one per request and
+/// pass it to every ruleset.
+pub struct PreparedRequest<'a> {
+    pub details: &'a RequestDetails,
+    pub url: PreparedUrl<'a>,
+}
+
+impl<'a> PreparedRequest<'a> {
+    pub fn new(details: &'a RequestDetails) -> PreparedRequest<'a> {
+        PreparedRequest {
+            details,
+            url: PreparedUrl::new(&details.url),
+        }
+    }
+}
+
+/// A rule's URL condition.
+#[derive(Clone, Debug)]
+enum UrlPattern {
+    Filter(UrlFilter),
+    Regex(Regex),
+}
 
 /// What a matching rule does.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -69,7 +98,7 @@ pub struct Rule {
     pub id: u32,
     pub priority: u32,
     pub action: RuleAction,
-    url_pattern: Option<Regex>,
+    url_pattern: Option<UrlPattern>,
     initiator_domains: Option<Vec<String>>,
     excluded_initiator_domains: Vec<String>,
     request_domains: Option<Vec<String>>,
@@ -91,7 +120,8 @@ pub enum RuleOutcome {
 
 impl Rule {
     /// Whether the rule's condition holds for `request`.
-    pub fn matches(&self, request: &RequestDetails) -> bool {
+    pub fn matches(&self, prepared: &PreparedRequest) -> bool {
+        let request = prepared.details;
         let host = request.host();
         let initiator_host = request.initiator_host();
 
@@ -160,9 +190,39 @@ impl Rule {
             _ => {},
         }
 
-        self.url_pattern
-            .as_ref()
-            .is_none_or(|pattern| pattern.is_match(request.url.as_str()))
+        match &self.url_pattern {
+            None => true,
+            Some(UrlPattern::Filter(filter)) => filter.matches(&prepared.url),
+            Some(UrlPattern::Regex(regex)) => regex.is_match(request.url.as_str()),
+        }
+    }
+
+    /// Ways to find this rule by token: the rule can match only a URL that
+    /// contains every token of at least one alternative. `None` when it can
+    /// match a URL without any particular token.
+    fn index_alternatives(&self) -> Option<Vec<Vec<String>>> {
+        if let Some(UrlPattern::Filter(filter)) = &self.url_pattern {
+            let tokens = filter.tokens();
+            if !tokens.is_empty() {
+                return Some(vec![tokens]);
+            }
+        }
+        // Each request domain's labels appear whole in the URL's host.
+        let domains = self.request_domains.as_ref()?;
+        let alternatives: Vec<Vec<String>> = domains
+            .iter()
+            .map(|domain| {
+                domain
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|label| !label.is_empty())
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        if alternatives.is_empty() || alternatives.iter().any(Vec::is_empty) {
+            return None;
+        }
+        Some(alternatives)
     }
 
     /// What the rule does to `request`, which it matches. `None` when the
@@ -183,7 +243,9 @@ impl Rule {
             },
             RuleAction::Redirect(Redirect::Url(url)) => Some(RuleOutcome::Redirect(url.clone())),
             RuleAction::Redirect(Redirect::RegexSubstitution(substitution)) => {
-                let pattern = self.url_pattern.as_ref()?;
+                let Some(UrlPattern::Regex(pattern)) = &self.url_pattern else {
+                    return None;
+                };
                 let captures = pattern.captures(request.url.as_str())?;
                 let mut target = String::new();
                 captures.expand(substitution, &mut target);
@@ -193,13 +255,68 @@ impl Rule {
     }
 }
 
-/// The rules of one ruleset, in the order they were given.
+/// The rules of one ruleset, highest precedence first, and their index.
 #[derive(Clone, Debug, Default)]
 pub struct Ruleset {
     pub rules: Vec<Rule>,
     /// Rules that were left out, with the reason. Chrome also skips rules it
     /// cannot load in a static ruleset rather than rejecting the extension.
     pub skipped: Vec<SkippedRule>,
+    index: RuleIndex,
+}
+
+#[derive(Clone, Debug, Default)]
+struct RuleIndex {
+    /// Positions in `rules`, ascending, by the token they are filed under.
+    buckets: FxHashMap<Box<str>, Vec<u32>>,
+    /// Positions of rules with no token, ascending.
+    unindexed: Vec<u32>,
+}
+
+/// Tokens nearly every URL has. A rule is filed under one of these only if
+/// it has nothing better.
+fn is_common_token(token: &str) -> bool {
+    matches!(
+        token,
+        "http" | "https" | "www" | "com" | "net" | "org" | "js" | "html" | "php" | "ws" | "wss"
+    )
+}
+
+impl RuleIndex {
+    fn build(rules: &[Rule]) -> RuleIndex {
+        let alternatives: Vec<_> = rules.iter().map(Rule::index_alternatives).collect();
+        let mut counts: FxHashMap<&str, u32> = FxHashMap::default();
+        for alternative in alternatives.iter().flatten().flatten() {
+            for token in alternative {
+                *counts.entry(token.as_str()).or_default() += 1;
+            }
+        }
+        let mut index = RuleIndex::default();
+        for (position, rule_alternatives) in alternatives.iter().enumerate() {
+            let position = position as u32;
+            let Some(rule_alternatives) = rule_alternatives else {
+                index.unindexed.push(position);
+                continue;
+            };
+            for alternative in rule_alternatives {
+                let Some(best) = alternative.iter().min_by_key(|token| {
+                    (
+                        is_common_token(token),
+                        counts.get(token.as_str()).copied().unwrap_or(0),
+                        Reverse(token.len()),
+                    )
+                }) else {
+                    continue;
+                };
+                let bucket = index.buckets.entry(best.as_str().into()).or_default();
+                // A rule with two alternatives under one token is filed once.
+                if bucket.last() != Some(&position) {
+                    bucket.push(position);
+                }
+            }
+        }
+        index
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -237,22 +354,49 @@ impl Ruleset {
                 Err(reason) => ruleset.skipped.push(SkippedRule { id, reason }),
             }
         }
-        Ok(ruleset)
+        Ok(Ruleset::new(ruleset.rules, ruleset.skipped))
+    }
+
+    /// A ruleset of `rules`, sorted by precedence and indexed.
+    pub fn new(mut rules: Vec<Rule>, skipped: Vec<SkippedRule>) -> Ruleset {
+        rules.sort_by_key(|rule| (Reverse(rule.priority), rule.action.tie_break_rank()));
+        let index = RuleIndex::build(&rules);
+        Ruleset {
+            rules,
+            skipped,
+            index,
+        }
+    }
+
+    /// How many rules have no token, and so are tried on every request.
+    pub fn unindexed_rule_count(&self) -> usize {
+        self.index.unindexed.len()
     }
 
     /// The highest-priority rule matching `request` and its outcome, using
     /// Chrome's order for ties.
     pub fn evaluate(&self, request: &RequestDetails) -> Option<(&Rule, RuleOutcome)> {
-        self.rules
-            .iter()
-            .filter(|rule| rule.matches(request))
-            .filter_map(|rule| rule.outcome(request).map(|outcome| (rule, outcome)))
-            .min_by_key(|(rule, _)| {
-                (
-                    std::cmp::Reverse(rule.priority),
-                    rule.action.tie_break_rank(),
-                )
-            })
+        self.evaluate_prepared(&PreparedRequest::new(request))
+    }
+
+    /// [`Ruleset::evaluate`] for a request already prepared.
+    pub fn evaluate_prepared(&self, request: &PreparedRequest) -> Option<(&Rule, RuleOutcome)> {
+        let mut candidates = self.index.unindexed.clone();
+        for token in request.url.tokens() {
+            if let Some(bucket) = self.index.buckets.get(token) {
+                candidates.extend_from_slice(bucket);
+            }
+        }
+        candidates.sort_unstable();
+        candidates.dedup();
+        // Rules are in order of precedence, so the first that applies wins.
+        candidates.into_iter().find_map(|position| {
+            let rule = &self.rules[position as usize];
+            if !rule.matches(request) {
+                return None;
+            }
+            rule.outcome(request.details).map(|outcome| (rule, outcome))
+        })
     }
 }
 
@@ -352,16 +496,16 @@ impl RawRule {
 
         let url_pattern = match (&condition.url_filter, &condition.regex_filter) {
             (Some(_), Some(_)) => return Err("urlFilter and regexFilter are exclusive".into()),
-            (Some(filter), None) => Some(url_filter_to_regex(
+            (Some(filter), None) => Some(UrlPattern::Filter(UrlFilter::parse(
                 filter,
                 condition.is_url_filter_case_sensitive,
-            )?),
-            (None, Some(regex)) => Some(
+            )?)),
+            (None, Some(regex)) => Some(UrlPattern::Regex(
                 RegexBuilder::new(regex)
                     .case_insensitive(!condition.is_url_filter_case_sensitive)
                     .build()
                     .map_err(|error| error.to_string())?,
-            ),
+            )),
             (None, None) => None,
         };
 
@@ -391,45 +535,6 @@ impl RawRule {
             domain_type,
         })
     }
-}
-
-/// Compiles a `urlFilter` to a regular expression.
-///
-/// - `||` at the start anchors to the start of a host label.
-/// - `|` at the start or end anchors to the start or end of the URL.
-/// - `*` matches anything; `^` matches a separator or the end of the URL.
-pub fn url_filter_to_regex(filter: &str, case_sensitive: bool) -> Result<Regex, String> {
-    if !filter.is_ascii() {
-        return Err("urlFilter must be ASCII".into());
-    }
-    let mut pattern = String::new();
-    let mut rest = filter;
-    if let Some(after) = rest.strip_prefix("||") {
-        // Scheme, optional user info, then any whole subdomain labels.
-        pattern.push_str(r"^[a-z][a-z0-9+.\-]*://(?:[^/?#]*@)?(?:[^/?#]*\.)?");
-        rest = after;
-    } else if let Some(after) = rest.strip_prefix('|') {
-        pattern.push('^');
-        rest = after;
-    }
-    let (rest, anchored_end) = match rest.strip_suffix('|') {
-        Some(before) => (before, true),
-        None => (rest, false),
-    };
-    for character in rest.chars() {
-        match character {
-            '*' => pattern.push_str(".*"),
-            '^' => pattern.push_str(r"(?:[^A-Za-z0-9_\-.%]|$)"),
-            other => pattern.push_str(&regex::escape(&other.to_string())),
-        }
-    }
-    if anchored_end {
-        pattern.push('$');
-    }
-    RegexBuilder::new(&pattern)
-        .case_insensitive(!case_sensitive)
-        .build()
-        .map_err(|error| error.to_string())
 }
 
 /// `regexSubstitution` writes groups as `\1`; the `regex` crate wants `${1}`.
@@ -473,28 +578,6 @@ mod tests {
         let ruleset = Ruleset::parse(json).unwrap();
         assert!(ruleset.skipped.is_empty(), "{:?}", ruleset.skipped);
         ruleset
-    }
-
-    #[test]
-    fn domain_anchor_and_separator() {
-        let regex = url_filter_to_regex("||ads.example^", false).unwrap();
-        assert!(regex.is_match("https://ads.example/banner.js"));
-        assert!(regex.is_match("https://cdn.ads.example:8080/x"));
-        assert!(regex.is_match("http://ads.example"));
-        assert!(!regex.is_match("https://badads.example/"));
-        assert!(!regex.is_match("https://ads.example.com/"));
-        assert!(!regex.is_match("https://site.example/?u=https://ads.example/"));
-    }
-
-    #[test]
-    fn plain_anchors_and_wildcards() {
-        let regex = url_filter_to_regex("|https://*/track.gif|", false).unwrap();
-        assert!(regex.is_match("https://a.example/track.gif"));
-        assert!(!regex.is_match("https://a.example/track.gif?x"));
-        let unanchored = url_filter_to_regex("/pixel.", false).unwrap();
-        assert!(unanchored.is_match("https://a.example/img/PIXEL.png"));
-        let case_sensitive = url_filter_to_regex("/pixel.", true).unwrap();
-        assert!(!case_sensitive.is_match("https://a.example/img/PIXEL.png"));
     }
 
     #[test]
@@ -613,6 +696,76 @@ mod tests {
         assert_eq!(rules.skipped.len(), 2);
         assert_eq!(rules.skipped[0].id, Some(1));
         assert!(Ruleset::parse("{}").is_err());
+    }
+
+    /// The index must find exactly what trying every rule in order finds.
+    #[test]
+    fn index_agrees_with_trying_every_rule() {
+        let filters = [
+            "||ads.example^",
+            "||example^",
+            "/banner/",
+            "banner",
+            "|https://cdn.example/",
+            "track*pixel",
+            "*.gif|",
+            "^ad^",
+            "/ad^",
+            "-ad-",
+            "%20ad",
+            "cdn.example/lib",
+        ];
+        let mut json = Vec::new();
+        for (index, filter) in filters.iter().enumerate() {
+            for (offset, action) in ["block", "allow"].iter().enumerate() {
+                json.push(format!(
+                    r#"{{"id":{},"priority":{},"action":{{"type":"{action}"}},
+                        "condition":{{"urlFilter":"{filter}"}}}}"#,
+                    index * 2 + offset + 1,
+                    (index + offset) % 3 + 1,
+                ));
+            }
+        }
+        json.push(
+            r#"{"id":100,"action":{"type":"block"},
+                "condition":{"requestDomains":["tracker.example","x-y.test"]}}"#
+                .into(),
+        );
+        json.push(
+            r#"{"id":101,"priority":5,"action":{"type":"block"},
+                "condition":{"regexFilter":"/[0-9]+/pixel"}}"#
+                .into(),
+        );
+        let rules = ruleset(&format!("[{}]", json.join(",")));
+        // `banner`, `track*pixel` and `%20ad` (block and allow) and the regex.
+        assert_eq!(rules.unindexed_rule_count(), 7);
+
+        let urls = [
+            "https://ads.example/x",
+            "https://sub.ads.example/banner/1.gif",
+            "https://cdn.example/lib/track/a/pixel",
+            "https://a.example/ad/x",
+            "https://a.example/ad",
+            "https://a.example/bad-ad-x",
+            "https://a.example/q?x=%20ad",
+            "https://www.tracker.example/",
+            "https://x-y.test/",
+            "https://y.test/",
+            "https://a.example/12/pixel",
+            "https://example/",
+            "https://notbanner.example/",
+        ];
+        for url in urls {
+            let request = request(url, ResourceType::Image);
+            let prepared = PreparedRequest::new(&request);
+            let indexed = rules.evaluate_prepared(&prepared).map(|(rule, _)| rule.id);
+            let brute_force = rules
+                .rules
+                .iter()
+                .find(|rule| rule.matches(&prepared) && rule.outcome(&request).is_some())
+                .map(|rule| rule.id);
+            assert_eq!(indexed, brute_force, "{url}");
+        }
     }
 
     #[test]

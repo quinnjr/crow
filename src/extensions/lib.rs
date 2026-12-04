@@ -30,6 +30,7 @@ pub mod manifest;
 pub mod match_pattern;
 pub mod registry;
 pub mod request;
+pub mod url_filter;
 pub mod web_request;
 
 pub use registry::{ExtensionId, ExtensionRegistry, Verdict};

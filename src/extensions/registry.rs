@@ -12,7 +12,7 @@ use std::sync::Arc;
 use log::debug;
 use url::Url;
 
-use crate::dnr::{RuleOutcome, Ruleset};
+use crate::dnr::{PreparedRequest, RuleOutcome, Ruleset};
 use crate::manifest::{Manifest, Permission};
 use crate::request::RequestDetails;
 use crate::web_request::{BeforeRequestListener, BlockingResponse, RequestFilter};
@@ -152,12 +152,13 @@ impl ExtensionRegistry {
     /// extension wins.
     pub fn evaluate(&self, request: &RequestDetails) -> Verdict {
         let mut redirect = None;
+        let prepared = PreparedRequest::new(request);
 
         for extension in &self.extensions {
             let outcome = extension
                 .rulesets
                 .iter()
-                .filter_map(|(_, ruleset)| ruleset.evaluate(request))
+                .filter_map(|(_, ruleset)| ruleset.evaluate_prepared(&prepared))
                 .min_by_key(|(rule, outcome)| {
                     (
                         std::cmp::Reverse(rule.priority),
