@@ -15,7 +15,7 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
-use pixels::{Alpha, NoiseLayout, Snapshot};
+use pixels::{Alpha, FingerprintProtection, NoiseLayout, Snapshot};
 use script_bindings::interfaces::WebGL2RenderingContextHelpers;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{self, GenericSharedMemory};
@@ -49,7 +49,7 @@ use crate::dom::bindings::error::{ErrorResult, Fallible};
 use crate::dom::bindings::reflector::DomGlobal;
 use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::CanvasFingerprintProtection;
+use crate::dom::canvas::fingerprint_protection::fingerprint_protection;
 use crate::dom::globalscope::GlobalScope;
 #[cfg(feature = "webxr")]
 use crate::dom::promise::Promise;
@@ -628,7 +628,7 @@ impl WebGL2RenderingContext {
         ));
         let (src, _) = receiver.recv().unwrap();
         let mut src = src.to_vec();
-        CanvasFingerprintProtection::for_global(&self.global()).apply_to_pixels(
+        fingerprint_protection(&self.global()).apply_to_pixels(
             &mut src,
             read_pixels_noise_layout(
                 pixel_type,
@@ -662,7 +662,7 @@ impl WebGL2RenderingContext {
         layout: NoiseLayout,
         dst_byte_offset: usize,
         row_stride: usize,
-        protection: CanvasFingerprintProtection,
+        protection: FingerprintProtection,
     ) {
         // Read into memory with no pack buffer bound and no row length or skips:
         // otherwise GL would write into the pack buffer, or lay the rows out
@@ -1574,6 +1574,11 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             },
             _ => return self.base.BindBuffer(cx, target, buffer),
         };
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER &&
+            let Some(buffer) = buffer
+        {
+            buffer.mark_may_hold_gpu_output();
+        }
         self.base.bind_buffer_maybe(slot, target, buffer);
     }
 
@@ -1833,6 +1838,9 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return self.base.webgl_error(InvalidOperation);
         }
 
+        if read_buffer.may_hold_gpu_output() {
+            write_buffer.mark_may_hold_gpu_output();
+        }
         self.base.send_command(WebGLCommand::CopyBufferSubData(
             read_target,
             write_target,
@@ -1896,6 +1904,11 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             sender,
         ));
         let data = receiver.recv().unwrap();
+        let mut data = data.to_vec();
+        if bound_buffer.may_hold_gpu_output() {
+            fingerprint_protection(&self.global())
+                .apply_to_buffer(&mut data, src_byte_offset as u64);
+        }
         let dst_end = dst_byte_offset + copy_bytes;
         let dst_buffer = dst_buffer.as_mut_slice_safe(cx.no_gc()).unwrap_or(&mut []);
         dst_buffer[dst_byte_offset..dst_end].copy_from_slice(&data);
@@ -2549,7 +2562,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             }
         };
 
-        let protection = CanvasFingerprintProtection::for_global(&self.global());
+        let protection = fingerprint_protection(&self.global());
         if !protection.is_off() {
             let dst_byte_offset = dst_byte_offset +
                 skipped_bytes +
@@ -4922,6 +4935,9 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             if let Err(error) = buffer.set_target_maybe(target) {
                 return self.base.webgl_error(error);
             }
+            if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+                buffer.mark_may_hold_gpu_output();
+            }
 
             // for both the generic and the indexed bindings
             buffer.increment_attached_counter();
@@ -5001,6 +5017,9 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             }
             if let Err(error) = buffer.set_target_maybe(target) {
                 return self.base.webgl_error(error);
+            }
+            if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+                buffer.mark_may_hold_gpu_output();
             }
 
             // for both the generic and the indexed bindings

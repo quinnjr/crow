@@ -425,6 +425,16 @@ pub struct Preferences {
     /// set a stored value instead to keep them stable across restarts, and change
     /// it to rotate them. Web content cannot read it.
     pub privacy_fingerprinting_key: u64,
+    /// Restrict the system fonts pages can name, against font fingerprinting.
+    /// When on, a font family named in CSS or in `@font-face` `local()` only
+    /// matches a system font if it is on `privacy_font_allowlist`; other names
+    /// behave as if the font were not installed. Web fonts, generic families, and
+    /// fallback fonts for characters the page's fonts lack are not affected.
+    pub privacy_font_allowlist_enabled: bool,
+    /// Comma-separated, case-insensitive font family names that pages may use
+    /// when `privacy_font_allowlist_enabled` is on. Empty means a built-in list of
+    /// families common across desktop and mobile systems.
+    pub privacy_font_allowlist: String,
     /// The length of the session history, in navigations, for each `WebView. Back-forward
     /// cache entries that are more than `session_history_max_length` steps in the future or
     /// `session_history_max_length` steps in the past will be discarded. Navigating forward
@@ -644,6 +654,8 @@ impl Preferences {
             perf_thread_boost_enabled: true,
             privacy_canvas_fingerprint_protection: String::new(),
             privacy_fingerprinting_key: 0,
+            privacy_font_allowlist_enabled: false,
+            privacy_font_allowlist: String::new(),
             session_history_max_length: 20,
             shell_background_color_rgba: [1.0, 1.0, 1.0, 1.0],
             log_filter: String::new(),

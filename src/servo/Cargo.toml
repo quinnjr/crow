@@ -253,3 +253,7 @@ workspace = true
 [[test]]
 name = "multiprocess"
 harness = false
+
+[[test]]
+name = "multiprocess_canvas_fingerprint_protection"
+harness = false

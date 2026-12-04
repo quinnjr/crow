@@ -17,14 +17,23 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `privacy_canvas_fingerprint_protection` pref selects `off`, `noise`, or
   `block`. `noise` adds sparse keyed noise to pixels that script reads back
   (`toDataURL`, `toBlob`, `getImageData`, `OffscreenCanvas.convertToBlob`, and
-  WebGL `readPixels`, including into pixel pack buffers) and scales
-  `measureText` results by a tiny keyed factor. `block` returns transparent
-  black pixels instead. Results are stable for a site within a session and
-  differ across top-level sites, also for the same third-party frame. Both
-  modes report the masked renderer string for `WEBGL_debug_renderer_info`.
+  WebGL `readPixels`, including into pixel pack buffers) and to GPU output read
+  from buffers (WebGL 2 transform feedback via `getBufferSubData`, and WebGPU
+  storage, query, and texture data via `mapAsync`), and scales `measureText`
+  results by a tiny keyed factor. `block` returns zeroes instead. Results are
+  stable for a site within a session and differ across top-level sites, also
+  for the same third-party frame. Both modes report the masked renderer string
+  for `WEBGL_debug_renderer_info`. The mode can be changed at runtime, also in
+  multiprocess mode.
 - The `privacy_fingerprinting_key` pref, the secret behind fingerprinting
   protection keys. `Servo::new` sets a random one when it is 0; embedders can
   store their own to keep results stable across restarts.
+- A font allowlist against font fingerprinting, off by default. With
+  `privacy_font_allowlist_enabled`, a font family that a page names in CSS or
+  `@font-face` `local()` only matches a system font if it is on
+  `privacy_font_allowlist` (comma-separated; empty means a built-in list of
+  common families). Web fonts, generic families, and fallback fonts for
+  missing characters are not affected.
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
   features recorded before AI-assisted development began.

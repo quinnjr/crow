@@ -118,6 +118,10 @@ pub(crate) struct WebGLBuffer {
     capacity: Cell<usize>,
     /// <https://www.khronos.org/registry/OpenGL-Refpages/es2.0/xhtml/glGetBufferParameteriv.xml>
     usage: Cell<u32>,
+    /// Whether the GPU may have written into this buffer through transform
+    /// feedback, directly or by a copy from such a buffer. Reads of it are
+    /// subject to canvas fingerprinting protection.
+    may_hold_gpu_output: Cell<bool>,
     droppable: DroppableWebGLBuffer,
 }
 
@@ -128,6 +132,7 @@ impl WebGLBuffer {
             target: Default::default(),
             capacity: Default::default(),
             usage: Cell::new(WebGLRenderingContextConstants::STATIC_DRAW),
+            may_hold_gpu_output: Cell::new(false),
             droppable: DroppableWebGLBuffer::new(
                 id,
                 Default::default(),
@@ -195,6 +200,14 @@ impl WebGLBuffer {
 
     pub(crate) fn capacity(&self) -> usize {
         self.capacity.get()
+    }
+
+    pub(crate) fn may_hold_gpu_output(&self) -> bool {
+        self.may_hold_gpu_output.get()
+    }
+
+    pub(crate) fn mark_may_hold_gpu_output(&self) {
+        self.may_hold_gpu_output.set(true);
     }
 
     pub(crate) fn mark_for_deletion(&self, operation_fallibility: Operation) {

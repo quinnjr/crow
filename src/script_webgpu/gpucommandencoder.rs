@@ -314,6 +314,9 @@ where
         destination_offset: GPUSize64,
         size: GPUSize64,
     ) {
+        if source.may_hold_gpu_output() {
+            destination.mark_may_hold_gpu_output();
+        }
         self.send_command(CommandEncoderCommand::CopyBufferToBuffer {
             source: source.id().0,
             source_offset,
@@ -346,6 +349,8 @@ where
         destination: &GPUTexelCopyBufferInfo<D>,
         copy_size: GPUExtent3D,
     ) -> Fallible<()> {
+        // Textures may hold rendered pixels.
+        destination.buffer.mark_may_hold_gpu_output();
         self.send_command(CommandEncoderCommand::CopyTextureToBuffer {
             source: source.try_convert()?,
             destination: destination.convert(),

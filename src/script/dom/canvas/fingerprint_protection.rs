@@ -8,12 +8,12 @@
 //!
 //! The `privacy_canvas_fingerprint_protection` pref selects a mode:
 //!
-//! - `off` (or empty): pixels and text metrics are returned unchanged.
-//! - `noise`: pixels read back by script get sparse keyed noise (see
-//!   `pixels::add_fingerprint_noise`) and `measureText` results are scaled by
-//!   a tiny keyed factor.
-//! - `block`: pixels read back by script are transparent black. Text metrics
-//!   get the same keyed scaling as in `noise`.
+//! - `off` (or empty): data is returned unchanged.
+//! - `noise`: pixels read back by script, and GPU buffer contents that may hold
+//!   GPU output, get sparse keyed noise; `measureText` results are scaled by a
+//!   tiny keyed factor. See `pixels::FingerprintProtection`.
+//! - `block`: those pixels and buffer contents are zeroes. Text metrics get
+//!   the same keyed scaling as in `noise`.
 //!
 //! Any other value means `noise`, so a mistyped value leaves protection on.
 //!
@@ -27,7 +27,7 @@ use std::sync::LazyLock;
 
 use euclid::default::Point2D;
 use net_traits::pub_domains::Site;
-use pixels::{NoiseLayout, Snapshot};
+use pixels::{FingerprintProtection, Snapshot};
 use servo_config::pref;
 
 use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -35,64 +35,16 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::globalscope::GlobalScope;
 use crate::dom::window::Window;
 
-/// What to do to canvas data that script reads back.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum CanvasFingerprintProtection {
-    Off,
-    /// Add noise keyed by the contained value.
-    Noise(u64),
-    Block,
-}
-
-impl CanvasFingerprintProtection {
-    /// The protection that applies to data read back by `global`.
-    pub(crate) fn for_global(global: &GlobalScope) -> Self {
-        match pref!(privacy_canvas_fingerprint_protection).as_str() {
-            "" | "off" => Self::Off,
-            "block" => Self::Block,
-            _ => Self::Noise(key_for(global)),
-        }
-    }
-
-    pub(crate) fn is_off(&self) -> bool {
-        *self == Self::Off
-    }
-
-    /// Protect a snapshot of a canvas region whose top-left pixel is at
-    /// `origin` in the canvas.
-    pub(crate) fn apply_to_snapshot(&self, snapshot: &mut Snapshot, origin: Point2D<u32>) {
-        match *self {
-            Self::Off => {},
-            Self::Noise(key) => snapshot.add_fingerprint_noise(origin, key),
-            Self::Block => snapshot.clear_for_fingerprint_protection(),
-        }
-    }
-
-    /// Protect tightly packed rows of `width` pixels laid out as `layout`, read
-    /// from the surface rectangle whose first pixel is at `origin`.
-    pub(crate) fn apply_to_pixels(
-        &self,
-        bytes: &mut [u8],
-        layout: NoiseLayout,
-        width: u32,
-        origin: Point2D<u32>,
-    ) {
-        match *self {
-            Self::Off => {},
-            Self::Noise(key) => pixels::add_fingerprint_noise(bytes, layout, width, origin, key),
-            Self::Block => bytes.fill(0),
-        }
-    }
-
-    /// The factor by which to scale the metrics of `text` measured in `font`.
-    pub(crate) fn text_metrics_scale(&self, global: &GlobalScope, text: &str, font: &str) -> f64 {
-        if self.is_off() {
-            return 1.0;
-        }
-        let mut hasher = DefaultHasher::new();
-        text.hash(&mut hasher);
-        font.hash(&mut hasher);
-        pixels::text_metrics_noise_scale(key_for(global), hasher.finish())
+/// The protection that applies to data read back by `global`.
+pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtection {
+    match pref!(privacy_canvas_fingerprint_protection).as_str() {
+        "" | "off" => FingerprintProtection::Off,
+        "block" => FingerprintProtection::Block {
+            key: key_for(global),
+        },
+        _ => FingerprintProtection::Noise {
+            key: key_for(global),
+        },
     }
 }
 
@@ -103,7 +55,19 @@ pub(crate) fn protect_readback(
     snapshot: &mut Snapshot,
     origin: Point2D<u32>,
 ) {
-    CanvasFingerprintProtection::for_global(global).apply_to_snapshot(snapshot, origin);
+    fingerprint_protection(global).apply_to_snapshot(snapshot, origin);
+}
+
+/// The factor by which to scale the metrics of `text` measured in `font`.
+pub(crate) fn text_metrics_scale(global: &GlobalScope, text: &str, font: &str) -> f64 {
+    let protection = fingerprint_protection(global);
+    if protection.is_off() {
+        return 1.0;
+    }
+    let mut hasher = DefaultHasher::new();
+    text.hash(&mut hasher);
+    font.hash(&mut hasher);
+    protection.text_metrics_scale(hasher.finish())
 }
 
 /// Used when the embedder has not set `privacy_fingerprinting_key`, which

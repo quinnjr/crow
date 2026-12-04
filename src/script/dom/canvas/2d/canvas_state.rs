@@ -75,7 +75,7 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::num::Finite;
 use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::{CanvasFingerprintProtection, protect_readback};
+use crate::dom::canvas::fingerprint_protection::{protect_readback, text_metrics_scale};
 use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
 use crate::dom::canvaspattern::CanvasPattern;
 use crate::dom::dommatrix::DOMMatrix;
@@ -1712,11 +1712,7 @@ impl CanvasState {
 
         // Canvas fingerprinting protection: scale every metric by a tiny keyed
         // factor, so exact values cannot be hashed into a cross-site identifier.
-        let scale = CanvasFingerprintProtection::for_global(global).text_metrics_scale(
-            global,
-            &text,
-            &self.font().str(),
-        );
+        let scale = text_metrics_scale(global, &text, &self.font().str());
 
         TextMetrics::new(
             global,

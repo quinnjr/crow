@@ -8,7 +8,7 @@ use std::default::Default;
 use std::hash::{Hash, Hasher};
 use std::iter;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 use app_units::Au;
 use content_security_policy::Violation;
@@ -63,7 +63,7 @@ use crate::font_feature_values::{
 };
 use crate::font_store::{CrossThreadFontStore, FontStore};
 use crate::system_font_service_proxy::SystemFontServiceProxy;
-use crate::{FontData, LowercaseFontFamilyName, SkrifaFont};
+use crate::{FontData, LowercaseFontFamilyName, SkrifaFont, font_visibility};
 
 static SMALL_CAPS_SCALE_FACTOR: f32 = 0.8; // Matches FireFox (see gfxFont.h)
 
@@ -161,6 +161,11 @@ pub struct FontContext {
 
     have_removed_web_fonts: AtomicBool,
 
+    /// The [`font_visibility::signature`] that `resolved_font_groups` was
+    /// resolved under. When it changes, the groups are resolved again.
+    #[ignore_malloc_size_of = "Plain integer"]
+    font_visibility_signature: AtomicU64,
+
     /// Maps from a URL to all the `@font-face` rules that are currently waiting for the load to
     /// finish.
     currently_downloading_fonts: Mutex<HashMap<ServoUrl, Vec<WebFontDownloadState>>>,
@@ -253,6 +258,7 @@ impl FontContext {
             webrender_font_keys: RwLock::default(),
             webrender_font_instance_keys: RwLock::default(),
             have_removed_web_fonts: AtomicBool::new(false),
+            font_visibility_signature: AtomicU64::new(font_visibility::signature()),
             font_data: RwLock::default(),
             skrifa_font_cache: SkrifaFontCache {
                 web_fonts: Default::default(),
@@ -293,6 +299,17 @@ impl FontContext {
         style: ServoArc<FontStyleStruct>,
         size: Au,
     ) -> Arc<FontGroup> {
+        // Groups resolved under different font visibility settings may name
+        // fonts that are now hidden, or miss fonts that are now visible.
+        let visibility = font_visibility::signature();
+        if self
+            .font_visibility_signature
+            .swap(visibility, Ordering::Relaxed) !=
+            visibility
+        {
+            self.resolved_font_groups.write().clear();
+        }
+
         let cache_key = FontGroupCacheKey { size, style };
         if let Some(font_group) = self.resolved_font_groups.read().get(&cache_key) {
             return font_group.clone();
@@ -443,6 +460,15 @@ impl FontContext {
     ) -> Vec<FontTemplateRef> {
         self.matching_web_font_templates(descriptor_to_match, family_descriptor)
             .unwrap_or_else(|| {
+                // A family the page names must be on the font allowlist, if
+                // there is one. Generic families and fallback lookups
+                // (`FontSearchScope::Local`) are not restricted.
+                if family_descriptor.scope == FontSearchScope::Any &&
+                    let SingleFontFamily::FamilyName(family_name) = &family_descriptor.family &&
+                    !font_visibility::is_family_visible(&family_name.name)
+                {
+                    return Vec::new();
+                }
                 self.system_font_service_proxy.find_matching_font_templates(
                     Some(descriptor_to_match),
                     &family_descriptor.family,
@@ -1137,6 +1163,7 @@ impl FontContext {
                     None
                 }
             })
+            .filter(|family_name| font_visibility::is_family_visible(&family_name.name))
             .map(|family_name| {
                 let family = SingleFontFamily::FamilyName(FamilyName {
                     name: family_name.name.clone(),

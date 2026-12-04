@@ -149,6 +149,113 @@ pub fn text_metrics_noise_scale(key: u64, subject: u64) -> f64 {
     }
 }
 
+/// Domain separator, so buffer noise never lines up with pixel noise.
+const BUFFER_NOISE_DOMAIN: u64 = 0x6275_6666_6572_6e7a;
+
+/// Perturb a range of a GPU buffer in place, keyed by `key`. `bytes` is the
+/// part of the buffer that starts at byte `buffer_offset`.
+///
+/// Buffer contents have no known layout, so the buffer is treated as 4-byte
+/// elements aligned to the start of the buffer, which matches 32-bit floats and
+/// integers and RGBA8 texels. The least significant bit of a sparse, keyed set
+/// of elements is flipped. Elements that are entirely zero (as far as `bytes`
+/// covers them) are left alone. The noise depends on each element's position
+/// in the buffer, so any sub-range reads back the same bytes as a full read.
+pub fn add_buffer_fingerprint_noise(bytes: &mut [u8], buffer_offset: u64, key: u64) {
+    let low_byte = if cfg!(target_endian = "little") { 0 } else { 3 };
+    let mask = (1u64 << FLIP_DENSITY_SHIFT) - 1;
+    let end = buffer_offset + bytes.len() as u64;
+    let first_element = buffer_offset / 4;
+    let last_element = end.div_ceil(4);
+    for element in first_element..last_element {
+        let element_start = element * 4;
+        let target = element_start + low_byte;
+        if target < buffer_offset || target >= end {
+            continue;
+        }
+        let covered = element_start.max(buffer_offset) - buffer_offset..
+            (element_start + 4).min(end) - buffer_offset;
+        if bytes[covered.start as usize..covered.end as usize]
+            .iter()
+            .all(|&byte| byte == 0)
+        {
+            continue;
+        }
+        let bits = splitmix64(key ^ BUFFER_NOISE_DOMAIN ^ splitmix64(element));
+        if bits & mask != 0 {
+            continue;
+        }
+        bytes[(target - buffer_offset) as usize] ^= 1;
+    }
+}
+
+/// What fingerprinting protection does to data that script reads back from
+/// canvases and GPU buffers. Each embedder-facing mode is described on the
+/// `privacy_canvas_fingerprint_protection` preference.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FingerprintProtection {
+    Off,
+    /// Add sparse noise keyed by `key`.
+    Noise {
+        key: u64,
+    },
+    /// Return zeroes. `key` still keys text metric scaling.
+    Block {
+        key: u64,
+    },
+}
+
+impl FingerprintProtection {
+    pub fn is_off(&self) -> bool {
+        *self == Self::Off
+    }
+
+    /// Protect a snapshot of a canvas region whose top-left pixel is at
+    /// `origin` in the canvas.
+    pub fn apply_to_snapshot(&self, snapshot: &mut Snapshot, origin: Point2D<u32>) {
+        match *self {
+            Self::Off => {},
+            Self::Noise { key } => snapshot.add_fingerprint_noise(origin, key),
+            Self::Block { .. } => snapshot.clear_for_fingerprint_protection(),
+        }
+    }
+
+    /// Protect tightly packed rows of `width` pixels laid out as `layout`, read
+    /// from the surface rectangle whose first pixel is at `origin`.
+    pub fn apply_to_pixels(
+        &self,
+        bytes: &mut [u8],
+        layout: NoiseLayout,
+        width: u32,
+        origin: Point2D<u32>,
+    ) {
+        match *self {
+            Self::Off => {},
+            Self::Noise { key } => add_fingerprint_noise(bytes, layout, width, origin, key),
+            Self::Block { .. } => bytes.fill(0),
+        }
+    }
+
+    /// Protect bytes read from a GPU buffer that may hold GPU output, starting
+    /// at byte `buffer_offset` of the buffer.
+    pub fn apply_to_buffer(&self, bytes: &mut [u8], buffer_offset: u64) {
+        match *self {
+            Self::Off => {},
+            Self::Noise { key } => add_buffer_fingerprint_noise(bytes, buffer_offset, key),
+            Self::Block { .. } => bytes.fill(0),
+        }
+    }
+
+    /// The factor by which to scale text metrics. `subject` identifies what was
+    /// measured; see [`text_metrics_noise_scale`].
+    pub fn text_metrics_scale(&self, subject: u64) -> f64 {
+        match *self {
+            Self::Off => 1.0,
+            Self::Noise { key } | Self::Block { key } => text_metrics_noise_scale(key, subject),
+        }
+    }
+}
+
 impl Snapshot {
     /// Convert to unpremultiplied pixels and add keyed fingerprinting noise.
     /// `origin` is where this snapshot's top-left pixel sits in the canvas.
@@ -192,7 +299,9 @@ impl Snapshot {
 mod test {
     use euclid::default::Point2D;
 
-    use super::{NoiseLayout, add_fingerprint_noise, text_metrics_noise_scale};
+    use super::{
+        NoiseLayout, add_buffer_fingerprint_noise, add_fingerprint_noise, text_metrics_noise_scale,
+    };
 
     const WIDTH: u32 = 64;
 
@@ -329,5 +438,35 @@ mod test {
             })
             .count();
         assert!(differing > 50, "{differing}");
+    }
+
+    #[test]
+    fn buffer_noise_is_one_ulp_per_float_and_matches_sub_ranges() {
+        let floats: Vec<f32> = (1..=4096).map(|i| i as f32 * 0.37).collect();
+        let original: Vec<u8> = floats.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let mut full = original.clone();
+        add_buffer_fingerprint_noise(&mut full, 0, 11);
+        let mut changed = 0;
+        for (before, after) in original.chunks_exact(4).zip(full.chunks_exact(4)) {
+            let before = u32::from_ne_bytes(before.try_into().unwrap());
+            let after = u32::from_ne_bytes(after.try_into().unwrap());
+            assert!(before.abs_diff(after) <= 1);
+            changed += u32::from(before != after);
+        }
+        assert!((128..=512).contains(&changed), "{changed}");
+
+        // Unaligned and aligned sub-ranges read back the same bytes.
+        for (start, len) in [(0, 64), (3, 61), (8, 4000), (1001, 7), (16380, 4)] {
+            let mut part = original[start..start + len].to_vec();
+            add_buffer_fingerprint_noise(&mut part, start as u64, 11);
+            assert_eq!(part, full[start..start + len], "range {start}+{len}");
+        }
+    }
+
+    #[test]
+    fn buffer_noise_leaves_zero_elements_alone() {
+        let mut zeroes = vec![0u8; 4096];
+        add_buffer_fingerprint_noise(&mut zeroes, 40, 9);
+        assert!(zeroes.iter().all(|&b| b == 0));
     }
 }

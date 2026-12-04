@@ -101,6 +101,137 @@ window.fp = {
     const ext = gl.getExtension("WEBGL_debug_renderer_info");
     return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "no extension";
   },
+  // Captures shader output with transform feedback and reads it back, directly
+  // and after copying it into another buffer.
+  transformFeedback() {
+    const gl = fp.gl("webgl2");
+    // Reports the first call that raised a GL error.
+    const check = step => {
+      const error = gl.getError();
+      if (error) throw new Error(`${step}: GL error ${error}`);
+    };
+    try {
+      const shader = (type, source) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, source);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          throw new Error("compile failed: " + gl.getShaderInfoLog(s));
+        }
+        return s;
+      };
+      const program = gl.createProgram();
+      gl.attachShader(program, shader(gl.VERTEX_SHADER, `#version 300 es
+        out float v;
+        void main() {
+          v = sin(float(gl_VertexID) * 1.7) * 0.123456 + 1.0;
+          gl_Position = vec4(0.0);
+        }`));
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `#version 300 es
+        precision mediump float;
+        out vec4 c;
+        void main() { c = vec4(1.0); }`));
+      gl.transformFeedbackVaryings(program, ["v"], gl.SEPARATE_ATTRIBS);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error("link failed: " + gl.getProgramInfoLog(program));
+      }
+      gl.useProgram(program);
+      check("program");
+      const count = 1024;
+      // Servo has no default transform feedback object, so bind one.
+      gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, gl.createTransformFeedback());
+      const captured = gl.createBuffer();
+      gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, captured);
+      gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, count * 4, gl.STREAM_READ);
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, captured);
+      check("bind feedback buffer");
+      gl.enable(gl.RASTERIZER_DISCARD);
+      gl.beginTransformFeedback(gl.POINTS);
+      check("beginTransformFeedback");
+      gl.drawArrays(gl.POINTS, 0, count);
+      check("drawArrays");
+      gl.endTransformFeedback();
+      gl.disable(gl.RASTERIZER_DISCARD);
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);
+      check("endTransformFeedback");
+
+      const direct = new Uint8Array(count * 4);
+      gl.bindBuffer(gl.COPY_READ_BUFFER, captured);
+      gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, direct);
+      check("getBufferSubData");
+
+      const copy = gl.createBuffer();
+      gl.bindBuffer(gl.COPY_WRITE_BUFFER, copy);
+      gl.bufferData(gl.COPY_WRITE_BUFFER, count * 4, gl.STREAM_READ);
+      gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, count * 4);
+      check("copyBufferSubData");
+      const copied = new Uint8Array(count * 4);
+      gl.getBufferSubData(gl.COPY_WRITE_BUFFER, 0, copied);
+      check("getBufferSubData of the copy");
+      return {
+        hash: fp.hash(direct),
+        allZero: direct.every(v => v === 0),
+        copyMatches: direct.every((v, i) => v === copied[i]),
+      };
+    } catch (error) {
+      return String(error);
+    }
+  },
+  // Data the page uploaded itself and never ran through the GPU.
+  plainBufferUntouched() {
+    const gl = fp.gl("webgl2");
+    const data = new Float32Array(1024).map((_, i) => 1 + i * 0.37);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.COPY_READ_BUFFER, buffer);
+    gl.bufferData(gl.COPY_READ_BUFFER, data, gl.STATIC_READ);
+    const out = new Float32Array(1024);
+    gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, out);
+    return out.every((v, i) => v === data[i]);
+  },
+  textWidthIn(family) {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `32px ${family}`;
+    return ctx.measureText("mmmmmmmmmmlli WWW 0123456789").width;
+  },
+  async webgpuReadback() {
+    if (!navigator.gpu) return "no navigator.gpu";
+    const adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) return "no adapter";
+    const device = await adapter.requestDevice();
+    const size = 4096;
+    const data = new Float32Array(size / 4).map((_, i) => 1 + i * 0.37);
+    const readThrough = async (usage) => {
+      const source = device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(source, 0, data);
+      const read = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      const encoder = device.createCommandEncoder();
+      encoder.copyBufferToBuffer(source, 0, read, 0, size);
+      device.queue.submit([encoder.finish()]);
+      await read.mapAsync(GPUMapMode.READ);
+      const bytes = new Uint8Array(read.getMappedRange().slice(0));
+      read.unmap();
+      return bytes;
+    };
+    // A storage buffer may hold shader output, so reads of it are protected.
+    const storage = await readThrough(GPUBufferUsage.STORAGE);
+    // A buffer that only ever held the page's own data is returned unchanged.
+    const plain = await readThrough(0);
+    const original = new Uint8Array(data.buffer);
+    return {
+      hash: fp.hash(storage),
+      allZero: storage.every(v => v === 0),
+      storageUnchanged: storage.every((v, i) => v === original[i]),
+      plainUnchanged: plain.every((v, i) => v === original[i]),
+    };
+  },
+  startWebgpuReadback() {
+    window.webgpuResult = undefined;
+    fp.webgpuReadback().then(
+      result => { window.webgpuResult = result; },
+      error => { window.webgpuResult = "error: " + error; });
+    return true;
+  },
 };
 true
 "##;
@@ -124,6 +255,35 @@ fn eval(servo_test: &ServoTest, webview: &WebView, script: &str) -> JSValue {
         .unwrap_or_else(|error| panic!("{script} failed: {error:?}"))
 }
 
+/// Runs `fp.webgpuReadback()` and waits for its result.
+fn webgpu_readback(servo_test: &ServoTest, webview: &WebView) -> JSValue {
+    assert_eq!(
+        eval(servo_test, webview, "fp.startWebgpuReadback()"),
+        JSValue::Boolean(true)
+    );
+    for _ in 0..10_000 {
+        let result = eval(
+            servo_test,
+            webview,
+            "window.webgpuResult === undefined ? null : window.webgpuResult",
+        );
+        if result != JSValue::Null {
+            return result;
+        }
+    }
+    panic!("WebGPU readback did not finish");
+}
+
+fn object_field(value: &JSValue, field: &str) -> JSValue {
+    let JSValue::Object(fields) = value else {
+        panic!("expected an object, got {value:?}");
+    };
+    fields
+        .get(field)
+        .cloned()
+        .unwrap_or_else(|| panic!("{field} missing from {value:?}"))
+}
+
 fn set_mode(servo_test: &ServoTest, mode: &str) {
     servo_test.servo().set_preference(
         "privacy_canvas_fingerprint_protection",
@@ -138,6 +298,7 @@ fn test_canvas_fingerprint_protection() {
         preferences.network_http_proxy_uri = String::new();
         preferences.network_https_proxy_uri = String::new();
         preferences.dom_webgl2_enabled = true;
+        preferences.dom_webgpu_enabled = true;
         builder.preferences(preferences)
     });
     // Each data: URL page has its own opaque origin, so these are two sites.
@@ -153,6 +314,25 @@ fn test_canvas_fingerprint_protection() {
     let clean_webgl = eval_a("fp.readPixelsHash('webgl')");
     let clean_webgl2 = eval_a("fp.readPixelsHash('webgl2')");
     assert_eq!(eval_a("fp.imageHash()"), clean_image);
+    let clean_feedback = eval_a("fp.transformFeedback()");
+    assert!(
+        matches!(clean_feedback, JSValue::Object(_)),
+        "transform feedback failed: {clean_feedback:?}"
+    );
+    assert_eq!(
+        object_field(&clean_feedback, "copyMatches"),
+        JSValue::Boolean(true)
+    );
+    let clean_gpu = webgpu_readback(&servo_test, &site_a);
+    let webgpu_available = matches!(clean_gpu, JSValue::Object(_));
+    if webgpu_available {
+        assert_eq!(
+            object_field(&clean_gpu, "storageUnchanged"),
+            JSValue::Boolean(true)
+        );
+    } else {
+        eprintln!("Skipping the WebGPU checks: {clean_gpu:?}");
+    }
     assert_ne!(
         eval_a("fp.unmaskedRenderer()"),
         JSValue::String("Mozilla/Servo".into())
@@ -183,6 +363,38 @@ fn test_canvas_fingerprint_protection() {
         JSValue::String("Mozilla/Servo".into()),
     );
 
+    // GPU output read back from WebGL 2 and WebGPU buffers is noised, and so is
+    // a copy of it, while the page's own buffer data is not.
+    let noised_feedback = eval_a("fp.transformFeedback()");
+    assert_ne!(
+        object_field(&noised_feedback, "hash"),
+        object_field(&clean_feedback, "hash")
+    );
+    assert_eq!(
+        object_field(&eval_a("fp.transformFeedback()"), "hash"),
+        object_field(&noised_feedback, "hash")
+    );
+    assert_eq!(
+        object_field(&noised_feedback, "copyMatches"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(eval_a("fp.plainBufferUntouched()"), JSValue::Boolean(true));
+    if webgpu_available {
+        let noised_gpu = webgpu_readback(&servo_test, &site_a);
+        assert_eq!(
+            object_field(&noised_gpu, "storageUnchanged"),
+            JSValue::Boolean(false)
+        );
+        assert_eq!(
+            object_field(&noised_gpu, "plainUnchanged"),
+            JSValue::Boolean(true)
+        );
+        assert_eq!(
+            object_field(&webgpu_readback(&servo_test, &site_a), "hash"),
+            object_field(&noised_gpu, "hash")
+        );
+    }
+
     // A different site sees different noise, so the two cannot be linked.
     assert_ne!(eval(&servo_test, &site_b, "fp.imageHash()"), noised_image);
     assert_ne!(eval(&servo_test, &site_b, "fp.dataUrl()"), noised_data_url);
@@ -203,10 +415,69 @@ fn test_canvas_fingerprint_protection() {
         eval_a("fp.packBufferMatchesDirectRead()"),
         JSValue::Boolean(true),
     );
+    assert_eq!(
+        object_field(&eval_a("fp.transformFeedback()"), "allZero"),
+        JSValue::Boolean(true)
+    );
+    if webgpu_available {
+        let blocked_gpu = webgpu_readback(&servo_test, &site_a);
+        assert_eq!(
+            object_field(&blocked_gpu, "allZero"),
+            JSValue::Boolean(true)
+        );
+        assert_eq!(
+            object_field(&blocked_gpu, "plainUnchanged"),
+            JSValue::Boolean(true)
+        );
+    }
 
     // An unknown mode protects rather than switching protection off.
     set_mode(&servo_test, "nosie");
     assert_eq!(eval_a("fp.imageHash()"), noised_image);
+
+    // Font allowlist. Find a named family that is installed: one whose text is
+    // a different width from the generic fallback.
+    set_mode(&servo_test, "off");
+    let width_in = |family: &str| eval_a(&format!("fp.textWidthIn({family:?})"));
+    let fallback_width = width_in("monospace");
+    let installed = [
+        "DejaVu Sans",
+        "Liberation Sans",
+        "Noto Sans",
+        "Arial",
+        "Helvetica",
+        "Segoe UI",
+    ]
+    .into_iter()
+    .map(|name| (name, format!("\"{name}\", monospace")))
+    .find(|(_, family)| width_in(family) != fallback_width);
+    match installed {
+        Some((name, family)) => {
+            let installed_width = width_in(&family);
+            let set_allowlist = |enabled: bool, list: &str| {
+                servo_test
+                    .servo()
+                    .set_preference("privacy_font_allowlist_enabled", PrefValue::Bool(enabled));
+                servo_test
+                    .servo()
+                    .set_preference("privacy_font_allowlist", PrefValue::Str(list.into()));
+            };
+            // Not on the list: behaves as if not installed.
+            set_allowlist(true, "Some Other Font");
+            assert_eq!(width_in(&family), fallback_width, "{name} should be hidden");
+            // On the list, in any case: visible again.
+            set_allowlist(true, &format!("Some Other Font, {}", name.to_uppercase()));
+            assert_eq!(
+                width_in(&family),
+                installed_width,
+                "{name} should be visible"
+            );
+            // Off: visible.
+            set_allowlist(false, "Some Other Font");
+            assert_eq!(width_in(&family), installed_width);
+        },
+        None => eprintln!("Skipping the font allowlist checks: no candidate font is installed"),
+    }
 
     drop(site_a);
     drop(site_b);

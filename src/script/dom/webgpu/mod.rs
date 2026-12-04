@@ -218,6 +218,10 @@ impl WebGPUGlobalTrait<crate::DomTypeHolder> for GlobalScope {
     ) {
         self.add_gpu_device(device)
     }
+
+    fn fingerprint_protection(&self) -> pixels::FingerprintProtection {
+        crate::dom::canvas::fingerprint_protection::fingerprint_protection(self)
+    }
 }
 
 impl WebGPUHTMLVideoTrait<crate::DomTypeHolder> for HTMLVideoElement {

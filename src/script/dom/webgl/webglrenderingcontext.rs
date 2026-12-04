@@ -61,7 +61,7 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::reflector::DomGlobal;
 use crate::dom::bindings::root::{DomOnceCell, DomRoot, MutNullableDom};
 use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::CanvasFingerprintProtection;
+use crate::dom::canvas::fingerprint_protection::fingerprint_protection;
 use crate::dom::event::{Event, EventBubbles, EventCancelable};
 #[cfg(feature = "webgl_backtrace")]
 use crate::dom::globalscope::GlobalScope;
@@ -2457,7 +2457,7 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
             WEBGLDebugRendererInfoConstants::UNMASKED_RENDERER_WEBGL => {
                 // The real GPU vendor and renderer are a strong fingerprint, so
                 // canvas fingerprinting protection reports the masked value.
-                if !CanvasFingerprintProtection::for_global(&self.global()).is_off() {
+                if !fingerprint_protection(&self.global()).is_off() {
                     "Mozilla/Servo".to_jsval(cx, retval);
                     return;
                 }
@@ -4260,7 +4260,7 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
         ));
         let (src, _) = receiver.recv().unwrap();
         let mut src = src.to_vec();
-        CanvasFingerprintProtection::for_global(&self.global()).apply_to_pixels(
+        fingerprint_protection(&self.global()).apply_to_pixels(
             &mut src,
             NoiseLayout::RGBA8,
             src_rect.size.width,
