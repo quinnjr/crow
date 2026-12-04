@@ -343,7 +343,8 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
                     let Some(font) = font_cache.get(identifier) else {
                         return;
                     };
-                    self_
+                    // Glyphs that fail to render are skipped; the rest are still drawn.
+                    if let Err(error) = self_
                         .ctx
                         .glyph_run(&mut self_.resources, font)
                         .font_size(text_run.pt_size)
@@ -353,7 +354,10 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
                                 x: glyph_and_position.point.x,
                                 y: glyph_and_position.point.y,
                             },
-                        ));
+                        ))
+                    {
+                        log::warn!("Failed to render some glyphs: {error:?}");
+                    }
                 });
             }
         })
@@ -450,7 +454,8 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
                     let Some(font) = font_cache.get(identifier) else {
                         return;
                     };
-                    self_
+                    // Glyphs that fail to render are skipped; the rest are still drawn.
+                    if let Err(error) = self_
                         .ctx
                         .glyph_run(&mut self_.resources, font)
                         .font_size(text_run.pt_size)
@@ -460,7 +465,10 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
                                 x: glyph_and_position.point.x,
                                 y: glyph_and_position.point.y,
                             },
-                        ));
+                        ))
+                    {
+                        log::warn!("Failed to render some glyphs: {error:?}");
+                    }
                 });
             }
         })
