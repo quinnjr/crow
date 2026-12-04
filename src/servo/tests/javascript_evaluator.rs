@@ -129,3 +129,32 @@ fn runs_in_csp_restricted() {
     let result = evaluate_javascript(&servo_test, webview.clone(), "document.readyState");
     assert_eq!(result, Ok(JSValue::String("complete".into())));
 }
+
+#[test]
+fn test_typescript_script_does_not_run_without_spacey() {
+    // Only Spacey can erase TypeScript's types, so with the default engine a script with a
+    // TypeScript type is a data block, like any other unknown type.
+    let servo_test = ServoTest::new();
+    let delegate = Rc::new(WebViewDelegateImpl::default());
+    let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
+        .delegate(delegate.clone())
+        .build();
+
+    // The JavaScript script is the control: it shows that appended scripts run here.
+    let result = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "(() => { \
+             const append = (type, text) => { \
+                 const s = document.createElement('script'); \
+                 s.type = type; \
+                 s.text = text; \
+                 document.body.appendChild(s); \
+             }; \
+             append('text/typescript', 'window.ranTypeScript = true;'); \
+             append('text/javascript', 'window.ranJavaScript = true;'); \
+             return typeof window.ranTypeScript + ' ' + typeof window.ranJavaScript; \
+         })()",
+    );
+    assert_eq!(result, Ok(JSValue::String("undefined boolean".into())));
+}
