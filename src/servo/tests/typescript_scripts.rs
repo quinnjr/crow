@@ -14,6 +14,7 @@
 mod common;
 
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use crow::{JSValue, Preferences, WebView, WebViewBuilder};
 use http::{HeaderValue, header};
@@ -57,7 +58,8 @@ fn run_inline_script(
     value: &str,
     source: &str,
 ) -> String {
-    // A function keeps `s` out of the global scope, which every call shares.
+    // A function keeps `s` out of the global scope, which every call shares. The arguments are
+    // quoted with `{:?}`, which gives a valid JavaScript string literal for ASCII text only.
     let script = format!(
         "(() => {{ \
              errors.length = 0; \
@@ -172,13 +174,17 @@ fn test_external_typescript_script_types_are_erased_and_run() {
 
     // The script is fetched and run asynchronously; every evaluation spins the event loop.
     let check = "window.scriptDone ? 'done ' + errors.join('|') : ''";
-    let mut errors = String::new();
-    for _ in 0..100 {
-        errors = evaluate_to_string(&servo_test, &webview, check);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let errors = loop {
+        let errors = evaluate_to_string(&servo_test, &webview, check);
         if !errors.is_empty() {
-            break;
+            break errors;
         }
-    }
+        assert!(
+            Instant::now() < deadline,
+            "the external TypeScript script never loaded or failed to load"
+        );
+    };
     server.close();
     assert!(errors.contains("external-ts-marker 5"), "{errors}");
 }
