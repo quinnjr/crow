@@ -99,6 +99,23 @@ excludes it.
 When you fix a bug that fuzzing found, add the minimized input to
 `seeds/<target>/` and a regression test to the crate that had the bug.
 
+## Scheduled fuzzing
+
+`.github/workflows/fuzz.yml` fuzzes every target each night at 04:00 UTC, for
+30 minutes per target, in parallel jobs that use one fuzzing process per core.
+New targets are picked up without changing the workflow. The corpus each run
+grows is cached and starts the next run. A crash fails that target's job and
+uploads its input as the `fuzz-crash-<target>` artifact; the job summary says
+how to reproduce it.
+
+To run it by hand, with other targets or another time limit (up to an hour):
+
+```sh
+gh workflow run fuzz.yml --repo quinnjr/crow -f seconds=600 -f targets="url_parse"
+```
+
+GitHub runs scheduled workflows only from the default branch, `develop`.
+
 ## Coverage
 
 ```sh

@@ -33,7 +33,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   a dictionary, libFuzzer options and seed inputs. `scripts/fuzz.sh` and
   `scripts\fuzz.ps1` build and run them with AddressSanitizer, debug
   assertions, and time and memory limits. `smoke` fuzzes every target for a
-  minute. See `fuzz/README.md`.
+  minute. A nightly workflow, `.github/workflows/fuzz.yml`, fuzzes each
+  target for 30 minutes and keeps the corpus between runs. See
+  `fuzz/README.md`.
 
 ### Changed
 
