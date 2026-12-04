@@ -129,8 +129,6 @@ skip = [
     "rand",
     "rand_core",
     "sha1",
-    # getrandom 0.3 and 0.4 use different r-efi versions
-    "r-efi",
 
     # duplicated by blurz/blurmock
     "hex",
@@ -171,8 +169,6 @@ skip = [
     "shlex",
 
     # duplicated by mozjs which brings in new versions
-    "anstream",
-    "anstyle-parse",
     "syn",
     "toml",
     "toml_datetime",
@@ -183,27 +179,19 @@ skip = [
     "darling_core",
     "darling_macro",
 
-    # polling and anstyle moved to windows-sys 0.101; most crates are on 0.61
+    # polling, os_pipe and anstyle moved to windows-sys 0.101; most crates
+    # are on 0.61, and ring, rustix 0.38 and winit are still on 0.52
     "windows-sys",
     "windows-link",
 
     # flate2 uses miniz_oxide 0.9, png and exr still use 0.8
     "miniz_oxide",
 
-    # Stylo's derive crates still use synstructure 0.13 (syn 2)
+    # Stylo and WebRender derive crates still use synstructure 0.13 (syn 2)
     "synstructure",
 ]
 
-# github.com organizations to allow git sources for
-[sources.allow-org]
-github = [
-    "servo",
-]
-
-# On our releases we switch to crates.io dependencies,
-# so explicitly allow unused allow-org entries to avoid errors.
 [sources]
-unused-allowed-org = "allow"
 # skia-rs rasterizes SVG images. Its SVG web-content support is not on
 # crates.io yet, so it comes from a pinned git revision.
 allow-git = [

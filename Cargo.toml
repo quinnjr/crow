@@ -47,7 +47,7 @@ base64 = "0.23.1"
 base64ct = { version = "1.8", features = ["alloc"] }
 bitflags = "2.13"
 blurmock = "0.1.3"
-brotli = "9.1.3"
+brotli = "9.1.5"
 btleplug = "0.13"
 buf-read-ext = "0.4"
 byte-slice-cast = "1.2.3"
