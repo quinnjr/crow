@@ -1280,12 +1280,22 @@ impl WebGLImpl {
                     // We don't want any alignment padding on pixel rows.
                     gl.pixel_store_i32(glow::PACK_ALIGNMENT, 1);
                     // `pixels` holds exactly the tightly packed rows. A row length or
-                    // skip left over from a `ReadPixelsPP` would make GL write past it.
-                    if state.webgl_version == WebGLVersion::WebGL2 {
+                    // skip left over from a `ReadPixelsPP` would make GL write past it,
+                    // and a bound pixel pack buffer would make GL write into it.
+                    let webgl2 = state.webgl_version == WebGLVersion::WebGL2;
+                    let pack_buffer = if webgl2 {
                         gl.pixel_store_i32(glow::PACK_ROW_LENGTH, 0);
                         gl.pixel_store_i32(glow::PACK_SKIP_ROWS, 0);
                         gl.pixel_store_i32(glow::PACK_SKIP_PIXELS, 0);
-                    }
+                        let binding = gl.get_parameter_i32(gl::PIXEL_PACK_BUFFER_BINDING);
+                        let buffer = NonZeroU32::new(binding as u32).map(gl::NativeBuffer);
+                        if buffer.is_some() {
+                            gl.bind_buffer(gl::PIXEL_PACK_BUFFER, None);
+                        }
+                        buffer
+                    } else {
+                        None
+                    };
                     gl.read_pixels(
                         rect.origin.x as i32,
                         rect.origin.y as i32,
@@ -1294,7 +1304,10 @@ impl WebGLImpl {
                         format,
                         pixel_type,
                         glow::PixelPackData::Slice(Some(&mut pixels)),
-                    )
+                    );
+                    if pack_buffer.is_some() {
+                        gl.bind_buffer(gl::PIXEL_PACK_BUFFER, pack_buffer);
+                    }
                 };
                 let alpha_mode = match (attributes.alpha, attributes.premultiplied_alpha) {
                     (true, premultiplied) => SnapshotAlphaMode::Transparent { premultiplied },

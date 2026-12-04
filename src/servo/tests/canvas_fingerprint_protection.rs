@@ -50,6 +50,15 @@ window.fp = {
     return canvas.toDataURL();
   },
   imageHash() { return fp.hash(fp.draw().getImageData(0, 0, 64, 32).data); },
+  // toDataURL of a WebGL 2 canvas while a pixel pack buffer is bound.
+  dataUrlWithPackBuffer() {
+    const gl = fp.gl("webgl2");
+    const before = gl.canvas.toDataURL();
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, 16 * 16 * 4, gl.STREAM_READ);
+    return gl.canvas.toDataURL() === before && gl.getError() === 0;
+  },
   imageAllZero() { return fp.draw().getImageData(0, 0, 64, 32).data.every(v => v === 0); },
   subRectsMatchFullRead() {
     const ctx = fp.draw();
@@ -356,6 +365,7 @@ fn test_canvas_fingerprint_protection() {
     let clean_webgl2 = eval_a("fp.readPixelsHash('webgl2')");
     assert_eq!(eval_a("fp.imageHash()"), clean_image);
     assert_eq!(eval_a("fp.shiftedMatches()"), JSValue::Boolean(true));
+    assert_eq!(eval_a("fp.dataUrlWithPackBuffer()"), JSValue::Boolean(true));
     let clean_feedback = eval_a("fp.transformFeedback()");
     assert!(
         matches!(clean_feedback, JSValue::Object(_)),

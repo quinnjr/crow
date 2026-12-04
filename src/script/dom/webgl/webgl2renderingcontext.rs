@@ -667,11 +667,11 @@ impl WebGL2RenderingContext {
     /// `readPixels` into a pixel pack buffer, when canvas fingerprinting
     /// protection is on. The protection has to see the pixels, so instead of
     /// copying them on the GPU, read them into memory, protect them, and write
-    /// each row into the pack buffer where `ReadPixelsPP` would have put it.
+    /// the rows into the bound pack buffer where `ReadPixelsPP` would have put
+    /// them.
     #[expect(clippy::too_many_arguments)]
     fn read_pixels_into_pack_buffer_with_protection(
         &self,
-        dst: &WebGLBuffer,
         src_rect: Rect<u32>,
         format: u32,
         pixel_type: u32,
@@ -681,10 +681,8 @@ impl WebGL2RenderingContext {
         row_stride: usize,
         protection: FingerprintProtection,
     ) {
-        // Read into memory with no pack buffer bound, or GL would write into it.
-        // The WebGL thread clears the pack row length and skips for this read.
-        self.base
-            .send_command(WebGLCommand::BindBuffer(constants::PIXEL_PACK_BUFFER, None));
+        // The WebGL thread reads into memory, with the pack buffer unbound and
+        // the pack row length and skips cleared for the read.
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.base.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
@@ -693,10 +691,6 @@ impl WebGL2RenderingContext {
         let mut src = src.to_vec();
         protection.apply_to_pixels(&mut src, layout);
 
-        self.base.send_command(WebGLCommand::BindBuffer(
-            constants::PIXEL_PACK_BUFFER,
-            Some(dst.id()),
-        ));
         let src_row_bytes = src_rect.size.width as usize * bytes_per_pixel;
         let rows = src_rect.size.height as usize;
         if src_row_bytes == 0 || rows == 0 {
@@ -2614,7 +2608,6 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 elements_per_pixel,
             );
             return self.read_pixels_into_pack_buffer_with_protection(
-                &dst,
                 clipped_rect,
                 format,
                 pixel_type,

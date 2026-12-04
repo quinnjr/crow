@@ -60,6 +60,12 @@ fn mix_bytes(seed: u64, bytes: &[u8]) -> u64 {
         })
 }
 
+/// Mix `bytes` into `seed` with a fixed algorithm, for deriving fingerprinting
+/// protection keys that stay the same across builds, given the same secret.
+pub fn stable_fingerprint_hash(seed: u64, bytes: &[u8]) -> u64 {
+    mix_bytes(seed, bytes)
+}
+
 /// How the pixels passed to [`add_fingerprint_noise`] are laid out.
 ///
 /// A pixel is `elements_per_pixel` elements of `bytes_per_element` bytes, in

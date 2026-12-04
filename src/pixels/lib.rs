@@ -15,7 +15,8 @@ use std::time::Duration;
 
 use euclid::default::{Point2D, Rect, Size2D};
 pub use fingerprint::{
-    FingerprintProtection, NoiseLayout, add_fingerprint_noise, text_metrics_noise_scale,
+    FingerprintProtection, NoiseLayout, add_fingerprint_noise, stable_fingerprint_hash,
+    text_metrics_noise_scale,
 };
 use image::imageops::{self, FilterType};
 use image::{ImageBuffer, ImageFormat, Rgba};

@@ -1985,13 +1985,15 @@ impl CanvasState {
             ));
 
             let mut snapshot = receiver.recv().unwrap().to_owned();
+            // Protect before converting, while the snapshot still says whether
+            // the canvas is opaque.
+            protect_readback(global, &mut snapshot);
             snapshot.transform(
                 SnapshotAlphaMode::Transparent {
                     premultiplied: false,
                 },
                 SnapshotPixelFormat::RGBA,
             );
-            protect_readback(global, &mut snapshot);
             Some(snapshot.into())
         } else {
             None

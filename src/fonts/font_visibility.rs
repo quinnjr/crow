@@ -15,14 +15,16 @@
 //! affected, so text still renders.
 
 use std::hash::{Hash, Hasher};
+use std::sync::Once;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use parking_lot::Mutex;
 use rustc_hash::{FxHashSet, FxHasher};
-use servo_config::prefs;
+use servo_config::prefs::{self, PrefValue, Preferences, PreferencesObserver};
 
-/// The allowlist used when `privacy_font_allowlist` is empty: families common
-/// across desktop and mobile systems, so allowing them reveals little beyond
-/// the operating system, which the user agent string already does.
+/// The allowlist used when `privacy_font_allowlist` names no family: families
+/// common across desktop and mobile systems, so allowing them reveals little
+/// beyond the operating system, which the user agent string already does.
 const DEFAULT_ALLOWLIST: &str = "Arial, Arial Black, Calibri, Cambria, Cantarell, \
     Comic Sans MS, Consolas, Courier, Courier New, DejaVu Sans, DejaVu Sans Mono, DejaVu Serif, \
     Georgia, Helvetica, Helvetica Neue, Impact, Liberation Mono, Liberation Sans, \
@@ -30,13 +32,36 @@ const DEFAULT_ALLOWLIST: &str = "Arial, Arial Black, Calibri, Cambria, Cantarell
     Noto Serif, Roboto, Segoe UI, Segoe UI Emoji, Tahoma, Times, Times New Roman, Trebuchet MS, \
     Ubuntu, Verdana";
 
+/// The current [`signature`], kept up to date by [`VisibilityObserver`] so that
+/// the layout hot path reads an atomic rather than the preferences.
+static SIGNATURE: AtomicU64 = AtomicU64::new(0);
+/// Set when the preferences change and [`SIGNATURE`] must be recomputed.
+static SIGNATURE_STALE: AtomicBool = AtomicBool::new(true);
+/// Serializes recomputing [`SIGNATURE`], so an older result never overwrites a
+/// newer one.
+static SIGNATURE_LOCK: Mutex<()> = Mutex::new(());
+static REGISTER_OBSERVER: Once = Once::new();
+
 /// The parsed allowlist, and the signature of the preferences it came from.
 static ALLOWLIST: Mutex<Option<(u64, FxHashSet<String>)>> = Mutex::new(None);
 
-/// A value that changes whenever the font visibility preferences do. It is 0
-/// when the restriction is off.
-pub(crate) fn signature() -> u64 {
-    let prefs = prefs::get();
+struct VisibilityObserver;
+
+impl PreferencesObserver for VisibilityObserver {
+    fn prefs_changed(&self, changes: &[(&'static str, PrefValue)]) {
+        if changes.iter().any(|(name, _)| {
+            matches!(
+                *name,
+                "privacy_font_allowlist_enabled" | "privacy_font_allowlist"
+            )
+        }) {
+            SIGNATURE_STALE.store(true, Ordering::Release);
+        }
+    }
+}
+
+/// The signature of `prefs`: 0 when the restriction is off.
+fn signature_of(prefs: &Preferences) -> u64 {
     if !prefs.privacy_font_allowlist_enabled {
         return 0;
     }
@@ -45,11 +70,37 @@ pub(crate) fn signature() -> u64 {
     hasher.finish() | 1
 }
 
+/// A value that changes whenever the font visibility preferences do. It is 0
+/// when the restriction is off.
+pub(crate) fn signature() -> u64 {
+    REGISTER_OBSERVER.call_once(|| prefs::add_observer(Box::new(VisibilityObserver)));
+    if SIGNATURE_STALE.load(Ordering::Acquire) {
+        let _guard = SIGNATURE_LOCK.lock();
+        // The observer runs after the preferences are written, so clearing the
+        // flag before reading them never loses a change.
+        if SIGNATURE_STALE.swap(false, Ordering::AcqRel) {
+            SIGNATURE.store(signature_of(&prefs::get()), Ordering::Release);
+        }
+    }
+    SIGNATURE.load(Ordering::Acquire)
+}
+
 fn parse(list: &str) -> FxHashSet<String> {
     list.split(',')
         .map(|name| name.trim().to_lowercase())
         .filter(|name| !name.is_empty())
         .collect()
+}
+
+/// The families on the allowlist in `prefs`, or on the default list when it
+/// names none.
+fn allowed_families(prefs: &Preferences) -> FxHashSet<String> {
+    let families = parse(&prefs.privacy_font_allowlist);
+    if families.is_empty() {
+        parse(DEFAULT_ALLOWLIST)
+    } else {
+        families
+    }
 }
 
 /// Whether the system font family `name`, as named by a page, may be matched.
@@ -62,12 +113,10 @@ pub(crate) fn is_family_visible(name: &str) -> bool {
     let families = match &mut *allowlist {
         Some((cached, families)) if *cached == signature => families,
         slot => {
+            // Take the signature and the list from the same preferences.
             let prefs = prefs::get();
-            let families = match prefs.privacy_font_allowlist.as_str() {
-                "" => parse(DEFAULT_ALLOWLIST),
-                list => parse(list),
-            };
-            &mut slot.insert((signature, families)).1
+            let entry = (signature_of(&prefs), allowed_families(&prefs));
+            &mut slot.insert(entry).1
         },
     };
     families.contains(&name.to_lowercase())
@@ -75,7 +124,9 @@ pub(crate) fn is_family_visible(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_ALLOWLIST, parse};
+    use servo_config::prefs::Preferences;
+
+    use super::{DEFAULT_ALLOWLIST, allowed_families, parse};
 
     #[test]
     fn parse_trims_lowercases_and_skips_empty_entries() {
@@ -92,5 +143,20 @@ mod tests {
         assert_eq!(families.len(), DEFAULT_ALLOWLIST.split(',').count());
         assert!(families.contains("dejavu sans"));
         assert!(families.contains("times new roman"));
+    }
+
+    #[test]
+    fn an_allowlist_naming_no_family_means_the_default() {
+        let mut prefs = Preferences::default();
+        for list in ["", " ", ",", " , ,"] {
+            prefs.privacy_font_allowlist = list.into();
+            assert_eq!(
+                allowed_families(&prefs),
+                parse(DEFAULT_ALLOWLIST),
+                "{list:?}"
+            );
+        }
+        prefs.privacy_font_allowlist = "Arial".into();
+        assert_eq!(allowed_families(&prefs).len(), 1);
     }
 }
