@@ -1956,7 +1956,7 @@ fn build_tree(tree_updates: Vec<TreeUpdate>) -> accesskit_consumer::Tree {
 
     root_node.set_children(vec![graft_node_id]);
 
-    let root_tree = accesskit::Tree {
+    let root_tree = accesskit::TreeInfo {
         root: root_node_id,
         toolkit_name: None,
         toolkit_version: None,
