@@ -51,6 +51,7 @@ scripts/bootstrap.sh           # install system dependencies (first time)
 scripts/build.sh --dev         # debug build of the `crow` library (-d)
 scripts/build.sh --release     # optimized build (-r)
 scripts/check.sh               # fast type check without producing build artifacts
+scripts/bench.sh               # Criterion benchmarks of the `crow` crate
 ```
 
 Other build profiles: `--profile checked-release`, `production`, `profiling`.
@@ -99,6 +100,16 @@ scripts/fuzz.sh smoke                  # fuzz every target for 60 seconds
 - **Do not edit files in `tests/wpt/tests/`**. They are synced from upstream
   WPT. Add Servo-only tests under `tests/wpt/mozilla/tests/`. Changes to the
   upstream tests should go to the WPT repository.
+
+### Benchmarks
+
+The `crow` crate has [Criterion](https://docs.rs/criterion) benchmarks in
+`src/servo/benches` that drive the whole engine headless: `page_load`,
+`javascript`, `layout`, and `paint`. Run them with `scripts/bench.sh`. See
+`docs/benchmarking.md` for baselines and filters. To check that they still
+compile, run `scripts/check.sh --benches`. Servo can start only once per
+process, so each benchmark binary makes one `BenchHarness` in `main` and passes
+it to every benchmark. Don't make a new `Servo` per benchmark.
 
 ## Code style and linting
 

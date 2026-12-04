@@ -31,6 +31,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
   scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
   Spacey cannot reach the DOM yet.
+- Criterion benchmarks for the `crow` crate in `src/servo/benches`. They drive
+  the whole engine through the embedding API, headless, and measure page
+  loads, JavaScript and DOM operations, style and layout, and painting. See
+  `docs/benchmarking.md`.
+- `scripts/bench.sh` and `scripts/bench.ps1` run the benchmarks, and can save
+  and compare Criterion baselines.
 - Fuzzing, in `fuzz/`: cargo-fuzz targets for URL parsing (`url_parse`), the
   WebVTT parser (`webvtt_parse`) and the XPath parser (`xpath_parse`), each with
   a dictionary, libFuzzer options and seed inputs. `scripts/fuzz.sh` and
