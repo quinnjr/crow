@@ -117,6 +117,9 @@ pub(crate) struct WebGL2RenderingContext {
     indexed_uniform_buffer_bindings: Box<[IndexedBinding]>,
     indexed_transform_feedback_buffer_bindings: Box<[IndexedBinding]>,
     current_transform_feedback: MutNullableDom<WebGLTransformFeedback>,
+    /// How many transform feedback objects are active, paused or not. One that
+    /// is paused can be active without being current.
+    active_transform_feedbacks: Cell<u32>,
     texture_pack_row_length: Cell<usize>,
     texture_pack_skip_pixels: Cell<usize>,
     texture_pack_skip_rows: Cell<usize>,
@@ -202,6 +205,7 @@ impl WebGL2RenderingContext {
             indexed_uniform_buffer_bindings,
             indexed_transform_feedback_buffer_bindings,
             current_transform_feedback: MutNullableDom::new(None),
+            active_transform_feedbacks: Cell::new(0),
             texture_pack_row_length: Cell::new(0),
             texture_pack_skip_pixels: Cell::new(0),
             texture_pack_skip_rows: Cell::new(0),
@@ -605,15 +609,24 @@ impl WebGL2RenderingContext {
             Ok(result) => result,
             Err(error) => return self.base.webgl_error(error),
         };
-        let dst_end = dst_byte_offset + skipped_bytes + size;
+        // Huge pack row lengths and skips can make these sums overflow.
+        let Some(dst_end) = dst_byte_offset
+            .checked_add(skipped_bytes)
+            .and_then(|offset| offset.checked_add(size))
+        else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         let dst_pixels = dst.as_mut_slice_safe(no_gc).unwrap_or(&mut []);
         if dst_pixels.len() < dst_end {
             return self.base.webgl_error(InvalidOperation);
         }
 
+        // The margins are at most the read's width and height, so the offset
+        // stays within `dst_end`; `saturating_sub` keeps `-i32::MIN` from
+        // overflowing.
         let dst_byte_offset = {
-            let margin_left = cmp::max(0, -x) as usize;
-            let margin_top = cmp::max(0, -y) as usize;
+            let margin_left = 0i32.saturating_sub(x).clamp(0, width) as usize;
+            let margin_top = 0i32.saturating_sub(y).clamp(0, height) as usize;
             dst_byte_offset +
                 skipped_bytes +
                 margin_left * bytes_per_pixel +
@@ -1918,9 +1931,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         // > If target is TRANSFORM_FEEDBACK_BUFFER, and any transform feedback
         // > object is currently active, an INVALID_OPERATION error is generated.
         if target == constants::TRANSFORM_FEEDBACK_BUFFER &&
-            self.current_transform_feedback
-                .get()
-                .is_some_and(|transform_feedback| transform_feedback.is_active())
+            self.active_transform_feedbacks.get() > 0
         {
             return self.base.webgl_error(InvalidOperation);
         }
@@ -2593,7 +2604,13 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             Ok(result) => result,
             Err(error) => return self.base.webgl_error(error),
         };
-        let dst_end = dst_byte_offset + skipped_bytes + size;
+        // Huge pack row lengths and skips can make these sums overflow.
+        let Some(dst_end) = dst_byte_offset
+            .checked_add(skipped_bytes)
+            .and_then(|offset| offset.checked_add(size))
+        else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         if dst.capacity() < dst_end {
             return self.base.webgl_error(InvalidOperation);
         }
@@ -4849,6 +4866,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return;
         };
         current_tf.begin(&self.base, primitiveMode);
+        if current_tf.is_active() {
+            self.active_transform_feedbacks
+                .set(self.active_transform_feedbacks.get() + 1);
+        }
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.15>
@@ -4859,6 +4880,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             }
             current_tf.end(&self.base);
+            if !current_tf.is_active() {
+                self.active_transform_feedbacks
+                    .set(self.active_transform_feedbacks.get().saturating_sub(1));
+            }
         }
     }
 

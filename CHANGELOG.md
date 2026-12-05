@@ -175,7 +175,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - A float preference given as an integer, as JSON or a string, could not be
   set.
 - WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
-  `TRANSFORM_FEEDBACK_BUFFER` while transform feedback is active.
+  `TRANSFORM_FEEDBACK_BUFFER` while any transform feedback is active.
+- WebGL 2 `readPixels` could crash the content process when large
+  `PACK_ROW_LENGTH` and `PACK_SKIP_ROWS` values made its offsets overflow,
+  or, with overflow checks on, when `x` or `y` was `-2147483648`.
 - WebGL 2 `readPixels`, `bufferData`, `bufferSubData`, `getBufferSubData`, and
   texture uploads with a source offset crashed the content process when given
   a `DataView`. A `DataView` now counts as bytes.

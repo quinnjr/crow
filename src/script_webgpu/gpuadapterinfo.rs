@@ -13,7 +13,7 @@ use script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUAdapterInfoMethods, GPUAdapterInfoWrap,
 };
 use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
+use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
 
 use crate::dom::bindings::root::DomRoot;
 use crate::dom::bindings::str::DOMString;
@@ -68,15 +68,6 @@ impl<D: Equivalence> GPUAdapterInfo<D> {
         subgroup_max_size: u32,
         is_fallback_adapter: bool,
     ) -> DomRoot<Self> {
-        // The GPU's identity is a strong fingerprint, so canvas fingerprinting
-        // protection withholds it, as the spec allows by returning empty
-        // strings. WebGL's `WEBGL_debug_renderer_info` is masked likewise.
-        let (vendor, architecture, device, description) =
-            if global.fingerprint_protection().is_off() {
-                (vendor, architecture, device, description)
-            } else {
-                Default::default()
-            };
         reflect_dom_object_with_wrap::<D, _, _>(
             cx,
             Box::new(Self::new_inherited(
@@ -112,25 +103,41 @@ impl<D: Equivalence> GPUAdapterInfo<D> {
     }
 }
 
-impl<D: DomTypes> GPUAdapterInfoMethods<D> for GPUAdapterInfo<D> {
+impl<D: Equivalence> GPUAdapterInfo<D> {
+    /// The GPU's identity is a strong fingerprint, so canvas fingerprinting
+    /// protection withholds it, as the spec allows by returning empty strings.
+    /// WebGL's `WEBGL_debug_renderer_info` is masked likewise. This is checked
+    /// on every read, so that turning protection on hides it from adapters
+    /// that already exist.
+    fn identity(&self, value: &TracedDOMString) -> DOMString {
+        let global = <Self as DomGlobalGeneric<D>>::global_from_reflector(self);
+        if global.fingerprint_protection().is_off() {
+            value.clone().root()
+        } else {
+            DOMString::new()
+        }
+    }
+}
+
+impl<D: Equivalence> GPUAdapterInfoMethods<D> for GPUAdapterInfo<D> {
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuadapterinfo-vendor>
     fn Vendor(&self) -> DOMString {
-        self.vendor.clone().root()
+        self.identity(&self.vendor)
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuadapterinfo-architecture>
     fn Architecture(&self) -> DOMString {
-        self.architecture.clone().root()
+        self.identity(&self.architecture)
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuadapterinfo-device>
     fn Device(&self) -> DOMString {
-        self.device.clone().root()
+        self.identity(&self.device)
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuadapterinfo-description>
     fn Description(&self) -> DOMString {
-        self.description.clone().root()
+        self.identity(&self.description)
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuadapterinfo-subgroupminsize>
