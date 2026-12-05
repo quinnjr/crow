@@ -84,10 +84,10 @@ pub struct NoiseLayout {
     /// Pixels are read in RGBA order either way, so that the same pixel gets
     /// the same noise whichever way it is read back.
     pub swap_red_blue: bool,
-    /// For a packed floating-point type, the exponent bits of the component
-    /// that holds `flip_bit`: when they are all set, the component is an
-    /// infinity or NaN, and is left alone. 0 for other types, whose elements
-    /// of 2 or 4 bytes are checked as half or single precision floats.
+    /// For a floating-point type, the exponent bits of the component that
+    /// holds `flip_bit`, such as `0x7F80_0000` for `f32` or `0x7C00` for half
+    /// floats: when they are all set, the component is an infinity or NaN, and
+    /// is left alone. 0 for integer types.
     pub special_mask: u32,
 }
 
@@ -208,25 +208,20 @@ fn is_opaque_black(pixel: &[u8], layout: NoiseLayout) -> bool {
         (0..layout.colour_elements()).all(|index| pixel[layout.physical(index)] == 0)
 }
 
-/// Whether `element`, read as a native-endian 16- or 32-bit float, is infinite
-/// or NaN. Flipping a mantissa bit of an infinity would make it NaN, so such
-/// elements are left alone. Integer elements with the same bits are rare and
-/// lose nothing by being skipped. With a `special_mask`, the component of a
-/// packed float type that holds the flip bit is checked instead.
+/// Whether the component of `element` that holds the flip bit is an infinity or
+/// NaN of a floating-point type, whose exponent bits `special_mask` gives: all
+/// set. Flipping a mantissa bit of an infinity would make it NaN, so such
+/// elements are left alone. A `special_mask` of 0 means an integer type.
 fn is_float_special(element: &[u8], special_mask: u32) -> bool {
-    if special_mask != 0 {
-        let value = match *element {
-            [a, b] => u32::from(u16::from_ne_bytes([a, b])),
-            [a, b, c, d] => u32::from_ne_bytes([a, b, c, d]),
-            _ => return false,
-        };
-        return value & special_mask == special_mask;
+    if special_mask == 0 {
+        return false;
     }
-    match *element {
-        [a, b] => u16::from_ne_bytes([a, b]) & 0x7C00 == 0x7C00,
-        [a, b, c, d] => u32::from_ne_bytes([a, b, c, d]) & 0x7F80_0000 == 0x7F80_0000,
-        _ => false,
-    }
+    let value = match *element {
+        [a, b] => u32::from(u16::from_ne_bytes([a, b])),
+        [a, b, c, d] => u32::from_ne_bytes([a, b, c, d]),
+        _ => return false,
+    };
+    value & special_mask == special_mask
 }
 
 /// Move the colour of `pixel`, or its alpha, by one, as chosen by `bits`.
@@ -672,7 +667,7 @@ mod test {
             elements_per_pixel: 4,
             flip_bit: 0,
             swap_red_blue: false,
-            special_mask: 0,
+            special_mask: 0x7F80_0000,
         };
         add_fingerprint_noise(&mut bytes, layout, 29);
         for (before, after) in floats.iter().zip(bytes.chunks_exact(4)) {
@@ -733,6 +728,25 @@ mod test {
         let mut noised = original.clone();
         add_fingerprint_noise(&mut noised, layout, 23);
         assert_eq!(original, noised);
+    }
+
+    #[test]
+    fn integer_elements_are_noised_whatever_their_bits() {
+        // UNSIGNED_INT_2_10_10_10_REV with blue near its maximum: bits 23 to 30
+        // set, as in an f32 infinity, must not stop an integer type's noise.
+        let original: Vec<u8> = (0..4096u32)
+            .flat_map(|i| (0x7F80_0000 | (i << 1)).to_ne_bytes())
+            .collect();
+        let layout = NoiseLayout {
+            bytes_per_element: 4,
+            elements_per_pixel: 1,
+            flip_bit: 0,
+            swap_red_blue: false,
+            special_mask: 0,
+        };
+        let mut noised = original.clone();
+        add_fingerprint_noise(&mut noised, layout, 37);
+        assert_ne!(original, noised);
     }
 
     #[test]

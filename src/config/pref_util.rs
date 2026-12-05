@@ -23,9 +23,12 @@ impl PrefValue {
         match input {
             "false" => PrefValue::Bool(false),
             "true" => PrefValue::Bool(true),
+            // Integers above `i64::MAX`, such as a stored fingerprinting key,
+            // stay integers rather than become imprecise floats.
             _ => input
                 .parse::<i64>()
                 .map(PrefValue::Int)
+                .or_else(|_| input.parse::<u64>().map(PrefValue::UInt))
                 .or_else(|_| input.parse::<f64>().map(PrefValue::Float))
                 .unwrap_or_else(|_| PrefValue::from(input)),
         }
@@ -42,6 +45,7 @@ impl TryFrom<&Value> for PrefValue {
             Value::Number(number) => number
                 .as_i64()
                 .map(Into::into)
+                .or_else(|| number.as_u64().map(Into::into))
                 .or_else(|| number.as_f64().map(Into::into))
                 .map(Ok)
                 .unwrap_or(Err("Could not parse number from JSON".into())),

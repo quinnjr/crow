@@ -161,6 +161,13 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `DRAW_FRAMEBUFFER` instead of `READ_FRAMEBUFFER`, which they read from.
 - WebGL 2 `getParameter` for `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, and
   `PACK_SKIP_PIXELS` returned 0 instead of the values the page set.
+- Resizing a WebGL 2 canvas bound the draw framebuffer for reading too, so
+  later reads came from the wrong framebuffer.
+- WebGL 2 `getParameter(DRAW_BUFFER0)` on the default framebuffer returned its
+  read buffer, and `getParameter(IMPLEMENTATION_COLOR_READ_FORMAT)` and
+  `IMPLEMENTATION_COLOR_READ_TYPE` checked the draw framebuffer's completeness.
+- An integer preference above `i64::MAX`, given as JSON or a string, was read
+  as a float and could not be set.
 - WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
   `TRANSFORM_FEEDBACK_BUFFER` while transform feedback is active.
 - WebGL 2 `readPixels`, `bufferData`, `bufferSubData`, `getBufferSubData`, and

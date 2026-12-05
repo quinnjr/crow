@@ -163,23 +163,17 @@ fn read_pixels_noise_layout(
     bytes_per_element: usize,
     elements_per_pixel: usize,
 ) -> NoiseLayout {
-    // In these packed types the lowest bits hold alpha; flip the lowest bit of
-    // blue instead.
-    let flip_bit = match pixel_type {
-        constants::UNSIGNED_SHORT_4_4_4_4 => 4,
-        constants::UNSIGNED_SHORT_5_5_5_1 => 1,
-        _ => 0,
-    };
-    // Red is an 11-bit float in the lowest bits, with its exponent in bits 6
-    // to 10: an infinity there must not become NaN.
+    // `accepted_read_pixels_format_types` lets through 8-bit, integer, and
+    // `UNSIGNED_INT_2_10_10_10_REV` reads, whose lowest bit is the lowest bit of
+    // red, and `FLOAT` reads, whose infinities must not become NaN.
     let special_mask = match pixel_type {
-        constants::UNSIGNED_INT_10F_11F_11F_REV => 0x7C0,
+        constants::FLOAT => 0x7F80_0000,
         _ => 0,
     };
     NoiseLayout {
         bytes_per_element,
         elements_per_pixel,
-        flip_bit,
+        flip_bit: 0,
         swap_red_blue: false,
         special_mask,
     }
@@ -1236,7 +1230,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 // The WebGL spec makes an incomplete framebuffer INVALID_OPERATION here.
                 let (format, pixel_type) = match self
                     .base
-                    .validate_framebuffer()
+                    .validate_read_framebuffer()
                     .and_then(|()| self.accepted_read_pixels_format_types())
                 {
                     Ok(accepted) => accepted[accepted.len() - 1],
@@ -1365,7 +1359,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                         fb.draw_buffer_i(idx as usize)
                     },
                     None if parameter == constants::DRAW_BUFFER0 => {
-                        self.base.default_fb_readbuffer()
+                        self.default_fb_drawbuffer.get()
                     },
                     None => constants::NONE,
                 };

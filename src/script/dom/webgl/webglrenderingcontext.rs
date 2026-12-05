@@ -2267,9 +2267,33 @@ impl CanvasContext for WebGLRenderingContext {
         // Bound framebuffer must not change when the canvas is resized.
         // Right now surfman generates a new FBO on resize.
         // Send a command to re-bind the framebuffer, if any.
-        if let Some(fbo) = self.bound_draw_framebuffer.get() {
-            let id = WebGLFramebufferBindingRequest::Explicit(fbo.id());
-            self.send_command(WebGLCommand::BindFramebuffer(constants::FRAMEBUFFER, id));
+        // WebGL 2 binds the draw and read framebuffers separately; binding to
+        // FRAMEBUFFER would replace both.
+        match self.webgl_version() {
+            WebGLVersion::WebGL1 => {
+                if let Some(fbo) = self.bound_draw_framebuffer.get() {
+                    let id = WebGLFramebufferBindingRequest::Explicit(fbo.id());
+                    self.send_command(WebGLCommand::BindFramebuffer(constants::FRAMEBUFFER, id));
+                }
+            },
+            WebGLVersion::WebGL2 => {
+                let bindings = [
+                    (
+                        WebGL2RenderingContextConstants::DRAW_FRAMEBUFFER,
+                        self.bound_draw_framebuffer.get(),
+                    ),
+                    (
+                        WebGL2RenderingContextConstants::READ_FRAMEBUFFER,
+                        self.bound_read_framebuffer.get(),
+                    ),
+                ];
+                for (target, fbo) in bindings {
+                    if let Some(fbo) = fbo {
+                        let id = WebGLFramebufferBindingRequest::Explicit(fbo.id());
+                        self.send_command(WebGLCommand::BindFramebuffer(target, id));
+                    }
+                }
+            },
         }
     }
 
