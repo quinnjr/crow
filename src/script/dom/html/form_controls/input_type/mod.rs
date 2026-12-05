@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use bitflags::bitflags;
-use embedder_traits::InputMethodType;
 use js::context::{JSContext, NoGC};
 use stylo_atoms::{Atom, atom};
 use time::OffsetDateTime;
 
+use crate::embedder_traits::InputMethodType;
 use crate::script::dom::element::AttributeMutation;
 use crate::script::dom::element::attributes::storage::AttrRef;
 use crate::script::dom::event::Event;

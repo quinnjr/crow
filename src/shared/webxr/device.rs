@@ -5,9 +5,9 @@
 //! Traits to be implemented by backends
 
 use euclid::{Point2D, RigidTransform3D};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::GenericCallback;
 
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::webxr_api::{
     ContextId, EnvironmentBlendMode, Error, Event, Floor, Frame, HitTestId, HitTestSource,
     InputSource, LayerId, LayerInit, Native, Quitter, Session, SessionBuilder, SessionInit,

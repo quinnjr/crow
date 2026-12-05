@@ -5,7 +5,6 @@
 use std::sync::Arc;
 
 use dwrote::{Font, FontCollection, FontStretch, FontStyle};
-use fonts_traits::LocalFontIdentifier;
 use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use style::values::computed::font::GenericFontFamily;
 use style::values::computed::{FontStyle as StyleFontStyle, FontWeight as StyleFontWeight};
@@ -15,6 +14,7 @@ use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontIdentifier, FontTemplate,
     FontTemplateDescriptor, LowercaseFontFamilyName,
 };
+use crate::fonts_traits::LocalFontIdentifier;
 
 pub(crate) fn for_each_available_family<F>(mut callback: F)
 where

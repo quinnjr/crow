@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "../devtools/build.rs"]
 mod devtools_build;
+#[path = "../shared/embedder/build.rs"]
+mod embedder_traits_build;
 #[path = "../media/backends/ohos/build.rs"]
 mod media_ohos_build;
 #[path = "../script_bindings/build.rs"]
@@ -33,6 +35,7 @@ fn main() {
     copy_script_bindings_output(&bindings, &out_dir);
 
     media_ohos_build::emit_sdk_api_cfgs();
+    embedder_traits_build::emit_profile_cfgs(&out_dir);
 
     if env::var_os("CARGO_FEATURE_DEVTOOLS").is_some() {
         devtools_build::write_build_id(&out_dir.join("devtools"));

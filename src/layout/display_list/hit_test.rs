@@ -5,7 +5,6 @@
 use std::sync::Arc;
 
 use app_units::Au;
-use embedder_traits::Cursor;
 use euclid::{Box2D, Point2D, Vector2D};
 use kurbo::{Ellipse, Shape};
 use rustc_hash::FxHashMap;
@@ -23,6 +22,7 @@ use style_traits::CSSPixel;
 use webrender_api::BorderRadius;
 use webrender_api::units::{LayoutPoint, LayoutRect, LayoutSize, RectExt};
 
+use crate::embedder_traits::Cursor;
 use crate::layout::display_list::clip::{Clip, ClipId};
 use crate::layout::display_list::paint_traversal::{PaintTraversal, PaintTraversalHandler};
 use crate::layout::display_list::{

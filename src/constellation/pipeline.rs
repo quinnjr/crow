@@ -4,7 +4,6 @@
 
 use std::rc::Rc;
 
-use embedder_traits::{AnimationState, FocusSequenceNumber};
 use log::{debug, error, warn};
 use rustc_hash::FxHashSet;
 use servo_base::generic_channel::SendError;
@@ -14,6 +13,7 @@ use servo_url::ServoUrl;
 use crate::constellation::Constellation;
 use crate::constellation::event_loop::EventLoop;
 use crate::constellation_traits::{LoadData, ServiceWorkerManagerFactory};
+use crate::embedder_traits::{AnimationState, FocusSequenceNumber};
 use crate::layout_api::ScriptThreadFactory;
 use crate::paint_api::{CompositionPipeline, PaintMessage, PaintProxy};
 use crate::script_traits::{

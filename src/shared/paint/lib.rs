@@ -8,7 +8,6 @@ use std::collections::HashMap;
 use std::fmt::{Debug, Error, Formatter};
 
 use crossbeam_channel::Sender;
-use embedder_traits::{AnimationState, EventLoopWaker};
 use euclid::{Rect, Scale, Size2D};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
@@ -22,6 +21,8 @@ use style_traits::CSSPixel;
 use surfman::{Adapter, Connection};
 use webrender_api::{DocumentId, FontInstancePlatformOptions, FontVariation};
 
+use crate::embedder_traits::{AnimationState, EventLoopWaker};
+
 pub mod display_list;
 pub mod rendering_context;
 pub mod viewport_description;
@@ -30,9 +31,7 @@ use std::sync::{Arc, Mutex};
 
 use bitflags::bitflags;
 use display_list::PaintDisplayListInfo;
-use embedder_traits::ScreenGeometry;
 use euclid::default::Size2D as UntypedSize2D;
-use profile_traits::mem::{OpaqueSender, ReportsChan};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{
     self, GenericCallback, GenericReceiver, GenericSender, GenericSharedMemory, SendError,
@@ -46,7 +45,9 @@ use webrender_api::{
     PipelineId as WebRenderPipelineId,
 };
 
+use crate::embedder_traits::ScreenGeometry;
 use crate::paint_api::viewport_description::ViewportDescription;
+use crate::profile_traits::mem::{OpaqueSender, ReportsChan};
 
 /// Sends messages to `Paint`.
 #[derive(Clone)]

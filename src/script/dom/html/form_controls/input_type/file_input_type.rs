@@ -5,12 +5,14 @@ use std::cell::Ref;
 use std::path::PathBuf;
 use std::str::FromStr;
 
-use embedder_traits::{EmbedderControlRequest, FilePickerRequest, FilterPattern, SelectedFile};
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
 use style::selector_parser::PseudoElement;
 use style::str::split_commas;
 
+use crate::embedder_traits::{
+    EmbedderControlRequest, FilePickerRequest, FilterPattern, SelectedFile,
+};
 use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
 use crate::script::dom::document_embedder_controls::ControlElement;
 use crate::script::dom::element::Element;

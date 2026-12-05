@@ -15,7 +15,7 @@ use image::{
 };
 use log::debug;
 
-use crate::{
+use crate::pixels::{
     CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, Repeat,
     rgba8_premultiply_inplace,
 };

@@ -5,13 +5,13 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
-use embedder_traits::{WebDriverCommandMsg, WebDriverUserPrompt, WebDriverUserPromptAction};
 use serde_json::{Map, Value};
 use servo_base::generic_channel;
 use servo_base::id::WebViewId;
 use webdriver::error::{ErrorStatus, WebDriverError, WebDriverResult};
 use webdriver::response::{ValueResponse, WebDriverResponse};
 
+use crate::embedder_traits::{WebDriverCommandMsg, WebDriverUserPrompt, WebDriverUserPromptAction};
 use crate::webdriver_server::{Handler, wait_for_oneshot_response};
 
 const KNOWN_PROMPT_HANDLERS: [&str; 5] = [

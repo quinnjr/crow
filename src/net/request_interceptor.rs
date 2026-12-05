@@ -5,7 +5,6 @@
 use std::sync::Arc;
 
 use content_security_policy::Destination;
-use embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
 use extensions::request::is_extension_visible_scheme;
 use extensions::{ExtensionRegistry, RequestDetails, ResourceType, Verdict};
 use http::StatusCode;
@@ -14,6 +13,7 @@ use log::{debug, error};
 use parking_lot::RwLock;
 use servo_url::ServoUrl;
 
+use crate::embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
 use crate::net::embedder::NetToEmbedderMsg;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::http_status::HttpStatus;

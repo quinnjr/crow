@@ -4,7 +4,7 @@
 
 use std::{panic, process};
 
-use crate::sampler::{NativeStack, Sampler};
+use crate::background_hang_monitor::sampler::{NativeStack, Sampler};
 
 type MonitoredThreadId = mach2::mach_types::thread_act_t;
 

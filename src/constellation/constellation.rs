@@ -96,34 +96,16 @@ use std::thread::JoinHandle;
 use std::{process, thread};
 
 use accesskit::{ActionRequest, TreeId};
-use background_hang_monitor_api::{
-    BackgroundHangMonitorControlMsg, BackgroundHangMonitorRegister, HangAlert,
-};
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::{Receiver, Select, Sender, unbounded};
-#[cfg(feature = "multiprocess")]
-use embedder_traits::resources::ResourceBytes;
-use embedder_traits::resources::{self, Resource};
-use embedder_traits::user_contents::{UserContentManagerId, UserContents};
-use embedder_traits::{
-    AnimationState, EmbedderControlId, EmbedderControlResponse, EmbedderProxy, FocusSequenceNumber,
-    GenericEmbedderProxy, InputEvent, InputEventAndId, InputEventOutcome, JSValue,
-    JavaScriptEvaluationError, JavaScriptEvaluationId, KeyboardEvent, MediaSessionActionType,
-    MediaSessionEvent, MediaSessionPlaybackState, MouseButtonAction, MouseButtonEvent,
-    NewWebViewDetails, PaintHitTestResult, Theme, ViewportDetails, WakeLockDelegate, WakeLockType,
-    WebDriverCommandMsg, WebDriverLoadStatus, WebDriverLoadStatusMessage, WebDriverScriptCommand,
-};
 use euclid::default::Size2D as UntypedSize2D;
 use ipc_channel::router::ROUTER;
 use keyboard_types::{Key, KeyState, Modifiers, NamedKey};
 use log::{debug, error, info, trace, warn};
-use profile_traits::mem::ProfilerMsg;
-use profile_traits::{mem, time};
 use rand::rngs::SmallRng;
 use rand::seq::IndexedRandom;
 use rand::{RngExt, SeedableRng, make_rng};
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_background_hang_monitor::HangMonitorRegister;
 use servo_base::generic_channel;
 use servo_base::generic_channel::{
     GenericCallback, GenericSend, GenericSender, RoutedReceiver, SendError,
@@ -137,15 +119,12 @@ use servo_base::id::{
 use servo_base::threadboost::{BoostAffinity, ThreadPriority};
 use servo_config::{opts, pref};
 use servo_url::{Host, ImmutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::cache_storage::CacheStorageThreadMessage;
-use storage_traits::client_storage::ClientStorageThreadMessage;
-use storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
-use storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
-#[cfg(feature = "webgpu")]
-use webgpu_traits::{WebGPU, WebGPURequest};
 
 use super::embedder::ConstellationToEmbedderMsg;
+use crate::background_hang_monitor::HangMonitorRegister;
+use crate::background_hang_monitor_api::{
+    BackgroundHangMonitorControlMsg, BackgroundHangMonitorRegister, HangAlert,
+};
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth_traits::BluetoothRequest;
 use crate::canvas::canvas_paint_thread::CanvasPaintThread;
@@ -180,6 +159,18 @@ use crate::devtools_traits::{
     ChromeToDevtoolsControlMsg, DevtoolsControlMsg, DevtoolsPageInfo, NavigationState,
     ScriptToDevtoolsControlMsg,
 };
+#[cfg(feature = "multiprocess")]
+use crate::embedder_traits::resources::ResourceBytes;
+use crate::embedder_traits::resources::{self, Resource};
+use crate::embedder_traits::user_contents::{UserContentManagerId, UserContents};
+use crate::embedder_traits::{
+    AnimationState, EmbedderControlId, EmbedderControlResponse, EmbedderProxy, FocusSequenceNumber,
+    GenericEmbedderProxy, InputEvent, InputEventAndId, InputEventOutcome, JSValue,
+    JavaScriptEvaluationError, JavaScriptEvaluationId, KeyboardEvent, MediaSessionActionType,
+    MediaSessionEvent, MediaSessionPlaybackState, MouseButtonAction, MouseButtonEvent,
+    NewWebViewDetails, PaintHitTestResult, Theme, ViewportDetails, WakeLockDelegate, WakeLockType,
+    WebDriverCommandMsg, WebDriverLoadStatus, WebDriverLoadStatusMessage, WebDriverScriptCommand,
+};
 use crate::fonts::SystemFontServiceProxy;
 use crate::layout_api::{LayoutFactory, ScriptThreadFactory};
 use crate::media_thread::WindowGLContext;
@@ -191,12 +182,21 @@ use crate::paint_api::{
     PaintMessage, PaintProxy, PinchZoomInfos, PipelineExitSource, SendableFrameTree,
     WebRenderExternalImageIdManager,
 };
+use crate::profile_traits::mem::ProfilerMsg;
+use crate::profile_traits::{mem, time};
 use crate::script_traits::{
     ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, MouseButtons,
     NewPipelineInfo, ScriptThreadMessage, UpdatePipelineIdReason,
 };
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::cache_storage::CacheStorageThreadMessage;
+use crate::storage_traits::client_storage::ClientStorageThreadMessage;
+use crate::storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
+use crate::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
 #[cfg(feature = "webgpu")]
 use crate::webgpu::canvas_context::WebGpuExternalImageMap;
+#[cfg(feature = "webgpu")]
+use crate::webgpu_traits::{WebGPU, WebGPURequest};
 
 struct PendingApprovalNavigation {
     load_data: LoadData,
@@ -1243,7 +1243,7 @@ where
 
         let request = {
             let oper = {
-                let _span = profile_traits::trace_span!("handle_request::select").entered();
+                let _span = crate::profile_traits::trace_span!("handle_request::select").entered();
                 sel.select()
             };
             let index = oper.index();

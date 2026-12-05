@@ -16,6 +16,7 @@ use crow::devtools_traits::{
     HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
     NetworkEvent,
 };
+use crow::embedder_traits::AuthenticationResponse;
 use crow::net::cookie::ServoCookie;
 use crow::net::cookie_storage::CookieStorage;
 use crow::net::fetch::methods::{self};
@@ -36,7 +37,6 @@ use crow::net_traits::response::{Response, ResponseBody};
 use crow::net_traits::{
     CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale,
 };
-use embedder_traits::AuthenticationResponse;
 use flate2::Compression;
 use flate2::write::{GzEncoder, ZlibEncoder};
 use headers::authorization::Basic;

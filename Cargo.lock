@@ -1686,6 +1686,7 @@ dependencies = [
  "encoding_rs",
  "env_logger",
  "euclid",
+ "fft-convolver",
  "flate2",
  "font-types",
  "fontsan",
@@ -1733,6 +1734,7 @@ dependencies = [
  "image",
  "imsz",
  "indexmap 2.14.2",
+ "inventory",
  "ipc-channel",
  "itertools 0.15.0",
  "jiff 1.1.0",
@@ -1744,6 +1746,7 @@ dependencies = [
  "libc",
  "llama-rs",
  "log",
+ "mach2",
  "malloc_size_of_derive",
  "markup5ever",
  "memmap2",
@@ -1752,8 +1755,10 @@ dependencies = [
  "ml-dsa",
  "ml-kem",
  "mozangle",
+ "nix",
  "nom 8.0.0",
  "nom-rfc8288",
+ "num-complex",
  "num-derive",
  "num-traits",
  "num_cpus",
@@ -1776,6 +1781,7 @@ dependencies = [
  "pbkdf2",
  "peniko",
  "percent-encoding",
+ "petgraph",
  "phf",
  "phf_codegen",
  "phf_shared",
@@ -1788,9 +1794,11 @@ dependencies = [
  "raw-window-handle",
  "rayon",
  "read-fonts 0.47.0",
+ "realfft",
  "regex",
  "rsa",
  "rusqlite",
+ "rustc-demangle",
  "rustc-hash 2.1.3",
  "rustls",
  "rustls-pki-types",
@@ -1804,32 +1812,20 @@ dependencies = [
  "serde_json",
  "serde_with",
  "servo-allocator",
- "servo-background-hang-monitor",
- "servo-background-hang-monitor-api",
  "servo-base",
  "servo-config",
  "servo-deny-public-fields",
  "servo-dom-struct",
- "servo-embedder-traits",
- "servo-fonts-traits",
  "servo-geometry",
  "servo-hyper-serde",
  "servo-jstraceable-derive",
  "servo-malloc-size-of",
- "servo-media-audio",
- "servo-media-gstreamer-render",
- "servo-media-player",
+ "servo-media-derive",
  "servo-media-streams",
  "servo-media-traits",
- "servo-media-webrtc",
- "servo-pixels",
- "servo-profile",
- "servo-profile-traits",
- "servo-storage-traits",
  "servo-timers",
  "servo-tracing",
  "servo-url",
- "servo-webgpu-traits",
  "servo-webvtt",
  "servo-xpath",
  "servo_arc",
@@ -1843,6 +1839,7 @@ dependencies = [
  "skrifa 0.50.0",
  "smallvec",
  "spacey-crow-js",
+ "speexdsp-resampler",
  "sponge-cursor",
  "string_cache",
  "strum",
@@ -7194,11 +7191,10 @@ dependencies = [
 name = "profile_tests"
 version = "0.9.0"
 dependencies = [
+ "crow",
  "ipc-channel",
  "servo-base",
  "servo-config",
- "servo-profile",
- "servo-profile-traits",
  "time",
 ]
 
@@ -8010,7 +8006,6 @@ dependencies = [
  "euclid",
  "keyboard-types",
  "servo-base",
- "servo-embedder-traits",
  "servo-url",
  "tempfile",
 ]
@@ -8296,31 +8291,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-background-hang-monitor"
-version = "0.9.0"
-dependencies = [
- "backtrace",
- "crossbeam-channel",
- "libc",
- "log",
- "mach2",
- "nix",
- "rustc-demangle",
- "rustc-hash 2.1.3",
- "serde_json",
- "servo-background-hang-monitor-api",
- "servo-base",
-]
-
-[[package]]
-name = "servo-background-hang-monitor-api"
-version = "0.9.0"
-dependencies = [
- "serde",
- "servo-base",
-]
-
-[[package]]
 name = "servo-base"
 version = "0.9.0"
 dependencies = [
@@ -8404,66 +8374,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "servo-embedder-traits"
-version = "0.9.0"
-dependencies = [
- "accesskit",
- "bitflags 2.13.2",
- "bytes",
- "content-security-policy",
- "cookie 0.18.3",
- "crossbeam-channel",
- "euclid",
- "http",
- "image",
- "inventory",
- "keyboard-types",
- "log",
- "malloc_size_of_derive",
- "rustc-hash 2.1.3",
- "serde",
- "servo-base",
- "servo-geometry",
- "servo-hyper-serde",
- "servo-malloc-size-of",
- "servo-pixels",
- "servo-url",
- "strum",
- "stylo",
- "stylo_traits",
- "url",
- "uuid",
- "webdriver",
- "webrender_api",
-]
-
-[[package]]
-name = "servo-fonts-traits"
-version = "0.9.0"
-dependencies = [
- "atomic_refcell",
- "dwrote",
- "harfrust 0.16.2",
- "log",
- "malloc_size_of_derive",
- "memmap2",
- "num-derive",
- "num-traits",
- "parking_lot",
- "read-fonts 0.47.0",
- "serde",
- "servo-base",
- "servo-malloc-size-of",
- "servo-profile-traits",
- "servo-url",
- "servo_arc",
- "skrifa 0.50.0",
- "stylo",
- "uuid",
- "webrender_api",
 ]
 
 [[package]]
@@ -8556,58 +8466,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-media-audio"
-version = "0.9.0"
-dependencies = [
- "byte-slice-cast",
- "euclid",
- "fft-convolver",
- "log",
- "malloc_size_of_derive",
- "num-complex",
- "num-traits",
- "parking_lot",
- "petgraph",
- "realfft",
- "rustc-hash 2.1.3",
- "serde",
- "servo-base",
- "servo-malloc-size-of",
- "servo-media-derive",
- "servo-media-player",
- "servo-media-streams",
- "servo-media-traits",
- "smallvec",
- "speexdsp-resampler",
-]
-
-[[package]]
 name = "servo-media-derive"
 version = "0.9.0"
 dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "servo-media-gstreamer-render"
-version = "0.9.0"
-dependencies = [
- "gstreamer",
- "servo-media-player",
-]
-
-[[package]]
-name = "servo-media-player"
-version = "0.9.0"
-dependencies = [
- "malloc_size_of_derive",
- "serde",
- "servo-base",
- "servo-malloc-size-of",
- "servo-media-streams",
- "servo-media-traits",
 ]
 
 [[package]]
@@ -8625,79 +8489,6 @@ version = "0.9.0"
 dependencies = [
  "malloc_size_of_derive",
  "servo-malloc-size-of",
-]
-
-[[package]]
-name = "servo-media-webrtc"
-version = "0.9.0"
-dependencies = [
- "log",
- "malloc_size_of_derive",
- "servo-malloc-size-of",
- "servo-media-streams",
- "uuid",
-]
-
-[[package]]
-name = "servo-pixels"
-version = "0.9.0"
-dependencies = [
- "criterion",
- "euclid",
- "image",
- "log",
- "malloc_size_of_derive",
- "rand 0.10.4",
- "serde",
- "servo-base",
- "servo-malloc-size-of",
- "webrender_api",
-]
-
-[[package]]
-name = "servo-profile"
-version = "0.9.0"
-dependencies = [
- "libc",
- "log",
- "mach2",
- "regex",
- "serde",
- "serde_json",
- "servo-allocator",
- "servo-base",
- "servo-config",
- "servo-profile-traits",
- "time",
-]
-
-[[package]]
-name = "servo-profile-traits"
-version = "0.9.0"
-dependencies = [
- "crossbeam-channel",
- "ipc-channel",
- "log",
- "malloc_size_of_derive",
- "serde",
- "servo-allocator",
- "servo-base",
- "servo-malloc-size-of",
- "time",
- "tracing",
-]
-
-[[package]]
-name = "servo-storage-traits"
-version = "0.9.0"
-dependencies = [
- "malloc_size_of_derive",
- "serde",
- "servo-base",
- "servo-malloc-size-of",
- "servo-profile-traits",
- "servo-url",
- "uuid",
 ]
 
 [[package]]
@@ -8737,21 +8528,6 @@ dependencies = [
  "servo_arc",
  "url",
  "uuid",
-]
-
-[[package]]
-name = "servo-webgpu-traits"
-version = "0.9.0"
-dependencies = [
- "arrayvec",
- "malloc_size_of_derive",
- "serde",
- "servo-base",
- "servo-malloc-size-of",
- "servo-pixels",
- "webrender_api",
- "wgpu-core",
- "wgpu-types",
 ]
 
 [[package]]

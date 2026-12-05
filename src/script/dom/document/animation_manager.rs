@@ -11,7 +11,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cssparser::ToCss;
-use embedder_traits::{AnimationState as AnimationsPresentState, UntrustedNodeAddress};
 use js::context::NoGC;
 use libc::c_void;
 use parking_lot::RwLock;
@@ -28,6 +27,7 @@ use stylo_atoms::Atom;
 use timers::TimerId;
 
 use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::embedder_traits::{AnimationState as AnimationsPresentState, UntrustedNodeAddress};
 use crate::layout_api::AnimatingImages;
 use crate::paint_api::ImageUpdate;
 use crate::script::dom::NodeFlags;

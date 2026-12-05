@@ -87,8 +87,7 @@ pub mod timeranges {
 }
 
 pub mod text_input {
-    pub use embedder_traits::EditingDirection;
-
+    pub use crate::embedder_traits::EditingDirection;
     pub use crate::script::dom::html::form_controls::text_input::{
         ClipboardProvider, Lines, SelectionDirection, TextInput,
     };

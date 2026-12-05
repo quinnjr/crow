@@ -7,10 +7,6 @@ use js::context::{JSContext, NoGC};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
 use servo_base::generic_channel::GenericCallback;
-use webgpu_traits::{
-    ComputePipelineDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPUComputePipeline,
-    WebGPUComputePipelineResponse, WebGPURequest,
-};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -28,6 +24,10 @@ use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout;
 use crate::script_webgpu::gpuconvert::WebGPUConvert;
 use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{
+    ComputePipelineDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPUComputePipeline,
+    WebGPUComputePipelineResponse, WebGPURequest,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUComputePipeline {

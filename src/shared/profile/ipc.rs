@@ -7,8 +7,8 @@ use std::io::Error;
 use ipc_channel::{IpcError, TryRecvError, ipc};
 use serde::{Deserialize, Serialize};
 
-use crate::time::{ProfilerCategory, ProfilerChan};
-use crate::time_profile;
+use crate::profile_traits::time::{ProfilerCategory, ProfilerChan};
+use crate::profile_traits::time_profile;
 
 pub struct IpcReceiver<T>
 where

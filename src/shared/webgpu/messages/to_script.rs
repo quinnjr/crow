@@ -7,13 +7,13 @@
 use serde::{Deserialize, Serialize};
 use servo_base::id::PipelineId;
 
-use crate::id::{
+use crate::webgpu_traits::id::{
     AdapterId, BindGroupId, BindGroupLayoutId, BufferId, CommandBufferId, CommandEncoderId,
     ComputePassEncoderId, ComputePipelineId, DeviceId, ExternalTextureId, PipelineLayoutId,
     QuerySetId, RenderBundleEncoderId, RenderBundleId, RenderPassEncoderId, RenderPipelineId,
     SamplerId, ShaderModuleId, TextureId, TextureViewId,
 };
-use crate::{DeviceLostReason, Error, WebGPUDevice};
+use crate::webgpu_traits::{DeviceLostReason, Error, WebGPUDevice};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub enum WebGPUMsg {

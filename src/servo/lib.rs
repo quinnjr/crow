@@ -48,6 +48,8 @@
 // nests it inside a same-named module.
 #![allow(clippy::module_inception)]
 
+#[macro_use]
+extern crate servo_media_derive;
 extern crate js as mozjs;
 #[macro_use]
 extern crate js;
@@ -91,8 +93,6 @@ mod webview_delegate;
 // names as `crate::…` paths, so they must resolve at the crate root.
 pub(crate) use ::js::gc::Traceable as JSTraceable;
 pub use accesskit;
-pub use embedder_traits::user_contents::UserScript;
-pub use embedder_traits::{submit_resource_reader, *};
 pub use extension_manager::{
     CrxError, ExtensionId, ExtensionInstallError, ExtensionManager, ExtensionSummary,
     ManifestError, PackageError, RegistryError, RulesetError, ZipError,
@@ -102,7 +102,6 @@ pub use keyboard_types::{Code, Key, KeyState, Location, Modifiers, NamedKey};
 // Expose our profile traits for embedders, so they can instrument their code, but don't
 // add it as an official API.
 #[doc(hidden)]
-pub use profile_traits;
 // This should be replaced with an API on ServoBuilder.
 // See <https://github.com/servo/servo/issues/40950>.
 pub use resources;
@@ -124,6 +123,8 @@ pub use webrender_api::units::{
 };
 
 pub use crate::clipboard_delegate::{ClipboardDelegate, StringRequest};
+pub use crate::embedder_traits::user_contents::UserScript;
+pub use crate::embedder_traits::*;
 #[cfg(feature = "gamepad")]
 pub use crate::gamepad_delegate::{
     GamepadDelegate, GamepadHapticEffectRequest, GamepadHapticEffectRequestType,
@@ -362,3 +363,74 @@ pub mod default_resources;
 #[doc(hidden)]
 #[path = "../shared/bluetooth/lib.rs"]
 pub mod bluetooth_traits;
+
+#[cfg(feature = "webgpu")]
+#[doc(hidden)]
+#[path = "../shared/webgpu/lib.rs"]
+pub mod webgpu_traits;
+
+#[doc(hidden)]
+#[path = "../shared/storage/lib.rs"]
+pub mod storage_traits;
+
+#[doc(hidden)]
+#[path = "../profile/lib.rs"]
+pub mod profile;
+
+#[cfg(any(
+    all(
+        not(any(target_os = "android", target_env = "ohos")),
+        feature = "media-gstreamer"
+    ),
+    all(
+        all(
+            not(any(target_os = "android", target_env = "ohos")),
+            any(
+                target_os = "linux",
+                target_os = "dragonfly",
+                target_os = "freebsd",
+                target_os = "netbsd",
+                target_os = "openbsd"
+            )
+        ),
+        feature = "media-gstreamer"
+    )
+))]
+#[doc(hidden)]
+#[path = "../media/backends/gstreamer/render/lib.rs"]
+pub mod media_gstreamer_render;
+
+#[doc(hidden)]
+#[path = "../media/audio/lib.rs"]
+pub mod media_audio;
+
+#[doc(hidden)]
+#[path = "../shared/fonts/lib.rs"]
+pub mod fonts_traits;
+
+#[doc(hidden)]
+#[path = "../shared/embedder/lib.rs"]
+pub mod embedder_traits;
+
+#[doc(hidden)]
+#[path = "../background_hang_monitor/lib.rs"]
+pub mod background_hang_monitor;
+
+#[path = "../shared/profile/lib.rs"]
+pub mod profile_traits;
+
+#[doc(hidden)]
+#[path = "../pixels/lib.rs"]
+pub mod pixels;
+
+#[doc(hidden)]
+#[path = "../media/webrtc/lib.rs"]
+pub mod media_webrtc;
+
+#[doc(hidden)]
+#[path = "../media/player/lib.rs"]
+pub mod media_player;
+
+#[doc(hidden)]
+#[path = "../shared/background_hang_monitor/lib.rs"]
+pub mod background_hang_monitor_api;

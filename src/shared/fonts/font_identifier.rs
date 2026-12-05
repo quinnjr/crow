@@ -35,7 +35,7 @@ mod platform {
     use style::Atom;
     use webrender_api::NativeFontHandle;
 
-    use crate::{FontData, FontDataAndIndex};
+    use crate::fonts_traits::{FontData, FontDataAndIndex};
 
     /// An identifier for a local font on systems using Freetype.
     #[derive(Clone, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize)]
@@ -104,7 +104,7 @@ mod platform {
     use style::Atom;
     use webrender_api::NativeFontHandle;
 
-    use crate::{FontData, FontDataAndIndex};
+    use crate::fonts_traits::{FontData, FontDataAndIndex};
 
     /// An identifier for a local font on a MacOS system. These values comes from the CoreText
     /// CTFontCollection. Note that `path` here is required. We do not load fonts that do not
@@ -197,7 +197,7 @@ mod platform {
     use serde::{Deserialize, Serialize};
     use webrender_api::NativeFontHandle;
 
-    use crate::{FontData, FontDataAndIndex};
+    use crate::fonts_traits::{FontData, FontDataAndIndex};
 
     /// An identifier for a local font on a Windows system.
     #[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]

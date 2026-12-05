@@ -7,7 +7,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use app_units::Au;
-use embedder_traits::ViewportDetails;
 use euclid::{Point2D, Rect, SideOffsets2D, Size2D};
 use malloc_size_of_derive::MallocSizeOf;
 use servo_base::id::ScrollTreeNodeId;
@@ -37,6 +36,7 @@ use wr::units::{LayoutPixel, LayoutSize};
 
 use super::ClipId;
 use super::clip::StackingContextTreeClipStore;
+use crate::embedder_traits::ViewportDetails;
 use crate::layout::display_list::conversions::ToWebRender;
 use crate::layout::display_list::{
     BuilderForBoxFragment, ContainerTimingRootChain, ContainerTimingRoots, offset_radii,

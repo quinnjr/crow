@@ -9,8 +9,6 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use servo_base::generic_channel::{GenericCallback, GenericSend};
 use servo_url::ImmutableOrigin;
-use storage_traits::cache_storage::{CacheStorageThreadMessage, CacheStorageThreadResponse};
-use storage_traits::client_storage::{StorageIdentifier, StorageProxyMap, StorageType};
 
 use crate::script::dom::bindings::codegen::Bindings::CacheStorageBinding::CacheStorageMethods;
 use crate::script::dom::bindings::error::Error;
@@ -22,6 +20,8 @@ use crate::script::dom::serviceworker::cache::Cache;
 use crate::script::dom::{Promise, RootedPromise, TracedPromise};
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::script_bindings::root::DomRoot;
+use crate::storage_traits::cache_storage::{CacheStorageThreadMessage, CacheStorageThreadResponse};
+use crate::storage_traits::client_storage::{StorageIdentifier, StorageProxyMap, StorageType};
 
 /// <https://w3c.github.io/ServiceWorker/#cachestorage>
 #[dom_struct]

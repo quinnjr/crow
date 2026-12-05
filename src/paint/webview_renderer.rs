@@ -7,11 +7,6 @@ use std::collections::hash_map::Entry;
 use std::rc::Rc;
 
 use crossbeam_channel::Sender;
-use embedder_traits::{
-    AnimationState, InputEvent, InputEventAndId, InputEventId, InputEventResult,
-    PaintHitTestResult, Scroll, TouchEvent, TouchEventType, ViewportDetails, WebViewPoint,
-    WheelEvent,
-};
 use euclid::{Box2D, Rect, Scale, Size2D, Vector2D};
 use log::{debug, warn};
 use malloc_size_of::MallocSizeOf;
@@ -28,6 +23,11 @@ use webrender_api::{DocumentId, ExternalScrollId, PropertyBindingKey, ScrollLoca
 
 use crate::constellation_traits::{
     EmbedderToConstellationMessage, ScrollStateUpdate, WindowSizeType,
+};
+use crate::embedder_traits::{
+    AnimationState, InputEvent, InputEventAndId, InputEventId, InputEventResult,
+    PaintHitTestResult, Scroll, TouchEvent, TouchEventType, ViewportDetails, WebViewPoint,
+    WheelEvent,
 };
 use crate::paint::paint::RepaintReason;
 use crate::paint::painter::Painter;

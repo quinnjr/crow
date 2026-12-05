@@ -12,13 +12,13 @@ use js::gc::CustomAutoRooterGuard;
 use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray::{ClampedU8, HeapUint8ClampedArray, TypedArray, Uint8ClampedArray};
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use rustc_hash::FxHashMap;
 #[cfg(feature = "webgl")]
 use servo_base::generic_channel::GenericSharedMemory;
 use servo_base::id::{ImageDataId, ImageDataIndex};
 
 use crate::constellation_traits::SerializableImageData;
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use crate::script::dom::bindings::buffer_source::{
     HeapBufferSource, create_buffer_source, create_heap_buffer_source_with_length,
 };
@@ -53,11 +53,13 @@ impl ImageData {
         height: u32,
         mut data: Option<Vec<u8>>,
     ) -> Fallible<DomRoot<ImageData>> {
-        let len =
-            pixels::compute_rgba8_byte_length_if_within_limit(width as usize, height as usize)
-                .ok_or(Error::Range(
-                    c"The requested image size exceeds the supported range".to_owned(),
-                ))?;
+        let len = crate::pixels::compute_rgba8_byte_length_if_within_limit(
+            width as usize,
+            height as usize,
+        )
+        .ok_or(Error::Range(
+            c"The requested image size exceeds the supported range".to_owned(),
+        ))?;
 
         let settings = ImageDataSettings {
             colorSpace: Some(PredefinedColorSpace::Srgb),
@@ -65,7 +67,7 @@ impl ImageData {
         };
 
         if let Some(ref mut d) = data {
-            d.resize(len as usize, 0);
+            d.resize(len, 0);
 
             rooted!(&in(cx) let mut js_object = std::ptr::null_mut::<JSObject>());
             let _buffer_source =
@@ -175,7 +177,7 @@ impl ImageData {
 
     /// Nothing must change the array on the JS side while the slice is live.
     pub(crate) fn get_rect<'a>(&'a self, no_gc: &'a NoGC, rect: Rect<u32>) -> Cow<'a, [u8]> {
-        pixels::rgba8_get_rect(self.as_slice(no_gc), self.get_size().to_u32(), rect)
+        crate::pixels::rgba8_get_rect(self.as_slice(no_gc), self.get_size().to_u32(), rect)
     }
 
     pub(crate) fn get_snapshot_rect(&self, no_gc: &NoGC, rect: Rect<u32>) -> Snapshot {
@@ -283,7 +285,7 @@ impl ImageDataMethods<crate::script::DomTypeHolder> for ImageData {
 
         // When a constructor is called for an ImageData that is too large, other browsers throw
         // IndexSizeError rather than RangeError here, so we do the same.
-        pixels::compute_rgba8_byte_length_if_within_limit(sw as usize, sh as usize)
+        crate::pixels::compute_rgba8_byte_length_if_within_limit(sw as usize, sh as usize)
             .ok_or(Error::IndexSize(None))?;
 
         // 2. Initialize this given sw, sh, and settings.

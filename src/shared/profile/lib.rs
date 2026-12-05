@@ -20,16 +20,16 @@ pub mod time;
 #[macro_export]
 macro_rules! time_profile {
     ($category:expr, $meta:expr, $profiler_chan:expr, $($callback:tt)+) => {{
-        let meta: Option<$crate::time::TimerMetadata> = $meta;
+        let meta: Option<$crate::profile_traits::time::TimerMetadata> = $meta;
         #[cfg(feature = "tracing")]
-        let span = $crate::servo_tracing::info_span!(
+        let span = $crate::profile_traits::servo_tracing::info_span!(
             $category.variant_name(),
             servo_profiling = true,
             url = meta.as_ref().map(|m| m.url.clone()),
         );
         #[cfg(not(feature = "tracing"))]
         let span = ();
-        $crate::time::profile($category, meta, $profiler_chan, span, $($callback)+)
+        $crate::profile_traits::time::profile($category, meta, $profiler_chan, span, $($callback)+)
     }};
 }
 
@@ -39,7 +39,7 @@ macro_rules! __profiling_span {
     ($backend_macro:ident, $span_name:literal $(, $($fields:tt)+)?) => {{
         #[cfg(feature = "tracing")]
         {
-            $crate::servo_tracing::$backend_macro!(
+            $crate::profile_traits::servo_tracing::$backend_macro!(
                 $span_name,
                 servo_profiling = true
                 $(, $($fields)+)?
@@ -47,7 +47,7 @@ macro_rules! __profiling_span {
         }
         #[cfg(not(feature = "tracing"))]
         {
-            $crate::dummy_tracing::Span()
+            $crate::profile_traits::dummy_tracing::Span()
         }
     }};
 }
@@ -57,7 +57,7 @@ macro_rules! __profiling_span {
 macro_rules! __profiling_event {
     ($backend_macro:ident, $event_name:literal $(, $($fields:tt)+)?) => {{
         #[cfg(feature = "tracing")]
-        $crate::servo_tracing::$backend_macro!(
+        $crate::profile_traits::servo_tracing::$backend_macro!(
             name: $event_name,
             servo_profiling = true
             $(, $($fields)+)?
@@ -147,7 +147,7 @@ pub mod dummy_tracing {
 #[macro_export]
 macro_rules! trace_span {
     ($span_name:literal $(, $($fields:tt)+)?) => {
-        $crate::__profiling_span!(trace_span, $span_name $(, $($fields)+)?)
+        $crate::profile_traits::__profiling_span!(trace_span, $span_name $(, $($fields)+)?)
     };
 }
 
@@ -164,7 +164,7 @@ macro_rules! trace_span {
 #[macro_export]
 macro_rules! debug_span {
     ($span_name:literal $(, $($fields:tt)+)?) => {
-        $crate::__profiling_span!(debug_span, $span_name $(, $($fields)+)?)
+        $crate::profile_traits::__profiling_span!(debug_span, $span_name $(, $($fields)+)?)
     };
 }
 
@@ -181,7 +181,7 @@ macro_rules! debug_span {
 #[macro_export]
 macro_rules! info_span {
     ($span_name:literal $(, $($fields:tt)+)?) => {
-        $crate::__profiling_span!(info_span, $span_name $(, $($fields)+)?)
+        $crate::profile_traits::__profiling_span!(info_span, $span_name $(, $($fields)+)?)
     };
 }
 
@@ -198,7 +198,7 @@ macro_rules! info_span {
 #[macro_export]
 macro_rules! trace_event {
     ($event_name:literal $(, $($fields:tt)+)?) => {
-        $crate::__profiling_event!(trace, $event_name $(, $($fields)+)?)
+        $crate::profile_traits::__profiling_event!(trace, $event_name $(, $($fields)+)?)
     };
 }
 
@@ -215,7 +215,7 @@ macro_rules! trace_event {
 #[macro_export]
 macro_rules! debug_event {
     ($event_name:literal $(, $($fields:tt)+)?) => {
-        $crate::__profiling_event!(debug, $event_name $(, $($fields)+)?)
+        $crate::profile_traits::__profiling_event!(debug, $event_name $(, $($fields)+)?)
     };
 }
 
@@ -232,9 +232,16 @@ macro_rules! debug_event {
 #[macro_export]
 macro_rules! info_event {
     ($event_name:literal $(, $($fields:tt)+)?) => {
-        $crate::__profiling_event!(info, $event_name $(, $($fields)+)?)
+        $crate::profile_traits::__profiling_event!(info, $event_name $(, $($fields)+)?)
     };
 }
 
 #[cfg(feature = "tracing")]
 pub use tracing as servo_tracing;
+
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::{
+    __profiling_event, __profiling_span, debug_event, debug_span, info_event, info_span, path,
+    time_profile, trace_event, trace_span,
+};

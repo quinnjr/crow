@@ -4,7 +4,6 @@
 use std::cell::{Cell, Ref};
 
 use app_units::Au;
-use embedder_traits::MouseButton;
 use euclid::num::Zero;
 use euclid::{Point2D, Rect};
 use html5ever::local_name;
@@ -14,6 +13,7 @@ use style::logical_geometry::PhysicalSide;
 use style::selector_parser::PseudoElement;
 use style_traits::CSSPixel;
 
+use crate::embedder_traits::MouseButton;
 use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
 use crate::script::dom::bindings::codegen::Bindings::PointerEventBinding::PointerEventMethods;

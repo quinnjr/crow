@@ -6,8 +6,8 @@ use std::sync::mpsc::Sender;
 
 use servo_media_streams::MediaSocket;
 
-use crate::block::Chunk;
-use crate::render_thread::{AudioRenderThreadMsg, SinkEosCallback};
+use crate::media_audio::block::Chunk;
+use crate::media_audio::render_thread::{AudioRenderThreadMsg, SinkEosCallback};
 
 #[derive(Debug, PartialEq)]
 pub enum AudioSinkError {

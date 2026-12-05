@@ -7,11 +7,6 @@
 use std::cell::Cell;
 
 use app_units::Au;
-use embedder_traits::{
-    ClipboardAction, ContextMenuAction, ContextMenuElementInformation,
-    ContextMenuElementInformationFlags, ContextMenuItem, ContextMenuRequest, EmbedderControlId,
-    EmbedderControlRequest, EmbedderControlResponse, EmbedderMsg, PipelineRect, TooltipRequest,
-};
 use euclid::{Point2D, Rect, Size2D};
 use js::context::JSContext;
 use rustc_hash::FxHashMap;
@@ -20,6 +15,11 @@ use servo_base::generic_channel::GenericSend;
 use servo_url::ServoUrl;
 use style_traits::CSSPixel;
 
+use crate::embedder_traits::{
+    ClipboardAction, ContextMenuAction, ContextMenuElementInformation,
+    ContextMenuElementInformationFlags, ContextMenuItem, ContextMenuRequest, EmbedderControlId,
+    EmbedderControlRequest, EmbedderControlResponse, EmbedderMsg, PipelineRect, TooltipRequest,
+};
 use crate::net_traits::CoreResourceMsg;
 use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
 use crate::script::dom::activation::Activatable;
@@ -153,7 +153,7 @@ impl DocumentEmbedderControls {
             EmbedderControlRequest::FilePicker(file_picker_request) => {
                 let main_thread_sender = self.window.main_thread_script_chan().clone();
                 let callback =
-                    profile_traits::generic_callback::GenericCallback::new(move |result| {
+                    crate::profile_traits::generic_callback::GenericCallback::new(move |result| {
                         let Ok(embedder_control_response) = result else {
                             return;
                         };

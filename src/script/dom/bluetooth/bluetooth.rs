@@ -41,7 +41,7 @@ use crate::script::dom::promise::{Promise, RootedPromise};
 use crate::script::tasks::task::TaskOnce;
 use dom_struct::dom_struct;
 use js::conversions::ConversionResult;
-use profile_traits::{generic_channel};
+use crate::profile_traits::{generic_channel};
 use std::collections::HashMap;
 use std::ffi::CStr;
 use std::sync::{Arc, Mutex};

@@ -8,7 +8,6 @@ use std::num::NonZeroU64;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-use embedder_traits::resources::{self, Resource, ResourceBytes};
 use fst::{Map, MapBuilder};
 use headers::{HeaderMapExt, StrictTransportSecurity};
 use http::HeaderMap;
@@ -20,6 +19,7 @@ use servo_config::pref;
 use servo_url::{Host, ServoUrl};
 use time::UtcDateTime;
 
+use crate::embedder_traits::resources::{self, Resource, ResourceBytes};
 use crate::net_traits::IncludeSubdomains;
 use crate::net_traits::pub_domains::reg_suffix;
 

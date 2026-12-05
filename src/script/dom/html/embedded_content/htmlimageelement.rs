@@ -15,7 +15,6 @@ use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use mime::{self, Mime};
 use num_traits::ToPrimitive;
-use pixels::{CorsStatus, ImageMetadata, Snapshot};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_url::ServoUrl;
 use servo_url::origin::MutableOrigin;
@@ -30,6 +29,7 @@ use crate::net_traits::request::{CorsSettings, Destination, Initiator, RequestId
 use crate::net_traits::{
     FetchMetadata, FetchResponseMsg, NetworkError, ReferrerPolicy, ResourceFetchTiming,
 };
+use crate::pixels::{CorsStatus, ImageMetadata, Snapshot};
 use crate::script::dom::activation::Activatable;
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
 use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRect_Binding::DOMRectMethods;

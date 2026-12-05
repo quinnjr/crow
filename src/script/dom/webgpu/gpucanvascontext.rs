@@ -9,15 +9,11 @@ use std::rc::Rc;
 use arrayvec::ArrayVec;
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use pixels::Snapshot;
 use servo_base::{Epoch, generic_channel};
-use webgpu_traits::{
-    ContextConfiguration, PRESENTATION_BUFFER_COUNT, PendingTexture, WebGPU, WebGPUContextId,
-    WebGPURequest, id,
-};
 use webrender_api::{ImageFormat, ImageKey};
 
 use super::gputexture::GPUTexture;
+use crate::pixels::Snapshot;
 use crate::script::canvas_context::{
     CanvasContext, CanvasHelpers, HTMLCanvasElementOrOffscreenCanvas,
 };
@@ -40,6 +36,10 @@ use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
 use crate::script_bindings::reflector::{Reflector, reflect_weak_referenceable_dom_object};
 use crate::script_bindings::trace::RootedTraceableBox;
 use crate::script_webgpu::gpuconvert::convert_texture_descriptor;
+use crate::webgpu_traits::{
+    ContextConfiguration, PRESENTATION_BUFFER_COUNT, PendingTexture, WebGPU, WebGPUContextId,
+    WebGPURequest, id,
+};
 
 /// <https://gpuweb.github.io/gpuweb/#supported-context-formats>
 fn supported_context_format(format: GPUTextureFormat) -> bool {

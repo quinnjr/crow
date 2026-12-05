@@ -18,9 +18,6 @@ use std::time::{Duration, Instant};
 use content_security_policy::CspList;
 use crossbeam_channel::Sender;
 use dom_struct::dom_struct;
-use embedder_traits::{
-    ConsoleLogLevel, EmbedderMsg, JavaScriptEvaluationError, ScriptToEmbedderChan,
-};
 use js::context::{JSContext, NoGC};
 use js::jsapi::{GetNonCCWObjectGlobal, HandleObject, Heap, JSObject};
 use js::jsval::UndefinedValue;
@@ -31,10 +28,6 @@ use js::rust::{
     HandleValue, MutableHandleValue, ParentRuntime, get_object_class, transform_str_to_source_text,
 };
 use js::{JSCLASS_IS_DOMJSCLASS, JSCLASS_IS_GLOBAL};
-use profile_traits::{
-    generic_callback as profile_generic_callback, generic_channel as profile_generic_channel,
-    mem as profile_mem, time as profile_time,
-};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use servo_base::generic_channel;
 use servo_base::generic_channel::{GenericCallback, GenericSend};
@@ -44,12 +37,9 @@ use servo_base::id::{
 };
 use servo_config::pref;
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
 use strum::VariantArray;
 use timers::{TimerEventRequest, TimerId};
 use uuid::Uuid;
-#[cfg(feature = "webgpu")]
-use webgpu_traits::{DeviceLostReason, WebGPUDevice};
 
 use crate::constellation_traits::{
     BlobData, BlobImpl, BroadcastChannelMsg, ConstellationInterest, FileBlob, MessagePortImpl,
@@ -58,6 +48,9 @@ use crate::constellation_traits::{
 };
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{PageError, ScriptToDevtoolsControlMsg, get_time_stamp};
+use crate::embedder_traits::{
+    ConsoleLogLevel, EmbedderMsg, JavaScriptEvaluationError, ScriptToEmbedderChan,
+};
 use crate::fonts::{FontContext, WebFontDocumentContext};
 use crate::net_traits::blob_url_store::BlobBuf;
 use crate::net_traits::filemanager_thread::{
@@ -70,6 +63,10 @@ use crate::net_traits::request::{
     RequestClient, UpgradeInsecureNavigations,
 };
 use crate::net_traits::{CoreResourceMsg, CoreResourceThread, ReferrerPolicy, ResourceThreads};
+use crate::profile_traits::{
+    generic_callback as profile_generic_callback, generic_channel as profile_generic_channel,
+    mem as profile_mem, time as profile_time,
+};
 use crate::script::DomTypeHolder;
 use crate::script::dom::bindings::codegen::Bindings::BroadcastChannelBinding::BroadcastChannelMethods;
 use crate::script::dom::bindings::codegen::Bindings::EventSourceBinding::EventSource_Binding::EventSourceMethods;
@@ -165,6 +162,9 @@ use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::interfaces::GlobalScopeHelpers;
 use crate::script_bindings::reflector::DomObject;
 use crate::script_bindings::settings_stack::run_a_script;
+use crate::storage_traits::StorageThreads;
+#[cfg(feature = "webgpu")]
+use crate::webgpu_traits::{DeviceLostReason, WebGPUDevice};
 
 #[dom_struct]
 pub(crate) struct GlobalScope {
@@ -3079,7 +3079,7 @@ impl GlobalScope {
     pub(crate) fn handle_uncaptured_gpu_error(
         &self,
         device: WebGPUDevice,
-        error: webgpu_traits::Error,
+        error: crate::webgpu_traits::Error,
     ) {
         if let Some(gpu_device) = self
             .gpu_devices

@@ -7,14 +7,12 @@ use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
 use js::rust::HandleValue;
-use profile_traits::generic_callback::GenericCallback;
 use servo_base::generic_channel::GenericSend;
 use servo_url::origin::ImmutableOrigin;
-use storage_traits::client_storage::StorageProxyMap;
-use storage_traits::indexeddb::{BackendResult, IndexedDBThreadMsg, SyncOperation};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::profile_traits::generic_callback::GenericCallback;
 use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBTransactionDurability;
 use crate::script::dom::bindings::codegen::Bindings::IDBOpenDBRequestBinding::IDBOpenDBRequestMethods;
 use crate::script::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
@@ -32,6 +30,8 @@ use crate::script::dom::indexeddb::idbversionchangeevent::IDBVersionChangeEvent;
 use crate::script::dom::indexeddb::key::map_backend_error_to_dom_error;
 use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::storage_traits::client_storage::StorageProxyMap;
+use crate::storage_traits::indexeddb::{BackendResult, IndexedDBThreadMsg, SyncOperation};
 
 #[derive(Clone)]
 struct OpenRequestListener {

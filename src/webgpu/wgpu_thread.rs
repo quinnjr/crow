@@ -14,16 +14,6 @@ use rustc_hash::FxHashMap;
 use servo_base::generic_channel::{GenericReceiver, GenericSender, GenericSharedMemory};
 use servo_base::id::PipelineId;
 use servo_config::pref;
-use webgpu_traits::id::DeviceId;
-use webgpu_traits::{
-    Adapter, BufferAddress, BufferUpdate, ComputePassDescriptor, DeviceDescriptor,
-    DeviceLostReason, Error, ErrorScope, ExperimentalFeatures, Extent3d, HostMap, Mapping,
-    MemoryHints, Origin3d, Pipeline, PopError, RenderPassDescriptor, ShaderCompilationInfo,
-    ShaderModuleDescriptor, TexelCopyBufferLayout, TexelCopyTextureInfo, TextureAspect,
-    TextureDescriptor, TextureDimension, TextureFormat, TextureUsages, TextureViewDescriptor,
-    WebGPU, WebGPUAdapter, WebGPUContextId, WebGPUDevice, WebGPUMsg, WebGPUQueue, WebGPURequest,
-    id,
-};
 use webrender_api::ExternalImageId;
 use wgpu_core::resource::{BufferAccessResult, BufferMapOperation};
 use wgpu_types::error::WebGpuError;
@@ -41,6 +31,16 @@ use crate::webgpu::encoders::{
     handle_render_pass_command,
 };
 use crate::webgpu::poll_thread::Poller;
+use crate::webgpu_traits::id::DeviceId;
+use crate::webgpu_traits::{
+    Adapter, BufferAddress, BufferUpdate, ComputePassDescriptor, DeviceDescriptor,
+    DeviceLostReason, Error, ErrorScope, ExperimentalFeatures, Extent3d, HostMap, Mapping,
+    MemoryHints, Origin3d, Pipeline, PopError, RenderPassDescriptor, ShaderCompilationInfo,
+    ShaderModuleDescriptor, TexelCopyBufferLayout, TexelCopyTextureInfo, TextureAspect,
+    TextureDescriptor, TextureDimension, TextureFormat, TextureUsages, TextureViewDescriptor,
+    WebGPU, WebGPUAdapter, WebGPUContextId, WebGPUDevice, WebGPUMsg, WebGPUQueue, WebGPURequest,
+    id,
+};
 
 #[derive(Eq, Hash, PartialEq)]
 pub(crate) struct DeviceScope {
@@ -1101,8 +1101,12 @@ impl WGPU {
                                 sample_count: 1,
                                 dimension: TextureDimension::D2,
                                 format: match format {
-                                    pixels::SnapshotPixelFormat::RGBA => TextureFormat::Rgba8Unorm,
-                                    pixels::SnapshotPixelFormat::BGRA => TextureFormat::Bgra8Unorm,
+                                    crate::pixels::SnapshotPixelFormat::RGBA => {
+                                        TextureFormat::Rgba8Unorm
+                                    },
+                                    crate::pixels::SnapshotPixelFormat::BGRA => {
+                                        TextureFormat::Bgra8Unorm
+                                    },
                                 },
                                 usage: TextureUsages::COPY_DST | TextureUsages::TEXTURE_BINDING,
                                 view_formats: Vec::new(),

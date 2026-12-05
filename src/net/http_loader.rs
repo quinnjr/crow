@@ -10,7 +10,6 @@ use std::time::{Duration, SystemTime};
 
 use async_recursion::async_recursion;
 use content_security_policy::percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
-use embedder_traits::{AuthenticationResponse, GenericEmbedderProxy};
 use futures::{TryFutureExt, TryStreamExt, future};
 use headers::authorization::Basic;
 use headers::{
@@ -37,10 +36,6 @@ use ipc_channel::router::ROUTER;
 use log::{debug, error, info, log_enabled, warn};
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use parking_lot::{Mutex, RwLock};
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::path;
-#[cfg(feature = "tracing")]
-use profile_traits::trace_span;
 use rustc_hash::FxHashMap;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::generic_channel::GenericSharedMemory;
@@ -58,6 +53,7 @@ use uuid::Uuid;
 
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::HttpResponseBody as DevtoolsHttpResponseBody;
+use crate::embedder_traits::{AuthenticationResponse, GenericEmbedderProxy};
 use crate::net::async_runtime::spawn_task;
 use crate::net::connector::{
     CertificateErrorOverrideManager, ServoClient, TlsHandshakeInfo, create_tls_config,
@@ -106,6 +102,10 @@ use crate::net_traits::{
     ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, ServoCipherSuite,
     ServoNamedGroup, ServoProtocolVersion, TlsSecurityInfo, TlsSecurityState,
 };
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::path;
+#[cfg(feature = "tracing")]
+use crate::profile_traits::trace_span;
 
 #[cfg(feature = "devtools")]
 type DevtoolsResponse = Option<crate::devtools_traits::ChromeToDevtoolsControlMsg>;

@@ -19,13 +19,6 @@ use gstreamer_play::prelude::*;
 use malloc_size_of::MallocSizeOf;
 use malloc_size_of_derive::MallocSizeOf;
 use servo_base::generic_channel::{self, GenericCallback, GenericReceiver};
-use servo_media_player::audio::AudioRenderer;
-use servo_media_player::context::PlayerGLContext;
-use servo_media_player::metadata::Metadata;
-use servo_media_player::video::VideoFrameRenderer;
-use servo_media_player::{
-    PlaybackState, Player, PlayerError, PlayerEvent, SeekLock, SeekLockMsg, StreamType,
-};
 use servo_media_streams::registry::{MediaStreamId, get_stream};
 use servo_media_traits::{BackendMsg, ClientContextId, MediaInstance};
 
@@ -37,6 +30,13 @@ use crate::media_gstreamer::media_stream_source::{
 };
 use crate::media_gstreamer::render::GStreamerRender;
 use crate::media_gstreamer::source::{ServoSrc, register_servo_src};
+use crate::media_player::audio::AudioRenderer;
+use crate::media_player::context::PlayerGLContext;
+use crate::media_player::metadata::Metadata;
+use crate::media_player::video::VideoFrameRenderer;
+use crate::media_player::{
+    PlaybackState, Player, PlayerError, PlayerEvent, SeekLock, SeekLockMsg, StreamType,
+};
 
 const DEFAULT_MUTED: bool = false;
 const DEFAULT_PAUSED: bool = true;

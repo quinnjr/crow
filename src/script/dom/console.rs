@@ -7,7 +7,6 @@ use std::fmt::Write as _;
 use std::ptr::{self, NonNull};
 use std::slice;
 
-use embedder_traits::{ConsoleLogLevel, EmbedderMsg};
 use js::context::JSContext;
 use js::conversions::jsstr_to_string;
 use js::gc::RootedVec;
@@ -36,6 +35,7 @@ use crate::devtools_traits::{
     PropertyDescriptor as DevtoolsPropertyDescriptor, ScriptToDevtoolsControlMsg, StackFrame,
     get_time_stamp,
 };
+use crate::embedder_traits::{ConsoleLogLevel, EmbedderMsg};
 use crate::script::dom::bindings::codegen::Bindings::ConsoleBinding::consoleMethods;
 #[cfg(feature = "devtools")]
 use crate::script::dom::bindings::error::report_pending_exception;

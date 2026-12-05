@@ -21,9 +21,6 @@ use malloc_size_of::malloc_size_of_is_0;
 use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
 use parking_lot::RwLock;
-use pixels::CorsStatus;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use profile_traits::mem::ReportsChan;
 use rand::{Rng, rng};
 use request::RequestId;
 use rustc_hash::FxHashMap;
@@ -40,6 +37,9 @@ use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
 use crate::net_traits::response::RedirectTaint;
+use crate::pixels::CorsStatus;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::profile_traits::mem::ReportsChan;
 
 /// Identifies a pending asynchronous cookie operation initiated by the embedder.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]

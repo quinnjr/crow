@@ -11,16 +11,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::{mem, thread_local};
 
-use embedder_traits::resources::ResourceBytes;
 use imsz::imsz_from_reader;
 use log::{debug, error, warn};
 use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps};
 use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
 use parking_lot::Mutex;
-use pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, load_from_memory};
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::path;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{PipelineId, WebViewId};
@@ -36,6 +32,7 @@ use uuid::Uuid;
 use webrender_api::ImageKey as WebRenderImageKey;
 use webrender_api::units::DeviceIntSize;
 
+use crate::embedder_traits::resources::ResourceBytes;
 use crate::net::image_cache::KeyCacheState::PipelineClosed;
 use crate::net_traits::image_cache::{
     FontResolver, Image, ImageCache, ImageCacheFactory, ImageCacheResponseCallback,
@@ -46,6 +43,11 @@ use crate::net_traits::image_cache::{
 use crate::net_traits::request::CorsSettings;
 use crate::net_traits::{FetchResponseMsg, Metadata, NetworkError};
 use crate::paint_api::{CrossProcessPaintApi, ImageUpdate, SerializableImageData};
+use crate::pixels::{
+    CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, load_from_memory,
+};
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::path;
 
 thread_local! {
     pub static SUPPRESS_ABORT_IN_PANIC_HOOK: Cell<bool> = const { Cell::new(false) };

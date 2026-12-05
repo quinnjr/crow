@@ -47,13 +47,13 @@ pub type ResourceReader = &'static (dyn ResourceReaderMethods + Sync + Send);
 ///
 /// Put `submit_resource_reader` invocations **outside** any function body:
 /// ```
-/// servo_embedder_traits::submit_resource_reader!(my_resource_reader);
+/// crow::embedder_traits::submit_resource_reader!(my_resource_reader);
 /// ```
 #[macro_export]
 macro_rules! submit_resource_reader {
     ($resource_reader:expr) => {
-        $crate::resources::_inventory::submit! {
-            $resource_reader as $crate::resources::ResourceReader
+        $crate::embedder_traits::resources::_inventory::submit! {
+            $resource_reader as $crate::embedder_traits::resources::ResourceReader
         }
     };
 }

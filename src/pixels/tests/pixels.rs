@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use euclid::default::Size2D;
-use image::codecs::png::PngEncoder;
-use image::{ExtendedColorType, ImageEncoder};
-use pixels::{
+use crow::pixels::{
     CorsStatus, Multiply, flip_y_rgba8_image_inplace, load_from_memory, multiply_u8_color,
     rgba8_premultiply_inplace, transform_inplace, unmultiply_inplace,
 };
+use euclid::default::Size2D;
+use image::codecs::png::PngEncoder;
+use image::{ExtendedColorType, ImageEncoder};
 
 const RED: [u8; 4] = [255, 0, 0, 255];
 const GREEN: [u8; 4] = [0, 255, 0, 255];

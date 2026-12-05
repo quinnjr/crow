@@ -15,7 +15,6 @@ use js::jsapi::ExceptionStackBehavior;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::HandleValue;
-use pixels::CorsStatus;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::GenericCallback;
@@ -34,6 +33,7 @@ use crate::net_traits::{
     CoreResourceMsg, CoreResourceThread, ExposedMetadata, FetchChannels, FetchMetadata,
     FetchResponseMsg, FilteredMetadata, Metadata, NetworkError, ResourceFetchTiming, fetch_async,
 };
+use crate::pixels::CorsStatus;
 use crate::script::dom::TracedPromise;
 use crate::script::dom::abortsignal::AbortAlgorithm;
 use crate::script::dom::bindings::codegen::Bindings::AbortSignalBinding::AbortSignalMethods;

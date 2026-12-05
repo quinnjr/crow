@@ -2,11 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#[macro_use]
-extern crate servo_media_derive;
-
-extern crate servo_media_player as player;
-
 extern crate byte_slice_cast;
 extern crate euclid;
 extern crate log;
@@ -64,3 +59,7 @@ pub trait AudioStreamReader {
     fn start(&self);
     fn stop(&self);
 }
+
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::{make_message_handler, make_render_thread_state_change, make_state_change};

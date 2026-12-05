@@ -10,11 +10,11 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use crossbeam_channel::{RecvTimeoutError, Sender};
-use embedder_traits::{EventLoopWaker, RefreshDriver};
 use log::warn;
 use timers::{BoxedTimerCallback, TimerEventRequest, TimerScheduler};
 
 use crate::constellation_traits::EmbedderToConstellationMessage;
+use crate::embedder_traits::{EventLoopWaker, RefreshDriver};
 use crate::paint::painter::Painter;
 use crate::paint::webview_renderer::WebViewRenderer;
 

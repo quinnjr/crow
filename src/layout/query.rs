@@ -11,7 +11,6 @@ use std::sync::Arc;
 
 use app_units::Au;
 use bitflags::bitflags;
-use embedder_traits::UntrustedNodeAddress;
 use euclid::{Point2D, Rect, Size2D};
 use servo_arc::Arc as ServoArc;
 use servo_base::text::Utf32CodeUnits;
@@ -44,6 +43,7 @@ use style::values::specified::box_::DisplayInside;
 use style_traits::{CSSPixel, ParsingMode, ToCss};
 use webrender_api::units::LayoutPixel;
 
+use crate::embedder_traits::UntrustedNodeAddress;
 use crate::layout::cell::RefOrAtomicRef;
 use crate::layout::display_list::{
     ClosestFragmentSearch, StackingContextTree, au_rect_to_length_rect,

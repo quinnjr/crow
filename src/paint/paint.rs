@@ -14,18 +14,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use bitflags::bitflags;
 use crossbeam_channel::Sender;
 use dpi::PhysicalSize;
-use embedder_traits::{
-    EventLoopWaker, InputEventAndId, InputEventId, InputEventResult, PipelineRect,
-    ScreenshotCaptureError, Scroll, ShutdownState, ViewportDetails, WebViewPoint, WebViewRect,
-};
 use euclid::{Scale, Size2D};
 use image::RgbaImage;
 use log::{debug, warn};
-use profile_traits::mem::{
-    ProcessReports, ProfilerRegistration, Report, ReportKind, perform_memory_report,
-};
-use profile_traits::path;
-use profile_traits::time::{self as profile_time};
 use servo_base::generic_channel::{self, GenericSender, RoutedReceiver};
 use servo_base::id::{PainterId, PipelineId, WebViewId};
 use servo_config::pref;
@@ -42,6 +33,10 @@ use webrender_api::{FontInstanceKey, FontKey, ImageKey};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::{WebGLContextId, WebGLThreads};
 use crate::constellation_traits::EmbedderToConstellationMessage;
+use crate::embedder_traits::{
+    EventLoopWaker, InputEventAndId, InputEventId, InputEventResult, PipelineRect,
+    ScreenshotCaptureError, Scroll, ShutdownState, ViewportDetails, WebViewPoint, WebViewRect,
+};
 use crate::paint::InitialPaintState;
 use crate::paint::painter::Painter;
 use crate::paint::webview_renderer::UnknownWebView;
@@ -50,6 +45,11 @@ use crate::paint_api::{
     PaintMessage, PaintProxy, PainterSurfmanDetails, PainterSurfmanDetailsMap,
     WebRenderExternalImageIdManager, WebViewTrait,
 };
+use crate::profile_traits::mem::{
+    ProcessReports, ProfilerRegistration, Report, ReportKind, perform_memory_report,
+};
+use crate::profile_traits::path;
+use crate::profile_traits::time::{self as profile_time};
 #[cfg(feature = "webgl")]
 use crate::webgl::WebGLComm;
 #[cfg(feature = "webgl")]
@@ -615,7 +615,7 @@ impl Paint {
         self.remove_painter(painter_id);
     }
 
-    fn collect_memory_report(&self, sender: profile_traits::mem::ReportsChan) {
+    fn collect_memory_report(&self, sender: crate::profile_traits::mem::ReportsChan) {
         let mut memory_report = MemoryReport::default();
         for painter in &self.painters {
             memory_report += painter.borrow().report_memory();

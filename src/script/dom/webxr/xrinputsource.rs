@@ -3,14 +3,14 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use dom_struct::dom_struct;
-#[cfg(feature = "gamepad")]
-use embedder_traits::GamepadSupportedHapticEffects;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::MutableHandleValue;
 
+#[cfg(feature = "gamepad")]
+use crate::embedder_traits::GamepadSupportedHapticEffects;
 use crate::script::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
     XRHandedness, XRInputSourceMethods, XRTargetRayMode,
 };

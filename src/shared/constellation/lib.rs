@@ -15,17 +15,8 @@ use std::collections::VecDeque;
 use std::fmt;
 
 use accesskit::ActionRequest;
-use embedder_traits::user_contents::{
-    UserContentManagerId, UserScript, UserScriptId, UserStyleSheet, UserStyleSheetId,
-};
-use embedder_traits::{
-    EmbedderControlId, EmbedderControlResponse, InputEventAndId, JavaScriptEvaluationId,
-    MediaSessionActionType, NewWebViewDetails, PaintHitTestResult, Theme, TraversalId, UrlRequest,
-    ViewportDetails, WebDriverCommandMsg,
-};
 pub use from_script_message::*;
 use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::mem::MemoryReportResult;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use servo_base::cross_process_instant::CrossProcessInstant;
@@ -41,8 +32,17 @@ use webrender_api::units::LayoutVector2D;
 use webrender_api::{ExternalScrollId, ImageKey};
 
 use crate::canvas_traits::webgl::GenericSender;
+use crate::embedder_traits::user_contents::{
+    UserContentManagerId, UserScript, UserScriptId, UserStyleSheet, UserStyleSheetId,
+};
+use crate::embedder_traits::{
+    EmbedderControlId, EmbedderControlResponse, InputEventAndId, JavaScriptEvaluationId,
+    MediaSessionActionType, NewWebViewDetails, PaintHitTestResult, Theme, TraversalId, UrlRequest,
+    ViewportDetails, WebDriverCommandMsg,
+};
 use crate::paint_api::PinchZoomInfos;
 use crate::paint_api::display_list::PaintTimingInfo;
+use crate::profile_traits::mem::MemoryReportResult;
 
 /// Messages to the Constellation from the embedding layer, whether from `ServoRenderer` or
 /// from `libservo` itself.

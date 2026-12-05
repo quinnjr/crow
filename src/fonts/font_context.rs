@@ -12,11 +12,6 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use app_units::Au;
 use content_security_policy::Violation;
-use fonts_traits::{
-    CSSFontFaceDescriptors, FontDescriptor, FontFaceRuleInfo, FontIdentifier, FontTemplate,
-    FontTemplateDescriptor, FontTemplateRef, FontTemplateRefMethods,
-    StylesheetWebFontLoadFinishedCallback, WebFontLoadEvent, WebFontSetDifference,
-};
 use log::{debug, trace};
 use malloc_size_of::MallocSizeOf;
 use malloc_size_of_derive::MallocSizeOf;
@@ -54,6 +49,11 @@ use crate::fonts::font_feature_values::{
 use crate::fonts::font_store::{CrossThreadFontStore, FontStore};
 use crate::fonts::system_font_service_proxy::SystemFontServiceProxy;
 use crate::fonts::{FontData, LowercaseFontFamilyName, SkrifaFont};
+use crate::fonts_traits::{
+    CSSFontFaceDescriptors, FontDescriptor, FontFaceRuleInfo, FontIdentifier, FontTemplate,
+    FontTemplateDescriptor, FontTemplateRef, FontTemplateRefMethods,
+    StylesheetWebFontLoadFinishedCallback, WebFontLoadEvent, WebFontSetDifference,
+};
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::policy_container::PolicyContainer;
 use crate::net_traits::request::{

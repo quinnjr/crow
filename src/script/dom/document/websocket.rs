@@ -14,7 +14,6 @@ use js::jsval::UndefinedValue;
 use js::realm::AutoRealm;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::{LazyCallback, lazy_callback};
 use servo_url::{ImmutableOrigin, ServoUrl};
 
@@ -27,6 +26,7 @@ use crate::net_traits::request::{
 use crate::net_traits::{
     CoreResourceMsg, FetchChannels, MessageData, WebSocketDomAction, WebSocketNetworkEvent,
 };
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
 use crate::script::dom::bindings::codegen::Bindings::WebSocketBinding::{

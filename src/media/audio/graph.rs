@@ -15,11 +15,13 @@ use petgraph::visit::{DfsPostOrder, EdgeRef, Reversed};
 use rustc_hash::FxHashSet;
 use smallvec::SmallVec;
 
-use crate::audio_node::{AudioNodeEngine, BlockInfo, ChannelCountMode, ChannelInterpretation};
-use crate::block::{Block, Chunk};
-use crate::destination_node::DestinationNode;
-use crate::listener::AudioListenerNode;
-use crate::param::ParamType;
+use crate::media_audio::audio_node::{
+    AudioNodeEngine, BlockInfo, ChannelCountMode, ChannelInterpretation,
+};
+use crate::media_audio::block::{Block, Chunk};
+use crate::media_audio::destination_node::DestinationNode;
+use crate::media_audio::listener::AudioListenerNode;
+use crate::media_audio::param::ParamType;
 
 #[derive(Clone, Copy, PartialEq, Eq, Ord, PartialOrd, Hash, Debug, MallocSizeOf)]
 /// A unique identifier for nodes in the graph. Stable

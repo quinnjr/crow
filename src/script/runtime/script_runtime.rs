@@ -19,7 +19,6 @@ use std::rc::{Rc, Weak};
 use std::time::Instant;
 use std::{os, ptr};
 
-use background_hang_monitor_api::ScriptHangAnnotation;
 use js::context::JSContext;
 use js::gc::StackGCVector;
 use js::glue::{
@@ -53,14 +52,15 @@ use js::rust::{
 };
 use malloc_size_of::MallocSizeOfOps;
 use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::path;
-use profile_traits::time::ProfilerCategory;
 use servo_config::opts::{self, DiagnosticsLoggingOption};
 use servo_config::pref;
 use servo_url::ServoUrl;
 use style::thread_state::{self, ThreadState};
 
+use crate::background_hang_monitor_api::ScriptHangAnnotation;
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::path;
+use crate::profile_traits::time::ProfilerCategory;
 use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::Response_Binding::ResponseMethods;
 use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::ResponseType as DOMResponseType;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;

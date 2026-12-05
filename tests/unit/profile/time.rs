@@ -5,9 +5,9 @@
 use std::thread;
 
 use ::time::Duration;
-use profile::time;
-use profile_traits::ipc as ProfiledIpc;
-use profile_traits::time::{ProfilerCategory, ProfilerData, ProfilerMsg};
+use crow::profile::time;
+use crow::profile_traits::ipc as ProfiledIpc;
+use crow::profile_traits::time::{ProfilerCategory, ProfilerData, ProfilerMsg};
 use servo_base::generic_channel;
 use servo_config::opts::OutputOptions;
 

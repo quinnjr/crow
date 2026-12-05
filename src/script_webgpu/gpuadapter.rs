@@ -8,10 +8,6 @@ use js::realm::CurrentRealm;
 use jstraceable_derive::JSTraceable;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{
-    AdapterInfo, DeviceDescriptor, DeviceType, ExperimentalFeatures, Features, Limits, MemoryHints,
-    RequestDeviceError, Trace, WebGPU, WebGPUAdapter, WebGPUDeviceResponse, WebGPURequest,
-};
 
 use crate::script_bindings::callback::CallbackContainer;
 use crate::script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull;
@@ -35,6 +31,10 @@ use crate::script_webgpu::gpusupportedfeatures::{GPUSupportedFeatures, gpu_to_wg
 use crate::script_webgpu::gpusupportedlimits::{GPUSupportedLimits, set_limit};
 use crate::script_webgpu::traits::{
     Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
+};
+use crate::webgpu_traits::{
+    AdapterInfo, DeviceDescriptor, DeviceType, ExperimentalFeatures, Features, Limits, MemoryHints,
+    RequestDeviceError, Trace, WebGPU, WebGPUAdapter, WebGPUDeviceResponse, WebGPURequest,
 };
 
 #[derive(JSTraceable, MallocSizeOf)]

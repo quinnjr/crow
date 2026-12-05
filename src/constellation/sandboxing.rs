@@ -54,8 +54,9 @@ impl UnprivilegedContent {
 pub fn content_process_sandbox_profile() -> Profile {
     use std::path::PathBuf;
 
-    use embedder_traits::resources;
     use gaol::platform;
+
+    use crate::embedder_traits::resources;
 
     let mut operations = vec![
         Operation::FileReadAll(PathPattern::Literal(PathBuf::from("/dev/urandom"))),
@@ -106,7 +107,7 @@ pub fn content_process_sandbox_profile() -> Profile {
 pub fn content_process_sandbox_profile() -> Profile {
     use std::path::PathBuf;
 
-    use embedder_traits::resources;
+    use crate::embedder_traits::resources;
 
     let mut operations = vec![Operation::FileReadAll(PathPattern::Literal(PathBuf::from(
         "/dev/urandom",

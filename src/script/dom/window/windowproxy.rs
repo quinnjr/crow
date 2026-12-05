@@ -42,7 +42,6 @@ use servo_base::generic_channel;
 use servo_base::generic_channel::GenericSend;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
-use storage_traits::webstorage_thread::WebStorageThreadMsg;
 use style::attr::parse_integer;
 
 use crate::constellation_traits::{
@@ -91,6 +90,7 @@ use crate::script_bindings::proxyhandler::{
 };
 use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
 use crate::script_traits::{NewPipelineInfo, WebViewState};
+use crate::storage_traits::webstorage_thread::WebStorageThreadMsg;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum WindowOpenType {

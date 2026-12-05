@@ -6,8 +6,9 @@ use canvas_context::WebGpuExternalImageMap;
 pub use canvas_context::{ContextData, WebGpuExternalImages};
 use log::warn;
 use servo_base::generic_channel::{self, GenericReceiver};
-use webgpu_traits::{WebGPU, WebGPUMsg};
 use wgpu_thread::WGPU;
+
+use crate::webgpu_traits::{WebGPU, WebGPUMsg};
 
 mod encoders;
 mod poll_thread;

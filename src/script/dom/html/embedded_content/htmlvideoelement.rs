@@ -13,7 +13,6 @@ use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
@@ -28,6 +27,7 @@ use crate::net_traits::request::{CredentialsMode, Destination, RequestBuilder, R
 use crate::net_traits::{
     CoreResourceThread, FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming,
 };
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
 use crate::script::dom::bindings::codegen::Bindings::HTMLVideoElementBinding::HTMLVideoElementMethods;
 use crate::script::dom::bindings::inheritance::Castable;

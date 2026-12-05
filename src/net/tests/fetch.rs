@@ -1540,20 +1540,24 @@ fn test_fetch_request_intercepted() {
                     HeaderName::from_static(HEADERNAME),
                     HeaderValue::from_static(HEADERVALUE),
                 );
-                let response =
-                    embedder_traits::WebResourceResponse::new(web_resource_request.url.into_url())
-                        .headers(headers)
-                        .status_code(StatusCode::FOUND)
-                        .status_message(STATUS_MESSAGE.to_vec());
-                let msg = embedder_traits::WebResourceResponseMsg::Start(response);
+                let response = crow::embedder_traits::WebResourceResponse::new(
+                    web_resource_request.url.into_url(),
+                )
+                .headers(headers)
+                .status_code(StatusCode::FOUND)
+                .status_message(STATUS_MESSAGE.to_vec());
+                let msg = crow::embedder_traits::WebResourceResponseMsg::Start(response);
                 let _ = response_sender.send(msg);
-                let msg2 =
-                    embedder_traits::WebResourceResponseMsg::SendBodyData(BODY_PART1.to_vec());
+                let msg2 = crow::embedder_traits::WebResourceResponseMsg::SendBodyData(
+                    BODY_PART1.to_vec(),
+                );
                 let _ = response_sender.send(msg2);
-                let msg3 =
-                    embedder_traits::WebResourceResponseMsg::SendBodyData(BODY_PART2.to_vec());
+                let msg3 = crow::embedder_traits::WebResourceResponseMsg::SendBodyData(
+                    BODY_PART2.to_vec(),
+                );
                 let _ = response_sender.send(msg3);
-                let _ = response_sender.send(embedder_traits::WebResourceResponseMsg::FinishLoad);
+                let _ =
+                    response_sender.send(crow::embedder_traits::WebResourceResponseMsg::FinishLoad);
             },
             _ => unreachable!(),
         }

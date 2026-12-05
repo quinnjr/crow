@@ -5,12 +5,12 @@
 use std::cell::Cell;
 
 use dom_struct::dom_struct;
-use embedder_traits::{DualRumbleEffectParams, EmbedderMsg, GamepadSupportedHapticEffects};
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::MutableHandleValue;
 use servo_base::generic_channel::GenericCallback;
 
+use crate::embedder_traits::{DualRumbleEffectParams, EmbedderMsg, GamepadSupportedHapticEffects};
 use crate::script::dom::bindings::codegen::Bindings::GamepadHapticActuatorBinding::{
     GamepadEffectParameters, GamepadHapticActuatorMethods, GamepadHapticEffectType,
 };
@@ -244,7 +244,7 @@ impl GamepadHapticActuatorMethods<crate::script::DomTypeHolder> for GamepadHapti
         let event = EmbedderMsg::PlayGamepadHapticEffect(
             document.webview_id(),
             self.gamepad_index as usize,
-            embedder_traits::GamepadHapticEffectType::DualRumble(params),
+            crate::embedder_traits::GamepadHapticEffectType::DualRumble(params),
             callback,
         );
         self.global().as_window().send_to_embedder(event);

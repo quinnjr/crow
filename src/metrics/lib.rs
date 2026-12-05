@@ -7,15 +7,15 @@ use std::cmp::Ordering;
 use std::time::Duration;
 
 use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::time::{
-    ProfilerCategory, ProfilerChan, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
-    send_profile_data,
-};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::LCPCandidateID;
 use servo_config::opts::{self, DiagnosticsLoggingOption};
 use servo_url::ServoUrl;
 
+use crate::profile_traits::time::{
+    ProfilerCategory, ProfilerChan, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
+    send_profile_data,
+};
 use crate::script_traits::ProgressiveWebMetricType;
 
 /// TODO make this configurable

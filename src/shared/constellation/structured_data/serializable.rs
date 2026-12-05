@@ -12,7 +12,6 @@ use std::path::PathBuf;
 
 use euclid::default::Transform3D;
 use malloc_size_of_derive::MallocSizeOf;
-use pixels::SharedSnapshot;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use servo_base::id::{
@@ -26,6 +25,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::StructuredSerializedData;
 use crate::net_traits::filemanager_thread::RelativePos;
+use crate::pixels::SharedSnapshot;
 
 pub(crate) trait BroadcastClone
 where

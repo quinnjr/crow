@@ -7,8 +7,9 @@ use std::ptr;
 
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 use libc::c_int;
-use profile_traits::mem::{ProcessReports, Report, ReportKind, ReporterRequest};
-use profile_traits::path;
+
+use crate::profile_traits::mem::{ProcessReports, Report, ReportKind, ReporterRequest};
+use crate::profile_traits::path;
 
 const SYSTEM_HEAP_ALLOCATED_STR: &str = "system-heap-allocated";
 const SYSTEM_HEAP_RESERVED_STR: &str = "system-heap-reserved";

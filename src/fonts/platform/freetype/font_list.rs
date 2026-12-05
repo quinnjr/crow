@@ -18,7 +18,6 @@ use fontconfig_sys::{
     FcObjectSetCreate, FcObjectSetDestroy, FcPattern, FcPatternAddString, FcPatternCreate,
     FcPatternDestroy, FcPatternGetInteger, FcPatternGetString, FcResultMatch, FcSetSystem,
 };
-use fonts_traits::{FontTemplate, FontTemplateDescriptor, LocalFontIdentifier};
 use icu_locale_core::subtags::language;
 use libc::{c_char, c_int};
 use log::debug;
@@ -34,6 +33,7 @@ use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontIdentifier,
     LowercaseFontFamilyName,
 };
+use crate::fonts_traits::{FontTemplate, FontTemplateDescriptor, LocalFontIdentifier};
 
 pub(crate) fn for_each_available_family<F>(mut callback: F)
 where

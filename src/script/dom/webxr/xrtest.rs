@@ -10,9 +10,9 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::jsval::JSVal;
 use js::realm::CurrentRealm;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::GenericSender;
 
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;

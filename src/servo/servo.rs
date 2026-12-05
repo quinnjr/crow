@@ -10,7 +10,6 @@ use std::time::Duration;
 
 use accesskit::ActionRequest;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-pub use embedder_traits::*;
 use env_logger::Builder as EnvLoggerBuilder;
 use extensions::ExtensionRegistry;
 #[cfg(all(
@@ -29,14 +28,7 @@ use gaol::sandbox::{ChildSandbox, ChildSandboxMethods};
 use ipc_channel::ipc::{self, IpcSender};
 use log::{Log, Metadata, Record, debug, warn};
 use parking_lot::RwLock;
-use profile::{mem as profile_mem, time as profile_time};
-use profile_traits::mem::MemoryReportResult;
-#[cfg(feature = "multiprocess")]
-use profile_traits::mem::{ProfilerMsg, Reporter};
-use profile_traits::{mem, time};
 use rustc_hash::FxHashMap;
-#[cfg(feature = "multiprocess")]
-use servo_background_hang_monitor::HangMonitorRegister;
 #[cfg(feature = "bluetooth")]
 use servo_base::generic_channel::GenericSender;
 use servo_base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
@@ -48,10 +40,11 @@ use servo_config::{opts, pref, prefs};
 use servo_geometry::{
     DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
 };
-use storage_traits::StorageThreads;
 #[cfg(feature = "multiprocess")]
 use style::global_style_data::StyleThreadPool;
 
+#[cfg(feature = "multiprocess")]
+use crate::background_hang_monitor::HangMonitorRegister;
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth::BluetoothThreadFactory;
 #[cfg(feature = "bluetooth")]
@@ -79,6 +72,7 @@ use crate::constellation::{FromScriptLogger, NewScriptEventLoopProcessInfo};
 use crate::constellation_traits::EmbedderToConstellationMessage;
 #[cfg(feature = "multiprocess")]
 use crate::constellation_traits::ScriptToConstellationSender;
+pub use crate::embedder_traits::*;
 use crate::extension_manager::ExtensionManager;
 use crate::fonts::{SystemFontService, SystemFontServiceProxy};
 #[cfg(feature = "gamepad")]
@@ -103,6 +97,11 @@ use crate::network_manager::NetworkManager;
 use crate::paint::{InitialPaintState, Paint};
 pub use crate::paint_api::rendering_context::RenderingContext;
 use crate::paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
+use crate::profile::{mem as profile_mem, time as profile_time};
+use crate::profile_traits::mem::MemoryReportResult;
+#[cfg(feature = "multiprocess")]
+use crate::profile_traits::mem::{ProfilerMsg, Reporter};
+use crate::profile_traits::{mem, time};
 use crate::proxies::ConstellationProxy;
 use crate::responders::ServoErrorChannel;
 use crate::script::JSEngineSetup;
@@ -111,6 +110,7 @@ use crate::script::ServiceWorkerManager;
 use crate::servo_delegate::{DefaultServoDelegate, ServoDelegate, ServoError};
 use crate::site_data_manager::{CookieOperationResponse, SiteDataManager};
 use crate::storage::new_storage_threads;
+use crate::storage_traits::StorageThreads;
 use crate::wakelock::DefaultWakeLockDelegate;
 use crate::webview::{MINIMUM_WEBVIEW_SIZE, WebView, WebViewInner};
 use crate::webview_delegate::{
@@ -1603,7 +1603,7 @@ fn register_system_memory_reporter_for_event_loop(
     // reporter can make measurements.
     let callback = GenericCallback::new(|message| {
         if let Ok(request) = message {
-            profile::system_reporter::collect_reports(request);
+            crate::profile::system_reporter::collect_reports(request);
         }
     })
     .expect("Could not create memory reporter callback");

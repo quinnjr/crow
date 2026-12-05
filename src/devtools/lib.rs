@@ -18,11 +18,9 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use embedder_traits::{AllowOrDeny, EmbedderMsg, EmbedderProxy};
 use log::{trace, warn};
 use malloc_size_of::MallocSizeOf;
 use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::path;
 use rand::{Rng, rng};
 use resource::{ResourceArrayType, ResourceAvailable};
 use rustc_hash::FxHashMap;
@@ -60,6 +58,8 @@ use crate::devtools_traits::{
     EnvironmentInfo, FrameInfo, FrameOffset, NavigationState, NetworkEvent, PauseReason,
     ScriptToDevtoolsControlMsg, SourceInfo, WorkerId, get_time_stamp,
 };
+use crate::embedder_traits::{AllowOrDeny, EmbedderMsg, EmbedderProxy};
+use crate::profile_traits::path;
 
 mod actor;
 /// <https://searchfox.org/mozilla-central/source/devtools/server/actors>
@@ -97,7 +97,7 @@ mod id;
 mod network_handler;
 mod protocol;
 mod resource;
-use profile_traits::mem::{
+use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan, Report, ReportKind, perform_memory_report,
 };
 

@@ -8,9 +8,9 @@ use dom_struct::dom_struct;
 use euclid::{Point2D, Point3D, Rect, RigidTransform3D, Rotation3D, Size2D, Transform3D, Vector3D};
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::GenericSender;
 
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::script::conversions::Convert;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;

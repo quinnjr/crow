@@ -11,22 +11,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::Sender;
 use dom_struct::dom_struct;
-use embedder_traits::ScriptToEmbedderChan;
 use js::context::JSContext;
-use profile_traits::{mem, time};
 #[cfg(feature = "devtools")]
 use servo_base::generic_channel::GenericCallback;
 use servo_base::id::PipelineId;
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
 use stylo_atoms::Atom;
 
 use crate::constellation_traits::ScriptToConstellationSender;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::embedder_traits::ScriptToEmbedderChan;
 use crate::net_traits::ResourceThreads;
 use crate::net_traits::image_cache::ImageCache;
 use crate::net_traits::request::{NetworkPartitionKey, UpgradeInsecureNavigations};
+use crate::profile_traits::{mem, time};
 use crate::script::dom::Window;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::DomRoot;
@@ -47,6 +46,7 @@ use crate::script::tasks::task::TaskCanceller;
 use crate::script::tasks::task_manager::TaskManager;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_traits::Painter;
+use crate::storage_traits::StorageThreads;
 
 #[dom_struct]
 /// <https://drafts.css-houdini.org/worklets/#workletglobalscope>

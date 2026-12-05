@@ -5,7 +5,6 @@
 use std::cell::Cell;
 
 use dom_struct::dom_struct;
-use embedder_traits::MouseButton;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
@@ -13,6 +12,7 @@ use keyboard_types::Modifiers;
 use style::Atom;
 use style_traits::CSSPixel;
 
+use crate::embedder_traits::MouseButton;
 use crate::script::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
 use crate::script::dom::bindings::codegen::Bindings::WheelEventBinding;
 use crate::script::dom::bindings::codegen::Bindings::WheelEventBinding::WheelEventMethods;

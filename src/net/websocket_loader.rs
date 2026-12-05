@@ -23,7 +23,6 @@ use headers::{
 use http::HeaderMap;
 use http::header::{self, HeaderName, HeaderValue};
 use log::{debug, trace, warn};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::CallbackSetter;
 use servo_url::ServoUrl;
 use tokio::net::TcpStream;
@@ -42,6 +41,7 @@ use crate::net::hosts::replace_host;
 use crate::net::http_loader::{HttpState, should_block_third_party_cookies};
 use crate::net_traits::request::{RequestBuilder, RequestMode};
 use crate::net_traits::{CookieSource, MessageData, WebSocketDomAction, WebSocketNetworkEvent};
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 
 /// Create a Request object for the initial HTTP request.
 /// This request contains `Origin`, `Sec-WebSocket-Protocol`, `Authorization`,

@@ -12,20 +12,19 @@ use atomic_refcell::AtomicRefCell;
 use bytes::Bytes;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use dom_struct::dom_struct;
-use embedder_traits::{MediaPositionState, MediaSessionEvent, MediaSessionPlaybackState};
 use headers::{ContentLength, ContentRange, HeaderMapExt, Range as RangeHeader};
 use html5ever::{LocalName, Prefix, local_name};
 use http::StatusCode;
 use http::header::HeaderMap;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
-use pixels::{CorsStatus, RasterImage};
 use servo_base::generic_channel::{self};
 use servo_config::pref;
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::embedder_traits::{MediaPositionState, MediaSessionEvent, MediaSessionPlaybackState};
 use crate::layout_api::MediaFrame;
 use crate::media::player::audio::AudioRenderer;
 use crate::media::player::video::{VideoFrame, VideoFrameRenderer};
@@ -36,6 +35,7 @@ use crate::net_traits::request::{Destination, RequestId};
 use crate::net_traits::{
     CoreResourceThread, FetchMetadata, Metadata, NetworkError, ResourceFetchTiming,
 };
+use crate::pixels::{CorsStatus, RasterImage};
 use crate::script::dom::audio::audiotrack::AudioTrack;
 use crate::script::dom::audio::audiotracklist::AudioTrackList;
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;

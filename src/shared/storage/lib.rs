@@ -7,10 +7,14 @@ use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{self, GenericCallback, GenericSend, GenericSender, SendResult};
 use servo_url::ImmutableOrigin;
 
-use crate::cache_storage::CacheStorageThreadMessage;
-use crate::client_storage::{ClientStorageThreadHandle, ClientStorageThreadMessage};
-use crate::indexeddb::IndexedDBThreadMsg;
-use crate::webstorage_thread::{OriginDescriptor, WebStorageThreadMsg, WebStorageType};
+use crate::storage_traits::cache_storage::CacheStorageThreadMessage;
+use crate::storage_traits::client_storage::{
+    ClientStorageThreadHandle, ClientStorageThreadMessage,
+};
+use crate::storage_traits::indexeddb::IndexedDBThreadMsg;
+use crate::storage_traits::webstorage_thread::{
+    OriginDescriptor, WebStorageThreadMsg, WebStorageType,
+};
 
 pub mod cache_storage;
 pub mod client_storage;

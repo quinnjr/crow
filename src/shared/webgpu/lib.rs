@@ -71,10 +71,10 @@ pub use wgpu_types::{
     VertexStepMode,
 };
 
-pub use crate::encoders::*;
-pub use crate::error::*;
-pub use crate::ids::*;
-pub use crate::messages::*;
+pub use crate::webgpu_traits::encoders::*;
+pub use crate::webgpu_traits::error::*;
+pub use crate::webgpu_traits::ids::*;
+pub use crate::webgpu_traits::messages::*;
 
 pub const PRESENTATION_BUFFER_COUNT: usize = 10;
 

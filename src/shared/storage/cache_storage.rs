@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{GenericCallback, GenericSender};
 use servo_url::ImmutableOrigin;
 
-use crate::client_storage::StorageProxyMap;
+use crate::storage_traits::client_storage::StorageProxyMap;
 
 #[derive(Debug, Deserialize, Serialize)]
 pub enum CacheStorageError<T> {

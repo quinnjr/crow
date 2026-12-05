@@ -6,7 +6,6 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{WebGPU, WebGPURequest, WebGPUTextureView};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -19,6 +18,7 @@ use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
 use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gputexture::GPUTexture;
 use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::{WebGPU, WebGPURequest, WebGPUTextureView};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUTextureView {

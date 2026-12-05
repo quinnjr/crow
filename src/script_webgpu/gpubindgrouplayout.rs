@@ -10,7 +10,6 @@ use js::context::{JSContext, NoGC};
 use jstraceable_derive::JSTraceable;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{BindGroupLayoutDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPURequest};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -26,6 +25,9 @@ use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gpuconvert::{WebGPUConvert, convert_bind_group_layout_entry};
 use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{
+    BindGroupLayoutDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPURequest,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUBindGroupLayout {

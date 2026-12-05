@@ -29,19 +29,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime};
 
-use background_hang_monitor_api::{
-    BackgroundHangMonitor, BackgroundHangMonitorExitSignal, BackgroundHangMonitorRegister,
-    HangAnnotation, MonitoredComponentId, MonitoredComponentType,
-};
 use bytes::Bytes;
 use crossbeam_channel::unbounded;
 use data_url::mime::Mime;
-use embedder_traits::user_contents::{UserContentManagerId, UserContents, UserScript};
-use embedder_traits::{
-    EmbedderControlId, EmbedderControlResponse, EmbedderMsg, FocusSequenceNumber,
-    InputEventOutcome, JavaScriptEvaluationError, JavaScriptEvaluationId, MediaSessionActionType,
-    ViewportDetails, WebDriverScriptCommand,
-};
 use encoding_rs::Encoding;
 use headers::{HeaderMapExt, LastModified, ReferrerPolicy as ReferrerPolicyHeader};
 use http::header::REFRESH;
@@ -55,9 +45,6 @@ use js::rust::ParentRuntime;
 use js::rust::wrappers2::{JS_AddInterruptCallback, JS_GC, SetWindowProxyClass};
 use js::spacey::{RealmId, discard_realm};
 use percent_encoding::percent_decode;
-use profile_traits::mem::{ProcessReports, ReportsChan, perform_memory_report};
-use profile_traits::time::ProfilerCategory;
-use profile_traits::time_profile;
 use rand::TryRng;
 use rand::rngs::SysRng;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -74,8 +61,6 @@ use servo_config::opts::{self, DiagnosticsLoggingOption};
 use servo_config::{pref, prefs};
 use servo_url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
 use smallvec::SmallVec;
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::WebStorageType;
 use style::context::QuirksMode;
 use style::error_reporting::RustLogReporter;
 use style::media_queries::MediaList;
@@ -85,9 +70,11 @@ use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
 use timers::{TimerEventRequest, TimerId, TimerScheduler};
 use url::Position;
-#[cfg(feature = "webgpu")]
-use webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
+use crate::background_hang_monitor_api::{
+    BackgroundHangMonitor, BackgroundHangMonitorExitSignal, BackgroundHangMonitorRegister,
+    HangAnnotation, MonitoredComponentId, MonitoredComponentType,
+};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLPipeline;
 #[cfg(feature = "devtools")]
@@ -105,6 +92,12 @@ use crate::devtools_traits::{
     CSSError, DevtoolScriptControlMsg, DevtoolsPageInfo, NavigationState,
     ScriptToDevtoolsControlMsg,
 };
+use crate::embedder_traits::user_contents::{UserContentManagerId, UserContents, UserScript};
+use crate::embedder_traits::{
+    EmbedderControlId, EmbedderControlResponse, EmbedderMsg, FocusSequenceNumber,
+    InputEventOutcome, JavaScriptEvaluationError, JavaScriptEvaluationId, MediaSessionActionType,
+    ViewportDetails, WebDriverScriptCommand,
+};
 use crate::fonts::{FontContext, SystemFontServiceProxy, WebFontLoadEvent};
 use crate::layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
 use crate::media_thread::WindowGLContext;
@@ -120,6 +113,9 @@ use crate::net_traits::{
     ResourceTimingType,
 };
 use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos, PipelineExitSource};
+use crate::profile_traits::mem::{ProcessReports, ReportsChan, perform_memory_report};
+use crate::profile_traits::time::ProfilerCategory;
+use crate::profile_traits::time_profile;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -179,6 +175,10 @@ use crate::script_traits::{
     ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, InitialScriptState,
     NewPipelineInfo, Painter, ScriptThreadMessage, UpdatePipelineIdReason, WebViewState,
 };
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::webstorage_thread::WebStorageType;
+#[cfg(feature = "webgpu")]
+use crate::webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
 struct RealmPrerequisites {
     user_scripts: Rc<Vec<UserScript>>,
@@ -512,7 +512,7 @@ impl ScriptThreadFactory for ScriptThread {
             .name(format!("Script#{script_thread_id}"))
             .stack_size(8 * 1024 * 1024) // 8 MiB stack to be consistent with other browsers.
             .spawn(move || {
-                profile_traits::debug_event!(
+                crate::profile_traits::debug_event!(
                     "ScriptThread::spawned",
                     script_thread_id = script_thread_id.to_string()
                 );

@@ -9,7 +9,6 @@
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use embedder_traits::Theme;
 use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
 use serde::Serialize;
@@ -32,6 +31,7 @@ use crate::devtools::resource::ResourceAvailable;
 use crate::devtools::{EmptyReplyMsg, StreamId};
 use crate::devtools_traits::DevtoolScriptControlMsg::{self, GetCssDatabase, SimulateColorScheme};
 use crate::devtools_traits::DevtoolsPageInfo;
+use crate::embedder_traits::Theme;
 
 #[derive(Serialize)]
 struct ListWorkersReply {

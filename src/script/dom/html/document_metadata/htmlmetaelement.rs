@@ -7,13 +7,13 @@ use std::str::FromStr;
 
 use content_security_policy::{Policy, PolicyDisposition, PolicySource};
 use dom_struct::dom_struct;
-use embedder_traits::Theme;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use servo_config::pref;
 use style::str::HTML_SPACE_CHARACTERS;
 
+use crate::embedder_traits::Theme;
 use crate::net_traits::ReferrerPolicy;
 use crate::paint_api::viewport_description::ViewportDescription;
 use crate::script::dom::bindings::codegen::Bindings::HTMLMetaElementBinding::HTMLMetaElementMethods;

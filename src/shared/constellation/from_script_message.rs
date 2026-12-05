@@ -9,18 +9,10 @@ use std::fmt;
 use std::sync::Arc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use embedder_traits::user_contents::UserContentManagerId;
-use embedder_traits::{
-    AnimationState, FocusSequenceNumber, JSValue, JavaScriptEvaluationError,
-    JavaScriptEvaluationId, MediaSessionEvent, ScriptToEmbedderChan, ViewportDetails, WakeLockType,
-};
 use encoding_rs::Encoding;
 use euclid::default::Size2D as UntypedSize2D;
-use fonts_traits::SystemFontServiceProxySender;
 use http::{HeaderMap, Method};
 use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::mem::MemoryReportResult;
-use profile_traits::{mem, time as profile_time};
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use servo_base::Epoch;
@@ -31,11 +23,7 @@ use servo_base::id::{
     ServiceWorkerRegistrationId, WebViewId, WorkerId,
 };
 use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::WebStorageType;
 use strum::IntoStaticStr;
-#[cfg(feature = "webgpu")]
-use webgpu_traits::{WebGPU, WebGPUAdapterResponse};
 
 use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
 #[cfg(feature = "webgl")]
@@ -47,6 +35,12 @@ use crate::constellation_traits::{
 };
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
+use crate::embedder_traits::user_contents::UserContentManagerId;
+use crate::embedder_traits::{
+    AnimationState, FocusSequenceNumber, JSValue, JavaScriptEvaluationError,
+    JavaScriptEvaluationId, MediaSessionEvent, ScriptToEmbedderChan, ViewportDetails, WakeLockType,
+};
+use crate::fonts_traits::SystemFontServiceProxySender;
 use crate::net_traits::policy_container::PolicyContainer;
 use crate::net_traits::request::{
     Destination, InsecureRequestsPolicy, NetworkPartitionKey, Referrer, RequestBody,
@@ -54,6 +48,12 @@ use crate::net_traits::request::{
 };
 use crate::net_traits::{ReferrerPolicy, ResourceThreads};
 use crate::paint_api::CrossProcessPaintApi;
+use crate::profile_traits::mem::MemoryReportResult;
+use crate::profile_traits::{mem, time as profile_time};
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::webstorage_thread::WebStorageType;
+#[cfg(feature = "webgpu")]
+use crate::webgpu_traits::{WebGPU, WebGPUAdapterResponse};
 
 pub type ScriptToConstellationSender =
     GenericSender<(WebViewId, PipelineId, ScriptToConstellationMessage)>;

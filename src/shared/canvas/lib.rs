@@ -6,9 +6,9 @@
 
 use crossbeam_channel::Sender;
 use euclid::default::Size2D;
-use profile_traits::mem::ReportsChan;
 
 use crate::canvas_traits::canvas::CanvasId;
+use crate::profile_traits::mem::ReportsChan;
 
 pub mod canvas;
 #[macro_use]

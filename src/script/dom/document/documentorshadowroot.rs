@@ -6,7 +6,6 @@ use std::collections::HashSet;
 use std::ffi::c_void;
 use std::fmt;
 
-use embedder_traits::UntrustedNodeAddress;
 use js::context::JSContext;
 use servo_arc::Arc;
 use servo_config::pref;
@@ -16,6 +15,7 @@ use style::stylesheets::scope_rule::ImplicitScopeRoot;
 use style::stylesheets::{Stylesheet, StylesheetContents};
 use webrender_api::units::LayoutPoint;
 
+use crate::embedder_traits::UntrustedNodeAddress;
 use crate::layout_api::HitTestFlags;
 use crate::script::css::stylesheet_set::StylesheetSetRef;
 use crate::script::dom::Document;

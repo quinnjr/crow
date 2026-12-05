@@ -10,7 +10,6 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue, UndefinedValue};
 use js::rust::{HandleValue, MutableHandleValue};
-use profile_traits::generic_channel;
 use servo_base::generic_channel::GenericSend;
 use servo_base::id::HistoryStateId;
 use servo_url::ServoUrl;
@@ -20,6 +19,7 @@ use crate::constellation_traits::{
     StructuredSerializedData, TraversalDirection,
 };
 use crate::net_traits::CoreResourceMsg;
+use crate::profile_traits::generic_channel;
 use crate::script::dom::bindings::codegen::Bindings::HistoryBinding::HistoryMethods;
 use crate::script::dom::bindings::codegen::Bindings::LocationBinding::Location_Binding::LocationMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;

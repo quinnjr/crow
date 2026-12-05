@@ -6,10 +6,6 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{
-    Extent3d, ImageSubresourceRange, TextureAspect, TextureDescriptor, TextureUsages,
-    TextureViewDescriptor, WebGPU, WebGPURequest, WebGPUTexture, WebGPUTextureView,
-};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -29,6 +25,10 @@ use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gpuconvert::{WebGPUConvert, convert_texture_descriptor};
 use crate::script_webgpu::gputextureview::GPUTextureView;
 use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{
+    Extent3d, ImageSubresourceRange, TextureAspect, TextureDescriptor, TextureUsages,
+    TextureViewDescriptor, WebGPU, WebGPURequest, WebGPUTexture, WebGPUTextureView,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUTexture {

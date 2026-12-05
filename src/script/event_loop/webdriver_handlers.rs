@@ -7,10 +7,6 @@ use std::ffi::CString;
 use std::ptr::NonNull;
 
 use cookie::Cookie;
-use embedder_traits::{
-    CustomHandlersAutomationMode, JSValue, JavaScriptEvaluationError,
-    JavaScriptEvaluationResultSerializationError, WebDriverFrameId, WebDriverJSResult,
-};
 use euclid::default::{Point2D, Rect, Size2D};
 use hyper_serde::Serde;
 use js::context::JSContext;
@@ -30,6 +26,10 @@ use servo_config::pref;
 use webdriver::command::SetPermissionState;
 use webdriver::error::ErrorStatus;
 
+use crate::embedder_traits::{
+    CustomHandlersAutomationMode, JSValue, JavaScriptEvaluationError,
+    JavaScriptEvaluationResultSerializationError, WebDriverFrameId, WebDriverJSResult,
+};
 use crate::net_traits::CookieSource::{HTTP, NonHTTP};
 use crate::net_traits::CoreResourceMsg::{
     DeleteCookie, DeleteCookies, GetCookiesForUrl, SetCookieForUrl,

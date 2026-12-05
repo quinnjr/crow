@@ -3,8 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use crow::storage::CacheStorageThreadFactory;
+use crow::storage_traits::cache_storage::{CacheStorageThreadHandle, CacheStorageThreadMessage};
 use servo_base::generic_channel;
-use storage_traits::cache_storage::{CacheStorageThreadHandle, CacheStorageThreadMessage};
 
 #[test]
 fn test_exit() {

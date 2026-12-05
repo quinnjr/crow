@@ -312,7 +312,7 @@ impl CSSStyleSheet {
 
         self.will_modify(no_gc);
 
-        let _span = profile_traits::trace_span!("ParseStylesheet").entered();
+        let _span = crate::profile_traits::trace_span!("ParseStylesheet").entered();
         let sheet = self.style_stylesheet();
         let stylesheet_base_url = self
             .stylesheet_base_url

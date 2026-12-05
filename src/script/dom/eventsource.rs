@@ -19,13 +19,13 @@ use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
 use js::rust::HandleObject;
 use mime::{self, Mime};
-use pixels::CorsStatus;
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::request::{CacheMode, CorsSettings, Destination, RequestBuilder, RequestId};
 use crate::net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
+use crate::pixels::CorsStatus;
 use crate::script::dom::bindings::codegen::Bindings::EventSourceBinding::{
     EventSourceInit, EventSourceMethods,
 };

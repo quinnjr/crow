@@ -5,7 +5,6 @@
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use euclid::default::Size2D;
-use pixels::RasterImage;
 use servo_base::generic_channel::{GenericCallback, GenericSharedMemory};
 use servo_base::id::WebViewId;
 use webrender_api::{
@@ -17,6 +16,7 @@ use crate::layout_api::MediaFrame;
 use crate::media::player::video::{VideoFrame, VideoFrameRenderer};
 use crate::media_thread::{GLPlayerMsg, GLPlayerMsgForward, WindowGLContext};
 use crate::paint_api::{CrossProcessPaintApi, ImageUpdate, SerializableImageData};
+use crate::pixels::RasterImage;
 use crate::script::tasks::task_source::SendableTaskSource;
 
 #[derive(MallocSizeOf, PartialEq)]

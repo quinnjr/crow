@@ -18,7 +18,6 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, TypedArrayElementCreator, Uint32};
-use pixels::{self, Alpha, PixelFormat, Snapshot, SnapshotPixelFormat};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::GenericSharedMemory;
 use servo_base::{Epoch, generic_channel};
@@ -33,6 +32,7 @@ use crate::canvas_traits::webgl::{
     WebGLMsgSender, WebGLProgramId, WebGLResult, WebGLSLVersion, WebGLVersion, YAxisTreatment,
     webgl_channel,
 };
+use crate::pixels::{Alpha, PixelFormat, Snapshot, SnapshotPixelFormat};
 use crate::script::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
 #[cfg(feature = "webxr")]
 use crate::script::dom::RootedPromise;
@@ -4229,14 +4229,14 @@ impl WebGLRenderingContextMethods<crate::script::DomTypeHolder> for WebGLRenderi
         let src_origin = Point2D::new(x, y);
         let src_size = Size2D::new(width as u32, height as u32);
         let fb_size = Size2D::new(fb_width as u32, fb_height as u32);
-        let src_rect = match pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()) {
+        let src_rect = match crate::pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()) {
             Some(rect) => rect,
             None => return,
         };
 
         // Note: we're casting a Rect<u64> back into a Rect<u32> here, but it's okay because
         //  it used u32 data types to begin with. It just got converted to Rect<u64> in
-        //  pixels::clip
+        //  crate::pixels::clip
         let src_rect = src_rect.to_u32();
 
         let mut dest_offset = 0;

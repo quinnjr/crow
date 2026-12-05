@@ -7,7 +7,6 @@ use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{ShaderCompilationInfo, WebGPU, WebGPURequest, WebGPUShaderModule};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -28,6 +27,7 @@ use crate::script_webgpu::gpucompilationinfo::GPUCompilationInfo;
 use crate::script_webgpu::traits::{
     Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
 };
+use crate::webgpu_traits::{ShaderCompilationInfo, WebGPU, WebGPURequest, WebGPUShaderModule};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUShaderModule {

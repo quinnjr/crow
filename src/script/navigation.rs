@@ -11,8 +11,6 @@ use std::rc::Rc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::Sender;
-use embedder_traits::ViewportDetails;
-use embedder_traits::user_contents::UserContentManagerId;
 use http::header;
 use js::context::JSContext;
 use servo_base::cross_process_instant::CrossProcessInstant;
@@ -24,6 +22,8 @@ use crate::constellation_traits::{
     LoadData, LoadOrigin, NavigationHistoryBehavior, ScriptToConstellationMessage,
     TargetSnapshotParams,
 };
+use crate::embedder_traits::ViewportDetails;
+use crate::embedder_traits::user_contents::UserContentManagerId;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::request::{

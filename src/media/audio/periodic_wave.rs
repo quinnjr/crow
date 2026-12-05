@@ -12,7 +12,7 @@ use num_complex::Complex32;
 use num_traits::Zero;
 use realfft::RealFftPlanner;
 
-use crate::oscillator_node::OscillatorType;
+use crate::media_audio::oscillator_node::OscillatorType;
 
 // https://webaudio.github.io/web-audio-api/#PeriodicWave
 // A conforming implementation must support up to at least 8192 elements

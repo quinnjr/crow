@@ -13,21 +13,12 @@ use std::sync::{Arc, LazyLock};
 use accesskit::{ActionRequest, Node};
 use app_units::Au;
 use bitflags::bitflags;
-use embedder_traits::{
-    EmbedderMsg, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails,
-};
 use encoding_rs::ISO_8859_8;
 use euclid::{Point2D, Rect, Scale, Size2D};
-use fonts_traits::{StylesheetWebFontLoadFinishedCallback, WebFontSetDifference};
 use icu_locale_core::subtags::Language;
 use log::{debug, warn};
 use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
 use parking_lot::{Mutex, RwLock};
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::time::{
-    self as profile_time, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
-};
-use profile_traits::{path, time_profile};
 use rustc_hash::FxHashMap;
 use servo_arc::Arc as ServoArc;
 use servo_base::Epoch;
@@ -70,7 +61,11 @@ use url::Url;
 use webrender_api::ExternalScrollId;
 use webrender_api::units::{DevicePixel, LayoutRect, LayoutVector2D};
 
+use crate::embedder_traits::{
+    EmbedderMsg, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails,
+};
 use crate::fonts::{FontContext, FontContextWebFontMethods};
+use crate::fonts_traits::{StylesheetWebFontLoadFinishedCallback, WebFontSetDifference};
 use crate::layout::accessibility::{
     AccessibilityContext, AccessibilityDamageMap, AccessibilityTree,
 };
@@ -103,6 +98,11 @@ use crate::layout_api::{
 use crate::net_traits::image_cache::ImageCache;
 use crate::paint_api::CrossProcessPaintApi;
 use crate::paint_api::display_list::{AxesScrollSensitivity, PaintDisplayListInfo, ScrollType};
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::time::{
+    self as profile_time, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
+};
+use crate::profile_traits::{path, time_profile};
 use crate::script::HTML_INPUT_TYPE_SUBMIT_DEFAULT_VALUE;
 use crate::script::layout_dom::{
     ServoDangerousStyleDocument, ServoDangerousStyleElement, ServoLayoutElement, ServoLayoutNode,
@@ -1399,7 +1399,7 @@ impl LayoutThread {
         let recalc_style_traversal;
         let dirty_root;
         {
-            let _span = profile_traits::trace_span!("Styling").entered();
+            let _span = crate::profile_traits::trace_span!("Styling").entered();
 
             let original_dirty_root = unsafe {
                 ServoLayoutNode::new(&restyle.dirty_root.unwrap())

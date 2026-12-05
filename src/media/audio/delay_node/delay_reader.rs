@@ -4,10 +4,10 @@
 
 use num_traits::Zero;
 
-use crate::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
-use crate::block::{Block, Chunk, FRAMES_PER_BLOCK_USIZE, Tick};
-use crate::delay_node::{CachedUpmixedBlock, DelayBuffer, UpmixedBlock};
-use crate::param::{Param, ParamType};
+use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
+use crate::media_audio::block::{Block, Chunk, FRAMES_PER_BLOCK_USIZE, Tick};
+use crate::media_audio::delay_node::{CachedUpmixedBlock, DelayBuffer, UpmixedBlock};
+use crate::media_audio::param::{Param, ParamType};
 
 /// <https://webaudio.github.io/web-audio-api/#delayreader>
 /// > ...an object that has the same interface as an AudioNode,

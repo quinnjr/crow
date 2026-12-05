@@ -4,9 +4,9 @@
 
 use servo_media_streams::MediaSocket;
 
-use crate::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
-use crate::block::Chunk;
-use crate::sink::AudioSink;
+use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
+use crate::media_audio::block::Chunk;
+use crate::media_audio::sink::AudioSink;
 
 #[derive(AudioNodeCommon)]
 pub(crate) struct MediaStreamDestinationNode {

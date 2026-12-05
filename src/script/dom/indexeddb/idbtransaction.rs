@@ -7,16 +7,12 @@ use std::collections::{HashMap, HashSet};
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use profile_traits::generic_callback::GenericCallback;
-use profile_traits::generic_channel::channel;
 use servo_base::generic_channel::{GenericSend, GenericSender, SendError};
 use servo_base::id::ScriptEventLoopId;
-use storage_traits::indexeddb::{
-    BackendError, IndexedDBIndex, IndexedDBThreadMsg, IndexedDBTxnMode, KeyPath, SyncOperation,
-    TxnCompleteMsg,
-};
 use stylo_atoms::Atom;
 
+use crate::profile_traits::generic_callback::GenericCallback;
+use crate::profile_traits::generic_channel::channel;
 use crate::script::dom::bindings::codegen::Bindings::DOMStringListBinding::DOMStringListMethods;
 use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::{
     IDBObjectStoreParameters, IDBTransactionDurability,
@@ -44,6 +40,10 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericUnionTypes::StringOrStringSequence;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::storage_traits::indexeddb::{
+    BackendError, IndexedDBIndex, IndexedDBThreadMsg, IndexedDBTxnMode, KeyPath, SyncOperation,
+    TxnCompleteMsg,
+};
 
 #[dom_struct]
 pub struct IDBTransaction {

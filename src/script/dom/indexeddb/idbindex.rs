@@ -8,7 +8,6 @@ use js::gc::MutableHandleValue;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::HandleValue;
-use storage_traits::indexeddb::{AsyncOperation, AsyncReadOnlyOperation};
 
 use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
 use crate::script::dom::bindings::refcounted::Trusted;
@@ -28,6 +27,7 @@ use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::error::{Error, ErrorResult, Fallible};
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::script_bindings::str::DOMString;
+use crate::storage_traits::indexeddb::{AsyncOperation, AsyncReadOnlyOperation};
 
 #[dom_struct]
 pub(crate) struct IDBIndex {

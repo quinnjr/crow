@@ -6,9 +6,6 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{
-    ComputePassEncoderCommand, DebugCommand, WebGPU, WebGPUComputePass, WebGPURequest,
-};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -25,6 +22,9 @@ use crate::script_webgpu::gpubuffer::GPUBuffer;
 use crate::script_webgpu::gpucommandencoder::GPUCommandEncoder;
 use crate::script_webgpu::gpucomputepipeline::GPUComputePipeline;
 use crate::script_webgpu::traits::{Equivalence, WebGPUPromise};
+use crate::webgpu_traits::{
+    ComputePassEncoderCommand, DebugCommand, WebGPU, WebGPUComputePass, WebGPURequest,
+};
 
 #[derive(MallocSizeOf)]
 struct DroppableGPUComputePassEncoder {
@@ -162,7 +162,7 @@ where
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuprogrammablepassencoder-setbindgroup>
     fn SetBindGroup(&self, index: u32, bind_group: &GPUBindGroup<D>, offsets: Vec<u32>) {
         self.send_command(ComputePassEncoderCommand::BindingCommand(
-            webgpu_traits::BindingCommand::SetBindGroup {
+            crate::webgpu_traits::BindingCommand::SetBindGroup {
                 index,
                 bind_group: Some(bind_group.id().0),
                 dynamic_offsets: offsets,

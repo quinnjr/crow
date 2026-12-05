@@ -10,7 +10,6 @@ use std::sync::LazyLock;
 
 use bytes::Bytes;
 use dom_struct::dom_struct;
-use embedder_traits::{EmbedderMsg, ProtocolHandlerUpdateRegistration, RegisterOrUnregister};
 use headers::HeaderMap;
 use http::header::{self, HeaderValue};
 use js::context::JSContext;
@@ -20,6 +19,9 @@ use servo_base::generic_channel;
 use servo_config::pref;
 use servo_url::ServoUrl;
 
+use crate::embedder_traits::{
+    EmbedderMsg, ProtocolHandlerUpdateRegistration, RegisterOrUnregister,
+};
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::request::{
     CredentialsMode, Destination, RequestBuilder, RequestId, RequestMode,

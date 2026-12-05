@@ -8,10 +8,6 @@ use jstraceable_derive::JSTraceable;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
 use servo_base::generic_channel::GenericCallback;
-use webgpu_traits::{
-    RenderPipelineDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPURenderPipeline,
-    WebGPURenderPipelineResponse, WebGPURequest,
-};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -28,6 +24,10 @@ use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout;
 use crate::script_webgpu::gpudevice::GPUDevice;
 use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{
+    RenderPipelineDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPURenderPipeline,
+    WebGPURenderPipelineResponse, WebGPURequest,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPURenderPipeline {

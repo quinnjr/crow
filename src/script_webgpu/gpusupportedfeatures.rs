@@ -11,7 +11,6 @@ use indexmap::IndexSet;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::Features;
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -25,6 +24,7 @@ use crate::script_webgpu::dom::bindings::error::Fallible;
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::dom::bindings::str::DOMString;
 use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::Features;
 
 #[dom_struct]
 pub struct GPUSupportedFeatures<D: DomTypes> {

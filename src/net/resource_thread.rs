@@ -13,19 +13,11 @@ use std::sync::{Arc, Weak};
 use std::thread;
 
 use cookie::Cookie;
-use embedder_traits::GenericEmbedderProxy;
 use extensions::ExtensionRegistry;
 use hyper_serde::Serde;
 use log::{debug, trace};
 use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::{Mutex, RwLock};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use profile_traits::mem::{
-    ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, ReportsChan,
-    perform_memory_report,
-};
-use profile_traits::path;
-use profile_traits::time::ProfilerChan;
 use rustc_hash::FxHashMap;
 use rustls_pki_types::CertificateDer;
 use rustls_pki_types::pem::PemObject;
@@ -37,6 +29,7 @@ use servo_base::generic_channel::{
 use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 
+use crate::embedder_traits::GenericEmbedderProxy;
 use crate::net::async_runtime::{init_async_runtime, spawn_task};
 use crate::net::connector::{
     CACertificates, CertificateErrorOverrideManager, create_http_client, create_tls_config,
@@ -69,6 +62,13 @@ use crate::net_traits::{
     ResourceFetchTiming, ResourceThreads, ResourceTimingType, WebSocketDomAction,
     WebSocketNetworkEvent,
 };
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::profile_traits::mem::{
+    ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, ReportsChan,
+    perform_memory_report,
+};
+use crate::profile_traits::path;
+use crate::profile_traits::time::ProfilerChan;
 
 /// Load a file with CA certificate and produce a RootCertStore with the results.
 fn load_root_cert_store_from_file(file_path: String) -> io::Result<Vec<CertificateDer<'static>>> {

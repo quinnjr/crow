@@ -10,13 +10,13 @@ use std::fs::File;
 use std::thread;
 
 use log::debug;
-use profile_traits::mem::{
+use servo_base::generic_channel::{self, GenericCallback, GenericReceiver};
+
+use crate::profile::system_reporter;
+use crate::profile_traits::mem::{
     MemoryReport, MemoryReportResult, ProfilerChan, ProfilerMsg, Report, Reporter, ReporterRequest,
     ReportsChan,
 };
-use servo_base::generic_channel::{self, GenericCallback, GenericReceiver};
-
-use crate::system_reporter;
 
 const LOG_FILE_VAR: &str = "UNTRACKED_LOG_FILE";
 

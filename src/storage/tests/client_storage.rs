@@ -5,6 +5,10 @@
 use std::path::PathBuf;
 
 use crow::storage::ClientStorageThreadFactory;
+use crow::storage_traits::client_storage::{
+    ClientStorageThreadHandle, ClientStorageThreadMessage, StorageIdentifier, StorageProxyMap,
+    StorageType,
+};
 use rusqlite::Connection;
 use servo_base::generic_channel;
 use servo_base::generic_channel::GenericCallback;
@@ -12,10 +16,6 @@ use servo_base::id::{
     BrowsingContextId, PIPELINE_NAMESPACE, PipelineNamespace, PipelineNamespaceId, WebViewId,
 };
 use servo_url::ServoUrl;
-use storage_traits::client_storage::{
-    ClientStorageThreadHandle, ClientStorageThreadMessage, StorageIdentifier, StorageProxyMap,
-    StorageType,
-};
 
 fn install_test_namespace() {
     if PIPELINE_NAMESPACE.get().is_none() {

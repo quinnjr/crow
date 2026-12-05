@@ -7,7 +7,6 @@ use std::default::Default;
 
 use bitflags::bitflags;
 use dom_struct::dom_struct;
-use embedder_traits::InputEventResult;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::{Key, NamedKey};
@@ -17,6 +16,7 @@ use stylo_atoms::Atom;
 
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{TimelineMarker, TimelineMarkerType};
+use crate::embedder_traits::InputEventResult;
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::{EventConstants, EventMethods};

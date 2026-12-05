@@ -4,9 +4,9 @@
 
 use malloc_size_of_derive::MallocSizeOf;
 
-use crate::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
-use crate::block::{Chunk, Tick};
-use crate::param::{Param, ParamType};
+use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
+use crate::media_audio::block::{Chunk, Tick};
+use crate::media_audio::param::{Param, ParamType};
 
 #[derive(Copy, Clone, Debug, MallocSizeOf)]
 pub struct GainNodeOptions {

@@ -11,7 +11,6 @@ use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::NoGC;
 use js::error::throw_type_error;
 use js::rust::{HandleObject, HandleValue};
-use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
 use servo_base::Epoch;
 use style::attr::AttrValue;
@@ -25,6 +24,7 @@ use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::layout_api::HTMLCanvasData;
 use crate::media::streams::MediaStreamType;
 use crate::media::streams::registry::MediaStreamId;
+use crate::pixels::{EncodedImageType, Snapshot};
 use crate::script::canvas_context::{CanvasContext, RenderingContext};
 #[cfg(feature = "webgl")]
 use crate::script::conversions::Convert;
@@ -398,7 +398,7 @@ impl HTMLCanvasElement {
             None => {
                 let size = self.get_size();
                 if size.is_empty() ||
-                    pixels::compute_rgba8_byte_length_if_within_limit(
+                    crate::pixels::compute_rgba8_byte_length_if_within_limit(
                         size.width as usize,
                         size.height as usize,
                     )

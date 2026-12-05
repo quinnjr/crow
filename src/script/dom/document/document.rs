@@ -25,7 +25,7 @@ use data_url::mime::Mime;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
 use dom_struct::dom_struct;
-use embedder_traits::{
+use crate::embedder_traits::{
     AllowOrDeny, AnimationState, CustomHandlersAutomationMode, EmbedderMsg, Image, LoadStatus,
     Theme,
 };
@@ -56,9 +56,9 @@ use crate::net_traits::request::{
 use crate::net_traits::{ReferrerPolicy, ResourceFetchTiming};
 use crate::paint_api::display_list::PaintTimingInfo;
 use percent_encoding::percent_decode;
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::time::TimerMetadataFrameType;
-use profile_traits::{generic_channel as profile_generic_channel, path};
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::time::TimerMetadataFrameType;
+use crate::profile_traits::{generic_channel as profile_generic_channel, path};
 use regex::bytes::Regex;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use crate::script_bindings::callback::{RootedCallback, ThisReflector};

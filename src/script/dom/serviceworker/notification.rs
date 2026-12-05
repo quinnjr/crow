@@ -7,25 +7,25 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use bytes::Bytes;
 use dom_struct::dom_struct;
-use embedder_traits::{
-    EmbedderMsg, Notification as EmbedderNotification,
-    NotificationAction as EmbedderNotificationAction,
-};
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, MutableHandleValue};
-use pixels::RasterImage;
 use rustc_hash::FxHashSet;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
+use crate::embedder_traits::{
+    EmbedderMsg, Notification as EmbedderNotification,
+    NotificationAction as EmbedderNotificationAction,
+};
 use crate::net_traits::image_cache::{
     ImageCache, ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener,
     ImageOrMetadataAvailable, ImageResponse, PendingImageId,
 };
 use crate::net_traits::request::{Destination, RequestBuilder, RequestId};
 use crate::net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
+use crate::pixels::RasterImage;
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback};
 use crate::script::dom::bindings::codegen::Bindings::NotificationBinding::{
     NotificationAction, NotificationDirection, NotificationMethods, NotificationOptions,
@@ -293,7 +293,7 @@ impl Notification {
         }
     }
 
-    /// Create an [`embedder_traits::Notification`].
+    /// Create an [`crate::embedder_traits::Notification`].
     fn to_embedder_notification(&self) -> EmbedderNotification {
         let icon_resource = self
             .icon_resource

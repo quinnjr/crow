@@ -13,7 +13,6 @@ use std::thread;
 use std::time::Duration;
 
 use bitflags::bitflags;
-use embedder_traits::{BluetoothDeviceDescription, EmbedderMsg, EmbedderProxy};
 use log::warn;
 use rand::{self, RngExt};
 #[cfg(not(feature = "native-bluetooth"))]
@@ -35,6 +34,7 @@ use crate::bluetooth_traits::{
     BluetoothRequest, BluetoothResponse, BluetoothResponseResult, BluetoothResult,
     BluetoothServiceMsg, GATTType,
 };
+use crate::embedder_traits::{BluetoothDeviceDescription, EmbedderMsg, EmbedderProxy};
 
 // A transaction not completed within 30 seconds shall time out. Such a transaction shall be considered to have failed.
 // https://www.bluetooth.org/DocMan/handlers/DownloadDoc.ashx?doc_id=286439 (Vol. 3, page 480)

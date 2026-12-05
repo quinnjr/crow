@@ -24,8 +24,8 @@ use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::{Sender, unbounded};
 use cssparser::SourceLocation;
 use dom_struct::dom_struct;
-use embedder_traits::user_contents::UserScript;
-use embedder_traits::{
+use crate::embedder_traits::user_contents::UserScript;
+use crate::embedder_traits::{
     AlertResponse, ConfirmResponse, EmbedderMsg, LoadStatus, PromptResponse, ScriptToEmbedderChan,
     SimpleDialogRequest, Theme, UntrustedNodeAddress, ViewportDetails,
 };
@@ -63,9 +63,9 @@ use crate::net_traits::{ResourceFetchTiming, ResourceThreads};
 use num_traits::ToPrimitive;
 use crate::paint_api::display_list::scroll_range_for_scrolling_area_and_scrollport;
 use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos};
-use profile_traits::generic_channel as ProfiledGenericChannel;
-use profile_traits::mem::ProfilerChan as MemProfilerChan;
-use profile_traits::time::ProfilerChan as TimeProfilerChan;
+use crate::profile_traits::generic_channel as ProfiledGenericChannel;
+use crate::profile_traits::mem::ProfilerChan as MemProfilerChan;
+use crate::profile_traits::time::ProfilerChan as TimeProfilerChan;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use crate::script_bindings::cell::{DomRefCell, Ref};
 use crate::script_bindings::dom::UnrootedDom;
@@ -96,8 +96,8 @@ use crate::constellation_traits::{
 };
 use servo_geometry::DeviceIndependentIntRect;
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::WebStorageType;
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::webstorage_thread::WebStorageType;
 use style::dom::OpaqueNode;
 use style::error_reporting::{ContextualParseError, ParseErrorReporter};
 use style::properties::PropertyId;

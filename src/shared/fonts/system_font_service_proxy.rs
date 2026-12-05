@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::mem::ReportsChan;
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::GenericSender;
 use servo_base::id::PainterId;
@@ -13,7 +12,8 @@ use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
-use crate::{FontDescriptor, FontIdentifier, FontTemplate};
+use crate::fonts_traits::{FontDescriptor, FontIdentifier, FontTemplate};
+use crate::profile_traits::mem::ReportsChan;
 
 /// Commands that the `FontContext` sends to the `SystemFontService`.
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]

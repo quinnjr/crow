@@ -5,7 +5,6 @@
 use std::cell::Cell;
 use std::default::Default;
 
-use embedder_traits::EmbedderMsg;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
@@ -13,6 +12,7 @@ use style::Atom;
 use style::dom::OpaqueNode;
 use stylo_dom::ElementState;
 
+use crate::embedder_traits::EmbedderMsg;
 use crate::layout_api::RestyleReason;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;

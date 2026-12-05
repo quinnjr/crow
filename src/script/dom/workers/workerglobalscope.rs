@@ -24,7 +24,6 @@ use js::jsapi::{Heap, JSContext as RawJSContext, Value};
 use js::realm::CurrentRealm;
 use js::rust::{HandleValue, MutableHandleValue, ParentRuntime};
 use mime::Mime;
-use profile_traits::mem::{ProcessReports, perform_memory_report};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::generic_channel::{GenericSend, GenericSender, RoutedReceiver};
 use servo_base::id::{PipelineId, PipelineNamespace, WorkerId};
@@ -47,6 +46,7 @@ use crate::net_traits::request::{
 use crate::net_traits::{
     FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
 };
+use crate::profile_traits::mem::{ProcessReports, perform_memory_report};
 use crate::script::dom::Window;
 use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
     ImageBitmapOptions, ImageBitmapSource,

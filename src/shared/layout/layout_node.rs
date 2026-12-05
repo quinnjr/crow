@@ -8,7 +8,6 @@
 use std::fmt::Debug;
 
 use atomic_refcell::AtomicRef;
-use pixels::ImageMetadata;
 use servo_arc::Arc;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{BrowsingContextId, PipelineId};
@@ -26,6 +25,7 @@ use crate::layout_api::{
     LayoutNodeType, SVGElementData, TextAreaSize,
 };
 use crate::net_traits::image_cache::Image;
+use crate::pixels::ImageMetadata;
 
 /// A trait that exposes a DOM nodes to layout. Implementors of this trait must abide by certain
 /// safety requirements. Layout will only ever access and mutate each node from a single thread

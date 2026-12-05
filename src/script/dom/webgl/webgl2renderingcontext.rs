@@ -15,7 +15,6 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
-use pixels::{Alpha, Snapshot};
 use servo_base::generic_channel::{self, GenericSharedMemory};
 use servo_config::pref;
 use url::Host;
@@ -28,6 +27,7 @@ use crate::canvas_traits::webgl::{
     TexFormat, WebGLCommand, WebGLContextId, WebGLResult, WebGLVersion, YAxisTreatment,
     webgl_channel,
 };
+use crate::pixels::{Alpha, Snapshot};
 use crate::script::canvas_context::CanvasContext;
 #[cfg(feature = "webxr")]
 use crate::script::dom::RootedPromise;
@@ -591,7 +591,7 @@ impl WebGL2RenderingContext {
             let src_origin = Point2D::new(x, y);
             let src_size = Size2D::new(width as u32, height as u32);
             let fb_size = Size2D::new(fb_width as u32, fb_height as u32);
-            match pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()) {
+            match crate::pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()) {
                 Some(rect) => rect.to_u32(),
                 None => return,
             }
@@ -2453,7 +2453,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             let src_origin = Point2D::new(x, y);
             let src_size = Size2D::new(width as u32, height as u32);
             let fb_size = Size2D::new(fb_width as u32, fb_height as u32);
-            if pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()).is_none() {
+            if crate::pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()).is_none() {
                 return;
             }
         }

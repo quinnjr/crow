@@ -8,9 +8,6 @@ use std::rc::Rc;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
 use dom_struct::dom_struct;
-use embedder_traits::{
-    EmbedderControlRequest, InputMethodRequest, InputMethodType, RgbColor, SelectedFile,
-};
 use encoding_rs::Encoding;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
@@ -33,6 +30,9 @@ use unicode_bidi::{BidiClass, bidi_class};
 use webdriver::error::ErrorStatus;
 use xml5ever::ns;
 
+use crate::embedder_traits::{
+    EmbedderControlRequest, InputMethodRequest, InputMethodType, RgbColor, SelectedFile,
+};
 use crate::script::dom::MoveContext;
 use crate::script::dom::activation::Activatable;
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;

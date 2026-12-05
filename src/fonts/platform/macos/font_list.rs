@@ -4,7 +4,6 @@
 
 use std::ffi::c_void;
 
-use fonts_traits::LocalFontIdentifier;
 use icu_locale_core::subtags::language;
 use log::debug;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFSet, CFString, CFType, CFURL};
@@ -23,6 +22,7 @@ use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontIdentifier, FontTemplate,
     LowercaseFontFamilyName,
 };
+use crate::fonts_traits::LocalFontIdentifier;
 
 pub(crate) fn for_each_available_family<F>(mut callback: F)
 where

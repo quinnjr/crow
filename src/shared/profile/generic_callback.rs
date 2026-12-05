@@ -6,8 +6,8 @@ use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{SendError, SendResult};
 
-use crate::generic_channel::GenericReceiver;
-use crate::time::ProfilerChan;
+use crate::profile_traits::generic_channel::GenericReceiver;
+use crate::profile_traits::time::ProfilerChan;
 
 #[derive(Debug, Serialize, Deserialize, MallocSizeOf)]
 pub struct GenericCallback<T>(servo_base::generic_channel::GenericCallback<T>)

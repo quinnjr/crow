@@ -6,8 +6,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
-use embedder_traits::user_contents::UserContentManagerId;
-use embedder_traits::{InputEvent, MouseLeftViewportEvent, Theme, ViewportDetails};
 use euclid::Size2D;
 use log::{debug, warn};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -22,6 +20,8 @@ use crate::constellation::screenshot_readiness_request::{
 };
 use crate::constellation::session_history::{JointSessionHistory, SessionHistoryChange};
 use crate::constellation_traits::{ScreenshotReadinessResponse, SessionHistoryTraversalRequest};
+use crate::embedder_traits::user_contents::UserContentManagerId;
+use crate::embedder_traits::{InputEvent, MouseLeftViewportEvent, Theme, ViewportDetails};
 use crate::paint_api::{PaintMessage, PaintProxy};
 use crate::script_traits::{ConstellationInputEvent, ScriptThreadMessage, WebViewState};
 

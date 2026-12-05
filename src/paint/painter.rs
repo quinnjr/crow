@@ -9,16 +9,10 @@ use std::sync::Arc;
 
 use crossbeam_channel::Sender;
 use dpi::PhysicalSize;
-use embedder_traits::{
-    InputEvent, InputEventAndId, InputEventId, InputEventResult, PaintHitTestResult,
-    ScreenshotCaptureError, Scroll, ViewportDetails, WebViewPoint, WebViewRect,
-};
 use euclid::{Point2D, Rect, Scale, Size2D};
 use gleam::gl::RENDERER;
 use image::RgbaImage;
 use log::{debug, error, info, warn};
-use profile_traits::time::{ProfilerCategory, ProfilerChan};
-use profile_traits::time_profile;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::Epoch;
 use servo_base::cross_process_instant::CrossProcessInstant;
@@ -47,6 +41,10 @@ use webrender_api::{
 use wr_malloc_size_of::MallocSizeOfOps;
 
 use crate::constellation_traits::{EmbedderToConstellationMessage, PaintMetricEvent};
+use crate::embedder_traits::{
+    InputEvent, InputEventAndId, InputEventId, InputEventResult, PaintHitTestResult,
+    ScreenshotCaptureError, Scroll, ViewportDetails, WebViewPoint, WebViewRect,
+};
 use crate::media_thread::WindowGLContext;
 use crate::paint::Paint;
 use crate::paint::paint::{RepaintReason, WebRenderDebugOption};
@@ -68,6 +66,8 @@ use crate::paint_api::{
     ImageUpdate, PipelineExitSource, SendableFrameTree, SerializableDisplayListPayload,
     SerializableImageData, WebRenderExternalImageHandlers, WebRenderImageHandlerType, WebViewTrait,
 };
+use crate::profile_traits::time::{ProfilerCategory, ProfilerChan};
+use crate::profile_traits::time_profile;
 
 /// A [`Painter`] is responsible for all of the painting to a particular [`RenderingContext`].
 /// This holds all of the WebRender specific data structures and state necessary for painting
@@ -853,7 +853,7 @@ impl Painter {
         &mut self,
         webview_id: WebViewId,
         pipeline_id: PipelineId,
-        animation_state: embedder_traits::AnimationState,
+        animation_state: crate::embedder_traits::AnimationState,
     ) {
         let Some(webview_renderer) = self.webview_renderers.get_mut(&webview_id) else {
             return;
@@ -1053,7 +1053,7 @@ impl Painter {
             },
             display_list_descriptor,
         );
-        let _span = profile_traits::trace_span!("PaintMessage::SendDisplayList").entered();
+        let _span = crate::profile_traits::trace_span!("PaintMessage::SendDisplayList").entered();
         let Some(webview_renderer) = self.webview_renderers.get_mut(&webview_id) else {
             return warn!("Could not find WebView for incoming display list");
         };

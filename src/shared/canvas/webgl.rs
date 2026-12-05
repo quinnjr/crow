@@ -14,7 +14,6 @@ use glow::{
 };
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use pixels::{PixelFormat, SnapshotAlphaMode};
 use serde::{Deserialize, Serialize};
 /// Receiver type used in WebGLCommands.
 pub use servo_base::generic_channel::GenericReceiver;
@@ -27,6 +26,7 @@ use servo_base::id::PainterId;
 use servo_base::{Epoch, generic_channel};
 use webrender_api::ImageKey;
 
+use crate::pixels::{PixelFormat, SnapshotAlphaMode};
 use crate::webxr_api::{
     ContextId as WebXRContextId, Error as WebXRError, LayerId as WebXRLayerId,
     LayerInit as WebXRLayerInit, SubImages as WebXRSubImages,

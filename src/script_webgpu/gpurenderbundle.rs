@@ -9,7 +9,6 @@ use js::context::{JSContext, NoGC};
 use jstraceable_derive::JSTraceable;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{WebGPU, WebGPUDevice, WebGPURenderBundle, WebGPURequest};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -20,6 +19,7 @@ use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap}
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::{WebGPU, WebGPUDevice, WebGPURenderBundle, WebGPURequest};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPURenderBundle {

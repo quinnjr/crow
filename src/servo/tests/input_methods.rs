@@ -11,11 +11,11 @@ mod common;
 
 use std::rc::Rc;
 
+use crow::embedder_traits::InputMethodType;
 use crow::{
     EmbedderControl, ImeEvent, InputEvent, JSValue, Key, KeyState, KeyboardEvent, WebView,
     WebViewBuilder,
 };
-use embedder_traits::InputMethodType;
 use url::Url;
 
 use crate::common::{

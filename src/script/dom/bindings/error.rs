@@ -10,7 +10,6 @@ use std::slice::from_raw_parts;
 
 #[cfg(feature = "js_backtrace")]
 use backtrace::Backtrace;
-use embedder_traits::JavaScriptErrorInfo;
 use js::context::JSContext;
 use js::conversions::{ToJSValConvertible, jsstr_to_string};
 use js::error::{throw_range_error, throw_type_error};
@@ -26,6 +25,7 @@ use js::rust::wrappers2::{
 use js::rust::{describe_scripted_caller, error_info_from_exception_stack};
 use libc::c_uint;
 
+use crate::embedder_traits::JavaScriptErrorInfo;
 use crate::script::dom::bindings::conversions::{
     ConversionResult, FromJSValConvertible, root_from_handleobject,
 };

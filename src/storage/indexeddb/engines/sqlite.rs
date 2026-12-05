@@ -10,15 +10,15 @@ use rusqlite::{Connection, Error, OptionalExtension, params};
 use sea_query::{Condition, Expr, ExprTrait, IntoCondition, SqliteQueryBuilder};
 use sea_query_rusqlite::RusqliteBinder;
 use servo_base::threadpool::ThreadPool;
-use storage_traits::indexeddb::{
-    AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
-    BackendError, CreateObjectResult, IndexedDBIndex, IndexedDBKeyRange, IndexedDBKeyType,
-    IndexedDBRecord, IndexedDBTxnMode, KeyPath, PutItemResult,
-};
 
 use crate::storage::indexeddb::IndexedDBDescription;
 use crate::storage::indexeddb::engines::{KvsEngine, KvsTransaction};
 use crate::storage::shared::{DB_INIT_PRAGMAS, DB_PRAGMAS};
+use crate::storage_traits::indexeddb::{
+    AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
+    BackendError, CreateObjectResult, IndexedDBIndex, IndexedDBKeyRange, IndexedDBKeyType,
+    IndexedDBRecord, IndexedDBTxnMode, KeyPath, PutItemResult,
+};
 
 mod create;
 mod database_model;
@@ -874,26 +874,26 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    use profile_traits::generic_callback::GenericCallback;
     use serde::{Deserialize, Serialize};
     use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
     use servo_base::id::{PIPELINE_NAMESPACE, PipelineNamespace, PipelineNamespaceId, WebViewId};
     use servo_base::threadpool::ThreadPool;
     use servo_url::ImmutableOrigin;
-    use storage_traits::client_storage::{
-        ClientStorageThreadHandle, StorageIdentifier, StorageProxyMap, StorageType,
-    };
-    use storage_traits::indexeddb::{
-        AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, CreateObjectResult,
-        IndexedDBKeyRange, IndexedDBKeyType, IndexedDBTxnMode, KeyPath, PutItemResult,
-    };
     use url::Host;
 
+    use crate::profile_traits::generic_callback::GenericCallback;
     use crate::storage::ClientStorageThreadFactory;
     use crate::storage::indexeddb::IndexedDBDescription;
     use crate::storage::indexeddb::engines::sqlite::encoding;
     use crate::storage::indexeddb::engines::{
         KvsEngine, KvsOperation, KvsTransaction, SqliteEngine,
+    };
+    use crate::storage_traits::client_storage::{
+        ClientStorageThreadHandle, StorageIdentifier, StorageProxyMap, StorageType,
+    };
+    use crate::storage_traits::indexeddb::{
+        AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, CreateObjectResult,
+        IndexedDBKeyRange, IndexedDBKeyType, IndexedDBTxnMode, KeyPath, PutItemResult,
     };
 
     fn install_test_namespace() {

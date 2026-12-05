@@ -11,12 +11,8 @@ use euclid::default::Size2D;
 use js::context::JSContext;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use pixels::Snapshot;
-use webgpu_traits::{
-    Features, WebGPU, WebGPUDevice, WebGPUExternalTexture, WebGPUQueue, WebGPURequest,
-    WebGPUTexture, WebGPUTextureView,
-};
 
+use crate::pixels::Snapshot;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
@@ -35,6 +31,10 @@ use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gpudevice::GPUDevice;
 use crate::script_webgpu::traits::{
     Equivalence, WebGPUGlobalTrait, WebGPUHTMLVideoTrait, WebGPUPromise,
+};
+use crate::webgpu_traits::{
+    Features, WebGPU, WebGPUDevice, WebGPUExternalTexture, WebGPUQueue, WebGPURequest,
+    WebGPUTexture, WebGPUTextureView,
 };
 
 /// Backing of GPUExternalTexture

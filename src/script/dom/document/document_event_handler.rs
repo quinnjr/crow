@@ -8,17 +8,6 @@ use std::f64::consts::PI;
 use std::mem;
 use std::time::{Duration, Instant};
 
-use embedder_traits::{
-    Cursor, EditingAction, EmbedderMsg, ImeEvent, InputEvent, InputEventId, InputEventOutcome,
-    InputEventResult, KeyboardEvent as EmbedderKeyboardEvent, MouseButton, MouseButtonAction,
-    MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, TouchEvent as EmbedderTouchEvent,
-    TouchEventType, TouchId, TouchPointerType, UntrustedNodeAddress,
-    WheelEvent as EmbedderWheelEvent,
-};
-#[cfg(feature = "gamepad")]
-use embedder_traits::{
-    GamepadEvent as EmbedderGamepadEvent, GamepadSupportedHapticEffects, GamepadUpdateType,
-};
 use euclid::{Point2D, Vector2D};
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
@@ -34,6 +23,17 @@ use webrender_api::ExternalScrollId;
 
 use crate::constellation_traits::{
     KeyboardScroll, LoadData, NavigationHistoryBehavior, ScriptToConstellationMessage,
+};
+use crate::embedder_traits::{
+    Cursor, EditingAction, EmbedderMsg, ImeEvent, InputEvent, InputEventId, InputEventOutcome,
+    InputEventResult, KeyboardEvent as EmbedderKeyboardEvent, MouseButton, MouseButtonAction,
+    MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, TouchEvent as EmbedderTouchEvent,
+    TouchEventType, TouchId, TouchPointerType, UntrustedNodeAddress,
+    WheelEvent as EmbedderWheelEvent,
+};
+#[cfg(feature = "gamepad")]
+use crate::embedder_traits::{
+    GamepadEvent as EmbedderGamepadEvent, GamepadSupportedHapticEffects, GamepadUpdateType,
 };
 use crate::layout_api::{HitTestFlags, ScrollContainerQueryFlags, node_id_from_scroll_id};
 #[cfg(feature = "gamepad")]
@@ -1120,8 +1120,8 @@ impl DocumentEventHandler {
         }
 
         let mouse_event_type = match mouse_button_event.action {
-            embedder_traits::MouseButtonAction::Up => atom!("mouseup"),
-            embedder_traits::MouseButtonAction::Down => atom!("mousedown"),
+            crate::embedder_traits::MouseButtonAction::Up => atom!("mouseup"),
+            crate::embedder_traits::MouseButtonAction::Down => atom!("mousedown"),
         };
 
         let mouse_button = mouse_button_event.button;

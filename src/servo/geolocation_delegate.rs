@@ -2,14 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use embedder_traits::{
-    GeolocationError, GeolocationPositionData, GeolocationRequestOptions, GeolocationResult,
-    GeolocationWatchId,
-};
 use servo_base::generic_channel::GenericCallback;
 use servo_config::pref;
 
 use crate::WebView;
+use crate::embedder_traits::{
+    GeolocationError, GeolocationPositionData, GeolocationRequestOptions, GeolocationResult,
+    GeolocationWatchId,
+};
 #[cfg(all(feature = "geolocation", target_os = "linux", not(target_env = "ohos")))]
 use crate::geoclue::Geoclue;
 

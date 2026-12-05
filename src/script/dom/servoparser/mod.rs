@@ -15,7 +15,6 @@ use base64::engine::general_purpose;
 use bytes::Bytes;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use dom_struct::dom_struct;
-use embedder_traits::resources::{self, Resource};
 use encoding_rs::{Encoding, UTF_8};
 use html5ever::buffer_queue::BufferQueue;
 use html5ever::tendril::StrTendril;
@@ -25,10 +24,6 @@ use hyper_serde::Serde;
 use js::context::JSContext;
 use markup5ever::TokenizerResult;
 use mime::{self, Mime};
-use profile_traits::time::{
-    ProfilerCategory, ProfilerChan, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
-};
-use profile_traits::time_profile;
 use servo_base::id::{PipelineId, WebViewId};
 use servo_config::pref;
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
@@ -39,12 +34,17 @@ use tendril::{ByteTendril, TendrilSink};
 use crate::constellation_traits::TargetSnapshotParams;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::embedder_traits::resources::{self, Resource};
 use crate::net_traits::mime_classifier::{ApacheBugFlag, MediaType, MimeClassifier, NoSniffFlag};
 use crate::net_traits::policy_container::PolicyContainer;
 use crate::net_traits::response::RedirectTaint;
 use crate::net_traits::{
     FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
 };
+use crate::profile_traits::time::{
+    ProfilerCategory, ProfilerChan, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
+};
+use crate::profile_traits::time_profile;
 use crate::script::dom::SuppressObserver;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, DocumentReadyState,

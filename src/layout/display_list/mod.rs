@@ -236,7 +236,7 @@ impl DisplayListBuilder<'_> {
             .into_srgb_legacy()
         };
 
-        let _span = profile_traits::trace_span!("DisplayListBuilder::build").entered();
+        let _span = crate::profile_traits::trace_span!("DisplayListBuilder::build").entered();
         let mut builder = DisplayListBuilder {
             fragment_tree,
             current_reference_frame_scroll_node_id: paint_info.root_reference_frame_id,

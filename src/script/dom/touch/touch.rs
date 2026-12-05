@@ -5,11 +5,11 @@
 use std::f64::consts::PI;
 
 use dom_struct::dom_struct;
-use embedder_traits::MouseButton;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
 
+use crate::embedder_traits::MouseButton;
 use crate::script::dom::bindings::codegen::Bindings::TouchBinding::{TouchInit, TouchMethods};
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::{DomRoot, MutDom};

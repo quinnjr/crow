@@ -9,10 +9,6 @@
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use background_hang_monitor_api::{BackgroundHangMonitorControlMsg, HangAlert};
-use embedder_traits::ScriptToEmbedderChan;
-#[cfg(feature = "multiprocess")]
-use embedder_traits::resources::ResourceBytes;
 use log::error;
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{GenericReceiver, GenericSender, SendError};
@@ -22,8 +18,12 @@ use servo_config::opts::{self, Opts};
 #[cfg(feature = "multiprocess")]
 use servo_config::prefs::{self, Preferences};
 
+use crate::background_hang_monitor_api::{BackgroundHangMonitorControlMsg, HangAlert};
 use crate::constellation::Constellation;
 use crate::constellation_traits::ServiceWorkerManagerFactory;
+use crate::embedder_traits::ScriptToEmbedderChan;
+#[cfg(feature = "multiprocess")]
+use crate::embedder_traits::resources::ResourceBytes;
 use crate::layout_api::ScriptThreadFactory;
 use crate::media_thread::WindowGLContext;
 use crate::script_traits::{InitialScriptState, ScriptThreadMessage};

@@ -10,7 +10,6 @@ use base64::Engine as _;
 use base64::engine::general_purpose;
 use bytes::Bytes;
 use content_security_policy as csp;
-use embedder_traits::resources::{self, Resource};
 use headers::{AccessControlExposeHeaders, ContentType, HeaderMapExt};
 use http::header::{self, HeaderMap, HeaderName, RANGE};
 use http::{HeaderValue, Method, StatusCode};
@@ -19,7 +18,6 @@ use log::{debug, trace, warn};
 use malloc_size_of_derive::MallocSizeOf;
 use mime::{self, Mime};
 use parking_lot::Mutex;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use rustc_hash::FxHashMap;
 use rustls_pki_types::CertificateDer;
 use serde::{Deserialize, Serialize};
@@ -29,6 +27,7 @@ use servo_url::{Host, ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::mpsc::{UnboundedReceiver as TokioReceiver, UnboundedSender as TokioSender};
 
+use crate::embedder_traits::resources::{self, Resource};
 use crate::net::connector::CACertificates;
 #[cfg(feature = "devtools")]
 use crate::net::devtools::{DevtoolsBodyBuffer, body_for_devtools};
@@ -61,6 +60,7 @@ use crate::net_traits::{
     ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, WebSocketDomAction,
     WebSocketNetworkEvent, set_default_accept_language,
 };
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 
 pub type Target<'a> = &'a mut (dyn FetchTaskTarget + Send);
 

@@ -6,11 +6,11 @@ use std::cell::Ref;
 use std::default::Default;
 use std::iter;
 
-use embedder_traits::ViewportDetails;
 use js::context::{JSContext, NoGC};
 use servo_base::id::BrowsingContextId;
 
 use crate::constellation_traits::{IFrameSizeMsg, ScriptToConstellationMessage, WindowSizeType};
+use crate::embedder_traits::ViewportDetails;
 use crate::layout_api::IFrameSizes;
 use crate::paint_api::PinchZoomInfos;
 use crate::script::dom::NodeTraits;

@@ -5,7 +5,6 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use fonts_traits::{SystemFontServiceMessage, SystemFontServiceProxySender};
 use hashlink::LruCache;
 use log::debug;
 use malloc_size_of_derive::MallocSizeOf;
@@ -20,6 +19,7 @@ use webrender_api::{
 
 use crate::fonts::font_context::FontCacheKey;
 use crate::fonts::{FontDescriptor, FontIdentifier, FontRef, FontTemplateRef, SkrifaFont};
+use crate::fonts_traits::{SystemFontServiceMessage, SystemFontServiceProxySender};
 
 const SYSTEM_FONT_CACHE_CAPACITY: usize = 256;
 

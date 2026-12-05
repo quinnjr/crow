@@ -6,11 +6,11 @@ use std::collections::VecDeque;
 
 use malloc_size_of::MallocSizeOf;
 use malloc_size_of_derive::MallocSizeOf;
-use storage_traits::indexeddb::{
-    AsyncOperation, CreateObjectResult, IndexedDBIndex, IndexedDBTxnMode, KeyPath,
-};
 
 pub use self::sqlite::SqliteEngine;
+use crate::storage_traits::indexeddb::{
+    AsyncOperation, CreateObjectResult, IndexedDBIndex, IndexedDBTxnMode, KeyPath,
+};
 
 mod sqlite;
 

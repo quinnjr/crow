@@ -16,7 +16,7 @@ use servo_url::ImmutableOrigin;
 use url::Url;
 use uuid::Uuid;
 
-use crate::{InputMethodType, RgbColor};
+use crate::embedder_traits::{InputMethodType, RgbColor};
 
 /// The id of a user interface control that the engine requests that the
 /// embedder show.

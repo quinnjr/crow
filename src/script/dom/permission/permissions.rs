@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use dom_struct::dom_struct;
-use embedder_traits::{self, AllowOrDeny, EmbedderMsg, PermissionFeature, WakeLockType};
 use js::context::JSContext;
 use js::conversions::ConversionResult;
 use js::jsapi::JSObject;
@@ -13,6 +12,7 @@ use servo_base::generic_channel;
 use servo_base::generic_channel::GenericCallback;
 use servo_config::pref;
 
+use crate::embedder_traits::{AllowOrDeny, EmbedderMsg, PermissionFeature, WakeLockType};
 use crate::script::conversions::Convert;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{

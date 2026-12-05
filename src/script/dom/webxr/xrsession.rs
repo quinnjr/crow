@@ -16,7 +16,7 @@ use euclid::{RigidTransform3D, Transform3D, Vector3D};
 use js::jsapi::JSObject;
 use js::rust::MutableHandleValue;
 use js::typedarray::HeapFloat32Array;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use rustc_hash::FxBuildHasher;
 use crate::script_bindings::callback::{RootedCallback, TracedCallback};
 use crate::script_bindings::trace::RootedTraceableBox;

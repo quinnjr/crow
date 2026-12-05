@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use crow::embedder_traits::EventLoopWaker;
 use crow::paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
 use crow::{
     ConsoleLogLevel, DeviceIntRect, EmbedderControl, InputEvent, InputEventId, InputEventResult,
@@ -16,7 +17,6 @@ use crow::{
     WebViewDelegate,
 };
 use dpi::PhysicalSize;
-use embedder_traits::EventLoopWaker;
 use webrender_api::units::DevicePoint;
 
 pub struct ServoTest {

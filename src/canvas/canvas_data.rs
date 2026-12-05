@@ -4,14 +4,14 @@
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use malloc_size_of::MallocSizeOfOps;
-use pixels::Snapshot;
-use profile_traits::mem::Report;
 use servo_base::Epoch;
 use webrender_api::ImageKey;
 
 use crate::canvas::backend::GenericDrawTarget;
 use crate::canvas_traits::canvas::*;
 use crate::paint_api::CrossProcessPaintApi;
+use crate::pixels::Snapshot;
+use crate::profile_traits::mem::Report;
 
 // Asserts on WR texture cache update for zero sized image with raw data.
 // https://github.com/servo/webrender/blob/main/webrender/src/texture_cache.rs#L1475
@@ -68,7 +68,11 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
             .unwrap_or_default()
             .into_iter()
             .map(|canvas_store_type| Report {
-                path: profile_traits::path!["canvas", canvas_info_string, canvas_store_type.name],
+                path: crate::profile_traits::path![
+                    "canvas",
+                    canvas_info_string,
+                    canvas_store_type.name
+                ],
                 kind: canvas_store_type.kind,
                 size: canvas_store_type.size,
             })
@@ -345,7 +349,8 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
 
         let (descriptor, data) = {
             let _span =
-                profile_traits::trace_span!("image_descriptor_and_serializable_data").entered();
+                crate::profile_traits::trace_span!("image_descriptor_and_serializable_data")
+                    .entered();
             self.draw_target.image_descriptor_and_serializable_data()
         };
 

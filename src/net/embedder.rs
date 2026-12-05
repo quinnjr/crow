@@ -5,15 +5,15 @@
 use std::path::PathBuf;
 
 use cookie::Cookie;
-use embedder_traits::{
-    AuthenticationResponse, EmbedderControlId, FilePickerRequest, WebResourceRequest,
-    WebResourceResponseMsg,
-};
 use servo_base::id::WebViewId;
 use servo_url::ServoUrl;
 use tokio::sync::mpsc::UnboundedSender as TokioSender;
 use tokio::sync::oneshot::Sender as TokioOneshotSender;
 
+use crate::embedder_traits::{
+    AuthenticationResponse, EmbedderControlId, FilePickerRequest, WebResourceRequest,
+    WebResourceResponseMsg,
+};
 use crate::net_traits::CookieOperationId;
 
 /// Messages sent from the network threads to the embedder.

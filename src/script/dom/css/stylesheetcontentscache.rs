@@ -105,7 +105,7 @@ impl StylesheetContentsCache {
                 },
                 Entry::Vacant(vacant_entry) => {
                     let contents = {
-                        let _span = profile_traits::trace_span!("ParseStylesheet").entered();
+                        let _span = crate::profile_traits::trace_span!("ParseStylesheet").entered();
                         StylesheetContents::from_str(
                             stylesheet_text,
                             url_data,

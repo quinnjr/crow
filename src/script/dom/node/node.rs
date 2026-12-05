@@ -16,7 +16,6 @@ use std::{cmp, fmt, iter};
 use app_units::Au;
 use bitflags::bitflags;
 use dom_struct::dom_struct;
-use embedder_traits::{MouseButton, UntrustedNodeAddress};
 use euclid::default::Size2D;
 use euclid::{Point2D, Rect};
 use html5ever::serialize::HtmlSerializer;
@@ -38,6 +37,7 @@ use style_traits::CSSPixel;
 use uuid::Uuid;
 use xml5ever::{local_name, serialize as xml_serialize};
 
+use crate::embedder_traits::{MouseButton, UntrustedNodeAddress};
 use crate::layout_api::{
     AccessibilityDamage, AxesOverflow, BoxAreaType, CSSPixelRectVec, GenericLayoutData,
     NodeRenderingType, PhysicalSides, QueryMsg, TrustedNodeAddress, with_layout_state,

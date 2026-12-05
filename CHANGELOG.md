@@ -120,8 +120,13 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   servo-canvas, servo-canvas-traits, servo-webgl, servo-webgpu, servo-webxr,
   servo-fonts, servo-storage, servo-bluetooth, servo-bluetooth-traits,
   servo-webxr-api, servo-webdriver-server, servo-wakelock, servo-paint-api,
-  servo-default-resources, servo-media, servo-media-gstreamer-render-unix and
-  the servo-media backends (auto, dummy, GStreamer, OHOS, thread). `crow`'s
+  servo-default-resources, servo-media, servo-media-gstreamer-render-unix,
+  servo-embedder-traits, servo-profile, servo-profile-traits, servo-pixels,
+  servo-fonts-traits, servo-storage-traits, servo-webgpu-traits,
+  servo-background-hang-monitor, servo-background-hang-monitor-api,
+  servo-media-audio, servo-media-player, servo-media-webrtc,
+  servo-media-gstreamer-render and the servo-media backends (auto, dummy,
+  GStreamer, OHOS, thread). `crow`'s
   features and public API keep their names and effects, with these exceptions:
   - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
   - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`

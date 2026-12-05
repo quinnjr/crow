@@ -19,7 +19,6 @@ use std::sync::Arc;
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use kurbo::Shape as _;
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use servo_base::generic_channel::GenericSharedMemory;
 use vello::wgpu::{
     BackendOptions, Backends, Buffer, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT,
@@ -39,6 +38,7 @@ use crate::canvas_traits::canvas::{
 };
 use crate::fonts::FontIdentifier;
 use crate::paint_api::SerializableImageData;
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 
 thread_local! {
     /// The shared font cache used by all canvases that render on a thread.
@@ -612,7 +612,7 @@ impl GenericDrawTarget for VelloDrawTarget {
             };
             let data = SerializableImageData::Raw(if let Some(data) = data {
                 GenericSharedMemory::from_bytes_with_mutator(data, |bytes| {
-                    pixels::generic_transform_inplace::<1, false, false>(bytes);
+                    crate::pixels::generic_transform_inplace::<1, false, false>(bytes);
                 })
             } else {
                 GenericSharedMemory::from_byte(0, size.area() as usize * 4)
@@ -621,7 +621,7 @@ impl GenericDrawTarget for VelloDrawTarget {
         })
     }
 
-    fn snapshot(&mut self) -> pixels::Snapshot {
+    fn snapshot(&mut self) -> crate::pixels::Snapshot {
         let size = self.size;
         let padded_byte_width = self.padded_byte_width;
         self.map_read(|data| {

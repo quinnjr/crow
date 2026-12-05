@@ -7,12 +7,12 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::GenericCallback;
 use servo_base::id::PipelineId;
 use servo_config::pref;
 use stylo_atoms::Atom;
 
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::script::conversions::Convert;
 use crate::script::dom::SimpleEventTask;
 use crate::script::dom::bindings::codegen::Bindings::XRSystemBinding::{

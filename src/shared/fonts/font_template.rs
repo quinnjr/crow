@@ -16,8 +16,10 @@ use style::computed_values::font_width::T as FontWidth;
 use style::font_face::{ComputedFontStyleRange, ComputedFontWeightRange, ComputedFontWidthRange};
 use style::values::computed::font::FontWeight;
 
-use crate::tag::{WDTH, WGHT};
-use crate::{CSSFontFaceDescriptors, FontDescriptor, FontFaceRuleInfo, FontIdentifier, SkrifaFont};
+use crate::fonts_traits::tag::{WDTH, WGHT};
+use crate::fonts_traits::{
+    CSSFontFaceDescriptors, FontDescriptor, FontFaceRuleInfo, FontIdentifier, SkrifaFont,
+};
 
 /// A reference to a [`FontTemplate`] with shared ownership and mutability.
 #[derive(Clone, Debug, MallocSizeOf)]

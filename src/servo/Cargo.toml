@@ -48,13 +48,13 @@ aws-lc-rs = ["dep:aws-lc-rs", "rustls/aws-lc-rs"]
 bundled = ["baked-in-resources", "bundled_freetype"]
 
 # Individual features below this line.
-background_hang_monitor = ["servo-background-hang-monitor/sampler"]
+background_hang_monitor = ["sampler"]
 
 # Allow brotli to be used for compression and decompression in TransportStream JavaScript API
 brotli-compression-stream = ["dep:brotli"]
 
 # Shaping backends
-harfrust = ["dep:harfrust", "fonts_traits/harfrust"]
+harfrust = ["dep:harfrust"]
 harfbuzz = ["dep:harfbuzz-sys"]
 
 # This is slightly magical, but this will also work on ohos, where `servo-default-resource` is not added,
@@ -73,7 +73,7 @@ crown = ["js/crown"]
 debugmozjs = ["js/debugmozjs"]
 devtools = ["uuid/serde"]
 dynamic_freetype = ["webrender/dynamic_freetype"]
-gamepad = ["embedder_traits/gamepad"]
+gamepad = []
 geolocation = ["dep:futures"]
 jitspew = ["js/jitspew"]
 js_backtrace = []
@@ -112,12 +112,8 @@ media-gstreamer = [
     "dep:malloc_size_of",
     "dep:malloc_size_of_derive",
     "dep:servo-base",
-    "dep:servo-media-audio",
-    "dep:servo-media-gstreamer-render",
-    "dep:servo-media-player",
     "dep:servo-media-streams",
     "dep:servo-media-traits",
-    "dep:servo-media-webrtc",
     "dep:url",
     "gl-egl",
     "dep:gstreamer-gl",
@@ -135,7 +131,7 @@ no-wgl = [
 ]
 profilemozjs = ["js/profilemozjs"]
 testbinding = []
-tracing = ["dep:tracing", "profile_traits/tracing"]
+tracing = ["dep:tracing"]
 vello = [
     "dep:vello",
     "dep:pollster",
@@ -183,7 +179,6 @@ webgl = [
     "dep:half",
 ]
 webgpu = [
-    "dep:webgpu_traits",
     "dep:wgpu-core",
     "dep:serde_core",
     "arrayvec/serde",
@@ -212,6 +207,7 @@ bluetooth-test = ["dep:blurmock"]
 gl-egl = ["dep:gstreamer-gl-egl"]
 gl-wayland = ["dep:gstreamer-gl-wayland"]
 gl-x11 = ["dep:gstreamer-gl-x11"]
+sampler = ["dep:nix", "dep:rustc-demangle"]
 
 [dependencies]
 accesskit = { workspace = true }
@@ -219,7 +215,6 @@ bitflags = { workspace = true }
 cookie = { workspace = true }
 crossbeam-channel = { workspace = true }
 dpi = { workspace = true }
-embedder_traits = { workspace = true }
 env_logger = { workspace = true }
 euclid = { workspace = true }
 http = { workspace = true }
@@ -232,17 +227,13 @@ log = { workspace = true }
 mozangle = { workspace = true, optional = true }
 extensions = { workspace = true }
 parking_lot = { workspace = true }
-profile = { workspace = true }
-profile_traits = { workspace = true }
 rustc-hash = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-servo-background-hang-monitor = { workspace = true }
 servo-base = { workspace = true }
 servo-config = { workspace = true }
 servo-geometry = { workspace = true }
 servo-tracing = { workspace = true }
 servo-url = { workspace = true }
-storage_traits = { workspace = true }
 stylo = { workspace = true }
 stylo_traits = { workspace = true }
 surfman = { workspace = true, features = ["sm-x11"] }
@@ -261,7 +252,6 @@ atomic_refcell = { workspace = true }
 data-url = { workspace = true }
 encoding_rs = { workspace = true }
 font-types = { workspace = true }
-fonts_traits = { workspace = true }
 icu_casemap = { workspace = true }
 icu_locale_core = { workspace = true }
 icu_properties = { workspace = true, features = ["compiled_data"] }
@@ -274,7 +264,6 @@ num-derive = { workspace = true }
 num-traits = { workspace = true }
 once_cell = { workspace = true }
 phf = { workspace = true }
-pixels = { workspace = true }
 rayon = { workspace = true }
 selectors = { workspace = true }
 servo_arc = { workspace = true }
@@ -320,7 +309,6 @@ postcard = { workspace = true }
 rand = { workspace = true }
 regex = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
-servo-background-hang-monitor-api = { workspace = true }
 servo-webvtt = { workspace = true }
 stylo_dom = { workspace = true }
 stylo_malloc_size_of = { workspace = true }
@@ -331,7 +319,6 @@ time = { workspace = true }
 timers = { workspace = true }
 urlpattern = { workspace = true }
 webdriver = { workspace = true }
-webgpu_traits = { workspace = true, optional = true }
 xml5ever = { workspace = true }
 xpath = { workspace = true }
 serde_core = { workspace = true, optional = true }
@@ -429,13 +416,19 @@ wgpu-types = { workspace = true, optional = true }
 serde_bytes = { workspace = true }
 serde_with = { workspace = true }
 sys-locale = { workspace = true }
-servo-media-audio = { workspace = true }
-servo-media-player = { workspace = true }
 servo-media-streams = { workspace = true }
 servo-media-traits = { workspace = true }
-servo-media-webrtc = { workspace = true }
 blurmock = { workspace = true, optional = true }
 btleplug = { workspace = true, optional = true }
+byte-slice-cast = { workspace = true }
+fft-convolver = { workspace = true }
+num-complex = { workspace = true }
+petgraph = { workspace = true, features = ["stable_graph"] }
+realfft = { workspace = true }
+servo-media-derive = { workspace = true }
+speexdsp-resampler = { workspace = true }
+inventory = { workspace = true }
+rustc-demangle = { workspace = true, optional = true }
 [target.'cfg(not(target_env = "ohos"))'.dependencies]
 
 [target.'cfg(any(target_os = "android", target_env = "ohos"))'.dependencies]
@@ -460,12 +453,8 @@ log = { workspace = true, optional = true }
 malloc_size_of = { workspace = true, optional = true }
 malloc_size_of_derive = { workspace = true, optional = true }
 servo-base = { workspace = true, optional = true }
-servo-media-audio = { workspace = true, optional = true }
-servo-media-gstreamer-render = { workspace = true, optional = true }
-servo-media-player = { workspace = true, optional = true }
 servo-media-streams = { workspace = true, optional = true }
 servo-media-traits = { workspace = true, optional = true }
-servo-media-webrtc = { workspace = true, optional = true }
 url = { workspace = true, optional = true }
 
 [target.'cfg(all(not(target_os = "windows"), not(target_os = "ios"), not(target_os = "android"), not(target_env = "ohos"), not(target_arch = "arm"), not(target_arch = "aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64")))'.dependencies]
@@ -501,11 +490,8 @@ ohos-media-sys = { workspace = true, features = ["api-21"] }
 ohos-sys-opaque-types = { workspace = true }
 ohos-window-sys = { workspace = true, features = ["api-13"] }
 servo-base = { workspace = true }
-servo-media-audio = { workspace = true }
-servo-media-player = { workspace = true }
 servo-media-streams = { workspace = true }
 servo-media-traits = { workspace = true }
-servo-media-webrtc = { workspace = true }
 yuv = { workspace = true }
 
 [dev-dependencies]
@@ -529,8 +515,8 @@ surfman = { workspace = true }
 flate2 = { workspace = true }
 fst = { workspace = true }
 hyper-util = { workspace = true, features = ["server-graceful"] }
-profile = { workspace = true }
 url = { workspace = true }
+rand = { workspace = true }
 
 [lints]
 workspace = true
@@ -583,6 +569,7 @@ objc2-core-foundation = { workspace = true }
 objc2-core-graphics = { workspace = true }
 objc2-core-text = { workspace = true }
 llama-rs = { workspace = true, optional = true, features = ["metal"] }
+mach2 = { workspace = true }
 
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))'.dependencies]
 freetype-sys = { workspace = true }
@@ -594,6 +581,7 @@ fontconfig_sys = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 xml = { workspace = true }
+nix = { workspace = true, features = ["signal"], optional = true }
 
 [[test]]
 name = "fonts_font_context"
@@ -643,8 +631,6 @@ gstreamer-gl-x11 = { workspace = true, optional = true }
 gstreamer-video = { workspace = true, optional = true }
 malloc_size_of = { workspace = true, optional = true }
 malloc_size_of_derive = { workspace = true, optional = true }
-servo-media-gstreamer-render = { workspace = true, optional = true }
-servo-media-player = { workspace = true, optional = true }
 
 [[test]]
 name = "llm_process"
@@ -677,3 +663,38 @@ harness = false
 [[test]]
 name = "paint_api_compositor"
 path = "../shared/paint/tests/compositor.rs"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+regex = { workspace = true }
+
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(any(all(not(any(target_os = "android", target_env = "ohos")), any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")), not(any(target_os = "android", target_env = "ohos"))))'.dependencies]
+gstreamer = { workspace = true, optional = true }
+
+[target.'cfg(all(target_os = "linux", not(any(target_arch = "arm", target_arch = "aarch64", target_env = "ohos", target_env = "musl"))))'.dependencies]
+nix = { workspace = true, features = ["signal"], optional = true }
+
+[[test]]
+name = "background_hang_monitor_hang_monitor_tests"
+path = "../background_hang_monitor/tests/hang_monitor_tests.rs"
+
+[[test]]
+name = "pixels"
+path = "../pixels/tests/pixels.rs"
+
+[[bench]]
+name = "pixels_load_from_memory"
+path = "../pixels/benches/load_from_memory.rs"
+harness = false
+
+[[bench]]
+name = "pixels_premultiply_inplace"
+path = "../pixels/benches/premultiply_inplace.rs"
+harness = false
+
+[[bench]]
+name = "pixels_unmultiply_inplace"
+path = "../pixels/benches/unmultiply_inplace.rs"
+harness = false

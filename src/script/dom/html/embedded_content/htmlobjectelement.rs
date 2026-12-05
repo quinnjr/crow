@@ -9,10 +9,10 @@ use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use pixels::RasterImage;
 use servo_arc::Arc;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
+use crate::pixels::RasterImage;
 use crate::script::dom::bindings::codegen::Bindings::HTMLObjectElementBinding::HTMLObjectElementMethods;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};

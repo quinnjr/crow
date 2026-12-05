@@ -6,13 +6,13 @@ use std::rc::Rc;
 use std::time::SystemTime;
 
 use dom_struct::dom_struct;
-use embedder_traits::SelectedFile;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use servo_base::id::{FileId, FileIndex};
 use time::{Duration, OffsetDateTime};
 
 use crate::constellation_traits::{BlobImpl, SerializableFile};
+use crate::embedder_traits::SelectedFile;
 use crate::script::dom::bindings::codegen::Bindings::FileBinding;
 use crate::script::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferOrArrayBufferViewOrBlobOrString;

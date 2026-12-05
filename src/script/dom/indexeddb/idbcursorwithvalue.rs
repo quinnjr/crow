@@ -5,7 +5,6 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use storage_traits::indexeddb::IndexedDBKeyRange;
 
 use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
 use crate::script::dom::bindings::codegen::Bindings::IDBCursorWithValueBinding::IDBCursorWithValueMethods;
@@ -14,6 +13,7 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::indexeddb::idbcursor::{IDBCursor, ObjectStoreOrIndex};
 use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::storage_traits::indexeddb::IndexedDBKeyRange;
 
 #[dom_struct]
 pub(crate) struct IDBCursorWithValue {

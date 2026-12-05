@@ -5,14 +5,14 @@ use std::cell::Cell;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use dom_struct::dom_struct;
-use embedder_traits::{
-    AllowOrDeny, EmbedderMsg, GeolocationError, GeolocationRequestOptions, GeolocationResult,
-    GeolocationWatchId,
-};
 use js::context::JSContext;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::generic_channel::GenericCallback;
 
+use crate::embedder_traits::{
+    AllowOrDeny, EmbedderMsg, GeolocationError, GeolocationRequestOptions, GeolocationResult,
+    GeolocationWatchId,
+};
 use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
 use crate::script::dom::bindings::refcounted::Trusted;
 use crate::script::dom::bindings::reflector::DomGlobal;

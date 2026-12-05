@@ -51,7 +51,8 @@ pub mod wgsllanguagefeatures;
 
 pub(crate) use js::gc::Traceable as JSTraceable;
 pub(crate) use jstraceable_derive::JSTraceable;
-use webgpu_traits::id::PipelineLayoutId;
+
+use crate::webgpu_traits::id::PipelineLayoutId;
 
 pub enum PipelineLayout {
     Implicit,

@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use embedder_traits::WebDriverScriptCommand;
 use serde_json::Value;
 use servo_base::generic_channel;
 use servo_base::id::BrowsingContextId;
@@ -10,6 +9,7 @@ use webdriver::command::JavascriptCommandParameters;
 use webdriver::common::{ELEMENT_KEY, FRAME_KEY, SHADOW_KEY, WINDOW_KEY};
 use webdriver::error::{ErrorStatus, WebDriverError, WebDriverResult};
 
+use crate::embedder_traits::WebDriverScriptCommand;
 use crate::webdriver_server::{
     Handler, VerifyBrowsingContextIsOpen, wait_for_ipc_response_flatten,
 };

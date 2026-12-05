@@ -18,7 +18,6 @@ use app_units::Au;
 use atomic_refcell::{AtomicRef, AtomicRefCell};
 use cssparser::match_ignore_ascii_case;
 use dom_struct::dom_struct;
-use embedder_traits::EmbedderMsg;
 use euclid::Rect;
 use hashlink::LruCache;
 use html5ever::serialize::TraversalScope;
@@ -65,6 +64,7 @@ use xml5ever::serialize::TraversalScope::{
     ChildrenOnly as XmlChildrenOnly, IncludeNode as XmlIncludeNode,
 };
 
+use crate::embedder_traits::EmbedderMsg;
 use crate::layout_api::{
     ACCESSKIT_ROLE_TO_ARIA_ROLE, AccessibilityDamage, LayoutDamage, QueryMsg,
     ScrollContainerQueryFlags, StyleData, TextAreaSize, with_layout_state,

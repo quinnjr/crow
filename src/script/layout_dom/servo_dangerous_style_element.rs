@@ -9,7 +9,6 @@ use std::hash::Hash;
 use std::slice;
 use std::sync::atomic::Ordering;
 
-use embedder_traits::UntrustedNodeAddress;
 use euclid::default::Size2D;
 use html5ever::{LocalName, Namespace, local_name, ns};
 use js::jsapi::JSObject;
@@ -42,6 +41,7 @@ use style::values::{AtomIdent, AtomString};
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
+use crate::embedder_traits::UntrustedNodeAddress;
 use crate::layout_api::{DangerousStyleElement, LayoutDamage, LayoutNode};
 use crate::script::dom::bindings::inheritance::{
     CharacterDataTypeId, DocumentFragmentTypeId, ElementTypeId, HTMLElementTypeId, NodeTypeId,

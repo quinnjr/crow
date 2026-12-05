@@ -16,6 +16,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex};
 
 use crow::JSValue::Boolean;
+use crow::embedder_traits::{RefreshDriver, UrlRequest};
 use crow::net::test_util::{make_body, make_server, replace_host_table};
 use crow::profile_traits::mem::MemoryReportResult;
 use crow::{
@@ -25,7 +26,6 @@ use crow::{
     WebViewVector,
 };
 use dpi::PhysicalSize;
-use embedder_traits::{RefreshDriver, UrlRequest};
 use euclid::default::Size2D as UntypedSize2D;
 use euclid::{Point2D, Size2D};
 use http::{HeaderMap, HeaderName, HeaderValue, StatusCode};

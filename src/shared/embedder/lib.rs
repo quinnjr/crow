@@ -30,7 +30,6 @@ use http::{HeaderMap, Method, StatusCode};
 use log::warn;
 use malloc_size_of::malloc_size_of_is_0;
 use malloc_size_of_derive::MallocSizeOf;
-use pixels::SharedRasterImage;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use servo_base::Epoch;
 use servo_base::generic_channel::{
@@ -50,11 +49,12 @@ use webrender_api::units::{
     DeviceVector2D, LayoutPoint, LayoutRect, LayoutSize, LayoutVector2D,
 };
 
-pub use crate::embedder_controls::*;
-pub use crate::geolocation::*;
-pub use crate::input_events::*;
-use crate::user_contents::UserContentManagerId;
-pub use crate::webdriver::*;
+pub use crate::embedder_traits::embedder_controls::*;
+pub use crate::embedder_traits::geolocation::*;
+pub use crate::embedder_traits::input_events::*;
+use crate::embedder_traits::user_contents::UserContentManagerId;
+pub use crate::embedder_traits::webdriver::*;
+use crate::pixels::SharedRasterImage;
 
 /// A point in a `WebView`, either expressed in device pixels or page pixels.
 /// Page pixels are CSS pixels, which take into account device pixel scale,
@@ -1236,3 +1236,7 @@ pub trait WakeLockDelegate: Send + Sync {
     /// from N to 0.
     fn release(&self, type_: WakeLockType) -> Result<(), Box<dyn std::error::Error>>;
 }
+
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::submit_resource_reader;

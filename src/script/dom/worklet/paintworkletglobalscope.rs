@@ -18,7 +18,6 @@ use js::jsval::{JSVal, ObjectValue, UndefinedValue};
 use js::realm::AutoRealm;
 use js::rust::wrappers2::{Call, Construct1, JS_ClearPendingException, NewArrayObject};
 use js::rust::{HandleValue, MutableHandle};
-use pixels::PixelFormat;
 use servo_base::id::PipelineId;
 use servo_config::pref;
 use servo_url::{MutableOrigin, ServoUrl};
@@ -27,6 +26,7 @@ use stylo_atoms::Atom;
 use webrender_api::units::DevicePixel;
 
 use crate::net_traits::image_cache::ImageCache;
+use crate::pixels::PixelFormat;
 use crate::script::dom::bindings::codegen::Bindings::PaintWorkletGlobalScopeBinding;
 use crate::script::dom::bindings::codegen::Bindings::PaintWorkletGlobalScopeBinding::PaintWorkletGlobalScopeMethods;
 use crate::script::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;

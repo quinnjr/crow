@@ -9,8 +9,10 @@ use log::error;
 use malloc_size_of_derive::MallocSizeOf;
 use servo_media_streams::MediaStreamType;
 
-use crate::datachannel::{DataChannelEvent, DataChannelId, DataChannelInit, DataChannelMessage};
-use crate::{
+use crate::media_webrtc::datachannel::{
+    DataChannelEvent, DataChannelId, DataChannelInit, DataChannelMessage,
+};
+use crate::media_webrtc::{
     BundlePolicy, DescriptionType, IceCandidate, MediaStreamId, SdpType, SessionDescription,
     WebRtcBackend, WebRtcControllerBackend, WebRtcSignaller,
 };

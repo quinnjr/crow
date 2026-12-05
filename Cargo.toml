@@ -304,35 +304,22 @@ zeroize = "1.9"
 deny_public_fields = { package = "servo-deny-public-fields", version = "=0.9.0", path = "src/deny_public_fields" }
 dom_struct = { package = "servo-dom-struct", version = "=0.9.0", path = "src/dom_struct" }
 extensions = { package = "crow-extensions", version = "=0.9.0", path = "src/extensions" }
-embedder_traits = { package = "servo-embedder-traits", version = "=0.9.0", path = "src/shared/embedder" }
-fonts_traits = { package = "servo-fonts-traits", version = "=0.9.0", path = "src/shared/fonts" }
 hyper_serde = { package = "servo-hyper-serde", version = "=0.9.0", path = "src/hyper_serde" }
 jstraceable_derive = { package = "servo-jstraceable-derive", version = "=0.9.0", path = "src/jstraceable_derive" }
 malloc_size_of = { package = "servo-malloc-size-of", version = "=0.9.0", path = "src/malloc_size_of" }
-pixels = { package = "servo-pixels", version = "=0.9.0", path = "src/pixels" }
-profile = { package = "servo-profile", version = "=0.9.0", path = "src/profile" }
-profile_traits = { package = "servo-profile-traits", version = "=0.9.0", path = "src/shared/profile" }
 crow = { version = "=0.9.0", path = "src/servo", default-features = false }
 servo-allocator = { version = "=0.9.0", path = "src/allocator" }
-servo-background-hang-monitor = { version = "=0.9.0", path = "src/background_hang_monitor" }
-servo-background-hang-monitor-api = { version = "=0.9.0", path = "src/shared/background_hang_monitor" }
 servo-base = { version = "=0.9.0", path = "src/shared/base" }
 servo-config = { version = "=0.9.0", path = "src/config" }
 servo-config-macro = { version = "=0.9.0", path = "src/config/macro" }
 servo-geometry = { version = "=0.9.0", path = "src/geometry" }
-servo-media-audio = { version = "=0.9.0", path = "src/media/audio" }
 servo-media-derive = { version = "=0.9.0", path = "src/media/servo-media-derive" }
-servo-media-gstreamer-render = { version = "=0.9.0", path = "src/media/backends/gstreamer/render" }
-servo-media-player = { version = "=0.9.0", path = "src/media/player" }
 servo-media-streams = { version = "=0.9.0", path = "src/media/streams" }
 servo-media-traits = { version = "=0.9.0", path = "src/media/traits" }
-servo-media-webrtc = { version = "=0.9.0", path = "src/media/webrtc" }
 servo-tracing = { version = "=0.9.0", path = "src/servo_tracing" }
 servo-url = { version = "=0.9.0", path = "src/url" }
 servo-webvtt = { version = "=0.9.0", path = "src/webvtt" }
-storage_traits = { package = "servo-storage-traits", version = "=0.9.0", path = "src/shared/storage" }
 timers = { package = "servo-timers", version = "=0.9.0", path = "src/timers" }
-webgpu_traits = { package = "servo-webgpu-traits", version = "=0.9.0", path = "src/shared/webgpu" }
 xpath = { package = "servo-xpath", version = "=0.9.0", path = "src/xpath" }
 # End workspace-version dependencies - Don't change this comment, we grep for it in scripts!
 

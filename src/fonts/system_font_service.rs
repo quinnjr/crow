@@ -8,16 +8,8 @@ use std::collections::HashMap;
 use std::thread;
 
 use app_units::Au;
-use fonts_traits::{
-    FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LowercaseFontFamilyName,
-    SystemFontServiceMessage, SystemFontServiceProxySender,
-};
 use malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
 use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::mem::{
-    ProcessReports, ProfilerChan, Report, ReportKind, ReportsChan, perform_memory_report,
-};
-use profile_traits::path;
 use rustc_hash::FxHashMap;
 use servo_base::generic_channel::{self, GenericReceiver};
 use servo_base::id::PainterId;
@@ -31,7 +23,15 @@ use crate::fonts::font_store::FontStore;
 use crate::fonts::platform::font_list::{
     default_system_generic_font_family, for_each_available_family, for_each_variation,
 };
+use crate::fonts_traits::{
+    FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LowercaseFontFamilyName,
+    SystemFontServiceMessage, SystemFontServiceProxySender,
+};
 use crate::paint_api::CrossProcessPaintApi;
+use crate::profile_traits::mem::{
+    ProcessReports, ProfilerChan, Report, ReportKind, ReportsChan, perform_memory_report,
+};
+use crate::profile_traits::path;
 
 #[derive(Default, MallocSizeOf)]
 struct ResolvedGenericFontFamilies {
@@ -121,7 +121,7 @@ impl SystemFontService {
         loop {
             let msg = self.port.recv().unwrap();
 
-            let _span = profile_traits::trace_span!("SystemFontServiceMessage").entered();
+            let _span = crate::profile_traits::trace_span!("SystemFontServiceMessage").entered();
             match msg {
                 SystemFontServiceMessage::GetFontTemplates(
                     font_descriptor,

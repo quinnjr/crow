@@ -200,7 +200,7 @@ impl DiskCache {
             // the database and metadata are consistent when this lock is released.
             let mut inner = self.inner.lock().await;
             let (bytes, new_size) = {
-                let _span = profile_traits::trace_span!("query disk cache").entered();
+                let _span = crate::profile_traits::trace_span!("query disk cache").entered();
                 let (query, query_values) = Query::select()
                     .columns([DiskCacheTable::Data])
                     .from(DiskCacheTable::Table)
@@ -245,7 +245,7 @@ impl DiskCache {
             }
             bytes
         };
-        let _span = profile_traits::trace_span!("deserialize cache request").entered();
+        let _span = crate::profile_traits::trace_span!("deserialize cache request").entered();
         let Ok(value) = postcard::from_bytes(&bytes) else {
             error!("Could not deserialize cached resource");
             return None;

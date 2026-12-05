@@ -8,7 +8,6 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 use bitflags::bitflags;
-use embedder_traits::ViewportDetails;
 use euclid::SideOffsets2D;
 use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
@@ -24,6 +23,8 @@ use webrender_api::{
     ColorF, ExternalScrollId, PipelineId, PropertyBindingKey, ReferenceFrameKind, ScrollLocation,
     SpatialId, StickyOffsetBounds, TransformStyle,
 };
+
+use crate::embedder_traits::ViewportDetails;
 
 /// A scroll type, describing whether what kind of action originated this scroll request.
 /// This is a bitflag as it is also used to track what kinds of [`ScrollType`]s scroll

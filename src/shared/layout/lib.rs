@@ -31,10 +31,8 @@ pub use accessibility::{
 };
 use accesskit::{Action, ActionData, ActionRequest};
 use app_units::Au;
-use background_hang_monitor_api::BackgroundHangMonitorRegister;
 use bitflags::bitflags;
 pub use container_timing_record::ContainerTimingRecord;
-use embedder_traits::{Cursor, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails};
 use euclid::{Point2D, Rect};
 pub use largest_contentful_paint_candidate::LCPCandidate;
 pub use layout_damage::LayoutDamage;
@@ -48,9 +46,6 @@ use libc::c_void;
 use malloc_size_of::{MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps, malloc_size_of_is_0};
 use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::RwLock;
-use pixels::{RasterImage, Repeat};
-use profile_traits::mem::Report;
-use profile_traits::time;
 pub use pseudo_element_chain::PseudoElementChain;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
@@ -82,12 +77,19 @@ use uuid::Uuid;
 use webrender_api::units::{DeviceIntSize, LayoutPoint, LayoutVector2D};
 use webrender_api::{ExternalScrollId, ImageKey};
 
+use crate::background_hang_monitor_api::BackgroundHangMonitorRegister;
+use crate::embedder_traits::{
+    Cursor, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails,
+};
 use crate::fonts::{FontContext, WebFontDocumentContext, WebFontSetDifference};
 pub use crate::layout_api::writing_mode_ext::WritingModeExt;
 use crate::net_traits::image_cache::{ImageCache, ImageCacheFactory, PendingImageId};
 use crate::net_traits::request::InternalRequest;
 use crate::paint_api::CrossProcessPaintApi;
 use crate::paint_api::display_list::PaintTimingInfo;
+use crate::pixels::{RasterImage, Repeat};
+use crate::profile_traits::mem::Report;
+use crate::profile_traits::time;
 use crate::script_traits::{InitialScriptState, Painter, ScriptThreadMessage};
 
 pub trait GenericLayoutDataTrait: Any + MallocSizeOfTrait + Send + Sync + 'static {
@@ -1099,9 +1101,8 @@ mod test {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, Repeat};
-
     use crate::layout_api::ImageAnimationState;
+    use crate::pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, Repeat};
 
     #[test]
     fn test_animated_image_update() {

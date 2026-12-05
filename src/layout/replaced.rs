@@ -7,7 +7,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use app_units::{Au, MAX_AU};
 use data_url::DataUrl;
-use embedder_traits::ViewportDetails;
 use euclid::{Scale, Size2D};
 use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
@@ -29,6 +28,7 @@ use url::Url;
 use web_atoms::local_name;
 use webrender_api::ImageKey;
 
+use crate::embedder_traits::ViewportDetails;
 use crate::layout::SharedStyle;
 use crate::layout::containing_block::{ConstraintSpace, ContainingBlock};
 use crate::layout::context::{LayoutContext, LayoutImageCacheResult};

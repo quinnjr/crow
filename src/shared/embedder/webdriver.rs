@@ -21,7 +21,9 @@ use url::Url;
 use webdriver::command::SetPermissionState;
 use webdriver::error::ErrorStatus;
 
-use crate::{InputEvent, JSValue, JavaScriptEvaluationError, ScreenshotCaptureError};
+use crate::embedder_traits::{
+    InputEvent, JSValue, JavaScriptEvaluationError, ScreenshotCaptureError,
+};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub enum WebDriverUserPrompt {

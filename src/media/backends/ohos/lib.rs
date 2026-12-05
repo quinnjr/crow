@@ -13,7 +13,6 @@ use log::{debug, warn};
 use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
 use servo_base::generic_channel::GenericCallback;
-use servo_media_audio::sink::AudioSinkError;
 use servo_media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
 use servo_media_streams::{MediaOutput, MediaSocket};
 
@@ -22,6 +21,7 @@ use crate::media::{
     Backend, BackendInit, BackendMsg, ClientContextId, MediaInstance, MediaInstanceError,
     SupportsMediaType,
 };
+use crate::media_audio::sink::AudioSinkError;
 use crate::media_ohos::player::OhosAvPlayer;
 use crate::media_ohos::registry_scanner::OHOS_REGISTRY_SCANNER;
 mod ohos_media;
@@ -103,16 +103,16 @@ impl Backend for OhosBackend {
     fn create_player(
         &self,
         context_id: &crate::media::ClientContextId,
-        stream_type: servo_media_player::StreamType,
-        sender: GenericCallback<servo_media_player::PlayerEvent>,
+        stream_type: crate::media_player::StreamType,
+        sender: GenericCallback<crate::media_player::PlayerEvent>,
         video_renderer: Option<
-            std::sync::Arc<std::sync::Mutex<dyn servo_media_player::video::VideoFrameRenderer>>,
+            std::sync::Arc<std::sync::Mutex<dyn crate::media_player::video::VideoFrameRenderer>>,
         >,
         audio_renderer: Option<
-            std::sync::Arc<std::sync::Mutex<dyn servo_media_player::audio::AudioRenderer>>,
+            std::sync::Arc<std::sync::Mutex<dyn crate::media_player::audio::AudioRenderer>>,
         >,
-        _gl_context: Box<dyn servo_media_player::context::PlayerGLContext>,
-    ) -> std::sync::Arc<std::sync::Mutex<dyn servo_media_player::Player>> {
+        _gl_context: Box<dyn crate::media_player::context::PlayerGLContext>,
+    ) -> std::sync::Arc<std::sync::Mutex<dyn crate::media_player::Player>> {
         // TODO: Choose different Player Impl depends on stream_type
         match stream_type {
             StreamType::Stream => {
@@ -188,10 +188,10 @@ impl Backend for OhosBackend {
     fn create_audio_context(
         &self,
         _id: &crate::media::ClientContextId,
-        _options: servo_media_audio::context::AudioContextOptions,
+        _options: crate::media_audio::context::AudioContextOptions,
     ) -> Result<
-        std::sync::Arc<std::sync::Mutex<servo_media_audio::context::AudioContext>>,
-        servo_media_audio::sink::AudioSinkError,
+        std::sync::Arc<std::sync::Mutex<crate::media_audio::context::AudioContext>>,
+        crate::media_audio::sink::AudioSinkError,
     > {
         warn!("OhosBackend: create_audio_context not supported");
         Err(AudioSinkError::Backend(
@@ -201,8 +201,8 @@ impl Backend for OhosBackend {
 
     fn create_webrtc(
         &self,
-        _signaller: Box<dyn servo_media_webrtc::WebRtcSignaller>,
-    ) -> servo_media_webrtc::WebRtcController {
+        _signaller: Box<dyn crate::media_webrtc::WebRtcSignaller>,
+    ) -> crate::media_webrtc::WebRtcController {
         todo!()
     }
 
