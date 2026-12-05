@@ -29,6 +29,7 @@ use crate::dom::abstractworker::SimpleWorkerErrorHandler;
 use crate::dom::bindings::codegen::Bindings::SharedWorkerBinding::{
     SharedWorkerMethods, SharedWorkerOptions,
 };
+use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
 use crate::dom::bindings::codegen::UnionTypes::{
     StringOrSharedWorkerOptions, TrustedScriptURLOrUSVString,
@@ -123,9 +124,14 @@ impl SharedWorkerStorageKey {
         // This is expected to change; see Client-Side Storage Partitioning.
         let origin = global.obtain_storage_key_for_non_storage_purposes();
 
+        // The top-level origin, which is known from the ancestor origins also
+        // when the top-level document is in another process. Frames of one
+        // origin on two sites must not share a worker, whose canvas
+        // fingerprinting key is that of the site that created it.
         let top_level_site = window
-            .top_level_document_if_local()
-            .map(|document| SharedWorkerSite::from_origin(document.origin().immutable().clone()));
+            .Document()
+            .top_level_origin()
+            .map(SharedWorkerSite::from_origin);
 
         SharedWorkerStorageKey {
             origin,

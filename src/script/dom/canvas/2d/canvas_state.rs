@@ -75,9 +75,7 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::num::Finite;
 use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::{
-    fingerprint_protection, protect_readback, text_metrics_protection,
-};
+use crate::dom::canvas::fingerprint_protection::{protect_readback, text_metrics_protection};
 use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
 use crate::dom::canvaspattern::CanvasPattern;
 use crate::dom::dommatrix::DOMMatrix;
@@ -1670,22 +1668,43 @@ impl CanvasState {
         let ascent = font.metrics().ascent.to_f64_px();
         let descent = font.metrics().descent.to_f64_px();
         let runs = self.build_unshaped_text_runs(font_context, &text, &font_group);
-        // The system fonts that draw the text, for canvas fingerprinting
-        // protection. Web fonts are left out: their metrics come from their
-        // files, not the machine, and a page can make as many of them, with
-        // whatever names, as it likes.
-        // The first font counts too: the ascent, descent, and baselines come from
-        // it, even if it draws none of the text, as for an empty string. Only
-        // collected with protection on, as measuring text is a hot path.
-        let system_fonts: Vec<FontRef> = if fingerprint_protection(global).is_off() {
-            Vec::new()
-        } else {
-            runs.iter()
-                .filter_map(|run| run.font.clone())
-                .chain(std::iter::once(font.clone()))
+
+        // Canvas fingerprinting protection: scale every metric by small factors
+        // keyed by the system fonts that draw the text, the text, and the
+        // metric, so exact values cannot be hashed into a cross-site identifier.
+        // Keying by the fonts used, rather than the `font` string or the first
+        // font, means a page cannot get many factors for the same system font by
+        // naming it differently or falling back to it from many web fonts. Web
+        // fonts are left out: their metrics come from their files, not the
+        // machine, and a page can make as many of them, with whatever names, as
+        // it likes. The first font counts too: the ascent, descent, and
+        // baselines come from it, even if it draws none of the text, as for an
+        // empty string. The fonts are only looked at with protection on, as
+        // measuring text is a hot path.
+        let protection = text_metrics_protection(global, &text, || {
+            let mut hashes: Vec<u64> = runs
+                .iter()
+                .filter_map(|run| run.font.as_ref())
+                .chain(std::iter::once(&font))
                 .filter(|font| matches!(*font.identifier(), FontIdentifier::Local(_)))
-                .collect()
-        };
+                .map(|font| {
+                    // The PostScript name is stable across builds and font paths,
+                    // so an embedder that stores the fingerprinting key keeps its
+                    // results.
+                    font.fingerprint_hash(|font| {
+                        let identity = font
+                            .postscript_name()
+                            .unwrap_or_else(|| format!("{:?}", *font.identifier()));
+                        stable_fingerprint_hash(0, identity.as_bytes())
+                    })
+                })
+                .collect();
+            hashes.sort_unstable();
+            hashes.dedup();
+            hashes.iter().fold(0, |key, hash| {
+                stable_fingerprint_hash(key, &hash.to_le_bytes())
+            })
+        });
 
         let mut total_advance = 0.0;
         let shaped_runs: Vec<_> = runs
@@ -1727,34 +1746,6 @@ impl CanvasState {
             CanvasTextBaseline::Alphabetic => alphabetic_baseline,
             CanvasTextBaseline::Bottom => -descent,
         };
-
-        // Canvas fingerprinting protection: scale every metric by small factors
-        // keyed by the system fonts that draw the text, the text, and the
-        // metric, so exact values cannot be hashed into a cross-site identifier.
-        // Keying by the fonts used, rather than the `font` string or the first
-        // font, means a page cannot get many factors for the same system font by
-        // naming it differently or falling back to it from many web fonts.
-        let protection = text_metrics_protection(global, &text, || {
-            let mut hashes: Vec<u64> = system_fonts
-                .iter()
-                .map(|font| {
-                    // The PostScript name is stable across builds and font paths,
-                    // so an embedder that stores the fingerprinting key keeps its
-                    // results.
-                    font.fingerprint_hash(|font| {
-                        let identity = font
-                            .postscript_name()
-                            .unwrap_or_else(|| format!("{:?}", *font.identifier()));
-                        stable_fingerprint_hash(0, identity.as_bytes())
-                    })
-                })
-                .collect();
-            hashes.sort_unstable();
-            hashes.dedup();
-            hashes.iter().fold(0, |key, hash| {
-                stable_fingerprint_hash(key, &hash.to_le_bytes())
-            })
-        });
 
         TextMetrics::new(
             global,

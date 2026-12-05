@@ -139,9 +139,8 @@ static FALLBACK_SECRET: LazyLock<u64> = LazyLock::new(|| rand::random::<u64>().m
 
 /// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>.
 /// Dedicated and shared workers use the top-level site of the global that
-/// created them. Shared workers are partitioned by that site when the creator's
-/// top-level document is in the same script thread; a shared worker that
-/// clients on several sites share can link them through its own state anyway.
+/// created them. Shared workers are partitioned by that site, so clients on two
+/// sites do not share one.
 ///
 /// Service workers serve every client of their origin, on any site, so they
 /// use their own origin: their key is the same on every site that embeds them.

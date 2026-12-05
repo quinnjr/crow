@@ -177,6 +177,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   set.
 - WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
   `TRANSFORM_FEEDBACK_BUFFER` while any transform feedback is active.
+- Shared workers are now partitioned by top-level site also when the
+  top-level document is in another process.
 - WebGL 2 `pauseTransformFeedback` now pauses: it set the wrong flag, so
   `resumeTransformFeedback` and binding another transform feedback object
   while paused failed with `INVALID_OPERATION`.
