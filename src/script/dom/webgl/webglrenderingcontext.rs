@@ -4312,9 +4312,8 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
             src_rect, format, pixel_type, sender,
         ));
         let (src, alpha_mode) = receiver.recv().unwrap();
-        let mut src = src.to_vec();
-        fingerprint_protection(&self.global()).apply_to_pixels(
-            &mut src,
+        let src = fingerprint_protection(&self.global()).protect_pixels(
+            &src,
             NoiseLayout::RGBA8,
             // Only the drawing buffer lacks alpha; framebuffer objects have the
             // alpha of their attachments.

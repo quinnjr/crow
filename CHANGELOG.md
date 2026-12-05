@@ -161,8 +161,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - WebGL 2 `getParameter` for `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, and
   `PACK_SKIP_PIXELS` returned 0 instead of the values the page set.
 - WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
-  `TRANSFORM_FEEDBACK_BUFFER` while transform feedback is active, and no longer
-  crashes the content process when given a `DataView`.
+  `TRANSFORM_FEEDBACK_BUFFER` while transform feedback is active.
+- WebGL 2 `readPixels`, `bufferData`, `bufferSubData`, `getBufferSubData`, and
+  texture uploads with a source offset crashed the content process when given
+  a `DataView`. A `DataView` now counts as bytes.
 - WebGL 2 `readPixels` from a framebuffer with a multisampled renderbuffer
   now fails with `INVALID_OPERATION`, as the specification requires, instead
   of sending the read to GL.

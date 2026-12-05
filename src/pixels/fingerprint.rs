@@ -84,6 +84,11 @@ pub struct NoiseLayout {
     /// Pixels are read in RGBA order either way, so that the same pixel gets
     /// the same noise whichever way it is read back.
     pub swap_red_blue: bool,
+    /// For a packed floating-point type, the exponent bits of the component
+    /// that holds `flip_bit`: when they are all set, the component is an
+    /// infinity or NaN, and is left alone. 0 for other types, whose elements
+    /// of 2 or 4 bytes are checked as half or single precision floats.
+    pub special_mask: u32,
 }
 
 impl NoiseLayout {
@@ -93,6 +98,7 @@ impl NoiseLayout {
         elements_per_pixel: 4,
         flip_bit: 0,
         swap_red_blue: false,
+        special_mask: 0,
     };
 
     /// Four 8-bit elements in BGRA order.
@@ -162,7 +168,9 @@ pub fn add_fingerprint_noise(bytes: &mut [u8], layout: NoiseLayout, key: u64) {
     let mask = (1u64 << FLIP_DENSITY_SHIFT) - 1;
     let mut rgba = [0u8; MAX_BYTES_PER_PIXEL];
     for pixel in bytes.chunks_exact_mut(bytes_per_pixel) {
-        if pixel.iter().all(|&byte| byte == 0) {
+        // Leave blank pixels alone, so that a blank canvas reads back blank:
+        // transparent black, and opaque black.
+        if pixel.iter().all(|&byte| byte == 0) || is_opaque_black(pixel, layout) {
             continue;
         }
         // Hash the pixel in RGBA order.
@@ -181,7 +189,7 @@ pub fn add_fingerprint_noise(bytes: &mut [u8], layout: NoiseLayout, key: u64) {
             let element = (bits % layout.colour_elements() as u64) as usize;
             let start = layout.physical(element) * element_size;
             let element = &mut pixel[start..start + element_size];
-            if !is_float_special(element) {
+            if !is_float_special(element, layout.special_mask) {
                 element[flip_byte] ^= flip_mask;
             }
             continue;
@@ -194,7 +202,25 @@ pub fn add_fingerprint_noise(bytes: &mut [u8], layout: NoiseLayout, key: u64) {
 /// or NaN. Flipping a mantissa bit of an infinity would make it NaN, so such
 /// elements are left alone. Integer elements with the same bits are rare and
 /// lose nothing by being skipped.
-fn is_float_special(element: &[u8]) -> bool {
+/// Whether `pixel` has 8-bit elements, colour 0, and alpha 255.
+fn is_opaque_black(pixel: &[u8], layout: NoiseLayout) -> bool {
+    let Some(alpha) = layout.alpha_element() else {
+        return false;
+    };
+    layout.bytes_per_element == 1 &&
+        pixel[layout.physical(alpha)] == 255 &&
+        (0..layout.colour_elements()).all(|index| pixel[layout.physical(index)] == 0)
+}
+
+fn is_float_special(element: &[u8], special_mask: u32) -> bool {
+    if special_mask != 0 {
+        let value = match *element {
+            [a, b] => u32::from(u16::from_ne_bytes([a, b])),
+            [a, b, c, d] => u32::from_ne_bytes([a, b, c, d]),
+            _ => return false,
+        };
+        return value & special_mask == special_mask;
+    }
     match *element {
         [a, b] => u16::from_ne_bytes([a, b]) & 0x7C00 == 0x7C00,
         [a, b, c, d] => u32::from_ne_bytes([a, b, c, d]) & 0x7F80_0000 == 0x7F80_0000,
@@ -326,6 +352,22 @@ impl FingerprintProtection {
             Self::Noise { key } => snapshot.add_fingerprint_noise(key),
             Self::Block { .. } => snapshot.clear_for_fingerprint_protection(),
         }
+    }
+
+    /// `bytes`, protected as `apply_to_pixels` does, copied only if protection
+    /// is on.
+    pub fn protect_pixels<'a>(
+        &self,
+        bytes: &'a [u8],
+        layout: NoiseLayout,
+        opaque: bool,
+    ) -> std::borrow::Cow<'a, [u8]> {
+        if self.is_off() {
+            return std::borrow::Cow::Borrowed(bytes);
+        }
+        let mut bytes = bytes.to_vec();
+        self.apply_to_pixels(&mut bytes, layout, opaque);
+        std::borrow::Cow::Owned(bytes)
     }
 
     /// Protect pixels laid out as `layout`. `opaque` says whether they come
@@ -629,6 +671,7 @@ mod test {
             elements_per_pixel: 4,
             flip_bit: 0,
             swap_red_blue: false,
+            special_mask: 0,
         };
         add_fingerprint_noise(&mut bytes, layout, 29);
         for (before, after) in floats.iter().zip(bytes.chunks_exact(4)) {
@@ -650,6 +693,7 @@ mod test {
             elements_per_pixel: 4,
             flip_bit: 0,
             swap_red_blue: false,
+            special_mask: 0,
         };
         add_fingerprint_noise(&mut noised, layout, 17);
         let changed = changed_pixels(&original, &noised, 16);
@@ -662,6 +706,35 @@ mod test {
     }
 
     #[test]
+    fn opaque_black_is_left_alone() {
+        let original = [0, 0, 0, 255].repeat(4096);
+        for key in 0..64 {
+            let mut noised = original.clone();
+            noise(&mut noised, key);
+            assert_eq!(original, noised, "key {key}");
+        }
+    }
+
+    #[test]
+    fn packed_float_infinities_stay_infinite() {
+        // UNSIGNED_INT_10F_11F_11F_REV: red is an 11-bit float in bits 0 to 10,
+        // with its exponent in bits 6 to 10. Make red infinite in every pixel.
+        let original: Vec<u8> = (0..4096u32)
+            .flat_map(|i| ((i << 11) | 0x7C0).to_ne_bytes())
+            .collect();
+        let layout = NoiseLayout {
+            bytes_per_element: 4,
+            elements_per_pixel: 1,
+            flip_bit: 0,
+            swap_red_blue: false,
+            special_mask: 0x7C0,
+        };
+        let mut noised = original.clone();
+        add_fingerprint_noise(&mut noised, layout, 23);
+        assert_eq!(original, noised);
+    }
+
+    #[test]
     fn packed_formats_flip_the_given_bit() {
         // UNSIGNED_SHORT_5_5_5_1: bit 0 is alpha, bit 1 the lowest blue bit.
         let original: Vec<u8> = (1..=4096u16).flat_map(|v| v.to_ne_bytes()).collect();
@@ -671,6 +744,7 @@ mod test {
             elements_per_pixel: 1,
             flip_bit: 1,
             swap_red_blue: false,
+            special_mask: 0,
         };
         add_fingerprint_noise(&mut noised, layout, 19);
         assert_ne!(original, noised);

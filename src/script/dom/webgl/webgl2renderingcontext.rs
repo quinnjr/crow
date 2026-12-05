@@ -187,11 +187,18 @@ fn read_pixels_noise_layout(
         constants::UNSIGNED_SHORT_5_5_5_1 => 1,
         _ => 0,
     };
+    // Red is an 11-bit float in the lowest bits, with its exponent in bits 6
+    // to 10: an infinity there must not become NaN.
+    let special_mask = match pixel_type {
+        constants::UNSIGNED_INT_10F_11F_11F_REV => 0x7C0,
+        _ => 0,
+    };
     NoiseLayout {
         bytes_per_element,
         elements_per_pixel,
         flip_bit,
         swap_red_blue: false,
+        special_mask,
     }
 }
 
@@ -599,7 +606,7 @@ impl WebGL2RenderingContext {
         };
 
         let dst_byte_offset = {
-            let dst_elem_size = dst.get_array_type().byte_size().unwrap();
+            let dst_elem_size = dst.get_array_type().byte_size().unwrap_or(1);
             dst_elem_offset as usize * dst_elem_size
         };
         if dst_byte_offset > dst.len() {
@@ -621,7 +628,7 @@ impl WebGL2RenderingContext {
             return self.base.webgl_error(InvalidOperation);
         }
 
-        let bytes_per_pixel = dst_array_type.byte_size().unwrap() * elements_per_pixel;
+        let bytes_per_pixel = dst_array_type.byte_size().unwrap_or(1) * elements_per_pixel;
         let ReadPixelsSizes {
             row_stride,
             skipped_bytes,
@@ -665,12 +672,11 @@ impl WebGL2RenderingContext {
             src_rect, format, pixel_type, sender,
         ));
         let (src, alpha_mode) = receiver.recv().unwrap();
-        let mut src = src.to_vec();
-        fingerprint_protection(&self.global()).apply_to_pixels(
-            &mut src,
+        let src = fingerprint_protection(&self.global()).protect_pixels(
+            &src,
             read_pixels_noise_layout(
                 pixel_type,
-                dst_array_type.byte_size().unwrap(),
+                dst_array_type.byte_size().unwrap_or(1),
                 elements_per_pixel,
             ),
             self.reads_opaque_pixels(alpha_mode),
@@ -1733,7 +1739,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return self.base.webgl_error(InvalidOperation);
         };
 
-        let elem_size = data.get_array_type().byte_size().unwrap();
+        let elem_size = data.get_array_type().byte_size().unwrap_or(1);
         let elem_count = data.len() / elem_size;
         let elem_offset = elem_offset as usize;
         let byte_offset = elem_offset * elem_size;
@@ -1798,7 +1804,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return self.base.webgl_error(InvalidOperation);
         };
 
-        let src_elem_size = src_data.get_array_type().byte_size().unwrap();
+        let src_elem_size = src_data.get_array_type().byte_size().unwrap_or(1);
         let src_elem_count = src_data.len() / src_elem_size;
         let src_elem_offset = src_elem_offset as usize;
         let src_byte_offset = src_elem_offset * src_elem_size;
@@ -3944,7 +3950,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
 
         let unpacking_alignment = self.base.texture_unpacking_alignment();
 
-        let src_elem_size = src_data.get_array_type().byte_size().unwrap();
+        let src_elem_size = src_data.get_array_type().byte_size().unwrap_or(1);
         let src_byte_offset = src_offset as usize * src_elem_size;
 
         if src_data.len() <= src_byte_offset {

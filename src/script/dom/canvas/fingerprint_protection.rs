@@ -79,12 +79,16 @@ pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
 /// detection is addressed by `privacy_font_allowlist_enabled` instead. A web
 /// font loaded under many URLs gets many identities, but its metrics come from
 /// its file, not the machine.
-pub(crate) fn text_metrics_scales(global: &GlobalScope, text: &str, font: &str) -> [f64; 12] {
+pub(crate) fn text_metrics_scales(
+    global: &GlobalScope,
+    text: &str,
+    font: impl FnOnce() -> String,
+) -> [f64; 12] {
     let protection = fingerprint_protection(global);
     if protection.is_off() {
         return [1.0; 12];
     }
-    let font = stable_fingerprint_hash(0, font.as_bytes());
+    let font = stable_fingerprint_hash(0, font().as_bytes());
     let text = stable_fingerprint_hash(0, text.as_bytes());
     std::array::from_fn(|metric| {
         protection.text_metrics_scale(font, stable_fingerprint_hash(text, &[metric as u8]))

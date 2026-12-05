@@ -1714,8 +1714,7 @@ impl CanvasState {
         // keyed by the font, the text, and the metric, so exact values cannot be
         // hashed into a cross-site identifier. The font is the one used, not the
         // `font` string, which a page could spell many ways to average the noise.
-        let font_identity = format!("{:?}", *font.identifier());
-        let scale = text_metrics_scales(global, &text, &font_identity);
+        let scale = text_metrics_scales(global, &text, || format!("{:?}", *font.identifier()));
 
         TextMetrics::new(
             global,
