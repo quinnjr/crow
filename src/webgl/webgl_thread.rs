@@ -1132,10 +1132,16 @@ impl WebGLImpl {
                     length as i32,
                     gl::MAP_READ_BIT,
                 );
-                let data: &[u8] = slice::from_raw_parts(ptr as _, length);
-                let buffer = GenericSharedMemory::from_bytes(data);
-                sender.send(buffer).unwrap();
-                gl.unmap_buffer(buffer_type);
+                // A failed mapping returns null: reply with no data, which the
+                // script thread reports as an error, rather than read through it.
+                if ptr.is_null() {
+                    sender.send(GenericSharedMemory::from_bytes(&[])).unwrap();
+                } else {
+                    let data: &[u8] = slice::from_raw_parts(ptr as _, length);
+                    let buffer = GenericSharedMemory::from_bytes(data);
+                    sender.send(buffer).unwrap();
+                    gl.unmap_buffer(buffer_type);
+                }
             },
             WebGLCommand::Clear(mask) => {
                 unsafe { gl.clear(mask) };

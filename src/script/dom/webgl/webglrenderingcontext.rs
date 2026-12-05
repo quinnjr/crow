@@ -4265,7 +4265,9 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
         fingerprint_protection(&self.global()).apply_to_pixels(
             &mut src,
             NoiseLayout::RGBA8,
-            alpha_mode == SnapshotAlphaMode::Opaque,
+            // Only the drawing buffer lacks alpha; framebuffer objects have the
+            // alpha of their attachments.
+            alpha_mode == SnapshotAlphaMode::Opaque && self.bound_read_framebuffer.get().is_none(),
         );
 
         let src_row_len = src_rect.size.width as usize * bytes_per_pixel as usize;

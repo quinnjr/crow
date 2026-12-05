@@ -32,8 +32,8 @@ use servo_url::ImmutableOrigin;
 
 use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::dom::bindings::inheritance::Castable;
-use crate::dom::dedicatedworkerglobalscope::DedicatedWorkerGlobalScope;
 use crate::dom::globalscope::GlobalScope;
+use crate::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
 use crate::dom::window::Window;
 use crate::dom::workerglobalscope::WorkerGlobalScope;
 
@@ -91,21 +91,24 @@ pub(crate) fn text_metrics_scales(global: &GlobalScope, text: &str, font: &str) 
 /// prevents. Then the key is only stable within this process.
 static FALLBACK_SECRET: LazyLock<u64> = LazyLock::new(|| rand::random::<u64>().max(1));
 
-/// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>. A
-/// dedicated worker uses the top-level site of the global that created it.
+/// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>.
+/// Dedicated and shared workers use the top-level site of the global that
+/// created them; shared workers are partitioned by that site, so it is the site
+/// of every client they serve.
 ///
-/// Service and shared workers serve every client of their origin, on any site,
-/// so they use their own origin: their key is the same on every site that
-/// embeds them. Such a worker can link those visits through its own state
-/// anyway, as it is not partitioned by top-level site.
+/// Service workers serve every client of their origin, on any site, so they
+/// use their own origin: their key is the same on every site that embeds them.
+/// Such a worker can link those visits through its own state anyway, as it is
+/// not partitioned by top-level site.
 pub(crate) fn top_level_site(global: &GlobalScope) -> Site {
     if let Some(window) = global.downcast::<Window>() &&
         let Some(site) = window.Document().determine_the_network_partition_key()
     {
         return site;
     }
-    if let Some(worker) = global.downcast::<DedicatedWorkerGlobalScope>() &&
-        let Some(site) = worker.upcast::<WorkerGlobalScope>().top_level_site()
+    if let Some(worker) = global.downcast::<WorkerGlobalScope>() &&
+        !worker.is::<ServiceWorkerGlobalScope>() &&
+        let Some(site) = worker.top_level_site()
     {
         return site.clone();
     }

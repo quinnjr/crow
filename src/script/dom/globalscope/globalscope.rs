@@ -2311,7 +2311,6 @@ impl GlobalScope {
         *self.creation_url.borrow_mut() = creation_url;
     }
 
-    /// Get the top_level_creation_url for this global scope
     /// The canvas fingerprinting protection key for `secret`, derived with
     /// `derive` the first time and whenever the secret changes.
     pub(crate) fn fingerprinting_key(&self, secret: u64, derive: impl FnOnce() -> u64) -> u64 {
@@ -2325,6 +2324,7 @@ impl GlobalScope {
         }
     }
 
+    /// Get the top_level_creation_url for this global scope
     pub(crate) fn top_level_creation_url(&self) -> Option<ServoUrl> {
         self.top_level_creation_url.borrow().clone()
     }

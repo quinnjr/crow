@@ -152,6 +152,25 @@ impl WebGL2RenderingContext {
         }
         Ok(())
     }
+
+    /// The size of the framebuffer `readPixels` reads from.
+    fn read_framebuffer_size(&self) -> Option<(i32, i32)> {
+        match self.base.get_read_framebuffer_slot().get() {
+            Some(framebuffer) => framebuffer.size(),
+            None => Some((
+                self.base.DrawingBufferWidth(),
+                self.base.DrawingBufferHeight(),
+            )),
+        }
+    }
+
+    /// Whether `readPixels` reads from a surface without alpha: the drawing
+    /// buffer of a context created with `alpha: false`, as `alpha_mode` from
+    /// the WebGL thread says.
+    fn reads_opaque_pixels(&self, alpha_mode: SnapshotAlphaMode) -> bool {
+        alpha_mode == SnapshotAlphaMode::Opaque &&
+            self.base.get_read_framebuffer_slot().get().is_none()
+    }
 }
 
 /// How the pixels that `readPixels` returns for `pixel_type` are laid out, for
@@ -626,7 +645,7 @@ impl WebGL2RenderingContext {
                 margin_top * row_stride
         };
         let src_rect = {
-            let Some((fb_width, fb_height)) = self.base.get_current_framebuffer_size() else {
+            let Some((fb_width, fb_height)) = self.read_framebuffer_size() else {
                 return self.base.webgl_error(InvalidOperation);
             };
             let src_origin = Point2D::new(x, y);
@@ -654,7 +673,7 @@ impl WebGL2RenderingContext {
                 dst_array_type.byte_size().unwrap(),
                 elements_per_pixel,
             ),
-            alpha_mode == SnapshotAlphaMode::Opaque,
+            self.reads_opaque_pixels(alpha_mode),
         );
 
         for i in 0..src_rect.size.height as usize {
@@ -690,7 +709,8 @@ impl WebGL2RenderingContext {
         ));
         let (src, alpha_mode) = receiver.recv().unwrap();
         let mut src = src.to_vec();
-        protection.apply_to_pixels(&mut src, layout, alpha_mode == SnapshotAlphaMode::Opaque);
+        let opaque = self.reads_opaque_pixels(alpha_mode);
+        protection.apply_to_pixels(&mut src, layout, opaque);
 
         let src_row_bytes = src_rect.size.width as usize * bytes_per_pixel;
         let rows = src_rect.size.height as usize;
@@ -2583,7 +2603,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
 
         let clipped_rect = {
-            let Some((fb_width, fb_height)) = self.base.get_current_framebuffer_size() else {
+            let Some((fb_width, fb_height)) = self.read_framebuffer_size() else {
                 return self.base.webgl_error(InvalidOperation);
             };
             let src_origin = Point2D::new(x, y);
