@@ -75,7 +75,9 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::num::Finite;
 use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::{protect_readback, text_metrics_protection};
+use crate::dom::canvas::fingerprint_protection::{
+    fingerprint_protection, protect_readback, text_metrics_protection,
+};
 use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
 use crate::dom::canvaspattern::CanvasPattern;
 use crate::dom::dommatrix::DOMMatrix;
@@ -1673,13 +1675,17 @@ impl CanvasState {
         // files, not the machine, and a page can make as many of them, with
         // whatever names, as it likes.
         // The first font counts too: the ascent, descent, and baselines come from
-        // it, even if it draws none of the text, as for an empty string.
-        let system_fonts: Vec<FontRef> = runs
-            .iter()
-            .filter_map(|run| run.font.clone())
-            .chain(std::iter::once(font.clone()))
-            .filter(|font| matches!(*font.identifier(), FontIdentifier::Local(_)))
-            .collect();
+        // it, even if it draws none of the text, as for an empty string. Only
+        // collected with protection on, as measuring text is a hot path.
+        let system_fonts: Vec<FontRef> = if fingerprint_protection(global).is_off() {
+            Vec::new()
+        } else {
+            runs.iter()
+                .filter_map(|run| run.font.clone())
+                .chain(std::iter::once(font.clone()))
+                .filter(|font| matches!(*font.identifier(), FontIdentifier::Local(_)))
+                .collect()
+        };
 
         let mut total_advance = 0.0;
         let shaped_runs: Vec<_> = runs
@@ -2007,6 +2013,17 @@ impl CanvasState {
         }
 
         let (origin, size) = adjust_size_sign(Point2D::new(sx, sy), Size2D::new(sw, sh));
+        // Before laying out the pixels read in a buffer of this size.
+        if pixels::compute_rgba8_byte_length_if_within_limit(
+            size.width as usize,
+            size.height as usize,
+        )
+        .is_none()
+        {
+            return Err(Error::Range(
+                c"The requested image size exceeds the supported range".to_owned(),
+            ));
+        }
         let read_rect = match pixels::clip(origin, size, canvas_size) {
             Some(rect) => rect,
             None => {
@@ -2032,7 +2049,8 @@ impl CanvasState {
                 },
                 SnapshotPixelFormat::RGBA,
             );
-            Some(snapshot.into())
+            let pixels: Vec<u8> = snapshot.into();
+            Some(place_in_rect(pixels, read_rect, origin, size))
         } else {
             None
         };
@@ -2103,20 +2121,28 @@ impl CanvasState {
             Some(rect) => rect,
             None => return,
         };
-        let (dst_origin, _) = adjust_size_sign(
-            Point2D::new(dirty_x.saturating_add(dx), dirty_y.saturating_add(dy)),
-            Size2D::new(dirty_width, dirty_height),
-        );
-        // By clipping to the canvas surface, we avoid sending any pixel
-        // that would fall outside it.
-        let dst_rect = match pixels::clip(dst_origin, src_rect.size, canvas_size) {
+        // Step 7: the image data pixel at (x, y) goes to (dx + x, dy + y). By
+        // clipping to the canvas surface, we avoid sending any pixel that would
+        // fall outside it, and move the source by as much as was clipped.
+        let to_i32 = |value: i64| value.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+        let dst_x = i64::from(dx) + i64::from(src_rect.origin.x);
+        let dst_y = i64::from(dy) + i64::from(src_rect.origin.y);
+        let dst_rect = match pixels::clip(
+            Point2D::new(to_i32(dst_x), to_i32(dst_y)),
+            src_rect.size,
+            canvas_size,
+        ) {
             Some(rect) => rect,
             None => return,
         };
+        // Within `src_rect`, as the destination was clipped within the
+        // translated source.
+        let src_origin = Point2D::new(
+            (i64::from(src_rect.origin.x) + i64::from(dst_rect.origin.x) - dst_x) as u32,
+            (i64::from(src_rect.origin.y) + i64::from(dst_rect.origin.y) - dst_y) as u32,
+        );
 
-        // Step 7.
-        let snapshot =
-            imagedata.get_snapshot_rect(no_gc, Rect::new(src_rect.origin, dst_rect.size));
+        let snapshot = imagedata.get_snapshot_rect(no_gc, Rect::new(src_origin, dst_rect.size));
         // Flushing is not required for correctness, but optimization heuristics for heavy command.
         self.send_canvas_command_immediate(CanvasCommand::PutImageData(
             dst_rect,
@@ -2882,6 +2908,34 @@ where
     } else {
         write!(dest, "rgba({}, {}, {}, {})", red, green, blue, alpha)
     }
+}
+
+/// Lays out the RGBA `pixels` of `read`, a part of the `size` rectangle at
+/// `origin`, at their place in it, leaving the rest transparent black.
+fn place_in_rect(
+    pixels: Vec<u8>,
+    read: Rect<u32>,
+    origin: Point2D<i32>,
+    size: Size2D<u32>,
+) -> Vec<u8> {
+    if read.size == size {
+        return pixels;
+    }
+    let row = read.size.width as usize * 4;
+    let stride = size.width as usize * 4;
+    // `read` lies within the rectangle, so these offsets are not negative.
+    let left = (i64::from(read.origin.x) - i64::from(origin.x)) as usize * 4;
+    let top = (i64::from(read.origin.y) - i64::from(origin.y)) as usize;
+    let mut placed = vec![0; stride * size.height as usize];
+    for (index, source) in pixels
+        .chunks_exact(row)
+        .take(read.size.height as usize)
+        .enumerate()
+    {
+        let start = (top + index) * stride + left;
+        placed[start..start + row].copy_from_slice(source);
+    }
+    placed
 }
 
 pub(super) fn adjust_size_sign(

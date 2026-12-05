@@ -293,6 +293,44 @@ true
 
 /// Serves a blank page on every host in `hosts`, which resolve to this machine.
 /// Hosts under `localhost` are secure contexts, which WebGPU needs.
+/// `getImageData` and `putImageData` with rectangles that the canvas edge or
+/// the dirty rectangle clips must keep each pixel at its place.
+const CLIPPED_IMAGE_DATA: &str = r##"
+(() => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 2;
+  const ctx = canvas.getContext("2d");
+  const pixel = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data).join();
+  ctx.fillStyle = "#f00";
+  ctx.fillRect(0, 0, 1, 1);
+  ctx.fillStyle = "#0f0";
+  ctx.fillRect(0, 1, 1, 1);
+  // Past the left and top edges: canvas (0, 0) is at (1, 1) in the result.
+  const read = ctx.getImageData(-1, -1, 3, 3).data;
+  const at = (x, y) => Array.from(read.slice((y * 3 + x) * 4, (y * 3 + x) * 4 + 4)).join();
+  if (at(0, 0) !== "0,0,0,0" || at(1, 1) !== "255,0,0,255" || at(1, 2) !== "0,255,0,255") {
+    return `getImageData: ${Array.from(read).join()}`;
+  }
+  ctx.clearRect(0, 0, 4, 2);
+  const image = new ImageData(new Uint8ClampedArray([
+    255, 0, 0, 255,  0, 0, 255, 255,
+  ]), 2, 1);
+  // Past the left edge: image (1, 0) lands at canvas (0, 0).
+  ctx.putImageData(image, -1, 0);
+  if (pixel(0, 0) !== "0,0,255,255") {
+    return `putImageData at -1: ${pixel(0, 0)}`;
+  }
+  // A dirty rectangle starting left of the image: image (0, 0) lands at
+  // canvas (2, 1), not shifted by the clipped part.
+  ctx.putImageData(image, 2, 1, -1, 0, 2, 1);
+  if (pixel(2, 1) !== "255,0,0,255" || pixel(1, 1) !== "0,0,0,0") {
+    return `putImageData dirty: ${pixel(1, 1)} ${pixel(2, 1)}`;
+  }
+  return "ok";
+})()
+"##;
+
 /// Reads with the most negative origins and sizes. Each may throw, but none
 /// may crash.
 const EXTREME_RECTANGLES: &str = r##"
@@ -417,6 +455,7 @@ fn test_canvas_fingerprint_protection() {
     // The most negative origins and sizes must not overflow, which would crash
     // the content process in builds with overflow checks.
     assert_eq!(eval_a(EXTREME_RECTANGLES), JSValue::String("ok".into()),);
+    assert_eq!(eval_a(CLIPPED_IMAGE_DATA), JSValue::String("ok".into()));
     let clean_feedback = eval_a("fp.transformFeedback()");
     assert!(
         matches!(clean_feedback, JSValue::Object(_)),

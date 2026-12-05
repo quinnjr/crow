@@ -37,8 +37,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `GPUAdapterInfo` strings are empty. The mode can be changed at runtime, also
   in multiprocess mode.
 - The `privacy_fingerprinting_key` pref, the secret behind fingerprinting
-  protection keys. Setting the preferences with it at 0 picks a random one;
-  embedders can store their own to keep results stable across restarts.
+  protection keys. Setting it to 0 keeps the key in use, or picks a random
+  one if there is none yet; embedders can store their own to keep results
+  stable across restarts, or set a new one to change them.
 - A font allowlist against font fingerprinting, off by default. With
   `privacy_font_allowlist_enabled`, a font family that a page names in CSS or
   `@font-face` `local()` only matches a system font if it is on
