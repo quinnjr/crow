@@ -31,6 +31,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
   scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
   Spacey cannot reach the DOM yet.
+- TypeScript classic scripts, when `js_spacey_enabled` is set: a `<script>`
+  whose type is `text/typescript`, `application/typescript`, their `x-`
+  variants or `script/typescript` (or with `language="typescript"`) runs with
+  its types erased by Spacey. Nothing is type-checked. An external script is
+  still blocked when it is served with a media type such as `video/mp2t` or
+  with `X-Content-Type-Options: nosniff`.
 - An experimental `llm` feature on the `crow` crate that runs a small language
   model, through the [llama-rs](https://crates.io/crates/llama-rs) crate, in a
   child process of the embedder. `LlmProcess::start` re-runs the embedder's
