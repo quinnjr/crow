@@ -8759,6 +8759,7 @@ dependencies = [
  "serde",
  "servo-base",
  "servo-malloc-size-of",
+ "siphasher",
  "webrender_api",
 ]
 

@@ -62,6 +62,18 @@ fn mix_bytes(seed: u64, bytes: &[u8]) -> u64 {
 
 /// Mix `bytes` into `seed` with a fixed algorithm, for deriving fingerprinting
 /// protection keys that stay the same across builds, given the same secret.
+/// A keyed pseudorandom function of `bytes` under `secret`: SipHash-2-4, a fixed
+/// algorithm, so results stay the same in later builds. Unlike
+/// [`stable_fingerprint_hash`], a value it returns reveals nothing about the
+/// secret, so a page that recovers its own key learns nothing about the keys of
+/// other sites.
+pub fn keyed_fingerprint_hash(secret: u64, bytes: &[u8]) -> u64 {
+    use std::hash::Hasher;
+    let mut hasher = siphasher::sip::SipHasher24::new_with_keys(secret, splitmix64(secret));
+    hasher.write(bytes);
+    hasher.finish()
+}
+
 pub fn stable_fingerprint_hash(seed: u64, bytes: &[u8]) -> u64 {
     mix_bytes(seed, bytes)
 }
@@ -699,6 +711,23 @@ mod test {
             let b = u32::from_ne_bytes(b.try_into().unwrap());
             assert!(a == b || a ^ b == 1);
         }
+    }
+
+    #[test]
+    fn keyed_hash_is_stable_and_depends_on_the_secret() {
+        let hash = super::keyed_fingerprint_hash(7, b"https://example.com");
+        assert_eq!(
+            hash,
+            super::keyed_fingerprint_hash(7, b"https://example.com")
+        );
+        assert_ne!(
+            hash,
+            super::keyed_fingerprint_hash(8, b"https://example.com")
+        );
+        assert_ne!(
+            hash,
+            super::keyed_fingerprint_hash(7, b"https://example.org")
+        );
     }
 
     #[test]

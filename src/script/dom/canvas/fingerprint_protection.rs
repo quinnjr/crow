@@ -26,7 +26,7 @@
 use std::sync::LazyLock;
 
 use net_traits::pub_domains::Site;
-use pixels::{FingerprintProtection, Snapshot, stable_fingerprint_hash};
+use pixels::{FingerprintProtection, Snapshot, keyed_fingerprint_hash, stable_fingerprint_hash};
 use servo_config::prefs;
 use servo_url::ImmutableOrigin;
 
@@ -149,8 +149,10 @@ fn site_identity(site: &Site) -> String {
     }
 }
 
-/// The key, from a hash with a fixed algorithm, so that an embedder that
-/// stores `privacy_fingerprinting_key` gets the same results from later builds.
+/// The key, from a keyed hash with a fixed algorithm, so that an embedder that
+/// stores `privacy_fingerprinting_key` gets the same results from later builds,
+/// and a page that works out its own key learns nothing about the secret, and
+/// so nothing about the keys of other sites.
 ///
 /// It depends on the top-level site and the site of the reader, not its full
 /// origin: otherwise a page could read the same pixels from many subdomains,
@@ -165,6 +167,11 @@ fn key_for(global: &GlobalScope, secret: u64) -> u64 {
         ImmutableOrigin::Opaque(..) => top_level_site.clone(),
         ImmutableOrigin::Tuple(..) => Site::from_origin(reader_origin),
     };
-    let key = stable_fingerprint_hash(secret, site_identity(&top_level_site).as_bytes());
-    stable_fingerprint_hash(key, site_identity(&reader_site).as_bytes())
+    // Prefix the first site with its length, so that no two pairs of sites
+    // give the same bytes.
+    let top_level_site = site_identity(&top_level_site);
+    let mut input = (top_level_site.len() as u64).to_le_bytes().to_vec();
+    input.extend_from_slice(top_level_site.as_bytes());
+    input.extend_from_slice(site_identity(&reader_site).as_bytes());
+    keyed_fingerprint_hash(secret, &input)
 }

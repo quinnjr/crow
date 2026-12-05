@@ -21,6 +21,7 @@ malloc_size_of = { workspace = true }
 malloc_size_of_derive = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 servo-base = { workspace = true }
+siphasher = { workspace = true }
 webrender_api = { workspace = true }
 
 [dev-dependencies]

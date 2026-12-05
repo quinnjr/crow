@@ -52,15 +52,17 @@ pub fn set(mut preferences: Preferences) {
     // rest of them, so all of them share it, whoever wrote the preferences.
     // A key already chosen is kept, so that setting preferences built before it
     // was chosen (such as defaults) does not change it within the session.
+    // Holding the write lock from here until the preferences are stored means
+    // two threads setting preferences at once cannot each choose a key.
+    let mut current = PREFERENCES.write().unwrap();
     if preferences.privacy_fingerprinting_key == 0 {
-        let current = PREFERENCES.read().unwrap().privacy_fingerprinting_key;
-        preferences.privacy_fingerprinting_key = match current {
+        preferences.privacy_fingerprinting_key = match current.privacy_fingerprinting_key {
             0 => random_fingerprinting_key(),
-            current => current,
+            key => key,
         };
     }
     // Get list of changes, returning early if the preferences haven't changed.
-    let changed = preferences.diff(&PREFERENCES.read().unwrap());
+    let changed = preferences.diff(&current);
     if changed.is_empty() {
         return;
     }
@@ -96,7 +98,8 @@ pub fn set(mut preferences: Preferences) {
         preferences.layout_css_writing_mode_enabled
     );
 
-    *PREFERENCES.write().unwrap() = preferences;
+    *current = preferences;
+    drop(current);
 
     for observer in &*OBSERVERS.read().unwrap() {
         observer.prefs_changed(&changed);
@@ -453,6 +456,9 @@ pub struct Preferences {
     /// matches a system font if it is on `privacy_font_allowlist`; other names
     /// behave as if the font were not installed. Web fonts, generic families, and
     /// fallback fonts for characters the page's fonts lack are not affected.
+    /// Turning it on hides fonts from loaded pages at once. A `local()` source
+    /// that failed to load while hidden stays failed until the page reloads,
+    /// as loading it later would tell the page the font is installed.
     pub privacy_font_allowlist_enabled: bool,
     /// Comma-separated, case-insensitive font family names that pages may use
     /// when `privacy_font_allowlist_enabled` is on. Empty means a built-in list of

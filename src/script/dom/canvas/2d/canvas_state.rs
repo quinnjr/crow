@@ -1715,8 +1715,13 @@ impl CanvasState {
         // hashed into a cross-site identifier. The font is the one used, not the
         // `font` string, which a page could spell many ways to average the noise.
         let scale = text_metrics_scales(global, &text, || {
-            font.fingerprint_hash(|identifier| {
-                stable_fingerprint_hash(0, format!("{identifier:?}").as_bytes())
+            // The PostScript name is stable across builds and font paths, so an
+            // embedder that stores the fingerprinting key keeps its results.
+            font.fingerprint_hash(|font| {
+                let identity = font
+                    .postscript_name()
+                    .unwrap_or_else(|| format!("{:?}", *font.identifier()));
+                stable_fingerprint_hash(0, identity.as_bytes())
             })
         });
 

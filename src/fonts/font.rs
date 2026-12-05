@@ -267,9 +267,8 @@ pub struct Font {
     /// font service.
     family_name: OnceLock<Result<Atom, NoUsableFamilyName>>,
 
-    /// A hash of [`Self::identifier`] for canvas fingerprinting protection,
-    /// kept so that it is computed once: the identifier of a web font is its
-    /// URL, which may be a large `data:` URL.
+    /// A hash identifying this font for canvas fingerprinting protection,
+    /// kept so that it is computed once.
     fingerprint_hash: OnceLock<u64>,
 }
 
@@ -376,11 +375,19 @@ impl Font {
         })
     }
 
-    /// A hash of [`Self::identifier`], computed with `hash` the first time.
-    pub fn fingerprint_hash(&self, hash: impl FnOnce(&FontIdentifier) -> u64) -> u64 {
-        *self
-            .fingerprint_hash
-            .get_or_init(|| hash(&self.identifier()))
+    /// A hash identifying this font, computed with `hash` the first time.
+    pub fn fingerprint_hash(&self, hash: impl FnOnce(&Font) -> u64) -> u64 {
+        *self.fingerprint_hash.get_or_init(|| hash(self))
+    }
+
+    /// The PostScript name from the font's `name` table, which identifies one
+    /// face of one font, wherever the font is stored.
+    pub fn postscript_name(&self) -> Option<String> {
+        self.skrifa_font()
+            .names()
+            .get(NameId::POSTSCRIPT_NAME)
+            .and_then(|name| name.english_or_first())
+            .map(|name| name.name().to_string())
     }
 
     /// A unique identifier for the font, allowing comparison.
