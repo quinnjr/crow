@@ -272,6 +272,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Fixed
 
+- `scripts/fuzz.sh` and `scripts/fuzz.ps1` build the fuzz targets for the
+  host target. A cargo-fuzz installed with cargo-binstall is a musl build,
+  which built them for musl by default, and the sanitizers refuse its
+  statically linked libc: the nightly fuzz workflow had never built.
 - `scripts/bootstrap.sh` no longer stops on Ubuntu 26.04, where apt still
   knows `libgstreamer-plugins-good1.0-dev` but can't install it. It now leaves
   out the packages that apt says it has no candidate for or can't find, and

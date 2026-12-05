@@ -130,7 +130,12 @@ corpus_dirs() {
 cargo_fuzz() {
     local subcommand="$1"
     shift
-    local command=(cargo "+$TOOLCHAIN" fuzz "$subcommand" --fuzz-dir "$FUZZ_DIR")
+    # cargo-fuzz builds for the target it was itself built for, unless told.
+    # A musl build of it (cargo-binstall's) would build the targets for musl,
+    # which links libc statically, and the sanitizers refuse that.
+    local host
+    host="$(rustc -vV | sed -n 's/^host: //p')"
+    local command=(cargo "+$TOOLCHAIN" fuzz "$subcommand" --fuzz-dir "$FUZZ_DIR" --target "$host")
     # Coverage builds use their own instrumentation, not a sanitizer.
     if [[ "$subcommand" != "coverage" ]]; then
         command+=(--sanitizer "$SANITIZER")

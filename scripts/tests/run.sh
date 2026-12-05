@@ -575,6 +575,10 @@ expect_status "fuzz run: succeeds" 0
 expect_contains "fuzz run: runs cargo-fuzz on nightly" "$OUT" "cargo +nightly fuzz run --fuzz-dir $FUZZ"
 expect_contains "fuzz run: AddressSanitizer by default" "$OUT" "--sanitizer address"
 expect_contains "fuzz run: debug assertions by default" "$OUT" "--debug-assertions"
+# A cargo-fuzz built for musl (cargo-binstall's) defaults to the musl target,
+# which links libc statically, and the sanitizers refuse that.
+FUZZ_HOST="$(rustc -vV | sed -n 's/^host: //p')"
+expect_contains "fuzz run: builds for the host target" "$OUT" "--target $FUZZ_HOST"
 expect_contains "fuzz run: writes to the corpus, reads the seeds" "$OUT" "url_parse $FUZZ/corpus/url_parse $FUZZ/seeds/url_parse --"
 expect_contains "fuzz run: default libFuzzer flags" "$OUT" "-- -timeout=10 -rss_limit_mb=4096 -malloc_limit_mb=4096"
 expect_contains "fuzz run: the target's dictionary" "$OUT" "-dict=$FUZZ/dictionaries/url_parse.dict"
@@ -609,7 +613,7 @@ expect_count "fuzz smoke TARGET: runs only that target" "$OUT" "fuzz run" 1
 expect_contains "fuzz smoke --time: sets the time" "$OUT" "-max_total_time=5"
 
 dry "$S/fuzz.sh" cmin xpath_parse
-expect_contains "fuzz cmin: minimizes the corpus" "$OUT" "fuzz cmin --fuzz-dir $FUZZ --sanitizer address --debug-assertions xpath_parse $FUZZ/corpus/xpath_parse --"
+expect_contains "fuzz cmin: minimizes the corpus" "$OUT" "fuzz cmin --fuzz-dir $FUZZ --target $FUZZ_HOST --sanitizer address --debug-assertions xpath_parse $FUZZ/corpus/xpath_parse --"
 expect_not_contains "fuzz cmin: leaves the seeds alone" "$OUT" "seeds"
 
 dry "$S/fuzz.sh" tmin url_parse /tmp/crash

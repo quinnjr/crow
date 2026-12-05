@@ -618,6 +618,10 @@ try {
     Expect-Contains 'fuzz run: runs cargo-fuzz on nightly' $Out "cargo +nightly fuzz run --fuzz-dir $Fuzz"
     Expect-Contains 'fuzz run: AddressSanitizer by default' $Out '--sanitizer address'
     Expect-Contains 'fuzz run: debug assertions by default' $Out '--debug-assertions'
+    # A cargo-fuzz built for musl (cargo-binstall's) defaults to the musl target,
+    # which links libc statically, and the sanitizers refuse that.
+    $fuzzHost = ((& rustc -vV) | Where-Object { $_ -like 'host: *' }) -replace '^host: ', ''
+    Expect-Contains 'fuzz run: builds for the host target' $Out "--target $fuzzHost"
     Expect-Contains 'fuzz run: writes to the corpus, reads the seeds' $Out "url_parse $corpus $seeds --"
     Expect-Contains 'fuzz run: default libFuzzer flags' $Out '-- -timeout=10 -rss_limit_mb=4096 -malloc_limit_mb=4096'
     Expect-Contains 'fuzz run: the target''s dictionary' $Out ('-dict=' + [IO.Path]::Combine($Fuzz, 'dictionaries', 'url_parse.dict'))
@@ -652,7 +656,7 @@ try {
     Expect-Contains 'fuzz smoke --time: sets the time' $Out '-max_total_time=5'
 
     Invoke-Script 'fuzz.ps1' @('cmin', 'xpath_parse')
-    Expect-Contains 'fuzz cmin: minimizes the corpus' $Out ("fuzz cmin --fuzz-dir $Fuzz --sanitizer address --debug-assertions xpath_parse " + [IO.Path]::Combine($Fuzz, 'corpus', 'xpath_parse') + ' --')
+    Expect-Contains 'fuzz cmin: minimizes the corpus' $Out ("fuzz cmin --fuzz-dir $Fuzz --target $fuzzHost --sanitizer address --debug-assertions xpath_parse " + [IO.Path]::Combine($Fuzz, 'corpus', 'xpath_parse') + ' --')
     Expect-NotContains 'fuzz cmin: leaves the seeds alone' $Out 'seeds'
 
     Invoke-Script 'fuzz.ps1' @('tmin', 'url_parse', 'crash-input')

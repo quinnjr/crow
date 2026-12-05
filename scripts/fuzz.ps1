@@ -108,7 +108,11 @@ function Get-CorpusDir([string]$Target) {
 
 # Invoke-CargoFuzz SUBCOMMAND ARGS runs cargo-fuzz with the build options.
 function Invoke-CargoFuzz([string]$Subcommand, [string[]]$Arguments = @()) {
-    $cargoArgs = @("+$Toolchain", 'fuzz', $Subcommand, '--fuzz-dir', $FuzzDir)
+    # cargo-fuzz builds for the target it was itself built for, unless told.
+    # A musl build of it (cargo-binstall's) would build the targets for musl,
+    # which links libc statically, and the sanitizers refuse that.
+    $hostTarget = ((& rustc -vV) | Where-Object { $_ -like 'host: *' }) -replace '^host: ', ''
+    $cargoArgs = @("+$Toolchain", 'fuzz', $Subcommand, '--fuzz-dir', $FuzzDir, '--target', $hostTarget)
     # Coverage builds use their own instrumentation, not a sanitizer.
     if ($Subcommand -ne 'coverage') { $cargoArgs += @('--sanitizer', $sanitizer) }
     # cargo-fuzz builds with optimizations either way. --release is how it is
