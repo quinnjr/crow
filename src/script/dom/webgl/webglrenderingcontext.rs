@@ -577,9 +577,28 @@ impl WebGLRenderingContext {
     /// `INVALID_OPERATION` when the framebuffer has no color attachment.
     ///
     /// <https://registry.khronos.org/webgl/specs/latest/1.0/#READING_FROM_MISSING_ATTACHMENT>
+    /// In WebGL 2 that is the framebuffer bound to `READ_FRAMEBUFFER`, which
+    /// reads come from; WebGL 1 has one binding.
     pub(crate) fn validate_read_framebuffer(&self) -> WebGLResult<()> {
-        self.validate_framebuffer()?;
-        match self.bound_draw_framebuffer.get() {
+        let framebuffer = match self.webgl_version() {
+            WebGLVersion::WebGL1 => {
+                self.validate_framebuffer()?;
+                self.bound_draw_framebuffer.get()
+            },
+            WebGLVersion::WebGL2 => {
+                let framebuffer = self.bound_read_framebuffer.get();
+                if let Some(framebuffer) = &framebuffer &&
+                    !matches!(
+                        framebuffer.check_status_for_rendering(),
+                        CompleteForRendering::Complete
+                    )
+                {
+                    return Err(InvalidFramebufferOperation);
+                }
+                framebuffer
+            },
+        };
+        match framebuffer {
             Some(framebuffer) if !framebuffer.has_color_attachment() => Err(InvalidOperation),
             _ => Ok(()),
         }
@@ -2235,22 +2254,29 @@ impl CanvasContext for WebGLRenderingContext {
     // can fail and that it is UB what happens in that case.
     //
     /// <https://www.khronos.org/registry/webgl/specs/latest/1.0/#2.2>
+    /// The contents of the drawing buffer, for `toDataURL`, `toBlob` and
+    /// painting. They come from the default framebuffer even while the page
+    /// has a framebuffer object bound, which is bound back afterwards.
     fn get_image_data(&self) -> Option<Snapshot> {
-        if let Err(error) = self.validate_read_framebuffer() {
-            self.webgl_error(error);
-            return None;
-        }
+        let size = Size2D::new(
+            self.DrawingBufferWidth() as u32,
+            self.DrawingBufferHeight() as u32,
+        );
 
-        let mut size = self.size().cast();
-
-        let Some((fb_width, fb_height)) = self.get_current_framebuffer_size() else {
-            self.webgl_error(InvalidOperation);
-            return None;
+        // WebGL 1 has one binding; WebGL 2 reads through READ_FRAMEBUFFER.
+        let (target, bound) = match self.webgl_version() {
+            WebGLVersion::WebGL1 => (constants::FRAMEBUFFER, self.bound_draw_framebuffer.get()),
+            WebGLVersion::WebGL2 => (
+                WebGL2RenderingContextConstants::READ_FRAMEBUFFER,
+                self.bound_read_framebuffer.get(),
+            ),
         };
-
-        size.width = cmp::min(size.width, fb_width as u32);
-        size.height = cmp::min(size.height, fb_height as u32);
-
+        if bound.is_some() {
+            self.send_command(WebGLCommand::BindFramebuffer(
+                target,
+                WebGLFramebufferBindingRequest::Default,
+            ));
+        }
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.send_command(WebGLCommand::ReadPixels(
             Rect::from_size(size),
@@ -2258,6 +2284,12 @@ impl CanvasContext for WebGLRenderingContext {
             constants::UNSIGNED_BYTE,
             sender,
         ));
+        if let Some(framebuffer) = bound {
+            self.send_command(WebGLCommand::BindFramebuffer(
+                target,
+                WebGLFramebufferBindingRequest::Explicit(framebuffer.id()),
+            ));
+        }
         let (data, alpha_mode) = receiver.recv().unwrap();
         Some(Snapshot::from_vec(
             size.cast(),
@@ -4267,7 +4299,7 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
             NoiseLayout::RGBA8,
             // Only the drawing buffer lacks alpha; framebuffer objects have the
             // alpha of their attachments.
-            alpha_mode == SnapshotAlphaMode::Opaque && self.bound_read_framebuffer.get().is_none(),
+            alpha_mode == SnapshotAlphaMode::Opaque && self.bound_draw_framebuffer.get().is_none(),
         );
 
         let src_row_len = src_rect.size.width as usize * bytes_per_pixel as usize;

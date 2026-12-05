@@ -28,7 +28,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   much of it, so use `block` where that matters. In both modes, GPU output
   read from buffers (WebGL 2 transform feedback via `getBufferSubData`, and
   WebGPU storage, query, and texture data via `mapAsync`) reads back as
-  zeroes, `WEBGL_debug_renderer_info` reports a masked renderer, and
+  zeroes, WebGL 2 occlusion queries always report that samples passed,
+  `WEBGL_debug_renderer_info` reports a masked renderer, and
   `GPUAdapterInfo` strings are empty. The mode can be changed at runtime, also
   in multiprocess mode.
 - The `privacy_fingerprinting_key` pref, the secret behind fingerprinting
@@ -153,6 +154,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `PACK_ALIGNMENT` padded them.
 - `toDataURL` and `toBlob` of a WebGL 2 canvas returned the wrong image while a
   pixel pack buffer was bound.
+- `toDataURL` and `toBlob` of a WebGL canvas returned the contents of the bound
+  framebuffer object, at its size, instead of the drawing buffer.
+- WebGL 2 `readPixels` and `copyTexImage2D` checked the framebuffer bound to
+  `DRAW_FRAMEBUFFER` instead of `READ_FRAMEBUFFER`, which they read from.
+- WebGL 2 `getParameter` for `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, and
+  `PACK_SKIP_PIXELS` returned 0 instead of the values the page set.
 - WebGL 2 `readPixels` from a framebuffer with a multisampled renderbuffer
   now fails with `INVALID_OPERATION`, as the specification requires, instead
   of sending the read to GL.

@@ -434,7 +434,7 @@ impl WebGL2RenderingContext {
     /// first, the one required by OpenGL ES 3.0.6 section 4.3.2 for its component type, then
     /// the implementation-chosen pair (table 3.15); `InvalidOperation` if it has no image.
     fn accepted_read_pixels_format_types(&self) -> WebGLResult<&'static [(u32, u32)]> {
-        let Some(fb) = self.base.get_draw_framebuffer_slot().get() else {
+        let Some(fb) = self.base.get_read_framebuffer_slot().get() else {
             if self.default_fb_readbuffer.get() == constants::NONE {
                 return Err(InvalidOperation);
             }
@@ -1283,6 +1283,19 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                     constants::UNPACK_SKIP_PIXELS => layout.skip_pixels,
                     constants::UNPACK_SKIP_ROWS => layout.skip_rows,
                     _ => layout.skip_images,
+                };
+                rval.set(Int32Value(value as i32));
+                return;
+            },
+            // The WebGL thread sets these in GL only around reads into a pixel
+            // pack buffer, so GL does not know what the page set.
+            constants::PACK_ROW_LENGTH |
+            constants::PACK_SKIP_PIXELS |
+            constants::PACK_SKIP_ROWS => {
+                let value = match parameter {
+                    constants::PACK_ROW_LENGTH => self.texture_pack_row_length.get(),
+                    constants::PACK_SKIP_PIXELS => self.texture_pack_skip_pixels.get(),
+                    _ => self.texture_pack_skip_rows.get(),
                 };
                 rval.set(Int32Value(value as i32));
                 return;
@@ -4493,6 +4506,21 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
         match query.get_parameter(&self.base, pname) {
             Ok(value) => match pname {
+                // Canvas fingerprinting protection: whether any sample passed
+                // tells script one bit a shader computed, which could rebuild
+                // what readPixels hides. Always say some did; occlusion culling
+                // then draws more, but still draws correctly.
+                constants::QUERY_RESULT
+                    if matches!(
+                        query.target(),
+                        Some(
+                            constants::ANY_SAMPLES_PASSED |
+                                constants::ANY_SAMPLES_PASSED_CONSERVATIVE
+                        )
+                    ) && !fingerprint_protection(&self.global()).is_off() =>
+                {
+                    retval.set(UInt32Value(1))
+                },
                 constants::QUERY_RESULT => retval.set(UInt32Value(value)),
                 constants::QUERY_RESULT_AVAILABLE => retval.set(BooleanValue(value != 0)),
                 _ => unreachable!(),
