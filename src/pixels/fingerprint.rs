@@ -198,10 +198,6 @@ pub fn add_fingerprint_noise(bytes: &mut [u8], layout: NoiseLayout, key: u64) {
     }
 }
 
-/// Whether `element`, read as a native-endian 16- or 32-bit float, is infinite
-/// or NaN. Flipping a mantissa bit of an infinity would make it NaN, so such
-/// elements are left alone. Integer elements with the same bits are rare and
-/// lose nothing by being skipped.
 /// Whether `pixel` has 8-bit elements, colour 0, and alpha 255.
 fn is_opaque_black(pixel: &[u8], layout: NoiseLayout) -> bool {
     let Some(alpha) = layout.alpha_element() else {
@@ -212,6 +208,11 @@ fn is_opaque_black(pixel: &[u8], layout: NoiseLayout) -> bool {
         (0..layout.colour_elements()).all(|index| pixel[layout.physical(index)] == 0)
 }
 
+/// Whether `element`, read as a native-endian 16- or 32-bit float, is infinite
+/// or NaN. Flipping a mantissa bit of an infinity would make it NaN, so such
+/// elements are left alone. Integer elements with the same bits are rare and
+/// lose nothing by being skipped. With a `special_mask`, the component of a
+/// packed float type that holds the flip bit is checked instead.
 fn is_float_special(element: &[u8], special_mask: u32) -> bool {
     if special_mask != 0 {
         let value = match *element {

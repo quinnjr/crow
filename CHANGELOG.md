@@ -155,7 +155,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - `toDataURL` and `toBlob` of a WebGL 2 canvas returned the wrong image while a
   pixel pack buffer was bound.
 - `toDataURL` and `toBlob` of a WebGL canvas returned the contents of the bound
-  framebuffer object, at its size, instead of the drawing buffer.
+  framebuffer object, at its size, instead of the drawing buffer, and
+  failed after `readBuffer(NONE)` on the default framebuffer.
 - WebGL 2 `readPixels` and `copyTexImage2D` checked the framebuffer bound to
   `DRAW_FRAMEBUFFER` instead of `READ_FRAMEBUFFER`, which they read from.
 - WebGL 2 `getParameter` for `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, and
@@ -165,9 +166,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - WebGL 2 `readPixels`, `bufferData`, `bufferSubData`, `getBufferSubData`, and
   texture uploads with a source offset crashed the content process when given
   a `DataView`. A `DataView` now counts as bytes.
-- WebGL 2 `readPixels` from a framebuffer with a multisampled renderbuffer
-  now fails with `INVALID_OPERATION`, as the specification requires, instead
-  of sending the read to GL.
+- WebGL 2 `readPixels`, `copyTexImage2D`, and `copyTexSubImage2D` from a
+  framebuffer with a multisampled renderbuffer now fail with
+  `INVALID_OPERATION`, as the specification requires, instead of sending the
+  read to GL.
 - `scripts/bootstrap.sh` no longer stops on Ubuntu 26.04, where apt still
   knows `libgstreamer-plugins-good1.0-dev` but can't install it. It now leaves
   out the packages that apt says it has no candidate for or can't find, and

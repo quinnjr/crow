@@ -121,7 +121,6 @@ pub(crate) struct WebGL2RenderingContext {
     texture_pack_skip_pixels: Cell<usize>,
     texture_pack_skip_rows: Cell<usize>,
     enable_rasterizer_discard: Cell<bool>,
-    default_fb_readbuffer: Cell<u32>,
     default_fb_drawbuffer: Cell<u32>,
 }
 
@@ -137,22 +136,6 @@ struct ReadPixelsSizes {
 }
 
 impl WebGL2RenderingContext {
-    /// <https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.10>: reading
-    /// from a multisampled framebuffer is `INVALID_OPERATION`. GL would reject
-    /// it too, but only after the read was sent.
-    fn validate_read_framebuffer_for_read_pixels(&self) -> WebGLResult<()> {
-        self.base.validate_read_framebuffer()?;
-        if self
-            .base
-            .get_read_framebuffer_slot()
-            .get()
-            .is_some_and(|framebuffer| framebuffer.is_multisampled())
-        {
-            return Err(InvalidOperation);
-        }
-        Ok(())
-    }
-
     /// The size of the framebuffer `readPixels` reads from.
     fn read_framebuffer_size(&self) -> Option<(i32, i32)> {
         match self.base.get_read_framebuffer_slot().get() {
@@ -237,7 +220,6 @@ impl WebGL2RenderingContext {
             texture_pack_skip_pixels: Cell::new(0),
             texture_pack_skip_rows: Cell::new(0),
             enable_rasterizer_discard: Cell::new(false),
-            default_fb_readbuffer: Cell::new(constants::BACK),
             default_fb_drawbuffer: Cell::new(constants::BACK),
         }
     }
@@ -442,7 +424,7 @@ impl WebGL2RenderingContext {
     /// the implementation-chosen pair (table 3.15); `InvalidOperation` if it has no image.
     fn accepted_read_pixels_format_types(&self) -> WebGLResult<&'static [(u32, u32)]> {
         let Some(fb) = self.base.get_read_framebuffer_slot().get() else {
-            if self.default_fb_readbuffer.get() == constants::NONE {
+            if self.base.default_fb_readbuffer() == constants::NONE {
                 return Err(InvalidOperation);
             }
             return Ok(&[(constants::RGBA, constants::UNSIGNED_BYTE)]);
@@ -592,7 +574,7 @@ impl WebGL2RenderingContext {
         dst: &mut ArrayBufferView,
         dst_elem_offset: u32,
     ) {
-        if let Err(error) = self.validate_read_framebuffer_for_read_pixels() {
+        if let Err(error) = self.base.validate_read_framebuffer() {
             return self.base.webgl_error(error);
         }
 
@@ -1371,7 +1353,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             constants::READ_BUFFER => {
                 let buffer = match self.base.get_read_framebuffer_slot().get() {
                     Some(fb) => fb.read_buffer(),
-                    None => self.default_fb_readbuffer.get(),
+                    None => self.base.default_fb_readbuffer(),
                 };
                 rval.set(UInt32Value(buffer));
                 return;
@@ -1383,7 +1365,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                         fb.draw_buffer_i(idx as usize)
                     },
                     None if parameter == constants::DRAW_BUFFER0 => {
-                        self.default_fb_readbuffer.get()
+                        self.base.default_fb_readbuffer()
                     },
                     None => constants::NONE,
                 };
@@ -2581,7 +2563,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         pixel_type: u32,
         dst_byte_offset: i64,
     ) {
-        if let Err(error) = self.validate_read_framebuffer_for_read_pixels() {
+        if let Err(error) = self.base.validate_read_framebuffer() {
             return self.base.webgl_error(error);
         }
 
@@ -5535,7 +5517,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 _ => return self.base.webgl_error(InvalidOperation),
             }
 
-            self.default_fb_readbuffer.set(src);
+            self.base.set_default_fb_readbuffer(src);
             self.base.send_command(WebGLCommand::ReadBuffer(src));
         }
     }

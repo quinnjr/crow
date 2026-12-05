@@ -68,9 +68,10 @@ pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
 }
 
 /// The factors by which to scale each of the twelve `TextMetrics` values of
-/// `text` in `font`, an identity of the font used, without its size (a page
-/// could otherwise measure at many sizes and average), in the order
-/// `TextMetrics::new` takes them; see
+/// `text` in a font, in the order `TextMetrics::new` takes them. `font` gives a
+/// stable hash of the identity of the font used, without its size (a page
+/// could otherwise measure at many sizes and average); it is only called when
+/// protection is on. See
 /// `pixels::text_metrics_noise_scale`. Each value has its own factor, so that
 /// dividing one by another does not cancel the noise.
 ///
@@ -82,13 +83,13 @@ pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
 pub(crate) fn text_metrics_scales(
     global: &GlobalScope,
     text: &str,
-    font: impl FnOnce() -> String,
+    font: impl FnOnce() -> u64,
 ) -> [f64; 12] {
     let protection = fingerprint_protection(global);
     if protection.is_off() {
         return [1.0; 12];
     }
-    let font = stable_fingerprint_hash(0, font().as_bytes());
+    let font = font();
     let text = stable_fingerprint_hash(0, text.as_bytes());
     std::array::from_fn(|metric| {
         protection.text_metrics_scale(font, stable_fingerprint_hash(text, &[metric as u8]))

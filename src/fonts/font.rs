@@ -266,6 +266,11 @@ pub struct Font {
     /// This is the name as it is declared in the `name` table, *not* the name provided by the system
     /// font service.
     family_name: OnceLock<Result<Atom, NoUsableFamilyName>>,
+
+    /// A hash of [`Self::identifier`] for canvas fingerprinting protection,
+    /// kept so that it is computed once: the identifier of a web font is its
+    /// URL, which may be a large `data:` URL.
+    fingerprint_hash: OnceLock<u64>,
 }
 
 /// An error indicating that the `name` table contained no usable family names.
@@ -367,7 +372,15 @@ impl Font {
             synthesized_small_caps,
             has_color_bitmap_or_colr_table: OnceLock::new(),
             family_name: Default::default(),
+            fingerprint_hash: OnceLock::new(),
         })
+    }
+
+    /// A hash of [`Self::identifier`], computed with `hash` the first time.
+    pub fn fingerprint_hash(&self, hash: impl FnOnce(&FontIdentifier) -> u64) -> u64 {
+        *self
+            .fingerprint_hash
+            .get_or_init(|| hash(&self.identifier()))
     }
 
     /// A unique identifier for the font, allowing comparison.

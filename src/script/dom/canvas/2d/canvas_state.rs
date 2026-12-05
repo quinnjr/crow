@@ -22,7 +22,7 @@ use icu_locale_core::LanguageIdentifier;
 use js::context::{JSContext, NoGC};
 use net_traits::image_cache::{ImageCache, ImageResponse};
 use net_traits::request::CorsSettings;
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
+use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat, stable_fingerprint_hash};
 use script_bindings::cell::DomRefCell;
 use servo_arc::Arc as ServoArc;
 use servo_base::generic_channel::GenericBufferedSender;
@@ -1714,7 +1714,11 @@ impl CanvasState {
         // keyed by the font, the text, and the metric, so exact values cannot be
         // hashed into a cross-site identifier. The font is the one used, not the
         // `font` string, which a page could spell many ways to average the noise.
-        let scale = text_metrics_scales(global, &text, || format!("{:?}", *font.identifier()));
+        let scale = text_metrics_scales(global, &text, || {
+            font.fingerprint_hash(|identifier| {
+                stable_fingerprint_hash(0, format!("{identifier:?}").as_bytes())
+            })
+        });
 
         TextMetrics::new(
             global,

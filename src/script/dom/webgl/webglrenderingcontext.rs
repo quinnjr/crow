@@ -190,6 +190,8 @@ pub(crate) struct WebGLRenderingContext {
     #[no_trace]
     last_error: Cell<Option<WebGLError>>,
     texture_packing_alignment: Cell<u8>,
+    /// The read buffer of the default framebuffer, which WebGL 2 can set.
+    default_fb_readbuffer: Cell<u32>,
     texture_unpacking_settings: Cell<TextureUnpacking>,
     // TODO(nox): Should be Cell<u8>.
     texture_unpacking_alignment: Cell<u32>,
@@ -259,6 +261,7 @@ impl WebGLRenderingContext {
                 canvas,
                 last_error: Cell::new(None),
                 texture_packing_alignment: Cell::new(4),
+                default_fb_readbuffer: Cell::new(constants::BACK),
                 texture_unpacking_settings: Cell::new(TextureUnpacking::CONVERT_COLORSPACE),
                 texture_unpacking_alignment: Cell::new(4),
                 texture_unpack_layout: Cell::default(),
@@ -587,13 +590,22 @@ impl WebGLRenderingContext {
             },
             WebGLVersion::WebGL2 => {
                 let framebuffer = self.read_framebuffer();
-                if let Some(framebuffer) = &framebuffer &&
-                    !matches!(
-                        framebuffer.check_status_for_rendering(),
-                        CompleteForRendering::Complete
-                    )
-                {
-                    return Err(InvalidFramebufferOperation);
+                // As `blitFramebuffer` does: check the read framebuffer, and
+                // clear its uninitialized attachments while it is bound for
+                // drawing, rather than clear whatever is bound for drawing.
+                if let Some(framebuffer) = &framebuffer {
+                    if framebuffer.check_status() != constants::FRAMEBUFFER_COMPLETE {
+                        return Err(InvalidFramebufferOperation);
+                    }
+                    // <https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.10>:
+                    // reading from a multisampled framebuffer, with `readPixels`
+                    // or `copyTex*Image2D`, is `INVALID_OPERATION`. GL would
+                    // reject it too, but only after the read was sent.
+                    if framebuffer.is_multisampled() {
+                        return Err(InvalidOperation);
+                    }
+                    framebuffer
+                        .initialize_for_reading(self.bound_draw_framebuffer.get().as_deref());
                 }
                 framebuffer
             },
@@ -602,6 +614,14 @@ impl WebGLRenderingContext {
             Some(framebuffer) if !framebuffer.has_color_attachment() => Err(InvalidOperation),
             _ => Ok(()),
         }
+    }
+
+    pub(crate) fn default_fb_readbuffer(&self) -> u32 {
+        self.default_fb_readbuffer.get()
+    }
+
+    pub(crate) fn set_default_fb_readbuffer(&self, buffer: u32) {
+        self.default_fb_readbuffer.set(buffer);
     }
 
     /// The framebuffer object that reads come from, if any: the one bound to
@@ -2289,6 +2309,12 @@ impl CanvasContext for WebGLRenderingContext {
                 WebGLFramebufferBindingRequest::Default,
             ));
         }
+        // A WebGL 2 page can set the default framebuffer's read buffer to NONE,
+        // which GL cannot read; read its color buffer for this read only.
+        let no_read_buffer = self.default_fb_readbuffer.get() == constants::NONE;
+        if no_read_buffer {
+            self.send_command(WebGLCommand::ReadBuffer(constants::BACK));
+        }
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.send_command(WebGLCommand::ReadPixels(
             Rect::from_size(size),
@@ -2296,6 +2322,9 @@ impl CanvasContext for WebGLRenderingContext {
             constants::UNSIGNED_BYTE,
             sender,
         ));
+        if no_read_buffer {
+            self.send_command(WebGLCommand::ReadBuffer(constants::NONE));
+        }
         if let Some(framebuffer) = bound {
             self.send_command(WebGLCommand::BindFramebuffer(
                 target,
