@@ -7,10 +7,10 @@ use std::collections::{HashMap, HashSet};
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel::{GenericSend, GenericSender, SendError};
-use servo_base::id::ScriptEventLoopId;
 use stylo_atoms::Atom;
 
+use crate::base::generic_channel::{GenericSend, GenericSender, SendError};
+use crate::base::id::ScriptEventLoopId;
 use crate::profile_traits::generic_callback::GenericCallback;
 use crate::profile_traits::generic_channel::channel;
 use crate::script::dom::bindings::codegen::Bindings::DOMStringListBinding::DOMStringListMethods;

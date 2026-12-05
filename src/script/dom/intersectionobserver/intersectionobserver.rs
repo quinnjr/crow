@@ -11,14 +11,14 @@ use cssparser::Parser;
 use euclid::{Rect, SideOffsets2D, Size2D, Vector2D};
 use js::context::{JSContext, NoGC};
 use js::rust::{HandleObject, MutableHandleValue};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_geometry::f32_rect_to_au_rect;
 use style::parser::Parse;
 use style::stylesheets::CssRuleType;
 use style::values::computed::Overflow;
 use style::values::specified::intersection_observer::IntersectionObserverMargin;
 use style_traits::{CSSPixel, ParsingMode, ToCss};
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::geometry::f32_rect_to_au_rect;
 use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::IntersectionObserverBinding::{

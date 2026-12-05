@@ -6,11 +6,11 @@ use std::collections::HashMap;
 
 use log::warn;
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::BroadcastChannelRouterId;
-use servo_url::ImmutableOrigin;
 
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::BroadcastChannelRouterId;
 use crate::constellation_traits::BroadcastChannelMsg;
+use crate::url::ImmutableOrigin;
 
 #[derive(Default)]
 pub(crate) struct BroadcastChannels {

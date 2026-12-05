@@ -19,9 +19,9 @@ use js::rust::HandleValue;
 use js::rust::wrappers2::{JS_ClearPendingException, JS_GetPendingException, JS_ParseJSON};
 use js::typedarray::{ArrayBufferU8, Uint8};
 use mime::{self, Mime};
-use servo_base::generic_channel::GenericSharedMemory;
 use url::form_urlencoded;
 
+use crate::base::generic_channel::GenericSharedMemory;
 use crate::constellation_traits::BlobImpl;
 use crate::net_traits::request::{
     BodyChunkRequest, BodyChunkResponse, BodySource as NetBodySource, RequestBody,

@@ -8,8 +8,8 @@ use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::MutableHandleValue;
-use servo_base::generic_channel::GenericCallback;
 
+use crate::base::generic_channel::GenericCallback;
 use crate::embedder_traits::{DualRumbleEffectParams, EmbedderMsg, GamepadSupportedHapticEffects};
 use crate::script::dom::bindings::codegen::Bindings::GamepadHapticActuatorBinding::{
     GamepadEffectParameters, GamepadHapticActuatorMethods, GamepadHapticEffectType,

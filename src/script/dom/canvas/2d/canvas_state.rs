@@ -17,10 +17,6 @@ use euclid::{Vector2D, vec2};
 use icu_locale_core::LanguageIdentifier;
 use js::context::{JSContext, NoGC};
 use servo_arc::Arc as ServoArc;
-use servo_base::generic_channel::GenericBufferedSender;
-use servo_base::{Epoch, generic_channel};
-use servo_config::pref;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
 use style::computed_values::font_variant_position::T as FontVariantPosition;
 use style::context::QuirksMode;
@@ -43,12 +39,15 @@ use style_traits::{CssWriter, ParsingMode};
 use unicode_script::Script;
 use webrender_api::ImageKey;
 
+use crate::base::generic_channel::GenericBufferedSender;
+use crate::base::{Epoch, generic_channel};
 use crate::canvas_traits::canvas::{
     CanvasCommand, CanvasFont, CanvasId, CanvasMsg, CompositionOptions, CompositionOrBlending,
     FillOrStrokeStyle, FillRule, GlyphAndPosition, LineCapStyle, LineJoinStyle, LineOptions,
     LinearGradientStyle, Path, RadialGradientStyle, RangeError, RepetitionStyle, RoundRectRadius,
     ShadowOptions, TextRun,
 };
+use crate::config::pref;
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::fonts::{
     FontBaseline, FontContext, FontGroup, FontIdentifier, FontMetrics, FontRef, ShapingFlags,
@@ -92,6 +91,7 @@ use crate::script::dom::offscreencanvas::OffscreenCanvas;
 use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
 use crate::script::dom::textmetrics::TextMetrics;
 use crate::script_bindings::cell::DomRefCell;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 const HANGING_BASELINE_DEFAULT: f64 = 0.8;
 const IDEOGRAPHIC_BASELINE_DEFAULT: f64 = 0.5;
@@ -323,7 +323,7 @@ impl CanvasState {
             buffered_sender: GenericBufferedSender::new(
                 canvas_thread_sender,
                 Box::new(move |cmds| (canvas_id, CanvasCommand::ProcessBatchMessages(cmds))),
-                servo_config::pref!(dom_canvas_msg_buffer_size) as usize,
+                crate::config::pref!(dom_canvas_msg_buffer_size) as usize,
             ),
         })
     }

@@ -32,7 +32,7 @@ not (
         test(=file_loader::load_htm) |
         test(=filemanager_thread::test_filemanager)
     )) |
-    (package(servo-url) & test(=test_file_urls_are_potentially_trustworthy))
+    (package(crow) & binary(=url_main) & test(=test_file_urls_are_potentially_trustworthy))
 )
 '''
 

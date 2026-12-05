@@ -11,12 +11,12 @@ use std::time::Duration;
 
 use crossbeam_channel::{RecvTimeoutError, Sender};
 use log::warn;
-use timers::{BoxedTimerCallback, TimerEventRequest, TimerScheduler};
 
 use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::embedder_traits::{EventLoopWaker, RefreshDriver};
 use crate::paint::painter::Painter;
 use crate::paint::webview_renderer::WebViewRenderer;
+use crate::timers::{BoxedTimerCallback, TimerEventRequest, TimerScheduler};
 
 /// The [`BaseRefreshDriver`] is a "base class" for [`RefreshDriver`] trait
 /// implementations. It encapsulates shared behavior so that it does not have to be

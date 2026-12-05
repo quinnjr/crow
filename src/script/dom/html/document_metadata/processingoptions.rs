@@ -12,10 +12,9 @@ use hyper_serde::Serde;
 use mime::Mime;
 pub use nom_rfc8288::complete::LinkDataOwned as LinkHeader;
 use nom_rfc8288::complete::link_lenient as parse_link_header;
-use servo_base::id::WebViewId;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use strum::IntoStaticStr;
 
+use crate::base::id::WebViewId;
 use crate::net_traits::fetch::headers::get_decode_and_split_header_name;
 use crate::net_traits::mime_classifier::{MediaType, MimeClassifier};
 use crate::net_traits::policy_container::PolicyContainer;
@@ -39,6 +38,7 @@ use crate::script::fetch::network_listener::{
 };
 use crate::script::scripting::fetching_options::ScriptFetchPriority;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 trait ValueForKeyInLinkHeader {
     fn has_key_in_link_header(&self, key: &str) -> bool;

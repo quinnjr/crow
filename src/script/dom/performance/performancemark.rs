@@ -7,9 +7,9 @@ use js::gc::HandleValue;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue};
 use js::rust::{HandleObject, MutableHandleValue};
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::PERFORMANCE_TIMING_ATTRIBUTES;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceMarkBinding::PerformanceMarkMethods;
 use crate::script::dom::bindings::error::{Error, Fallible};

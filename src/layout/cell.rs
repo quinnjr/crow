@@ -7,7 +7,7 @@ use std::ops::Deref;
 use std::sync::{Arc, Weak};
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
 #[derive(MallocSizeOf)]
 pub struct ArcRefCell<T> {

@@ -7,9 +7,8 @@ use std::collections::VecDeque;
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel::{GenericCallback, GenericSend};
-use servo_url::ImmutableOrigin;
 
+use crate::base::generic_channel::{GenericCallback, GenericSend};
 use crate::script::dom::bindings::codegen::Bindings::CacheStorageBinding::CacheStorageMethods;
 use crate::script::dom::bindings::error::Error;
 use crate::script::dom::bindings::refcounted::Trusted;
@@ -22,6 +21,7 @@ use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::script_bindings::root::DomRoot;
 use crate::storage_traits::cache_storage::{CacheStorageThreadMessage, CacheStorageThreadResponse};
 use crate::storage_traits::client_storage::{StorageIdentifier, StorageProxyMap, StorageType};
+use crate::url::ImmutableOrigin;
 
 /// <https://w3c.github.io/ServiceWorker/#cachestorage>
 #[dom_struct]

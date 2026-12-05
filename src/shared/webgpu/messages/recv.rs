@@ -7,15 +7,15 @@
 
 use arrayvec::ArrayVec;
 use serde::{Deserialize, Serialize};
-use servo_base::Epoch;
-use servo_base::generic_channel::{
-    GenericCallback, GenericOneshotSender, GenericSender, GenericSharedMemory,
-};
-use servo_base::id::PipelineId;
 use webrender_api::ImageKey;
 use webrender_api::euclid::default::Size2D;
 use webrender_api::units::DeviceIntSize;
 
+use crate::base::Epoch;
+use crate::base::generic_channel::{
+    GenericCallback, GenericOneshotSender, GenericSender, GenericSharedMemory,
+};
+use crate::base::id::PipelineId;
 use crate::pixels::{SharedSnapshot, SnapshotPixelFormat};
 use crate::webgpu_traits::id::*;
 use crate::webgpu_traits::{

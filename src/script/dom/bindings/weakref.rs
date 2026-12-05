@@ -7,8 +7,8 @@ use std::mem;
 use std::ops::{Deref, DerefMut, Drop};
 
 use js::jsapi::JSTracer;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::trace::JSTraceable;
 use crate::script_bindings::cell::DomRefCell;

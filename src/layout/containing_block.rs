@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use num_traits::Zero;
 use servo_arc::Arc as ServoArc;
 use style::properties::ComputedValues;

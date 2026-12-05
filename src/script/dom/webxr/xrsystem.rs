@@ -7,11 +7,11 @@ use std::cell::Cell;
 use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::PipelineId;
-use servo_config::pref;
 use stylo_atoms::Atom;
 
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::PipelineId;
+use crate::config::pref;
 use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::script::conversions::Convert;
 use crate::script::dom::SimpleEventTask;

@@ -19,6 +19,7 @@ use std::rc::{Rc, Weak};
 use std::time::Instant;
 use std::{os, ptr};
 
+use crow_macros::MallocSizeOf;
 use js::context::JSContext;
 use js::gc::StackGCVector;
 use js::glue::{
@@ -50,14 +51,12 @@ use js::rust::{
     Handle, HandleObject as RustHandleObject, HandleValue, IntoHandle, ParentRuntime,
     Runtime as RustRuntime, Trace,
 };
-use malloc_size_of::MallocSizeOfOps;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_config::opts::{self, DiagnosticsLoggingOption};
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::thread_state::{self, ThreadState};
 
 use crate::background_hang_monitor_api::ScriptHangAnnotation;
+use crate::config::opts::{self, DiagnosticsLoggingOption};
+use crate::config::pref;
+use crate::malloc_size_of::MallocSizeOfOps;
 use crate::profile_traits::mem::{Report, ReportKind};
 use crate::profile_traits::path;
 use crate::profile_traits::time::ProfilerCategory;
@@ -98,6 +97,7 @@ use crate::script::{DomTypeHolder, ScriptThread};
 use crate::script_bindings::reflector::DomObject;
 use crate::script_bindings::script_runtime::{mark_runtime_dead, runtime_is_alive, temp_cx};
 use crate::script_bindings::settings_stack::run_a_script;
+use crate::url::ServoUrl;
 
 static SECURITY_CALLBACKS: JSSecurityCallbacks = JSSecurityCallbacks {
     contentSecurityPolicyAllows: Some(content_security_policy_allows),

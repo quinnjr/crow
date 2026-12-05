@@ -19,8 +19,8 @@ use js::rust::{
     MutableHandleValue as SafeMutableHandleValue,
 };
 use rustc_hash::FxHashMap;
-use servo_base::id::{MessagePortId, MessagePortIndex};
 
+use crate::base::id::{MessagePortId, MessagePortIndex};
 use crate::constellation_traits::MessagePortImpl;
 use crate::script::dom::bindings::callback::RootedCallback;
 use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{

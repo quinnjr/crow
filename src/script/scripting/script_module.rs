@@ -36,9 +36,8 @@ use js::rust::wrappers2::{
 };
 use js::rust::{Handle, HandleValue, ToString, transform_str_to_source_text};
 use mime::Mime;
-use servo_config::pref;
-use servo_url::ServoUrl;
 
+use crate::config::pref;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::mime_classifier::MimeClassifier;
 use crate::net_traits::policy_container::PolicyContainer;
@@ -81,6 +80,7 @@ use crate::script::tasks::task::NonSendTaskBox;
 use crate::script::unminify::{ScriptSource, unminify_js};
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::DomObject;
+use crate::url::ServoUrl;
 
 #[derive(JSTraceable)]
 pub(crate) struct ModuleObject(RootedTraceableBox<Heap<*mut JSObject>>);

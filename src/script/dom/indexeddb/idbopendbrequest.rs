@@ -7,11 +7,10 @@ use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
 use js::rust::HandleValue;
-use servo_base::generic_channel::GenericSend;
-use servo_url::origin::ImmutableOrigin;
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::base::generic_channel::GenericSend;
 use crate::profile_traits::generic_callback::GenericCallback;
 use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBTransactionDurability;
 use crate::script::dom::bindings::codegen::Bindings::IDBOpenDBRequestBinding::IDBOpenDBRequestMethods;
@@ -32,6 +31,7 @@ use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::reflector::reflect_dom_object;
 use crate::storage_traits::client_storage::StorageProxyMap;
 use crate::storage_traits::indexeddb::{BackendResult, IndexedDBThreadMsg, SyncOperation};
+use crate::url::origin::ImmutableOrigin;
 
 #[derive(Clone)]
 struct OpenRequestListener {

@@ -9,13 +9,13 @@ mod media_thread;
 
 use std::sync::Mutex;
 
+use crow_macros::MallocSizeOf;
 use euclid::default::Size2D;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{self, GenericCallback, GenericReceiver, GenericSender};
-use servo_config::pref;
 
+use crate::base::generic_channel::{self, GenericCallback, GenericReceiver, GenericSender};
+use crate::config::pref;
 pub use crate::media::player::context::{GlApi, GlContext, NativeDisplay, PlayerGLContext};
 use crate::media_thread::media_thread::GLPlayerThread;
 use crate::paint_api::{

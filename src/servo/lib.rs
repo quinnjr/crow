@@ -57,8 +57,6 @@ pub extern crate crow_macros as tracing_macros;
 #[macro_use]
 extern crate log;
 #[macro_use]
-extern crate malloc_size_of_derive;
-#[macro_use]
 extern crate stylo_atoms;
 
 mod clipboard_delegate;
@@ -104,22 +102,18 @@ pub use keyboard_types::{Code, Key, KeyState, Location, Modifiers, NamedKey};
 // This should be replaced with an API on ServoBuilder.
 // See <https://github.com/servo/servo/issues/40950>.
 pub use resources;
-pub use servo_base::generic_channel::GenericSender;
-pub use servo_base::id::WebViewId;
-pub use servo_config::opts::{DiagnosticsLogging, DiagnosticsLoggingOption, Opts, OutputOptions};
-pub use servo_config::prefs::{PrefValue, Preferences, UserAgentPlatform};
-pub use servo_config::{opts, pref, prefs};
-pub use servo_geometry::{
-    DeviceIndependentIntRect, DeviceIndependentPixel, convert_rect_to_css_pixel,
-};
-pub use servo_url::ServoUrl;
 pub use style::Zero;
 pub use style_traits::CSSPixel;
 pub use webrender_api::units::{
     DeviceIntPoint, DeviceIntRect, DeviceIntSize, DevicePixel, DevicePoint, DeviceVector2D,
 };
 
+pub use crate::base::generic_channel::GenericSender;
+pub use crate::base::id::WebViewId;
 pub use crate::clipboard_delegate::{ClipboardDelegate, StringRequest};
+pub use crate::config::opts::{DiagnosticsLogging, DiagnosticsLoggingOption, Opts, OutputOptions};
+pub use crate::config::prefs::{PrefValue, Preferences, UserAgentPlatform};
+pub use crate::config::{opts, prefs};
 pub use crate::embedder_traits::user_contents::UserScript;
 pub use crate::embedder_traits::*;
 #[cfg(feature = "gamepad")]
@@ -127,6 +121,9 @@ pub use crate::gamepad_delegate::{
     GamepadDelegate, GamepadHapticEffectRequest, GamepadHapticEffectRequestType,
 };
 pub use crate::geolocation_delegate::{GeolocationDelegate, PositionRequest, PositionWatch};
+pub use crate::geometry::{
+    DeviceIndependentIntRect, DeviceIndependentPixel, convert_rect_to_css_pixel,
+};
 #[cfg(feature = "llm")]
 pub use crate::llm_process::{
     LLM_PROCESS_FLAG, LlmConfig, LlmEvent, LlmLoadError, LlmProcess, run_llm_process,
@@ -152,6 +149,7 @@ pub use crate::servo::run_content_process;
 pub use crate::servo::{Servo, ServoBuilder};
 pub use crate::servo_delegate::{ServoDelegate, ServoError};
 pub use crate::site_data_manager::{SiteData, SiteDataManager, StorageType};
+pub use crate::url::ServoUrl;
 pub use crate::user_content_manager::UserContentManager;
 pub use crate::webview::{WebView, WebViewBuilder};
 pub use crate::webview_delegate::{
@@ -431,3 +429,39 @@ pub mod media_player;
 #[doc(hidden)]
 #[path = "../shared/background_hang_monitor/lib.rs"]
 pub mod background_hang_monitor_api;
+
+#[doc(hidden)]
+#[path = "../xpath/src/lib.rs"]
+pub mod xpath;
+
+#[doc(hidden)]
+#[path = "../url/lib.rs"]
+pub mod url;
+
+#[doc(hidden)]
+#[path = "../timers/lib.rs"]
+pub mod timers;
+
+#[doc(hidden)]
+#[path = "../media/streams/lib.rs"]
+pub mod media_streams;
+
+#[doc(hidden)]
+#[path = "../media/traits/lib.rs"]
+pub mod media_traits;
+
+#[doc(hidden)]
+#[path = "../geometry/lib.rs"]
+pub mod geometry;
+
+#[doc(hidden)]
+#[path = "../shared/base/lib.rs"]
+pub mod base;
+
+#[doc(hidden)]
+#[path = "../config/lib.rs"]
+pub mod config;
+
+#[doc(hidden)]
+#[path = "../malloc_size_of/lib.rs"]
+pub mod malloc_size_of;

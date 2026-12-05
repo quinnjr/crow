@@ -9,7 +9,6 @@ use std::sync::Arc;
 use app_units::Au;
 use bitflags::bitflags;
 use itertools::Either;
-use servo_base::text::Utf32CodeUnits;
 use style::Zero;
 use style::computed_values::position::T as Position;
 use style::values::computed::BaselineShift;
@@ -20,6 +19,7 @@ use unicode_bidi::{BidiInfo, Level};
 
 use super::inline_box::{InlineBoxContainerState, InlineBoxIdentifier, InlineBoxTreePathToken};
 use super::{InlineFormattingContextLayout, LineBlockSizes, line_height};
+use crate::base::text::Utf32CodeUnits;
 use crate::fonts::{ShapedTextSlice, TrailingWhiteSpace};
 use crate::layout::cell::ArcRefCell;
 use crate::layout::containing_block::ContainingBlock;

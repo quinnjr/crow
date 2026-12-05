@@ -21,12 +21,12 @@ use fontconfig_sys::{
 use icu_locale_core::subtags::language;
 use libc::{c_char, c_int};
 use log::debug;
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod};
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
 use style::values::computed::{FontStyle, FontWeight, FontWidth};
 use unicode_script::Script;
 
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod};
 use crate::fonts::font::map_platform_values_to_style_values;
 use crate::fonts::platform::add_noto_fallback_families;
 use crate::fonts::{

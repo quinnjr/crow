@@ -7,14 +7,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use app_units::{Au, MAX_AU, MIN_AU};
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
+use crow_macros::MallocSizeOf;
 use euclid::Rect;
 use itertools::Itertools;
-use malloc_size_of_derive::MallocSizeOf;
 use once_cell::race::OnceBox;
 use servo_arc::Arc as ServoArc;
-use servo_base::id::{AtomicOptionScrollTreeNodeId, ScrollTreeNodeId};
-use servo_base::print_tree::PrintTree;
-use servo_geometry::f32_rect_to_au_rect;
 use style::Zero;
 use style::computed_values::border_collapse::T as BorderCollapse;
 use style::computed_values::overflow_x::T as ComputedOverflow;
@@ -22,6 +19,9 @@ use style::logical_geometry::WritingMode;
 use style::properties::ComputedValues;
 
 use super::{BaseFragment, BaseFragmentInfo, CollapsedBlockMargins, Fragment, FragmentFlags};
+use crate::base::id::{AtomicOptionScrollTreeNodeId, ScrollTreeNodeId};
+use crate::base::print_tree::PrintTree;
+use crate::geometry::f32_rect_to_au_rect;
 use crate::layout::SharedStyle;
 use crate::layout::display_list::{ClipId, ToWebRender};
 use crate::layout::formatting_contexts::Baselines;

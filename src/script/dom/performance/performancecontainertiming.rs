@@ -5,11 +5,11 @@
 use crow_macros::dom_struct;
 use euclid::Box2D;
 use js::context::JSContext;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 use webrender_api::units::LayoutPixel;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceContainerTimingBinding::PerformanceContainerTimingMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;

@@ -8,7 +8,6 @@ use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_url::ServoUrl;
 
 use crate::script::dom::MoveContext;
 use crate::script::dom::bindings::codegen::Bindings::HTMLBaseElementBinding::HTMLBaseElementMethods;
@@ -24,6 +23,7 @@ use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
 use crate::script::dom::security::csp::CspReporting;
 use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct HTMLBaseElement {

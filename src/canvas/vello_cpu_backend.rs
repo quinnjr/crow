@@ -8,19 +8,19 @@ use std::sync::Arc;
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use kurbo::Shape;
-use malloc_size_of::MallocSizeOf;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_config::pref;
 use vello_cpu::{RenderSettings, kurbo, peniko};
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags};
 
+use crate::base::generic_channel::GenericSharedMemory;
 use crate::canvas::backend::{CanvasStoreSizesPerType, Convert, GenericDrawTarget};
 use crate::canvas::canvas_data::Filter;
 use crate::canvas_traits::canvas::{
     CompositionOptions, CompositionOrBlending, CompositionStyle, FillOrStrokeStyle, FillRule,
     LineOptions, Path, ShadowOptions, TextRun,
 };
+use crate::config::pref;
 use crate::fonts::FontIdentifier;
+use crate::malloc_size_of::MallocSizeOf;
 use crate::paint_api::SerializableImageData;
 use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use crate::profile_traits::mem::ReportKind;
@@ -181,7 +181,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
 
     fn canvas_store_sizes(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> Option<Vec<CanvasStoreSizesPerType>> {
         Some(vec![CanvasStoreSizesPerType {
             name: "backing-buffer",

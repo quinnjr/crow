@@ -4,7 +4,6 @@ members = [
     "chrome",
     "src/media/examples",
     "src/svg",
-    "src/xpath",
     "ffi/capi",
     "support/git-hooks",
     "tests/capi",
@@ -149,7 +148,6 @@ libc = "0.2"
 llama-rs = { version = "0.24.0", default-features = false, features = ["cpu"] }
 log = "0.4.35"
 mach2 = "0.8"
-malloc_size_of_derive = "0.1"
 markup5ever = "0.40"
 memmap2 = "0.9.12"
 mime = "0.3.18"
@@ -304,18 +302,9 @@ zeroize = "1.9"
 extensions = { package = "crow-extensions", version = "=0.9.0", path = "src/extensions" }
 crow_macros = { package = "crow-macros", version = "=0.9.0", path = "src/macros" }
 hyper_serde = { package = "servo-hyper-serde", version = "=0.9.0", path = "src/hyper_serde" }
-malloc_size_of = { package = "servo-malloc-size-of", version = "=0.9.0", path = "src/malloc_size_of" }
 crow = { version = "=0.9.0", path = "src/servo", default-features = false }
 servo-allocator = { version = "=0.9.0", path = "src/allocator" }
-servo-base = { version = "=0.9.0", path = "src/shared/base" }
-servo-config = { version = "=0.9.0", path = "src/config" }
-servo-geometry = { version = "=0.9.0", path = "src/geometry" }
-servo-media-streams = { version = "=0.9.0", path = "src/media/streams" }
-servo-media-traits = { version = "=0.9.0", path = "src/media/traits" }
-servo-url = { version = "=0.9.0", path = "src/url" }
 servo-webvtt = { version = "=0.9.0", path = "src/webvtt" }
-timers = { package = "servo-timers", version = "=0.9.0", path = "src/timers" }
-xpath = { package = "servo-xpath", version = "=0.9.0", path = "src/xpath" }
 # End workspace-version dependencies - Don't change this comment, we grep for it in scripts!
 
 [workspace.lints.clippy]

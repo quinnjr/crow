@@ -15,18 +15,18 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
-use servo_base::generic_channel::{self, GenericSharedMemory};
-use servo_config::pref;
 use url::Host;
 use webrender_api::ImageKey;
 
 use super::validations::types::TexImageTarget;
+use crate::base::generic_channel::{self, GenericSharedMemory};
 use crate::canvas_traits::webgl::WebGLError::*;
 use crate::canvas_traits::webgl::{
     AlphaTreatment, GLContextAttributes, InternalFormatParameter, TexComponentType, TexDataType,
     TexFormat, WebGLCommand, WebGLContextId, WebGLResult, WebGLVersion, YAxisTreatment,
     webgl_channel,
 };
+use crate::config::pref;
 use crate::pixels::{Alpha, Snapshot};
 use crate::script::canvas_context::CanvasContext;
 #[cfg(feature = "webxr")]

@@ -5,8 +5,8 @@
 use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use servo_config::pref;
 
+use crate::config::pref;
 use crate::script::dom::bindings::codegen::Bindings::WorkerNavigatorBinding::WorkerNavigatorMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};

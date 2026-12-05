@@ -18,19 +18,18 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
+use crow_macros::MallocSizeOf;
 use log::{trace, warn};
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
 use rand::{Rng, rng};
 use resource::{ResourceArrayType, ResourceAvailable};
 use rustc_hash::FxHashMap;
 use serde::Serialize;
 use serde_json::{Map, Number, Value};
-use servo_base::generic_channel::{self, GenericSender};
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_config::pref;
 use uuid::Uuid;
 
+use crate::base::generic_channel::{self, GenericSender};
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
+use crate::config::pref;
 use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
 use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::console::{
@@ -59,6 +58,7 @@ use crate::devtools_traits::{
     ScriptToDevtoolsControlMsg, SourceInfo, WorkerId, get_time_stamp,
 };
 use crate::embedder_traits::{AllowOrDeny, EmbedderMsg, EmbedderProxy};
+use crate::malloc_size_of::MallocSizeOf;
 use crate::profile_traits::path;
 
 mod actor;

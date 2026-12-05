@@ -13,9 +13,9 @@ use std::rc::Rc;
 use std::thread::sleep;
 use std::time::Duration;
 
+use crow::config::prefs::Preferences;
 use crow::{InputEvent, JSValue, MouseButton, MouseMoveEvent, WebView, WebViewBuilder};
 use euclid::Point2D;
-use servo_config::prefs::Preferences;
 use url::Url;
 use webrender_api::units::DevicePoint;
 

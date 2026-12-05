@@ -18,10 +18,10 @@ use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::Uint8;
-#[cfg(feature = "brotli-compression-stream")]
-use malloc_size_of::MallocShallowSizeOf;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
+#[cfg(feature = "brotli-compression-stream")]
+use crate::malloc_size_of::MallocShallowSizeOf;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
 use crate::script::dom::bindings::codegen::Bindings::CompressionStreamBinding::{
     CompressionFormat, CompressionStreamMethods,

@@ -5,13 +5,13 @@
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use euclid::default::Size2D;
-use servo_base::generic_channel::{GenericCallback, GenericSharedMemory};
-use servo_base::id::WebViewId;
 use webrender_api::{
     ExternalImageData, ExternalImageId, ExternalImageType, ImageBufferKind, ImageDescriptor,
     ImageDescriptorFlags, ImageFormat, ImageKey,
 };
 
+use crate::base::generic_channel::{GenericCallback, GenericSharedMemory};
+use crate::base::id::WebViewId;
 use crate::layout_api::MediaFrame;
 use crate::media::player::video::{VideoFrame, VideoFrameRenderer};
 use crate::media_thread::{GLPlayerMsg, GLPlayerMsgForward, WindowGLContext};

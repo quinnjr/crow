@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
 use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, AudioScheduledSourceNodeMessage, BlockInfo, ChannelInfo,

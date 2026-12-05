@@ -25,7 +25,6 @@ use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
 use libc::{self, uintptr_t};
-use servo_base::id::PipelineId;
 use smallvec::SmallVec;
 use style::Atom;
 use style::context::QuirksMode;
@@ -37,6 +36,7 @@ use style_traits::CSSPixel;
 use uuid::Uuid;
 use xml5ever::{local_name, serialize as xml_serialize};
 
+use crate::base::id::PipelineId;
 use crate::embedder_traits::{MouseButton, UntrustedNodeAddress};
 use crate::layout_api::{
     AccessibilityDamage, AxesOverflow, BoxAreaType, CSSPixelRectVec, GenericLayoutData,
@@ -1947,7 +1947,7 @@ impl Node {
                 return false;
             };
             !root.is_user_agent_widget() ||
-                servo_config::pref!(inspector_show_servo_internal_shadow_roots)
+                crate::config::pref!(inspector_show_servo_internal_shadow_roots)
         });
 
         let num_children = if is_shadow_host {

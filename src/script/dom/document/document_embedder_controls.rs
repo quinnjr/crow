@@ -10,11 +10,10 @@ use app_units::Au;
 use euclid::{Point2D, Rect, Size2D};
 use js::context::JSContext;
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::generic_channel::GenericSend;
-use servo_url::ServoUrl;
 use style_traits::CSSPixel;
 
+use crate::base::Epoch;
+use crate::base::generic_channel::GenericSend;
 use crate::embedder_traits::{
     ClipboardAction, ContextMenuAction, ContextMenuElementInformation,
     ContextMenuElementInformationFlags, ContextMenuItem, ContextMenuRequest, EmbedderControlId,
@@ -40,6 +39,7 @@ use crate::script_bindings::codegen::GenericBindings::HistoryBinding::HistoryMet
 use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
 use crate::script_bindings::inheritance::Castable;
 use crate::script_bindings::root::{Dom, DomRoot};
+use crate::url::ServoUrl;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

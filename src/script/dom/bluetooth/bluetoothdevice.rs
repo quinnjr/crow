@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use servo_base::generic_channel::GenericSender;
 
+use crate::base::generic_channel::GenericSender;
 use crate::bluetooth_traits::{
     BluetoothCharacteristicMsg, BluetoothDescriptorMsg, BluetoothRequest, BluetoothResponse,
     BluetoothServiceMsg,

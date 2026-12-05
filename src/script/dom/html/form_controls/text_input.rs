@@ -9,11 +9,11 @@ use std::ops::Range;
 
 use app_units::Au;
 use js::context::JSContext;
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::WebViewId;
-use servo_base::text::{AssumeUnder4GB, RangeAny, Utf8CodeUnits, Utf16CodeUnits, Utf32CodeUnits};
-use servo_base::{Rope, RopeIndex, RopeMovement, RopeSlice};
 
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::WebViewId;
+use crate::base::text::{AssumeUnder4GB, RangeAny, Utf8CodeUnits, Utf16CodeUnits, Utf32CodeUnits};
+use crate::base::{Rope, RopeIndex, RopeMovement, RopeSlice};
 use crate::embedder_traits::{
     EditingAction, EditingDirection, EditingMotion, EmbedderMsg, ModifySelection,
     ScriptToEmbedderChan,

@@ -12,7 +12,6 @@ use cssparser::Parser;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use servo_url::ServoUrl;
 use style::attr::{AttrValue, parse_double};
 use style::parser::ParserContext;
 use style::str::char_is_whitespace;
@@ -39,6 +38,7 @@ use crate::script::dom::node::{
     ChildrenMutation, CloneChildrenFlag, Node, NodeDamage, NodeTraits, UnbindContext,
 };
 use crate::script::dom::svg::svggraphicselement::SVGGraphicsElement;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct SVGSVGElement {

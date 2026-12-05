@@ -31,7 +31,6 @@ use js::rust::{
     HandleObject, HandleValue, MutableHandleObject, RealmOptions, define_methods,
     define_properties, get_object_class, is_dom_class, maybe_wrap_object,
 };
-use servo_url::MutableOrigin;
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::Globals::Globals;
@@ -46,6 +45,7 @@ use crate::script_bindings::principals::ServoJSPrincipals;
 use crate::script_bindings::utils::{
     DOM_PROTOTYPE_SLOT, DOMJSClass, JSCLASS_DOM_GLOBAL, ProtoOrIfaceArray, get_proto_or_iface_array,
 };
+use crate::url::MutableOrigin;
 
 /// The class of a non-callback interface object.
 #[derive(Clone, Copy)]

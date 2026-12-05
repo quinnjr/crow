@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::time;
 
 use crossbeam_channel::Sender;
+use crow_macros::MallocSizeOf;
 use log::{debug, error, warn};
-use malloc_size_of_derive::MallocSizeOf;
 use ohos_media_sys::avformat::{
     OH_AVFormat, OH_AVFormat_GetFloatValue, OH_AVFormat_GetIntValue, OH_AVFormat_GetLongValue,
 };
@@ -19,9 +19,9 @@ use ohos_media_sys::avplayer_base::{
     OH_PLAYER_SEEK_POSITION, OH_PLAYER_STATE, OH_PLAYER_STATE_CHANGE_REASON,
     OH_PLAYER_VIDEO_HEIGHT, OH_PLAYER_VIDEO_WIDTH, OH_PLAYER_VOLUME,
 };
-use servo_base::generic_channel::{GenericCallback, GenericReceiver, channel};
 use yuv::yuv_nv12_to_bgra;
 
+use crate::base::generic_channel::{GenericCallback, GenericReceiver, channel};
 use crate::media::{BackendMsg, ClientContextId, MediaInstance, MediaInstanceError};
 use crate::media_ohos::ohos_media::avplayer::OhosPlayer as OhosPlayerInner;
 #[cfg(not(sdk_api_21))]

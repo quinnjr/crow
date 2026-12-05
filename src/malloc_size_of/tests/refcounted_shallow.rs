@@ -11,7 +11,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use servo_malloc_size_of::{MallocSizeOfOps, MallocUnconditionalShallowSizeOf};
+use crow::malloc_size_of::{MallocSizeOfOps, MallocUnconditionalShallowSizeOf};
 
 // Large enough to ensure rounding up occurs.
 const PAYLOAD: usize = 100;

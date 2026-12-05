@@ -26,14 +26,13 @@ use js::context::JSContext;
 use js::jsapi::{GCReason, JSGCParamKey, JSTracer};
 use js::realm::CurrentRealm;
 use js::rust::wrappers2::{JS_GC, JS_GetGCParameter};
-use malloc_size_of::malloc_size_of_is_0;
 use rustc_hash::FxHashMap;
-use servo_base::id::PipelineId;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 use swapper::{Swapper, swapper};
 use uuid::Uuid;
 
+use crate::base::id::PipelineId;
+use crate::malloc_size_of::malloc_size_of_is_0;
 use crate::net_traits::policy_container::PolicyContainer;
 use crate::net_traits::request::{
     Destination, NetworkPartitionKey, Origin, PreloadedResources, RequestClient,
@@ -67,6 +66,7 @@ use crate::script::tasks::task_source::TaskSourceName;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 // Magic numbers
 const WORKLET_THREAD_POOL_SIZE: u32 = 3;

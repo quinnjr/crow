@@ -9,8 +9,9 @@ use std::str::FromStr;
 
 use euclid::Scale;
 use serde::{Deserialize, Serialize};
-use servo_geometry::DeviceIndependentPixel;
 use style_traits::CSSPixel;
+
+use crate::geometry::DeviceIndependentPixel;
 
 /// Default viewport constraints
 ///

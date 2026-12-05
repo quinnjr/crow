@@ -18,13 +18,12 @@ use js::jsval::{JSVal, ObjectValue, UndefinedValue};
 use js::realm::AutoRealm;
 use js::rust::wrappers2::{Call, Construct1, JS_ClearPendingException, NewArrayObject};
 use js::rust::{HandleValue, MutableHandle};
-use servo_base::id::PipelineId;
-use servo_config::pref;
-use servo_url::{MutableOrigin, ServoUrl};
 use style_traits::{CSSPixel, SpeculativePainter};
 use stylo_atoms::Atom;
 use webrender_api::units::DevicePixel;
 
+use crate::base::id::PipelineId;
+use crate::config::pref;
 use crate::net_traits::image_cache::ImageCache;
 use crate::pixels::PixelFormat;
 use crate::script::dom::bindings::codegen::Bindings::PaintWorkletGlobalScopeBinding;
@@ -48,6 +47,7 @@ use crate::script_bindings::interfaces::HasOrigin;
 use crate::script_bindings::js::JS_IsExceptionPending;
 use crate::script_bindings::reflector::DomObject;
 use crate::script_traits::{DrawAPaintImageResult, PaintWorkletError, Painter};
+use crate::url::{MutableOrigin, ServoUrl};
 
 /// <https://drafts.css-houdini.org/css-paint-api/#paintworkletglobalscope>
 #[dom_struct]
@@ -515,7 +515,7 @@ impl Painter for WorkletPainter {
             .expect("Locking a painter.")
             .schedule_a_worklet_task(Box::new(draw_a_paint_image_task));
 
-        let timeout = pref!(dom_worklet_timeout_ms) as u64;
+        let timeout = pref!(dom_worklet_timeout_ms);
 
         receiver
             .recv_timeout(Duration::from_millis(timeout))

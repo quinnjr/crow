@@ -11,13 +11,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use atomic_refcell::AtomicRefCell;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
-use servo_base::generic_channel::{self, GenericSender, channel};
-use servo_base::id::{PipelineId, TEST_PIPELINE_ID};
 use uuid::Uuid;
 
+use crate::base::generic_channel::{self, GenericSender, channel};
+use crate::base::id::{PipelineId, TEST_PIPELINE_ID};
 use crate::devtools::actor::{Actor, ActorError, ActorRegistry};
 use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::environment::EnvironmentActor;

@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow_macros::MallocSizeOf;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{self, GenericCallback, GenericReceiver, GenericSender};
-use servo_base::id::PipelineId;
 
+use crate::base::generic_channel::{self, GenericCallback, GenericReceiver, GenericSender};
+use crate::base::id::PipelineId;
 use crate::embedder_traits::EventLoopWaker;
 use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::webxr_api::{

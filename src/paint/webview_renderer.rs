@@ -9,10 +9,7 @@ use std::rc::Rc;
 use crossbeam_channel::Sender;
 use euclid::{Box2D, Rect, Scale, Size2D, Vector2D};
 use log::{debug, warn};
-use malloc_size_of::MallocSizeOf;
 use rustc_hash::FxHashMap;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_geometry::{DeviceIndependentPixel, FastLayoutTransform, au_rect_to_f32_rect};
 use style_traits::CSSPixel;
 use webrender::RenderApi;
 use webrender_api::units::{
@@ -21,6 +18,7 @@ use webrender_api::units::{
 };
 use webrender_api::{DocumentId, ExternalScrollId, PropertyBindingKey, ScrollLocation};
 
+use crate::base::id::{PipelineId, WebViewId};
 use crate::constellation_traits::{
     EmbedderToConstellationMessage, ScrollStateUpdate, WindowSizeType,
 };
@@ -29,6 +27,8 @@ use crate::embedder_traits::{
     PaintHitTestResult, Scroll, TouchEvent, TouchEventType, ViewportDetails, WebViewPoint,
     WheelEvent,
 };
+use crate::geometry::{DeviceIndependentPixel, FastLayoutTransform, au_rect_to_f32_rect};
+use crate::malloc_size_of::MallocSizeOf;
 use crate::paint::paint::RepaintReason;
 use crate::paint::painter::Painter;
 use crate::paint::pinch_zoom::PinchZoom;
@@ -1174,7 +1174,7 @@ impl WebViewRenderer {
 
     pub(crate) fn scroll_trees_memory_usage(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> usize {
         self.pipelines
             .values()

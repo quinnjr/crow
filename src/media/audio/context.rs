@@ -7,8 +7,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::Builder;
 
-use malloc_size_of_derive::MallocSizeOf;
-use servo_media_traits::{BackendMsg, ClientContextId, MediaInstance, MediaInstanceError};
+use crow_macros::MallocSizeOf;
 
 use crate::media_audio::AudioBackend;
 use crate::media_audio::audio_node::{AudioNodeInit, AudioNodeMessage, ChannelInfo};
@@ -16,6 +15,7 @@ use crate::media_audio::decoder::{AudioDecoder, AudioDecoderCallbacks, AudioDeco
 use crate::media_audio::graph::{AudioGraph, InputPort, NodeId, OutputPort, PortId};
 use crate::media_audio::render_thread::{AudioRenderThread, AudioRenderThreadMsg, SinkEosCallback};
 use crate::media_audio::sink::AudioSinkError;
+use crate::media_traits::{BackendMsg, ClientContextId, MediaInstance, MediaInstanceError};
 
 /// Describes the state of the audio context on the control thread.
 #[derive(Clone, Copy, Debug, PartialEq, MallocSizeOf)]

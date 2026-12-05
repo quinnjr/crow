@@ -10,8 +10,8 @@ use js::jsapi::Heap;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use servo_config::prefs::{self, PrefValue, Preferences};
 
+use crate::config::prefs::{self, PrefValue, Preferences};
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::profile_traits::mem::MemoryReportResult;
 use crate::script::dom::bindings::codegen::Bindings::ServoInternalsBinding::ServoInternalsMethods;

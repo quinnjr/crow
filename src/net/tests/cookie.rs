@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 use crow::net::cookie::ServoCookie;
 use crow::net::cookie_storage::CookieStorage;
 use crow::net_traits::CookieSource;
-use servo_url::ServoUrl;
+use crow::url::ServoUrl;
 use time::macros::datetime;
 
 #[test]

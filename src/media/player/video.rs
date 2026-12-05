@@ -4,8 +4,9 @@
 
 use std::sync::Arc;
 
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
+
+use crate::malloc_size_of::MallocSizeOf;
 
 #[derive(Clone, MallocSizeOf)]
 pub enum VideoFrameData {

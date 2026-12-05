@@ -5,13 +5,13 @@
 use std::thread;
 use std::time::Duration;
 
+use crow_macros::MallocSizeOf;
 use euclid::{Point2D, Rect, RigidTransform3D, Size2D};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
-use servo_base::id::PainterId;
 
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
+use crate::base::id::PainterId;
 use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::webxr_api::{
     ContextId, DeviceAPI, Error, Event, Floor, Frame, FrameUpdateEvent, HitTestId, HitTestSource,

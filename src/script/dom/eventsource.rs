@@ -19,7 +19,6 @@ use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
 use js::rust::HandleObject;
 use mime::{self, Mime};
-use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
 use crate::net_traits::fetch::fetch_controller::FetchController;
@@ -48,6 +47,7 @@ use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
+use crate::url::ServoUrl;
 
 const DEFAULT_RECONNECTION_TIME: Duration = Duration::from_millis(5000);
 

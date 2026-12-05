@@ -13,7 +13,6 @@ use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
 use crate::layout_api::{HTMLMediaData, MediaMetadata};
@@ -50,6 +49,7 @@ use crate::script::fetch::network_listener::{self, FetchResponseListener, Resour
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::error::Fallible;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct HTMLVideoElement {

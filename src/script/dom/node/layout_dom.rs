@@ -5,13 +5,12 @@
 //! Methods for layout of node
 
 use atomic_refcell::AtomicRef;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
-use servo_url::ServoUrl;
 use style::dom::OpaqueNode;
 use style::selector_parser::PseudoElement;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 use crate::layout_api::{
     GenericLayoutData, HTMLCanvasData, HTMLMediaData, LayoutElementType, LayoutNodeType,
     SVGElementData,
@@ -36,6 +35,7 @@ use crate::script::dom::{Node, NodeFlags};
 use crate::script_bindings::codegen::InheritTypes::{
     ElementTypeId, HTMLElementTypeId, SVGElementTypeId, SVGGraphicsElementTypeId,
 };
+use crate::url::ServoUrl;
 
 impl<'dom> LayoutDom<'dom, Node> {
     #[inline]

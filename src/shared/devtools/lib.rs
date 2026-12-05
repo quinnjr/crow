@@ -19,23 +19,23 @@ use std::collections::HashMap;
 use std::net::TcpStream;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use crow_macros::MallocSizeOf;
 use http::{HeaderMap, Method};
-use malloc_size_of_derive::MallocSizeOf;
 use serde::de::{Error, Visitor};
 use serde::{Deserialize, Serialize};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSender;
-pub use servo_base::id::WorkerId;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_url::ServoUrl;
 use uuid::Uuid;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSender;
+pub use crate::base::id::WorkerId;
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 pub use crate::embedder_traits::ConsoleLogLevel;
 use crate::embedder_traits::Theme;
 use crate::net_traits::TlsSecurityInfo;
 use crate::net_traits::http_status::HttpStatus;
 use crate::net_traits::request::Destination;
 use crate::profile_traits::mem::ReportsChan;
+use crate::url::ServoUrl;
 
 // Information would be attached to NewGlobal to be received and show in devtools.
 // Extend these fields if we need more information.

@@ -12,6 +12,7 @@ use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
+use crow_macros::MallocSizeOf;
 use headers::{
     CacheControl, ContentRange, ContentType, Expires, HeaderMapExt, LastModified, Pragma, Range,
     Vary,
@@ -19,24 +20,23 @@ use headers::{
 use http::{HeaderMap, Method, StatusCode, header};
 use hyper_serde::Serde;
 use log::{debug, error, info};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::{Mutex as ParkingLotMutex, RwLock as ParkingLotRwLock};
 use quick_cache::sync::{Cache, PlaceholderGuard};
 use quick_cache::{DefaultHashBuilder, Lifecycle, UnitWeighter};
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use tokio::sync::mpsc::{UnboundedSender as TokioSender, unbounded_channel as unbounded};
 use tokio::sync::{OwnedRwLockWriteGuard, RwLock as TokioRwLock};
 
+use crate::config::pref;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net::disk_cache::DiskCache;
 use crate::net::fetch::methods::{Data, DoneChannel};
 use crate::net_traits::http_status::HttpStatus;
 use crate::net_traits::request::{CacheMode, Request};
 use crate::net_traits::response::{Response, ResponseBody};
 use crate::net_traits::{CacheEntryDescriptor, Metadata, ResourceFetchTiming};
+use crate::url::ServoUrl;
 
 /// A duration in seconds.
 ///

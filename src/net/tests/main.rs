@@ -8,6 +8,9 @@
 // channel or stop a thread, so the tests keep clones clippy calls redundant.
 #![allow(clippy::redundant_clone)]
 
+// The MallocSizeOf derive names `crate::malloc_size_of`.
+use crow::malloc_size_of;
+
 mod cookie;
 mod cookie_http_state;
 mod cookie_jar_crypto;
@@ -62,9 +65,9 @@ use crow::net_traits::blob_url_store::BlobTokenCommunicator;
 use crow::net_traits::filemanager_thread::FileTokenCheck;
 use crow::net_traits::request::Request;
 use crow::net_traits::response::Response;
+use crow::url::{ImmutableOrigin, ServoUrl};
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 
 const DEFAULT_USER_AGENT: &str = "Such Browser. Very Layout. Wow.";

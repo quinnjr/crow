@@ -13,9 +13,9 @@ use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use js::typedarray::{ArrayBufferU8, Uint8};
 use rustc_hash::FxHashMap;
-use servo_base::id::{BlobId, BlobIndex};
 use uuid::Uuid;
 
+use crate::base::id::{BlobId, BlobIndex};
 use crate::constellation_traits::{BlobData, BlobImpl};
 use crate::net_traits::filemanager_thread::RelativePos;
 use crate::script::dom::RootedPromise;

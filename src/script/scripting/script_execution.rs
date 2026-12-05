@@ -28,9 +28,8 @@ use js::rust::{
     CompileOptionsWrapper, HandleValue, MutableHandleValue, transform_str_to_source_text,
 };
 use js::spacey::{Completion, RealmId, evaluate_in_realm, evaluate_typescript_in_realm};
-use servo_config::pref;
-use servo_url::ServoUrl;
 
+use crate::config::pref;
 use crate::script::DomTypeHolder;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::error::{
@@ -47,6 +46,7 @@ use crate::script_bindings::cformat;
 use crate::script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
 use crate::script_bindings::settings_stack::run_a_script;
 use crate::script_bindings::trace::RootedTraceableBox;
+use crate::url::ServoUrl;
 
 /// Options that were used when creating a script.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf)]

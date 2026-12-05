@@ -4,8 +4,8 @@
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel::GenericSender;
 
+use crate::base::generic_channel::GenericSender;
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::FakeXRDeviceBinding::FakeXRRigidTransformInit;
 use crate::script::dom::bindings::codegen::Bindings::FakeXRInputControllerBinding::{

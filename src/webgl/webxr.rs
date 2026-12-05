@@ -6,9 +6,9 @@ use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
-use servo_base::id::PainterId;
 use surfman::{Context, Device};
 
+use crate::base::id::PainterId;
 use crate::canvas_traits::webgl::{
     GenericSender, WebGLMsg, WebXRCommand, WebXRLayerManagerId, webgl_channel,
 };

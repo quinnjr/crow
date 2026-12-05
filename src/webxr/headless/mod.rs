@@ -7,9 +7,9 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use euclid::{Point2D, RigidTransform3D};
-use servo_base::generic_channel::GenericReceiver;
 use surfman::chains::SwapChains;
 
+use crate::base::generic_channel::GenericReceiver;
 use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::webxr_api::util::{self, ClipPlanes, HitTestList};
 use crate::webxr_api::{

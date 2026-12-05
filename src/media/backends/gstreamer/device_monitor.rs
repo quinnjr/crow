@@ -6,7 +6,8 @@ use std::cell::RefCell;
 
 use gstreamer::DeviceMonitor as GstDeviceMonitor;
 use gstreamer::prelude::*;
-use servo_media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceKind, MediaDeviceMonitor};
+
+use crate::media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceKind, MediaDeviceMonitor};
 
 pub struct GStreamerDeviceMonitor {
     devices: RefCell<Option<Vec<MediaDeviceInfo>>>,

@@ -10,23 +10,22 @@ use base64::Engine as _;
 use base64::engine::general_purpose;
 use bytes::Bytes;
 use content_security_policy as csp;
+use crow_macros::MallocSizeOf;
 use headers::{AccessControlExposeHeaders, ContentType, HeaderMapExt};
 use http::header::{self, HeaderMap, HeaderName, RANGE};
 use http::{HeaderValue, Method, StatusCode};
 use ipc_channel::ipc;
 use log::{debug, trace, warn};
-use malloc_size_of_derive::MallocSizeOf;
 use mime::{self, Mime};
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use rustls_pki_types::CertificateDer;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::CallbackSetter;
-use servo_base::id::PipelineId;
-use servo_url::{Host, ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::mpsc::{UnboundedReceiver as TokioReceiver, UnboundedSender as TokioSender};
 
+use crate::base::generic_channel::CallbackSetter;
+use crate::base::id::PipelineId;
 use crate::embedder_traits::resources::{self, Resource};
 use crate::net::connector::CACertificates;
 #[cfg(feature = "devtools")]
@@ -61,6 +60,7 @@ use crate::net_traits::{
     WebSocketNetworkEvent, set_default_accept_language,
 };
 use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::url::{Host, ImmutableOrigin, ServoUrl};
 
 pub type Target<'a> = &'a mut (dyn FetchTaskTarget + Send);
 

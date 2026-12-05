@@ -5,8 +5,8 @@
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_config::pref;
 
+use crate::config::pref;
 use crate::script::dom::bindings::error::{report_pending_exception, throw_dom_exception};
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::reflector::DomGlobal;

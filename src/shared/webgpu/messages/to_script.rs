@@ -5,8 +5,8 @@
 //! IPC messages that are sent to the ScriptThread.
 
 use serde::{Deserialize, Serialize};
-use servo_base::id::PipelineId;
 
+use crate::base::id::PipelineId;
 use crate::webgpu_traits::id::{
     AdapterId, BindGroupId, BindGroupLayoutId, BufferId, CommandBufferId, CommandEncoderId,
     ComputePassEncoderId, ComputePipelineId, DeviceId, ExternalTextureId, PipelineLayoutId,

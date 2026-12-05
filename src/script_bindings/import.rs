@@ -95,9 +95,9 @@ pub(crate) mod module {
         JS_CALLEE, JSCLASS_GLOBAL_SLOT_COUNT, JSCLASS_IS_GLOBAL, JSCLASS_RESERVED_SLOTS_MASK,
         typedarray,
     };
-    pub(crate) use servo_config::pref;
 
     pub(crate) use super::base::*;
+    pub(crate) use crate::config::pref;
     pub(crate) use crate::script_bindings::codegen::Globals::Globals;
     pub(crate) use crate::script_bindings::codegen::{PrototypeList, RegisterBindings};
     pub(crate) use crate::script_bindings::constant::{ConstantSpec, ConstantVal};

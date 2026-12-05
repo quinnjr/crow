@@ -6,10 +6,10 @@ use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
 use num_traits::ToPrimitive;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_config::pref;
 use time::Duration;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::config::pref;
 use crate::script::dom::bindings::codegen::Bindings::DocumentTimelineBinding::DocumentTimelineMethods;
 use crate::script::dom::types::{AnimationTimeline, Window};
 use crate::script_bindings::codegen::GenericBindings::DocumentTimelineBinding::DocumentTimelineOptions;

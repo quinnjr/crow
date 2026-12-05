@@ -10,16 +10,15 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::thread;
 
+use crow_macros::MallocSizeOf;
 use log::{debug, error, trace, warn};
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
 use rusqlite::Error as RusqliteError;
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender, ReceiveError};
-use servo_base::threadpool::ThreadPool;
-use servo_url::origin::ImmutableOrigin;
 use uuid::Uuid;
 
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender, ReceiveError};
+use crate::base::threadpool::ThreadPool;
+use crate::malloc_size_of::MallocSizeOf;
 use crate::profile_traits::generic_callback::GenericCallback;
 use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
@@ -33,6 +32,7 @@ use crate::storage_traits::indexeddb::{
     DbResult, IndexedDBIndex, IndexedDBObjectStore, IndexedDBThreadMsg, IndexedDBTxnMode, KeyPath,
     SyncOperation, TxnCompleteMsg,
 };
+use crate::url::origin::ImmutableOrigin;
 
 pub trait IndexedDBThreadFactory {
     fn new(mem_profiler_chan: MemProfilerChan, reporter_name: String) -> Self;
@@ -2493,14 +2493,14 @@ impl IndexedDBManager {
 
 #[cfg(test)]
 mod tests {
-    use servo_base::generic_channel;
-    use servo_base::threadpool::ThreadPool;
-    use servo_url::ImmutableOrigin;
     use url::Host;
 
     use super::{IndexedDBDescription, IndexedDBEnvironment};
+    use crate::base::generic_channel;
+    use crate::base::threadpool::ThreadPool;
     use crate::storage::indexeddb::engines::SqliteEngine;
     use crate::storage_traits::indexeddb::{IndexedDBTxnMode, KeyPath};
+    use crate::url::ImmutableOrigin;
 
     fn test_origin() -> ImmutableOrigin {
         ImmutableOrigin::Tuple(

@@ -6,7 +6,6 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use log::warn;
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, is_cjk};
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
 use style::values::computed::{
@@ -14,6 +13,7 @@ use style::values::computed::{
 };
 
 use super::xml::{Attribute, Node};
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod, is_cjk};
 use crate::fonts::{
     FallbackFontSelectionOptions, FontIdentifier, FontTemplate, FontTemplateDescriptor,
     LocalFontIdentifier, LowercaseFontFamilyName,

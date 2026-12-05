@@ -4,12 +4,11 @@
 
 use std::marker::PhantomData;
 
-use crow_macros::{JSTraceable, dom_struct};
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::JSContext;
 use js::jsapi::Type;
 use js::rust::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBufferView, HeapArrayBufferView};
-use malloc_size_of_derive::MallocSizeOf;
 use uuid::Uuid;
 
 use crate::script_bindings::DomTypes;

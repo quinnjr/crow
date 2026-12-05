@@ -106,30 +106,29 @@ use rand::rngs::SmallRng;
 use rand::seq::IndexedRandom;
 use rand::{RngExt, SeedableRng, make_rng};
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::generic_channel;
-use servo_base::generic_channel::{
-    GenericCallback, GenericSend, GenericSender, RoutedReceiver, SendError,
-};
-use servo_base::id::{
-    BrowsingContextId, CONSTELLATION_PIPELINE_NAMESPACE_ID, FIRST_CONTENT_PIPELINE_NAMESPACE_ID,
-    HistoryStateId, MessagePortId, MessagePortRouterId, PainterId, PipelineId, PipelineNamespace,
-    PipelineNamespaceId, PipelineNamespaceRequest, ScriptEventLoopId, ServiceWorkerId, WebViewId,
-    WorkerId,
-};
-use servo_base::threadboost::{BoostAffinity, ThreadPriority};
-use servo_config::{opts, pref};
-use servo_url::{Host, ImmutableOrigin, ServoUrl};
 
 use super::embedder::ConstellationToEmbedderMsg;
 use crate::background_hang_monitor::HangMonitorRegister;
 use crate::background_hang_monitor_api::{
     BackgroundHangMonitorControlMsg, BackgroundHangMonitorRegister, HangAlert,
 };
+use crate::base::generic_channel;
+use crate::base::generic_channel::{
+    GenericCallback, GenericSend, GenericSender, RoutedReceiver, SendError,
+};
+use crate::base::id::{
+    BrowsingContextId, CONSTELLATION_PIPELINE_NAMESPACE_ID, FIRST_CONTENT_PIPELINE_NAMESPACE_ID,
+    HistoryStateId, MessagePortId, MessagePortRouterId, PainterId, PipelineId, PipelineNamespace,
+    PipelineNamespaceId, PipelineNamespaceRequest, ScriptEventLoopId, ServiceWorkerId, WebViewId,
+    WorkerId,
+};
+use crate::base::threadboost::{BoostAffinity, ThreadPriority};
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth_traits::BluetoothRequest;
 use crate::canvas::canvas_paint_thread::CanvasPaintThread;
 use crate::canvas_traits::ConstellationCanvasMsg;
 use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
+use crate::config::{opts, pref};
 use crate::constellation::broadcastchannel::BroadcastChannels;
 use crate::constellation::browsingcontext::{
     AllBrowsingContextsIterator, BrowsingContext, FullyActiveBrowsingContextsIterator,
@@ -193,6 +192,7 @@ use crate::storage_traits::cache_storage::CacheStorageThreadMessage;
 use crate::storage_traits::client_storage::ClientStorageThreadMessage;
 use crate::storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
 use crate::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use crate::url::{Host, ImmutableOrigin, ServoUrl};
 #[cfg(feature = "webgpu")]
 use crate::webgpu::canvas_context::WebGpuExternalImageMap;
 #[cfg(feature = "webgpu")]
@@ -644,7 +644,7 @@ where
         thread::Builder::new()
             .name("Constellation".to_owned())
             .spawn(move || {
-                servo_base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
+                crate::base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
                 let (script_ipc_sender, script_ipc_receiver) =
                     generic_channel::channel().expect("ipc channel failure");
                 let script_receiver = script_ipc_receiver.route_preserving_errors();

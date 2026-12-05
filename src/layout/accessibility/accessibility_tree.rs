@@ -10,15 +10,15 @@ use std::sync::atomic::AtomicU64;
 
 use accesskit::{ActionRequest, NodeId, Role};
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::Epoch;
-use servo_base::print_tree::PrintTree;
-use servo_config::opts::{self, DiagnosticsLogging, DiagnosticsLoggingOption};
-use servo_config::pref;
 use style::dom::OpaqueNode;
 use webrender_api::ExternalScrollId;
 use webrender_api::units::LayoutVector2D;
 
 use super::accessibility_node::{AccessibilityNode, DirtyState};
+use crate::base::Epoch;
+use crate::base::print_tree::PrintTree;
+use crate::config::opts::{self, DiagnosticsLogging, DiagnosticsLoggingOption};
+use crate::config::pref;
 use crate::layout::ArcRefCell;
 use crate::layout::accessibility::{AccessibilityContext, AccessibilityDamageMap};
 use crate::layout_api::{

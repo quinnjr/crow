@@ -37,10 +37,10 @@ pub mod table;
 mod traversal;
 
 pub use cell::ArcRefCell;
+use crow_macros::MallocSizeOf;
 pub(crate) use flow::BoxTree;
 pub(crate) use fragment_tree::FragmentTree;
 pub use layout_impl::LayoutFactoryImpl;
-use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::properties::ComputedValues;
 

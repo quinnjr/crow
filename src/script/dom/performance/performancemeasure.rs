@@ -8,9 +8,9 @@ use js::gc::HandleValue;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::MutableHandleValue;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceMeasureBinding::PerformanceMeasureMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;

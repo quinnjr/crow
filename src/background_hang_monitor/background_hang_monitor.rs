@@ -8,7 +8,6 @@ use std::time::{Duration, Instant};
 use crossbeam_channel::{Receiver, Sender, after, never, select, unbounded};
 use log::{error, warn};
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::{GenericReceiver, GenericSender, RoutedReceiver};
 
 use crate::background_hang_monitor::SamplerImpl;
 use crate::background_hang_monitor::sampler::Sampler;
@@ -17,6 +16,7 @@ use crate::background_hang_monitor_api::{
     BackgroundHangMonitorExitSignal, BackgroundHangMonitorRegister, HangAlert, HangAnnotation,
     MonitoredComponentId,
 };
+use crate::base::generic_channel::{GenericReceiver, GenericSender, RoutedReceiver};
 
 #[derive(Clone)]
 pub struct HangMonitorRegister {

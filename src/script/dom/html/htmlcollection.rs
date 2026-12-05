@@ -7,10 +7,10 @@ use std::cell::Cell;
 use crow_macros::dom_struct;
 use html5ever::{LocalName, QualName, local_name, namespace_url, ns};
 use js::context::{JSContext, NoGC};
-use malloc_size_of::MallocSizeOf;
 use style::str::split_html_space_chars;
 use stylo_atoms::Atom;
 
+use crate::malloc_size_of::MallocSizeOf;
 use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
 use crate::script::dom::bindings::domname::namespace_from_domstring;
 use crate::script::dom::bindings::inheritance::Castable;

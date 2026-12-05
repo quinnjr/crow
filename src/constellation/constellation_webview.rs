@@ -9,9 +9,9 @@ use std::rc::Rc;
 use euclid::Size2D;
 use log::{debug, warn};
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::Epoch;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 
+use crate::base::Epoch;
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation::browsingcontext::{BrowsingContext, FullyActiveBrowsingContextsIterator};
 use crate::constellation::constellation::BrowsingContextGroup;
 use crate::constellation::pipeline::Pipeline;

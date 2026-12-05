@@ -4,8 +4,8 @@
 
 use js::gc::HandleValue;
 use crate::script_bindings::reflector::{DomObject, reflect_dom_object};
-use servo_base::generic_channel::{GenericCallback, GenericSender};
-use servo_base::text::Utf8CodeUnits;
+use crate::base::generic_channel::{GenericCallback, GenericSender};
+use crate::base::text::Utf8CodeUnits;
 use crate::bluetooth_traits::{BluetoothError, BluetoothRequest, GATTType};
 use crate::bluetooth_traits::{BluetoothResponse, BluetoothResponseResult};
 use crate::bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};

@@ -6,10 +6,9 @@ use std::cmp::min;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, OnceLock};
 
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::generic_channel::GenericCallback;
-use servo_media_streams::{MediaSocket, MediaStreamId};
+use crow_macros::MallocSizeOf;
 
+use crate::base::generic_channel::GenericCallback;
 use crate::media_audio::biquad_filter_node::{BiquadFilterNodeMessage, BiquadFilterNodeOptions};
 use crate::media_audio::block::{Block, Chunk, Tick};
 use crate::media_audio::buffer_source_node::{
@@ -27,6 +26,7 @@ use crate::media_audio::panner_node::{PannerNodeMessage, PannerNodeOptions};
 use crate::media_audio::param::{Param, ParamRate, ParamType, UserAutomationEvent};
 use crate::media_audio::stereo_panner::StereoPannerOptions;
 use crate::media_audio::wave_shaper_node::{WaveShaperNodeMessage, WaveShaperNodeOptions};
+use crate::media_streams::{MediaSocket, MediaStreamId};
 
 /// Information required to construct an audio node
 #[derive(MallocSizeOf)]

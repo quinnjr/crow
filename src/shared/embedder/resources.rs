@@ -8,8 +8,9 @@ use std::sync::LazyLock;
 use bytes::Bytes;
 #[doc(hidden)]
 pub use inventory as _inventory;
-use malloc_size_of::MallocSizeOf;
 use serde::{Deserialize, Serialize};
+
+use crate::malloc_size_of::MallocSizeOf;
 
 /// A static reference to a ResourceReader
 ///
@@ -178,7 +179,7 @@ impl AsRef<[u8]> for ResourceBytes {
 }
 
 impl MallocSizeOf for ResourceBytes {
-    fn size_of(&self, ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         self.bytes.size_of(ops)
     }
 }

@@ -4,14 +4,13 @@
 
 use std::ops::Range;
 
-use crow_macros::{JSTraceable, dom_struct};
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use js::typedarray::HeapArrayBuffer;
 use log::{error, warn};
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::generic_channel::GenericSharedMemory;
 
+use crate::base::generic_channel::GenericSharedMemory;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{

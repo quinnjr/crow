@@ -14,7 +14,7 @@ use crate::script_bindings::inheritance::Castable;
 use crate::script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
 use crate::script_bindings::root::Dom;
 use servo_arc::Arc;
-use servo_url::ServoUrl;
+use crate::url::ServoUrl;
 use style::shared_lock::{SharedRwLock, SharedRwLockReadGuard};
 use style::stylesheets::{
     AllowImportRules, Origin, Stylesheet as StyleStyleSheet, StylesheetContents,

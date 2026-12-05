@@ -8,8 +8,8 @@ use std::io::{self, Write};
 use std::{fs, path};
 
 use serde::Serialize;
-use servo_base::cross_process_instant::CrossProcessInstant;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::profile_traits::time::{ProfilerCategory, TimerMetadata};
 
 /// An RAII class for writing the HTML trace dump.

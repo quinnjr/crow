@@ -3,8 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use rustc_hash::FxHashMap;
-use servo_base::id::WebViewId;
 
+use crate::base::id::WebViewId;
 use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::embedder_traits::{JSValue, JavaScriptEvaluationError, JavaScriptEvaluationId};
 use crate::proxies::ConstellationProxy;

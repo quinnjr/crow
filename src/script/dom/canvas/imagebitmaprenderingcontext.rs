@@ -7,10 +7,10 @@ use std::cell::Cell;
 use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use js::context::JSContext;
-use servo_base::Epoch;
 use webrender_api::units::DeviceIntSize;
 use webrender_api::{ImageDescriptor, ImageFormat, ImageKey};
 
+use crate::base::Epoch;
 use crate::paint_api::SerializableImageData;
 use crate::pixels::Snapshot;
 use crate::script::canvas_context::{

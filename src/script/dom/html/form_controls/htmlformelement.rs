@@ -1095,7 +1095,7 @@ impl HTMLFormElement {
 
     fn set_url_query_pairs<T>(
         &self,
-        url: &mut servo_url::ServoUrl,
+        url: &mut crate::url::ServoUrl,
         pairs: impl Iterator<Item = (T, String)>,
     ) where
         T: AsRef<str>,

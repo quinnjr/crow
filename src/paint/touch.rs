@@ -8,11 +8,11 @@ use std::rc::Rc;
 use euclid::{Point2D, Scale, Vector2D};
 use log::{debug, error, warn};
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::id::WebViewId;
 use style_traits::CSSPixel;
 use webrender_api::units::{DevicePixel, DevicePoint, DeviceVector2D};
 
 use self::TouchSequenceState::*;
+use crate::base::id::WebViewId;
 use crate::embedder_traits::{InputEventId, PaintHitTestResult, Scroll, TouchEventType, TouchId};
 use crate::paint::paint::RepaintReason;
 use crate::paint::painter::Painter;

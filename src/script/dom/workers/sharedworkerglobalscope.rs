@@ -16,13 +16,12 @@ use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
-use servo_base::generic_channel::{GenericReceiver, RoutedReceiver};
-use servo_base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::base::generic_channel::{GenericReceiver, RoutedReceiver};
+use crate::base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
 use crate::constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit, WorkerScriptLoadOrigin};
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::DevtoolScriptControlMsg;
@@ -73,6 +72,7 @@ use crate::script::tasks::task_source::TaskSourceName;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::interfaces::HasOrigin;
 use crate::script_bindings::trace::RootedTraceableBox;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 #[derive(MallocSizeOf)]
 pub(crate) enum SharedWorkerScriptMsg {
@@ -106,7 +106,7 @@ impl Drop for SharedWorkerRegistrationCleanup {
 }
 
 impl QueuedTaskConversion for SharedWorkerScriptMsg {
-    fn pipeline_id(&self) -> Option<servo_base::id::PipelineId> {
+    fn pipeline_id(&self) -> Option<crate::base::id::PipelineId> {
         None
     }
 

@@ -9,13 +9,13 @@
 use std::collections::HashMap;
 
 use js::context::JSContext;
-use servo_url::ServoUrl;
 
 use crate::net_traits::ResourceThreads;
 use crate::script::dom::bindings::root::Dom;
 use crate::script::dom::document::Document;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::script_runtime::{during_gc_collection, runtime_is_alive};
+use crate::url::ServoUrl;
 
 #[derive(Clone, Debug, Eq, Hash, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum LoadType {

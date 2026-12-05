@@ -15,8 +15,6 @@ path = "lib.rs"
 encoding_rs = { workspace = true }
 euclid = { workspace = true }
 keyboard-types = { workspace = true }
-servo-base = { workspace = true }
-servo-url = { workspace = true }
 tempfile = { workspace = true }
 crow = { workspace = true }
 

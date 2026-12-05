@@ -29,7 +29,6 @@ use js::jsval::{JSVal, NullValue};
 use js::rust::wrappers2::{JS_ClearPendingException, JS_ParseJSON};
 use js::rust::{HandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
-use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use url::Position;
 
@@ -90,6 +89,7 @@ use crate::script_bindings::num::Finite;
 use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 use crate::script_bindings::trace::RootedTraceableBox;
 use crate::script_traits::DocumentActivity;
+use crate::url::ServoUrl;
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum XMLHttpRequestState {

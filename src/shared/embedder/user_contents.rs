@@ -5,10 +5,11 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use malloc_size_of::MallocSizeOfOps;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use url::Url;
+
+use crate::malloc_size_of::MallocSizeOfOps;
 
 static USER_CONTENT_MANAGER_ID: AtomicU32 = AtomicU32::new(1);
 
@@ -125,7 +126,7 @@ impl UserScript {
 }
 
 // Maybe we should implement `MallocSizeOf` for `PathBuf` in `malloc_size_of` crate?
-impl malloc_size_of::MallocSizeOf for UserScript {
+impl crate::malloc_size_of::MallocSizeOf for UserScript {
     fn size_of(&self, ops: &mut MallocSizeOfOps) -> usize {
         let mut sum = 0;
         sum += self.id.0.size_of(ops);

@@ -17,10 +17,6 @@ use dpi::PhysicalSize;
 use euclid::{Scale, Size2D};
 use image::RgbaImage;
 use log::{debug, warn};
-use servo_base::generic_channel::{self, GenericSender, RoutedReceiver};
-use servo_base::id::{PainterId, PipelineId, WebViewId};
-use servo_config::pref;
-use servo_geometry::DeviceIndependentPixel;
 use style_traits::CSSPixel;
 #[cfg(feature = "webgl")]
 use surfman::Device;
@@ -30,13 +26,17 @@ use webrender::{CaptureBits, MemoryReport};
 use webrender_api::units::{DevicePixel, DevicePoint, DeviceRect};
 use webrender_api::{FontInstanceKey, FontKey, ImageKey};
 
+use crate::base::generic_channel::{self, GenericSender, RoutedReceiver};
+use crate::base::id::{PainterId, PipelineId, WebViewId};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::{WebGLContextId, WebGLThreads};
+use crate::config::pref;
 use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::embedder_traits::{
     EventLoopWaker, InputEventAndId, InputEventId, InputEventResult, PipelineRect,
     ScreenshotCaptureError, Scroll, ShutdownState, ViewportDetails, WebViewPoint, WebViewRect,
 };
+use crate::geometry::DeviceIndependentPixel;
 use crate::paint::InitialPaintState;
 use crate::paint::painter::Painter;
 use crate::paint::webview_renderer::UnknownWebView;

@@ -5,29 +5,29 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use content_security_policy::{self as csp};
+use crow_macros::MallocSizeOf;
 use http::header::{AUTHORIZATION, HeaderName};
 use http::{HeaderMap, Method};
 use ipc_channel::ipc::{self, IpcReceiver, IpcSender};
 use ipc_channel::router::ROUTER;
 use log::error;
-use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::oneshot::Sender as TokioSender;
 use url::Position;
 use uuid::Uuid;
 
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::id::{PipelineId, WebViewId};
 use crate::net_traits::ReferrerPolicy;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::policy_container::{PolicyContainer, RequestPolicyContainer};
 use crate::net_traits::pub_domains::{Site, is_same_site};
 use crate::net_traits::resource_fetch_timing::ResourceTimingType;
 use crate::net_traits::response::{RedirectTaint, Response};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// A [network partition key](https://fetch.spec.whatwg.org/#network-partition-keys).
 /// Currently consists of a top-level site, or null if unpartitioned.

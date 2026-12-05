@@ -4,8 +4,8 @@
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel;
 
+use crate::base::generic_channel;
 use crate::embedder_traits::{EmbedderMsg, ScreenMetrics};
 use crate::script::dom::bindings::codegen::Bindings::ScreenBinding::ScreenMethods;
 use crate::script::dom::bindings::num::Finite;

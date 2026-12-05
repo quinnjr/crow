@@ -9,22 +9,21 @@ use std::fmt;
 use std::sync::Arc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
+use crow_macros::MallocSizeOf;
 use encoding_rs::Encoding;
 use euclid::default::Size2D as UntypedSize2D;
 use http::{HeaderMap, Method};
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::Epoch;
-use servo_base::generic_channel::{GenericCallback, GenericReceiver, GenericSender, SendResult};
-use servo_base::id::{
+use strum::IntoStaticStr;
+
+use crate::base::Epoch;
+use crate::base::generic_channel::{GenericCallback, GenericReceiver, GenericSender, SendResult};
+use crate::base::id::{
     BroadcastChannelRouterId, BrowsingContextId, HistoryStateId, MessagePortId,
     MessagePortRouterId, PipelineId, ScriptEventLoopId, ServiceWorkerId,
     ServiceWorkerRegistrationId, WebViewId, WorkerId,
 };
-use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
-use strum::IntoStaticStr;
-
 use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLChan;
@@ -52,6 +51,7 @@ use crate::profile_traits::mem::MemoryReportResult;
 use crate::profile_traits::{mem, time as profile_time};
 use crate::storage_traits::StorageThreads;
 use crate::storage_traits::webstorage_thread::WebStorageType;
+use crate::url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
 #[cfg(feature = "webgpu")]
 use crate::webgpu_traits::{WebGPU, WebGPUAdapterResponse};
 

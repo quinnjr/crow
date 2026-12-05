@@ -49,17 +49,6 @@ use rand::TryRng;
 use rand::rngs::SysRng;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::{
-    BrowsingContextId, HistoryStateId, PipelineId, PipelineNamespace, ScriptEventLoopId,
-    ServiceWorkerId, WebViewId, WorkerId,
-};
-use servo_base::threadboost::{BoostAffinity, ThreadPriority};
-use servo_base::{Epoch, generic_channel};
-use servo_config::opts::{self, DiagnosticsLoggingOption};
-use servo_config::{pref, prefs};
-use servo_url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
 use smallvec::SmallVec;
 use style::context::QuirksMode;
 use style::error_reporting::RustLogReporter;
@@ -68,15 +57,24 @@ use style::shared_lock::SharedRwLock;
 use style::stylesheets::{AllowImportRules, DocumentStyleSheet, Origin, Stylesheet};
 use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
-use timers::{TimerEventRequest, TimerId, TimerScheduler};
 use url::Position;
 
 use crate::background_hang_monitor_api::{
     BackgroundHangMonitor, BackgroundHangMonitorExitSignal, BackgroundHangMonitorRegister,
     HangAnnotation, MonitoredComponentId, MonitoredComponentType,
 };
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::{
+    BrowsingContextId, HistoryStateId, PipelineId, PipelineNamespace, ScriptEventLoopId,
+    ServiceWorkerId, WebViewId, WorkerId,
+};
+use crate::base::threadboost::{BoostAffinity, ThreadPriority};
+use crate::base::{Epoch, generic_channel};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLPipeline;
+use crate::config::opts::{self, DiagnosticsLoggingOption};
+use crate::config::{pref, prefs};
 #[cfg(feature = "devtools")]
 use crate::constellation_traits::{
     HistoryTraversalSource, SessionHistoryTraversalRequest, TraversalDirection,
@@ -177,6 +175,8 @@ use crate::script_traits::{
 };
 use crate::storage_traits::StorageThreads;
 use crate::storage_traits::webstorage_thread::WebStorageType;
+use crate::timers::{TimerEventRequest, TimerId, TimerScheduler};
+use crate::url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
 #[cfg(feature = "webgpu")]
 use crate::webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
@@ -530,7 +530,7 @@ impl ScriptThreadFactory for ScriptThread {
                 SCRIPT_THREAD_ROOT.with(|root| {
                     root.set(Some(Rc::as_ptr(&script_thread)));
                 });
-                servo_base::threadboost::boost_thread(
+                crate::base::threadboost::boost_thread(
                     ThreadPriority::Critical,
                     BoostAffinity::Boost,
                 );

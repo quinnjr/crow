@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::mem;
 use std::panic::Location;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 
 use super::{GenericSender, SendResult};

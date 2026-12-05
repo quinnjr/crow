@@ -8,8 +8,8 @@ use std::ops::{Add, AddAssign, Neg, Sub, SubAssign};
 use std::sync::atomic::{AtomicI32, Ordering};
 
 use app_units::Au;
+use crow_macros::MallocSizeOf;
 use euclid::{Point2D, Size2D};
-use malloc_size_of_derive::MallocSizeOf;
 use style::Zero;
 use style::logical_geometry::{BlockFlowDirection, InlineBaseDirection, WritingMode};
 use style::values::computed::{CSSPixelLength, LengthPercentage};

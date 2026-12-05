@@ -5,13 +5,13 @@
 use crow_macros::dom_struct;
 use cssparser::Parser;
 use js::context::JSContext;
-use servo_url::ServoUrl;
 
 use crate::script::dom::bindings::codegen::Bindings::CSSStyleValueBinding::CSSStyleValueMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct CSSStyleValue {

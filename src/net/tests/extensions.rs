@@ -9,6 +9,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crow::base::id::TEST_WEBVIEW_ID;
 use crow::net::request_interceptor::RequestInterceptor;
 use crow::net_traits::NetworkError;
 use crow::net_traits::blob_url_store::UrlWithBlobClaim;
@@ -23,7 +24,6 @@ use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use parking_lot::RwLock;
-use servo_base::id::TEST_WEBVIEW_ID;
 use tokio::sync::Mutex as TokioMutex;
 
 use crate::{

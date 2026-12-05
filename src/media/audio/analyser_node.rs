@@ -6,9 +6,9 @@ use std::cmp;
 use std::f32::consts::PI;
 use std::sync::{Arc, OnceLock};
 
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::generic_channel::GenericCallback;
+use crow_macros::MallocSizeOf;
 
+use crate::base::generic_channel::GenericCallback;
 use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo, ChannelInterpretation,
 };

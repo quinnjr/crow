@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::str::FromStr;
 
-use servo_url::ServoUrl;
+use crow::url::ServoUrl;
 use url::Url;
 
 #[test]

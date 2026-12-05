@@ -17,7 +17,7 @@
 use std::sync::LazyLock;
 
 use libfuzzer_sys::fuzz_target;
-use servo_url::ServoUrl;
+use crow::url::ServoUrl;
 
 static BASES: LazyLock<Vec<ServoUrl>> = LazyLock::new(|| {
     [

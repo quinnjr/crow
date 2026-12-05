@@ -5,10 +5,9 @@
 use std::borrow::Cow;
 use std::marker::PhantomData;
 
-use crow_macros::{JSTraceable, dom_struct};
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;

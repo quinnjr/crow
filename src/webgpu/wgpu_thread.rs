@@ -11,9 +11,6 @@ use std::sync::{Arc, Mutex};
 
 use log::{info, warn};
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::{GenericReceiver, GenericSender, GenericSharedMemory};
-use servo_base::id::PipelineId;
-use servo_config::pref;
 use webrender_api::ExternalImageId;
 use wgpu_core::resource::{BufferAccessResult, BufferMapOperation};
 use wgpu_types::error::WebGpuError;
@@ -22,6 +19,9 @@ use wgpu_types::{
     InstanceDescriptor,
 };
 
+use crate::base::generic_channel::{GenericReceiver, GenericSender, GenericSharedMemory};
+use crate::base::id::PipelineId;
+use crate::config::pref;
 use crate::paint_api::{
     CrossProcessPaintApi, WebRenderExternalImageIdManager, WebRenderImageHandlerType,
 };

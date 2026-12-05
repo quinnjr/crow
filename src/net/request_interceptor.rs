@@ -11,7 +11,6 @@ use http::StatusCode;
 use http::header::AUTHORIZATION;
 use log::{debug, error};
 use parking_lot::RwLock;
-use servo_url::ServoUrl;
 
 use crate::embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
 use crate::net::embedder::NetToEmbedderMsg;
@@ -21,6 +20,7 @@ use crate::net_traits::pub_domains::reg_suffix;
 use crate::net_traits::request::{InternalRequest, Origin, RedirectMode, Request, RequestMode};
 use crate::net_traits::response::{Response, ResponseBody, ResponseType};
 use crate::net_traits::{NetworkError, ResourceFetchTiming, ResourceFetchTimingContainer};
+use crate::url::ServoUrl;
 
 #[derive(Clone)]
 pub struct RequestInterceptor {

@@ -124,6 +124,13 @@ fn copy_generated_dir(from: &Path, to: &Path, module: &str) {
     }
 }
 
+/// Crates that are now modules of crow, as the bindings generator names them,
+/// and the module each became.
+const MERGED_CRATE_PATHS: &[(&str, &str)] = &[
+    ("malloc_size_of::", "malloc_size_of::"),
+    ("servo_url::", "url::"),
+];
+
 /// Copies one generated file into the directory of `module`. The code was
 /// generated for a crate of its own, so `crate::` paths gain the module, and
 /// `include!`s of `OUT_DIR` files look in the module's directory.
@@ -139,6 +146,10 @@ fn copy_generated(from: &Path, to: &Path, module: &str) {
         "env!(\"OUT_DIR\"), \"/",
         &format!("env!(\"OUT_DIR\"), \"/{module}/"),
     );
+    let text = MERGED_CRATE_PATHS.iter().fold(text, |text, (old, new)| {
+        prefix_paths(&text, old, "crate::")
+            .replace(&format!("crate::{old}"), &format!("crate::{new}"))
+    });
     std::fs::write(to, text).unwrap_or_else(|error| panic!("{}: {error}", to.display()));
 }
 

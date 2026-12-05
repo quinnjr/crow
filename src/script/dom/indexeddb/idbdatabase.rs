@@ -6,10 +6,10 @@ use std::cell::Cell;
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel::{GenericSend, GenericSender};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::base::generic_channel::{GenericSend, GenericSender};
 use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::{
     IDBDatabaseMethods, IDBObjectStoreParameters, IDBTransactionOptions,
 };

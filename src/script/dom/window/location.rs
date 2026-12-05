@@ -4,7 +4,6 @@
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_url::ServoUrl;
 
 use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
 use crate::net_traits::request::Referrer;
@@ -23,6 +22,7 @@ use crate::script::dom::window::Window;
 use crate::script::navigation::navigate;
 use crate::script_bindings::dom::MutNullableDom;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::ServoUrl;
 
 #[derive(PartialEq)]
 pub(crate) enum NavigationType {

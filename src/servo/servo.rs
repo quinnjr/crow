@@ -29,27 +29,24 @@ use ipc_channel::ipc::{self, IpcSender};
 use log::{Log, Metadata, Record, debug, warn};
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
-#[cfg(feature = "bluetooth")]
-use servo_base::generic_channel::GenericSender;
-use servo_base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
-pub use servo_base::id::WebViewId;
-use servo_base::id::{EMBEDDER_PIPELINE_NAMESPACE_ID, PipelineId, PipelineNamespace};
-use servo_config::opts::{DiagnosticsLoggingOption, Opts};
-use servo_config::prefs::{PrefValue, Preferences};
-use servo_config::{opts, pref, prefs};
-use servo_geometry::{
-    DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
-};
 #[cfg(feature = "multiprocess")]
 use style::global_style_data::StyleThreadPool;
 
 #[cfg(feature = "multiprocess")]
 use crate::background_hang_monitor::HangMonitorRegister;
 #[cfg(feature = "bluetooth")]
+use crate::base::generic_channel::GenericSender;
+use crate::base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
+pub use crate::base::id::WebViewId;
+use crate::base::id::{EMBEDDER_PIPELINE_NAMESPACE_ID, PipelineId, PipelineNamespace};
+#[cfg(feature = "bluetooth")]
 use crate::bluetooth::BluetoothThreadFactory;
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth_traits::BluetoothRequest;
 use crate::clipboard_delegate::StringRequest;
+use crate::config::opts::{DiagnosticsLoggingOption, Opts};
+use crate::config::prefs::{PrefValue, Preferences};
+use crate::config::{opts, pref, prefs};
 #[cfg(feature = "multiprocess")]
 use crate::constellation::UnprivilegedContent;
 #[cfg(all(
@@ -78,6 +75,9 @@ use crate::fonts::{SystemFontService, SystemFontServiceProxy};
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{GamepadHapticEffectRequest, GamepadHapticEffectRequestType};
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
+use crate::geometry::{
+    DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
+};
 use crate::javascript_evaluator::JavaScriptEvaluator;
 use crate::layout::LayoutFactoryImpl;
 #[cfg(feature = "multiprocess")]
@@ -1003,7 +1003,7 @@ impl Servo {
         // Set the preferences globally.
         // TODO: It would be better to make these private to a particular Servo instance.
         let preferences = builder.preferences.map(|opts| *opts);
-        servo_config::prefs::set(preferences.unwrap_or_default());
+        crate::config::prefs::set(preferences.unwrap_or_default());
 
         use std::sync::atomic::Ordering;
 

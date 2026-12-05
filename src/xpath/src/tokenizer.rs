@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crate::{is_valid_continuation, is_valid_start};
+use crate::xpath::{is_valid_continuation, is_valid_start};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {

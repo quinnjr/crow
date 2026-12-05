@@ -39,9 +39,9 @@ pub(crate) use js::gc::Traceable as JSTraceable;
 use js::glue::{CallScriptTracer, CallStringTracer, CallValueTracer};
 use js::jsapi::{GCTraceKindToAscii, Heap, JSScript, JSString, JSTracer, TraceKind};
 use js::jsval::JSVal;
-use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
 use rustc_hash::FxBuildHasher;
 
+use crate::malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
 use crate::script::dom::bindings::refcounted::TrustedPromise;
 use crate::script::dom::html::htmlmediaelement::HTMLMediaElementFetchContext;
 use crate::script::dom::srcset::SourceSet;

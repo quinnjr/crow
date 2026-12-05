@@ -9,7 +9,7 @@ use std::ops::{Add, AddAssign};
 use std::sync::atomic::Ordering;
 
 use app_units::{Au, MAX_AU};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use style::Zero;
 use style::logical_geometry::LogicalAxis;
 use style::values::computed::{

@@ -6,8 +6,8 @@ use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use servo_base::id::{DomRectId, DomRectIndex};
 
+use crate::base::id::{DomRectId, DomRectIndex};
 use crate::constellation_traits::DomRect;
 use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
 use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::{

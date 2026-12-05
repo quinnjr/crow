@@ -11,8 +11,6 @@ use arrayvec::ArrayVec;
 use euclid::default::Size2D;
 use log::warn;
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::generic_channel::GenericSender;
 use webrender_api::units::DeviceIntSize;
 use webrender_api::{
     ExternalImageData, ExternalImageId, ExternalImageType, ImageDescriptor, ImageDescriptorFlags,
@@ -22,6 +20,8 @@ use wgpu_core::global::Global;
 use wgpu_core::resource::{BufferAccessError, BufferMapOperation, CreateBufferError};
 use wgpu_types::COPY_BYTES_PER_ROW_ALIGNMENT;
 
+use crate::base::Epoch;
+use crate::base::generic_channel::GenericSender;
 use crate::paint_api::{
     CrossProcessPaintApi, ExternalImageSource, SerializableImageData, WebRenderExternalImageApi,
 };

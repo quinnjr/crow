@@ -19,7 +19,6 @@ use js::rust::wrappers2::CompileFunction;
 use js::rust::{CompileOptionsWrapper, HandleObject, transform_u16_to_source_text};
 use libc::c_char;
 use rustc_hash::{FxBuildHasher, FxHashSet};
-use servo_url::ServoUrl;
 use style::str::HTML_SPACE_CHARACTERS;
 use stylo_atoms::Atom;
 
@@ -79,6 +78,7 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::cformat;
 use crate::script_bindings::reflector::{DomObject, Reflector, reflect_dom_object_with_proto};
 use crate::script_bindings::trace::RootedTraceableBox;
+use crate::url::ServoUrl;
 
 /// <https://html.spec.whatwg.org/multipage/#event-handler-content-attributes>
 /// Generated from WebIDL definitions of EventHandler attributes on interfaces

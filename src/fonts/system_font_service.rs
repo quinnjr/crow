@@ -8,17 +8,16 @@ use std::collections::HashMap;
 use std::thread;
 
 use app_units::Au;
-use malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::{self, GenericReceiver};
-use servo_base::id::PainterId;
-use servo_config::pref;
 use style::values::computed::font::{GenericFontFamily, SingleFontFamily};
 use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
+use crate::base::generic_channel::{self, GenericReceiver};
+use crate::base::id::PainterId;
+use crate::config::pref;
 use crate::fonts::font_store::FontStore;
 use crate::fonts::platform::font_list::{
     default_system_generic_font_family, for_each_available_family, for_each_variation,
@@ -27,6 +26,7 @@ use crate::fonts_traits::{
     FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LowercaseFontFamilyName,
     SystemFontServiceMessage, SystemFontServiceProxySender,
 };
+use crate::malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
 use crate::paint_api::CrossProcessPaintApi;
 use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan, Report, ReportKind, ReportsChan, perform_memory_report,

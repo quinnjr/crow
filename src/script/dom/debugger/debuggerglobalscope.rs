@@ -23,10 +23,10 @@ use crate::script_bindings::callback::{RootedCallback, TracedCallback};
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::interfaces::HasOrigin;
 use crate::script_bindings::reflector::DomObject;
-use servo_base::generic_channel::{GenericCallback, GenericSender, channel};
-use servo_base::id::{Index, PipelineId, PipelineNamespaceId, WorkerId};
+use crate::base::generic_channel::{GenericCallback, GenericSender, channel};
+use crate::base::id::{Index, PipelineId, PipelineNamespaceId, WorkerId};
 use crate::constellation_traits::ScriptToConstellationSender;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use crate::storage_traits::StorageThreads;
 
 use crate::script::dom::bindings::callback::ExceptionHandling;

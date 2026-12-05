@@ -5,8 +5,8 @@
 use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use servo_base::generic_channel::GenericSender;
 
+use crate::base::generic_channel::GenericSender;
 use crate::bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
 use crate::bluetooth_traits::{BluetoothRequest, BluetoothResponse};
 use crate::script::dom::bindings::buffer_source::get_buffer_source_copy;

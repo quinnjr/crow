@@ -8,10 +8,10 @@ use js::conversions::ConversionResult;
 use js::jsapi::JSObject;
 use js::jsval::{ObjectValue, UndefinedValue};
 use js::realm::CurrentRealm;
-use servo_base::generic_channel;
-use servo_base::generic_channel::GenericCallback;
-use servo_config::pref;
 
+use crate::base::generic_channel;
+use crate::base::generic_channel::GenericCallback;
+use crate::config::pref;
 use crate::embedder_traits::{AllowOrDeny, EmbedderMsg, PermissionFeature, WakeLockType};
 use crate::script::conversions::Convert;
 use crate::script::dom::RootedPromise;

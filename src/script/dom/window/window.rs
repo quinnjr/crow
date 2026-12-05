@@ -52,7 +52,7 @@ use crate::layout_api::{
     ReflowStatistics, RestyleReason, ScrollContainerQueryFlags, ScrollContainerResponse,
     SegmentGranularity, TrustedNodeAddress, combine_id_with_fragment_type,
 };
-use malloc_size_of::MallocSizeOf;
+use crate::malloc_size_of::MallocSizeOf;
 use crate::media_thread::WindowGLContext;
 use crate::net_traits::image_cache::{
     ImageCache, ImageCacheResponseCallback, ImageCacheResponseMessage, ImageLoadListener,
@@ -81,21 +81,21 @@ use selectors::Parser;
 use selectors::attr::CaseSensitivity;
 use selectors::parser::is_css2_pseudo_element;
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::{self, GenericCallback, GenericSender};
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::{self, GenericCallback, GenericSender};
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
+use crate::base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth_traits::BluetoothRequest;
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLChan;
-use servo_config::pref;
+use crate::config::pref;
 use crate::constellation_traits::{
     LoadData, LoadOrigin, ScreenshotReadinessResponse, ScriptToConstellationMessage,
     ScriptToConstellationSender, StructuredSerializedData, WindowSizeType,
 };
-use servo_geometry::DeviceIndependentIntRect;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
+use crate::geometry::DeviceIndependentIntRect;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use crate::storage_traits::StorageThreads;
 use crate::storage_traits::webstorage_thread::WebStorageType;
 use style::dom::OpaqueNode;

@@ -6,10 +6,9 @@ use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::ServiceWorkerId;
-use servo_url::ServoUrl;
 
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::ServiceWorkerId;
 use crate::constellation_traits::ServiceWorkerMsg;
 use crate::script::dom::bindings::codegen::Bindings::ClientBinding::{ClientMethods, FrameType};
 use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
@@ -21,6 +20,7 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script_bindings::error::ErrorResult;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::script_bindings::root::DomRoot;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct Client {

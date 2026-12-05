@@ -5,9 +5,9 @@
 use canvas_context::WebGpuExternalImageMap;
 pub use canvas_context::{ContextData, WebGpuExternalImages};
 use log::warn;
-use servo_base::generic_channel::{self, GenericReceiver};
 use wgpu_thread::WGPU;
 
+use crate::base::generic_channel::{self, GenericReceiver};
 use crate::webgpu_traits::{WebGPU, WebGPUMsg};
 
 mod encoders;
@@ -16,8 +16,7 @@ mod wgpu_thread;
 
 use std::borrow::Cow;
 
-use servo_config::pref;
-
+use crate::config::pref;
 use crate::paint_api::{CrossProcessPaintApi, WebRenderExternalImageIdManager};
 
 pub mod canvas_context;

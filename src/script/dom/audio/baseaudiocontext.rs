@@ -12,9 +12,9 @@ use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBuffer, ArrayBufferU8};
-use servo_base::id::PipelineId;
 use uuid::Uuid;
 
+use crate::base::id::PipelineId;
 use crate::media::audio::context::{
     AudioContext, AudioContextOptions, OfflineAudioContextOptions, ProcessingState,
     RealTimeAudioContextOptions,

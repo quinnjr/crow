@@ -29,18 +29,16 @@ use js::rust::{
 };
 use js::{JSCLASS_IS_DOMJSCLASS, JSCLASS_IS_GLOBAL};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
-use servo_base::generic_channel;
-use servo_base::generic_channel::{GenericCallback, GenericSend};
-use servo_base::id::{
+use strum::VariantArray;
+use uuid::Uuid;
+
+use crate::base::generic_channel;
+use crate::base::generic_channel::{GenericCallback, GenericSend};
+use crate::base::id::{
     BlobId, BroadcastChannelRouterId, MessagePortId, MessagePortRouterId, PipelineId,
     ServiceWorkerId, ServiceWorkerRegistrationId, TEST_WEBVIEW_ID, WebViewId,
 };
-use servo_config::pref;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use strum::VariantArray;
-use timers::{TimerEventRequest, TimerId};
-use uuid::Uuid;
-
+use crate::config::pref;
 use crate::constellation_traits::{
     BlobData, BlobImpl, BroadcastChannelMsg, ConstellationInterest, FileBlob, MessagePortImpl,
     PortMessageTask, ScriptToConstellationChan, ScriptToConstellationMessage,
@@ -163,6 +161,8 @@ use crate::script_bindings::interfaces::GlobalScopeHelpers;
 use crate::script_bindings::reflector::DomObject;
 use crate::script_bindings::settings_stack::run_a_script;
 use crate::storage_traits::StorageThreads;
+use crate::timers::{TimerEventRequest, TimerId};
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 #[cfg(feature = "webgpu")]
 use crate::webgpu_traits::{DeviceLostReason, WebGPUDevice};
 
@@ -2330,7 +2330,7 @@ impl GlobalScope {
         unreachable!();
     }
 
-    /// Schedule a [`TimerEventRequest`] on this [`GlobalScope`]'s [`timers::TimerScheduler`].
+    /// Schedule a [`TimerEventRequest`] on this [`GlobalScope`]'s [`crate::timers::TimerScheduler`].
     /// Every Worker has its own scheduler, which handles events in the Worker event loop,
     /// but `Window`s use a shared scheduler associated with their [`ScriptThread`].
     pub(crate) fn schedule_timer(&self, request: TimerEventRequest) -> Option<TimerId> {

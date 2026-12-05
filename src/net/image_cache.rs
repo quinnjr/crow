@@ -11,17 +11,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::{mem, thread_local};
 
+use crow_macros::MallocSizeOf;
 use imsz::imsz_from_reader;
 use log::{debug, error, warn};
-use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
 use parking_lot::Mutex;
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_base::threadpool::ThreadPool;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use skia_rs_canvas::Surface;
 use skia_rs_core::Rect;
 use skia_rs_svg::{
@@ -32,7 +27,13 @@ use uuid::Uuid;
 use webrender_api::ImageKey as WebRenderImageKey;
 use webrender_api::units::DeviceIntSize;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{PipelineId, WebViewId};
+use crate::base::threadpool::ThreadPool;
 use crate::embedder_traits::resources::ResourceBytes;
+use crate::malloc_size_of::{
+    MallocConditionalSizeOf, MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps,
+};
 use crate::net::image_cache::KeyCacheState::PipelineClosed;
 use crate::net_traits::image_cache::{
     FontResolver, Image, ImageCache, ImageCacheFactory, ImageCacheResponseCallback,
@@ -48,6 +49,7 @@ use crate::pixels::{
 };
 use crate::profile_traits::mem::{Report, ReportKind};
 use crate::profile_traits::path;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 thread_local! {
     pub static SUPPRESS_ABORT_IN_PANIC_HOOK: Cell<bool> = const { Cell::new(false) };

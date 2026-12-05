@@ -8,8 +8,8 @@ use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Uint8Array};
-use servo_base::generic_channel::GenericCallback;
 
+use crate::base::generic_channel::GenericCallback;
 use crate::media::audio::analyser_node::AnalysisEngine;
 use crate::media::audio::audio_node::AudioNodeInit;
 use crate::media::audio::block::Block;

@@ -13,11 +13,10 @@ use js::glue::JSPrincipalsCallbacks;
 use js::jsapi::{CallArgs, JSObject};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, MutableHandleObject};
-use malloc_size_of::MallocSizeOf;
-use servo_base::id::PipelineId;
-use servo_url::{MutableOrigin, ServoUrl};
 
+use crate::base::id::PipelineId;
 use crate::constellation_traits::ScriptToConstellationChan;
+use crate::malloc_size_of::MallocSizeOf;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::PrototypeList;
 use crate::script_bindings::conversions::DerivedFrom;
@@ -26,6 +25,7 @@ use crate::script_bindings::reflector::{DomObject, DomObjectWrap};
 use crate::script_bindings::root::DomRoot;
 use crate::script_bindings::settings_stack::StackEntry;
 use crate::script_bindings::utils::ProtoOrIfaceArray;
+use crate::url::{MutableOrigin, ServoUrl};
 
 /// Operations that can be invoked for a WebIDL interface against
 /// a global object.

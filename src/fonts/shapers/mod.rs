@@ -56,7 +56,7 @@ mod dynamic {
 
     impl DynShaper {
         pub(crate) fn new(font: &Font) -> Self {
-            match servo_config::pref!(fonts_shaping_backend).as_ref() {
+            match crate::config::pref!(fonts_shaping_backend).as_ref() {
                 "" | "harfrust" => Self::HarfRust(super::HarfRustShaper::new(font)),
                 "harfbuzz" => Self::HarfBuzz(super::HarfBuzzShaper::new(font)),
                 "compare" => Self::Compare(super::CompareShaper::new(font)),

@@ -12,8 +12,6 @@ extern crate smallvec;
 extern crate speexdsp_resampler;
 #[macro_use]
 pub mod macros;
-extern crate servo_media_streams;
-extern crate servo_media_traits;
 
 pub mod analyser_node;
 pub mod audio_node;
@@ -49,7 +47,7 @@ pub trait AudioBackend {
     fn make_decoder() -> Box<dyn decoder::AudioDecoder>;
     fn make_sink() -> Result<Self::Sink, sink::AudioSinkError>;
     fn make_streamreader(
-        id: servo_media_streams::MediaStreamId,
+        id: crate::media_streams::MediaStreamId,
         sample_rate: f32,
     ) -> Result<Box<dyn AudioStreamReader + Send>, sink::AudioSinkError>;
 }

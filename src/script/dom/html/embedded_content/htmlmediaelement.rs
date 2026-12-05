@@ -18,12 +18,11 @@ use http::StatusCode;
 use http::header::HeaderMap;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
-use servo_base::generic_channel::{self};
-use servo_config::pref;
-use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::base::generic_channel::{self};
+use crate::config::pref;
 use crate::embedder_traits::{MediaPositionState, MediaSessionEvent, MediaSessionPlaybackState};
 use crate::layout_api::MediaFrame;
 use crate::media::player::audio::AudioRenderer;
@@ -116,6 +115,7 @@ use crate::script_bindings::codegen::InheritTypes::{
     ElementTypeId, HTMLElementTypeId, HTMLMediaElementTypeId, NodeTypeId,
 };
 use crate::script_bindings::weakref::WeakRef;
+use crate::url::ServoUrl;
 
 /// A CSS file to style the media controls.
 static MEDIA_CONTROL_CSS: &str = include_str!("../../../resources/media-controls.css");

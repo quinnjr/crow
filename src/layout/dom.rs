@@ -7,9 +7,8 @@ use std::marker::PhantomData;
 use std::sync::atomic::Ordering;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
-use servo_base::text::{AssumeUnder4GB, RangeAny, Utf32CodeUnits};
 use smallvec::SmallVec;
 use style::context::SharedStyleContext;
 use style::properties::ComputedValues;
@@ -17,6 +16,7 @@ use style::selector_parser::PseudoElement;
 use style::values::specified::box_::DisplayOutside as StyloDisplayOutside;
 use web_atoms::{local_name, ns};
 
+use crate::base::text::{AssumeUnder4GB, RangeAny, Utf32CodeUnits};
 use crate::layout::BoxTree;
 use crate::layout::cell::{ArcRefCell, WeakRefCell};
 use crate::layout::context::LayoutContext;

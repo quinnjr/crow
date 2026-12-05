@@ -5,7 +5,7 @@ use ipc_channel::ipc::{IpcReceiverSet, IpcSelectionResult};
 use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 
-use crate::generic_channel::{GenericReceiver, GenericReceiverVariants, SendError, use_ipc};
+use crate::base::generic_channel::{GenericReceiver, GenericReceiverVariants, SendError, use_ipc};
 
 /// A GenericReceiverSet. Allows you to wait on multiple GenericReceivers.
 /// Automatically selects either Ipc or crossbeam depending on multiprocess mode.
@@ -129,7 +129,7 @@ impl<T: Serialize + for<'de> Deserialize<'de>> GenericReceiverSet<T> {
     /// # Examples
     ///
     /// ```no_run
-    ///  use servo_base::generic_channel::{self, GenericReceiverSet};
+    ///  use crow::base::generic_channel::{self, GenericReceiverSet};
     ///
     ///  let (_, receiver_one) = generic_channel::channel::<()>().unwrap();
     ///  let (_, receiver_two) = generic_channel::channel::<()>().unwrap();

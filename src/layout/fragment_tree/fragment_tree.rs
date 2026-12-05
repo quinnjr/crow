@@ -6,11 +6,11 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::print_tree::PrintTree;
+use crow_macros::MallocSizeOf;
 use style::computed_values::position::T as Position;
 
 use super::{BoxFragment, Fragment};
+use crate::base::print_tree::PrintTree;
 use crate::layout::fragment_tree::FragmentFlags;
 use crate::layout::geom::PhysicalRect;
 use crate::paint_api::display_list::AxesScrollSensitivity;

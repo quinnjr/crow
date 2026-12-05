@@ -11,11 +11,10 @@ use std::time::Instant;
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Select, SelectedOperation, SendError, Sender};
 use rustc_hash::FxHashSet;
-use servo_base::generic_channel::{GenericCallback, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineId, WebViewId};
 use stylo_atoms::Atom;
-use timers::TimerScheduler;
 
+use crate::base::generic_channel::{GenericCallback, GenericSender, RoutedReceiver};
+use crate::base::id::{PipelineId, WebViewId};
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth_traits::BluetoothRequest;
 use crate::constellation_traits::ScriptToConstellationMessage;
@@ -39,6 +38,7 @@ use crate::script::tasks::task::TaskBox;
 use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
 use crate::script::tasks::task_source::TaskSourceName;
 use crate::script_traits::{Painter, ScriptThreadMessage};
+use crate::timers::TimerScheduler;
 #[cfg(feature = "webgpu")]
 use crate::webgpu_traits::WebGPUMsg;
 

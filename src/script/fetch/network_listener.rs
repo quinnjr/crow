@@ -7,7 +7,6 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use content_security_policy::Violation;
 use js::context::JSContext;
-use servo_url::ServoUrl;
 
 use crate::net_traits::request::RequestId;
 use crate::net_traits::{
@@ -21,6 +20,7 @@ use crate::script::dom::performance::performanceresourcetiming::{
     InitiatorType, PerformanceResourceTiming,
 };
 use crate::script::tasks::task_source::SendableTaskSource;
+use crate::url::ServoUrl;
 
 pub(crate) trait ResourceTimingListener {
     fn resource_timing_information(&self) -> (InitiatorType, ServoUrl);

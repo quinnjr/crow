@@ -9,7 +9,6 @@
 use std::sync::Arc;
 
 use bytes::Bytes;
-use servo_url::ServoUrl;
 
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::image_cache::{ImageCache, PendingImageId};
@@ -24,6 +23,7 @@ use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
 use crate::script::event_loop::document_loader::LoadType;
 use crate::script::fetch::fetch::RequestWithGlobalScope;
 use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::url::ServoUrl;
 
 struct LayoutImageContext {
     id: PendingImageId,

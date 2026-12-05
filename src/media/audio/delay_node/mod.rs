@@ -5,9 +5,9 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+use crow_macros::MallocSizeOf;
 use f32;
 use log::error;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::RwLock;
 
 use crate::media_audio::audio_node::{

@@ -12,7 +12,6 @@ use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, MutableHandleValue};
 use rustc_hash::FxHashSet;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
 use crate::embedder_traits::{
@@ -61,6 +60,7 @@ use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::url::{ImmutableOrigin, ServoUrl};
 // TODO: Service Worker API (persistent notification)
 // https://notifications.spec.whatwg.org/#service-worker-api
 

@@ -17,16 +17,9 @@ use encoding_rs::ISO_8859_8;
 use euclid::{Point2D, Rect, Scale, Size2D};
 use icu_locale_core::subtags::Language;
 use log::{debug, warn};
-use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::FxHashMap;
 use servo_arc::Arc as ServoArc;
-use servo_base::Epoch;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
-use servo_config::opts::{self, DiagnosticsLogging, DiagnosticsLoggingOption};
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::animation::DocumentAnimationSet;
 use style::context::{
     QuirksMode, RegisteredSpeculativePainter, RegisteredSpeculativePainters, SharedStyleContext,
@@ -61,6 +54,11 @@ use url::Url;
 use webrender_api::ExternalScrollId;
 use webrender_api::units::{DevicePixel, LayoutRect, LayoutVector2D};
 
+use crate::base::Epoch;
+use crate::base::id::{PipelineId, WebViewId};
+use crate::base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
+use crate::config::opts::{self, DiagnosticsLogging, DiagnosticsLoggingOption};
+use crate::config::pref;
 use crate::embedder_traits::{
     EmbedderMsg, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails,
 };
@@ -95,6 +93,7 @@ use crate::layout_api::{
     ScrollContainerQueryFlags, ScrollContainerResponse, SegmentGranularity, TrustedNodeAddress,
     with_layout_state,
 };
+use crate::malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
 use crate::net_traits::image_cache::ImageCache;
 use crate::paint_api::CrossProcessPaintApi;
 use crate::paint_api::display_list::{AxesScrollSensitivity, PaintDisplayListInfo, ScrollType};
@@ -110,6 +109,7 @@ use crate::script::layout_dom::{
 use crate::script_traits::{
     DrawAPaintImageResult, PaintWorkletError, Painter, ScriptThreadMessage,
 };
+use crate::url::ServoUrl;
 
 // This mutex is necessary due to syncronisation issues between two different types of thread-local storage
 // which manifest themselves when the layout thread tries to layout iframes in parallel with the main page
@@ -242,7 +242,7 @@ pub struct LayoutThread {
 
     /// The Container Timing records produced by the display list build of the reflow
     /// currently in progress, waiting to be handed to script on the [`ReflowResult`].
-    /// Paint receives only their [`servo_base::id::ContainerTimingID`]s, via the display
+    /// Paint receives only their [`crate::base::id::ContainerTimingID`]s, via the display
     /// list, and hands them back once it knows the frame's real paint time.
     pending_container_timing_records: RefCell<Vec<ContainerTimingRecord>>,
 

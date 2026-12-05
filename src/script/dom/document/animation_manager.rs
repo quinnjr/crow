@@ -16,7 +16,6 @@ use libc::c_void;
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::id::PipelineId;
 use style::animation::{
     Animation, AnimationSetKey, AnimationState, DocumentAnimationSet, ElementAnimationSet,
     KeyframesIterationState, Transition,
@@ -24,8 +23,8 @@ use style::animation::{
 use style::dom::OpaqueNode;
 use style::selector_parser::PseudoElement;
 use stylo_atoms::Atom;
-use timers::TimerId;
 
+use crate::base::id::PipelineId;
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::embedder_traits::{AnimationState as AnimationsPresentState, UntrustedNodeAddress};
 use crate::layout_api::AnimatingImages;
@@ -49,6 +48,7 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::refcounted::Trusted;
+use crate::timers::TimerId;
 
 /// The set of animations for a document.
 #[derive(Default, JSTraceable, MallocSizeOf)]
@@ -306,7 +306,7 @@ impl AnimationManager {
 
             if let Some(duration) = self.duration_to_next_image_animation_frame(now) {
                 let trusted_window = Trusted::new(window);
-                let timer_id = script_thread.schedule_timer(timers::TimerEventRequest {
+                let timer_id = script_thread.schedule_timer(crate::timers::TimerEventRequest {
                     callback: Box::new(move || {
                         let window = trusted_window.root();
                         window.Document().set_has_pending_animated_image_update();

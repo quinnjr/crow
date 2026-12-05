@@ -10,8 +10,8 @@ use std::fs::File;
 use std::thread;
 
 use log::debug;
-use servo_base::generic_channel::{self, GenericCallback, GenericReceiver};
 
+use crate::base::generic_channel::{self, GenericCallback, GenericReceiver};
 use crate::profile::system_reporter;
 use crate::profile_traits::mem::{
     MemoryReport, MemoryReportResult, ProfilerChan, ProfilerMsg, Report, Reporter, ReporterRequest,

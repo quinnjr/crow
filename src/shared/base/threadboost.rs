@@ -17,7 +17,7 @@
 //! TODO: For mobile linux, the ohos implementation could be shared, however other APIs
 //!    like uclamp or enhanced thread priorities might work better there?
 
-use servo_config::pref;
+use crate::config::pref;
 
 #[cfg(target_os = "linux")]
 mod linux_sysfs {
@@ -169,7 +169,7 @@ mod platform {
     //! modeled after the android performance hint API).
 
     use super::linux_sysfs::pin_thread_to_medium_or_large_cpus;
-    use crate::threadboost::{BoostAffinity, ThreadPriority};
+    use crate::base::threadboost::{BoostAffinity, ThreadPriority};
 
     // Constants copied from `qos/qos.h`. Avoids depending on ohos-libqos-sys just for this one function.
     // See also <https://docs.rs/ohos-libqos-sys/0.1.0/src/ohos_libqos_sys/qos_ffi.rs.html#21>

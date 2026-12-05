@@ -13,7 +13,6 @@ use log::{debug, error, warn};
 use read_fonts::FileRef::{Collection, Font as OHOS_Font};
 use read_fonts::{FileRef, FontRef, TableProvider};
 use serde::{Deserialize, Serialize};
-use servo_base::text::UnicodeBlockMethod;
 use skrifa::{GlyphId, MetadataProvider};
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
@@ -21,6 +20,7 @@ use style::values::computed::{
     FontStyle as StyleFontStyle, FontWeight as StyleFontWeight, FontWidth as StyleFontWidth,
 };
 
+use crate::base::text::UnicodeBlockMethod;
 use crate::fonts::platform::freetype::ohos::font_cache::{
     font_file_cached_on_disk, read_from_disk, serialize_and_write_to_disk_wrapper,
 };

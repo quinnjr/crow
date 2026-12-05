@@ -10,9 +10,8 @@ use euclid::default::Size2D;
 use js::context::NoGC;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use servo_base::generic_channel::GenericCallback;
-use servo_url::MutableOrigin;
 
+use crate::base::generic_channel::GenericCallback;
 use crate::pixels::Snapshot;
 use crate::script::dom::GlobalScope;
 use crate::script::dom::bindings::reflector::DomGlobal;
@@ -32,6 +31,7 @@ use crate::script_webgpu::traits::{
     ImageDataTrait, OffscreenCanvasTrait, OriginIsCleanTrait, WebGPUGlobalTrait,
     WebGPUHTMLVideoTrait, WebGPUPromiseCallbackTrait,
 };
+use crate::url::MutableOrigin;
 
 pub(crate) mod gpu {
     #[expect(clippy::upper_case_acronyms)]

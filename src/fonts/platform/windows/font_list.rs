@@ -5,11 +5,11 @@
 use std::sync::Arc;
 
 use dwrote::{Font, FontCollection, FontStretch, FontStyle};
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use style::values::computed::font::GenericFontFamily;
 use style::values::computed::{FontStyle as StyleFontStyle, FontWeight as StyleFontWeight};
 use style::values::specified::font::FontWidthKeyword;
 
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontIdentifier, FontTemplate,
     FontTemplateDescriptor, LowercaseFontFamilyName,

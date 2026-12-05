@@ -6,7 +6,7 @@ mod stylo_taffy;
 use std::fmt;
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use servo_arc::Arc;
 use style::Atom;
 use style::context::SharedStyleContext;

@@ -5,8 +5,7 @@
 use std::cell::{RefCell, RefMut};
 use std::{cmp, fmt, hash};
 
-use malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use petgraph::Direction;
 use petgraph::algo::tarjan_scc;
 use petgraph::graph::DefaultIx;
@@ -15,6 +14,7 @@ use petgraph::visit::{DfsPostOrder, EdgeRef, Reversed};
 use rustc_hash::FxHashSet;
 use smallvec::SmallVec;
 
+use crate::malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
 use crate::media_audio::audio_node::{
     AudioNodeEngine, BlockInfo, ChannelCountMode, ChannelInterpretation,
 };

@@ -13,9 +13,9 @@ use js::jsapi::Heap;
 use js::jsval::{DoubleValue, JSVal, NullValue, ObjectValue, UndefinedValue};
 use js::rust::HandleValue;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{GenericSend, SendError};
 use stylo_atoms::Atom;
 
+use crate::base::generic_channel::{GenericSend, SendError};
 use crate::profile_traits::generic_callback::GenericCallback;
 use crate::script::dom::bindings::codegen::Bindings::IDBRequestBinding::{
     IDBRequestMethods, IDBRequestReadyState,

@@ -13,15 +13,15 @@ use euclid::Rect;
 use log::trace;
 use num_traits::ToPrimitive;
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::print_tree::PrintTree;
-use servo_base::text::RangeAny;
-use servo_config::pref;
 use style::dom::{NodeInfo, OpaqueNode};
 use style_traits::CSSPixel;
 use web_atoms::{LocalName, local_name, ns};
 use webrender_api::units::LayoutVector2D;
 
 use super::accessibility_tree::{AccessibilityTree, AccessibilityUpdate, TreeChange};
+use crate::base::print_tree::PrintTree;
+use crate::base::text::RangeAny;
+use crate::config::pref;
 use crate::layout::ArcRefCell;
 use crate::layout::accessibility::AccessibilityContext;
 use crate::layout::cell::WeakRefCell;

@@ -12,8 +12,6 @@ use cssparser::SourceLocation;
 use encoding_rs::UTF_8;
 use js::context::JSContext;
 use servo_arc::Arc;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::context::QuirksMode;
 use style::global_style_data::STYLE_THREAD_POOL;
 use style::media_queries::MediaList;
@@ -24,6 +22,7 @@ use style::stylesheets::{
 };
 use style::values::CssUrl;
 
+use crate::config::pref;
 use crate::net_traits::mime_classifier::MimeClassifier;
 use crate::net_traits::request::{CorsSettings, Destination, RequestId};
 use crate::net_traits::{
@@ -51,6 +50,7 @@ use crate::script::tasks::task_source::SendableTaskSource;
 use crate::script::unminify::{
     BeautifyFileType, create_output_file, create_temp_files, execute_js_beautify,
 };
+use crate::url::ServoUrl;
 
 /// An struct which is used to uniquely identify a [`StylesheetContext`] for
 /// tracking the set of script-blocking stylesheets.

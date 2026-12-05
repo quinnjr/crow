@@ -12,10 +12,10 @@ use js::context::NoGC;
 use js::error::throw_type_error;
 use js::rust::{HandleObject, HandleValue};
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
 use style::attr::AttrValue;
 use webrender_api::ImageKey;
 
+use crate::base::Epoch;
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
 use crate::constellation_traits::BlobImpl;
@@ -345,7 +345,7 @@ impl HTMLCanvasElement {
         &self,
         cx: &mut js::context::JSContext,
     ) -> Option<DomRoot<GPUCanvasContext>> {
-        use servo_base::generic_channel;
+        use crate::base::generic_channel;
 
         if let Some(ctx) = self.context() {
             return match *ctx {

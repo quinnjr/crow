@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow::base::generic_channel::{self, GenericSend};
 use crow::profile::mem as profile_mem;
 use crow::storage_traits::StorageThreads;
 use crow::storage_traits::cache_storage::CacheStorageThreadMessage;
 use crow::storage_traits::client_storage::ClientStorageThreadMessage;
 use crow::storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
 use crow::storage_traits::webstorage_thread::WebStorageThreadMsg;
-use servo_base::generic_channel::{self, GenericSend};
 
 fn shutdown_storage_group(threads: &StorageThreads) {
     let (client_sender, client_receiver) = generic_channel::channel().unwrap();

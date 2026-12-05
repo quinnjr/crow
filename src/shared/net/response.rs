@@ -6,13 +6,12 @@
 //! resulting from a [fetch operation](https://fetch.spec.whatwg.org/#concept-fetch)
 use std::sync::atomic::AtomicBool;
 
+use crow_macros::MallocSizeOf;
 use http::HeaderMap;
 use hyper_serde::Serde;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
-use servo_url::ServoUrl;
 
 use crate::net_traits::fetch::headers::extract_mime_type_as_mime;
 use crate::net_traits::http_status::HttpStatus;
@@ -21,6 +20,7 @@ use crate::net_traits::{
     FetchMetadata, FilteredMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
     TlsSecurityInfo,
 };
+use crate::url::ServoUrl;
 
 /// [Response type](https://fetch.spec.whatwg.org/#concept-response-type)
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]

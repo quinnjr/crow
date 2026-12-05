@@ -5,8 +5,8 @@ use std::collections::HashSet;
 
 use log::warn;
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation::pipeline::Pipeline;
 use crate::embedder_traits::ViewportDetails;
 use crate::net_traits::request::UpgradeInsecureNavigations;

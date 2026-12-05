@@ -15,12 +15,11 @@ use keyboard_types::{
     Code, Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey,
 };
 use rustc_hash::FxHashMap;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::Atom;
 use style_traits::CSSPixel;
 use webrender_api::ExternalScrollId;
 
+use crate::config::pref;
 use crate::constellation_traits::{
     KeyboardScroll, LoadData, NavigationHistoryBehavior, ScriptToConstellationMessage,
 };
@@ -89,6 +88,7 @@ use crate::script_bindings::num::Finite;
 use crate::script_bindings::root::{Dom, DomRoot, DomSlice};
 use crate::script_bindings::str::DOMString;
 use crate::script_traits::{ConstellationInputEvent, MouseButtons};
+use crate::url::ServoUrl;
 
 /// A data structure used for tracking the state of a particular mouse button's clicks.
 /// This is used to determine when to fire click events and for click counting. Click
@@ -147,9 +147,8 @@ impl MouseClickTracker {
             return;
         };
 
-        let double_click_timeout =
-            Duration::from_millis(pref!(dom_document_dblclick_timeout) as u64);
-        let double_click_distance_threshold = pref!(dom_document_dblclick_dist) as u64;
+        let double_click_timeout = Duration::from_millis(pref!(dom_document_dblclick_timeout));
+        let double_click_distance_threshold = pref!(dom_document_dblclick_dist);
 
         // Calculate distance between this click and the previous click.
         let line = point_in_frame - previous_point;

@@ -5,8 +5,8 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+use crow_macros::MallocSizeOf;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use num_complex::Complex64;
 
 use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};

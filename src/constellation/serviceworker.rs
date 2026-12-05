@@ -5,13 +5,12 @@
 #[cfg(feature = "multiprocess")]
 use ipc_channel::IpcError;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericSender;
-#[cfg(feature = "multiprocess")]
-use servo_config::opts::{self, Opts};
-#[cfg(feature = "multiprocess")]
-use servo_config::{prefs, prefs::Preferences};
-use servo_url::ImmutableOrigin;
 
+use crate::base::generic_channel::GenericSender;
+#[cfg(feature = "multiprocess")]
+use crate::config::opts::{self, Opts};
+#[cfg(feature = "multiprocess")]
+use crate::config::{prefs, prefs::Preferences};
 #[cfg(feature = "multiprocess")]
 use crate::constellation::process_manager::Process;
 #[cfg(feature = "multiprocess")]
@@ -19,6 +18,7 @@ use crate::constellation::sandboxing::UnprivilegedContent;
 #[cfg(feature = "multiprocess")]
 use crate::constellation::sandboxing::spawn_multiprocess;
 use crate::constellation_traits::{SWManagerSenders, ServiceWorkerManagerFactory};
+use crate::url::ImmutableOrigin;
 
 /// Conceptually, this is glue to start an agent-cluster for a service worker agent.
 /// <https://html.spec.whatwg.org/multipage/#obtain-a-service-worker-agent>

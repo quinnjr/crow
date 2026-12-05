@@ -10,8 +10,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crossbeam_channel::Sender;
-use servo_base::generic_channel::RoutedReceiver;
 
+use crate::base::generic_channel::RoutedReceiver;
 use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::embedder_traits::{EventLoopWaker, ShutdownState};
 pub use crate::paint::paint::{Paint, WebRenderDebugOption};

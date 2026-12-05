@@ -11,6 +11,7 @@ use std::{iter, str};
 use app_units::Au;
 use atomic_refcell::AtomicRef;
 use bitflags::bitflags;
+use crow_macros::MallocSizeOf;
 use euclid::default::Rect;
 use euclid::num::Zero;
 use font_types::{BigEndian, NameId};
@@ -18,15 +19,12 @@ use hashlink::LruCache;
 use icu_locale_core::subtags::Language;
 use icu_properties::props::{EnumeratedProperty, GeneralCategory};
 use log::debug;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::RwLock;
 use read_fonts::TableProvider;
 use read_fonts::collections::int_set::Domain;
 use read_fonts::types::Tag;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::id::PainterId;
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod};
 use skrifa::font::Variation;
 use skrifa::font::attribute::Weight;
 use smallvec::SmallVec;
@@ -47,6 +45,8 @@ use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontVariation,
 };
 
+use crate::base::id::PainterId;
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod};
 use crate::fonts::font_context::SkrifaFontCache;
 use crate::fonts::font_feature_values::ResolvedFontVariantAlternates;
 use crate::fonts::platform::font::{FontTable, PlatformFont};
@@ -213,8 +213,8 @@ impl Default for CachedShapeData {
     }
 }
 
-impl malloc_size_of::MallocSizeOf for CachedShapeData {
-    fn size_of(&self, ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+impl crate::malloc_size_of::MallocSizeOf for CachedShapeData {
+    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         // Estimate the size of the shaped text cache. This will be smaller, because
         // LruCache has some overhead, but we are mainly interested in the actual data.
         let shaped_text_size = self
@@ -283,8 +283,8 @@ impl std::fmt::Debug for Font {
     }
 }
 
-impl malloc_size_of::MallocSizeOf for Font {
-    fn size_of(&self, ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+impl crate::malloc_size_of::MallocSizeOf for Font {
+    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         // TODO: Collect memory usage for platform fonts and for shapers.
         // This skips the template, because they are already stored in the template cache.
 
@@ -320,7 +320,7 @@ impl Font {
             return Err("Could not create Skrifa font for font");
         };
 
-        let variation_axes = servo_config::pref!(layout_css_font_variations_enabled)
+        let variation_axes = crate::config::pref!(layout_css_font_variations_enabled)
             .then(|| VariationAxes::from_skrifa_font(&skrifa_font))
             .unwrap_or_else(VariationAxes::empty);
 

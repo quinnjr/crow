@@ -14,7 +14,6 @@ use http::method::InvalidMethod;
 use js::context::JSContext;
 use js::gc::HandleValue;
 use js::rust::HandleObject;
-use servo_url::ServoUrl;
 
 use crate::net_traits::fetch::headers::is_forbidden_method;
 use crate::net_traits::request::{
@@ -47,6 +46,7 @@ use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::cformat;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct Request {

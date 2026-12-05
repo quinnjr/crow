@@ -12,11 +12,10 @@ use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use stylo_atoms::Atom;
 
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation_traits::{
     IFrameLoadInfo, IFrameLoadInfoWithData, LoadData, LoadOrigin, NavigationHistoryBehavior,
     ScriptToConstellationMessage, TargetSnapshotParams,
@@ -55,6 +54,7 @@ use crate::script::navigation::{
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_traits::{NewPipelineInfo, UpdatePipelineIdReason};
+use crate::url::ServoUrl;
 
 #[derive(PartialEq)]
 enum PipelineType {

@@ -30,13 +30,8 @@ use gstreamer::prelude::*;
 use log::warn;
 use media_stream::GStreamerMediaStream;
 use registry_scanner::GSTREAMER_REGISTRY_SCANNER;
-use servo_base::generic_channel::GenericCallback;
-use servo_media_streams::capture::MediaTrackConstraintSet;
-use servo_media_streams::device_monitor::MediaDeviceMonitor;
-use servo_media_streams::registry::MediaStreamId;
-use servo_media_streams::{MediaOutput, MediaSocket, MediaStreamType};
-use servo_media_traits::{BackendMsg, ClientContextId, MediaInstance};
 
+use crate::base::generic_channel::GenericCallback;
 use crate::media::{Backend, BackendDeInit, BackendInit, MediaInstanceError, SupportsMediaType};
 use crate::media_audio::context::{AudioContext, AudioContextOptions};
 use crate::media_audio::decoder::AudioDecoder;
@@ -46,6 +41,11 @@ use crate::media_player::audio::AudioRenderer;
 use crate::media_player::context::PlayerGLContext;
 use crate::media_player::video::VideoFrameRenderer;
 use crate::media_player::{Player, PlayerEvent, StreamType};
+use crate::media_streams::capture::MediaTrackConstraintSet;
+use crate::media_streams::device_monitor::MediaDeviceMonitor;
+use crate::media_streams::registry::MediaStreamId;
+use crate::media_streams::{MediaOutput, MediaSocket, MediaStreamType};
+use crate::media_traits::{BackendMsg, ClientContextId, MediaInstance};
 use crate::media_webrtc::{WebRtcBackend, WebRtcController, WebRtcSignaller};
 
 static BACKEND_BASE_TIME: LazyLock<gstreamer::ClockTime> =

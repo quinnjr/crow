@@ -6,24 +6,24 @@
 
 use cookie::Cookie;
 use crossbeam_channel::Sender;
+use crow_macros::MallocSizeOf;
 use euclid::default::Rect as UntypedRect;
 use euclid::{Rect, Size2D};
 use hyper_serde::Serde;
 use image::RgbaImage;
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{GenericOneshotSender, GenericSender};
-use servo_base::id::{BrowsingContextId, WebViewId};
-use servo_geometry::{DeviceIndependentIntRect, DeviceIndependentPixel};
 use style_traits::CSSPixel;
 use url::Url;
 use webdriver::command::SetPermissionState;
 use webdriver::error::ErrorStatus;
 
+use crate::base::generic_channel::{GenericOneshotSender, GenericSender};
+use crate::base::id::{BrowsingContextId, WebViewId};
 use crate::embedder_traits::{
     InputEvent, JSValue, JavaScriptEvaluationError, ScreenshotCaptureError,
 };
+use crate::geometry::{DeviceIndependentIntRect, DeviceIndependentPixel};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub enum WebDriverUserPrompt {

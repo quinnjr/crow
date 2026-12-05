@@ -9,13 +9,13 @@ use std::thread;
 use std::time::Duration;
 
 use atomic_refcell::AtomicRefCell;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
-use servo_base::id::PipelineId;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
+use crate::base::id::PipelineId;
 use crate::devtools::StreamId;
 use crate::devtools::actor::{Actor, ActorError, ActorRegistry};
 use crate::devtools::actors::framerate::FramerateActor;

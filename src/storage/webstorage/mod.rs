@@ -11,18 +11,17 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::thread;
 
+use crow_macros::MallocSizeOf;
 use log::warn;
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
-use servo_base::id::WebViewId;
-use servo_base::threadpool::ThreadPool;
-use servo_base::{read_json_from_file, write_json_to_file};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
+use crate::base::id::WebViewId;
+use crate::base::threadpool::ThreadPool;
+use crate::base::{read_json_from_file, write_json_to_file};
+use crate::malloc_size_of::MallocSizeOf;
 use crate::net_traits::pub_domains::registered_domain_name;
 use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
@@ -33,6 +32,7 @@ use crate::storage::webstorage::engines::sqlite::SqliteEngine;
 use crate::storage_traits::webstorage_thread::{
     OriginDescriptor, WebStorageThreadMsg, WebStorageType,
 };
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 const QUOTA_SIZE_LIMIT: usize = 5 * 1024 * 1024;
 
@@ -175,7 +175,7 @@ struct WebStorageEnvironment<E: WebStorageEngine> {
 }
 
 impl<E: WebStorageEngine> MallocSizeOf for WebStorageEnvironment<E> {
-    fn size_of(&self, ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         self.data.size_of(ops)
     }
 }

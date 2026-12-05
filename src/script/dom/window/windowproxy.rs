@@ -36,18 +36,17 @@ use js::rust::wrappers2::{
 };
 use js::rust::{Handle, MutableHandle, MutableHandleValue, get_object_class};
 use js::typedarray::JSObjectStorage;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel;
-use servo_base::generic_channel::GenericSend;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
 use style::attr::parse_integer;
 
+use crate::base::generic_channel;
+use crate::base::generic_channel::GenericSend;
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation_traits::{
     AuxiliaryWebViewCreationRequest, LoadData, LoadOrigin, NavigationHistoryBehavior,
     ScriptToConstellationMessage, TargetSnapshotParams,
 };
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net_traits::ReferrerPolicy;
 use crate::net_traits::request::Referrer;
 use crate::script::DomTypeHolder;
@@ -91,6 +90,7 @@ use crate::script_bindings::proxyhandler::{
 use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
 use crate::script_traits::{NewPipelineInfo, WebViewState};
 use crate::storage_traits::webstorage_thread::WebStorageThreadMsg;
+use crate::url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum WindowOpenType {

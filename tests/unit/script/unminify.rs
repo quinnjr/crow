@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::io::{ErrorKind, Write};
 
 use crow::script::test::unminify::{create_output_file, substitute_with_local_script};
-use servo_url::ServoUrl;
+use crow::url::ServoUrl;
 
 #[test]
 fn test_create_output_file_with_query_string() {

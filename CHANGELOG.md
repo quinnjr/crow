@@ -125,8 +125,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   servo-fonts-traits, servo-storage-traits, servo-webgpu-traits,
   servo-background-hang-monitor, servo-background-hang-monitor-api,
   servo-media-audio, servo-media-player, servo-media-webrtc,
-  servo-media-gstreamer-render and the servo-media backends (auto, dummy,
-  GStreamer, OHOS, thread). `crow`'s
+  servo-media-gstreamer-render, servo-xpath, servo-url, servo-timers,
+  servo-media-streams, servo-media-traits, servo-geometry, servo-base,
+  servo-config, servo-malloc-size-of and the servo-media backends (auto,
+  dummy, GStreamer, OHOS, thread). `crow`'s
   features and public API keep their names and effects, with these exceptions:
   - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
   - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`
@@ -141,6 +143,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   servo-tracing are merged into one `crow-macros` package. `crow::servo_tracing`
   is now `crow::tracing_macros`, and its attributes are written
   `#[crow_macros::instrument]` in place of `#[servo_tracing::instrument]`.
+- `#[derive(MallocSizeOf)]` comes from `crow-macros` in place of the
+  malloc_size_of_derive crate, and implements `crow::malloc_size_of`'s traits.
+  A crate outside `crow` that derives it must have `use crow::malloc_size_of;`
+  at its root.
 - The lint CI job runs clippy on tests, benchmarks and examples too
   (`scripts/lint.sh --all-targets`), and the existing lints in them are fixed.
   Test crates allow `clippy::redundant_clone`: dropping the last `WebView` or

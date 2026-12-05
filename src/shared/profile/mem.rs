@@ -12,12 +12,13 @@ use std::ffi::c_void;
 use std::marker::Send;
 
 use crossbeam_channel::Sender;
+use crow_macros::MallocSizeOf;
 use ipc_channel::ipc::IpcSender;
 use log::warn;
-use malloc_size_of::MallocSizeOfOps;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{GenericCallback, GenericSender};
+
+use crate::base::generic_channel::{GenericCallback, GenericSender};
+use crate::malloc_size_of::MallocSizeOfOps;
 
 /// A trait to abstract away the various kinds of message senders we use.
 pub trait OpaqueSender<T> {

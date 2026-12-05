@@ -15,23 +15,22 @@ use std::collections::VecDeque;
 use std::fmt;
 
 use accesskit::ActionRequest;
+use crow_macros::MallocSizeOf;
 pub use from_script_message::*;
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::{
-    ContainerTimingID, LCPCandidateID, MessagePortId, PipelineId, ScriptEventLoopId, WebViewId,
-};
-use servo_config::prefs::PrefValue;
-use servo_url::{ImmutableOrigin, ServoUrl};
 pub use structured_data::*;
 use strum::IntoStaticStr;
 use webrender_api::units::LayoutVector2D;
 use webrender_api::{ExternalScrollId, ImageKey};
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::{
+    ContainerTimingID, LCPCandidateID, MessagePortId, PipelineId, ScriptEventLoopId, WebViewId,
+};
 use crate::canvas_traits::webgl::GenericSender;
+use crate::config::prefs::PrefValue;
 use crate::embedder_traits::user_contents::{
     UserContentManagerId, UserScript, UserScriptId, UserStyleSheet, UserStyleSheetId,
 };
@@ -43,6 +42,7 @@ use crate::embedder_traits::{
 use crate::paint_api::PinchZoomInfos;
 use crate::paint_api::display_list::PaintTimingInfo;
 use crate::profile_traits::mem::MemoryReportResult;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// Messages to the Constellation from the embedding layer, whether from `ServoRenderer` or
 /// from `libservo` itself.

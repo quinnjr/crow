@@ -12,5 +12,5 @@ path = "lib.rs"
 test = false
 
 [dev-dependencies]
-malloc_size_of = { workspace = true }
 servo_arc = { workspace = true }
+crow = { workspace = true }

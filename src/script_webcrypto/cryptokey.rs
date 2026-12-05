@@ -5,21 +5,20 @@
 use std::marker::PhantomData;
 use std::str::FromStr;
 
-use crow_macros::{JSTraceable, dom_struct};
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use itertools::Itertools;
 use js::context::NoGC;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{Heap, JSObject, Value};
 use js::rooted;
 use js::rust::MutableHandleObject;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
-use servo_base::id::{CryptoKeyId, CryptoKeyIndex};
 use strum::VariantArray;
 use zeroize::Zeroizing;
 
+use crate::base::id::{CryptoKeyId, CryptoKeyIndex};
 use crate::constellation_traits::{SerializableCryptoKey, SerializableCryptoKeyHandle};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
     CryptoKeyMethods, CryptoKeyPair, KeyType, KeyUsage, Wrap as CryptoKeyWrap,

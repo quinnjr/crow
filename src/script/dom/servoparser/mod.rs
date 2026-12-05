@@ -24,13 +24,12 @@ use hyper_serde::Serde;
 use js::context::JSContext;
 use markup5ever::TokenizerResult;
 use mime::{self, Mime};
-use servo_base::id::{PipelineId, WebViewId};
-use servo_config::pref;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::context::QuirksMode as ServoQuirksMode;
 use tendril::stream::LossyDecoder;
 use tendril::{ByteTendril, TendrilSink};
 
+use crate::base::id::{PipelineId, WebViewId};
+use crate::config::pref;
 use crate::constellation_traits::TargetSnapshotParams;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
@@ -105,6 +104,7 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::script_bindings::script_runtime::temp_cx;
 use crate::script_traits::DocumentActivity;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 mod async_html;
 pub(crate) mod encoding;

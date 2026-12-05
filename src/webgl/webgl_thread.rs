@@ -24,11 +24,6 @@ use itertools::Itertools;
 use log::{debug, error, trace, warn};
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::generic_channel::{
-    GenericReceiver, GenericSender, GenericSharedMemory, RoutedReceiver,
-};
-use servo_base::id::PainterId;
 use surfman::chains::{PreserveBuffer, SwapChains, SwapChainsAPI};
 use surfman::{
     self, Context, ContextAttributeFlags, ContextAttributes, Device, GLVersion, SurfaceAccess,
@@ -40,6 +35,11 @@ use webrender_api::{
     ImageDescriptorFlags, ImageFormat, ImageKey,
 };
 
+use crate::base::Epoch;
+use crate::base::generic_channel::{
+    GenericReceiver, GenericSender, GenericSharedMemory, RoutedReceiver,
+};
+use crate::base::id::PainterId;
 use crate::canvas_traits::webgl;
 #[cfg(feature = "webxr")]
 use crate::canvas_traits::webgl::WebXRCommand;

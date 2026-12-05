@@ -4,8 +4,7 @@
 
 use std::sync::mpsc::{Receiver, Sender};
 
-use malloc_size_of_derive::MallocSizeOf;
-use servo_media_streams::{MediaSocket, MediaStreamId};
+use crow_macros::MallocSizeOf;
 
 use crate::media_audio::analyser_node::AnalyserNode;
 use crate::media_audio::audio_node::{
@@ -32,6 +31,7 @@ use crate::media_audio::sink::{AudioSink, AudioSinkError};
 use crate::media_audio::stereo_panner::StereoPannerNode;
 use crate::media_audio::wave_shaper_node::WaveShaperNode;
 use crate::media_audio::{AudioBackend, AudioStreamReader};
+use crate::media_streams::{MediaSocket, MediaStreamId};
 
 pub type SinkEosCallback = Box<dyn Fn(Box<dyn AsRef<[f32]>>) + Send + Sync + 'static>;
 

@@ -9,8 +9,8 @@ use euclid::default::{Point2D, Rect, Size2D};
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use rustc_hash::FxHashMap;
-use servo_base::id::{ImageBitmapId, ImageBitmapIndex};
 
+use crate::base::id::{ImageBitmapId, ImageBitmapIndex};
 use crate::constellation_traits::SerializableImageBitmap;
 use crate::pixels::{CorsStatus, Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{

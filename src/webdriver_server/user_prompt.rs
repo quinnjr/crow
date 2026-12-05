@@ -6,11 +6,11 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
 use serde_json::{Map, Value};
-use servo_base::generic_channel;
-use servo_base::id::WebViewId;
 use webdriver::error::{ErrorStatus, WebDriverError, WebDriverResult};
 use webdriver::response::{ValueResponse, WebDriverResponse};
 
+use crate::base::generic_channel;
+use crate::base::id::WebViewId;
 use crate::embedder_traits::{WebDriverCommandMsg, WebDriverUserPrompt, WebDriverUserPromptAction};
 use crate::webdriver_server::{Handler, wait_for_oneshot_response};
 

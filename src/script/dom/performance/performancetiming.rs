@@ -7,8 +7,8 @@ use std::rc::Rc;
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::cross_process_instant::CrossProcessInstant;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceTimingBinding::PerformanceTimingMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::document::document::NavigationTiming;

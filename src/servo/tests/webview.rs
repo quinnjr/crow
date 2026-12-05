@@ -16,9 +16,12 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex};
 
 use crow::JSValue::Boolean;
+use crow::base::generic_channel::GenericCallback;
+use crow::config::prefs::Preferences;
 use crow::embedder_traits::{RefreshDriver, UrlRequest};
 use crow::net::test_util::{make_body, make_server, replace_host_table};
 use crow::profile_traits::mem::MemoryReportResult;
+use crow::url::ServoUrl;
 use crow::{
     CreateNewWebViewRequest, Cursor, EmbedderControl, InputEvent, InputMethodType, JSValue,
     LoadStatus, MouseButton, MouseLeftViewportEvent, MouseMoveEvent, PrefValue, RenderingContext,
@@ -34,9 +37,6 @@ use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use image::RgbaImage;
 use itertools::Itertools;
-use servo_base::generic_channel::GenericCallback;
-use servo_config::prefs::Preferences;
-use servo_url::ServoUrl;
 use surfman::{Error, Surface, SurfaceTexture};
 use url::Url;
 use webrender_api::units::{DeviceIntRect, DeviceIntSize, DevicePoint, DeviceVector2D};

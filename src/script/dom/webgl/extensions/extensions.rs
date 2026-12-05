@@ -6,10 +6,10 @@ use std::collections::HashMap;
 use std::iter::FromIterator;
 
 use js::context::JSContext;
-use malloc_size_of::MallocSizeOf;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::canvas_traits::webgl::{GlType, TexFormat, WebGLSLVersion, WebGLVersion};
+use crate::malloc_size_of::MallocSizeOf;
 use crate::script_bindings::str::DOMString;
 type GLenum = u32;
 

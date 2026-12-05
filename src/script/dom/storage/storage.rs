@@ -4,10 +4,9 @@
 
 use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use servo_base::generic_channel::{GenericSend, SendResult};
-use servo_base::id::WebViewId;
-use servo_url::{ImmutableOrigin, ServoUrl};
 
+use crate::base::generic_channel::{GenericSend, SendResult};
+use crate::base::id::WebViewId;
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::profile_traits::generic_channel;
 use crate::script::dom::bindings::codegen::Bindings::StorageBinding::StorageMethods;
@@ -22,6 +21,7 @@ use crate::script::dom::storageevent::StorageEvent;
 use crate::script::dom::window::Window;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[dom_struct]
 pub(crate) struct Storage {

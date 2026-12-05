@@ -8,8 +8,8 @@ use std::ops::Deref;
 use std::{mem, ptr};
 
 use js::context::NoGC;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::script_bindings::DomObject;
 use crate::script_bindings::assert::assert_in_script;
 use crate::script_bindings::conversions::DerivedFrom;

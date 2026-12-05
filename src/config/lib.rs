@@ -13,3 +13,7 @@
 pub mod opts;
 pub mod pref_util;
 pub mod prefs;
+
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::pref;

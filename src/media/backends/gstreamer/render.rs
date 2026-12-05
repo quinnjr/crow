@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
+use crow_macros::MallocSizeOf;
 use glib::prelude::*;
 use gstreamer_video::prelude::*;
-use malloc_size_of_derive::MallocSizeOf;
 
 use crate::media_gstreamer_render::Render;
 use crate::media_player::PlayerError;

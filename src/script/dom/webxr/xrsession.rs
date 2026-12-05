@@ -20,7 +20,7 @@ use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCa
 use rustc_hash::FxBuildHasher;
 use crate::script_bindings::callback::{RootedCallback, TracedCallback};
 use crate::script_bindings::trace::RootedTraceableBox;
-use servo_base::cross_process_instant::CrossProcessInstant;
+use crate::base::cross_process_instant::CrossProcessInstant;
 use stylo_atoms::Atom;
 use crate::webxr_api::{
     ApiSpace, ContextId as WebXRContextId, Display, EntityTypes, EnvironmentBlendMode,

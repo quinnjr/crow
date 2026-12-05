@@ -11,8 +11,8 @@ mod common;
 
 use std::rc::Rc;
 
+use crow::config::prefs::Preferences;
 use crow::{JSValue, WebViewBuilder};
-use servo_config::prefs::Preferences;
 use url::Url;
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};

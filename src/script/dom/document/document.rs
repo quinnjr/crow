@@ -42,7 +42,7 @@ use crate::layout_api::{
     ContainerTimingRecord, LCPCandidate, PendingRestyle, ReflowGoal, ReflowPhasesRun,
     ReflowStatistics, RestyleReason, ScrollContainerQueryFlags, TrustedNodeAddress,
 };
-use malloc_size_of::MallocSizeOfOps;
+use crate::malloc_size_of::MallocSizeOfOps;
 use crate::metrics::{InteractiveFlag, InteractiveWindow, ProgressiveWebMetrics};
 use crate::net_traits::CookieSource::NonHTTP;
 use crate::net_traits::CoreResourceMsg::{GetCookieStringForUrl, SetCookiesForUrl};
@@ -70,16 +70,16 @@ use crate::script_bindings::tasks::NonSendTaskBox;
 use crate::script_bindings::trace::CustomTraceable;
 use crate::script_traits::{DocumentActivity, ProgressiveWebMetricType};
 use servo_arc::Arc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSend;
-use servo_base::id::{ContainerTimingID, LCPCandidateID, PipelineId, WebViewId};
-use servo_base::{Epoch, generic_channel};
-use servo_config::pref;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSend;
+use crate::base::id::{ContainerTimingID, LCPCandidateID, PipelineId, WebViewId};
+use crate::base::{Epoch, generic_channel};
+use crate::config::pref;
 use crate::constellation_traits::{
     NavigationHistoryBehavior, PaintMetricEvent, ScriptToConstellationMessage,
 };
 use crate::media::{ClientContextId, ServoMedia};
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::attr::AttrValue;
 use style::context::QuirksMode;
 use style::dom::OpaqueNode;
@@ -3740,7 +3740,7 @@ impl Document {
         url::Url::options()
             .base_url(Some(base_url.as_url()))
             .encoding_override(Some(&|input| {
-                servo_url::encoding::encode_as_url_query_string(input, encoding)
+                crate::url::encoding::encode_as_url_query_string(input, encoding)
             }))
             .parse(url)
             .map(ServoUrl::from)

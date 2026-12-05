@@ -9,8 +9,8 @@ pub use std::cell::{Ref, RefCell, RefMut};
 
 use js::context::NoGC;
 use js::jsapi::JSTracer;
-use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOfOps};
 
+use crate::malloc_size_of::{MallocConditionalSizeOf, MallocSizeOfOps};
 use crate::script_bindings::CustomTraceable;
 use crate::script_bindings::assert::{assert_in_layout, assert_in_script};
 

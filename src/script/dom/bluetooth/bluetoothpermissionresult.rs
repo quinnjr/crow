@@ -6,7 +6,7 @@ use crow_macros::dom_struct;
 use js::context::JSContext;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::reflect_dom_object;
-use servo_base::generic_channel::GenericSender;
+use crate::base::generic_channel::GenericSender;
 use crate::bluetooth_traits::{BluetoothRequest, BluetoothResponse};
 
 use crate::script::dom::bindings::codegen::Bindings::BluetoothPermissionResultBinding::BluetoothPermissionResultMethods;

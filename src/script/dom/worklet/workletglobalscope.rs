@@ -12,12 +12,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crossbeam_channel::Sender;
 use crow_macros::dom_struct;
 use js::context::JSContext;
-#[cfg(feature = "devtools")]
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::PipelineId;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use stylo_atoms::Atom;
 
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::PipelineId;
 use crate::constellation_traits::ScriptToConstellationSender;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
@@ -47,6 +46,7 @@ use crate::script::tasks::task_manager::TaskManager;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_traits::Painter;
 use crate::storage_traits::StorageThreads;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 #[dom_struct]
 /// <https://drafts.css-houdini.org/worklets/#workletglobalscope>

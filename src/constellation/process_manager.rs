@@ -6,8 +6,8 @@ use std::process::Child;
 
 use crossbeam_channel::{Receiver, Select};
 use log::{debug, warn};
-use servo_base::generic_channel::SendError;
 
+use crate::base::generic_channel::SendError;
 use crate::profile_traits::mem::{ProfilerChan, ProfilerMsg};
 
 pub enum Process {

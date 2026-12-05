@@ -6,10 +6,9 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use js::context::JSContext;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_url::ServoUrl;
 use webrender_api::units::DeviceIntSize;
 
+use crate::base::generic_channel::GenericSharedMemory;
 use crate::embedder_traits::{Image as EmbedderImage, PixelFormat as EmbedderPixelFormat};
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::image_cache::{
@@ -29,6 +28,7 @@ use crate::script::fetch::fetch::create_a_potential_cors_request_with_claim;
 use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
+use crate::url::ServoUrl;
 
 pub(crate) struct FaviconFetchContext {
     /// A handle to the image cache for the [`Document`] of this context.

@@ -5,13 +5,13 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use servo_base::generic_channel::{GenericCallback, GenericSender, SendError};
-use servo_base::id::PipelineId;
 use tokio::sync::mpsc::UnboundedSender as TokioSender;
 use tokio::sync::oneshot::Sender;
 use url::Url;
 use webrender_api::units::{DeviceIntPoint, DeviceIntRect, DeviceIntSize};
 
+use crate::base::generic_channel::{GenericCallback, GenericSender, SendError};
+use crate::base::id::PipelineId;
 use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::embedder_traits::{
     AlertResponse, AllowOrDeny, AuthenticationResponse, BluetoothDeviceDescription,
@@ -1109,8 +1109,7 @@ mod test {
 
     #[test]
     fn test_allow_deny_request() {
-        use servo_base::generic_channel;
-
+        use crate::base::generic_channel;
         use crate::responders::ServoErrorChannel;
 
         for default_response in [AllowOrDeny::Allow, AllowOrDeny::Deny] {

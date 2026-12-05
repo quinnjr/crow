@@ -19,11 +19,10 @@ use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, U
 use js::rust::{CustomAutoRooterGuard, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, TypedArrayElementCreator, Uint32};
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::{Epoch, generic_channel};
-use servo_config::pref;
 use webrender_api::ImageKey;
 
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::{Epoch, generic_channel};
 use crate::canvas_traits::webgl::WebGLError::*;
 use crate::canvas_traits::webgl::{
     AlphaTreatment, GLContextAttributes, GLLimits, GlType, Parameter, ParameterString,
@@ -32,6 +31,7 @@ use crate::canvas_traits::webgl::{
     WebGLMsgSender, WebGLProgramId, WebGLResult, WebGLSLVersion, WebGLVersion, YAxisTreatment,
     webgl_channel,
 };
+use crate::config::pref;
 use crate::pixels::{Alpha, PixelFormat, Snapshot, SnapshotPixelFormat};
 use crate::script::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
 #[cfg(feature = "webxr")]

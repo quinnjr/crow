@@ -6,8 +6,8 @@ use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use servo_base::id::{DomExceptionId, DomExceptionIndex};
 
+use crate::base::id::{DomExceptionId, DomExceptionIndex};
 use crate::constellation_traits::DomException;
 use crate::script::dom::bindings::codegen::Bindings::DOMExceptionBinding::{
     DOMExceptionConstants, DOMExceptionMethods,

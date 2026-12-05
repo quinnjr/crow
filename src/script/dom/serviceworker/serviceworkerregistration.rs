@@ -6,10 +6,9 @@ use std::cell::Cell;
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::id::{ServiceWorkerRegistrationId, WorkerId};
-use servo_url::ServoUrl;
 use uuid::Uuid;
 
+use crate::base::id::{ServiceWorkerRegistrationId, WorkerId};
 use crate::constellation_traits::{ScopeThings, WorkerScriptLoadOrigin};
 use crate::net_traits::request::Referrer;
 use crate::script::dom::RootedPromise;
@@ -33,6 +32,7 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::NavigatorBinding::NavigatorMethods;
 use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct ServiceWorkerRegistration {

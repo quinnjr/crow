@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use log::{info, warn};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use rusqlite::{Connection, Error, OptionalExtension, params};
 use sea_query::{Condition, Expr, ExprTrait, IntoCondition, SqliteQueryBuilder};
 use sea_query_rusqlite::RusqliteBinder;
-use servo_base::threadpool::ThreadPool;
 
+use crate::base::threadpool::ThreadPool;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::storage::indexeddb::IndexedDBDescription;
 use crate::storage::indexeddb::engines::{KvsEngine, KvsTransaction};
 use crate::storage::shared::{DB_INIT_PRAGMAS, DB_PRAGMAS};
@@ -875,12 +875,11 @@ mod tests {
     use std::sync::Arc;
 
     use serde::{Deserialize, Serialize};
-    use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
-    use servo_base::id::{PIPELINE_NAMESPACE, PipelineNamespace, PipelineNamespaceId, WebViewId};
-    use servo_base::threadpool::ThreadPool;
-    use servo_url::ImmutableOrigin;
     use url::Host;
 
+    use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
+    use crate::base::id::{PIPELINE_NAMESPACE, PipelineNamespace, PipelineNamespaceId, WebViewId};
+    use crate::base::threadpool::ThreadPool;
     use crate::profile_traits::generic_callback::GenericCallback;
     use crate::storage::ClientStorageThreadFactory;
     use crate::storage::indexeddb::IndexedDBDescription;
@@ -895,6 +894,7 @@ mod tests {
         AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, CreateObjectResult,
         IndexedDBKeyRange, IndexedDBKeyType, IndexedDBTxnMode, KeyPath, PutItemResult,
     };
+    use crate::url::ImmutableOrigin;
 
     fn install_test_namespace() {
         PipelineNamespace::install(PipelineNamespaceId(1));
@@ -931,7 +931,7 @@ mod tests {
         let storage_proxy_map = handle
             .obtain_a_storage_bottle_map(
                 StorageType::Local,
-                Some(WebViewId::new(servo_base::id::TEST_PAINTER_ID)),
+                Some(WebViewId::new(crate::base::id::TEST_PAINTER_ID)),
                 StorageIdentifier::IndexedDB,
                 test_origin(),
             )

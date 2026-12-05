@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use icu_properties::props::{EnumeratedProperty, GeneralCategory, LineBreak};
 use icu_segmenter::options::LineBreakOptions;
-use servo_base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf32CodeUnits};
 use style::computed_values::text_wrap_mode::T as TextWrapMode;
 use style::computed_values::white_space_collapse::T as WhiteSpaceCollapse;
 use style::computed_values::word_break::T as WordBreak;
@@ -15,6 +14,7 @@ use style::properties::ComputedValues;
 use style::properties::style_structs::InheritedText;
 use unicode_script::Script;
 
+use crate::base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf32CodeUnits};
 use crate::fonts::{
     ShapedText, ShapedTextSlice, ShapedTextSlicer, ShapingOptions, TrailingWhiteSpace,
 };

@@ -4,11 +4,11 @@
 
 use markup5ever::{LocalName, Prefix};
 
-use crate::ast::CoreFunction;
-use crate::context::EvaluationCtx;
-use crate::eval::try_extract_nodeset;
-use crate::value::{NodeSet, parse_number_from_string};
-use crate::{Attribute, Document, Dom, Element, Error, Node, Value};
+use crate::xpath::ast::CoreFunction;
+use crate::xpath::context::EvaluationCtx;
+use crate::xpath::eval::try_extract_nodeset;
+use crate::xpath::value::{NodeSet, parse_number_from_string};
+use crate::xpath::{Attribute, Document, Dom, Element, Error, Node, Value};
 
 struct NodeNameParts {
     prefix: Option<Prefix>,
@@ -353,7 +353,7 @@ impl CoreFunction {
 #[cfg(test)]
 mod tests {
     use super::{lang_matches, substring, substring_after, substring_before};
-    use crate::functions::{normalize_space, translate};
+    use crate::xpath::functions::{normalize_space, translate};
 
     #[test]
     fn test_substring_before() {

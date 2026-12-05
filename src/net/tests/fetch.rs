@@ -12,6 +12,7 @@ use std::time::{Duration, SystemTime};
 
 use content_security_policy as csp;
 use crossbeam_channel::{Sender, unbounded};
+use crow::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
 use crow::devtools_traits::{
     HttpRequest as DevtoolsHttpRequest, HttpResponse as DevtoolsHttpResponse,
     HttpResponseBody as DevtoolsHttpResponseBody,
@@ -34,6 +35,7 @@ use crow::net_traits::response::{CacheState, Response, ResponseBody, ResponseTyp
 use crow::net_traits::{
     FetchTaskTarget, IncludeSubdomains, NetworkError, ReferrerPolicy, get_current_locale,
 };
+use crow::url::{ImmutableOrigin, ServoUrl};
 use headers::{
     AccessControlAllowCredentials, AccessControlAllowHeaders, AccessControlAllowMethods,
     AccessControlAllowOrigin, AccessControlMaxAge, CacheControl, ContentLength, ContentType, ETag,
@@ -45,8 +47,6 @@ use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use mime::{self, Mime};
-use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 use uuid::Uuid;
 

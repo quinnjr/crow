@@ -4,12 +4,13 @@
 
 //! Definitions for the largest-contentful-paint candidate.
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::LCPCandidateID;
-use servo_url::ServoUrl;
 use style::dom::OpaqueNode;
+
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::LCPCandidateID;
+use crate::url::ServoUrl;
 
 /// A largest-contentful-paint candidate
 ///

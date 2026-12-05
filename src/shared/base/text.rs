@@ -6,9 +6,9 @@ use std::fmt;
 use std::iter::Sum;
 use std::ops::{Add, AddAssign, Range, Sub, SubAssign};
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
-pub use crate::unicode_block::{UnicodeBlock, UnicodeBlockMethod};
+pub use crate::base::unicode_block::{UnicodeBlock, UnicodeBlockMethod};
 
 pub fn is_bidi_control(c: char) -> bool {
     matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200E}' | '\u{200F}' | '\u{061C}')

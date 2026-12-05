@@ -9,8 +9,8 @@ use bitflags::bitflags;
 use js::context::{JSContext, NoGC};
 use js::gc::RootedGuard;
 use keyboard_types::{KeyboardEvent as KeyboardTypesEvent, Modifiers};
-use servo_base::id::BrowsingContextId;
 
+use crate::base::id::BrowsingContextId;
 use crate::constellation_traits::{
     RemoteFocusOperation, ScriptToConstellationMessage, SequentialFocusDirection,
 };

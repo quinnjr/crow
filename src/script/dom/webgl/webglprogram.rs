@@ -8,8 +8,8 @@ use std::collections::HashSet;
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::text::Utf8CodeUnits;
 
+use crate::base::text::Utf8CodeUnits;
 use crate::canvas_traits::webgl::{
     ActiveAttribInfo, ActiveUniformBlockInfo, ActiveUniformInfo, WebGLCommand, WebGLError,
     WebGLProgramId, WebGLResult, webgl_channel,

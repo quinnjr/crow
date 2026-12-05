@@ -19,13 +19,13 @@ use js::rust::wrappers2::{
     IsArgumentsObject, JS_CallFunctionName, JS_HasOwnProperty, JS_TypeOfValue,
 };
 use js::rust::{HandleObject, HandleValue, IdVector};
-use servo_base::Epoch;
-use servo_base::generic_channel::{self, GenericOneshotSender, GenericSend, GenericSender};
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_config::pref;
 use webdriver::command::SetPermissionState;
 use webdriver::error::ErrorStatus;
 
+use crate::base::Epoch;
+use crate::base::generic_channel::{self, GenericOneshotSender, GenericSend, GenericSender};
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::config::pref;
 use crate::embedder_traits::{
     CustomHandlersAutomationMode, JSValue, JavaScriptEvaluationError,
     JavaScriptEvaluationResultSerializationError, WebDriverFrameId, WebDriverJSResult,

@@ -6,12 +6,12 @@ use std::collections::VecDeque;
 
 use euclid::Scale;
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::id::{ContainerTimingID, LCPCandidateID, PipelineId, ScrollTreeNodeId};
 use style_traits::CSSPixel;
 use webrender_api::units::{DevicePixel, LayoutRect};
 use webrender_api::{Epoch as WebRenderEpoch, PipelineId as WebRenderPipelineId};
 
+use crate::base::Epoch;
+use crate::base::id::{ContainerTimingID, LCPCandidateID, PipelineId, ScrollTreeNodeId};
 use crate::paint::painter::PaintMetricState;
 use crate::paint::web_content_animation::PipelineAnimations;
 use crate::paint_api::display_list::{PaintTimingInfo, ScrollTree};

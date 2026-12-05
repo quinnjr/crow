@@ -15,7 +15,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use xpath::NamespaceResolver;
+use crow::xpath::NamespaceResolver;
 
 /// A namespace resolver that knows some prefixes and not others, so that the
 /// fuzzer reaches both outcomes of prefix resolution.
@@ -40,7 +40,7 @@ fuzz_target!(|data: &[u8]| {
     // input is converted the same way rather than thrown away.
     let expression = String::from_utf8_lossy(data);
     for is_in_html_document in [false, true] {
-        let _ = xpath::parse::<Resolver>(&mut (), &expression, None, is_in_html_document);
-        let _ = xpath::parse(&mut (), &expression, Some(Resolver), is_in_html_document);
+        let _ = crow::xpath::parse::<Resolver>(&mut (), &expression, None, is_in_html_document);
+        let _ = crow::xpath::parse(&mut (), &expression, Some(Resolver), is_in_html_document);
     }
 });

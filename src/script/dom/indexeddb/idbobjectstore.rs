@@ -11,8 +11,8 @@ use js::gc::MutableHandleValue;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue};
 use js::rust::HandleValue;
-use servo_base::generic_channel::{GenericSend, GenericSender};
 
+use crate::base::generic_channel::{GenericSend, GenericSender};
 use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
 use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBObjectStoreParameters;
 use crate::script::dom::bindings::codegen::Bindings::IDBObjectStoreBinding::IDBObjectStoreMethods;

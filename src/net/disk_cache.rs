@@ -7,18 +7,18 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crow_macros::MallocSizeOf;
 use log::error;
-use malloc_size_of_derive::MallocSizeOf;
 use rusqlite::Row;
 use sea_query::{ColumnDef, Expr, ExprTrait, Iden, OnConflict, Query, SqliteQueryBuilder, Table};
 use sea_query_rusqlite::RusqliteBinder;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use tokio::sync::{Mutex as TokioMutex, RwLock as TokioRwLock};
 
+use crate::config::pref;
 use crate::net::http_cache::{
     CacheEntry, CacheKey, CachedResource, HttpCacheAssignment, MemoryCacheLifecycle,
 };
+use crate::url::ServoUrl;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct DiskCacheMetadata {
@@ -84,7 +84,7 @@ impl Iden for DiskCacheTable {
 fn storage_dir() -> Option<PathBuf> {
     let disk_storage_path = pref!(network_http_disk_cache);
     match (
-        servo_config::opts::get().temporary_storage,
+        crate::config::opts::get().temporary_storage,
         disk_storage_path.is_empty(),
     ) {
         (false, false) => Some(disk_storage_path.into()),

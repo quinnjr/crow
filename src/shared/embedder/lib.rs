@@ -25,19 +25,11 @@ use std::sync::Arc;
 use accesskit::TreeUpdate;
 use content_security_policy::Destination;
 use crossbeam_channel::Sender;
+use crow_macros::MallocSizeOf;
 use euclid::{Box2D, Point2D, Rect, Scale, Size2D, Vector2D};
 use http::{HeaderMap, Method, StatusCode};
 use log::warn;
-use malloc_size_of::malloc_size_of_is_0;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use servo_base::Epoch;
-use servo_base::generic_channel::{
-    GenericCallback, GenericSender, GenericSharedMemory, SendResult,
-};
-use servo_base::id::{PipelineId, WebViewId};
-use servo_geometry::{DeviceIndependentIntRect, DeviceIndependentIntSize};
-use servo_url::ServoUrl;
 use strum::{EnumMessage, IntoStaticStr};
 use style::queries::values::PrefersColorScheme;
 use style_traits::CSSPixel;
@@ -49,12 +41,20 @@ use webrender_api::units::{
     DeviceVector2D, LayoutPoint, LayoutRect, LayoutSize, LayoutVector2D,
 };
 
+use crate::base::Epoch;
+use crate::base::generic_channel::{
+    GenericCallback, GenericSender, GenericSharedMemory, SendResult,
+};
+use crate::base::id::{PipelineId, WebViewId};
 pub use crate::embedder_traits::embedder_controls::*;
 pub use crate::embedder_traits::geolocation::*;
 pub use crate::embedder_traits::input_events::*;
 use crate::embedder_traits::user_contents::UserContentManagerId;
 pub use crate::embedder_traits::webdriver::*;
+use crate::geometry::{DeviceIndependentIntRect, DeviceIndependentIntSize};
+use crate::malloc_size_of::malloc_size_of_is_0;
 use crate::pixels::SharedRasterImage;
+use crate::url::ServoUrl;
 
 /// A point in a `WebView`, either expressed in device pixels or page pixels.
 /// Page pixels are CSS pixels, which take into account device pixel scale,

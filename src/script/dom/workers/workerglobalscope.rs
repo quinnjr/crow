@@ -24,14 +24,12 @@ use js::jsapi::{Heap, JSContext as RawJSContext, Value};
 use js::realm::CurrentRealm;
 use js::rust::{HandleValue, MutableHandleValue, ParentRuntime};
 use mime::Mime;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::{GenericSend, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineId, PipelineNamespace, WorkerId};
-use servo_url::{MutableOrigin, ServoUrl};
 use style::Atom;
-use timers::TimerScheduler;
 use uuid::Uuid;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::{GenericSend, GenericSender, RoutedReceiver};
+use crate::base::id::{PipelineId, PipelineNamespace, WorkerId};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLChan;
 use crate::constellation_traits::WorkerGlobalScopeInit;
@@ -121,6 +119,8 @@ use crate::script_bindings::reflector::DomObject;
 #[cfg(feature = "devtools")]
 use crate::script_bindings::root::rooted_heap_handle;
 use crate::script_bindings::trace::CustomTraceable;
+use crate::timers::TimerScheduler;
+use crate::url::{MutableOrigin, ServoUrl};
 
 #[cfg(feature = "devtools")]
 pub(crate) type WorkerDevtoolsControlMsg = DevtoolScriptControlMsg;

@@ -4,9 +4,8 @@
 
 use std::marker::PhantomData;
 
-use crow_macros::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::JSContext;
-use malloc_size_of_derive::MallocSizeOf;
 use num_traits::bounds::UpperBounded;
 
 use crate::script_bindings::DomTypes;

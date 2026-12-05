@@ -14,9 +14,8 @@ use js::jsval::UndefinedValue;
 use js::realm::AutoRealm;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use servo_base::generic_channel::{LazyCallback, lazy_callback};
-use servo_url::{ImmutableOrigin, ServoUrl};
 
+use crate::base::generic_channel::{LazyCallback, lazy_callback};
 use crate::constellation_traits::BlobImpl;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::request::{
@@ -55,6 +54,7 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::{
     DomObject, reflect_weak_referenceable_dom_object_with_proto,
 };
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum WebSocketRequestState {

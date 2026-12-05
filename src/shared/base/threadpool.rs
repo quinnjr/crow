@@ -7,7 +7,8 @@ use std::thread;
 use std::time::Duration;
 
 use log::debug;
-use servo_config::pref;
+
+use crate::config::pref;
 
 /// The state of the thread-pool used by CoreResource.
 struct ThreadPoolState {

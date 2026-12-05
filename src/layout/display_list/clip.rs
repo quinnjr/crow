@@ -5,8 +5,7 @@
 use std::cell::LazyCell;
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::id::ScrollTreeNodeId;
+use crow_macros::MallocSizeOf;
 use style::values::computed::basic_shape::{BasicShape, ClipPath};
 use style::values::computed::position::Position;
 use style::values::computed::{Length, LengthPercentage};
@@ -16,6 +15,7 @@ use webrender_api::BorderRadius;
 use webrender_api::units::{LayoutPoint, LayoutRect, LayoutSideOffsets, LayoutSize};
 
 use super::{BuilderForBoxFragment, compute_margin_box_radius};
+use crate::base::id::ScrollTreeNodeId;
 use crate::layout::fragment_tree::BoxFragmentWithStyle;
 use crate::layout::geom::PhysicalPoint;
 

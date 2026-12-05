@@ -9,10 +9,6 @@ use std::fmt;
 
 use atomic_refcell::AtomicRef;
 use servo_arc::Arc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_base::text::{RangeAny, Utf32CodeUnits};
-use servo_url::ServoUrl;
 use style;
 use style::context::SharedStyleContext;
 use style::dom::{LayoutIterator, NodeInfo};
@@ -20,6 +16,9 @@ use style::properties::ComputedValues;
 use style::selector_parser::PseudoElement;
 
 use super::ServoLayoutElement;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::base::text::{RangeAny, Utf32CodeUnits};
 use crate::layout_api::{
     GenericLayoutData, HTMLCanvasData, HTMLMediaData, LayoutDataTrait, LayoutElement, LayoutNode,
     LayoutNodeType, PseudoElementChain, SVGElementData, TextAreaSize, TrustedNodeAddress,
@@ -33,6 +32,7 @@ use crate::script::dom::node::{Node, NodeFlags};
 use crate::script::layout_dom::{
     ServoDangerousStyleNode, ServoLayoutDomTypeBundle, ServoLayoutNodeChildrenIterator,
 };
+use crate::url::ServoUrl;
 
 impl fmt::Debug for LayoutDom<'_, Node> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {

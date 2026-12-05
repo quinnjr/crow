@@ -9,13 +9,11 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, Weak};
 use std::thread;
 
+use crow_macros::MallocSizeOf;
 use log::{debug, warn};
-use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
-use servo_base::generic_channel::GenericCallback;
-use servo_media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
-use servo_media_streams::{MediaOutput, MediaSocket};
 
+use crate::base::generic_channel::GenericCallback;
 use crate::media::player::StreamType;
 use crate::media::{
     Backend, BackendInit, BackendMsg, ClientContextId, MediaInstance, MediaInstanceError,
@@ -24,6 +22,8 @@ use crate::media::{
 use crate::media_audio::sink::AudioSinkError;
 use crate::media_ohos::player::OhosAvPlayer;
 use crate::media_ohos::registry_scanner::OHOS_REGISTRY_SCANNER;
+use crate::media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
+use crate::media_streams::{MediaOutput, MediaSocket};
 mod ohos_media;
 mod player;
 mod registry_scanner;
@@ -140,47 +140,47 @@ impl Backend for OhosBackend {
         Arc::new(Mutex::new(player))
     }
 
-    fn create_audiostream(&self) -> servo_media_streams::MediaStreamId {
+    fn create_audiostream(&self) -> crate::media_streams::MediaStreamId {
         warn!("OhosBackend: create_audiostream not supported");
-        servo_media_streams::MediaStreamId::new()
+        crate::media_streams::MediaStreamId::new()
     }
 
-    fn create_videostream(&self) -> servo_media_streams::MediaStreamId {
+    fn create_videostream(&self) -> crate::media_streams::MediaStreamId {
         warn!("OhosBackend: create_videostream not supported");
-        servo_media_streams::MediaStreamId::new()
+        crate::media_streams::MediaStreamId::new()
     }
 
-    fn create_stream_output(&self) -> Box<dyn servo_media_streams::MediaOutput> {
+    fn create_stream_output(&self) -> Box<dyn crate::media_streams::MediaOutput> {
         warn!("OhosBackend: create_stream_output not supported");
         Box::new(OhosMediaOutput)
     }
 
     fn create_stream_and_socket(
         &self,
-        _ty: servo_media_streams::MediaStreamType,
+        _ty: crate::media_streams::MediaStreamType,
     ) -> (
-        Box<dyn servo_media_streams::MediaSocket>,
-        servo_media_streams::MediaStreamId,
+        Box<dyn crate::media_streams::MediaSocket>,
+        crate::media_streams::MediaStreamId,
     ) {
         warn!("OhosBackend: create_stream_and_socket not supported");
         (
             Box::new(OhosMediaSocket),
-            servo_media_streams::MediaStreamId::new(),
+            crate::media_streams::MediaStreamId::new(),
         )
     }
 
     fn create_audioinput_stream(
         &self,
-        _set: servo_media_streams::capture::MediaTrackConstraintSet,
-    ) -> Option<servo_media_streams::MediaStreamId> {
+        _set: crate::media_streams::capture::MediaTrackConstraintSet,
+    ) -> Option<crate::media_streams::MediaStreamId> {
         warn!("OhosBackend: create_audioinput_stream not supported");
         None
     }
 
     fn create_videoinput_stream(
         &self,
-        _set: servo_media_streams::capture::MediaTrackConstraintSet,
-    ) -> Option<servo_media_streams::MediaStreamId> {
+        _set: crate::media_streams::capture::MediaTrackConstraintSet,
+    ) -> Option<crate::media_streams::MediaStreamId> {
         warn!("OhosBackend: create_videoinput_stream not supported");
         None
     }
@@ -230,7 +230,7 @@ impl Backend for OhosBackend {
 
     fn get_device_monitor(
         &self,
-    ) -> Box<dyn servo_media_streams::device_monitor::MediaDeviceMonitor> {
+    ) -> Box<dyn crate::media_streams::device_monitor::MediaDeviceMonitor> {
         warn!("OhosBackend: get_device_monitor not supported");
         Box::new(OhosDeviceMonitor)
     }
@@ -257,7 +257,7 @@ impl Backend for OhosBackend {
 struct OhosMediaOutput;
 
 impl MediaOutput for OhosMediaOutput {
-    fn add_stream(&mut self, _stream: &servo_media_streams::MediaStreamId) {
+    fn add_stream(&mut self, _stream: &crate::media_streams::MediaStreamId) {
         warn!("OhosBackend: add_stream not supported");
     }
 }

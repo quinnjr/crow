@@ -8,15 +8,10 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 use bitflags::bitflags;
+use crow_macros::MallocSizeOf;
 use euclid::SideOffsets2D;
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::Epoch;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{ContainerTimingID, LCPCandidateID, ScrollTreeNodeId};
-use servo_base::print_tree::PrintTree;
-use servo_geometry::FastLayoutTransform;
 use style::values::specified::Overflow;
 use webrender_api::units::{LayoutPixel, LayoutPoint, LayoutRect, LayoutSize, LayoutVector2D};
 use webrender_api::{
@@ -24,7 +19,12 @@ use webrender_api::{
     SpatialId, StickyOffsetBounds, TransformStyle,
 };
 
+use crate::base::Epoch;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{ContainerTimingID, LCPCandidateID, ScrollTreeNodeId};
+use crate::base::print_tree::PrintTree;
 use crate::embedder_traits::ViewportDetails;
+use crate::geometry::FastLayoutTransform;
 
 /// A scroll type, describing whether what kind of action originated this scroll request.
 /// This is a bitflag as it is also used to track what kinds of [`ScrollType`]s scroll

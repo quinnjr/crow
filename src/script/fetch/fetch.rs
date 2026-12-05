@@ -17,12 +17,10 @@ use js::realm::CurrentRealm;
 use js::rust::HandleValue;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::WebViewId;
-use servo_url::ServoUrl;
-use timers::TimerEventRequest;
 use uuid::Uuid;
 
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::WebViewId;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::request::{
@@ -69,6 +67,8 @@ use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::cformat;
 use crate::script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
 use crate::script_bindings::root::Dom;
+use crate::timers::TimerEventRequest;
+use crate::url::ServoUrl;
 
 /// An id to differentiate one deferred fetch record from another.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize)]

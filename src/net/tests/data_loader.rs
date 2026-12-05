@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow::base::id::TEST_WEBVIEW_ID;
 use crow::net_traits::blob_url_store::UrlWithBlobClaim;
 use crow::net_traits::request::Referrer;
 use crow::net_traits::response::ResponseBody;
 use crow::net_traits::{FetchMetadata, FilteredMetadata, NetworkError};
+use crow::url::ServoUrl;
 use headers::{ContentType, HeaderMapExt};
 use hyper_serde::Serde;
 use mime::{self, Mime};
-use servo_base::id::TEST_WEBVIEW_ID;
-use servo_url::ServoUrl;
 
 use crate::fetch;
 

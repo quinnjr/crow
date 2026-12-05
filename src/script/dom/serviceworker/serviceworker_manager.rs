@@ -13,11 +13,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 
 use crossbeam_channel::{Sender, select, unbounded};
-use servo_base::generic_channel::{self, GenericCallback, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineNamespace, ServiceWorkerId, ServiceWorkerRegistrationId};
-use servo_config::pref;
-use servo_url::{ImmutableOrigin, ServoUrl};
 
+use crate::base::generic_channel::{self, GenericCallback, GenericSender, RoutedReceiver};
+use crate::base::id::{PipelineNamespace, ServiceWorkerId, ServiceWorkerRegistrationId};
+use crate::config::pref;
 use crate::constellation_traits::{
     DOMMessage, Job, JobError, JobResult, JobResultValue, JobType, SWManagerSenders, ScopeThings,
     ServiceWorkerAlgorithm, ServiceWorkerAlgorithmResult, ServiceWorkerManagerFactory,
@@ -31,6 +30,7 @@ use crate::script::dom::serviceworkerglobalscope::{
 };
 use crate::script::dom::serviceworkerregistration::longest_prefix_match;
 use crate::script::runtime::script_runtime::ThreadSafeJSContext;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 enum Message {
     FromResource(CustomResponseMediator),

@@ -8,7 +8,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_url::ServoUrl;
 
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
@@ -29,6 +28,7 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use crate::script_bindings::str::DOMString;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct ReportingObserver {

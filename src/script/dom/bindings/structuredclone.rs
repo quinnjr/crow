@@ -28,9 +28,9 @@ use js::rust::{
     CustomAutoRooterGuard, HandleValue, JSAutoStructuredCloneBufferWrapper, MutableHandleValue,
 };
 use rustc_hash::FxHashMap;
-use servo_base::id::{Index, NamespaceIndex, PipelineNamespaceId};
 use strum::IntoEnumIterator;
 
+use crate::base::id::{Index, NamespaceIndex, PipelineNamespaceId};
 use crate::constellation_traits::{
     Serializable as SerializableInterface, StructuredSerializedData,
     Transferrable as TransferrableInterface,

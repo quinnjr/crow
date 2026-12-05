@@ -20,9 +20,9 @@ use std::{env, process};
 ))]
 use gaol::profile::{Operation, PathPattern, Profile};
 use serde::{Deserialize, Serialize};
-use servo_config::opts::Opts;
-use servo_config::prefs::Preferences;
 
+use crate::config::opts::Opts;
+use crate::config::prefs::Preferences;
 use crate::constellation::event_loop::NewScriptEventLoopProcessInfo;
 use crate::constellation::serviceworker::ServiceWorkerUnprivilegedContent;
 

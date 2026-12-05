@@ -14,13 +14,6 @@ use gleam::gl::RENDERER;
 use image::RgbaImage;
 use log::{debug, error, info, warn};
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::Epoch;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::{GenericReceiver, GenericSharedMemory};
-use servo_base::id::{PainterId, PipelineId, WebViewId};
-use servo_base::threadboost::{BoostAffinity, ThreadPriority};
-use servo_config::{opts, pref};
-use servo_geometry::DeviceIndependentPixel;
 use smallvec::SmallVec;
 use style_traits::CSSPixel;
 use webrender::{
@@ -40,11 +33,18 @@ use webrender_api::{
 };
 use wr_malloc_size_of::MallocSizeOfOps;
 
+use crate::base::Epoch;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::{GenericReceiver, GenericSharedMemory};
+use crate::base::id::{PainterId, PipelineId, WebViewId};
+use crate::base::threadboost::{BoostAffinity, ThreadPriority};
+use crate::config::{opts, pref};
 use crate::constellation_traits::{EmbedderToConstellationMessage, PaintMetricEvent};
 use crate::embedder_traits::{
     InputEvent, InputEventAndId, InputEventId, InputEventResult, PaintHitTestResult,
     ScreenshotCaptureError, Scroll, ViewportDetails, WebViewPoint, WebViewRect,
 };
+use crate::geometry::DeviceIndependentPixel;
 use crate::media_thread::WindowGLContext;
 use crate::paint::Paint;
 use crate::paint::paint::{RepaintReason, WebRenderDebugOption};
@@ -201,7 +201,7 @@ impl Painter {
         ));
 
         rendering_context.prepare_for_rendering();
-        let clear_color = servo_config::pref!(shell_background_color_rgba);
+        let clear_color = crate::config::pref!(shell_background_color_rgba);
         let clear_color = ColorF::new(
             clear_color[0] as f32,
             clear_color[1] as f32,
@@ -225,7 +225,7 @@ impl Painter {
                 .num_threads(worker_threads)
                 .thread_name(|idx| format!("WRWorker#{}", idx))
                 .start_handler(|_| {
-                    servo_base::threadboost::boost_thread(
+                    crate::base::threadboost::boost_thread(
                         ThreadPriority::Elevated,
                         BoostAffinity::Boost,
                     )
@@ -461,7 +461,7 @@ impl Painter {
         // Always clear the entire RenderingContext, regardless of how many WebViews there are
         // or where they are positioned. This is so WebView actually clears even before the
         // first WebView is ready.
-        let color = servo_config::pref!(shell_background_color_rgba);
+        let color = crate::config::pref!(shell_background_color_rgba);
         self.webrender_gl.clear_color(
             color[0] as f32,
             color[1] as f32,
@@ -1586,7 +1586,7 @@ impl Painter {
 
     pub(crate) fn scroll_trees_memory_usage(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> usize {
         self.webview_renderers
             .values()
@@ -1694,13 +1694,13 @@ struct BoostWebRenderThread;
 
 impl RenderBackendHooks for BoostWebRenderThread {
     fn init_thread(&self) {
-        servo_base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
+        crate::base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
     }
 }
 
 impl SceneBuilderHooks for BoostWebRenderThread {
     fn register(&self) {
-        servo_base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
+        crate::base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
     }
 
     fn pre_scene_build(&self) {}

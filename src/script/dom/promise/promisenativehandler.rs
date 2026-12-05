@@ -6,8 +6,8 @@ use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleValue;
-use malloc_size_of::MallocSizeOf;
 
+use crate::malloc_size_of::MallocSizeOf;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::trace::JSTraceable;
 use crate::script::dom::globalscope::GlobalScope;

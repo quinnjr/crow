@@ -5,8 +5,8 @@
 use std::cmp::Ordering;
 
 use js::context::NoGC;
-use servo_base::text::Utf32CodeUnitsOrNodeOffset;
 
+use crate::base::text::Utf32CodeUnitsOrNodeOffset;
 use crate::script::dom::abstractrange::BoundaryPoint;
 use crate::script::dom::bindings::root::Dom;
 use crate::script::dom::comparator::compare_dom_positions;

@@ -6,11 +6,10 @@
 
 use std::marker::PhantomData;
 
-use crow_macros::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use malloc_size_of_derive::MallocSizeOf;
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;

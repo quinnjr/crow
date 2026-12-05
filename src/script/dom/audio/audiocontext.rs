@@ -18,7 +18,7 @@ use crate::script_bindings::codegen::GenericBindings::MediaStreamTrackAudioSourc
 };
 use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 use crate::script_bindings::trace::RootedTraceableBox;
-use servo_base::id::PipelineId;
+use crate::base::id::PipelineId;
 use crate::media::audio::context::{LatencyCategory, ProcessingState, RealTimeAudioContextOptions};
 
 use crate::script::conversions::Convert;

@@ -12,8 +12,8 @@ use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
 use rustc_hash::FxHashMap;
-use servo_base::id::{MessagePortId, MessagePortIndex};
 
+use crate::base::id::{MessagePortId, MessagePortIndex};
 use crate::constellation_traits::{MessagePortImpl, PortMessageTask};
 use crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull;
 use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::{

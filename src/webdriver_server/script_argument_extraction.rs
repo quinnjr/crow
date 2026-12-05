@@ -3,12 +3,12 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use serde_json::Value;
-use servo_base::generic_channel;
-use servo_base::id::BrowsingContextId;
 use webdriver::command::JavascriptCommandParameters;
 use webdriver::common::{ELEMENT_KEY, FRAME_KEY, SHADOW_KEY, WINDOW_KEY};
 use webdriver::error::{ErrorStatus, WebDriverError, WebDriverResult};
 
+use crate::base::generic_channel;
+use crate::base::id::BrowsingContextId;
 use crate::embedder_traits::WebDriverScriptCommand;
 use crate::webdriver_server::{
     Handler, VerifyBrowsingContextIsOpen, wait_for_ipc_response_flatten,

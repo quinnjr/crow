@@ -17,13 +17,12 @@ use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::offthread::compile_to_stencil_offthread;
 use js::rust::HandleObject;
-use servo_base::id::WebViewId;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::attr::AttrValue;
 use style::str::{HTML_SPACE_CHARACTERS, StaticStringVec};
 use stylo_atoms::Atom;
 
+use crate::base::id::WebViewId;
+use crate::config::pref;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::request::{
     CorsSettings, Destination, ParserMetadata, Referrer, RequestBuilder, RequestId,
@@ -82,6 +81,7 @@ use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::{DOMString, TracedDOMString};
 use crate::script_bindings::trace::RootedTraceableBox;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct HTMLScriptElement {

@@ -15,12 +15,10 @@ use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use mime::{self, Mime};
 use num_traits::ToPrimitive;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_url::ServoUrl;
-use servo_url::origin::MutableOrigin;
 use style::Atom;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto, parse_unsigned_integer};
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::layout_api::BoxAreaType;
 use crate::net_traits::image_cache::{
     Image, ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
@@ -81,6 +79,8 @@ use crate::script::fetch::network_listener::{self, FetchResponseListener, Resour
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
 use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
+use crate::url::origin::MutableOrigin;
 
 /// <https://html.spec.whatwg.org/multipage/#img-req-state>
 #[derive(Clone, Copy, Default, JSTraceable, MallocSizeOf)]

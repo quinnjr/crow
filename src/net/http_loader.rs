@@ -34,14 +34,8 @@ use ipc_channel::IpcError;
 use ipc_channel::ipc::{self, IpcSender};
 use ipc_channel::router::ROUTER;
 use log::{debug, error, info, log_enabled, warn};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::FxHashMap;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::id::HistoryStateId;
-use servo_config::pref;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::mpsc::{
     Receiver as TokioReceiver, Sender as TokioSender, UnboundedReceiver, UnboundedSender, channel,
     unbounded_channel,
@@ -51,9 +45,14 @@ use tokio_stream::wrappers::ReceiverStream;
 use tracing::Instrument;
 use uuid::Uuid;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::id::HistoryStateId;
+use crate::config::pref;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::HttpResponseBody as DevtoolsHttpResponseBody;
 use crate::embedder_traits::{AuthenticationResponse, GenericEmbedderProxy};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net::async_runtime::spawn_task;
 use crate::net::connector::{
     CertificateErrorOverrideManager, ServoClient, TlsHandshakeInfo, create_tls_config,
@@ -106,6 +105,7 @@ use crate::profile_traits::mem::{Report, ReportKind};
 use crate::profile_traits::path;
 #[cfg(feature = "tracing")]
 use crate::profile_traits::trace_span;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[cfg(feature = "devtools")]
 type DevtoolsResponse = Option<crate::devtools_traits::ChromeToDevtoolsControlMsg>;

@@ -21,6 +21,8 @@ mod deny_public_fields;
 mod dom_struct;
 #[path = "../jstraceable_derive/lib.rs"]
 mod jstraceable_derive;
+#[path = "malloc_size_of_derive.rs"]
+mod malloc_size_of_derive;
 #[path = "../media/servo-media-derive/lib.rs"]
 mod media_derive;
 #[path = "../servo_tracing/lib.rs"]
@@ -29,6 +31,12 @@ mod tracing_attrs;
 decl_derive!([ServoPreferences] => config_macro::servo_preferences_derive);
 
 decl_derive!([DenyPublicFields] => deny_public_fields::deny_public_fields_derive);
+
+decl_derive!([MallocSizeOf, attributes(ignore_malloc_size_of, conditional_malloc_size_of)] =>
+/// Implements `crate::malloc_size_of::MallocSizeOf`. Fields marked
+/// `#[ignore_malloc_size_of = "reason"]` are skipped, and fields marked
+/// `#[conditional_malloc_size_of]` are measured with `MallocConditionalSizeOf`.
+malloc_size_of_derive::malloc_size_of_derive);
 
 decl_derive!([JSTraceable, attributes(no_trace, custom_trace)] =>
 /// Implements `JSTraceable` on structs and enums

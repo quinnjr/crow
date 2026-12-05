@@ -28,7 +28,7 @@ pub(crate) trait GenericDrawTarget {
     fn create_similar_draw_target(&self, size: &Size2D<i32>) -> Self;
     fn canvas_store_sizes(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> Option<Vec<CanvasStoreSizesPerType>>;
 
     fn clear_rect(&mut self, rect: &Rect<f32>, transform: Transform2D<f64>);

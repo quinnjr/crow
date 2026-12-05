@@ -7,12 +7,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use app_units::Au;
+use crow_macros::MallocSizeOf;
 use euclid::{Point2D, Rect, SideOffsets2D, Size2D};
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::id::ScrollTreeNodeId;
-use servo_base::print_tree::PrintTree;
-use servo_config::opts::{DiagnosticsLogging, DiagnosticsLoggingOption};
-use servo_geometry::{MaxRect, au_rect_to_f32_rect};
 use style::Zero;
 use style::color::AbsoluteColor;
 use style::computed_values::overflow_x::T as ComputedOverflow;
@@ -36,7 +32,11 @@ use wr::units::{LayoutPixel, LayoutSize};
 
 use super::ClipId;
 use super::clip::StackingContextTreeClipStore;
+use crate::base::id::ScrollTreeNodeId;
+use crate::base::print_tree::PrintTree;
+use crate::config::opts::{DiagnosticsLogging, DiagnosticsLoggingOption};
 use crate::embedder_traits::ViewportDetails;
+use crate::geometry::{MaxRect, au_rect_to_f32_rect};
 use crate::layout::display_list::conversions::ToWebRender;
 use crate::layout::display_list::{
     BuilderForBoxFragment, ContainerTimingRootChain, ContainerTimingRoots, offset_radii,

@@ -4,10 +4,9 @@
 
 use std::marker::PhantomData;
 
-use crow_macros::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;

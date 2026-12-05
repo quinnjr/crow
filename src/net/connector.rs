@@ -30,10 +30,10 @@ use rustls::client::{ClientConnection, EchStatus};
 use rustls::crypto::CryptoProvider;
 use rustls::{CipherSuite, ClientConfig, NamedGroup, ProtocolVersion};
 use rustls_pki_types::{CertificateDer, ServerName, UnixTime};
-use servo_config::pref;
 use tokio::net::TcpStream;
 use tower::Service;
 
+use crate::config::pref;
 use crate::net::async_runtime::spawn_task;
 use crate::net::hosts::replace_host;
 
@@ -620,9 +620,9 @@ pub struct ProxyConnector {
 impl ProxyConnector {
     fn new() -> Self {
         let matcher_builder = hyper_util::client::proxy::matcher::Matcher::builder()
-            .http(servo_config::pref!(network_http_proxy_uri))
-            .https(servo_config::pref!(network_https_proxy_uri))
-            .no(servo_config::pref!(network_http_no_proxy));
+            .http(crate::config::pref!(network_http_proxy_uri))
+            .https(crate::config::pref!(network_https_proxy_uri))
+            .no(crate::config::pref!(network_http_no_proxy));
         ProxyConnector {
             client: ServoHttpConnector::new(),
             matcher: std::sync::Arc::new(matcher_builder.build()),

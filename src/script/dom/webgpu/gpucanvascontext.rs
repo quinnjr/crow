@@ -9,10 +9,10 @@ use std::rc::Rc;
 use arrayvec::ArrayVec;
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::{Epoch, generic_channel};
 use webrender_api::{ImageFormat, ImageKey};
 
 use super::gputexture::GPUTexture;
+use crate::base::{Epoch, generic_channel};
 use crate::pixels::Snapshot;
 use crate::script::canvas_context::{
     CanvasContext, CanvasHelpers, HTMLCanvasElementOrOffscreenCanvas,

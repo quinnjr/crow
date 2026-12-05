@@ -19,7 +19,6 @@ use std::sync::Arc;
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use kurbo::Shape as _;
-use servo_base::generic_channel::GenericSharedMemory;
 use vello::wgpu::{
     BackendOptions, Backends, Buffer, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT,
     CommandEncoderDescriptor, Device, Extent3d, Instance, InstanceDescriptor, InstanceFlags,
@@ -30,6 +29,7 @@ use vello::wgpu::{
 use vello::{kurbo, peniko};
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags};
 
+use crate::base::generic_channel::GenericSharedMemory;
 use crate::canvas::backend::{CanvasStoreSizesPerType, Convert as _, GenericDrawTarget};
 use crate::canvas::canvas_data::Filter;
 use crate::canvas_traits::canvas::{
@@ -241,7 +241,7 @@ impl GenericDrawTarget for VelloDrawTarget {
 
     fn canvas_store_sizes(
         &self,
-        _ops: &mut malloc_size_of::MallocSizeOfOps,
+        _ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> Option<Vec<CanvasStoreSizesPerType>> {
         // TODO: implement a correct way to include Vello types in the memory report.
         None

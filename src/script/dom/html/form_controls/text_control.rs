@@ -11,9 +11,9 @@ use std::cell::Ref;
 
 use atomic_refcell::{AtomicRef, AtomicRefMut};
 use js::context::JSContext;
-use servo_base::text::Utf16CodeUnits;
 use stylo_atoms::Atom;
 
+use crate::base::text::Utf16CodeUnits;
 use crate::embedder_traits::EditingAction;
 use crate::layout_api::QueryMsg;
 use crate::script::dom::bindings::codegen::Bindings::HTMLFormElementBinding::SelectionMode;

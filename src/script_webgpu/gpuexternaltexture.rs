@@ -6,11 +6,10 @@ use std::cell::Cell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use euclid::default::Size2D;
 use js::context::JSContext;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 
 use crate::pixels::Snapshot;
 use crate::script_bindings::DomTypes;

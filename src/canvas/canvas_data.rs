@@ -3,12 +3,12 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
-use malloc_size_of::MallocSizeOfOps;
-use servo_base::Epoch;
 use webrender_api::ImageKey;
 
+use crate::base::Epoch;
 use crate::canvas::backend::GenericDrawTarget;
 use crate::canvas_traits::canvas::*;
+use crate::malloc_size_of::MallocSizeOfOps;
 use crate::paint_api::CrossProcessPaintApi;
 use crate::pixels::Snapshot;
 use crate::profile_traits::mem::Report;

@@ -11,11 +11,11 @@ use objc2_core_text::{
     CTFontDescriptor, CTFontManagerCopyAvailableFontFamilyNames, kCTFontFamilyNameAttribute,
     kCTFontNameAttribute, kCTFontTraitsAttribute, kCTFontURLAttribute,
 };
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
 use unicode_script::Script;
 
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use crate::fonts::platform::add_noto_fallback_families;
 use crate::fonts::platform::font::font_template_descriptor_from_ctfont_attributes;
 use crate::fonts::{

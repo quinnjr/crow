@@ -5,12 +5,11 @@
 use std::collections::HashMap;
 
 use bytes::Bytes;
+use crow_macros::MallocSizeOf;
 use headers::{ContentType, HeaderMapExt};
 use http::HeaderMap;
 use hyper_serde::Serde;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
-use servo_url::{ImmutableOrigin, ServoUrl};
 
 use crate::net_traits::request::{
     CredentialsMode, Destination, RequestBody, RequestId, RequestMode,
@@ -32,6 +31,7 @@ use crate::script::fetch::network_listener::{
 };
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::str::DOMString;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// <https://w3c.github.io/reporting/#endpoint>
 #[derive(Clone, Eq, Hash, MallocSizeOf, PartialEq)]

@@ -10,9 +10,9 @@ use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use servo_config::pref;
 use style::str::HTML_SPACE_CHARACTERS;
 
+use crate::config::pref;
 use crate::embedder_traits::Theme;
 use crate::net_traits::ReferrerPolicy;
 use crate::paint_api::viewport_description::ViewportDescription;

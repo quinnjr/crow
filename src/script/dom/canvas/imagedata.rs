@@ -13,10 +13,10 @@ use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray::{ClampedU8, HeapUint8ClampedArray, TypedArray, Uint8ClampedArray};
 use rustc_hash::FxHashMap;
-#[cfg(feature = "webgl")]
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::id::{ImageDataId, ImageDataIndex};
 
+#[cfg(feature = "webgl")]
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::id::{ImageDataId, ImageDataIndex};
 use crate::constellation_traits::SerializableImageData;
 use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use crate::script::dom::bindings::buffer_source::{

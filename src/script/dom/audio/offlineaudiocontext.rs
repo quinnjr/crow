@@ -12,7 +12,7 @@ use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_base::id::PipelineId;
+use crate::base::id::PipelineId;
 use crate::media::audio::context::OfflineAudioContextOptions as ServoMediaOfflineAudioContextOptions;
 
 use crate::script::dom::audio::audiobuffer::{AudioBuffer, MAX_SAMPLE_RATE, MIN_SAMPLE_RATE};

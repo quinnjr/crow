@@ -109,18 +109,13 @@ media-gstreamer = [
     "dep:gstreamer-video",
     "dep:gstreamer-webrtc",
     "dep:log",
-    "dep:malloc_size_of",
-    "dep:malloc_size_of_derive",
-    "dep:servo-base",
-    "dep:servo-media-streams",
-    "dep:servo-media-traits",
     "dep:url",
     "gl-egl",
     "dep:gstreamer-gl",
 ]
 
 # Allows multiprocess and ipc mode. If enabled this still needs the correct preference flags to use multi process mode.
-multiprocess = ["servo-base/multiprocess"]
+multiprocess = []
 
 native-bluetooth = ["bluetooth-test", "dep:btleplug"]
 no-wgl = [
@@ -165,7 +160,6 @@ subtlecrypto = [
     "dep:pbkdf2",
     "dep:pkcs8",
     "dep:rsa",
-    "dep:serde_core",
     "dep:sha3",
     "dep:sponge-cursor",
     "dep:x-wing",
@@ -180,7 +174,6 @@ webgl = [
 ]
 webgpu = [
     "dep:wgpu-core",
-    "dep:serde_core",
     "arrayvec/serde",
     "wgpu-core/serde",
     "wgpu-core/wgsl",
@@ -230,16 +223,12 @@ extensions = { workspace = true }
 parking_lot = { workspace = true }
 rustc-hash = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-servo-base = { workspace = true }
-servo-config = { workspace = true }
-servo-geometry = { workspace = true }
-servo-url = { workspace = true }
 stylo = { workspace = true }
 stylo_traits = { workspace = true }
 surfman = { workspace = true, features = ["sm-x11"] }
 tokio = { workspace = true, features = ["sync", "fs", "macros", "rt-multi-thread"] }
 tracing = { workspace = true, optional = true }
-url = { workspace = true }
+url = { workspace = true, features = ["serde"] }
 webrender = { workspace = true }
 webrender_api = { workspace = true }
 
@@ -258,8 +247,6 @@ icu_properties = { workspace = true, features = ["compiled_data"] }
 icu_segmenter = { workspace = true }
 itertools = { workspace = true }
 kurbo = { workspace = true, features = ["serde"] }
-malloc_size_of = { workspace = true }
-malloc_size_of_derive = { workspace = true }
 num-derive = { workspace = true }
 num-traits = { workspace = true }
 once_cell = { workspace = true }
@@ -313,12 +300,10 @@ swapper = { workspace = true }
 tempfile = { workspace = true }
 tendril = { workspace = true }
 time = { workspace = true }
-timers = { workspace = true }
 urlpattern = { workspace = true }
 webdriver = { workspace = true }
 xml5ever = { workspace = true }
-xpath = { workspace = true }
-serde_core = { workspace = true, optional = true }
+serde_core = { workspace = true }
 trait-set = { workspace = true }
 aes = { workspace = true, optional = true }
 aes-gcm = { workspace = true }
@@ -413,8 +398,6 @@ wgpu-types = { workspace = true, optional = true }
 serde_bytes = { workspace = true }
 serde_with = { workspace = true }
 sys-locale = { workspace = true }
-servo-media-streams = { workspace = true }
-servo-media-traits = { workspace = true }
 blurmock = { workspace = true, optional = true }
 btleplug = { workspace = true, optional = true }
 byte-slice-cast = { workspace = true }
@@ -425,6 +408,8 @@ realfft = { workspace = true }
 speexdsp-resampler = { workspace = true }
 inventory = { workspace = true }
 rustc-demangle = { workspace = true, optional = true }
+unicode-segmentation = { workspace = true }
+num_enum = { workspace = true }
 [target.'cfg(not(target_env = "ohos"))'.dependencies]
 
 [target.'cfg(any(target_os = "android", target_env = "ohos"))'.dependencies]
@@ -446,11 +431,6 @@ gstreamer-sys = { workspace = true, optional = true }
 gstreamer-video = { workspace = true, optional = true }
 gstreamer-webrtc = { workspace = true, optional = true }
 log = { workspace = true, optional = true }
-malloc_size_of = { workspace = true, optional = true }
-malloc_size_of_derive = { workspace = true, optional = true }
-servo-base = { workspace = true, optional = true }
-servo-media-streams = { workspace = true, optional = true }
-servo-media-traits = { workspace = true, optional = true }
 url = { workspace = true, optional = true }
 
 [target.'cfg(all(not(target_os = "windows"), not(target_os = "ios"), not(target_os = "android"), not(target_env = "ohos"), not(target_arch = "arm"), not(target_arch = "aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64")))'.dependencies]
@@ -466,6 +446,7 @@ llama-rs = { workspace = true, optional = true, features = ["dx12"] }
 windows-native-keyring-store = { workspace = true }
 
 # The cookie jar's key lives in the Secret Service; geoclue support also uses zbus.
+windows-sys = { workspace = true, features = ["Win32_System_Performance"] }
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_env = "ohos"))))'.dependencies]
 zbus = { workspace = true }
 
@@ -479,15 +460,10 @@ ohos-pasteboard = { workspace = true, optional = true }
 crossbeam-channel = { workspace = true }
 libc = { workspace = true }
 log = { workspace = true }
-malloc_size_of = { workspace = true }
-malloc_size_of_derive = { workspace = true }
 mime = { workspace = true }
 ohos-media-sys = { workspace = true, features = ["api-21"] }
 ohos-sys-opaque-types = { workspace = true }
 ohos-window-sys = { workspace = true, features = ["api-13"] }
-servo-base = { workspace = true }
-servo-media-streams = { workspace = true }
-servo-media-traits = { workspace = true }
 yuv = { workspace = true }
 
 [dev-dependencies]
@@ -513,6 +489,7 @@ fst = { workspace = true }
 hyper-util = { workspace = true, features = ["server-graceful"] }
 url = { workspace = true }
 rand = { workspace = true }
+servo-allocator = { workspace = true }
 
 [lints]
 workspace = true
@@ -625,8 +602,6 @@ gstreamer-gl-egl = { workspace = true, optional = true }
 gstreamer-gl-wayland = { workspace = true, optional = true }
 gstreamer-gl-x11 = { workspace = true, optional = true }
 gstreamer-video = { workspace = true, optional = true }
-malloc_size_of = { workspace = true, optional = true }
-malloc_size_of_derive = { workspace = true, optional = true }
 
 [[test]]
 name = "llm_process"
@@ -694,3 +669,17 @@ harness = false
 name = "pixels_unmultiply_inplace"
 path = "../pixels/benches/unmultiply_inplace.rs"
 harness = false
+
+[[test]]
+name = "url_main"
+path = "../url/tests/main.rs"
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+mach2 = { workspace = true }
+
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios"))))'.dependencies]
+libc = { workspace = true }
+
+[[test]]
+name = "malloc_size_of_refcounted_shallow"
+path = "../malloc_size_of/tests/refcounted_shallow.rs"

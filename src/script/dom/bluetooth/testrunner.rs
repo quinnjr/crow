@@ -4,8 +4,8 @@
 
 use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel::GenericSender;
 
+use crate::base::generic_channel::GenericSender;
 use crate::bluetooth_traits::BluetoothRequest;
 use crate::profile_traits::generic_channel;
 use crate::script::conversions::Convert;

@@ -19,8 +19,6 @@ use js::rust::wrappers2::{
 };
 use js::rust::{HandleObject, MutableHandleObject, MutableHandleValue};
 use num_traits::ToPrimitive;
-use servo_base::generic_channel::GenericSender;
-use servo_base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use style::str::split_commas;
 use stylo_atoms::Atom;
@@ -30,6 +28,8 @@ use unicode_bidi::{BidiClass, bidi_class};
 use webdriver::error::ErrorStatus;
 use xml5ever::ns;
 
+use crate::base::generic_channel::GenericSender;
+use crate::base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 use crate::embedder_traits::{
     EmbedderControlRequest, InputMethodRequest, InputMethodType, RgbColor, SelectedFile,
 };

@@ -4,10 +4,10 @@
 
 use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::layout_api::LCPCandidate;
 use crate::paint_api::display_list::PaintTimingInfo;
 use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;

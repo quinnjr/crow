@@ -10,8 +10,8 @@ use js::context::{JSContext, NoGC};
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Float64Array};
 use rustc_hash::FxHashMap;
-use servo_base::id::{DomMatrixId, DomMatrixIndex};
 
+use crate::base::id::{DomMatrixId, DomMatrixIndex};
 use crate::constellation_traits::DomMatrix;
 use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::{
     DOMMatrixInit, DOMMatrixMethods,

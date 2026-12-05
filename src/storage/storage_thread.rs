@@ -4,8 +4,7 @@
 
 use std::path::PathBuf;
 
-use servo_base::generic_channel::GenericSender;
-
+use crate::base::generic_channel::GenericSender;
 use crate::profile_traits::mem::ProfilerChan as MemProfilerChan;
 use crate::storage::{
     CacheStorageThreadFactory, ClientStorageThreadFactory, IndexedDBThreadFactory,

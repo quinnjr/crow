@@ -4,9 +4,9 @@
 
 use js::context::JSContext;
 use js::rust::MutableHandleObject;
-use malloc_size_of::MallocSizeOf;
 
 use super::{WebGLExtension, WebGLExtensionSpec, WebGLExtensions};
+use crate::malloc_size_of::MallocSizeOf;
 use crate::script::dom::bindings::root::MutNullableDom;
 use crate::script::dom::bindings::trace::JSTraceable;
 use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;

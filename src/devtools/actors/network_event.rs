@@ -11,13 +11,12 @@ use std::time::Duration;
 use atomic_refcell::AtomicRefCell;
 use base64::engine::Engine;
 use base64::engine::general_purpose::STANDARD;
+use crow_macros::MallocSizeOf;
 use headers::{ContentLength, HeaderMapExt};
 use http::HeaderMap;
 use jiff::ZonedDateTime;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use servo_url::ServoUrl;
 
 use crate::devtools::StreamId;
 use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
@@ -29,6 +28,7 @@ use crate::devtools_traits::{HttpRequest, HttpResponse};
 use crate::net::cookie::ServoCookie;
 use crate::net_traits::fetch::headers::extract_mime_type_as_dataurl_mime;
 use crate::net_traits::{CookieSource, TlsSecurityInfo};
+use crate::url::ServoUrl;
 
 #[derive(Default, MallocSizeOf)]
 pub(crate) struct NetworkEventActor {

@@ -15,12 +15,11 @@ use std::time::Duration;
 use bitflags::bitflags;
 use log::warn;
 use rand::{self, RngExt};
-#[cfg(not(feature = "native-bluetooth"))]
-use servo_base::generic_channel::GenericReceiver;
-use servo_base::generic_channel::{self, GenericSender};
-use servo_base::id::WebViewId;
-use servo_config::pref;
 
+#[cfg(not(feature = "native-bluetooth"))]
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::{self, GenericSender};
+use crate::base::id::WebViewId;
 use crate::bluetooth::bluetooth::{
     BluetoothAdapter, BluetoothDevice, BluetoothGATTCharacteristic, BluetoothGATTDescriptor,
     BluetoothGATTService,
@@ -34,6 +33,7 @@ use crate::bluetooth_traits::{
     BluetoothRequest, BluetoothResponse, BluetoothResponseResult, BluetoothResult,
     BluetoothServiceMsg, GATTType,
 };
+use crate::config::pref;
 use crate::embedder_traits::{BluetoothDeviceDescription, EmbedderMsg, EmbedderProxy};
 
 // A transaction not completed within 30 seconds shall time out. Such a transaction shall be considered to have failed.

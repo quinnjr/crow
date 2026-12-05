@@ -10,10 +10,10 @@ use bitflags::bitflags;
 use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::text::{
+
+use crate::base::text::{
     AssumeUnder4GB, RangeAny, Utf16CodeUnits, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset,
 };
-
 use crate::layout_api::QueryMsg;
 use crate::script::dom::abstractrange::bp_position;
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
@@ -379,7 +379,7 @@ impl Selection {
         }
         // This is the case where, if `selection_for_text_node` returns a selection,
         // it is a document selection.
-        servo_config::pref!(dom_exec_command_enabled) &&
+        crate::config::pref!(dom_exec_command_enabled) &&
             range.collapsed() &&
             self.document
                 .focus_handler()

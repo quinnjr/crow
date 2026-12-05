@@ -5,9 +5,9 @@
 use std::collections::{HashMap, VecDeque};
 
 use rustc_hash::{FxBuildHasher, FxHashMap};
-use servo_base::id::{BroadcastChannelRouterId, MessagePortId, MessagePortRouterId};
 use uuid::Uuid;
 
+use crate::base::id::{BroadcastChannelRouterId, MessagePortId, MessagePortRouterId};
 use crate::constellation_traits::{
     BlobImpl, BroadcastChannelMsg, MessagePortImpl, MessagePortMsg, ScriptToConstellationMessage,
 };

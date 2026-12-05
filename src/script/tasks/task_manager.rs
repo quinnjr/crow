@@ -7,9 +7,9 @@ use core::sync::atomic::Ordering;
 use std::cell::Ref;
 
 use rustc_hash::FxHashMap;
-use servo_base::id::PipelineId;
 use strum::VariantArray;
 
+use crate::base::id::PipelineId;
 use crate::script::messaging::ScriptEventLoopSender;
 use crate::script::tasks::task::TaskCanceller;
 use crate::script::tasks::task_source::{TaskSource, TaskSourceName};

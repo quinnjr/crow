@@ -9,9 +9,8 @@ use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
-use servo_base::generic_channel::GenericCallback;
-use servo_url::{ImmutableOrigin, ServoUrl};
 
+use crate::base::generic_channel::GenericCallback;
 use crate::constellation_traits::{
     Job, JobError, JobResult, JobResultValue, JobType, ScriptToConstellationMessage,
     ServiceWorkerAlgorithm, ServiceWorkerAlgorithmResult, ServiceWorkerRegistrationInfo,
@@ -35,6 +34,7 @@ use crate::script::dom::{RootedPromise, TracedPromise};
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::inheritance::Castable;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// <https://w3c.github.io/ServiceWorker/#serviceworkercontainer>
 #[dom_struct]

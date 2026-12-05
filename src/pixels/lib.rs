@@ -12,20 +12,20 @@ use std::ops::Range;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crow_macros::MallocSizeOf;
 use euclid::default::{Point2D, Rect, Size2D};
 use image::imageops::{self, FilterType};
 use image::{ImageBuffer, ImageFormat, Rgba};
 use log::{debug, error};
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSharedMemory;
 pub use snapshot::*;
 use webrender_api::units::DeviceIntSize;
 use webrender_api::{
     ImageDescriptor, ImageDescriptorFlags, ImageFormat as WebRenderImageFormat, ImageKey,
 };
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSharedMemory;
 use crate::pixels::decoding::ServoImageDecoder;
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, MallocSizeOf, PartialEq, Serialize)]

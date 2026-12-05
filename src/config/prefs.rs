@@ -11,7 +11,7 @@ use std::time::Duration;
 use crow_macros::ServoPreferences;
 use serde::{Deserialize, Serialize};
 
-pub use crate::pref_util::PrefValue;
+pub use crate::config::pref_util::PrefValue;
 
 static PREFERENCES: RwLock<Preferences> = RwLock::new(Preferences::const_default());
 
@@ -89,7 +89,7 @@ pub fn set(preferences: Preferences) {
 #[macro_export]
 macro_rules! pref {
     ($name: ident) => {
-        $crate::prefs::get().$name.clone()
+        $crate::config::prefs::get().$name.clone()
     };
 }
 

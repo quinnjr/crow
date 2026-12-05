@@ -6,12 +6,11 @@ use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crow_macros::{JSTraceable, dom_struct};
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use js::jsapi::{HandleObject, Heap, JSObject};
 use js::realm::CurrentRealm;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use stylo_atoms::atom;
 
 use super::gpudevicelostinfo::GPUDeviceLostInfo;

@@ -10,10 +10,10 @@ use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::{Key, NamedKey};
-use servo_base::cross_process_instant::CrossProcessInstant;
 use smallvec::SmallVec;
 use stylo_atoms::Atom;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{TimelineMarker, TimelineMarkerType};
 use crate::embedder_traits::InputEventResult;

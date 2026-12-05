@@ -9,11 +9,12 @@ pub mod messages;
 
 use std::ops::Range;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{GenericOneshotSender, GenericSender, GenericSharedMemory};
 use webrender_api::euclid::default::Size2D;
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags, ImageFormat};
+
+use crate::base::generic_channel::{GenericOneshotSender, GenericSender, GenericSharedMemory};
 pub mod markers {
     pub use wgpu_core::id::markers::{
         Adapter, BindGroup, BindGroupLayout, Buffer, CommandBuffer, CommandEncoder,

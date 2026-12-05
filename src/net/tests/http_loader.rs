@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use content_security_policy as csp;
 use cookie::Cookie as CookiePair;
 use crossbeam_channel::{Receiver, unbounded};
+use crow::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
 use crow::devtools_traits::{
     ChromeToDevtoolsControlMsg, DevtoolsControlMsg, HttpRequest as DevtoolsHttpRequest,
     HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
@@ -37,6 +38,7 @@ use crow::net_traits::response::{Response, ResponseBody};
 use crow::net_traits::{
     CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale,
 };
+use crow::url::{ImmutableOrigin, ServoUrl};
 use flate2::Compression;
 use flate2::write::{GzEncoder, ZlibEncoder};
 use headers::authorization::Basic;
@@ -50,8 +52,6 @@ use http_body_util::combinators::BoxBody;
 use hyper::body::{Body, Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use parking_lot::{Mutex, RwLock};
-use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use url::Url;
 
 use crate::{
@@ -434,7 +434,7 @@ fn test_request_and_response_data_with_network_messages() {
 #[test]
 fn test_devtools_response_body_truncated_over_default_limit() {
     let limit =
-        servo_config::prefs::Preferences::default().devtools_network_response_body_limit as usize;
+        crow::config::prefs::Preferences::default().devtools_network_response_body_limit as usize;
     let content: Vec<u8> = (0..limit + 100).map(|i| (i % 251) as u8).collect();
 
     let content_for_handler = content.clone();
@@ -2314,7 +2314,7 @@ fn test_third_party_cookie_request_for_navigations() {
 /// third-party cookie blocking on. Returns whether the request carried a `Cookie` header,
 /// and the cookies stored for `url` afterwards.
 fn fetch_with_third_party_cookies_blocked(top_level: &str) -> (bool, Option<String>) {
-    servo_config::prefs::set(servo_config::prefs::Preferences {
+    crow::config::prefs::set(crow::config::prefs::Preferences {
         network_cookies_block_third_party: true,
         ..Default::default()
     });

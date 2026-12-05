@@ -6,13 +6,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use app_units::{Au, MAX_AU};
+use crow_macros::MallocSizeOf;
 use data_url::DataUrl;
 use euclid::{Scale, Size2D};
-use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_url::ServoUrl;
 use style::Zero;
 use style::attr::AttrValue;
 use style::computed_values::object_fit::T as ObjectFit;
@@ -28,6 +25,8 @@ use url::Url;
 use web_atoms::local_name;
 use webrender_api::ImageKey;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{BrowsingContextId, PipelineId};
 use crate::embedder_traits::ViewportDetails;
 use crate::layout::SharedStyle;
 use crate::layout::containing_block::{ConstraintSpace, ContainingBlock};
@@ -49,6 +48,7 @@ use crate::layout_api::{
 use crate::net_traits::image_cache::{Image, ImageOrMetadataAvailable, VectorImage};
 use crate::net_traits::request::InternalRequest;
 use crate::script::layout_dom::ServoLayoutNode;
+use crate::url::ServoUrl;
 
 #[derive(Debug, MallocSizeOf)]
 pub(crate) struct ReplacedContents {
