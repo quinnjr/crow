@@ -12,10 +12,15 @@
 
 mod common;
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
-use crow::{JSValue, PrefValue, WebViewBuilder, run_content_process};
+use crow::{JSValue, LoadStatus, PrefValue, WebViewBuilder, run_content_process};
+use http_body_util::combinators::BoxBody;
+use hyper::body::{Bytes, Incoming};
+use hyper::{Request as HyperRequest, Response as HyperResponse};
+use net::test_util::{make_body, make_server, replace_host_table};
 use servo_config::opts;
 use url::Url;
 
@@ -45,11 +50,25 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
         builder.opts(opts)
     });
 
+    // An HTTP page, so the top-level site is known and noise mode adds noise:
+    // a `data:` page has an opaque origin, which blocks instead.
+    replace_host_table(HashMap::from([(
+        "a.localhost".to_owned(),
+        "127.0.0.1".parse().unwrap(),
+    )]));
+    let handler = |_: HyperRequest<Incoming>,
+                   response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+        *response.body_mut() = make_body(b"<!DOCTYPE html><title>fp</title>".to_vec());
+    };
+    let (_server, url) = make_server(handler);
+    let port = url.port().unwrap();
+
     let delegate = Rc::new(WebViewDelegateImpl::default());
     let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
-        .url(Url::parse("data:text/html,<!DOCTYPE html>").unwrap())
+        .url(Url::parse(&format!("http://a.localhost:{port}/")).unwrap())
         .delegate(delegate.clone())
         .build();
+    servo_test.spin(|| webview.load_status() != LoadStatus::Complete);
     let image_hash = || evaluate_javascript(&servo_test, webview.clone(), IMAGE_HASH);
 
     let clean = image_hash();
@@ -64,6 +83,15 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
     let noised = image_hash();
     assert_ne!(noised, clean);
     assert_eq!(image_hash(), noised);
+
+    // Noise, not block: blocked pixels hash differently.
+    servo_test.servo().set_preference(
+        "privacy_canvas_fingerprint_protection",
+        PrefValue::Str("block".into()),
+    );
+    let blocked = image_hash();
+    assert_ne!(blocked, noised);
+    assert_ne!(blocked, clean);
 
     servo_test.servo().set_preference(
         "privacy_canvas_fingerprint_protection",

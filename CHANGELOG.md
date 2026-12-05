@@ -176,6 +176,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   set.
 - WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
   `TRANSFORM_FEEDBACK_BUFFER` while any transform feedback is active.
+- WebGL 2 `pauseTransformFeedback` now pauses: it set the wrong flag, so
+  `resumeTransformFeedback` and binding another transform feedback object
+  while paused failed with `INVALID_OPERATION`.
 - WebGL 2 `readPixels` could crash the content process when large
   `PACK_ROW_LENGTH` and `PACK_SKIP_ROWS` values made its offsets overflow,
   or, with overflow checks on, when `x` or `y` was `-2147483648`.

@@ -1672,9 +1672,12 @@ impl CanvasState {
         // protection. Web fonts are left out: their metrics come from their
         // files, not the machine, and a page can make as many of them, with
         // whatever names, as it likes.
+        // The first font counts too: the ascent, descent, and baselines come from
+        // it, even if it draws none of the text, as for an empty string.
         let system_fonts: Vec<FontRef> = runs
             .iter()
             .filter_map(|run| run.font.clone())
+            .chain(std::iter::once(font.clone()))
             .filter(|font| matches!(*font.identifier(), FontIdentifier::Local(_)))
             .collect();
 

@@ -114,6 +114,8 @@ impl WebGLTransformFeedback {
                 context.send_command(WebGLCommand::ResumeTransformFeedback());
             }
             context.send_command(WebGLCommand::EndTransformFeedback());
+            // Ending also ends a pause, so a later `begin` starts unpaused.
+            self.set_pause(false);
             self.set_active(false);
         }
     }
@@ -160,7 +162,7 @@ impl WebGLTransformFeedback {
 
     pub(crate) fn set_pause(&self, value: bool) {
         if self.is_valid() && self.is_active() {
-            self.is_active.set(value);
+            self.is_paused.set(value);
         }
     }
 }
