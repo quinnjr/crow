@@ -20,20 +20,20 @@ use rand::{self, RngExt};
 use servo_base::generic_channel::GenericReceiver;
 use servo_base::generic_channel::{self, GenericSender};
 use servo_base::id::WebViewId;
-use servo_bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
-use servo_bluetooth_traits::scanfilter::{
-    BluetoothScanfilter, BluetoothScanfilterSequence, RequestDeviceoptions,
-};
-use servo_bluetooth_traits::{
-    BluetoothCharacteristicMsg, BluetoothDescriptorMsg, BluetoothDeviceMsg, BluetoothError,
-    BluetoothRequest, BluetoothResponse, BluetoothResponseResult, BluetoothResult,
-    BluetoothServiceMsg, GATTType,
-};
 use servo_config::pref;
 
 use crate::bluetooth::bluetooth::{
     BluetoothAdapter, BluetoothDevice, BluetoothGATTCharacteristic, BluetoothGATTDescriptor,
     BluetoothGATTService,
+};
+use crate::bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
+use crate::bluetooth_traits::scanfilter::{
+    BluetoothScanfilter, BluetoothScanfilterSequence, RequestDeviceoptions,
+};
+use crate::bluetooth_traits::{
+    BluetoothCharacteristicMsg, BluetoothDescriptorMsg, BluetoothDeviceMsg, BluetoothError,
+    BluetoothRequest, BluetoothResponse, BluetoothResponseResult, BluetoothResult,
+    BluetoothServiceMsg, GATTType,
 };
 
 // A transaction not completed within 30 seconds shall time out. Such a transaction shall be considered to have failed.

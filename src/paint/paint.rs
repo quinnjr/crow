@@ -21,11 +21,6 @@ use embedder_traits::{
 use euclid::{Scale, Size2D};
 use image::RgbaImage;
 use log::{debug, warn};
-use paint_api::rendering_context::RenderingContext;
-use paint_api::{
-    PaintMessage, PaintProxy, PainterSurfmanDetails, PainterSurfmanDetailsMap,
-    WebRenderExternalImageIdManager, WebViewTrait,
-};
 use profile_traits::mem::{
     ProcessReports, ProfilerRegistration, Report, ReportKind, perform_memory_report,
 };
@@ -50,6 +45,11 @@ use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::paint::InitialPaintState;
 use crate::paint::painter::Painter;
 use crate::paint::webview_renderer::UnknownWebView;
+use crate::paint_api::rendering_context::RenderingContext;
+use crate::paint_api::{
+    PaintMessage, PaintProxy, PainterSurfmanDetails, PainterSurfmanDetailsMap,
+    WebRenderExternalImageIdManager, WebViewTrait,
+};
 #[cfg(feature = "webgl")]
 use crate::webgl::WebGLComm;
 #[cfg(feature = "webgl")]
@@ -374,7 +374,7 @@ impl Paint {
     }
 
     #[cfg(feature = "webxr")]
-    pub fn webxr_main_thread_registry(&self) -> webxr_api::Registry {
+    pub fn webxr_main_thread_registry(&self) -> crate::webxr_api::Registry {
         self.webxr_main_thread.borrow().registry()
     }
 

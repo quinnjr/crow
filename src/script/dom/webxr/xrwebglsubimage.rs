@@ -4,7 +4,7 @@
 
 use dom_struct::dom_struct;
 use euclid::Size2D;
-use webxr_api::Viewport;
+use crate::webxr_api::Viewport;
 
 use crate::script::dom::bindings::codegen::Bindings::XRWebGLSubImageBinding::XRWebGLSubImage_Binding::XRWebGLSubImageMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot};

@@ -19,7 +19,6 @@ use euclid::default::Size2D as UntypedSize2D;
 use fonts_traits::SystemFontServiceProxySender;
 use http::{HeaderMap, Method};
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::CrossProcessPaintApi;
 use profile_traits::mem::MemoryReportResult;
 use profile_traits::{mem, time as profile_time};
 use rustc_hash::FxHashMap;
@@ -54,6 +53,7 @@ use crate::net_traits::request::{
     UpgradeInsecureNavigations,
 };
 use crate::net_traits::{ReferrerPolicy, ResourceThreads};
+use crate::paint_api::CrossProcessPaintApi;
 
 pub type ScriptToConstellationSender =
     GenericSender<(WebViewId, PipelineId, ScriptToConstellationMessage)>;

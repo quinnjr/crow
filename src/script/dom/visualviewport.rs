@@ -8,10 +8,10 @@ use bitflags::bitflags;
 use dom_struct::dom_struct;
 use euclid::{Rect, Scale, Size2D};
 use js::context::JSContext;
-use paint_api::PinchZoomInfos;
 use style_traits::CSSPixel;
 use webrender_api::units::DevicePixel;
 
+use crate::paint_api::PinchZoomInfos;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::window::Window;
 use crate::script_bindings::codegen::GenericBindings::VisualViewportBinding::VisualViewportMethods;

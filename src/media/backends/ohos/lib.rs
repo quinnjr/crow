@@ -13,15 +13,15 @@ use log::{debug, warn};
 use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
 use servo_base::generic_channel::GenericCallback;
-use servo_media::player::StreamType;
-use servo_media::{
-    Backend, BackendInit, BackendMsg, ClientContextId, MediaInstance, MediaInstanceError,
-    SupportsMediaType,
-};
 use servo_media_audio::sink::AudioSinkError;
 use servo_media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
 use servo_media_streams::{MediaOutput, MediaSocket};
 
+use crate::media::player::StreamType;
+use crate::media::{
+    Backend, BackendInit, BackendMsg, ClientContextId, MediaInstance, MediaInstanceError,
+    SupportsMediaType,
+};
 use crate::media_ohos::player::OhosAvPlayer;
 use crate::media_ohos::registry_scanner::OHOS_REGISTRY_SCANNER;
 mod ohos_media;
@@ -102,7 +102,7 @@ impl BackendInit for OhosBackend {
 impl Backend for OhosBackend {
     fn create_player(
         &self,
-        context_id: &servo_media::ClientContextId,
+        context_id: &crate::media::ClientContextId,
         stream_type: servo_media_player::StreamType,
         sender: GenericCallback<servo_media_player::PlayerEvent>,
         video_renderer: Option<
@@ -187,7 +187,7 @@ impl Backend for OhosBackend {
 
     fn create_audio_context(
         &self,
-        _id: &servo_media::ClientContextId,
+        _id: &crate::media::ClientContextId,
         _options: servo_media_audio::context::AudioContextOptions,
     ) -> Result<
         std::sync::Arc<std::sync::Mutex<servo_media_audio::context::AudioContext>>,
@@ -206,7 +206,7 @@ impl Backend for OhosBackend {
         todo!()
     }
 
-    fn can_play_type(&self, media_type: &str) -> servo_media::SupportsMediaType {
+    fn can_play_type(&self, media_type: &str) -> crate::media::SupportsMediaType {
         if let Ok(mime) = media_type.parse::<Mime>() {
             let mime_type = mime.type_().as_str().to_owned() + "/" + mime.subtype().as_str();
             let codecs = match mime.get_param("codecs") {

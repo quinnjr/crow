@@ -15,8 +15,9 @@ mod wgpu_thread;
 
 use std::borrow::Cow;
 
-use paint_api::{CrossProcessPaintApi, WebRenderExternalImageIdManager};
 use servo_config::pref;
+
+use crate::paint_api::{CrossProcessPaintApi, WebRenderExternalImageIdManager};
 
 pub mod canvas_context;
 

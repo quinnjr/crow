@@ -16,15 +16,15 @@ use surfman::{
     Adapter, Connection, Context as SurfmanContext, ContextAttributeFlags, ContextAttributes,
     Device as SurfmanDevice, GLApi, GLVersion, NativeWidget, SurfaceAccess, SurfaceType,
 };
-use webxr_api::util::ClipPlanes;
-use webxr_api::{
+
+use crate::webxr_api::util::ClipPlanes;
+use crate::webxr_api::{
     CUBE_BACK, CUBE_BOTTOM, CUBE_LEFT, CUBE_RIGHT, CUBE_TOP, ContextId, DeviceAPI, DiscoveryAPI,
     Display, Error, Event, EventBuffer, Floor, Frame, InputSource, LEFT_EYE, LayerGrandManager,
     LayerId, LayerInit, LayerManager, Native, Quitter, RIGHT_EYE, Session, SessionBuilder,
     SessionInit, SessionMode, SomeEye, VIEWER, View, Viewer, ViewerPose, Viewport, Viewports,
     Views,
 };
-
 use crate::webxr_backends::{SurfmanGL, SurfmanLayerManager};
 
 // How far off the ground are the viewer's eyes?

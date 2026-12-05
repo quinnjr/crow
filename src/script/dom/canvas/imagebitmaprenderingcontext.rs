@@ -7,12 +7,12 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use euclid::default::Size2D;
 use js::context::JSContext;
-use paint_api::SerializableImageData;
 use pixels::Snapshot;
 use servo_base::Epoch;
 use webrender_api::units::DeviceIntSize;
 use webrender_api::{ImageDescriptor, ImageFormat, ImageKey};
 
+use crate::paint_api::SerializableImageData;
 use crate::script::canvas_context::{
     CanvasContext, CanvasHelpers, HTMLCanvasElementOrOffscreenCanvas,
 };

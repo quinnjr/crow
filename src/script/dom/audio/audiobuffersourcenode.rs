@@ -7,13 +7,13 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
-use servo_media::audio::buffer_source_node::{
+
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
+use crate::media::audio::buffer_source_node::{
     AudioBufferSourceNodeMessage, AudioBufferSourceNodeOptions,
 };
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::param::ParamType;
-
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::param::ParamType;
 use crate::script::conversions::ConvertWithCx;
 use crate::script::dom::audio::audiobuffer::AudioBuffer;
 use crate::script::dom::audio::audionode::AudioNode;

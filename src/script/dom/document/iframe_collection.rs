@@ -8,11 +8,11 @@ use std::iter;
 
 use embedder_traits::ViewportDetails;
 use js::context::{JSContext, NoGC};
-use paint_api::PinchZoomInfos;
 use servo_base::id::BrowsingContextId;
 
 use crate::constellation_traits::{IFrameSizeMsg, ScriptToConstellationMessage, WindowSizeType};
 use crate::layout_api::IFrameSizes;
+use crate::paint_api::PinchZoomInfos;
 use crate::script::dom::NodeTraits;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::{Dom, DomRoot};

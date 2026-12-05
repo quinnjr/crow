@@ -61,8 +61,8 @@ use crate::net_traits::image_cache::{
 use crate::net_traits::request::{Origin, Referrer, RequestClient, UpgradeInsecureNavigations};
 use crate::net_traits::{ResourceFetchTiming, ResourceThreads};
 use num_traits::ToPrimitive;
-use paint_api::display_list::scroll_range_for_scrolling_area_and_scrollport;
-use paint_api::{CrossProcessPaintApi, PinchZoomInfos};
+use crate::paint_api::display_list::scroll_range_for_scrolling_area_and_scrollport;
+use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos};
 use profile_traits::generic_channel as ProfiledGenericChannel;
 use profile_traits::mem::ProfilerChan as MemProfilerChan;
 use profile_traits::time::ProfilerChan as TimeProfilerChan;
@@ -86,7 +86,7 @@ use servo_base::generic_channel::{self, GenericCallback, GenericSender};
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 use servo_base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
 #[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
+use crate::bluetooth_traits::BluetoothRequest;
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLChan;
 use servo_config::pref;
@@ -408,7 +408,7 @@ pub(crate) struct Window {
 
     #[no_trace]
     #[cfg(feature = "webxr")]
-    webxr_registry: Option<webxr_api::Registry>,
+    webxr_registry: Option<crate::webxr_api::Registry>,
 
     /// When an element triggers an image load or starts watching an image load from the
     /// `ImageCache` it adds an entry to this list. When those loads are triggered from
@@ -763,7 +763,7 @@ impl Window {
     }
 
     #[cfg(feature = "webxr")]
-    pub(crate) fn webxr_registry(&self) -> Option<webxr_api::Registry> {
+    pub(crate) fn webxr_registry(&self) -> Option<crate::webxr_api::Registry> {
         self.webxr_registry.clone()
     }
 
@@ -4240,7 +4240,7 @@ impl Window {
         top_level_creation_url: ServoUrl,
         navigation_start: CrossProcessInstant,
         #[cfg(feature = "webgl")] webgl_chan: Option<WebGLChan>,
-        #[cfg(feature = "webxr")] webxr_registry: Option<webxr_api::Registry>,
+        #[cfg(feature = "webxr")] webxr_registry: Option<crate::webxr_api::Registry>,
         paint_api: CrossProcessPaintApi,
         unminify_js: bool,
         unminify_css: bool,

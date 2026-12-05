@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#![crate_name = "webdriver_server"]
-#![crate_type = "rlib"]
 #![deny(unsafe_code)]
 
 mod actions;
@@ -75,11 +73,11 @@ use webdriver::response::{
 };
 use webdriver::server::{Session, SessionTeardownKind, WebDriverHandler};
 
-use crate::actions::{
+use crate::webdriver_server::actions::{
     ActionItem, ELEMENT_CLICK_BUTTON, InputSourceState, PendingActions, PointerInputState,
 };
-use crate::session::{PageLoadStrategy, WebDriverSession};
-use crate::timeout::{DEFAULT_PAGE_LOAD_TIMEOUT, SCREENSHOT_TIMEOUT};
+use crate::webdriver_server::session::{PageLoadStrategy, WebDriverSession};
+use crate::webdriver_server::timeout::{DEFAULT_PAGE_LOAD_TIMEOUT, SCREENSHOT_TIMEOUT};
 
 /// <https://262.ecma-international.org/6.0/#sec-number.max_safe_integer>
 /// 2^53 - 1

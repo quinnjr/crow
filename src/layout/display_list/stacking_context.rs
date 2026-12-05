@@ -10,10 +10,6 @@ use app_units::Au;
 use embedder_traits::ViewportDetails;
 use euclid::{Point2D, Rect, SideOffsets2D, Size2D};
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::display_list::{
-    AxesScrollSensitivity, PaintDisplayListInfo, ReferenceFrameNodeInfo, ScrollType,
-    ScrollableNodeInfo, SpatialTreeNodeInfo, StickyNodeInfo, TouchAction,
-};
 use servo_base::id::ScrollTreeNodeId;
 use servo_base::print_tree::PrintTree;
 use servo_config::opts::{DiagnosticsLogging, DiagnosticsLoggingOption};
@@ -54,6 +50,10 @@ use crate::layout::geom::{
     PhysicalVec,
 };
 use crate::layout::style_ext::{ComputedValuesExt, TransformExt};
+use crate::paint_api::display_list::{
+    AxesScrollSensitivity, PaintDisplayListInfo, ReferenceFrameNodeInfo, ScrollType,
+    ScrollableNodeInfo, SpatialTreeNodeInfo, StickyNodeInfo, TouchAction,
+};
 
 #[derive(Clone)]
 pub(crate) struct ContainingBlock {

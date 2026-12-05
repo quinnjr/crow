@@ -10,9 +10,6 @@ use std::sync::{Arc, Mutex};
 use arrayvec::ArrayVec;
 use euclid::default::Size2D;
 use log::warn;
-use paint_api::{
-    CrossProcessPaintApi, ExternalImageSource, SerializableImageData, WebRenderExternalImageApi,
-};
 use pixels::{SharedSnapshot, Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use rustc_hash::FxHashMap;
 use servo_base::Epoch;
@@ -34,6 +31,10 @@ use webrender_api::{
 use wgpu_core::global::Global;
 use wgpu_core::resource::{BufferAccessError, BufferMapOperation, CreateBufferError};
 use wgpu_types::COPY_BYTES_PER_ROW_ALIGNMENT;
+
+use crate::paint_api::{
+    CrossProcessPaintApi, ExternalImageSource, SerializableImageData, WebRenderExternalImageApi,
+};
 
 pub type WebGpuExternalImageMap = Arc<Mutex<FxHashMap<WebGPUContextId, ContextData>>>;
 

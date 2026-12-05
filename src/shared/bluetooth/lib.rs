@@ -8,7 +8,7 @@ pub mod scanfilter;
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{GenericCallback, GenericSender};
 
-use crate::scanfilter::{BluetoothScanfilterSequence, RequestDeviceoptions};
+use crate::bluetooth_traits::scanfilter::{BluetoothScanfilterSequence, RequestDeviceoptions};
 
 #[derive(Debug, Deserialize, Serialize)]
 pub enum BluetoothError {

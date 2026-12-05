@@ -26,7 +26,7 @@ use webdriver::actions::{
 };
 use webdriver::error::{ErrorStatus, WebDriverError};
 
-use crate::{
+use crate::webdriver_server::{
     Handler, MAXIMUM_SAFE_INTEGER, VerifyBrowsingContextIsOpen, WebElement,
     wait_for_oneshot_response,
 };

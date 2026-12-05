@@ -6,8 +6,8 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use profile_traits::generic_channel;
 use servo_base::generic_channel::GenericSender;
-use servo_bluetooth_traits::BluetoothRequest;
 
+use crate::bluetooth_traits::BluetoothRequest;
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::TestRunnerBinding::TestRunnerMethods;
 use crate::script::dom::bindings::error::ErrorResult;

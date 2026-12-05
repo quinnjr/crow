@@ -8,7 +8,6 @@ use std::rc::Rc;
 use embedder_traits::{InputEventId, PaintHitTestResult, Scroll, TouchEventType, TouchId};
 use euclid::{Point2D, Scale, Vector2D};
 use log::{debug, error, warn};
-use paint_api::display_list::{ScrollType, TouchAction};
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::id::WebViewId;
 use style_traits::CSSPixel;
@@ -19,6 +18,7 @@ use crate::paint::paint::RepaintReason;
 use crate::paint::painter::Painter;
 use crate::paint::refresh_driver::{BaseRefreshDriver, RefreshDriverObserver};
 use crate::paint::webview_renderer::{ScrollEvent, ScrollZoomEvent, WebViewRenderer};
+use crate::paint_api::display_list::{ScrollType, TouchAction};
 
 /// An ID for a sequence of touch events between a `Down` and the `Up` or `Cancel` event.
 /// The ID is the same for all events between `Down` and `Up` or `Cancel`

@@ -31,7 +31,6 @@ use log::warn;
 use media_stream::GStreamerMediaStream;
 use registry_scanner::GSTREAMER_REGISTRY_SCANNER;
 use servo_base::generic_channel::GenericCallback;
-use servo_media::{Backend, BackendDeInit, BackendInit, MediaInstanceError, SupportsMediaType};
 use servo_media_audio::context::{AudioContext, AudioContextOptions};
 use servo_media_audio::decoder::AudioDecoder;
 use servo_media_audio::sink::AudioSinkError;
@@ -46,6 +45,8 @@ use servo_media_streams::registry::MediaStreamId;
 use servo_media_streams::{MediaOutput, MediaSocket, MediaStreamType};
 use servo_media_traits::{BackendMsg, ClientContextId, MediaInstance};
 use servo_media_webrtc::{WebRtcBackend, WebRtcController, WebRtcSignaller};
+
+use crate::media::{Backend, BackendDeInit, BackendInit, MediaInstanceError, SupportsMediaType};
 
 static BACKEND_BASE_TIME: LazyLock<gstreamer::ClockTime> =
     LazyLock::new(|| gstreamer::SystemClock::obtain().time());

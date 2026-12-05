@@ -11,7 +11,6 @@ use clip::Clip;
 pub(crate) use clip::ClipId;
 use euclid::{Box2D, Point2D, Rect, Scale, SideOffsets2D, Size2D, UnknownUnit, Vector2D};
 use gradient::WebRenderGradient;
-use paint_api::display_list::{PaintDisplayListInfo, SpatialTreeNodeInfo};
 use servo_arc::Arc as ServoArc;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{PipelineId, ScrollTreeNodeId};
@@ -71,6 +70,7 @@ use crate::layout::geom::{
 use crate::layout::replaced::NaturalSizes;
 use crate::layout::style_ext::{BorderStyleColor, ComputedValuesExt};
 use crate::layout_api::ReflowStatistics;
+use crate::paint_api::display_list::{PaintDisplayListInfo, SpatialTreeNodeInfo};
 
 mod background;
 mod clip;

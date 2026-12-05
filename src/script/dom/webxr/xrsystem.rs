@@ -12,7 +12,6 @@ use servo_base::generic_channel::GenericCallback;
 use servo_base::id::PipelineId;
 use servo_config::pref;
 use stylo_atoms::Atom;
-use webxr_api::{Error as XRError, Session, SessionInit, SessionMode};
 
 use crate::script::conversions::Convert;
 use crate::script::dom::SimpleEventTask;
@@ -34,6 +33,7 @@ use crate::script::dom::xrtest::XRTest;
 use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::webxr_api::{Error as XRError, Session, SessionInit, SessionMode};
 
 #[dom_struct]
 pub(crate) struct XRSystem {
@@ -161,7 +161,7 @@ impl XRSystemMethods<crate::script::DomTypeHolder> for XRSystem {
                 error!("supportsSession callback called twice!");
                 return;
             };
-            let message: Result<(), webxr_api::Error> = if let Ok(message) = message {
+            let message: Result<(), crate::webxr_api::Error> = if let Ok(message) = message {
                 message
             } else {
                 error!("supportsSession callback given incorrect payload");
@@ -256,7 +256,7 @@ impl XRSystemMethods<crate::script::DomTypeHolder> for XRSystem {
                 return;
             };
             let this = this.clone();
-            let message: Result<Session, webxr_api::Error> = if let Ok(message) = message {
+            let message: Result<Session, crate::webxr_api::Error> = if let Ok(message) = message {
                 message
             } else {
                 error!("requestSession callback given incorrect payload");

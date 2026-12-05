@@ -99,9 +99,6 @@ pub use extension_manager::{
 };
 pub use image::RgbaImage;
 pub use keyboard_types::{Code, Key, KeyState, Location, Modifiers, NamedKey};
-pub use paint_api::rendering_context::{
-    OffscreenRenderingContext, RenderingContext, SoftwareRenderingContext, WindowRenderingContext,
-};
 // Expose our profile traits for embedders, so they can instrument their code, but don't
 // add it as an official API.
 #[doc(hidden)]
@@ -146,6 +143,9 @@ pub use crate::net_traits::CookieSource;
 pub use crate::net_traits::pub_domains::is_reg_domain;
 pub use crate::network_manager::{CacheEntry, NetworkManager};
 pub use crate::paint::WebRenderDebugOption;
+pub use crate::paint_api::rendering_context::{
+    OffscreenRenderingContext, RenderingContext, SoftwareRenderingContext, WindowRenderingContext,
+};
 pub(crate) use crate::script_bindings::inheritance::HasParent;
 pub(crate) use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
 pub(crate) use crate::script_bindings::trace::CustomTraceable;
@@ -188,10 +188,6 @@ pub mod protocol_handler {
     pub use crate::net_traits::{NetworkError, ResourceFetchTiming};
     pub use crate::webview_delegate::ProtocolHandlerRegistration;
 }
-
-// We need to reference this crate, in order for the linker not to remove it.
-#[cfg(all(feature = "baked-in-resources", not(target_env = "ohos")))]
-use servo_default_resources as _;
 
 // Before the other modules: they use its macros by bare name.
 #[doc(hidden)]
@@ -318,3 +314,51 @@ pub mod canvas_traits;
 #[doc(hidden)]
 #[path = "../bluetooth/lib.rs"]
 pub mod bluetooth;
+
+#[cfg(feature = "webdriver")]
+#[doc(hidden)]
+#[path = "../webdriver_server/lib.rs"]
+pub mod webdriver_server;
+
+#[doc(hidden)]
+#[path = "../shared/webxr/lib.rs"]
+pub mod webxr_api;
+
+#[doc(hidden)]
+#[path = "../wakelock/lib.rs"]
+pub mod wakelock;
+
+#[doc(hidden)]
+#[path = "../shared/paint/lib.rs"]
+pub mod paint_api;
+
+#[cfg(all(
+    all(
+        not(any(target_os = "android", target_env = "ohos")),
+        any(
+            target_os = "linux",
+            target_os = "dragonfly",
+            target_os = "freebsd",
+            target_os = "netbsd",
+            target_os = "openbsd"
+        )
+    ),
+    feature = "media-gstreamer"
+))]
+#[doc(hidden)]
+#[path = "../media/backends/gstreamer/render-unix/lib.rs"]
+pub mod media_gstreamer_render_unix;
+
+#[doc(hidden)]
+#[path = "../media/servo-media/lib.rs"]
+pub mod media;
+
+#[cfg(any(feature = "baked-in-resources", feature = "test-util"))]
+#[doc(hidden)]
+#[path = "../default-resources/lib.rs"]
+pub mod default_resources;
+
+#[cfg(feature = "bluetooth")]
+#[doc(hidden)]
+#[path = "../shared/bluetooth/lib.rs"]
+pub mod bluetooth_traits;

@@ -10,10 +10,10 @@ use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;
 use js::rust::HandleObject;
 use js::typedarray::Float32Array;
-use servo_media::audio::audio_node::AudioNodeInit;
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::iir_filter_node::{IIRFilterNode as IIRFilter, IIRFilterNodeOptions};
 
+use crate::media::audio::audio_node::AudioNodeInit;
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::iir_filter_node::{IIRFilterNode as IIRFilter, IIRFilterNodeOptions};
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;

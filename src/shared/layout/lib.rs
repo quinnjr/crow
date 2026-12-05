@@ -47,8 +47,6 @@ pub use layout_node::{DangerousStyleNode, LayoutNode};
 use libc::c_void;
 use malloc_size_of::{MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps, malloc_size_of_is_0};
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::CrossProcessPaintApi;
-use paint_api::display_list::PaintTimingInfo;
 use parking_lot::RwLock;
 use pixels::{RasterImage, Repeat};
 use profile_traits::mem::Report;
@@ -88,6 +86,8 @@ use crate::fonts::{FontContext, WebFontDocumentContext, WebFontSetDifference};
 pub use crate::layout_api::writing_mode_ext::WritingModeExt;
 use crate::net_traits::image_cache::{ImageCache, ImageCacheFactory, PendingImageId};
 use crate::net_traits::request::InternalRequest;
+use crate::paint_api::CrossProcessPaintApi;
+use crate::paint_api::display_list::PaintTimingInfo;
 use crate::script_traits::{InitialScriptState, Painter, ScriptThreadMessage};
 
 pub trait GenericLayoutDataTrait: Any + MallocSizeOfTrait + Send + Sync + 'static {

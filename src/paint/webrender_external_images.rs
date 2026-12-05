@@ -6,13 +6,13 @@ use std::rc::Rc;
 
 use euclid::default::Size2D;
 use log::debug;
-use paint_api::rendering_context::RenderingContext;
-use paint_api::{ExternalImageSource, WebRenderExternalImageApi};
 use rustc_hash::FxHashMap;
 use surfman::chains::{SwapChainAPI, SwapChains, SwapChainsAPI};
 use surfman::{Device, SurfaceTexture};
 
 use crate::canvas_traits::webgl::{WebGLContextId, WebGLThreads};
+use crate::paint_api::rendering_context::RenderingContext;
+use crate::paint_api::{ExternalImageSource, WebRenderExternalImageApi};
 use crate::webgl::webgl_thread::WebGLContextBusyMap;
 
 /// Bridge between the webrender::ExternalImage callbacks and the WebGLThreads.

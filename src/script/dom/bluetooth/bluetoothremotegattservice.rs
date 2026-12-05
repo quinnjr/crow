@@ -5,8 +5,8 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use servo_bluetooth_traits::{BluetoothResponse, GATTType};
 
+use crate::bluetooth_traits::{BluetoothResponse, GATTType};
 use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;
 use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServiceBinding::BluetoothRemoteGATTServiceMethods;
 use crate::script::dom::bindings::error::Error;

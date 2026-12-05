@@ -20,8 +20,6 @@ use embedder_traits::{
 use euclid::{Scale, Size2D};
 use image::RgbaImage;
 use log::debug;
-use paint_api::WebViewTrait;
-use paint_api::rendering_context::RenderingContext;
 use servo_base::Epoch;
 use servo_base::generic_channel::GenericSender;
 use servo_base::id::WebViewId;
@@ -40,6 +38,8 @@ use crate::constellation_traits::{
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{DefaultGamepadDelegate, GamepadDelegate};
 use crate::geolocation_delegate::{DefaultGeolocationDelegate, GeolocationDelegate};
+use crate::paint_api::WebViewTrait;
+use crate::paint_api::rendering_context::RenderingContext;
 use crate::responders::AutomaticResponder;
 use crate::servo::PendingHandledInputEvent;
 use crate::webview_delegate::{

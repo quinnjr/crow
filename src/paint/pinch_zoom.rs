@@ -4,9 +4,10 @@
 
 use embedder_traits::Scroll;
 use euclid::{Point2D, Rect, Scale, Transform2D, Vector2D};
-use paint_api::PinchZoomInfos;
 use style_traits::CSSPixel;
 use webrender_api::units::{DevicePixel, DevicePoint, DeviceRect, DeviceSize, DeviceVector2D};
+
+use crate::paint_api::PinchZoomInfos;
 
 /// A [`PinchZoom`] describes the pinch zoom viewport of a `WebView`. This is used to
 /// track the current pinch zoom transformation and to clamp all pinching and panning

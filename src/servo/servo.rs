@@ -28,8 +28,6 @@ use gaol::sandbox::{ChildSandbox, ChildSandboxMethods};
 #[cfg(feature = "multiprocess")]
 use ipc_channel::ipc::{self, IpcSender};
 use log::{Log, Metadata, Record, debug, warn};
-pub use paint_api::rendering_context::RenderingContext;
-use paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
 use parking_lot::RwLock;
 use profile::{mem as profile_mem, time as profile_time};
 use profile_traits::mem::MemoryReportResult;
@@ -44,23 +42,20 @@ use servo_base::generic_channel::GenericSender;
 use servo_base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
 pub use servo_base::id::WebViewId;
 use servo_base::id::{EMBEDDER_PIPELINE_NAMESPACE_ID, PipelineId, PipelineNamespace};
-#[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
 use servo_config::opts::{DiagnosticsLoggingOption, Opts};
 use servo_config::prefs::{PrefValue, Preferences};
 use servo_config::{opts, pref, prefs};
 use servo_geometry::{
     DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
 };
-use servo_media::ServoMedia;
-use servo_media::player::context::GlContext;
-use servo_wakelock::DefaultWakeLockDelegate;
 use storage_traits::StorageThreads;
 #[cfg(feature = "multiprocess")]
 use style::global_style_data::StyleThreadPool;
 
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth::BluetoothThreadFactory;
+#[cfg(feature = "bluetooth")]
+use crate::bluetooth_traits::BluetoothRequest;
 use crate::clipboard_delegate::StringRequest;
 #[cfg(feature = "multiprocess")]
 use crate::constellation::UnprivilegedContent;
@@ -93,6 +88,8 @@ use crate::javascript_evaluator::JavaScriptEvaluator;
 use crate::layout::LayoutFactoryImpl;
 #[cfg(feature = "multiprocess")]
 use crate::layout_api::ScriptThreadFactory;
+use crate::media::ServoMedia;
+use crate::media::player::context::GlContext;
 use crate::media_thread::{GlApi, NativeDisplay, WindowGLContext};
 use crate::net::embedder::NetToEmbedderMsg;
 #[cfg(feature = "multiprocess")]
@@ -104,6 +101,8 @@ use crate::net_traits::FetchThread;
 use crate::net_traits::ResourceThreads;
 use crate::network_manager::NetworkManager;
 use crate::paint::{InitialPaintState, Paint};
+pub use crate::paint_api::rendering_context::RenderingContext;
+use crate::paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
 use crate::proxies::ConstellationProxy;
 use crate::responders::ServoErrorChannel;
 use crate::script::JSEngineSetup;
@@ -112,6 +111,7 @@ use crate::script::ServiceWorkerManager;
 use crate::servo_delegate::{DefaultServoDelegate, ServoDelegate, ServoError};
 use crate::site_data_manager::{CookieOperationResponse, SiteDataManager};
 use crate::storage::new_storage_threads;
+use crate::wakelock::DefaultWakeLockDelegate;
 use crate::webview::{MINIMUM_WEBVIEW_SIZE, WebView, WebViewInner};
 use crate::webview_delegate::{
     AllowOrDenyRequest, AuthenticationRequest, BluetoothDeviceSelectionRequest, EmbedderControl,
@@ -131,7 +131,7 @@ mod media_platform {
     #[cfg(any(windows, target_os = "macos"))]
     pub fn init() {
         ServoMedia::init_with_backend(|| {
-            use servo_media::BackendInit;
+            use crate::media::BackendInit;
 
             let mut plugin_dir = std::env::current_exe().unwrap();
             plugin_dir.pop();

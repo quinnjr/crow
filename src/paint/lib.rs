@@ -11,12 +11,12 @@ use std::rc::Rc;
 
 use crossbeam_channel::Sender;
 use embedder_traits::{EventLoopWaker, ShutdownState};
-use paint_api::{PaintMessage, PaintProxy};
 use profile_traits::{mem, time};
 use servo_base::generic_channel::RoutedReceiver;
 
 use crate::constellation_traits::EmbedderToConstellationMessage;
 pub use crate::paint::paint::{Paint, WebRenderDebugOption};
+use crate::paint_api::{PaintMessage, PaintProxy};
 
 #[macro_use]
 mod tracing;

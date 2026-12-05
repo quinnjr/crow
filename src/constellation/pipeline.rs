@@ -6,7 +6,6 @@ use std::rc::Rc;
 
 use embedder_traits::{AnimationState, FocusSequenceNumber};
 use log::{debug, error, warn};
-use paint_api::{CompositionPipeline, PaintMessage, PaintProxy};
 use rustc_hash::FxHashSet;
 use servo_base::generic_channel::SendError;
 use servo_base::id::{BrowsingContextId, HistoryStateId, PipelineId, WebViewId, WorkerId};
@@ -16,6 +15,7 @@ use crate::constellation::Constellation;
 use crate::constellation::event_loop::EventLoop;
 use crate::constellation_traits::{LoadData, ServiceWorkerManagerFactory};
 use crate::layout_api::ScriptThreadFactory;
+use crate::paint_api::{CompositionPipeline, PaintMessage, PaintProxy};
 use crate::script_traits::{
     DiscardBrowsingContext, DocumentActivity, NewPipelineInfo, ScriptThreadMessage,
 };

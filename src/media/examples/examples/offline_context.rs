@@ -2,18 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-
 use std::sync::{Arc, Mutex, mpsc};
 use std::{thread, time};
 
-use servo_media::audio::audio_node::{
+use crow::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use servo_media::audio::block::FRAMES_PER_BLOCK_USIZE;
-use servo_media::audio::buffer_source_node::{AudioBuffer, AudioBufferSourceNodeMessage};
-use servo_media::audio::context::{AudioContextOptions, OfflineAudioContextOptions};
-use servo_media::{ClientContextId, ServoMedia};
+use crow::media::audio::block::FRAMES_PER_BLOCK_USIZE;
+use crow::media::audio::buffer_source_node::{AudioBuffer, AudioBufferSourceNodeMessage};
+use crow::media::audio::context::{AudioContextOptions, OfflineAudioContextOptions};
+use crow::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     // Create offline context to process 1024 blocks of a oscillator node produced

@@ -6,10 +6,10 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
-use servo_media::audio::convolver_node::{ConvolverNodeMessage, ConvolverNodeOptions};
-use servo_media::audio::graph::NodeId;
 
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
+use crate::media::audio::convolver_node::{ConvolverNodeMessage, ConvolverNodeOptions};
+use crate::media::audio::graph::NodeId;
 use crate::script::conversions::ConvertWithCx;
 use crate::script::dom::audio::audionode::AudioNodeOptionsHelper;
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;

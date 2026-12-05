@@ -3,16 +3,15 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 extern crate rand;
-extern crate servo_media;
 
 use std::sync::Arc;
 use std::{thread, time};
 
-use servo_media::audio::audio_node::{
+use crow::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage, OnEndedCallback,
 };
-use servo_media::audio::buffer_source_node::{AudioBuffer, AudioBufferSourceNodeMessage};
-use servo_media::{ClientContextId, ServoMedia};
+use crow::media::audio::buffer_source_node::{AudioBuffer, AudioBufferSourceNodeMessage};
+use crow::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context = servo_media

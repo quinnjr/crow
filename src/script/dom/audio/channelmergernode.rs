@@ -5,10 +5,10 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_media::audio::audio_node::AudioNodeInit;
-use servo_media::audio::channel_node::ChannelNodeOptions;
-use servo_media::audio::graph::NodeId;
 
+use crate::media::audio::audio_node::AudioNodeInit;
+use crate::media::audio::channel_node::ChannelNodeOptions;
+use crate::media::audio::graph::NodeId;
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper, MAX_CHANNEL_COUNT};
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;

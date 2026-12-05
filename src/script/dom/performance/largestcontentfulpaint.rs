@@ -4,12 +4,12 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use paint_api::display_list::PaintTimingInfo;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
 use crate::layout_api::LCPCandidate;
+use crate::paint_api::display_list::PaintTimingInfo;
 use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::LargestContentfulPaintBinding::LargestContentfulPaintMethods;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;

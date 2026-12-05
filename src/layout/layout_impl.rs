@@ -22,8 +22,6 @@ use fonts_traits::{StylesheetWebFontLoadFinishedCallback, WebFontSetDifference};
 use icu_locale_core::subtags::Language;
 use log::{debug, warn};
 use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
-use paint_api::CrossProcessPaintApi;
-use paint_api::display_list::{AxesScrollSensitivity, PaintDisplayListInfo, ScrollType};
 use parking_lot::{Mutex, RwLock};
 use profile_traits::mem::{Report, ReportKind};
 use profile_traits::time::{
@@ -103,6 +101,8 @@ use crate::layout_api::{
     with_layout_state,
 };
 use crate::net_traits::image_cache::ImageCache;
+use crate::paint_api::CrossProcessPaintApi;
+use crate::paint_api::display_list::{AxesScrollSensitivity, PaintDisplayListInfo, ScrollType};
 use crate::script::HTML_INPUT_TYPE_SUBMIT_DEFAULT_VALUE;
 use crate::script::layout_dom::{
     ServoDangerousStyleDocument, ServoDangerousStyleElement, ServoLayoutElement, ServoLayoutNode,

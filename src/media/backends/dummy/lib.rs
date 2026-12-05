@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
 extern crate servo_media_audio;
 extern crate servo_media_player;
 extern crate servo_media_streams;
@@ -16,7 +15,6 @@ use std::sync::{Arc, Mutex};
 
 use malloc_size_of_derive::MallocSizeOf;
 use servo_base::generic_channel::GenericCallback;
-use servo_media::{Backend, BackendInit, MediaInstanceError, SupportsMediaType};
 use servo_media_audio::block::{Block, Chunk};
 use servo_media_audio::context::{AudioContext, AudioContextOptions};
 use servo_media_audio::decoder::{AudioDecoder, AudioDecoderCallbacks, AudioDecoderOptions};
@@ -35,6 +33,8 @@ use servo_media_webrtc::{
     SessionDescription, WebRtcBackend, WebRtcController, WebRtcControllerBackend,
     WebRtcDataChannelResult, WebRtcResult, WebRtcSignaller, thread,
 };
+
+use crate::media::{Backend, BackendInit, MediaInstanceError, SupportsMediaType};
 
 pub struct DummyBackend;
 

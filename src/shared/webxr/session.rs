@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
 use servo_base::id::PainterId;
 
-use crate::{
+use crate::webxr_api::{
     ContextId, DeviceAPI, Error, Event, Floor, Frame, FrameUpdateEvent, HitTestId, HitTestSource,
     InputSource, LayerGrandManager, LayerId, LayerInit, Native, Viewport, Viewports,
 };

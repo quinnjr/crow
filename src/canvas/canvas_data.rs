@@ -4,7 +4,6 @@
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use malloc_size_of::MallocSizeOfOps;
-use paint_api::CrossProcessPaintApi;
 use pixels::Snapshot;
 use profile_traits::mem::Report;
 use servo_base::Epoch;
@@ -12,6 +11,7 @@ use webrender_api::ImageKey;
 
 use crate::canvas::backend::GenericDrawTarget;
 use crate::canvas_traits::canvas::*;
+use crate::paint_api::CrossProcessPaintApi;
 
 // Asserts on WR texture cache update for zero sized image with raw data.
 // https://github.com/servo/webrender/blob/main/webrender/src/texture_cache.rs#L1475

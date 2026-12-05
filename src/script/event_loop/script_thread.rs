@@ -54,7 +54,6 @@ use js::jsval::UndefinedValue;
 use js::rust::ParentRuntime;
 use js::rust::wrappers2::{JS_AddInterruptCallback, JS_GC, SetWindowProxyClass};
 use js::spacey::{RealmId, discard_realm};
-use paint_api::{CrossProcessPaintApi, PinchZoomInfos, PipelineExitSource};
 use percent_encoding::percent_decode;
 use profile_traits::mem::{ProcessReports, ReportsChan, perform_memory_report};
 use profile_traits::time::ProfilerCategory;
@@ -120,6 +119,7 @@ use crate::net_traits::{
     FetchMetadata, FetchResponseMsg, Metadata, NetworkError, ResourceFetchTiming, ResourceThreads,
     ResourceTimingType,
 };
+use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos, PipelineExitSource};
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -365,7 +365,7 @@ pub struct ScriptThread {
     /// The WebXR device registry
     #[no_trace]
     #[cfg(feature = "webxr")]
-    webxr_registry: Option<webxr_api::Registry>,
+    webxr_registry: Option<crate::webxr_api::Registry>,
 
     /// <https://html.spec.whatwg.org/multipage/#custom-element-reactions-stack>
     custom_element_reaction_stack: Rc<CustomElementReactionStack>,

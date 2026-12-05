@@ -992,7 +992,7 @@ mod test {
     use surfman::{Connection, ContextAttributeFlags, ContextAttributes, Error, GLApi, GLVersion};
 
     use super::Framebuffer;
-    use crate::rendering_context::SoftwareRenderingContext;
+    use crate::paint_api::rendering_context::SoftwareRenderingContext;
 
     #[test]
     #[expect(unsafe_code)]

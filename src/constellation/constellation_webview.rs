@@ -10,7 +10,6 @@ use embedder_traits::user_contents::UserContentManagerId;
 use embedder_traits::{InputEvent, MouseLeftViewportEvent, Theme, ViewportDetails};
 use euclid::Size2D;
 use log::{debug, warn};
-use paint_api::{PaintMessage, PaintProxy};
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::Epoch;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
@@ -23,6 +22,7 @@ use crate::constellation::screenshot_readiness_request::{
 };
 use crate::constellation::session_history::{JointSessionHistory, SessionHistoryChange};
 use crate::constellation_traits::{ScreenshotReadinessResponse, SessionHistoryTraversalRequest};
+use crate::paint_api::{PaintMessage, PaintProxy};
 use crate::script_traits::{ConstellationInputEvent, ScriptThreadMessage, WebViewState};
 
 /// The `Constellation`'s view of a `WebView` in the embedding layer. This tracks all of the

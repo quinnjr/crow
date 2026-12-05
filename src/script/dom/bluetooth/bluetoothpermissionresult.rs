@@ -7,7 +7,7 @@ use js::context::JSContext;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::GenericSender;
-use servo_bluetooth_traits::{BluetoothRequest, BluetoothResponse};
+use crate::bluetooth_traits::{BluetoothRequest, BluetoothResponse};
 
 use crate::script::dom::bindings::codegen::Bindings::BluetoothPermissionResultBinding::BluetoothPermissionResultMethods;
 use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::Navigator_Binding::NavigatorMethods;

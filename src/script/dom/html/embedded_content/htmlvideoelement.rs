@@ -14,11 +14,11 @@ use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
-use servo_media::player::video::VideoFrame;
 use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
 use crate::layout_api::{HTMLMediaData, MediaMetadata};
+use crate::media::player::video::VideoFrame;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::image_cache::{

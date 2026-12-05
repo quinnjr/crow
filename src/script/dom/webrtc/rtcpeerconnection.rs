@@ -10,15 +10,15 @@ use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use servo_media::ServoMedia;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::registry::MediaStreamId;
-use servo_media::webrtc::{
+
+use crate::media::ServoMedia;
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::registry::MediaStreamId;
+use crate::media::webrtc::{
     BundlePolicy, DataChannelEvent, DataChannelId, DataChannelState, GatheringState, IceCandidate,
     IceConnectionState, SdpType, SessionDescription, SignalingState, WebRtcController,
     WebRtcSignaller,
 };
-
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::RTCDataChannelBinding::RTCDataChannelInit;
 use crate::script::dom::bindings::codegen::Bindings::RTCIceCandidateBinding::RTCIceCandidateInit;

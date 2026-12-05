@@ -13,6 +13,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Added
 
+- A `webdriver` feature of `crow`, off by default, that builds the WebDriver
+  server (`crow::webdriver_server`, formerly the servo-webdriver-server package).
 - Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
   `pre-commit` checks formatting, `commit-msg` checks the sign-off and runs
   commitlint, and `pre-push` runs `scripts/check.sh`.
@@ -116,15 +118,19 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   servo-constellation, servo-constellation-traits, servo-metrics, servo-net,
   servo-net-traits, servo-paint, servo-devtools, servo-devtools-traits,
   servo-canvas, servo-canvas-traits, servo-webgl, servo-webgpu, servo-webxr,
-  servo-fonts, servo-storage, servo-bluetooth and the servo-media backends
-  (auto, dummy, GStreamer, OHOS, thread). `crow`'s features and public API keep
-  their names and effects, with these exceptions:
+  servo-fonts, servo-storage, servo-bluetooth, servo-bluetooth-traits,
+  servo-webxr-api, servo-webdriver-server, servo-wakelock, servo-paint-api,
+  servo-default-resources, servo-media, servo-media-gstreamer-render-unix and
+  the servo-media backends (auto, dummy, GStreamer, OHOS, thread). `crow`'s
+  features and public API keep their names and effects, with these exceptions:
   - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
   - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`
     is on, including on Android, and the dummy backend otherwise.
   - Log targets of engine code gain a `crow::` prefix, for example
     `crow::net::http_loader` in place of `net::http_loader`. Update
     `RUST_LOG` filters.
+- The media examples package is renamed from `servo-media-examples` to
+  `crow-media-examples`.
 - The lint CI job runs clippy on tests, benchmarks and examples too
   (`scripts/lint.sh --all-targets`), and the existing lints in them are fixed.
   Test crates allow `clippy::redundant_clone`: dropping the last `WebView` or
@@ -220,6 +226,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Removed
 
+- The servo-media-gstreamer-render-android package. Nothing used it: the
+  GStreamer backend isn't built on Android.
 - `./mach` and all Python build tooling: the `python/` directory, the `uv`
   environment (`pyproject.toml`, `uv.lock`, `.python-version`), and the Python
   scripts in `etc/`. A system `python3` is still needed at build time, for the

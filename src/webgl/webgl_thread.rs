@@ -22,10 +22,6 @@ use glow::{
 use half::f16;
 use itertools::Itertools;
 use log::{debug, error, trace, warn};
-use paint_api::{
-    CrossProcessPaintApi, PainterSurfmanDetailsMap, SerializableImageData,
-    WebRenderExternalImageIdManager, WebRenderImageHandlerType,
-};
 use parking_lot::RwLock;
 use pixels::{self, PixelFormat, SnapshotAlphaMode, unmultiply_inplace};
 use rustc_hash::FxHashMap;
@@ -56,6 +52,10 @@ use crate::canvas_traits::webgl::{
     WebGLMsgSender, WebGLProgramId, WebGLQueryId, WebGLRenderbufferId, WebGLSLVersion,
     WebGLSamplerId, WebGLShaderId, WebGLSyncId, WebGLTextureId, WebGLVersion, WebGLVertexArrayId,
     YAxisTreatment,
+};
+use crate::paint_api::{
+    CrossProcessPaintApi, PainterSurfmanDetailsMap, SerializableImageData,
+    WebRenderExternalImageIdManager, WebRenderImageHandlerType,
 };
 use crate::webgl::webgl_limits::GLLimitsDetect;
 #[cfg(feature = "webxr")]

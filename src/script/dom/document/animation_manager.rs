@@ -14,7 +14,6 @@ use cssparser::ToCss;
 use embedder_traits::{AnimationState as AnimationsPresentState, UntrustedNodeAddress};
 use js::context::NoGC;
 use libc::c_void;
-use paint_api::ImageUpdate;
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
@@ -30,6 +29,7 @@ use timers::TimerId;
 
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::layout_api::AnimatingImages;
+use crate::paint_api::ImageUpdate;
 use crate::script::dom::NodeFlags;
 use crate::script::dom::animationevent::AnimationEvent;
 use crate::script::dom::bindings::codegen::Bindings::AnimationEventBinding::AnimationEventInit;

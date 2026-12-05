@@ -18,9 +18,9 @@ use crow::net_traits::{
     FetchMetadata, FetchResponseMsg, FilteredMetadata, Metadata, NetworkError, ResourceFetchTiming,
     ResourceTimingType,
 };
+use crow::paint_api::{CrossProcessPaintApi, PaintMessage};
 use embedder_traits::resources::ResourceBytes;
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::{CrossProcessPaintApi, PaintMessage};
 use pixels::{ImageMetadata, PixelFormat, RasterImage};
 // For dummy Font Resolver
 use servo_base::id::{PipelineId, TEST_PIPELINE_ID, TEST_WEBVIEW_ID};

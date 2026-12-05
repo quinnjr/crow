@@ -10,7 +10,6 @@ use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::MutableHandleValue;
-use webxr_api::{Handedness, InputFrame, InputId, InputSource, TargetRayMode};
 
 use crate::script::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
     XRHandedness, XRInputSourceMethods, XRTargetRayMode,
@@ -27,6 +26,7 @@ use crate::script::realms::enter_auto_realm;
 #[cfg(feature = "gamepad")]
 use crate::script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingType;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{Handedness, InputFrame, InputId, InputSource, TargetRayMode};
 
 #[dom_struct]
 pub(crate) struct XRInputSource {

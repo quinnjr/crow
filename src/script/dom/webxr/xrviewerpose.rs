@@ -9,7 +9,6 @@ use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::MutableHandleValue;
-use webxr_api::{Viewer, ViewerPose, Views};
 
 use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
 use crate::script::dom::bindings::codegen::Bindings::XRViewerPoseBinding::XRViewerPoseMethods;
@@ -21,6 +20,7 @@ use crate::script::dom::xrsession::{BaseSpace, BaseTransform, XRSession, cast_tr
 use crate::script::dom::xrview::XRView;
 use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::webxr_api::{Viewer, ViewerPose, Views};
 
 #[dom_struct]
 pub(crate) struct XRViewerPose {

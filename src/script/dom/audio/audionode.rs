@@ -7,12 +7,12 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use log::warn;
-use servo_media::audio::audio_node::{
+
+use crate::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, ChannelCountMode as ServoMediaChannelCountMode, ChannelInfo,
     ChannelInterpretation as ServoMediaChannelInterpretation,
 };
-use servo_media::audio::graph::NodeId;
-
+use crate::media::audio::graph::NodeId;
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::audioparam::AudioParam;
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;

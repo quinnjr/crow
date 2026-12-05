@@ -117,10 +117,6 @@ use euclid::default::Size2D as UntypedSize2D;
 use ipc_channel::router::ROUTER;
 use keyboard_types::{Key, KeyState, Modifiers, NamedKey};
 use log::{debug, error, info, trace, warn};
-use paint_api::{
-    PaintMessage, PaintProxy, PinchZoomInfos, PipelineExitSource, SendableFrameTree,
-    WebRenderExternalImageIdManager,
-};
 use profile_traits::mem::ProfilerMsg;
 use profile_traits::{mem, time};
 use rand::rngs::SmallRng;
@@ -139,8 +135,6 @@ use servo_base::id::{
     WorkerId,
 };
 use servo_base::threadboost::{BoostAffinity, ThreadPriority};
-#[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
 use servo_config::{opts, pref};
 use servo_url::{Host, ImmutableOrigin, ServoUrl};
 use storage_traits::StorageThreads;
@@ -152,6 +146,8 @@ use storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
 use webgpu_traits::{WebGPU, WebGPURequest};
 
 use super::embedder::ConstellationToEmbedderMsg;
+#[cfg(feature = "bluetooth")]
+use crate::bluetooth_traits::BluetoothRequest;
 use crate::canvas::canvas_paint_thread::CanvasPaintThread;
 use crate::canvas_traits::ConstellationCanvasMsg;
 use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
@@ -191,6 +187,10 @@ use crate::net::image_cache::ImageCacheFactoryImpl;
 use crate::net_traits::pub_domains::{Site, registered_domain_name};
 use crate::net_traits::request::UpgradeInsecureNavigations;
 use crate::net_traits::{AsyncRuntime, FetchThread, ResourceThreads};
+use crate::paint_api::{
+    PaintMessage, PaintProxy, PinchZoomInfos, PipelineExitSource, SendableFrameTree,
+    WebRenderExternalImageIdManager,
+};
 use crate::script_traits::{
     ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, MouseButtons,
     NewPipelineInfo, ScriptThreadMessage, UpdatePipelineIdReason,
@@ -495,7 +495,7 @@ pub struct Constellation<STF, SWF> {
     pub(crate) webgl_threads: Option<crate::canvas_traits::webgl::WebGLThreads>,
 
     /// The XR device registry
-    pub(crate) webxr_registry: Option<webxr_api::Registry>,
+    pub(crate) webxr_registry: Option<crate::webxr_api::Registry>,
 
     /// Lazily initialized channels for canvas paint thread.
     canvas: OnceCell<(Sender<ConstellationCanvasMsg>, GenericSender<CanvasMsg>)>,
@@ -608,7 +608,7 @@ pub struct InitialConstellationState {
     pub webgl_threads: Option<crate::canvas_traits::webgl::WebGLThreads>,
 
     /// The XR device registry
-    pub webxr_registry: Option<webxr_api::Registry>,
+    pub webxr_registry: Option<crate::webxr_api::Registry>,
 
     #[cfg(feature = "webgpu")]
     pub wgpu_image_map: WebGpuExternalImageMap,

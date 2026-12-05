@@ -9,7 +9,6 @@ use std::sync::Arc;
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use kurbo::Shape;
 use malloc_size_of::MallocSizeOf;
-use paint_api::SerializableImageData;
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use profile_traits::mem::ReportKind;
 use servo_base::generic_channel::GenericSharedMemory;
@@ -24,6 +23,7 @@ use crate::canvas_traits::canvas::{
     LineOptions, Path, ShadowOptions, TextRun,
 };
 use crate::fonts::FontIdentifier;
+use crate::paint_api::SerializableImageData;
 
 thread_local! {
     /// The shared font cache used by all canvases that render on a thread.

@@ -12,7 +12,7 @@ use servo_base::id::WebViewId;
 use webdriver::error::{ErrorStatus, WebDriverError, WebDriverResult};
 use webdriver::response::{ValueResponse, WebDriverResponse};
 
-use crate::{Handler, wait_for_oneshot_response};
+use crate::webdriver_server::{Handler, wait_for_oneshot_response};
 
 const KNOWN_PROMPT_HANDLERS: [&str; 5] = [
     "dismiss",

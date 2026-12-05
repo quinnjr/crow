@@ -5,7 +5,6 @@
 use std::thread;
 
 use log::{trace, warn};
-use paint_api::{WebRenderExternalImageIdManager, WebRenderImageHandlerType};
 use rustc_hash::FxHashMap;
 use servo_base::generic_channel::{self, GenericCallback, GenericSender};
 use webrender_api::ExternalImageId;
@@ -13,6 +12,7 @@ use webrender_api::ExternalImageId;
 /// GL player threading API entry point that lives in the
 /// constellation.
 use crate::media_thread::{GLPlayerMsg, GLPlayerMsgForward};
+use crate::paint_api::{WebRenderExternalImageIdManager, WebRenderImageHandlerType};
 
 /// A GLPlayerThread manages the life cycle and message demultiplexing of
 /// a set of video players with GL render.

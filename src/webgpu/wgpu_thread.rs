@@ -10,7 +10,6 @@ use std::slice;
 use std::sync::{Arc, Mutex};
 
 use log::{info, warn};
-use paint_api::{CrossProcessPaintApi, WebRenderExternalImageIdManager, WebRenderImageHandlerType};
 use rustc_hash::FxHashMap;
 use servo_base::generic_channel::{GenericReceiver, GenericSender, GenericSharedMemory};
 use servo_base::id::PipelineId;
@@ -33,6 +32,9 @@ use wgpu_types::{
     InstanceDescriptor,
 };
 
+use crate::paint_api::{
+    CrossProcessPaintApi, WebRenderExternalImageIdManager, WebRenderImageHandlerType,
+};
 use crate::webgpu::canvas_context::WebGpuExternalImageMap;
 use crate::webgpu::encoders::{
     handle_command_encoder_command, handle_compute_pass_command, handle_render_bundle_command,

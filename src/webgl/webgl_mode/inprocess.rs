@@ -5,14 +5,16 @@
 use std::thread::JoinHandle;
 
 use log::debug;
-use paint_api::{CrossProcessPaintApi, PainterSurfmanDetailsMap, WebRenderExternalImageIdManager};
 use surfman::Device;
 use surfman::chains::SwapChains;
-#[cfg(feature = "webxr")]
-use webxr_api::LayerGrandManager as WebXRLayerGrandManager;
 
 use crate::canvas_traits::webgl::{WebGLContextId, WebGLMsg, WebGLThreads, webgl_channel};
+use crate::paint_api::{
+    CrossProcessPaintApi, PainterSurfmanDetailsMap, WebRenderExternalImageIdManager,
+};
 use crate::webgl::webgl_thread::{WebGLContextBusyMap, WebGLThread, WebGLThreadInit};
+#[cfg(feature = "webxr")]
+use crate::webxr_api::LayerGrandManager as WebXRLayerGrandManager;
 #[cfg(feature = "webxr")]
 use crate::webxr_backends::SurfmanGL as WebXRSurfman;
 

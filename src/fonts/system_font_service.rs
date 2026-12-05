@@ -14,7 +14,6 @@ use fonts_traits::{
 };
 use malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::CrossProcessPaintApi;
 use profile_traits::mem::{
     ProcessReports, ProfilerChan, Report, ReportKind, ReportsChan, perform_memory_report,
 };
@@ -32,6 +31,7 @@ use crate::fonts::font_store::FontStore;
 use crate::fonts::platform::font_list::{
     default_system_generic_font_family, for_each_available_family, for_each_variation,
 };
+use crate::paint_api::CrossProcessPaintApi;
 
 #[derive(Default, MallocSizeOf)]
 struct ResolvedGenericFontFamilies {

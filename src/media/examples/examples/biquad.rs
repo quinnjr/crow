@@ -2,20 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-
 use std::sync::Arc;
 use std::{thread, time};
 
-use servo_media::audio::audio_node::{
+use crow::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use servo_media::audio::biquad_filter_node::{
+use crow::media::audio::biquad_filter_node::{
     BiquadFilterNodeMessage, BiquadFilterNodeOptions, FilterType,
 };
-use servo_media::audio::oscillator_node::OscillatorNodeOptions;
-use servo_media::audio::param::{ParamType, RampKind, UserAutomationEvent};
-use servo_media::{ClientContextId, ServoMedia};
+use crow::media::audio::oscillator_node::OscillatorNodeOptions;
+use crow::media::audio::param::{ParamType, RampKind, UserAutomationEvent};
+use crow::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context = servo_media

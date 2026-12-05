@@ -12,16 +12,16 @@ use std::sync::Mutex;
 use euclid::default::Size2D;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::{
-    ExternalImageSource, WebRenderExternalImageApi, WebRenderExternalImageHandlers,
-    WebRenderImageHandlerType,
-};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{self, GenericCallback, GenericReceiver, GenericSender};
 use servo_config::pref;
-pub use servo_media::player::context::{GlApi, GlContext, NativeDisplay, PlayerGLContext};
 
+pub use crate::media::player::context::{GlApi, GlContext, NativeDisplay, PlayerGLContext};
 use crate::media_thread::media_thread::GLPlayerThread;
+use crate::paint_api::{
+    ExternalImageSource, WebRenderExternalImageApi, WebRenderExternalImageHandlers,
+    WebRenderImageHandlerType,
+};
 
 /// A global version of the [`WindowGLContext`] to be shared between the embedder and the
 /// constellation. This is only okay to do because OpenGL contexts cannot be used across processes

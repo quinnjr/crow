@@ -5,11 +5,11 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeType};
-use servo_media::audio::delay_node::DelayNodeOptions;
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::param::ParamType;
 
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeType};
+use crate::media::audio::delay_node::DelayNodeOptions;
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::param::ParamType;
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::audionode::AudioNodeOptionsHelper;
 use crate::script::dom::audio::audioparam::AudioParam;

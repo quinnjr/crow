@@ -14,8 +14,6 @@ use js::rust::{HandleObject, HandleValue};
 use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
 use servo_base::Epoch;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::registry::MediaStreamId;
 use style::attr::AttrValue;
 use webrender_api::ImageKey;
 
@@ -25,6 +23,8 @@ use crate::constellation_traits::BlobImpl;
 #[cfg(feature = "webgpu")]
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::layout_api::HTMLCanvasData;
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::registry::MediaStreamId;
 use crate::script::canvas_context::{CanvasContext, RenderingContext};
 #[cfg(feature = "webgl")]
 use crate::script::conversions::Convert;

@@ -16,13 +16,13 @@ use profile_traits::time::{self as profile_time};
 use rustc_hash::FxHashSet;
 use servo_base::generic_channel::{GenericCallback, GenericSender, RoutedReceiver};
 use servo_base::id::{PipelineId, WebViewId};
-#[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
 use stylo_atoms::Atom;
 use timers::TimerScheduler;
 #[cfg(feature = "webgpu")]
 use webgpu_traits::WebGPUMsg;
 
+#[cfg(feature = "bluetooth")]
+use crate::bluetooth_traits::BluetoothRequest;
 use crate::constellation_traits::ScriptToConstellationMessage;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};

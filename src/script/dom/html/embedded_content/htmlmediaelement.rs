@@ -22,15 +22,15 @@ use js::realm::CurrentRealm;
 use pixels::{CorsStatus, RasterImage};
 use servo_base::generic_channel::{self};
 use servo_config::pref;
-use servo_media::player::audio::AudioRenderer;
-use servo_media::player::video::{VideoFrame, VideoFrameRenderer};
-use servo_media::player::{PlaybackState, Player, PlayerError, PlayerEvent, SeekLock, StreamType};
-use servo_media::{ClientContextId, ServoMedia, SupportsMediaType};
 use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
 use crate::layout_api::MediaFrame;
+use crate::media::player::audio::AudioRenderer;
+use crate::media::player::video::{VideoFrame, VideoFrameRenderer};
+use crate::media::player::{PlaybackState, Player, PlayerError, PlayerEvent, SeekLock, StreamType};
+use crate::media::{ClientContextId, ServoMedia, SupportsMediaType};
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::request::{Destination, RequestId};
 use crate::net_traits::{
@@ -2544,7 +2544,7 @@ impl HTMLMediaElement {
     fn playback_metadata_updated(
         &self,
         cx: &mut JSContext,
-        metadata: &servo_media::player::metadata::Metadata,
+        metadata: &crate::media::player::metadata::Metadata,
     ) {
         // The following steps should be run once on the initial `metadata` signal from the media
         // engine.

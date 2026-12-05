@@ -10,7 +10,9 @@ use webdriver::command::JavascriptCommandParameters;
 use webdriver::common::{ELEMENT_KEY, FRAME_KEY, SHADOW_KEY, WINDOW_KEY};
 use webdriver::error::{ErrorStatus, WebDriverError, WebDriverResult};
 
-use crate::{Handler, VerifyBrowsingContextIsOpen, wait_for_ipc_response_flatten};
+use crate::webdriver_server::{
+    Handler, VerifyBrowsingContextIsOpen, wait_for_ipc_response_flatten,
+};
 
 impl Handler {
     /// <https://w3c.github.io/webdriver/#dfn-extract-the-script-arguments-from-a-request>

@@ -17,7 +17,6 @@ use log::{debug, error, warn};
 use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps};
 use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
-use paint_api::{CrossProcessPaintApi, ImageUpdate, SerializableImageData};
 use parking_lot::Mutex;
 use pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, load_from_memory};
 use profile_traits::mem::{Report, ReportKind};
@@ -46,6 +45,7 @@ use crate::net_traits::image_cache::{
 };
 use crate::net_traits::request::CorsSettings;
 use crate::net_traits::{FetchResponseMsg, Metadata, NetworkError};
+use crate::paint_api::{CrossProcessPaintApi, ImageUpdate, SerializableImageData};
 
 thread_local! {
     pub static SUPPRESS_ABORT_IN_PANIC_HOOK: Cell<bool> = const { Cell::new(false) };

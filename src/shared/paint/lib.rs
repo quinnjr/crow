@@ -46,7 +46,7 @@ use webrender_api::{
     PipelineId as WebRenderPipelineId,
 };
 
-use crate::viewport_description::ViewportDescription;
+use crate::paint_api::viewport_description::ViewportDescription;
 
 /// Sends messages to `Paint`.
 #[derive(Clone)]

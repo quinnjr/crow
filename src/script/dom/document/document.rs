@@ -54,7 +54,7 @@ use crate::net_traits::request::{
     UpgradeInsecureNavigations,
 };
 use crate::net_traits::{ReferrerPolicy, ResourceFetchTiming};
-use paint_api::display_list::PaintTimingInfo;
+use crate::paint_api::display_list::PaintTimingInfo;
 use percent_encoding::percent_decode;
 use profile_traits::mem::{Report, ReportKind};
 use profile_traits::time::TimerMetadataFrameType;
@@ -78,7 +78,7 @@ use servo_config::pref;
 use crate::constellation_traits::{
     NavigationHistoryBehavior, PaintMetricEvent, ScriptToConstellationMessage,
 };
-use servo_media::{ClientContextId, ServoMedia};
+use crate::media::{ClientContextId, ServoMedia};
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::attr::AttrValue;
 use style::context::QuirksMode;

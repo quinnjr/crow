@@ -6,7 +6,7 @@ use euclid::RigidTransform3D;
 use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
-use crate::{
+use crate::webxr_api::{
     Floor, HitTestId, HitTestResult, InputFrame, Native, SubImages, Viewer, Viewports, Views,
 };
 

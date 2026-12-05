@@ -8,7 +8,6 @@ use std::rc::Rc;
 use app_units::Au;
 use euclid::Rect;
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::display_list::PaintTimingReport;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_arc::Arc as ServoArc;
 use servo_base::cross_process_instant::CrossProcessInstant;
@@ -23,6 +22,7 @@ use super::painted_region::PaintedRegion;
 use crate::layout::fragment_tree::{BaseFragment, FragmentFlags, Tag};
 use crate::layout::query::transform_f32_rectangle;
 use crate::layout_api::{ContainerTimingRecord, LCPCandidate};
+use crate::paint_api::display_list::PaintTimingReport;
 
 /// <https://w3c.github.io/paint-timing/#pending-image-record>
 /// Different struct from spec, but fulfulling the same purpose.

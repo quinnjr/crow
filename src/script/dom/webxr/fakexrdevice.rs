@@ -10,10 +10,6 @@ use js::context::JSContext;
 use js::realm::CurrentRealm;
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::GenericSender;
-use webxr_api::{
-    EntityType, Handedness, InputId, InputSource, MockDeviceMsg, MockInputInit, MockRegion,
-    MockViewInit, MockViewsInit, MockWorld, TargetRayMode, Triangle, Visibility,
-};
 
 use crate::script::conversions::Convert;
 use crate::script::dom::RootedPromise;
@@ -36,6 +32,10 @@ use crate::script::dom::fakexrinputcontroller::{FakeXRInputController, init_to_m
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::promise::Promise;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{
+    EntityType, Handedness, InputId, InputSource, MockDeviceMsg, MockInputInit, MockRegion,
+    MockViewInit, MockViewsInit, MockWorld, TargetRayMode, Triangle, Visibility,
+};
 
 #[dom_struct]
 pub(crate) struct FakeXRDevice {

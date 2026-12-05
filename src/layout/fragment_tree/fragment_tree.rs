@@ -7,13 +7,13 @@ use std::sync::Arc;
 
 use app_units::Au;
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::display_list::AxesScrollSensitivity;
 use servo_base::print_tree::PrintTree;
 use style::computed_values::position::T as Position;
 
 use super::{BoxFragment, Fragment};
 use crate::layout::fragment_tree::FragmentFlags;
 use crate::layout::geom::PhysicalRect;
+use crate::paint_api::display_list::AxesScrollSensitivity;
 
 #[derive(MallocSizeOf)]
 pub struct FragmentTree {

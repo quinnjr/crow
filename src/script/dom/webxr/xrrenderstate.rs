@@ -7,7 +7,6 @@ use std::cell::Cell;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use webxr_api::SubImages;
 
 use crate::script::dom::bindings::codegen::Bindings::XRRenderStateBinding::XRRenderStateMethods;
 use crate::script::dom::bindings::num::Finite;
@@ -19,6 +18,7 @@ use crate::script::dom::xrlayer::XRLayer;
 use crate::script::dom::xrwebgllayer::XRWebGLLayer;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::SubImages;
 
 #[dom_struct]
 pub(crate) struct XRRenderState {

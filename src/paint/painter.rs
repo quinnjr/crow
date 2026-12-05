@@ -17,15 +17,6 @@ use euclid::{Point2D, Rect, Scale, Size2D};
 use gleam::gl::RENDERER;
 use image::RgbaImage;
 use log::{debug, error, info, warn};
-use paint_api::display_list::{
-    PaintDisplayListInfo, PaintTimingInfo, PaintTimingReport, ScrollType,
-};
-use paint_api::rendering_context::RenderingContext;
-use paint_api::viewport_description::ViewportDescription;
-use paint_api::{
-    ImageUpdate, PipelineExitSource, SendableFrameTree, SerializableDisplayListPayload,
-    SerializableImageData, WebRenderExternalImageHandlers, WebRenderImageHandlerType, WebViewTrait,
-};
 use profile_traits::time::{ProfilerCategory, ProfilerChan};
 use profile_traits::time_profile;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -67,6 +58,15 @@ use crate::paint::web_content_animation::WebContentAnimator;
 use crate::paint::webrender_external_images::WebGLExternalImages;
 use crate::paint::webview_renderer::{
     PinchZoomResult, ScrollResult, UnknownWebView, WebViewRenderer,
+};
+use crate::paint_api::display_list::{
+    PaintDisplayListInfo, PaintTimingInfo, PaintTimingReport, ScrollType,
+};
+use crate::paint_api::rendering_context::RenderingContext;
+use crate::paint_api::viewport_description::ViewportDescription;
+use crate::paint_api::{
+    ImageUpdate, PipelineExitSource, SendableFrameTree, SerializableDisplayListPayload,
+    SerializableImageData, WebRenderExternalImageHandlers, WebRenderImageHandlerType, WebViewTrait,
 };
 
 /// A [`Painter`] is responsible for all of the painting to a particular [`RenderingContext`].

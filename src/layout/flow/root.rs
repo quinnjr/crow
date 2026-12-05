@@ -6,7 +6,6 @@ use app_units::Au;
 use euclid::Rect;
 use euclid::default::Size2D as UntypedSize2D;
 use malloc_size_of_derive::MallocSizeOf;
-use paint_api::display_list::AxesScrollSensitivity;
 use servo_arc::Arc as ServoArc;
 use style::context::SharedStyleContext;
 use style::logical_geometry::WritingMode;
@@ -28,6 +27,7 @@ use crate::layout::geom::{LogicalVec2, PhysicalSize};
 use crate::layout::positioned::{AbsolutelyPositionedBox, PositioningContext};
 use crate::layout::style_ext::Display;
 use crate::layout_api::{AxesOverflow, LayoutElement, LayoutNode};
+use crate::paint_api::display_list::AxesScrollSensitivity;
 use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(MallocSizeOf)]

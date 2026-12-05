@@ -8,7 +8,6 @@ use std::{f32, thread};
 use crossbeam_channel::{Sender, select, unbounded};
 use euclid::default::{Rect, Size2D, Transform2D};
 use log::warn;
-use paint_api::CrossProcessPaintApi;
 use pixels::Snapshot;
 use profile_traits::mem::{
     ProcessReports, ProfilerChan, Report, ReportsChan, perform_memory_report,
@@ -21,6 +20,7 @@ use webrender_api::ImageKey;
 use crate::canvas::canvas_data::*;
 use crate::canvas_traits::ConstellationCanvasMsg;
 use crate::canvas_traits::canvas::*;
+use crate::paint_api::CrossProcessPaintApi;
 
 pub struct CanvasPaintThread {
     canvases: FxHashMap<CanvasId, Canvas>,

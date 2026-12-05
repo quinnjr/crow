@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
-use paint_api::SerializableImageData;
 use pixels::Snapshot;
 use profile_traits::mem::ReportKind;
 use webrender_api::ImageDescriptor;
@@ -12,6 +11,7 @@ use crate::canvas::canvas_data::Filter;
 use crate::canvas_traits::canvas::{
     CompositionOptions, FillOrStrokeStyle, FillRule, LineOptions, Path, ShadowOptions, TextRun,
 };
+use crate::paint_api::SerializableImageData;
 
 pub(crate) struct CanvasStoreSizesPerType {
     pub name: &'static str,

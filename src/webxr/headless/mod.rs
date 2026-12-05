@@ -10,8 +10,9 @@ use euclid::{Point2D, RigidTransform3D};
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use servo_base::generic_channel::GenericReceiver;
 use surfman::chains::SwapChains;
-use webxr_api::util::{self, ClipPlanes, HitTestList};
-use webxr_api::{
+
+use crate::webxr_api::util::{self, ClipPlanes, HitTestList};
+use crate::webxr_api::{
     ApiSpace, BaseSpace, ContextId, DeviceAPI, DiscoveryAPI, EnvironmentBlendMode, Error, Event,
     EventBuffer, Floor, Frame, FrameUpdateEvent, HitTestId, HitTestResult, HitTestSource, Input,
     InputFrame, InputId, InputSource, LayerGrandManager, LayerId, LayerInit, LayerManager,
@@ -20,7 +21,6 @@ use webxr_api::{
     SessionBuilder, SessionInit, SessionMode, Space, SubImages, View, Viewer, ViewerPose,
     Viewports, Views,
 };
-
 use crate::webxr_backends::{SurfmanGL, SurfmanLayerManager};
 
 pub struct HeadlessMockDiscovery {

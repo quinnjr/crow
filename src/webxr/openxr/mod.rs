@@ -28,15 +28,15 @@ use servo_base::id::PainterId;
 use surfman::{
     Context as SurfmanContext, Device as SurfmanDevice, Error as SurfmanError, SurfaceTexture,
 };
-use webxr_api::util::{self, ClipPlanes};
-use webxr_api::{
+
+use crate::webxr_api::util::{self, ClipPlanes};
+use crate::webxr_api::{
     self, BaseSpace, Capture, ContextId, DeviceAPI, DiscoveryAPI, Display, Error, Event,
     EventBuffer, Floor, Frame, GLContexts, InputId, InputSource, LayerGrandManager, LayerId,
     LayerInit, LayerManager, LayerManagerAPI, LeftEye, Native, Quitter, RightEye, SelectKind,
     Session as WebXrSession, SessionBuilder, SessionInit, SessionMode, SubImage, SubImages, View,
     ViewerPose, Viewport, Viewports, Views, Visibility,
 };
-
 use crate::webxr_backends::SurfmanGL;
 use crate::webxr_backends::gl_utils::GlClearer;
 
@@ -1507,7 +1507,7 @@ impl DeviceAPI for OpenXrDevice {
         self.clip_planes.update(near, far);
     }
 
-    fn environment_blend_mode(&self) -> webxr_api::EnvironmentBlendMode {
+    fn environment_blend_mode(&self) -> crate::webxr_api::EnvironmentBlendMode {
         match self
             .shared_data
             .lock()
@@ -1516,9 +1516,9 @@ impl DeviceAPI for OpenXrDevice {
             .unwrap()
             .primary_blend_mode
         {
-            EnvironmentBlendMode::OPAQUE => webxr_api::EnvironmentBlendMode::Opaque,
-            EnvironmentBlendMode::ALPHA_BLEND => webxr_api::EnvironmentBlendMode::AlphaBlend,
-            EnvironmentBlendMode::ADDITIVE => webxr_api::EnvironmentBlendMode::Additive,
+            EnvironmentBlendMode::OPAQUE => crate::webxr_api::EnvironmentBlendMode::Opaque,
+            EnvironmentBlendMode::ALPHA_BLEND => crate::webxr_api::EnvironmentBlendMode::AlphaBlend,
+            EnvironmentBlendMode::ADDITIVE => crate::webxr_api::EnvironmentBlendMode::Additive,
             v => unimplemented!("unsupported blend mode: {:?}", v),
         }
     }

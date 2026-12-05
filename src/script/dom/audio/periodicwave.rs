@@ -5,10 +5,10 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
-use servo_media::audio::periodic_wave::{
+
+use crate::media::audio::periodic_wave::{
     PeriodicWave as ServoMediaPeriodicWave, PeriodicWaveOptions as ServoMediaPeriodicWaveOptions,
 };
-
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
 use crate::script::dom::bindings::codegen::Bindings::PeriodicWaveBinding::PeriodicWaveOptions;

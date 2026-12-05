@@ -28,8 +28,6 @@ use style::stylesheet_set::{AuthorStylesheetSet, DocumentStylesheetSet};
 use tendril::TendrilSink;
 use tendril::fmt::UTF8;
 use tendril::stream::LossyDecoder;
-#[cfg(feature = "webxr")]
-use webxr_api::{Finger, Hand};
 use xml5ever::interface::TreeSink as XmlTreeSink;
 use xml5ever::tokenizer::XmlTokenizer;
 use xml5ever::tree_builder::{Tracer as XmlTracer, XmlTreeBuilder};
@@ -39,6 +37,8 @@ use crate::script_bindings::error::Error;
 use crate::script_bindings::reflector::Reflector;
 use crate::script_bindings::str::USVString;
 use crate::script_bindings::tasks::TaskBox;
+#[cfg(feature = "webxr")]
+use crate::webxr_api::{Finger, Hand};
 
 /// Trace the `JSObject` held by `reflector`.
 ///

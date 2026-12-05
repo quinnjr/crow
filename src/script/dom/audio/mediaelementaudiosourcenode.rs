@@ -7,10 +7,10 @@ use std::sync::mpsc;
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::media_element_source_node::MediaElementSourceNodeMessage;
 
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::media_element_source_node::MediaElementSourceNodeMessage;
 use crate::script::dom::audio::audiocontext::AudioContext;
 use crate::script::dom::audio::audionode::AudioNode;
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;

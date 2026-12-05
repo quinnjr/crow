@@ -9,7 +9,6 @@ use std::sync::atomic;
 use std::sync::atomic::AtomicU64;
 
 use accesskit::{ActionRequest, NodeId, Role};
-use paint_api::display_list::SpatialTreeNodeInfo;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::Epoch;
 use servo_base::print_tree::PrintTree;
@@ -25,6 +24,7 @@ use crate::layout::accessibility::{AccessibilityContext, AccessibilityDamageMap}
 use crate::layout_api::{
     AccessibilityActionRequest, AccessibilityDamage, LayoutNode, node_id_from_scroll_id,
 };
+use crate::paint_api::display_list::SpatialTreeNodeInfo;
 use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(Debug, Default)]
