@@ -44,9 +44,11 @@ pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtect
     // waiting writer.
     let (block, secret) = {
         let prefs = prefs::get();
-        let block = match prefs.privacy_canvas_fingerprint_protection.as_str() {
-            "" | "off" => return FingerprintProtection::Off,
-            mode => mode == "block",
+        let mode = prefs.privacy_canvas_fingerprint_protection.trim();
+        let block = if mode.is_empty() || mode.eq_ignore_ascii_case("off") {
+            return FingerprintProtection::Off;
+        } else {
+            mode.eq_ignore_ascii_case("block")
         };
         (block, prefs.privacy_fingerprinting_key)
     };
@@ -110,27 +112,32 @@ static FALLBACK_SECRET: LazyLock<u64> = LazyLock::new(|| rand::random::<u64>().m
 /// use their own origin: their key is the same on every site that embeds them.
 /// Such a worker can link those visits through its own state anyway, as it is
 /// not partitioned by top-level site.
-pub(crate) fn top_level_site(global: &GlobalScope) -> Site {
+///
+/// `None` when the top-level site is not known here, as for a frame whose
+/// top-level document is in another process and whose ancestor origins are not
+/// recorded. Falling back to the global's own site would give a cross-site
+/// frame the same key on every site that embeds it.
+pub(crate) fn top_level_site(global: &GlobalScope) -> Option<Site> {
     // As `Document::determine_the_network_partition_key`, without its
     // assertion that a top-level origin is known: starting a worker asks for
     // this, and must not panic where the origin of a remote top-level document
     // is not known here.
-    if let Some(window) = global.downcast::<Window>() &&
-        let Some(origin) = window.Document().top_level_origin()
-    {
-        return Site::from_origin(&origin);
+    if let Some(window) = global.downcast::<Window>() {
+        return window
+            .Document()
+            .top_level_origin()
+            .or_else(|| global.top_level_creation_url().map(|url| url.origin()))
+            .map(|origin| Site::from_origin(&origin));
     }
-    if let Some(worker) = global.downcast::<WorkerGlobalScope>() &&
-        !worker.is::<ServiceWorkerGlobalScope>() &&
-        let Some(site) = worker.top_level_site()
-    {
-        return site.clone();
+    if let Some(worker) = global.downcast::<WorkerGlobalScope>() {
+        if worker.is::<ServiceWorkerGlobalScope>() {
+            return Some(Site::from_origin(global.origin().immutable()));
+        }
+        return worker.top_level_site().cloned();
     }
-    let top_level_origin = global
+    global
         .top_level_creation_url()
-        .map(|url| url.origin())
-        .unwrap_or_else(|| global.origin().immutable().clone());
-    Site::from_origin(&top_level_origin)
+        .map(|url| Site::from_origin(&url.origin()))
 }
 
 /// A serialization of `origin` that identifies it.
@@ -160,7 +167,11 @@ fn site_identity(site: &Site) -> String {
 /// differently keyed noise away. An opaque reader counts as the top-level
 /// site.
 fn key_for(global: &GlobalScope, secret: u64) -> u64 {
-    let top_level_site = top_level_site(global);
+    // Without a known top-level site, use a key of this global's own, which
+    // is not stable but cannot link sites either.
+    let Some(top_level_site) = top_level_site(global) else {
+        return rand::random();
+    };
     let reader_origin = global.origin();
     let reader_origin = reader_origin.immutable();
     let reader_site = match reader_origin {

@@ -168,6 +168,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `IMPLEMENTATION_COLOR_READ_TYPE` checked the draw framebuffer's completeness.
 - An integer preference above `i64::MAX`, given as JSON or a string, was read
   as a float and could not be set.
+- A float preference given as an integer, as JSON or a string, could not be
+  set.
 - WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
   `TRANSFORM_FEEDBACK_BUFFER` while transform feedback is active.
 - WebGL 2 `readPixels`, `bufferData`, `bufferSubData`, `getBufferSubData`, and

@@ -163,7 +163,7 @@ pub(crate) fn prepare_workerscope_init(
         animation_frame_provider_supported,
         pipeline_id: global.pipeline_id(),
         origin: global.origin().immutable().clone(),
-        top_level_site: Some(top_level_site(global)),
+        top_level_site: top_level_site(global),
         inherited_secure_context: Some(global.is_secure_context()),
         inherited_upgrade_insecure_navigations_set: global
             .upgrade_insecure_navigations_set()

@@ -100,10 +100,23 @@ impl_pref_from! {
 }
 
 impl_from_pref! {
-    PrefValue::Float => f64,
     PrefValue::Int => i64,
     PrefValue::Str => String,
     PrefValue::Bool => bool,
+}
+
+// A float preference may be given as an integer, which `from_booleanish_str`
+// and JSON parsing turn into `Int`, or into `UInt` above `i64::MAX`.
+impl TryFrom<PrefValue> for f64 {
+    type Error = String;
+    fn try_from(other: PrefValue) -> Result<Self, Self::Error> {
+        match other {
+            PrefValue::Float(value) => Ok(value),
+            PrefValue::Int(value) => Ok(value as f64),
+            PrefValue::UInt(value) => Ok(value as f64),
+            _ => Err(format!("Cannot convert {other:?} to f64")),
+        }
+    }
 }
 
 // The default generated from `impl_from_pref` would cause panic

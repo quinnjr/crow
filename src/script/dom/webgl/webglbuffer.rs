@@ -119,7 +119,8 @@ pub(crate) struct WebGLBuffer {
     /// <https://www.khronos.org/registry/OpenGL-Refpages/es2.0/xhtml/glGetBufferParameteriv.xml>
     usage: Cell<u32>,
     /// Whether the GPU may have written into this buffer through transform
-    /// feedback, directly or by a copy from such a buffer. Reads of it are
+    /// feedback or an unprotected `readPixels` into a pixel pack buffer,
+    /// directly or by a copy from such a buffer. Reads of it are
     /// subject to canvas fingerprinting protection. Never cleared: replacing
     /// the data while capture is active would let capture write into it
     /// unmarked.

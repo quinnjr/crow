@@ -2646,6 +2646,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
 
         let src_rect = Rect::new(Point2D::new(x, y), Size2D::new(width, height));
 
+        // The buffer now holds unprotected pixels; if protection is turned on
+        // later, `getBufferSubData` must not return them.
+        dst.mark_may_hold_gpu_output();
+
         self.base.send_command(WebGLCommand::PixelStorei(
             constants::PACK_ALIGNMENT,
             self.base.get_texture_packing_alignment() as _,
