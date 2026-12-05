@@ -4820,6 +4820,15 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             self.base.webgl_error(InvalidEnum);
             return;
         }
+        // Binding another object, or the default one, is an error while the
+        // current one is active and not paused.
+        if let Some(current_tf) = self.current_transform_feedback.get() &&
+            current_tf.is_active() &&
+            !current_tf.is_paused()
+        {
+            self.base.webgl_error(InvalidOperation);
+            return;
+        }
         match tf {
             Some(transform_feedback) => {
                 if let Err(error) = self.base.validate_ownership(transform_feedback) {
@@ -4829,20 +4838,15 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                     self.base.webgl_error(InvalidOperation);
                     return;
                 }
-                if let Some(current_tf) = self.current_transform_feedback.get() &&
-                    current_tf.is_active() &&
-                    !current_tf.is_paused()
-                {
-                    self.base.webgl_error(InvalidOperation);
-                    return;
-                }
                 transform_feedback.bind(&self.base, target);
                 self.current_transform_feedback
                     .set(Some(transform_feedback));
             },
-            None => self
-                .base
-                .send_command(WebGLCommand::BindTransformFeedback(target, 0)),
+            None => {
+                self.base
+                    .send_command(WebGLCommand::BindTransformFeedback(target, 0));
+                self.current_transform_feedback.set(None);
+            },
         }
     }
 

@@ -181,10 +181,15 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   while paused failed with `INVALID_OPERATION`.
 - WebGL 2 `deleteTransformFeedback` no longer unbinds the current
   transform feedback object when another one is deleted.
+- WebGL 2 `bindTransformFeedback(TRANSFORM_FEEDBACK, null)` now binds the
+  default transform feedback object on the script side too, and fails
+  while the current one is active and not paused.
 - WebGL 2 `readPixels` could crash the content process when large
   `PACK_ROW_LENGTH` and `PACK_SKIP_ROWS` values made its offsets overflow,
   or, with overflow checks on, when `x` or `y` was `-2147483648`. The same
-  origin no longer crashes `getImageData` or WebGL 1 `readPixels` either.
+  origin no longer crashes `getImageData` or WebGL 1 `readPixels` either,
+  nor does a width or height of `-2147483648` crash `getImageData` or
+  `putImageData`.
 - WebGL 2 `readPixels`, `bufferData`, `bufferSubData`, `getBufferSubData`, and
   texture uploads with a source offset crashed the content process when given
   a `DataView`. A `DataView` now counts as bytes.

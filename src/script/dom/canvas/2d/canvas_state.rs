@@ -1760,8 +1760,11 @@ impl CanvasState {
             protection.apply(4, anchor_y - bounding_box.min_y()),
             protection.apply(5, ascent - anchor_y),
             protection.apply(6, descent + anchor_y),
-            protection.apply(7, ascent - anchor_y),
-            protection.apply(8, descent + anchor_y),
+            // The em height values equal the font bounding box ones here, so
+            // they share their factors: differing, they would show that
+            // protection is on.
+            protection.apply(5, ascent - anchor_y),
+            protection.apply(6, descent + anchor_y),
             protection.apply(9, hanging_baseline - anchor_y),
             protection.apply(10, alphabetic_baseline - anchor_y),
             protection.apply(11, ideographic_baseline - anchor_y),
@@ -2004,7 +2007,7 @@ impl CanvasState {
         }
 
         let (origin, size) = adjust_size_sign(Point2D::new(sx, sy), Size2D::new(sw, sh));
-        let read_rect = match pixels::clip(origin, size.to_u32(), canvas_size) {
+        let read_rect = match pixels::clip(origin, size, canvas_size) {
             Some(rect) => rect,
             None => {
                 // All the pixels are outside the canvas surface.
@@ -2096,7 +2099,7 @@ impl CanvasState {
             Point2D::new(dirty_x, dirty_y),
             Size2D::new(dirty_width, dirty_height),
         );
-        let src_rect = match pixels::clip(src_origin, src_size.to_u32(), imagedata_size.to_u32()) {
+        let src_rect = match pixels::clip(src_origin, src_size, imagedata_size.to_u32()) {
             Some(rect) => rect,
             None => return,
         };
@@ -2882,18 +2885,23 @@ where
 }
 
 pub(super) fn adjust_size_sign(
-    mut origin: Point2D<i32>,
-    mut size: Size2D<i32>,
+    origin: Point2D<i32>,
+    size: Size2D<i32>,
 ) -> (Point2D<i32>, Size2D<u32>) {
-    if size.width < 0 {
-        size.width = -size.width;
-        origin.x = origin.x.saturating_sub(size.width);
-    }
-    if size.height < 0 {
-        size.height = -size.height;
-        origin.y = origin.y.saturating_sub(size.height);
-    }
-    (origin, size.to_u32())
+    // `unsigned_abs` and the clamped origin keep a size of `i32::MIN` from
+    // overflowing.
+    let adjust = |origin: i32, size: i32| {
+        let origin = if size < 0 {
+            (i64::from(origin) + i64::from(size)).clamp(i64::from(i32::MIN), i64::from(i32::MAX))
+                as i32
+        } else {
+            origin
+        };
+        (origin, size.unsigned_abs())
+    };
+    let (x, width) = adjust(origin.x, size.width);
+    let (y, height) = adjust(origin.y, size.height);
+    (Point2D::new(x, y), Size2D::new(width, height))
 }
 
 fn serialize_font<W>(style: &Font, dest: &mut W) -> fmt::Result

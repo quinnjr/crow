@@ -293,6 +293,29 @@ true
 
 /// Serves a blank page on every host in `hosts`, which resolve to this machine.
 /// Hosts under `localhost` are secure contexts, which WebGPU needs.
+/// Reads with the most negative origins and sizes. Each may throw, but none
+/// may crash.
+const EXTREME_RECTANGLES: &str = r##"
+(() => {
+  const min = -2147483648;
+  const ctx = document.createElement("canvas").getContext("2d");
+  const attempts = [
+    () => ctx.getImageData(min, min, 1, 1),
+    () => ctx.getImageData(0, 0, min, 1),
+    () => ctx.getImageData(0, 0, 1, min),
+    () => ctx.putImageData(new ImageData(1, 1), 0, 0, 0, 0, min, min),
+  ];
+  for (const kind of ["webgl", "webgl2"]) {
+    const gl = document.createElement("canvas").getContext(kind);
+    attempts.push(() => gl.readPixels(min, min, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)));
+  }
+  for (const attempt of attempts) {
+    try { attempt(); } catch (e) {}
+  }
+  return "ok";
+})()
+"##;
+
 fn serve(hosts: &[&str]) -> (Server, u16) {
     let ip = "127.0.0.1".parse().unwrap();
     replace_host_table(HashMap::from_iter(
@@ -391,6 +414,9 @@ fn test_canvas_fingerprint_protection() {
     assert_eq!(eval_a("fp.imageHash()"), clean_image);
     assert_eq!(eval_a("fp.shiftedMatches()"), JSValue::Boolean(true));
     assert_eq!(eval_a("fp.dataUrlWithPackBuffer()"), JSValue::Boolean(true));
+    // The most negative origins and sizes must not overflow, which would crash
+    // the content process in builds with overflow checks.
+    assert_eq!(eval_a(EXTREME_RECTANGLES), JSValue::String("ok".into()),);
     let clean_feedback = eval_a("fp.transformFeedback()");
     assert!(
         matches!(clean_feedback, JSValue::Object(_)),
