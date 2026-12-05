@@ -93,6 +93,21 @@ impl WebGLTransformFeedback {
             &*context.global(),
         )
     }
+
+    /// The default transform feedback object, which is bound when no other is:
+    /// GL's object 0, which cannot be deleted.
+    pub(crate) fn new_default(
+        cx: &mut JSContext,
+        context: &WebGLRenderingContext,
+    ) -> DomRoot<Self> {
+        let default = WebGLTransformFeedback::new_inherited(context, 0);
+        default.has_been_bound.set(true);
+        reflect_dom_object(cx, Box::new(default), &*context.global())
+    }
+
+    pub(crate) fn is_default(&self) -> bool {
+        self.id() == 0
+    }
 }
 
 impl WebGLTransformFeedback {

@@ -2320,10 +2320,15 @@ impl GlobalScope {
         derive: impl FnOnce() -> (u64, bool),
     ) -> (u64, bool) {
         match self.fingerprinting_key.get() {
-            (cached_secret, key, site_known) if cached_secret == secret => (key, site_known),
+            (cached_secret, key, true) if cached_secret == secret => (key, true),
             _ => {
+                // Only a known site is cached: one that is not known yet, such
+                // as a remote top-level document's before the ancestor origins
+                // arrive, is looked up again on the next read.
                 let (key, site_known) = derive();
-                self.fingerprinting_key.set((secret, key, site_known));
+                if site_known {
+                    self.fingerprinting_key.set((secret, key, site_known));
+                }
                 (key, site_known)
             },
         }

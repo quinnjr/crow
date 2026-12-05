@@ -117,7 +117,9 @@ pub(crate) struct WebGL2RenderingContext {
     bound_uniform_buffer: MutNullableDom<WebGLBuffer>,
     indexed_uniform_buffer_bindings: Box<[IndexedBinding]>,
     indexed_transform_feedback_buffer_bindings: Box<[IndexedBinding]>,
+    /// The bound transform feedback object, or `default_transform_feedback`.
     current_transform_feedback: MutNullableDom<WebGLTransformFeedback>,
+    default_transform_feedback: Dom<WebGLTransformFeedback>,
     /// The transform feedback objects that have begun, paused or not, as one
     /// that is paused can be active without being current. Holding them keeps
     /// one that script drops while active from being collected and forgotten:
@@ -178,7 +180,10 @@ fn read_pixels_noise_layout(
 }
 
 impl WebGL2RenderingContext {
-    fn new_inherited(base: &WebGLRenderingContext) -> WebGL2RenderingContext {
+    fn new_inherited(
+        base: &WebGLRenderingContext,
+        default_transform_feedback: &WebGLTransformFeedback,
+    ) -> WebGL2RenderingContext {
         let samplers = (0..base.limits().max_combined_texture_image_units)
             .map(|_| Default::default())
             .collect::<Vec<_>>()
@@ -207,7 +212,8 @@ impl WebGL2RenderingContext {
             bound_uniform_buffer: MutNullableDom::new(None),
             indexed_uniform_buffer_bindings,
             indexed_transform_feedback_buffer_bindings,
-            current_transform_feedback: MutNullableDom::new(None),
+            current_transform_feedback: MutNullableDom::new(Some(default_transform_feedback)),
+            default_transform_feedback: Dom::from_ref(default_transform_feedback),
             active_transform_feedbacks: Default::default(),
             texture_pack_row_length: Cell::new(0),
             texture_pack_skip_pixels: Cell::new(0),
@@ -226,9 +232,13 @@ impl WebGL2RenderingContext {
     ) -> Option<DomRoot<WebGL2RenderingContext>> {
         let base =
             WebGLRenderingContext::new(cx, window, canvas, WebGLVersion::WebGL2, size, attrs)?;
+        let default_transform_feedback = WebGLTransformFeedback::new_default(cx, &base);
         Some(reflect_dom_object(
             cx,
-            Box::new(WebGL2RenderingContext::new_inherited(&base)),
+            Box::new(WebGL2RenderingContext::new_inherited(
+                &base,
+                &default_transform_feedback,
+            )),
             window,
         ))
     }
@@ -1330,7 +1340,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             },
             constants::TRANSFORM_FEEDBACK_BINDING => {
-                self.current_transform_feedback.get().to_jsval(cx, rval);
+                self.current_transform_feedback
+                    .get()
+                    .filter(|transform_feedback| !transform_feedback.is_default())
+                    .to_jsval(cx, rval);
                 return;
             },
             constants::ELEMENT_ARRAY_BUFFER_BINDING => {
@@ -4773,13 +4786,15 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             }
             tf.delete(Operation::Infallible);
-            // Deleting another object leaves the current one bound.
+            // Deleting the current object binds the default one; deleting
+            // another leaves the current one bound.
             if self
                 .current_transform_feedback
                 .get()
                 .is_some_and(|current| &*current == tf)
             {
-                self.current_transform_feedback.set(None);
+                self.current_transform_feedback
+                    .set(Some(&self.default_transform_feedback));
             }
         }
     }
@@ -4843,9 +4858,9 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                     .set(Some(transform_feedback));
             },
             None => {
-                self.base
-                    .send_command(WebGLCommand::BindTransformFeedback(target, 0));
-                self.current_transform_feedback.set(None);
+                self.default_transform_feedback.bind(&self.base, target);
+                self.current_transform_feedback
+                    .set(Some(&self.default_transform_feedback));
             },
         }
     }
@@ -5049,7 +5064,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             // feedback object is current when it runs, so the mark is kept for
             // good.
             if target == constants::TRANSFORM_FEEDBACK_BUFFER {
-                buffer.mark_may_hold_gpu_output();
+                buffer.mark_bound_for_transform_feedback();
             }
 
             // for both the generic and the indexed bindings
@@ -5136,7 +5151,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             // feedback object is current when it runs, so the mark is kept for
             // good.
             if target == constants::TRANSFORM_FEEDBACK_BUFFER {
-                buffer.mark_may_hold_gpu_output();
+                buffer.mark_bound_for_transform_feedback();
             }
 
             // for both the generic and the indexed bindings

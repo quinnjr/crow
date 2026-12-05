@@ -178,8 +178,13 @@ window.fp = {
       gl.useProgram(program);
       check("program");
       const count = 1024;
-      // Servo has no default transform feedback object, so bind one.
+      // Capture through the default transform feedback object, after binding
+      // and unbinding another, which reports as null.
       gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, gl.createTransformFeedback());
+      gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+      if (gl.getParameter(gl.TRANSFORM_FEEDBACK_BINDING) !== null) {
+        throw new Error("default transform feedback binding is not null");
+      }
       const captured = gl.createBuffer();
       gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, captured);
       gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, count * 4, gl.STREAM_READ);

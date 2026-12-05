@@ -452,7 +452,10 @@ pub struct Preferences {
     /// every load, pixels are treated as in `block` and text metrics are
     /// rounded to whole pixels: no key there is both stable and unshared.
     /// WebGL `readPixels` of formats wider than 8 bits per channel are treated
-    /// as in `block` in both modes.
+    /// as in `block` in both modes. A WebGL buffer ever bound for transform
+    /// feedback reads back as zeroes for good; one that an unprotected
+    /// `readPixels` or a copy filled does so until `bufferData` replaces its
+    /// data.
     pub privacy_canvas_fingerprint_protection: String,
     /// Secret mixed into the keys of fingerprinting protections such as
     /// `privacy_canvas_fingerprint_protection`. When 0, setting the preferences

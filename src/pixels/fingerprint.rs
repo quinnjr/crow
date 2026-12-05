@@ -90,6 +90,12 @@ pub fn stable_fingerprint_hash(seed: u64, bytes: &[u8]) -> u64 {
 /// native byte order, as WebGL's `readPixels` writes them. Packed formats such
 /// as `UNSIGNED_SHORT_5_6_5` or `UNSIGNED_INT_2_10_10_10_REV` are one element
 /// per pixel.
+///
+/// [`FingerprintProtection::apply_to_pixels`], which the engine reads back
+/// through, noises only 8-bit layouts and blocks wider ones in both modes.
+/// Wider layouts still say how to block them: `special_mask` tells floats from
+/// integers for an opaque alpha. `add_fingerprint_noise` also handles them,
+/// with `flip_bit`, but nothing in the engine calls it with them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct NoiseLayout {
     pub bytes_per_element: usize,
