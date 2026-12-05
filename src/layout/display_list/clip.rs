@@ -16,8 +16,8 @@ use webrender_api::BorderRadius;
 use webrender_api::units::{LayoutPoint, LayoutRect, LayoutSideOffsets, LayoutSize};
 
 use super::{BuilderForBoxFragment, compute_margin_box_radius};
-use crate::fragment_tree::BoxFragmentWithStyle;
-use crate::geom::PhysicalPoint;
+use crate::layout::fragment_tree::BoxFragmentWithStyle;
+use crate::layout::geom::PhysicalPoint;
 
 /// An identifier for a clip used during StackingContextTree construction. This is a simple index in
 /// a [`ClipStore`]s vector of clips.

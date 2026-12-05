@@ -101,11 +101,6 @@ use background_hang_monitor_api::{
 };
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::{Receiver, Select, Sender, unbounded};
-#[cfg(feature = "devtools")]
-use devtools_traits::{
-    ChromeToDevtoolsControlMsg, DevtoolsControlMsg, DevtoolsPageInfo, NavigationState,
-    ScriptToDevtoolsControlMsg,
-};
 #[cfg(feature = "multiprocess")]
 use embedder_traits::resources::ResourceBytes;
 use embedder_traits::resources::{self, Resource};
@@ -119,16 +114,9 @@ use embedder_traits::{
     WebDriverCommandMsg, WebDriverLoadStatus, WebDriverLoadStatusMessage, WebDriverScriptCommand,
 };
 use euclid::default::Size2D as UntypedSize2D;
-use fonts::SystemFontServiceProxy;
 use ipc_channel::router::ROUTER;
 use keyboard_types::{Key, KeyState, Modifiers, NamedKey};
-use layout_api::{LayoutFactory, ScriptThreadFactory};
 use log::{debug, error, info, trace, warn};
-use media::WindowGLContext;
-use net::image_cache::ImageCacheFactoryImpl;
-use net_traits::pub_domains::{Site, registered_domain_name};
-use net_traits::request::UpgradeInsecureNavigations;
-use net_traits::{self, AsyncRuntime, FetchThread, ResourceThreads};
 use paint_api::{
     PaintMessage, PaintProxy, PinchZoomInfos, PipelineExitSource, SendableFrameTree,
     WebRenderExternalImageIdManager,
@@ -139,10 +127,6 @@ use rand::rngs::SmallRng;
 use rand::seq::IndexedRandom;
 use rand::{RngExt, SeedableRng, make_rng};
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_traits::{
-    ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, MouseButtons,
-    NewPipelineInfo, ScriptThreadMessage, UpdatePipelineIdReason,
-};
 use servo_background_hang_monitor::HangMonitorRegister;
 use servo_base::generic_channel;
 use servo_base::generic_channel::{
@@ -157,11 +141,35 @@ use servo_base::id::{
 use servo_base::threadboost::{BoostAffinity, ThreadPriority};
 #[cfg(feature = "bluetooth")]
 use servo_bluetooth_traits::BluetoothRequest;
-use servo_canvas::canvas_paint_thread::CanvasPaintThread;
-use servo_canvas_traits::ConstellationCanvasMsg;
-use servo_canvas_traits::canvas::{CanvasId, CanvasMsg};
 use servo_config::{opts, pref};
-use servo_constellation_traits::{
+use servo_url::{Host, ImmutableOrigin, ServoUrl};
+use storage_traits::StorageThreads;
+use storage_traits::cache_storage::CacheStorageThreadMessage;
+use storage_traits::client_storage::ClientStorageThreadMessage;
+use storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
+use storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+#[cfg(feature = "webgpu")]
+use webgpu_traits::{WebGPU, WebGPURequest};
+
+use super::embedder::ConstellationToEmbedderMsg;
+use crate::canvas::canvas_paint_thread::CanvasPaintThread;
+use crate::canvas_traits::ConstellationCanvasMsg;
+use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
+use crate::constellation::broadcastchannel::BroadcastChannels;
+use crate::constellation::browsingcontext::{
+    AllBrowsingContextsIterator, BrowsingContext, FullyActiveBrowsingContextsIterator,
+    NewBrowsingContextInfo,
+};
+use crate::constellation::constellation_webview::{
+    ConstellationWebView, OngoingHistoryTraversalRequest,
+};
+use crate::constellation::event_loop::EventLoop;
+use crate::constellation::pipeline::Pipeline;
+use crate::constellation::serviceworker::ServiceWorkerUnprivilegedContent;
+use crate::constellation::session_history::{
+    NeedsToReload, SessionHistoryChange, SessionHistoryDiff,
+};
+use crate::constellation_traits::{
     AuxiliaryWebViewCreationRequest, AuxiliaryWebViewCreationResponse, ConstellationInterest,
     EmbedderToConstellationMessage, HistoryTraversalSource, IFrameLoadInfo, IFrameLoadInfoWithData,
     IFrameSizeMsg, LoadData, LoadOrigin, LogEntry, MessagePortMsg, NavigationHistoryBehavior,
@@ -171,28 +179,24 @@ use servo_constellation_traits::{
     SessionHistoryTraversalRequest, StructuredSerializedData, TargetSnapshotParams,
     TraversalDirection, UserContentManagerAction, WindowSizeType, WorkerAnimationFrameTick,
 };
-use servo_url::{Host, ImmutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::cache_storage::CacheStorageThreadMessage;
-use storage_traits::client_storage::ClientStorageThreadMessage;
-use storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
-use storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
-#[cfg(feature = "webgpu")]
-use webgpu::canvas_context::WebGpuExternalImageMap;
-#[cfg(feature = "webgpu")]
-use webgpu_traits::{WebGPU, WebGPURequest};
-
-use super::embedder::ConstellationToEmbedderMsg;
-use crate::broadcastchannel::BroadcastChannels;
-use crate::browsingcontext::{
-    AllBrowsingContextsIterator, BrowsingContext, FullyActiveBrowsingContextsIterator,
-    NewBrowsingContextInfo,
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{
+    ChromeToDevtoolsControlMsg, DevtoolsControlMsg, DevtoolsPageInfo, NavigationState,
+    ScriptToDevtoolsControlMsg,
 };
-use crate::constellation_webview::{ConstellationWebView, OngoingHistoryTraversalRequest};
-use crate::event_loop::EventLoop;
-use crate::pipeline::Pipeline;
-use crate::serviceworker::ServiceWorkerUnprivilegedContent;
-use crate::session_history::{NeedsToReload, SessionHistoryChange, SessionHistoryDiff};
+use crate::fonts::SystemFontServiceProxy;
+use crate::layout_api::{LayoutFactory, ScriptThreadFactory};
+use crate::media_thread::WindowGLContext;
+use crate::net::image_cache::ImageCacheFactoryImpl;
+use crate::net_traits::pub_domains::{Site, registered_domain_name};
+use crate::net_traits::request::UpgradeInsecureNavigations;
+use crate::net_traits::{AsyncRuntime, FetchThread, ResourceThreads};
+use crate::script_traits::{
+    ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, MouseButtons,
+    NewPipelineInfo, ScriptThreadMessage, UpdatePipelineIdReason,
+};
+#[cfg(feature = "webgpu")]
+use crate::webgpu::canvas_context::WebGpuExternalImageMap;
 
 struct PendingApprovalNavigation {
     load_data: LoadData,
@@ -488,7 +492,7 @@ pub struct Constellation<STF, SWF> {
 
     /// Entry point to create and get channels to a WebGLThread.
     #[cfg(feature = "webgl")]
-    pub(crate) webgl_threads: Option<servo_canvas_traits::webgl::WebGLThreads>,
+    pub(crate) webgl_threads: Option<crate::canvas_traits::webgl::WebGLThreads>,
 
     /// The XR device registry
     pub(crate) webxr_registry: Option<webxr_api::Registry>,
@@ -527,7 +531,7 @@ pub struct Constellation<STF, SWF> {
 
     /// The process manager.
     #[cfg(feature = "multiprocess")]
-    pub(crate) process_manager: crate::process_manager::ProcessManager,
+    pub(crate) process_manager: crate::constellation::process_manager::ProcessManager,
 
     /// The async runtime.
     async_runtime: Box<dyn AsyncRuntime>,
@@ -601,7 +605,7 @@ pub struct InitialConstellationState {
 
     /// Entry point to create and get channels to a WebGLThread.
     #[cfg(feature = "webgl")]
-    pub webgl_threads: Option<servo_canvas_traits::webgl::WebGLThreads>,
+    pub webgl_threads: Option<crate::canvas_traits::webgl::WebGLThreads>,
 
     /// The XR device registry
     pub webxr_registry: Option<webxr_api::Registry>,
@@ -765,7 +769,7 @@ where
                     #[cfg(feature = "multiprocess")]
                     broken_image_icon_data: broken_image_icon_data.clone(),
                     #[cfg(feature = "multiprocess")]
-                    process_manager: crate::process_manager::ProcessManager::new(state.mem_profiler_chan),
+                    process_manager: crate::constellation::process_manager::ProcessManager::new(state.mem_profiler_chan),
                     async_runtime: state.async_runtime,
                     event_loop_join_handles: Default::default(),
                     privileged_urls: state.privileged_urls,
@@ -2216,7 +2220,7 @@ where
         webview_id: WebViewId,
         source_pipeline_id: PipelineId,
     ) -> Option<WebGPU> {
-        use webgpu::start_webgpu_thread;
+        use crate::webgpu::start_webgpu_thread;
 
         let Some(browsing_context_group) = self.browsing_context_group_for_webview_id(&webview_id)
         else {
@@ -2927,7 +2931,7 @@ where
         debug!("Exiting core resource threads.");
         if let Err(e) = self
             .public_resource_threads
-            .send(net_traits::CoreResourceMsg::Exit(core_ipc_sender))
+            .send(crate::net_traits::CoreResourceMsg::Exit(core_ipc_sender))
         {
             warn!("Exit resource thread failed ({})", e);
         }

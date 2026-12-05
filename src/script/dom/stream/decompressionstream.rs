@@ -17,21 +17,21 @@ use js::typedarray::Uint8;
 #[cfg(feature = "brotli-compression-stream")]
 use malloc_size_of::MallocShallowSizeOf;
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
-use crate::dom::bindings::codegen::Bindings::CompressionStreamBinding::CompressionFormat;
-use crate::dom::bindings::codegen::Bindings::DecompressionStreamBinding::DecompressionStreamMethods;
-use crate::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
-use crate::dom::bindings::conversions::{FromJSValConvertible, ToJSValConvertible};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
+use crate::script::dom::bindings::codegen::Bindings::CompressionStreamBinding::CompressionFormat;
+use crate::script::dom::bindings::codegen::Bindings::DecompressionStreamBinding::DecompressionStreamMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
+use crate::script::dom::bindings::conversions::{FromJSValConvertible, ToJSValConvertible};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
 #[cfg(feature = "brotli-compression-stream")]
-use crate::dom::stream::compressionstream::BROTLI_BUFFER_SIZE;
-use crate::dom::stream::transformstreamdefaultcontroller::TransformerType;
-use crate::dom::types::{
+use crate::script::dom::stream::compressionstream::BROTLI_BUFFER_SIZE;
+use crate::script::dom::stream::transformstreamdefaultcontroller::TransformerType;
+use crate::script::dom::types::{
     GlobalScope, ReadableStream, TransformStream, TransformStreamDefaultController, WritableStream,
 };
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://compression.spec.whatwg.org/#decompressionstream>
 #[dom_struct]
@@ -79,7 +79,7 @@ impl DecompressionStream {
     }
 }
 
-impl DecompressionStreamMethods<crate::DomTypeHolder> for DecompressionStream {
+impl DecompressionStreamMethods<crate::script::DomTypeHolder> for DecompressionStream {
     /// <https://compression.spec.whatwg.org/#dom-decompressionstream-decompressionstream>
     fn Constructor(
         cx: &mut js::context::JSContext,

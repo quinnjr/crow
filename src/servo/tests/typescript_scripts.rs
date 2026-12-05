@@ -16,12 +16,12 @@ mod common;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use crow::net::test_util::{make_body, make_server};
 use crow::{JSValue, Preferences, WebView, WebViewBuilder};
 use http::{HeaderValue, header};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::test_util::{make_body, make_server};
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 

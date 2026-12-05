@@ -12,7 +12,7 @@ use tendril::fmt::UTF8;
 use tendril::stream::LossyDecoder;
 use tendril::{ByteTendril, StrTendril, TendrilSink};
 
-use crate::dom::document::Document;
+use crate::script::dom::document::Document;
 
 #[derive(JSTraceable, MallocSizeOf)]
 pub(super) struct DetectingState {

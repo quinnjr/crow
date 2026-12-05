@@ -10,11 +10,11 @@ use std::{mem, ptr};
 use js::context::NoGC;
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
-use crate::DomObject;
-use crate::assert::assert_in_script;
-use crate::conversions::DerivedFrom;
-use crate::inheritance::Castable;
-use crate::root::{Dom, DomRoot};
+use crate::script_bindings::DomObject;
+use crate::script_bindings::assert::assert_in_script;
+use crate::script_bindings::conversions::DerivedFrom;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// A holder that provides interior mutability for GC-managed values such as
 /// `Dom<T>`.  Essentially a `Cell<Dom<T>>`, but safer.

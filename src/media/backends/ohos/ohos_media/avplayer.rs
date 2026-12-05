@@ -30,9 +30,9 @@ use ohos_window_sys::native_window::{
 };
 
 #[cfg(not(sdk_api_21))]
-use crate::ohos_media::dummy_source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::dummy_source::MediaSourceWrapper;
 #[cfg(sdk_api_21)]
-use crate::ohos_media::source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::source::MediaSourceWrapper;
 
 #[repr(C)]
 #[derive(Debug)]

@@ -6,19 +6,19 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUTextureViewMethods, GPUTextureViewWrap,
-};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
 use webgpu_traits::{WebGPU, WebGPURequest, WebGPUTextureView};
 
-use crate::JSTraceable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gputexture::GPUTexture;
-use crate::traits::Equivalence;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUTextureViewMethods, GPUTextureViewWrap,
+};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gputexture::GPUTexture;
+use crate::script_webgpu::traits::Equivalence;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUTextureView {

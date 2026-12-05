@@ -6,17 +6,17 @@ use std::collections::VecDeque;
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::{Dom, DomRoot};
 
-use crate::dom::document::focus::{FocusableArea, FocusableAreaKind};
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::iterators::TreeIterator;
-use crate::dom::types::{
+use crate::script::dom::document::focus::{FocusableArea, FocusableAreaKind};
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::iterators::TreeIterator;
+use crate::script::dom::types::{
     Element, HTMLDialogElement, HTMLIFrameElement, HTMLSlotElement, ShadowRoot,
 };
-use crate::dom::{Document, Node, NodeTraits};
+use crate::script::dom::{Document, Node, NodeTraits};
+use crate::script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// <https://html.spec.whatwg.org/multipage/#focus-navigation-scope-owner>
 ///

@@ -7,8 +7,8 @@
 use std::fs;
 use std::sync::Arc;
 
+use crow::net::cookie_jar_crypto::*;
 use keyring_core::{CredentialStore, Entry};
-use net::cookie_jar_crypto::*;
 
 fn mock_store() -> Arc<CredentialStore> {
     keyring_core::mock::Store::new().unwrap()

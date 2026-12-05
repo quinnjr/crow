@@ -8,16 +8,16 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use jstraceable_derive::JSTraceable;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUAdapterInfoMethods, GPUAdapterInfoWrap,
 };
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
-
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::traits::Equivalence;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::traits::Equivalence;
 
 #[dom_struct]
 pub struct GPUAdapterInfo<D: DomTypes> {

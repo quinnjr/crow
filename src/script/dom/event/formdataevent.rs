@@ -5,19 +5,19 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::FormDataEventBinding;
-use crate::dom::bindings::codegen::Bindings::FormDataEventBinding::FormDataEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::formdata::FormData;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::FormDataEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::FormDataEventBinding::FormDataEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::formdata::FormData;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct FormDataEvent {
@@ -64,7 +64,7 @@ impl FormDataEvent {
     }
 }
 
-impl FormDataEventMethods<crate::DomTypeHolder> for FormDataEvent {
+impl FormDataEventMethods<crate::script::DomTypeHolder> for FormDataEvent {
     /// <https://html.spec.whatwg.org/multipage/#formdataevent>
     fn Constructor(
         cx: &mut JSContext,

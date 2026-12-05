@@ -18,15 +18,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
-use fonts::FontIdentifier;
 use kurbo::Shape as _;
 use paint_api::SerializableImageData;
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use servo_base::generic_channel::GenericSharedMemory;
-use servo_canvas_traits::canvas::{
-    CompositionOptions, CompositionOrBlending, CompositionStyle, FillOrStrokeStyle, FillRule,
-    LineOptions, Path, ShadowOptions, TextRun,
-};
 use vello::wgpu::{
     BackendOptions, Backends, Buffer, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT,
     CommandEncoderDescriptor, Device, Extent3d, Instance, InstanceDescriptor, InstanceFlags,
@@ -37,8 +32,13 @@ use vello::wgpu::{
 use vello::{kurbo, peniko};
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags};
 
-use crate::backend::{CanvasStoreSizesPerType, Convert as _, GenericDrawTarget};
-use crate::canvas_data::Filter;
+use crate::canvas::backend::{CanvasStoreSizesPerType, Convert as _, GenericDrawTarget};
+use crate::canvas::canvas_data::Filter;
+use crate::canvas_traits::canvas::{
+    CompositionOptions, CompositionOrBlending, CompositionStyle, FillOrStrokeStyle, FillRule,
+    LineOptions, Path, ShadowOptions, TextRun,
+};
+use crate::fonts::FontIdentifier;
 
 thread_local! {
     /// The shared font cache used by all canvases that render on a thread.

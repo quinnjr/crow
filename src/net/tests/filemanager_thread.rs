@@ -6,15 +6,15 @@ use std::fs::File;
 use std::io::Read;
 use std::path::PathBuf;
 
+use crow::net::async_runtime::init_async_runtime;
+use crow::net::embedder::NetToEmbedderMsg;
+use crow::net::filemanager_thread::FileManager;
+use crow::net_traits::blob_url_store::{BlobTokenCommunicator, BlobURLStoreError};
+use crow::net_traits::filemanager_thread::{
+    FileManagerThreadError, FileManagerThreadMsg, ReadFileProgress,
+};
 use embedder_traits::{
     EmbedderControlId, EmbedderControlResponse, FilePickerRequest, FilterPattern,
-};
-use net::async_runtime::init_async_runtime;
-use net::embedder::NetToEmbedderMsg;
-use net::filemanager_thread::FileManager;
-use net_traits::blob_url_store::{BlobTokenCommunicator, BlobURLStoreError};
-use net_traits::filemanager_thread::{
-    FileManagerThreadError, FileManagerThreadMsg, ReadFileProgress,
 };
 use profile_traits::generic_callback::GenericCallback;
 use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
@@ -23,6 +23,9 @@ use servo_config::prefs::Preferences;
 use servo_url::ServoUrl;
 
 use crate::create_generic_embedder_proxy_and_receiver;
+
+/// net's tests run in the `crow` package directory.
+const TEST_JPEG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../net/tests/test.jpeg");
 
 #[test]
 fn test_filemanager() {
@@ -35,7 +38,7 @@ fn test_filemanager() {
     let filemanager = FileManager::new(embedder_proxy, BlobTokenCommunicator::stub_for_testing());
 
     // Try to open a dummy file "src/net/tests/test.jpeg" in tree
-    let mut handler = File::open("tests/test.jpeg").expect("test.jpeg is stolen");
+    let mut handler = File::open(TEST_JPEG).expect("test.jpeg is stolen");
     let mut test_file_content = vec![];
 
     handler
@@ -58,7 +61,7 @@ fn test_filemanager() {
         };
         let file_picker_request = FilePickerRequest {
             origin: origin.clone(),
-            current_paths: vec!["tests/test.jpeg".into()],
+            current_paths: vec![TEST_JPEG.into()],
             filter_patterns: vec![FilterPattern(".txt".to_string())],
             allow_select_multiple: false,
             accept_current_paths_for_testing: true,

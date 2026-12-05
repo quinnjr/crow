@@ -21,7 +21,7 @@ use servo_base::generic_channel::{self, GenericCallback, GenericReceiver, Generi
 use servo_config::pref;
 pub use servo_media::player::context::{GlApi, GlContext, NativeDisplay, PlayerGLContext};
 
-use crate::media_thread::GLPlayerThread;
+use crate::media_thread::media_thread::GLPlayerThread;
 
 /// A global version of the [`WindowGLContext`] to be shared between the embedder and the
 /// constellation. This is only okay to do because OpenGL contexts cannot be used across processes

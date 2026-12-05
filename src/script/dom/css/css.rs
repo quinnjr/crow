@@ -4,25 +4,25 @@
 
 use cssparser::{Parser, serialize_identifier};
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::CSSBinding::PropertyDefinition;
 use style::stylesheets::supports_rule::{Declaration, parse_condition_or_declaration};
 use style::stylesheets::{CssRuleType, UrlExtraData};
 use style::stylist::RegisterCustomPropertyResult;
 use style_traits::ParsingMode;
 
-use crate::css::css::parser_context_for_anonymous_content;
-use crate::dom::bindings::codegen::Bindings::CSSBinding::CSSMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::window::Window;
-use crate::dom::worklet::Worklet;
+use crate::script::css::css::parser_context_for_anonymous_content;
+use crate::script::dom::bindings::codegen::Bindings::CSSBinding::CSSMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::window::Window;
+use crate::script::dom::worklet::Worklet;
+use crate::script_bindings::codegen::GenericBindings::CSSBinding::PropertyDefinition;
 
 #[expect(clippy::upper_case_acronyms)]
 pub(crate) struct CSS {}
 
-impl CSSMethods<crate::DomTypeHolder> for CSS {
+impl CSSMethods<crate::script::DomTypeHolder> for CSS {
     /// <https://drafts.csswg.org/cssom/#the-css.escape()-method>
     fn Escape(_: &Window, ident: DOMString) -> Fallible<DOMString> {
         let mut escaped = String::new();

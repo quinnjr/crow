@@ -14,8 +14,8 @@ use servo_base::Epoch;
 use servo_base::id::{PipelineId, WebViewId};
 use webrender_api::units::{DeviceIntRect, DeviceRect};
 
-use crate::paint::RepaintReason;
-use crate::painter::Painter;
+use crate::paint::paint::RepaintReason;
+use crate::paint::painter::Painter;
 
 pub(crate) struct ScreenshotRequest {
     webview_id: WebViewId,

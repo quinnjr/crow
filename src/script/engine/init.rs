@@ -3,13 +3,13 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::jsapi::JSObject;
-use script_bindings::proxyhandler;
 use servo_config::pref;
 
-use crate::dom::bindings::codegen::RegisterBindings;
-use crate::dom::bindings::conversions::is_dom_proxy;
-use crate::dom::bindings::utils::is_platform_object_static;
-use crate::engine::handle::JSEngineSetup;
+use crate::script::dom::bindings::codegen::RegisterBindings;
+use crate::script::dom::bindings::conversions::is_dom_proxy;
+use crate::script::dom::bindings::utils::is_platform_object_static;
+use crate::script::engine::handle::JSEngineSetup;
+use crate::script_bindings::proxyhandler;
 
 #[cfg(unix)]
 #[expect(unsafe_code)]
@@ -172,8 +172,8 @@ pub fn init() -> JSEngineSetup {
 
     // Create the global vtables used by the (generated) DOM
     // bindings to implement JS proxies.
-    RegisterBindings::RegisterProxyHandlers::<crate::DomTypeHolder>();
-    RegisterBindings::InitAllStatics::<crate::DomTypeHolder>();
+    RegisterBindings::RegisterProxyHandlers::<crate::script::DomTypeHolder>();
+    RegisterBindings::InitAllStatics::<crate::script::DomTypeHolder>();
 
     unsafe {
         js::glue::InitializeMemoryReporter(Some(is_dom_object));

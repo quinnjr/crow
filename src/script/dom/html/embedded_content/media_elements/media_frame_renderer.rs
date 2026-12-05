@@ -5,8 +5,6 @@
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use euclid::default::Size2D;
-use layout_api::MediaFrame;
-use media::{GLPlayerMsg, GLPlayerMsgForward, WindowGLContext};
 use paint_api::{CrossProcessPaintApi, ImageUpdate, SerializableImageData};
 use pixels::RasterImage;
 use servo_base::generic_channel::{GenericCallback, GenericSharedMemory};
@@ -17,7 +15,9 @@ use webrender_api::{
     ImageDescriptorFlags, ImageFormat, ImageKey,
 };
 
-use crate::tasks::task_source::SendableTaskSource;
+use crate::layout_api::MediaFrame;
+use crate::media_thread::{GLPlayerMsg, GLPlayerMsgForward, WindowGLContext};
+use crate::script::tasks::task_source::SendableTaskSource;
 
 #[derive(MallocSizeOf, PartialEq)]
 enum FrameStatus {

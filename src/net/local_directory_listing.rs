@@ -9,12 +9,13 @@ use std::path::PathBuf;
 use embedder_traits::resources::{Resource, read_bytes};
 use headers::{ContentType, HeaderMapExt};
 use jiff::ZonedDateTime;
-use net_traits::request::Request;
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{NetworkError, ResourceFetchTiming};
 use servo_config::pref;
 use servo_url::ServoUrl;
 use url::Url;
+
+use crate::net_traits::request::Request;
+use crate::net_traits::response::{Response, ResponseBody};
+use crate::net_traits::{NetworkError, ResourceFetchTiming};
 
 pub(crate) async fn fetch(request: &mut Request, url: ServoUrl, path_buf: PathBuf) -> Response {
     if !pref!(network_local_directory_listing_enabled) {

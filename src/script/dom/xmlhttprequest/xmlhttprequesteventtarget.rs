@@ -4,8 +4,8 @@
 
 use dom_struct::dom_struct;
 
-use crate::dom::bindings::codegen::Bindings::XMLHttpRequestEventTargetBinding::XMLHttpRequestEventTargetMethods;
-use crate::dom::eventtarget::EventTarget;
+use crate::script::dom::bindings::codegen::Bindings::XMLHttpRequestEventTargetBinding::XMLHttpRequestEventTargetMethods;
+use crate::script::dom::eventtarget::EventTarget;
 
 #[dom_struct]
 pub(crate) struct XMLHttpRequestEventTarget {
@@ -20,7 +20,7 @@ impl XMLHttpRequestEventTarget {
     }
 }
 
-impl XMLHttpRequestEventTargetMethods<crate::DomTypeHolder> for XMLHttpRequestEventTarget {
+impl XMLHttpRequestEventTargetMethods<crate::script::DomTypeHolder> for XMLHttpRequestEventTarget {
     // https://xhr.spec.whatwg.org/#handler-xhr-onloadstart
     event_handler!(loadstart, GetOnloadstart, SetOnloadstart);
 

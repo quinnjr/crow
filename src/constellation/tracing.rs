@@ -13,7 +13,7 @@ macro_rules! trace_msg_from_embedder {
     // This macro only exists to put the docs in the same file as the target prefix,
     // so the macro definition is always the same.
     ($event:expr, $($rest:tt)+) => {
-        ::log::trace!(target: $crate::tracing::LogTarget::log_target(&$event), $($rest)+)
+        ::log::trace!(target: $crate::constellation::tracing::LogTarget::log_target(&$event), $($rest)+)
     };
 }
 
@@ -26,7 +26,7 @@ macro_rules! trace_script_msg {
     // This macro only exists to put the docs in the same file as the target prefix,
     // so the macro definition is always the same.
     ($event:expr, $($rest:tt)+) => {
-        ::log::trace!(target: $crate::tracing::LogTarget::log_target(&$event), $($rest)+)
+        ::log::trace!(target: $crate::constellation::tracing::LogTarget::log_target(&$event), $($rest)+)
     };
 }
 
@@ -46,7 +46,7 @@ mod from_embedder {
         };
     }
 
-    impl LogTarget for servo_constellation_traits::EmbedderToConstellationMessage {
+    impl LogTarget for crate::constellation_traits::EmbedderToConstellationMessage {
         fn log_target(&self) -> &'static str {
             match self {
                 Self::Exit => target!("Exit"),
@@ -121,7 +121,7 @@ mod from_script {
         };
     }
 
-    impl LogTarget for servo_constellation_traits::ScriptToConstellationMessage {
+    impl LogTarget for crate::constellation_traits::ScriptToConstellationMessage {
         fn log_target(&self) -> &'static str {
             match self {
                 Self::ServiceWorkerStateUpdateDone(..) => target!("ServiceWorkerStateUpdateDone"),

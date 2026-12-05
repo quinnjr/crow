@@ -6,21 +6,6 @@ use std::borrow::Cow;
 use std::num::NonZeroU64;
 
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::CanvasRenderingContext2DBinding::PredefinedColorSpace;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUAddressMode, GPUBindGroupEntry, GPUBindGroupLayoutEntry, GPUBindingResource,
-    GPUBlendComponent, GPUBlendFactor, GPUBlendOperation, GPUBufferBindingType, GPUColor,
-    GPUCompareFunction, GPUComputePassDescriptor, GPUComputePassTimestampWrites, GPUCullMode,
-    GPUExtent3D, GPUFilterMode, GPUFrontFace, GPUIndexFormat, GPULoadOp, GPUMipmapFilterMode,
-    GPUObjectDescriptorBase, GPUOrigin2D, GPUOrigin3D, GPUPrimitiveState, GPUPrimitiveTopology,
-    GPUProgrammableStage, GPUQuerySetDescriptor, GPUQueryType, GPURenderPassTimestampWrites,
-    GPUSamplerBindingType, GPUStencilOperation, GPUStorageTextureAccess, GPUStoreOp,
-    GPUTexelCopyBufferInfo, GPUTexelCopyBufferLayout, GPUTexelCopyTextureInfo, GPUTextureAspect,
-    GPUTextureDescriptor, GPUTextureDimension, GPUTextureFormat, GPUTextureSampleType,
-    GPUTextureViewDimension, GPUVertexFormat,
-};
-use script_bindings::codegen::GenericUnionTypes::GPUTextureOrGPUTextureView;
-use script_bindings::interfaces::PromiseHelpers;
 use webgpu_traits::{
     AddressMode, AstcBlock, AstcChannel, BindGroupEntry, BindGroupLayoutEntry, BindingResource,
     BindingType, BlendComponent, BlendFactor, BlendOperation, BufferAddress, BufferBinding,
@@ -33,8 +18,23 @@ use webgpu_traits::{
     TextureSampleType, TextureUsages, TextureViewDimension, VertexFormat, WebGPUTextureView,
 };
 
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::traits::{Equivalence, WebGPUPromise};
+use crate::script_bindings::codegen::GenericBindings::CanvasRenderingContext2DBinding::PredefinedColorSpace;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUAddressMode, GPUBindGroupEntry, GPUBindGroupLayoutEntry, GPUBindingResource,
+    GPUBlendComponent, GPUBlendFactor, GPUBlendOperation, GPUBufferBindingType, GPUColor,
+    GPUCompareFunction, GPUComputePassDescriptor, GPUComputePassTimestampWrites, GPUCullMode,
+    GPUExtent3D, GPUFilterMode, GPUFrontFace, GPUIndexFormat, GPULoadOp, GPUMipmapFilterMode,
+    GPUObjectDescriptorBase, GPUOrigin2D, GPUOrigin3D, GPUPrimitiveState, GPUPrimitiveTopology,
+    GPUProgrammableStage, GPUQuerySetDescriptor, GPUQueryType, GPURenderPassTimestampWrites,
+    GPUSamplerBindingType, GPUStencilOperation, GPUStorageTextureAccess, GPUStoreOp,
+    GPUTexelCopyBufferInfo, GPUTexelCopyBufferLayout, GPUTexelCopyTextureInfo, GPUTextureAspect,
+    GPUTextureDescriptor, GPUTextureDimension, GPUTextureFormat, GPUTextureSampleType,
+    GPUTextureViewDimension, GPUVertexFormat,
+};
+use crate::script_bindings::codegen::GenericUnionTypes::GPUTextureOrGPUTextureView;
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_webgpu::dom::bindings::error::{Error, Fallible};
+use crate::script_webgpu::traits::{Equivalence, WebGPUPromise};
 
 /// A version of the `Into<T>` trait from the standard library that can be used
 /// to convert between two types that are not defined in the script crate.

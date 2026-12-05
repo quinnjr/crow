@@ -15,39 +15,39 @@ use embedder_traits::ViewportDetails;
 use embedder_traits::user_contents::UserContentManagerId;
 use http::header;
 use js::context::JSContext;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::request::{
-    CredentialsMode, InsecureRequestsPolicy, NetworkPartitionKey, Origin, PreloadedResources,
-    RedirectMode, RequestBuilder, RequestClient, RequestMode,
-};
-use net_traits::response::ResponseInit;
-use net_traits::{
-    BoxedFetchCallback, CoreResourceThread, DOCUMENT_ACCEPT_HEADER_VALUE, FetchResponseMsg,
-    Metadata, ReferrerPolicy, fetch_async, set_default_accept_language,
-};
-use script_bindings::inheritance::Castable;
-use script_traits::{DocumentActivity, NewPipelineInfo, WebViewState};
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_constellation_traits::{
-    LoadData, LoadOrigin, NavigationHistoryBehavior, ScriptToConstellationMessage,
-    TargetSnapshotParams,
-};
 use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use url::Position;
 
-use crate::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::document::AbortReason;
-use crate::dom::element::Element;
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::node::node::NodeTraits;
-use crate::dom::window::Window;
-use crate::dom::windowproxy::WindowProxy;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::messaging::MainThreadScriptMsg;
+use crate::constellation_traits::{
+    LoadData, LoadOrigin, NavigationHistoryBehavior, ScriptToConstellationMessage,
+    TargetSnapshotParams,
+};
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::request::{
+    CredentialsMode, InsecureRequestsPolicy, NetworkPartitionKey, Origin, PreloadedResources,
+    RedirectMode, RequestBuilder, RequestClient, RequestMode,
+};
+use crate::net_traits::response::ResponseInit;
+use crate::net_traits::{
+    BoxedFetchCallback, CoreResourceThread, DOCUMENT_ACCEPT_HEADER_VALUE, FetchResponseMsg,
+    Metadata, ReferrerPolicy, fetch_async, set_default_accept_language,
+};
+use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::document::AbortReason;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::node::node::NodeTraits;
+use crate::script::dom::window::Window;
+use crate::script::dom::windowproxy::WindowProxy;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::messaging::MainThreadScriptMsg;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_traits::{DocumentActivity, NewPipelineInfo, WebViewState};
 
 #[derive(Clone)]
 pub struct NavigationListener {

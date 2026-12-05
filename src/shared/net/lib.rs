@@ -39,18 +39,18 @@ use servo_base::id::{CookieStoreId, HistoryStateId, PipelineId};
 use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
-use crate::response::RedirectTaint;
+use crate::net_traits::response::RedirectTaint;
 
 /// Identifies a pending asynchronous cookie operation initiated by the embedder.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub struct CookieOperationId(pub u64);
 
-use crate::fetch::headers::determine_nosniff;
-use crate::filemanager_thread::FileManagerThreadMsg;
-use crate::http_status::HttpStatus;
-use crate::mime_classifier::{ApacheBugFlag, MimeClassifier};
-use crate::request::{Request, RequestBuilder};
-use crate::response::{Response, ResponseInit};
+use crate::net_traits::fetch::headers::determine_nosniff;
+use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::mime_classifier::{ApacheBugFlag, MimeClassifier};
+use crate::net_traits::request::{Request, RequestBuilder};
+use crate::net_traits::response::{Response, ResponseInit};
 
 pub mod blob_url_store;
 pub mod fetch;

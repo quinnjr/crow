@@ -109,6 +109,22 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Changed
 
+- The engine is moving into the single `crow` crate. These packages are now
+  modules of `crow` and are no longer published or built on their own:
+  servo-layout, servo-layout-api, servo-script, servo-script-traits,
+  servo-script-bindings, servo-script-webcrypto, servo-script-webgpu,
+  servo-constellation, servo-constellation-traits, servo-metrics, servo-net,
+  servo-net-traits, servo-paint, servo-devtools, servo-devtools-traits,
+  servo-canvas, servo-canvas-traits, servo-webgl, servo-webgpu, servo-webxr,
+  servo-fonts, servo-storage, servo-bluetooth and the servo-media backends
+  (auto, dummy, GStreamer, OHOS, thread). `crow`'s features and public API keep
+  their names and effects, with these exceptions:
+  - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
+  - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`
+    is on, including on Android, and the dummy backend otherwise.
+  - Log targets of engine code gain a `crow::` prefix, for example
+    `crow::net::http_loader` in place of `net::http_loader`. Update
+    `RUST_LOG` filters.
 - The experimental `llm` feature uses llama-rs 0.24. llama-rs now falls back to the
   CPU by itself when a GPU can't start the model or a CUDA library is missing,
   so `LlmProcess::start` no longer restarts the child on the CPU.

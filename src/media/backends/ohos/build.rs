@@ -3,8 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::path;
 
-// build.rs
-fn main() {
+/// Sets the `sdk_api_*` cfgs for the OpenHarmony SDK that the build targets.
+pub(crate) fn emit_sdk_api_cfgs() {
     println!("cargo:rustc-check-cfg=cfg(sdk_api_21)");
     println!("cargo:rustc-check-cfg=cfg(sdk_api_22)");
     println!("cargo:rustc-check-cfg=cfg(sdk_api_23)");

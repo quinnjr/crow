@@ -22,12 +22,12 @@ use tokio::sync::oneshot::Sender as TokioSender;
 use url::Position;
 use uuid::Uuid;
 
-use crate::ReferrerPolicy;
-use crate::blob_url_store::UrlWithBlobClaim;
-use crate::policy_container::{PolicyContainer, RequestPolicyContainer};
-use crate::pub_domains::{Site, is_same_site};
-use crate::resource_fetch_timing::ResourceTimingType;
-use crate::response::{RedirectTaint, Response};
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::policy_container::{PolicyContainer, RequestPolicyContainer};
+use crate::net_traits::pub_domains::{Site, is_same_site};
+use crate::net_traits::resource_fetch_timing::ResourceTimingType;
+use crate::net_traits::response::{RedirectTaint, Response};
 
 /// A [network partition key](https://fetch.spec.whatwg.org/#network-partition-keys).
 /// Currently consists of a top-level site, or null if unpartitioned.

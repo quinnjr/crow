@@ -5,7 +5,7 @@
 //! Implementation of `setlike<...>` and `maplike<..., ...>` WebIDL declarations.
 
 /// Usage:
-/// ```rust
+/// ```ignore
 /// pub(crate) struct TestBindingSetlike {
 ///     // setlike<DOMString>
 ///     internal: DomRefCell<IndexSet<DOMString>>,
@@ -51,7 +51,7 @@ macro_rules! setlike {
 }
 
 /// Usage:
-/// ```rust
+/// ```ignore
 /// pub(crate) struct TestBindingMaplike {
 ///     // maplike<DOMString, long>
 ///     internal: DomRefCell<IndexMap<DOMString, i32>>,

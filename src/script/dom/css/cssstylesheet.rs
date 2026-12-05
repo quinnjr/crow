@@ -8,11 +8,11 @@ use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::StyleSheetBinding::StyleSheetMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
-use script_bindings::root::Dom;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::StyleSheetBinding::StyleSheetMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
+use crate::script_bindings::root::Dom;
 use servo_arc::Arc;
 use servo_url::ServoUrl;
 use style::shared_lock::{SharedRwLock, SharedRwLockReadGuard};
@@ -24,25 +24,25 @@ use style::stylesheets::{
 use super::cssrulelist::{CSSRuleList, RulesSource};
 use super::stylesheet::StyleSheet;
 use super::stylesheetlist::StyleSheetListOwner;
-use crate::dom::bindings::codegen::Bindings::CSSStyleSheetBinding::{
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleSheetBinding::{
     CSSStyleSheetInit, CSSStyleSheetMethods,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::GenericBindings::CSSRuleListBinding::CSSRuleList_Binding::CSSRuleListMethods;
-use crate::dom::bindings::codegen::UnionTypes::MediaListOrString;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::html::htmlstyleelement::HTMLStyleElement;
-use crate::dom::medialist::MediaList;
-use crate::dom::node::NodeTraits;
-use crate::dom::promise::RootedPromise;
-use crate::dom::types::Promise;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::GenericBindings::CSSRuleListBinding::CSSRuleList_Binding::CSSRuleListMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::MediaListOrString;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlstyleelement::HTMLStyleElement;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::promise::RootedPromise;
+use crate::script::dom::types::Promise;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct CSSStyleSheet {
@@ -347,7 +347,7 @@ impl CSSStyleSheet {
     }
 }
 
-impl CSSStyleSheetMethods<crate::DomTypeHolder> for CSSStyleSheet {
+impl CSSStyleSheetMethods<crate::script::DomTypeHolder> for CSSStyleSheet {
     /// <https://drafts.csswg.org/cssom/#dom-cssstylesheet-cssstylesheet>
     fn Constructor(
         cx: &mut JSContext,

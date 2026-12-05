@@ -4,19 +4,21 @@
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::execcommand::contenteditable::node::{move_preserving_ranges, split_the_parent};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::execcommand::contenteditable::node::{
+    move_preserving_ranges, split_the_parent,
+};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#removeformat-candidate>
 fn is_remove_format_candidate(element: &Element) -> bool {

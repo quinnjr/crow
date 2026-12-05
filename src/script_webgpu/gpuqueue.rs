@@ -7,40 +7,42 @@ use js::context::{JSContext, NoGC};
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
 use pixels::{SnapshotAlphaMode, SnapshotPixelFormat};
-use script_bindings::DomTypes;
-use script_bindings::buffer_source::get_buffer_source_slice;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::CanvasRenderingContext2DBinding::ImageDataMethods;
-use script_bindings::codegen::GenericBindings::HTMLCanvasElementBinding::HTMLCanvasElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLImageElementBinding::HTMLImageElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLVideoElementBinding::HTMLVideoElementMethods;
-use script_bindings::codegen::GenericBindings::ImageBitmapBinding::ImageBitmapMethods;
-use script_bindings::codegen::GenericBindings::OffscreenCanvasBinding::OffscreenCanvasMethods;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+use servo_base::generic_channel::GenericSharedMemory;
+use webgpu_traits::{COPY_BUFFER_ALIGNMENT, TextureFormat, WebGPU, WebGPUQueue, WebGPURequest};
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::buffer_source::get_buffer_source_slice;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::CanvasRenderingContext2DBinding::ImageDataMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLCanvasElementBinding::HTMLCanvasElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLImageElementBinding::HTMLImageElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLVideoElementBinding::HTMLVideoElementMethods;
+use crate::script_bindings::codegen::GenericBindings::ImageBitmapBinding::ImageBitmapMethods;
+use crate::script_bindings::codegen::GenericBindings::OffscreenCanvasBinding::OffscreenCanvasMethods;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUCopyExternalImageDestInfo, GPUCopyExternalImageSourceInfo, GPUQueueMethods, GPUQueueWrap,
     GPUSize64, GPUTexelCopyBufferLayout, GPUTexelCopyTextureInfo,
 };
-use script_bindings::codegen::GenericUnionTypes::{
+use crate::script_bindings::codegen::GenericUnionTypes::{
     ArrayBufferViewOrArrayBuffer as BufferSource,
     ImageBitmapOrImageDataOrHTMLImageElementOrHTMLVideoElementOrHTMLCanvasElementOrOffscreenCanvas as GPUCopyExternalImageSource,
     RangeEnforcedUnsignedLongSequenceOrGPUExtent3DDict as GPUExtent3D,
 };
-use script_bindings::dom::MutNullableDom;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::interfaces::{GlobalScopeHelpers, PromiseHelpers};
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use script_bindings::root::DomRoot;
-use script_bindings::routed_promise::RoutedPromiseListener;
-use servo_base::generic_channel::GenericSharedMemory;
-use webgpu_traits::{COPY_BUFFER_ALIGNMENT, TextureFormat, WebGPU, WebGPUQueue, WebGPURequest};
-
-use crate::JSTraceable;
-use crate::dom::bindings::str::USVString;
-use crate::gpubuffer::GPUBuffer;
-use crate::gpucommandbuffer::GPUCommandBuffer;
-use crate::gpuconvert::{WebGPUConvert, WebGPUTryConvert};
-use crate::gpudevice::GPUDevice;
-use crate::traits::{
+use crate::script_bindings::dom::MutNullableDom;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::interfaces::{GlobalScopeHelpers, PromiseHelpers};
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::routed_promise::RoutedPromiseListener;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpubuffer::GPUBuffer;
+use crate::script_webgpu::gpucommandbuffer::GPUCommandBuffer;
+use crate::script_webgpu::gpuconvert::{WebGPUConvert, WebGPUTryConvert};
+use crate::script_webgpu::gpudevice::GPUDevice;
+use crate::script_webgpu::traits::{
     Equivalence, HtmlCanvasElementTrait, HtmlImageElementTrait, ImageBitmapTrait, ImageDataTrait,
     OffscreenCanvasTrait, OriginIsCleanTrait, WebGPUHTMLVideoTrait, WebGPUPromise,
     WebGPUPromiseCallbackTrait,

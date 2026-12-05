@@ -14,16 +14,16 @@ use js::jsval::{JSVal, NullValue, ObjectValue, UndefinedValue};
 use js::rust::wrappers2::{EnterRealm, JS_WrapObject, LeaveRealm};
 use js::rust::{HandleObject, MutableHandleValue};
 
-use crate::codegen::GenericBindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::error::{Error, Fallible};
-use crate::interfaces::{DocumentHelpers, DomHelpers, GlobalScopeHelpers};
-use crate::js::JS_GetProperty;
-use crate::permanent_root::PermanentRoot;
-use crate::realms::enter_auto_realm;
-use crate::reflector::DomObject;
-use crate::root::Dom;
-use crate::settings_stack::{run_a_callback, run_a_script};
-use crate::{DomTypes, cformat};
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::interfaces::{DocumentHelpers, DomHelpers, GlobalScopeHelpers};
+use crate::script_bindings::js::JS_GetProperty;
+use crate::script_bindings::permanent_root::PermanentRoot;
+use crate::script_bindings::realms::enter_auto_realm;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::root::Dom;
+use crate::script_bindings::settings_stack::{run_a_callback, run_a_script};
+use crate::script_bindings::{DomTypes, cformat};
 
 pub trait ThisReflector {
     fn jsobject(&self) -> *mut JSObject;
@@ -35,7 +35,7 @@ pub trait ThisReflector {
 /// As such, the default implementation should be used for any callback target
 /// that cannot be adopted (i.e. is not a descendant of Node).
 pub trait OwnerWindow<D: DomTypes> {
-    fn owner_window(&self) -> Option<crate::root::DomRoot<D::Window>> {
+    fn owner_window(&self) -> Option<crate::script_bindings::root::DomRoot<D::Window>> {
         None
     }
 }
@@ -113,7 +113,7 @@ impl<T: js::conversions::ToJSValConvertible> js::conversions::ToJSValConvertible
 /// traced by the GC.
 pub struct TracedCallback<T>(#[conditional_malloc_size_of] Rc<T>);
 
-impl<T: crate::JSTraceable> js::gc::Rootable for TracedCallback<T> {}
+impl<T: crate::script_bindings::JSTraceable> js::gc::Rootable for TracedCallback<T> {}
 
 impl<T> Clone for TracedCallback<T> {
     fn clone(&self) -> Self {

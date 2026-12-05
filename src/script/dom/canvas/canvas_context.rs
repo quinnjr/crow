@@ -6,22 +6,22 @@
 
 use euclid::default::Size2D;
 use pixels::Snapshot;
-use script_bindings::root::{Dom, DomRoot};
 use webrender_api::ImageKey;
 
-use crate::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::node::{Node, NodeTraits};
+use crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::node::{Node, NodeTraits};
 #[cfg(feature = "webgpu")]
-use crate::dom::types::GPUCanvasContext;
-use crate::dom::types::{
+use crate::script::dom::types::GPUCanvasContext;
+use crate::script::dom::types::{
     CanvasRenderingContext2D, HTMLCanvasElement, ImageBitmapRenderingContext, OffscreenCanvas,
     OffscreenCanvasRenderingContext2D,
 };
 #[cfg(feature = "webgl")]
-use crate::dom::types::{WebGL2RenderingContext, WebGLRenderingContext};
+use crate::script::dom::types::{WebGL2RenderingContext, WebGLRenderingContext};
+use crate::script_bindings::root::{Dom, DomRoot};
 
-/// Non rooted variant of [`crate::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas`]
+/// Non rooted variant of [`crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas`]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(Clone, JSTraceable, MallocSizeOf)]
 pub(crate) enum HTMLCanvasElementOrOffscreenCanvas {
@@ -163,7 +163,7 @@ impl CanvasHelpers for RootedHTMLCanvasElementOrOffscreenCanvas {
     }
 }
 
-/// Non rooted variant of [`crate::dom::bindings::codegen::Bindings::HTMLCanvasElementBinding::RenderingContext`]
+/// Non rooted variant of [`crate::script::dom::bindings::codegen::Bindings::HTMLCanvasElementBinding::RenderingContext`]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(Clone, JSTraceable, MallocSizeOf)]
 pub(crate) enum RenderingContext {
@@ -335,7 +335,7 @@ impl CanvasContext for RenderingContext {
     }
 }
 
-/// Non rooted variant of [`crate::dom::bindings::codegen::Bindings::OffscreenCanvasBinding::OffscreenRenderingContext`]
+/// Non rooted variant of [`crate::script::dom::bindings::codegen::Bindings::OffscreenCanvasBinding::OffscreenRenderingContext`]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(Clone, JSTraceable, MallocSizeOf)]
 pub(crate) enum OffscreenRenderingContext {

@@ -11,9 +11,9 @@ use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::protocol::ClientRequest;
-use crate::{ActorMsg, StreamId};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{ActorMsg, StreamId};
 
 #[derive(MallocSizeOf)]
 pub(crate) struct LayoutInspectorActor {

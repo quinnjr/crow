@@ -3,20 +3,20 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use layout_api::QueryMsg;
-use script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLOptionElementBinding::HTMLOptionElementMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::DomRoot;
 
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::types::{
+use crate::layout_api::QueryMsg;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::types::{
     HTMLAnchorElement, HTMLButtonElement, HTMLElement, HTMLFieldSetElement, HTMLInputElement,
     HTMLLabelElement, HTMLLegendElement, HTMLOptionElement,
 };
+use crate::script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLOptionElementBinding::HTMLOptionElementMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::DomRoot;
 
 /// This is an implementation of <https://html.spec.whatwg.org/multipage/#concept-command>. Note
 /// that there are various things called "commands" on the web platform, but this is the one that

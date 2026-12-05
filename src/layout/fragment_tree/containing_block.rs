@@ -4,7 +4,7 @@
 
 use style::computed_values::position::T as ComputedPosition;
 
-use crate::fragment_tree::BoxFragment;
+use crate::layout::fragment_tree::BoxFragment;
 
 /// A data structure used to track the containing block when recursing
 /// through the Fragment tree. It tracks the three types of containing

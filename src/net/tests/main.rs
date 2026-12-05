@@ -38,25 +38,25 @@ use std::sync::Arc;
 
 use content_security_policy as csp;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use devtools_traits::DevtoolsControlMsg;
-use embedder_traits::{AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy};
-use net::async_runtime::spawn_blocking_task;
-use net::connector::{CACertificates, create_http_client, create_tls_config};
-use net::embedder::NetToEmbedderMsg;
-use net::fetch::cors_cache::CorsCache;
-use net::fetch::methods::{self, FetchContext};
-use net::filemanager_thread::FileManager;
-use net::protocols::ProtocolRegistry;
-use net::request_interceptor::RequestInterceptor;
-use net::test::HttpState;
-use net::test_util::{
+use crow::devtools_traits::DevtoolsControlMsg;
+use crow::net::async_runtime::spawn_blocking_task;
+use crow::net::connector::{CACertificates, create_http_client, create_tls_config};
+use crow::net::embedder::NetToEmbedderMsg;
+use crow::net::fetch::cors_cache::CorsCache;
+use crow::net::fetch::methods::{self, FetchContext};
+use crow::net::filemanager_thread::FileManager;
+use crow::net::protocols::ProtocolRegistry;
+use crow::net::request_interceptor::RequestInterceptor;
+use crow::net::test::HttpState;
+use crow::net::test_util::{
     create_generic_embedder_proxy, make_body, make_server, make_ssl_server, replace_host_table,
 };
-use net_traits::FetchTaskTarget;
-use net_traits::blob_url_store::BlobTokenCommunicator;
-use net_traits::filemanager_thread::FileTokenCheck;
-use net_traits::request::Request;
-use net_traits::response::Response;
+use crow::net_traits::FetchTaskTarget;
+use crow::net_traits::blob_url_store::BlobTokenCommunicator;
+use crow::net_traits::filemanager_thread::FileTokenCheck;
+use crow::net_traits::request::Request;
+use crow::net_traits::response::Response;
+use embedder_traits::{AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy};
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
 use servo_url::{ImmutableOrigin, ServoUrl};
@@ -121,16 +121,18 @@ fn receive_credential_prompt_msgs(
 fn create_http_state(fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>) -> HttpState {
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
-    let override_manager = net::connector::CertificateErrorOverrideManager::new();
+    let override_manager = crow::net::connector::CertificateErrorOverrideManager::new();
     HttpState {
-        hsts_list: RwLock::new(net::hsts::HstsList::default()),
-        cookie_jar: RwLock::new(net::cookie_storage::CookieStorage::new(150)),
-        auth_cache: RwLock::new(net::resource_thread::AuthCache::default()),
-        cors_cache: RwLock::new(net::fetch::cors_cache::CorsCache::default()),
+        hsts_list: RwLock::new(crow::net::hsts::HstsList::default()),
+        cookie_jar: RwLock::new(crow::net::cookie_storage::CookieStorage::new(150)),
+        auth_cache: RwLock::new(crow::net::resource_thread::AuthCache::default()),
+        cors_cache: RwLock::new(crow::net::fetch::cors_cache::CorsCache::default()),
         history_states: RwLock::new(FxHashMap::default()),
-        http_cache: net::http_cache::HttpCache::new(net::http_cache::HttpCacheAssignment::Public),
+        http_cache: crow::net::http_cache::HttpCache::new(
+            crow::net::http_cache::HttpCacheAssignment::Public,
+        ),
         client: create_http_client(create_tls_config(
-            net::connector::CACertificates::Default,
+            crow::net::connector::CACertificates::Default,
             false, /* ignore_certificate_errors */
             override_manager.clone(),
         )),

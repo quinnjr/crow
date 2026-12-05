@@ -14,12 +14,10 @@ use js::jsapi::{CallArgs, JSObject};
 use js::realm::AutoRealm;
 use js::rust::wrappers2::{JS_SetPrototype, JS_WrapObject};
 use js::rust::{HandleObject, MutableHandleObject, MutableHandleValue};
-use script_bindings::interface::get_desired_proto;
-use script_bindings::reflector::DomObject;
 
 use super::utils::ProtoOrIfaceArray;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::Bindings::{
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::{
     HTMLAnchorElementBinding, HTMLAreaElementBinding, HTMLAudioElementBinding,
     HTMLBRElementBinding, HTMLBaseElementBinding, HTMLBodyElementBinding, HTMLButtonElementBinding,
     HTMLCanvasElementBinding, HTMLDListElementBinding, HTMLDataElementBinding,
@@ -44,17 +42,19 @@ use crate::dom::bindings::codegen::Bindings::{
     HTMLTimeElementBinding, HTMLTitleElementBinding, HTMLTrackElementBinding,
     HTMLUListElementBinding, HTMLVideoElementBinding,
 };
-use crate::dom::bindings::codegen::PrototypeList;
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::error::{Error, throw_dom_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::customelementregistry::{ConstructionStackEntry, CustomElementState};
-use crate::dom::element::create::create_native_html_element;
-use crate::dom::element::{Element, ElementCreator};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::PrototypeList;
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::error::{Error, throw_dom_exception};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::customelementregistry::{ConstructionStackEntry, CustomElementState};
+use crate::script::dom::element::create::create_native_html_element;
+use crate::script::dom::element::{Element, ElementCreator};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::window::Window;
+use crate::script_bindings::interface::get_desired_proto;
+use crate::script_bindings::reflector::DomObject;
 
 /// <https://html.spec.whatwg.org/multipage/#htmlconstructor>
 fn html_constructor(

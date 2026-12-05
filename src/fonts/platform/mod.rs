@@ -20,13 +20,13 @@ use unicode_script::Script;
     not(target_os = "android"),
     not(target_env = "ohos")
 ))]
-use crate::FallbackFontSelectionOptions;
+use crate::fonts::FallbackFontSelectionOptions;
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
-pub use crate::platform::freetype::{font, font_list};
+pub use crate::fonts::platform::freetype::{font, font_list};
 #[cfg(target_os = "macos")]
-pub use crate::platform::macos::{font, font_list};
+pub use crate::fonts::platform::macos::{font, font_list};
 #[cfg(target_os = "windows")]
-pub use crate::platform::windows::{font, font_list};
+pub use crate::fonts::platform::windows::{font, font_list};
 
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
 pub mod freetype;

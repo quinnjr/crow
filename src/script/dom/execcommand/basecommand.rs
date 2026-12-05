@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
 use style::attr::parse_legacy_color;
 use style::color::ColorFlags;
 use style::properties::PropertyDeclarationId;
@@ -11,47 +10,48 @@ use style::properties::generated::{LonghandId, ShorthandId};
 use style::values::specified::text::TextDecorationLine;
 use style_traits::ToCss;
 
-use crate::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLFontElementBinding::HTMLFontElementMethods;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssstyledeclaration::CSSStyleDeclaration;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::execcommand::commands::backcolor::execute_backcolor_command;
-use crate::dom::execcommand::commands::bold::execute_bold_command;
-use crate::dom::execcommand::commands::createlink::execute_createlink_command;
-use crate::dom::execcommand::commands::defaultparagraphseparator::execute_default_paragraph_separator_command;
-use crate::dom::execcommand::commands::delete::execute_delete_command;
-use crate::dom::execcommand::commands::fontname::execute_fontname_command;
-use crate::dom::execcommand::commands::fontsize::{
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLFontElementBinding::HTMLFontElementMethods;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssstyledeclaration::CSSStyleDeclaration;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::commands::backcolor::execute_backcolor_command;
+use crate::script::dom::execcommand::commands::bold::execute_bold_command;
+use crate::script::dom::execcommand::commands::createlink::execute_createlink_command;
+use crate::script::dom::execcommand::commands::defaultparagraphseparator::execute_default_paragraph_separator_command;
+use crate::script::dom::execcommand::commands::delete::execute_delete_command;
+use crate::script::dom::execcommand::commands::fontname::execute_fontname_command;
+use crate::script::dom::execcommand::commands::fontsize::{
     execute_fontsize_command, font_size_loosely_equivalent, value_for_fontsize_command,
 };
-use crate::dom::execcommand::commands::forecolor::execute_forecolor_command;
-use crate::dom::execcommand::commands::forwarddelete::execute_forward_delete_command;
-use crate::dom::execcommand::commands::hilitecolor::execute_hilitecolor_command;
-use crate::dom::execcommand::commands::indent::execute_indent_command;
-use crate::dom::execcommand::commands::inserthorizontalrule::execute_insert_horizontal_rule_command;
-use crate::dom::execcommand::commands::insertimage::execute_insert_image_command;
-use crate::dom::execcommand::commands::insertlinebreak::execute_insert_line_break_command;
-use crate::dom::execcommand::commands::insertparagraph::execute_insert_paragraph_command;
-use crate::dom::execcommand::commands::inserttext::execute_insert_text_command;
-use crate::dom::execcommand::commands::italic::execute_italic_command;
-use crate::dom::execcommand::commands::outdent::execute_outdent_command;
-use crate::dom::execcommand::commands::removeformat::execute_removeformat_command;
-use crate::dom::execcommand::commands::strikethrough::execute_strikethrough_command;
-use crate::dom::execcommand::commands::stylewithcss::execute_style_with_css_command;
-use crate::dom::execcommand::commands::subscript::execute_subscript_command;
-use crate::dom::execcommand::commands::superscript::execute_superscript_command;
-use crate::dom::execcommand::commands::underline::execute_underline_command;
-use crate::dom::execcommand::commands::unlink::execute_unlink_command;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlfontelement::HTMLFontElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::range::Range;
-use crate::dom::selection::Selection;
+use crate::script::dom::execcommand::commands::forecolor::execute_forecolor_command;
+use crate::script::dom::execcommand::commands::forwarddelete::execute_forward_delete_command;
+use crate::script::dom::execcommand::commands::hilitecolor::execute_hilitecolor_command;
+use crate::script::dom::execcommand::commands::indent::execute_indent_command;
+use crate::script::dom::execcommand::commands::inserthorizontalrule::execute_insert_horizontal_rule_command;
+use crate::script::dom::execcommand::commands::insertimage::execute_insert_image_command;
+use crate::script::dom::execcommand::commands::insertlinebreak::execute_insert_line_break_command;
+use crate::script::dom::execcommand::commands::insertparagraph::execute_insert_paragraph_command;
+use crate::script::dom::execcommand::commands::inserttext::execute_insert_text_command;
+use crate::script::dom::execcommand::commands::italic::execute_italic_command;
+use crate::script::dom::execcommand::commands::outdent::execute_outdent_command;
+use crate::script::dom::execcommand::commands::removeformat::execute_removeformat_command;
+use crate::script::dom::execcommand::commands::strikethrough::execute_strikethrough_command;
+use crate::script::dom::execcommand::commands::stylewithcss::execute_style_with_css_command;
+use crate::script::dom::execcommand::commands::subscript::execute_subscript_command;
+use crate::script::dom::execcommand::commands::superscript::execute_superscript_command;
+use crate::script::dom::execcommand::commands::underline::execute_underline_command;
+use crate::script::dom::execcommand::commands::unlink::execute_unlink_command;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlfontelement::HTMLFontElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::range::Range;
+use crate::script::dom::selection::Selection;
+use crate::script_bindings::inheritance::Castable;
 
 #[derive(Default, Clone, Copy, MallocSizeOf)]
 pub(crate) enum DefaultSingleLineContainerName {

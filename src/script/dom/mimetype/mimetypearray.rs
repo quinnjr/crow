@@ -4,13 +4,13 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::MimeTypeArrayBinding::MimeTypeArrayMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::mimetype::MimeType;
+use crate::script::dom::bindings::codegen::Bindings::MimeTypeArrayBinding::MimeTypeArrayMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::mimetype::MimeType;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct MimeTypeArray {
@@ -29,7 +29,7 @@ impl MimeTypeArray {
     }
 }
 
-impl MimeTypeArrayMethods<crate::DomTypeHolder> for MimeTypeArray {
+impl MimeTypeArrayMethods<crate::script::DomTypeHolder> for MimeTypeArray {
     /// <https://html.spec.whatwg.org/multipage/#dom-mimetypearray-length>
     fn Length(&self) -> u32 {
         0

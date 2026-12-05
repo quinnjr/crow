@@ -12,7 +12,7 @@ use ohos_media_sys::avcodec_base::OH_AVDataSourceExt;
 use ohos_media_sys::avplayer::OH_AVPlayer_SetDataSource;
 use ohos_media_sys::avplayer_base::OH_AVPlayer;
 
-use crate::ohos_media::source_builder::MediaSourceBuilder;
+use crate::media_ohos::ohos_media::source_builder::MediaSourceBuilder;
 
 const DEFAULT_CACHE_SIZE: usize = 8 * 1024 * 1024; // 8MB
 

@@ -6,19 +6,19 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUUncapturedErrorEventInit, GPUUncapturedErrorEventMethods, GPUUncapturedErrorEventWrap,
-};
-use script_bindings::reflector::reflect_dom_object_with_proto_and_wrap;
-use script_bindings::traits::DomEventTrait;
 use stylo_atoms::Atom;
 
-use crate::JSTraceable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::gpuerror::GPUError;
-use crate::traits::Equivalence;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUUncapturedErrorEventInit, GPUUncapturedErrorEventMethods, GPUUncapturedErrorEventWrap,
+};
+use crate::script_bindings::reflector::reflect_dom_object_with_proto_and_wrap;
+use crate::script_bindings::traits::DomEventTrait;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::gpuerror::GPUError;
+use crate::script_webgpu::traits::Equivalence;
 
 #[dom_struct]
 pub struct GPUUncapturedErrorEvent<D: DomTypes> {

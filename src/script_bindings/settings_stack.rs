@@ -8,9 +8,9 @@ use js::context::JSContext;
 use js::jsapi::{HideScriptedCaller, UnhideScriptedCaller};
 use js::rust::Runtime;
 
-use crate::DomTypes;
-use crate::interfaces::{DomHelpers, GlobalScopeHelpers};
-use crate::root::Dom;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::interfaces::{DomHelpers, GlobalScopeHelpers};
+use crate::script_bindings::root::Dom;
 
 #[derive(Debug, Eq, JSTraceable, PartialEq)]
 pub enum StackEntryKind {

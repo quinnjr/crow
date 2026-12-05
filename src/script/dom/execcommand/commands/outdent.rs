@@ -6,28 +6,28 @@ use std::collections::HashSet;
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::root::{DomRoot, DomSlice};
-use crate::dom::css::cssstyledeclaration::CSSStyleDeclaration;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::execcommand::commands::indent::indent;
-use crate::dom::execcommand::contenteditable::node::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::root::{DomRoot, DomSlice};
+use crate::script::dom::css::cssstyledeclaration::CSSStyleDeclaration;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::commands::indent::indent;
+use crate::script::dom::execcommand::contenteditable::node::{
     record_the_values, restore_the_values, split_the_parent,
 };
-use crate::dom::html::htmlbrelement::HTMLBRElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmllielement::HTMLLIElement;
-use crate::dom::html::htmlolistelement::HTMLOListElement;
-use crate::dom::html::htmlulistelement::HTMLUListElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::Node;
-use crate::dom::selection::Selection;
+use crate::script::dom::html::htmlbrelement::HTMLBRElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmllielement::HTMLLIElement;
+use crate::script::dom::html::htmlolistelement::HTMLOListElement;
+use crate::script::dom::html::htmlulistelement::HTMLUListElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::Node;
+use crate::script::dom::selection::Selection;
+use crate::script_bindings::codegen::GenericBindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::str::DOMString;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#outdent>
 pub(crate) fn outdent(cx: &mut JSContext, context_object: &Document, node: &Node) {

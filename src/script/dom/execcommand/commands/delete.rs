@@ -3,24 +3,24 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use html5ever::local_name;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::execcommand::contenteditable::node::{
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::contenteditable::node::{
     node_matches_local_name, record_the_values, restore_the_values, split_the_parent,
 };
-use crate::dom::execcommand::contenteditable::selection::SelectionDeleteDirection;
-use crate::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::html::htmlbrelement::HTMLBRElement;
-use crate::dom::html::htmlhrelement::HTMLHRElement;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::htmllielement::HTMLLIElement;
-use crate::dom::html::htmltableelement::HTMLTableElement;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::execcommand::contenteditable::selection::SelectionDeleteDirection;
+use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::html::htmlbrelement::HTMLBRElement;
+use crate::script::dom::html::htmlhrelement::HTMLHRElement;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::htmllielement::HTMLLIElement;
+use crate::script::dom::html::htmltableelement::HTMLTableElement;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-delete-command>
 pub(crate) fn execute_delete_command(

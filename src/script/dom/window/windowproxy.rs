@@ -37,20 +37,51 @@ use js::rust::wrappers2::{
 use js::rust::{Handle, MutableHandle, MutableHandleValue, get_object_class};
 use js::typedarray::JSObjectStorage;
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use net_traits::ReferrerPolicy;
-use net_traits::request::Referrer;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::DissimilarOriginWindowBinding::{
+use serde::{Deserialize, Serialize};
+use servo_base::generic_channel;
+use servo_base::generic_channel::GenericSend;
+use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
+use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
+use storage_traits::webstorage_thread::WebStorageThreadMsg;
+use style::attr::parse_integer;
+
+use crate::constellation_traits::{
+    AuxiliaryWebViewCreationRequest, LoadData, LoadOrigin, NavigationHistoryBehavior,
+    ScriptToConstellationMessage, TargetSnapshotParams,
+};
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::request::Referrer;
+use crate::script::DomTypeHolder;
+use crate::script::dom::bindings::conversions::{ToJSValConvertible, root_from_handleobject};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::settings_stack::maybe_entry_global;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script::dom::bindings::utils::get_array_index_from_id;
+use crate::script::dom::dissimilaroriginwindow::DissimilarOriginWindow;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::node::node::NodeTraits;
+use crate::script::dom::window::Window;
+use crate::script::event_loop::script_thread::{ScriptThread, with_script_thread};
+use crate::script::event_loop::script_window_proxies::ScriptWindowProxies;
+use crate::script::navigation::navigate;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::DissimilarOriginWindowBinding::{
     self, DissimilarOriginWindowMethods,
 };
-use script_bindings::codegen::GenericBindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::{
+use crate::script_bindings::codegen::GenericBindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::{
     self, GetProtoObject, WindowMethods,
 };
-use script_bindings::conversions::jsid_to_string;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::js::{GetPropertyKeys, JS_GetOwnPropertyDescriptorById};
-use script_bindings::proxyhandler::{
+use crate::script_bindings::conversions::jsid_to_string;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::js::{GetPropertyKeys, JS_GetOwnPropertyDescriptorById};
+use crate::script_bindings::proxyhandler::{
     self, CROSS_ORIGIN_PROPERTY_HOLDER_WEAK_MAP_SLOT, CrossOriginProperties,
     cross_origin_get_own_property_helper, cross_origin_own_property_keys,
     cross_origin_property_fallback, cross_origin_set, is_extensible,
@@ -58,39 +89,8 @@ use script_bindings::proxyhandler::{
     maybe_cross_origin_set_prototype_rawcx, prevent_extensions, report_cross_origin_denial,
     set_property_descriptor,
 };
-use script_bindings::reflector::{DomObject, MutDomObject, Reflector};
-use script_traits::{NewPipelineInfo, WebViewState};
-use serde::{Deserialize, Serialize};
-use servo_base::generic_channel;
-use servo_base::generic_channel::GenericSend;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_constellation_traits::{
-    AuxiliaryWebViewCreationRequest, LoadData, LoadOrigin, NavigationHistoryBehavior,
-    ScriptToConstellationMessage, TargetSnapshotParams,
-};
-use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
-use storage_traits::webstorage_thread::WebStorageThreadMsg;
-use style::attr::parse_integer;
-
-use crate::DomTypeHolder;
-use crate::dom::bindings::conversions::{ToJSValConvertible, root_from_handleobject};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::settings_stack::maybe_entry_global;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::trace::JSTraceable;
-use crate::dom::bindings::utils::get_array_index_from_id;
-use crate::dom::dissimilaroriginwindow::DissimilarOriginWindow;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::node::node::NodeTraits;
-use crate::dom::window::Window;
-use crate::event_loop::script_thread::{ScriptThread, with_script_thread};
-use crate::event_loop::script_window_proxies::ScriptWindowProxies;
-use crate::navigation::navigate;
+use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
+use crate::script_traits::{NewPipelineInfo, WebViewState};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum WindowOpenType {

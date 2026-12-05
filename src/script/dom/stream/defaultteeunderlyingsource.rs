@@ -11,16 +11,16 @@ use js::conversions::ToJSValConvertible;
 use js::jsapi::{Heap, Value};
 use js::jsval::UndefinedValue;
 use js::rust::HandleValue as SafeHandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::stream::defaultteereadrequest::DefaultTeeReadRequest;
-use crate::dom::stream::readablestreamdefaultreader::ReadRequest;
-use crate::dom::types::{ReadableStream, ReadableStreamDefaultReader};
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::stream::defaultteereadrequest::DefaultTeeReadRequest;
+use crate::script::dom::stream::readablestreamdefaultreader::ReadRequest;
+use crate::script::dom::types::{ReadableStream, ReadableStreamDefaultReader};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 pub(crate) enum DefaultTeeCancelAlgorithm {

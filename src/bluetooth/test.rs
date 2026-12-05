@@ -10,8 +10,8 @@ use std::string::String;
 
 use uuid::Uuid;
 
-use crate::BluetoothManager;
-use crate::bluetooth::{
+use crate::bluetooth::BluetoothManager;
+use crate::bluetooth::bluetooth::{
     BluetoothAdapter, BluetoothDevice, BluetoothGATTCharacteristic, BluetoothGATTDescriptor,
     BluetoothGATTService,
 };

@@ -12,19 +12,19 @@ use js::context::JSContext;
 use js::gc::HandleObject;
 use jstraceable_derive::JSTraceable;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    WGSLLanguageFeaturesMethods, WGSLLanguageFeaturesWrap,
-};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::like::Setlike;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto_and_wrap};
 use webgpu_traits::ImplementedLanguageExtension;
 
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::traits::Equivalence;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    WGSLLanguageFeaturesMethods, WGSLLanguageFeaturesWrap,
+};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::like::Setlike;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto_and_wrap};
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::traits::Equivalence;
 
 #[dom_struct]
 pub struct WGSLLanguageFeatures<D: DomTypes> {

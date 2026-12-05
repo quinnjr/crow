@@ -14,8 +14,8 @@ use style_traits::CSSPixel;
 use webrender_api::units::{DevicePixel, LayoutRect};
 use webrender_api::{Epoch as WebRenderEpoch, PipelineId as WebRenderPipelineId};
 
-use crate::painter::PaintMetricState;
-use crate::web_content_animation::PipelineAnimations;
+use crate::paint::painter::PaintMetricState;
+use crate::paint::web_content_animation::PipelineAnimations;
 
 pub(crate) struct PipelineDetails {
     /// The pipeline associated with this PipelineDetails object.

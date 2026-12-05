@@ -5,31 +5,31 @@
 use std::cmp::Ordering;
 
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::abstractrange::bp_position;
-use crate::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
-use crate::dom::bindings::root::{DomRoot, DomSlice};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::execcommand::contenteditable::node::{
+use crate::script::dom::abstractrange::bp_position;
+use crate::script::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
+use crate::script::dom::bindings::root::{DomRoot, DomSlice};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::execcommand::contenteditable::node::{
     NodeOrString, is_allowed_child, move_preserving_ranges, record_the_values, restore_the_values,
     split_the_parent,
 };
-use crate::dom::html::htmlbrelement::HTMLBRElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmltablecellelement::HTMLTableCellElement;
-use crate::dom::html::htmltablerowelement::HTMLTableRowElement;
-use crate::dom::html::htmltablesectionelement::HTMLTableSectionElement;
-use crate::dom::node::Node;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::html::htmlbrelement::HTMLBRElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmltablecellelement::HTMLTableCellElement;
+use crate::script::dom::html::htmltablerowelement::HTMLTableRowElement;
+use crate::script::dom::html::htmltablesectionelement::HTMLTableSectionElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
 
 #[derive(Default, PartialEq)]
 pub(crate) enum SelectionDeletionBlockMerging {

@@ -8,7 +8,6 @@ use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
 use js::rust::HandleValue;
 use profile_traits::generic_callback::GenericCallback;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::GenericSend;
 use servo_url::origin::ImmutableOrigin;
 use storage_traits::client_storage::StorageProxyMap;
@@ -16,22 +15,23 @@ use storage_traits::indexeddb::{BackendResult, IndexedDBThreadMsg, SyncOperation
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
-use crate::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBTransactionDurability;
-use crate::dom::bindings::codegen::Bindings::IDBOpenDBRequestBinding::IDBOpenDBRequestMethods;
-use crate::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::idbdatabase::IDBDatabase;
-use crate::dom::indexeddb::idbrequest::IDBRequest;
-use crate::dom::indexeddb::idbtransaction::IDBTransaction;
-use crate::dom::indexeddb::idbversionchangeevent::IDBVersionChangeEvent;
-use crate::dom::indexeddb::key::map_backend_error_to_dom_error;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBTransactionDurability;
+use crate::script::dom::bindings::codegen::Bindings::IDBOpenDBRequestBinding::IDBOpenDBRequestMethods;
+use crate::script::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::idbdatabase::IDBDatabase;
+use crate::script::dom::indexeddb::idbrequest::IDBRequest;
+use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
+use crate::script::dom::indexeddb::idbversionchangeevent::IDBVersionChangeEvent;
+use crate::script::dom::indexeddb::key::map_backend_error_to_dom_error;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[derive(Clone)]
 struct OpenRequestListener {
@@ -328,7 +328,7 @@ impl IDBOpenDBRequest {
     }
 }
 
-impl IDBOpenDBRequestMethods<crate::DomTypeHolder> for IDBOpenDBRequest {
+impl IDBOpenDBRequestMethods<crate::script::DomTypeHolder> for IDBOpenDBRequest {
     // https://www.w3.org/TR/IndexedDB-3/#dom-idbopendbrequest-onblocked
     event_handler!(blocked, GetOnblocked, SetOnblocked);
 

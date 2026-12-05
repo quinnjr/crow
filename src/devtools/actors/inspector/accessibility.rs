@@ -11,11 +11,11 @@ use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::inspector::accessible_walker::AccessibleWalkerActor;
-use crate::actors::inspector::simulator::SimulatorActor;
-use crate::protocol::ClientRequest;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::inspector::accessible_walker::AccessibleWalkerActor;
+use crate::devtools::actors::inspector::simulator::SimulatorActor;
+use crate::devtools::protocol::ClientRequest;
 
 #[derive(Serialize)]
 struct BootstrapState {

@@ -5,13 +5,13 @@
 use dom_struct::dom_struct;
 use embedder_traits::{EmbedderMsg, ScreenMetrics};
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel;
 
-use crate::dom::bindings::codegen::Bindings::ScreenBinding::ScreenMethods;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::ScreenBinding::ScreenMethods;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct Screen {
@@ -44,7 +44,7 @@ impl Screen {
     }
 }
 
-impl ScreenMethods<crate::DomTypeHolder> for Screen {
+impl ScreenMethods<crate::script::DomTypeHolder> for Screen {
     /// <https://drafts.csswg.org/cssom-view/#dom-screen-availwidth>
     fn AvailWidth(&self) -> Finite<f64> {
         Finite::wrap(self.screen_metrics().available_size.width as f64)

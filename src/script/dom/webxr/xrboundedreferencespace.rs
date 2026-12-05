@@ -5,19 +5,19 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::XRBoundedReferenceSpaceBinding::XRBoundedReferenceSpaceMethods;
-use crate::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::XRReferenceSpaceType;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::dompointreadonly::DOMPointReadOnly;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
-use crate::dom::xrreferencespace::XRReferenceSpace;
-use crate::dom::xrrigidtransform::XRRigidTransform;
-use crate::dom::xrsession::XRSession;
+use crate::script::dom::bindings::codegen::Bindings::XRBoundedReferenceSpaceBinding::XRBoundedReferenceSpaceMethods;
+use crate::script::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::XRReferenceSpaceType;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::dompointreadonly::DOMPointReadOnly;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrreferencespace::XRReferenceSpace;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::xrsession::XRSession;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct XRBoundedReferenceSpace {
@@ -68,7 +68,7 @@ impl XRBoundedReferenceSpace {
     }
 }
 
-impl XRBoundedReferenceSpaceMethods<crate::DomTypeHolder> for XRBoundedReferenceSpace {
+impl XRBoundedReferenceSpaceMethods<crate::script::DomTypeHolder> for XRBoundedReferenceSpace {
     /// <https://www.w3.org/TR/webxr/#dom-xrboundedreferencespace-boundsgeometry>
     fn BoundsGeometry(&self, cx: &mut JSContext, retval: MutableHandleValue) {
         if let Some(bounds) = self.reference_space.get_bounds() {

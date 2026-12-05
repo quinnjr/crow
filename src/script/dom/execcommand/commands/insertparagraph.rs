@@ -6,26 +6,26 @@ use std::collections::VecDeque;
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::Node;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
-use crate::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::comment::Comment;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::execcommand::commands::insertlinebreak::execute_insert_line_break_command;
-use crate::dom::execcommand::contenteditable::node::{
+use crate::script::dom::Node;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
+use crate::script::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::comment::Comment;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::commands::insertlinebreak::execute_insert_line_break_command;
+use crate::script::dom::execcommand::contenteditable::node::{
     NodeOrString, is_allowed_child, node_matches_local_name, split_the_parent, wrap_node_list,
 };
-use crate::dom::html::htmlbrelement::HTMLBRElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::html::htmlbrelement::HTMLBRElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-insertparagraph-command>
 pub(crate) fn execute_insert_paragraph_command(

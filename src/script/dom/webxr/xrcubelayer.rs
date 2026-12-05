@@ -4,7 +4,7 @@
 
 use dom_struct::dom_struct;
 
-use crate::dom::xrcompositionlayer::XRCompositionLayer;
+use crate::script::dom::xrcompositionlayer::XRCompositionLayer;
 
 #[dom_struct]
 pub(crate) struct XRCubeLayer {

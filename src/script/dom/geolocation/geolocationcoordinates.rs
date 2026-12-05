@@ -5,12 +5,12 @@
 use dom_struct::dom_struct;
 use embedder_traits::GeolocationPositionData;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::GeolocationCoordinatesBinding::GeolocationCoordinatesMethods;
-use script_bindings::num::Finite;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::DomRoot;
 
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::GeolocationCoordinatesBinding::GeolocationCoordinatesMethods;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::DomRoot;
 
 #[dom_struct]
 pub struct GeolocationCoordinates {
@@ -89,7 +89,7 @@ impl GeolocationCoordinates {
     }
 }
 
-impl GeolocationCoordinatesMethods<crate::DomTypeHolder> for GeolocationCoordinates {
+impl GeolocationCoordinatesMethods<crate::script::DomTypeHolder> for GeolocationCoordinates {
     fn Accuracy(&self) -> Finite<f64> {
         self.accuracy
     }

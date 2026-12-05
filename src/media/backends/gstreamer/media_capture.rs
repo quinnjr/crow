@@ -9,7 +9,7 @@ use servo_media_streams::MediaStreamType;
 use servo_media_streams::capture::*;
 use servo_media_streams::registry::MediaStreamId;
 
-use crate::media_stream::GStreamerMediaStream;
+use crate::media_gstreamer::media_stream::GStreamerMediaStream;
 
 trait AddToCaps {
     type Bound;

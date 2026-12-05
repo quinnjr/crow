@@ -4,19 +4,19 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::WindowClientBinding::WindowClientMethods;
-use script_bindings::str::USVString;
 
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::client::Client;
-use crate::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::client::Client;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::codegen::GenericBindings::WindowClientBinding::WindowClientMethods;
+use crate::script_bindings::str::USVString;
 
 #[dom_struct]
 pub(crate) struct WindowClient {
     client: Client,
 }
 
-impl WindowClientMethods<crate::DomTypeHolder> for WindowClient {
+impl WindowClientMethods<crate::script::DomTypeHolder> for WindowClient {
     /// <https://w3c.github.io/ServiceWorker/#dom-windowclient-focus>
     fn Focus(&self, cx: &mut JSContext) -> RootedPromise {
         // TODO: Implement

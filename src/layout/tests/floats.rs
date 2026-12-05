@@ -10,11 +10,11 @@ use std::sync::{Mutex, MutexGuard};
 use std::thread;
 
 use app_units::{Au, MAX_AU};
-use layout::flow::float::{
+use crow::layout::flow::float::{
     Clear, ContainingBlockPositionInfo, FloatBand, FloatBandNode, FloatBandTree, FloatContext,
     FloatSide, PlacementInfo,
 };
-use layout::geom::{LogicalRect, LogicalVec2};
+use crow::layout::geom::{LogicalRect, LogicalVec2};
 use num_traits::identities::Zero;
 use quickcheck::{Arbitrary, Gen};
 

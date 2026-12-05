@@ -4,13 +4,13 @@
 
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::HTMLDocumentBinding::HTMLDocumentMethods;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::NamedPropertyValue;
-use crate::dom::types::{Document, Location};
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::NamedPropertyValue;
+use crate::script::dom::types::{Document, Location};
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLDocumentBinding::HTMLDocumentMethods;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
 
 /// <https://html.spec.whatwg.org/multipage/#htmldocument>
 #[dom_struct]
@@ -18,7 +18,7 @@ pub(crate) struct HTMLDocument {
     document: Document,
 }
 
-impl HTMLDocumentMethods<crate::DomTypeHolder> for HTMLDocument {
+impl HTMLDocumentMethods<crate::script::DomTypeHolder> for HTMLDocument {
     /// <https://html.spec.whatwg.org/multipage/#dom-document-location>
     fn GetLocation(&self, cx: &mut JSContext) -> Option<DomRoot<Location>> {
         self.document.GetLocation(cx)

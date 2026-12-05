@@ -4,13 +4,13 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::MutableHandleValue;
-use script_bindings::domstring::{DOMString, TracedDOMString};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::ServoTestUtilsBinding::LayoutResultMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::ServoTestUtilsBinding::LayoutResultMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct LayoutResult {
@@ -61,7 +61,7 @@ impl LayoutResult {
     }
 }
 
-impl LayoutResultMethods<crate::DomTypeHolder> for LayoutResult {
+impl LayoutResultMethods<crate::script::DomTypeHolder> for LayoutResult {
     fn Phases(&self, cx: &mut JSContext, return_value: MutableHandleValue) {
         to_frozen_array(cx, &self.phases, return_value);
     }

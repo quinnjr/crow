@@ -12,7 +12,7 @@ use storage_traits::client_storage::ClientStorageThreadHandle;
 use storage_traits::indexeddb::IndexedDBThreadMsg;
 use storage_traits::webstorage_thread::WebStorageThreadMsg;
 
-use crate::{
+use crate::storage::{
     CacheStorageThreadFactory, ClientStorageThreadFactory, IndexedDBThreadFactory,
     WebStorageThreadFactory,
 };

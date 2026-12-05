@@ -8,9 +8,9 @@ use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
-use crate::protocol::{ActorDescription, ClientRequest, Method};
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::protocol::{ActorDescription, ClientRequest, Method};
 
 #[derive(Serialize)]
 struct GetDescriptionReply {
@@ -35,7 +35,7 @@ struct SystemInfo {
     brand_name: String,
 }
 
-include!(concat!(env!("OUT_DIR"), "/build_id.rs"));
+include!(concat!(env!("OUT_DIR"), "/devtools/build_id.rs"));
 
 #[derive(MallocSizeOf)]
 pub(crate) struct DeviceActor {

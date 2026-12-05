@@ -8,11 +8,11 @@ use style::values::computed::Image;
 use style::values::generics::counters::Content;
 use stylo_atoms::atom;
 
-use crate::context::LayoutContext;
-use crate::dom_traversal::{
+use crate::layout::context::LayoutContext;
+use crate::layout::dom_traversal::{
     NodeAndStyleInfo, PseudoElementContentItem, generate_pseudo_element_content,
 };
-use crate::replaced::ReplacedContents;
+use crate::layout::replaced::ReplacedContents;
 
 /// <https://drafts.csswg.org/css-lists/#content-property>
 pub(crate) fn make_marker<'dom>(

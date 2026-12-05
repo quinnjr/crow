@@ -17,9 +17,9 @@ use style::Atom;
 use style::values::computed::font::GenericFontFamily;
 use unicode_script::Script;
 
-use crate::platform::add_noto_fallback_families;
-use crate::platform::font::font_template_descriptor_from_ctfont_attributes;
-use crate::{
+use crate::fonts::platform::add_noto_fallback_families;
+use crate::fonts::platform::font::font_template_descriptor_from_ctfont_attributes;
+use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontIdentifier, FontTemplate,
     LowercaseFontFamilyName,
 };

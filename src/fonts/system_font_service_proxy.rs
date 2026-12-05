@@ -18,8 +18,8 @@ use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
-use crate::font_context::FontCacheKey;
-use crate::{FontDescriptor, FontIdentifier, FontRef, FontTemplateRef, SkrifaFont};
+use crate::fonts::font_context::FontCacheKey;
+use crate::fonts::{FontDescriptor, FontIdentifier, FontRef, FontTemplateRef, SkrifaFont};
 
 const SYSTEM_FONT_CACHE_CAPACITY: usize = 256;
 

@@ -18,22 +18,6 @@ use ipc_channel::ipc;
 use log::{debug, trace, warn};
 use malloc_size_of_derive::MallocSizeOf;
 use mime::{self, Mime};
-use net_traits::fetch::headers::{determine_nosniff, extract_mime_type_as_mime};
-use net_traits::filemanager_thread::{FileTokenCheck, RelativePos};
-use net_traits::http_status::HttpStatus;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    BodyChunkRequest, BodyChunkResponse, CredentialsMode, Destination, Initiator,
-    InsecureRequestsPolicy, InternalRequest, Origin, ParserMetadata, RedirectMode, Referrer,
-    Request, RequestBody, RequestId, RequestMode, ResponseTainting, UpgradeInsecureNavigations,
-    is_cors_safelisted_method, is_cors_safelisted_request_header,
-};
-use net_traits::response::{Response, ResponseBody, ResponseType, TerminationReason};
-use net_traits::{
-    FetchTaskTarget, NetworkError, ReferrerPolicy, ResourceAttribute, ResourceFetchTiming,
-    ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, WebSocketDomAction,
-    WebSocketNetworkEvent, set_default_accept_language,
-};
 use parking_lot::Mutex;
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use rustc_hash::FxHashMap;
@@ -45,20 +29,38 @@ use servo_url::{Host, ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::mpsc::{UnboundedReceiver as TokioReceiver, UnboundedSender as TokioSender};
 
-use crate::connector::CACertificates;
+use crate::net::connector::CACertificates;
 #[cfg(feature = "devtools")]
-use crate::devtools::{DevtoolsBodyBuffer, body_for_devtools};
-use crate::devtools::{
+use crate::net::devtools::{DevtoolsBodyBuffer, body_for_devtools};
+use crate::net::devtools::{
     send_early_httprequest_to_devtools, send_response_to_devtools, send_security_info_to_devtools,
 };
-use crate::fetch::fetch_params::{
+use crate::net::fetch::fetch_params::{
     ConsumePreloadedResources, FetchParams, SharedPreloadedResources,
 };
-use crate::filemanager_thread::FileManager;
-use crate::http_loader::{HttpState, determine_requests_referrer, http_fetch, set_default_accept};
-use crate::protocols::{ProtocolRegistry, is_url_potentially_trustworthy};
-use crate::request_interceptor::{RequestInterceptor, apply_extensions};
-use crate::subresource_integrity::is_response_integrity_valid;
+use crate::net::filemanager_thread::FileManager;
+use crate::net::http_loader::{
+    HttpState, determine_requests_referrer, http_fetch, set_default_accept,
+};
+use crate::net::protocols::{ProtocolRegistry, is_url_potentially_trustworthy};
+use crate::net::request_interceptor::{RequestInterceptor, apply_extensions};
+use crate::net::subresource_integrity::is_response_integrity_valid;
+use crate::net_traits::fetch::headers::{determine_nosniff, extract_mime_type_as_mime};
+use crate::net_traits::filemanager_thread::{FileTokenCheck, RelativePos};
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    BodyChunkRequest, BodyChunkResponse, CredentialsMode, Destination, Initiator,
+    InsecureRequestsPolicy, InternalRequest, Origin, ParserMetadata, RedirectMode, Referrer,
+    Request, RequestBody, RequestId, RequestMode, ResponseTainting, UpgradeInsecureNavigations,
+    is_cors_safelisted_method, is_cors_safelisted_request_header,
+};
+use crate::net_traits::response::{Response, ResponseBody, ResponseType, TerminationReason};
+use crate::net_traits::{
+    FetchTaskTarget, NetworkError, ReferrerPolicy, ResourceAttribute, ResourceFetchTiming,
+    ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, WebSocketDomAction,
+    WebSocketNetworkEvent, set_default_accept_language,
+};
 
 pub type Target<'a> = &'a mut (dyn FetchTaskTarget + Send);
 
@@ -101,7 +103,8 @@ pub struct FetchContext {
     pub state: Arc<HttpState>,
     pub user_agent: String,
     #[cfg(feature = "devtools")]
-    pub devtools_chan: Option<crossbeam_channel::Sender<devtools_traits::DevtoolsControlMsg>>,
+    pub devtools_chan:
+        Option<crossbeam_channel::Sender<crate::devtools_traits::DevtoolsControlMsg>>,
     pub filemanager: FileManager,
     pub file_token: FileTokenCheck,
     pub request_interceptor: Arc<TokioMutex<RequestInterceptor>>,
@@ -979,7 +982,7 @@ async fn wait_for_response(
                         request,
                         context,
                         response,
-                        Some(devtools_traits::HttpResponseBody {
+                        Some(crate::devtools_traits::HttpResponseBody {
                             data: Bytes::from(data),
                             truncated,
                             content_size,
@@ -1092,7 +1095,7 @@ fn handle_allowcert_request(request: &mut Request, context: &FetchContext) -> io
     let (secret, cert_base64) = body_bytes.split_at(split_idx);
 
     let secret = str::from_utf8(secret).ok().and_then(|s| s.parse().ok());
-    if secret != Some(*net_traits::PRIVILEGED_SECRET) {
+    if secret != Some(*crate::net_traits::PRIVILEGED_SECRET) {
         return error("Invalid secret sent. Ignoring request");
     }
 

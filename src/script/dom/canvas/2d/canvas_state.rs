@@ -14,27 +14,13 @@ use cssparser::Parser;
 use cssparser::color::clamp_unit_f32;
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use euclid::{Vector2D, vec2};
-use fonts::{
-    FontBaseline, FontContext, FontGroup, FontIdentifier, FontMetrics, FontRef, ShapingFlags,
-    ShapingOptions,
-};
 use icu_locale_core::LanguageIdentifier;
 use js::context::{JSContext, NoGC};
-use net_traits::image_cache::{ImageCache, ImageResponse};
-use net_traits::request::CorsSettings;
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
-use script_bindings::cell::DomRefCell;
 use servo_arc::Arc as ServoArc;
 use servo_base::generic_channel::GenericBufferedSender;
 use servo_base::{Epoch, generic_channel};
-use servo_canvas_traits::canvas::{
-    CanvasCommand, CanvasFont, CanvasId, CanvasMsg, CompositionOptions, CompositionOrBlending,
-    FillOrStrokeStyle, FillRule, GlyphAndPosition, LineCapStyle, LineJoinStyle, LineOptions,
-    LinearGradientStyle, Path, RadialGradientStyle, RangeError, RepetitionStyle, RoundRectRadius,
-    ShadowOptions, TextRun,
-};
 use servo_config::pref;
-use servo_constellation_traits::ScriptToConstellationMessage;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
 use style::computed_values::font_variant_position::T as FontVariantPosition;
@@ -58,38 +44,54 @@ use style_traits::{CssWriter, ParsingMode};
 use unicode_script::Script;
 use webrender_api::ImageKey;
 
-use crate::canvas_context::{CanvasContext, OffscreenRenderingContext, RenderingContext};
-use crate::conversions::Convert;
-use crate::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
+use crate::canvas_traits::canvas::{
+    CanvasCommand, CanvasFont, CanvasId, CanvasMsg, CompositionOptions, CompositionOrBlending,
+    FillOrStrokeStyle, FillRule, GlyphAndPosition, LineCapStyle, LineJoinStyle, LineOptions,
+    LinearGradientStyle, Path, RadialGradientStyle, RangeError, RepetitionStyle, RoundRectRadius,
+    ShadowOptions, TextRun,
+};
+use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::fonts::{
+    FontBaseline, FontContext, FontGroup, FontIdentifier, FontMetrics, FontRef, ShapingFlags,
+    ShapingOptions,
+};
+use crate::net_traits::image_cache::{ImageCache, ImageResponse};
+use crate::net_traits::request::CorsSettings;
+use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext, RenderingContext};
+use crate::script::conversions::Convert;
+use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
     CanvasDirection, CanvasFillRule, CanvasImageSource, CanvasLineCap, CanvasLineJoin,
     CanvasTextAlign, CanvasTextBaseline, ImageDataMethods,
 };
-use crate::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     StringOrCanvasGradientOrCanvasPattern, UnrestrictedDoubleOrDOMPointInit,
     UnrestrictedDoubleOrDOMPointInitOrUnrestrictedDoubleOrDOMPointInitSequence,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
-use crate::dom::canvaspattern::CanvasPattern;
-use crate::dom::dommatrix::DOMMatrix;
-use crate::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlcanvaselement::HTMLCanvasElement;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::htmlvideoelement::HTMLVideoElement;
-use crate::dom::imagebitmap::ImageBitmap;
-use crate::dom::imagedata::ImageData;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::offscreencanvas::OffscreenCanvas;
-use crate::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
-use crate::dom::textmetrics::TextMetrics;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::canvasgradient::{
+    CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle,
+};
+use crate::script::dom::canvaspattern::CanvasPattern;
+use crate::script::dom::dommatrix::DOMMatrix;
+use crate::script::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlcanvaselement::HTMLCanvasElement;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::htmlvideoelement::HTMLVideoElement;
+use crate::script::dom::imagebitmap::ImageBitmap;
+use crate::script::dom::imagedata::ImageData;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::offscreencanvas::OffscreenCanvas;
+use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
+use crate::script::dom::textmetrics::TextMetrics;
+use crate::script_bindings::cell::DomRefCell;
 
 const HANGING_BASELINE_DEFAULT: f64 = 0.8;
 const IDEOGRAPHIC_BASELINE_DEFAULT: f64 = 0.5;
@@ -515,7 +517,7 @@ impl CanvasState {
     ///
     /// drawImage coordinates explained
     ///
-    /// ```
+    /// ```text
     ///  Source Image      Destination Canvas
     /// +-------------+     +-------------+
     /// |             |     |             |

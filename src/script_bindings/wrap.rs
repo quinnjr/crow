@@ -15,13 +15,13 @@ use js::rust::wrappers2::{
 };
 use js::rust::{Handle, get_context_realm, get_object_class, get_object_realm};
 
-use crate::conversions::DOM_OBJECT_SLOT;
-use crate::import::module::JS_GetReservedSlot;
-use crate::js::JS_NewObjectWithGivenProto;
-use crate::proxyhandler::ensure_expando_object;
-use crate::root::{DomRoot, MaybeUnreflectedDom, Root};
-use crate::utils::DOM_PROTO_UNFORGEABLE_HOLDER_SLOT;
-use crate::{DomObject, DomTypes, MutDomObject};
+use crate::script_bindings::conversions::DOM_OBJECT_SLOT;
+use crate::script_bindings::import::module::JS_GetReservedSlot;
+use crate::script_bindings::js::JS_NewObjectWithGivenProto;
+use crate::script_bindings::proxyhandler::ensure_expando_object;
+use crate::script_bindings::root::{DomRoot, MaybeUnreflectedDom, Root};
+use crate::script_bindings::utils::DOM_PROTO_UNFORGEABLE_HOLDER_SLOT;
+use crate::script_bindings::{DomObject, DomTypes, MutDomObject};
 
 type ProtoObjectFn = fn(&mut js::context::JSContext, HandleObject, MutableHandleObject);
 

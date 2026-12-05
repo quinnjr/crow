@@ -14,11 +14,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use crow::net::test_util::{make_body, make_server, replace_host_table};
 use crow::{JSValue, Preferences, ServoUrl, WebViewBuilder};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::test_util::{make_body, make_server, replace_host_table};
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 

@@ -16,11 +16,13 @@ use style::values::computed::{
     LengthPercentage, MaxSize as StyleMaxSize, Percentage, Size as StyleSize,
 };
 
-use crate::containing_block::{ConstraintSpace, IndefiniteContainingBlock};
-use crate::context::LayoutContext;
-use crate::geom::LogicalVec2;
-use crate::layout_box_base::LayoutBoxBase;
-use crate::style_ext::{AspectRatio, Clamp, ComputedValuesExt, ContentBoxSizesAndPBM, LayoutStyle};
+use crate::layout::containing_block::{ConstraintSpace, IndefiniteContainingBlock};
+use crate::layout::context::LayoutContext;
+use crate::layout::geom::LogicalVec2;
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::style_ext::{
+    AspectRatio, Clamp, ComputedValuesExt, ContentBoxSizesAndPBM, LayoutStyle,
+};
 
 #[derive(PartialEq)]
 pub(crate) enum IntrinsicSizingMode {

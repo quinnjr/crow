@@ -21,8 +21,8 @@ use servo_media_webrtc::thread::InternalEvent;
 use servo_media_webrtc::{WebRtcController as WebRtcThread, *};
 
 use super::BACKEND_BASE_TIME;
-use crate::datachannel::GStreamerWebRtcDataChannel;
-use crate::media_stream::GStreamerMediaStream;
+use crate::media_gstreamer::datachannel::GStreamerWebRtcDataChannel;
+use crate::media_gstreamer::media_stream::GStreamerMediaStream;
 
 // TODO:
 // - figure out purpose of glib loop

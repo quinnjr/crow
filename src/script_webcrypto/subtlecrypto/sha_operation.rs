@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use script_bindings::error::Error;
 use sha1::{Digest, Sha1};
 use sha2::{Sha256, Sha384, Sha512};
 
-use crate::subtlecrypto::{Algorithm, CryptoAlgorithm};
+use crate::script_bindings::error::Error;
+use crate::script_webcrypto::subtlecrypto::{Algorithm, CryptoAlgorithm};
 
 /// <https://w3c.github.io/webcrypto/#sha-operations-digest>
 pub(crate) fn digest(nomrmalized_algorithm: &Algorithm, message: &[u8]) -> Result<Vec<u8>, Error> {

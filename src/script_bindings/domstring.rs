@@ -27,7 +27,7 @@ use style::Atom;
 use style::str::HTML_SPACE_CHARACTERS;
 use zeroize::Zeroize;
 
-use crate::trace::RootedTraceableBox;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 const ASCII_END: u8 = 0x7E;
 const ASCII_CAPITAL_A: u8 = 0x41;
@@ -1320,7 +1320,7 @@ macro_rules! match_domstring_ascii_inner {
         } == $input.bytes() {
           $then
         } else {
-            $crate::match_domstring_ascii_inner!($variant, $input, $($rest)*)
+            $crate::script_bindings::match_domstring_ascii_inner!($variant, $input, $($rest)*)
         }
 
     };
@@ -1360,18 +1360,20 @@ pub fn is_valid_floating_point_number_string(s: &str) -> bool {
 macro_rules! match_domstring_ascii {
     ($input:expr, $($tail:tt)*) => {
         {
-            use $crate::domstring::EncodedBytes;
+            use $crate::script_bindings::domstring::EncodedBytes;
             use js::context::NoGC;
 
             // This is safe as we compare to raw strings, meaning no GC can happen while this comparison is alive.
+            // The callers may deny `unsafe_code`; this `unsafe` is the macro's own.
+            #[allow(unsafe_code)]
             let no_gc = unsafe { NoGC::new() };
             let encoded_bytes = $input.encoded_bytes(&no_gc);
             match encoded_bytes {
                 EncodedBytes::Latin1(_) => {
-                    $crate::match_domstring_ascii_inner!(EncodedBytes::Latin1, encoded_bytes, $($tail)*)
+                    $crate::script_bindings::match_domstring_ascii_inner!(EncodedBytes::Latin1, encoded_bytes, $($tail)*)
                 }
                 EncodedBytes::Utf8(_) => {
-                    $crate::match_domstring_ascii_inner!(EncodedBytes::Utf8, encoded_bytes, $($tail)*)
+                    $crate::script_bindings::match_domstring_ascii_inner!(EncodedBytes::Utf8, encoded_bytes, $($tail)*)
                 }
 
             }

@@ -27,7 +27,7 @@ use style::properties::ComputedValues;
 use style::values::specified::text::{TextTransform, TextTransformCase};
 use writeable::Writeable;
 
-use crate::flow::inline::construct::InlineFormattingContextBuilder;
+use crate::layout::flow::inline::construct::InlineFormattingContextBuilder;
 
 /// <https://github.com/rust-lang/rust/blob/1.97.1/library/core/src/char/mod.rs#L523>
 ///

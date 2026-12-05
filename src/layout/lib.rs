@@ -54,11 +54,11 @@ use style::properties::ComputedValues;
 /// used when necessary.
 pub(crate) type SharedStyle = ArcRefCell<ServoArc<ComputedValues>>;
 
-/// Data that is propagated from ancestors to descendants during [`crate::flow::BoxTree`]
+/// Data that is propagated from ancestors to descendants during [`crate::layout::flow::BoxTree`]
 /// construction.  This allows data to flow in the reverse direction of the typical layout
 /// propoagation, but only during `BoxTree` construction.
 #[derive(Clone, Copy, Debug, MallocSizeOf)]
-struct PropagatedBoxTreeData {
+pub(crate) struct PropagatedBoxTreeData {
     allow_percentage_column_in_tables: bool,
 }
 

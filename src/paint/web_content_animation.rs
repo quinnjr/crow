@@ -14,8 +14,8 @@ use servo_base::id::WebViewId;
 use servo_config::prefs;
 use webrender_api::{ColorF, PropertyBindingKey, PropertyValue};
 
-use crate::refresh_driver::TimerRefreshDriver;
-use crate::webview_renderer::WebViewRenderer;
+use crate::paint::refresh_driver::TimerRefreshDriver;
+use crate::paint::webview_renderer::WebViewRenderer;
 
 /// The amount of the time the caret blinks before ceasing, in order to preserve power. User
 /// activity (a new display list) will reset this.

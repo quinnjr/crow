@@ -25,7 +25,7 @@ use webxr_api::{
     Views,
 };
 
-use crate::{SurfmanGL, SurfmanLayerManager};
+use crate::webxr_backends::{SurfmanGL, SurfmanLayerManager};
 
 // How far off the ground are the viewer's eyes?
 const HEIGHT: f32 = 1.0;

@@ -5,8 +5,8 @@
 use embedder_traits::{JSValue, JavaScriptEvaluationError, JavaScriptEvaluationId};
 use rustc_hash::FxHashMap;
 use servo_base::id::WebViewId;
-use servo_constellation_traits::EmbedderToConstellationMessage;
 
+use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::proxies::ConstellationProxy;
 
 struct PendingEvaluation {

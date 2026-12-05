@@ -7,14 +7,14 @@ use js::jsval::UndefinedValue;
 use js::rust::HandleValue as SafeHandleValue;
 
 use super::readablestream::ReaderType;
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::stream::readablestreambyobreader::ReadableStreamBYOBReader;
-use crate::dom::stream::readablestreamdefaultreader::ReadableStreamDefaultReader;
-use crate::dom::types::ReadableStream;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::stream::readablestreambyobreader::ReadableStreamBYOBReader;
+use crate::script::dom::stream::readablestreamdefaultreader::ReadableStreamDefaultReader;
+use crate::script::dom::types::ReadableStream;
 
 /// <https://streams.spec.whatwg.org/#readablestreamgenericreader>
 pub(crate) trait ReadableStreamGenericReader {

@@ -14,7 +14,7 @@ use style::values::computed::{
 };
 
 use super::xml::{Attribute, Node};
-use crate::{
+use crate::fonts::{
     FallbackFontSelectionOptions, FontIdentifier, FontTemplate, FontTemplateDescriptor,
     LocalFontIdentifier, LowercaseFontFamilyName,
 };

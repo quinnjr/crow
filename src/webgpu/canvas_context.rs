@@ -520,7 +520,7 @@ impl ContextData {
     }
 }
 
-impl crate::WGPU {
+impl crate::webgpu::WGPU {
     pub(crate) fn create_context(
         &self,
         context_id: WebGPUContextId,

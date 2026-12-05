@@ -6,15 +6,15 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
 use num_traits::ToPrimitive;
-use script_bindings::codegen::GenericBindings::DocumentTimelineBinding::DocumentTimelineOptions;
-use script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
-use script_bindings::root::DomRoot;
 use servo_base::cross_process_instant::CrossProcessInstant;
 use servo_config::pref;
 use time::Duration;
 
-use crate::dom::bindings::codegen::Bindings::DocumentTimelineBinding::DocumentTimelineMethods;
-use crate::dom::types::{AnimationTimeline, Window};
+use crate::script::dom::bindings::codegen::Bindings::DocumentTimelineBinding::DocumentTimelineMethods;
+use crate::script::dom::types::{AnimationTimeline, Window};
+use crate::script_bindings::codegen::GenericBindings::DocumentTimelineBinding::DocumentTimelineOptions;
+use crate::script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
+use crate::script_bindings::root::DomRoot;
 
 /// <https://drafts.csswg.org/web-animations-1/#the-documenttimeline-interface>
 #[dom_struct]
@@ -82,7 +82,7 @@ impl DocumentTimeline {
     }
 }
 
-impl DocumentTimelineMethods<crate::DomTypeHolder> for DocumentTimeline {
+impl DocumentTimelineMethods<crate::script::DomTypeHolder> for DocumentTimeline {
     fn Constructor(
         cx: &mut JSContext,
         window: &Window,

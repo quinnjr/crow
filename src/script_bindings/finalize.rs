@@ -11,10 +11,10 @@ use std::rc::Rc;
 use js::jsapi::JSObject;
 use js::rust::GCMethods;
 
-use crate::DomObject;
-use crate::codegen::PrototypeList::PROTO_OR_IFACE_LENGTH;
-use crate::utils::{ProtoOrIfaceArray, get_proto_or_iface_array};
-use crate::weakref::WeakReferenceable;
+use crate::script_bindings::DomObject;
+use crate::script_bindings::codegen::PrototypeList::PROTO_OR_IFACE_LENGTH;
+use crate::script_bindings::utils::{ProtoOrIfaceArray, get_proto_or_iface_array};
+use crate::script_bindings::weakref::WeakReferenceable;
 
 /// Drop the resources held by reserved slots of a global object
 unsafe fn do_finalize_global(obj: *mut JSObject) {

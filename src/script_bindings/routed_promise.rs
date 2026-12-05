@@ -6,8 +6,8 @@ use js::context::JSContext;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::DomTypes;
-use crate::interfaces::PromiseHelpers;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::interfaces::PromiseHelpers;
 
 pub trait RoutedPromiseListener<D: DomTypes, R: Serialize + DeserializeOwned + Send> {
     fn handle_response(

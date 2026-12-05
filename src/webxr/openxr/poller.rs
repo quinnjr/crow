@@ -13,7 +13,7 @@ use servo_base::generic_channel::{
     self, GenericCallback, GenericReceiver, GenericSender, TryReceiveError,
 };
 
-use crate::openxr::{AppInfo, OPENXR_VERSION};
+use crate::webxr_backends::openxr::{AppInfo, OPENXR_VERSION};
 
 pub struct OpenXRDevicePoller {
     handle: Option<JoinHandle<()>>,

@@ -4,7 +4,7 @@
 
 use mime::{self, Mime};
 
-use crate::LoadContext;
+use crate::net_traits::LoadContext;
 
 pub struct MimeClassifier {
     image_classifier: GroupedClassifier,

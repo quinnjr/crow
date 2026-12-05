@@ -5,8 +5,6 @@
 #![expect(unsafe_code)]
 #![deny(missing_docs)]
 
-use layout_api::DangerousStyleNode;
-use script_bindings::error::Fallible;
 use servo_arc::Arc;
 use style;
 use style::dom::{NodeInfo, TNode};
@@ -15,11 +13,15 @@ use style::stylesheets::UrlExtraData;
 use url::Url;
 
 use super::{ServoDangerousStyleDocument, ServoDangerousStyleShadowRoot};
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::root::LayoutDom;
-use crate::dom::element::parse_a_selector;
-use crate::dom::node::{Node, NodeFlags};
-use crate::layout_dom::{ServoDangerousStyleElement, ServoLayoutDomTypeBundle, ServoLayoutNode};
+use crate::layout_api::DangerousStyleNode;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::root::LayoutDom;
+use crate::script::dom::element::parse_a_selector;
+use crate::script::dom::node::{Node, NodeFlags};
+use crate::script::layout_dom::{
+    ServoDangerousStyleElement, ServoLayoutDomTypeBundle, ServoLayoutNode,
+};
+use crate::script_bindings::error::Fallible;
 
 /// A wrapper around [`LayoutDom<_, Node>`] to be used with `stylo` and `selectors`.
 ///

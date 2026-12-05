@@ -18,17 +18,6 @@ use extensions::ExtensionRegistry;
 use hyper_serde::Serde;
 use log::{debug, trace};
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::blob_url_store::{BlobTokenCommunicator, parse_blob_url};
-use net_traits::filemanager_thread::FileTokenCheck;
-use net_traits::pub_domains::public_suffix_list_size_of;
-use net_traits::request::{Destination, PreloadEntry, PreloadId, RequestBuilder, RequestId};
-use net_traits::response::{Response, ResponseInit};
-use net_traits::{
-    AsyncRuntime, CookieData, CookieSource, CoreResourceMsg, CoreResourceThread,
-    CustomResponseMediator, DiscardFetch, FetchChannels, FetchTaskTarget, NetworkError,
-    ResourceFetchTiming, ResourceThreads, ResourceTimingType, WebSocketDomAction,
-    WebSocketNetworkEvent,
-};
 use parking_lot::{Mutex, RwLock};
 use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use profile_traits::mem::{
@@ -48,27 +37,38 @@ use servo_base::generic_channel::{
 use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::async_runtime::{init_async_runtime, spawn_task};
-use crate::connector::{
+use crate::net::async_runtime::{init_async_runtime, spawn_task};
+use crate::net::connector::{
     CACertificates, CertificateErrorOverrideManager, create_http_client, create_tls_config,
 };
-use crate::cookie::ServoCookie;
-use crate::cookie_storage::CookieStorage;
-use crate::embedder::NetToEmbedderMsg;
-use crate::fetch::cors_cache::CorsCache;
-use crate::fetch::fetch_params::{FetchParams, SharedPreloadedResources};
-use crate::fetch::methods::{
+use crate::net::cookie::ServoCookie;
+use crate::net::cookie_storage::CookieStorage;
+use crate::net::embedder::NetToEmbedderMsg;
+use crate::net::fetch::cors_cache::CorsCache;
+use crate::net::fetch::fetch_params::{FetchParams, SharedPreloadedResources};
+use crate::net::fetch::methods::{
     AutoRequestBodyStreamCloser, CancellationListener, FetchContext,
     SharedInflightKeepAliveRecords, WebSocketChannel, fetch,
     transfers_request_body_stream_to_later_manual_redirect,
 };
-use crate::filemanager_thread::FileManager;
-use crate::hsts::{self, HstsList};
-use crate::http_cache::{HttpCache, HttpCacheAssignment};
-use crate::http_loader::{HttpState, http_redirect_fetch};
-use crate::protocols::ProtocolRegistry;
-use crate::request_interceptor::RequestInterceptor;
-use crate::websocket_loader::create_handshake_request;
+use crate::net::filemanager_thread::FileManager;
+use crate::net::hsts::{self, HstsList};
+use crate::net::http_cache::{HttpCache, HttpCacheAssignment};
+use crate::net::http_loader::{HttpState, http_redirect_fetch};
+use crate::net::protocols::ProtocolRegistry;
+use crate::net::request_interceptor::RequestInterceptor;
+use crate::net::websocket_loader::create_handshake_request;
+use crate::net_traits::blob_url_store::{BlobTokenCommunicator, parse_blob_url};
+use crate::net_traits::filemanager_thread::FileTokenCheck;
+use crate::net_traits::pub_domains::public_suffix_list_size_of;
+use crate::net_traits::request::{Destination, PreloadEntry, PreloadId, RequestBuilder, RequestId};
+use crate::net_traits::response::{Response, ResponseInit};
+use crate::net_traits::{
+    AsyncRuntime, CookieData, CookieSource, CoreResourceMsg, CoreResourceThread,
+    CustomResponseMediator, DiscardFetch, FetchChannels, FetchTaskTarget, NetworkError,
+    ResourceFetchTiming, ResourceThreads, ResourceTimingType, WebSocketDomAction,
+    WebSocketNetworkEvent,
+};
 
 /// Load a file with CA certificate and produce a RootCertStore with the results.
 fn load_root_cert_store_from_file(file_path: String) -> io::Result<Vec<CertificateDer<'static>>> {
@@ -213,8 +213,8 @@ fn create_http_states(
         .unwrap_or_default();
     let cookie_jar = config_dir
         .and_then(|config_dir| {
-            crate::cookie_jar_crypto::read_jar(
-                crate::cookie_jar_crypto::system_store().as_ref(),
+            crate::net::cookie_jar_crypto::read_jar(
+                crate::net::cookie_jar_crypto::system_store().as_ref(),
                 config_dir,
             )
         })
@@ -664,8 +664,8 @@ impl ResourceChannelManager {
                     let auth_cache = http_state.auth_cache.read();
                     servo_base::write_json_to_file(&*auth_cache, config_dir, "auth_cache.json");
                     let jar = http_state.cookie_jar.read();
-                    if let Err(error) = crate::cookie_jar_crypto::write_jar(
-                        crate::cookie_jar_crypto::system_store().as_ref(),
+                    if let Err(error) = crate::net::cookie_jar_crypto::write_jar(
+                        crate::net::cookie_jar_crypto::system_store().as_ref(),
                         &*jar,
                         config_dir,
                     ) {
@@ -717,7 +717,7 @@ pub struct AuthCache {
 }
 
 #[cfg(feature = "devtools")]
-type DevtoolsMessage = devtools_traits::DevtoolsControlMsg;
+type DevtoolsMessage = crate::devtools_traits::DevtoolsControlMsg;
 
 #[cfg(not(feature = "devtools"))]
 type DevtoolsMessage = ();

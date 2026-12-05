@@ -9,17 +9,17 @@ use aes_gcm::aead::common::typenum::{U4, U8, U12, U13, U14, U15, U16, U32};
 use aes_gcm::aes::cipher::BlockCipherEncrypt;
 use aes_gcm::{AeadInOut, AesGcm, Key, KeyInit, TagSize as SealedTagSize};
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::KeyUsage;
-use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
-use script_bindings::error::Error;
-use script_bindings::root::DomRoot;
 
-use crate::cryptokey::{CryptoKey, Handle};
-use crate::subtlecrypto::aes_common::AesAlgorithm;
-use crate::subtlecrypto::{
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::KeyUsage;
+use crate::script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::root::DomRoot;
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle};
+use crate::script_webcrypto::subtlecrypto::aes_common::AesAlgorithm;
+use crate::script_webcrypto::subtlecrypto::{
     AesDerivedKeyParams, AesGcmParams, AesKeyGenParams, ExportedKey, aes_common,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#aes-gcm-operations-encrypt>
 pub(crate) fn encrypt<D: Equivalence>(

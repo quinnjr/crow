@@ -9,9 +9,9 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use servo_config::pref;
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
-use crate::protocol::ClientRequest;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::protocol::ClientRequest;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct PreferenceActor {

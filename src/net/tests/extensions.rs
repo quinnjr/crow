@@ -9,6 +9,11 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crow::net::request_interceptor::RequestInterceptor;
+use crow::net_traits::NetworkError;
+use crow::net_traits::blob_url_store::UrlWithBlobClaim;
+use crow::net_traits::request::{RedirectMode, Referrer, RequestBuilder};
+use crow::net_traits::response::{Response, ResponseBody, ResponseType};
 use extensions::dnr::Ruleset;
 use extensions::manifest::Manifest;
 use extensions::web_request::{BlockingResponse, RequestFilter};
@@ -17,11 +22,6 @@ use http::header::{AUTHORIZATION, HeaderMap, HeaderValue};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::request_interceptor::RequestInterceptor;
-use net_traits::NetworkError;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{RedirectMode, Referrer, RequestBuilder};
-use net_traits::response::{Response, ResponseBody, ResponseType};
 use parking_lot::RwLock;
 use servo_base::id::TEST_WEBVIEW_ID;
 use tokio::sync::Mutex as TokioMutex;

@@ -15,7 +15,7 @@ use log::{debug, error};
 use malloc_size_of_derive::MallocSizeOf;
 use servo_base::text::Utf32CodeUnits;
 
-use crate::{GlyphShapingResult, ShapedGlyph, ShapingOptions};
+use crate::fonts::{GlyphShapingResult, ShapedGlyph, ShapingOptions};
 
 /// GlyphEntry is a port of Gecko's CompressedGlyph scheme for storing glyph data compactly.
 ///

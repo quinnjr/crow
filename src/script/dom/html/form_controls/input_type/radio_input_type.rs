@@ -3,34 +3,36 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::DOMString;
-use script_bindings::root::{Dom, DomRoot};
-use script_bindings::traits::DomEventTrait;
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
-use crate::dom::Element;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::element::AttributeMutation;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::form_controls::htmlinputelement::{HTMLInputElement, InputActivationState};
-use crate::dom::html::form_controls::input_type::text_value_widget::TextValueWidget;
-use crate::dom::html::form_controls::input_type::{
+use crate::script::dom::Element;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::element::AttributeMutation;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::form_controls::htmlinputelement::{
+    HTMLInputElement, InputActivationState,
+};
+use crate::script::dom::html::form_controls::input_type::text_value_widget::TextValueWidget;
+use crate::script::dom::html::form_controls::input_type::{
     InputType, SpecificInputActivationType, SpecificInputType, ValueChangeEvents,
 };
-use crate::dom::htmlformelement::{FormControl, HTMLFormElement};
-use crate::dom::input_type::text_input_widget::TextInputWidget;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::{Node, UnbindContext};
-use crate::dom::validation::Validatable;
-use crate::dom::validitystate::ValidationFlags;
+use crate::script::dom::htmlformelement::{FormControl, HTMLFormElement};
+use crate::script::dom::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::{Node, UnbindContext};
+use crate::script::dom::validation::Validatable;
+use crate::script::dom::validitystate::ValidationFlags;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::root::{Dom, DomRoot};
+use crate::script_bindings::traits::DomEventTrait;
 
 #[derive(Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

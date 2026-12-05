@@ -6,8 +6,8 @@
 macro_rules! make_getter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self) -> DOMString {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             element.get_string_attribute(&html5ever::local_name!($htmlname))
         }
@@ -18,8 +18,8 @@ macro_rules! make_getter(
 macro_rules! make_bool_getter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self) -> bool {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             element.has_attribute(&html5ever::local_name!($htmlname))
         }
@@ -29,12 +29,12 @@ macro_rules! make_bool_getter(
 #[macro_export]
 macro_rules! make_limited_int_setter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
-        fn $attr(&self, cx: &mut js::context::JSContext, value: i32) -> $crate::dom::bindings::error::ErrorResult {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+        fn $attr(&self, cx: &mut js::context::JSContext, value: i32) -> $crate::script::dom::bindings::error::ErrorResult {
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
 
             let value = if value < 0 {
-                return Err($crate::dom::bindings::error::Error::IndexSize(None));
+                return Err($crate::script::dom::bindings::error::Error::IndexSize(None));
             } else {
                 value
             };
@@ -50,8 +50,8 @@ macro_rules! make_limited_int_setter(
 macro_rules! make_int_setter(
     ($attr:ident, $htmlname:tt) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: i32) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
 
             let element = self.upcast::<Element>();
             element.set_attribute(cx, &html5ever::local_name!($htmlname), value.into())
@@ -63,8 +63,8 @@ macro_rules! make_int_setter(
 macro_rules! make_int_getter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
         fn $attr(&self) -> i32 {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::element::Element;
             let element = self.upcast::<Element>();
             element.get_int_attribute(&html5ever::local_name!($htmlname), $default)
         }
@@ -79,8 +79,8 @@ macro_rules! make_int_getter(
 macro_rules! make_uint_getter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
         fn $attr(&self) -> u32 {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             element.get_uint_attribute(&html5ever::local_name!($htmlname), $default)
         }
@@ -94,8 +94,8 @@ macro_rules! make_uint_getter(
 macro_rules! make_url_getter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self) -> USVString {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             element.get_url_attribute(&html5ever::local_name!($htmlname))
         }
@@ -106,8 +106,8 @@ macro_rules! make_url_getter(
 macro_rules! make_url_setter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: USVString) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             element.set_url_attribute(cx, &html5ever::local_name!($htmlname), value)
         }
@@ -118,10 +118,10 @@ macro_rules! make_url_setter(
 macro_rules! make_form_action_getter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self) -> DOMString {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
-            let doc = $crate::dom::node::NodeTraits::owner_document(self);
+            let doc = $crate::script::dom::node::NodeTraits::owner_document(self);
             let value = element.get_attribute_string_value(&html5ever::local_name!($htmlname));
             let value = match value {
                 Some(value) if !value.is_empty() => value,
@@ -139,8 +139,8 @@ macro_rules! make_form_action_getter(
 macro_rules! make_labels_getter(
     ( $attr:ident, $memo:ident ) => (
         fn $attr(&self, cx: &mut js::context::JSContext) -> DomRoot<NodeList> {
-            use $crate::dom::html::htmlelement::HTMLElement;
-            use $crate::dom::nodelist::NodeList;
+            use $crate::script::dom::html::htmlelement::HTMLElement;
+            use $crate::script::dom::nodelist::NodeList;
             self.$memo.or_init(|| NodeList::new_labels_list(
                 cx,
                 self.upcast::<Node>().owner_doc().window(),
@@ -162,8 +162,8 @@ macro_rules! make_enumerated_getter(
         empty => $empty:literal
     ) => (
         fn $attr(&self) -> DOMString {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
 
             let value_or_none = self.upcast::<Element>()
                 .get_attribute_string_value(&html5ever::local_name!($htmlname));
@@ -264,8 +264,8 @@ macro_rules! make_enumerated_getter(
 macro_rules! make_setter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: DOMString) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             element.set_string_attribute(cx, &html5ever::local_name!($htmlname), value)
         }
@@ -276,8 +276,8 @@ macro_rules! make_setter(
 macro_rules! make_bool_setter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: bool) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             element.set_bool_attribute(cx, &html5ever::local_name!($htmlname), value)
         }
@@ -288,9 +288,9 @@ macro_rules! make_bool_setter(
 macro_rules! make_uint_setter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: u32) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
-            use $crate::dom::values::UNSIGNED_LONG_MAX;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
+            use $crate::script::dom::values::UNSIGNED_LONG_MAX;
             let value = if value > UNSIGNED_LONG_MAX {
                 $default
             } else {
@@ -309,9 +309,9 @@ macro_rules! make_uint_setter(
 macro_rules! make_clamped_uint_setter(
     ($attr:ident, $htmlname:tt, $min:expr, $max:expr, $default:expr) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: u32) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
-            use $crate::dom::values::UNSIGNED_LONG_MAX;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
+            use $crate::script::dom::values::UNSIGNED_LONG_MAX;
             let value = if value > UNSIGNED_LONG_MAX {
                 $default
             } else {
@@ -327,12 +327,12 @@ macro_rules! make_clamped_uint_setter(
 #[macro_export]
 macro_rules! make_limited_uint_setter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
-        fn $attr(&self, cx: &mut js::context::JSContext, value: u32) -> $crate::dom::bindings::error::ErrorResult {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
-            use $crate::dom::values::UNSIGNED_LONG_MAX;
+        fn $attr(&self, cx: &mut js::context::JSContext, value: u32) -> $crate::script::dom::bindings::error::ErrorResult {
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
+            use $crate::script::dom::values::UNSIGNED_LONG_MAX;
             let value = if value == 0 {
-                return Err($crate::dom::bindings::error::Error::IndexSize(None));
+                return Err($crate::script::dom::bindings::error::Error::IndexSize(None));
             } else if value > UNSIGNED_LONG_MAX {
                 $default
             } else {
@@ -349,8 +349,8 @@ macro_rules! make_limited_uint_setter(
 macro_rules! make_atomic_setter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: DOMString) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             element.set_atomic_attribute(cx, &html5ever::local_name!($htmlname), value)
         }
@@ -361,8 +361,8 @@ macro_rules! make_atomic_setter(
 macro_rules! make_legacy_color_setter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: DOMString) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             use style::attr::AttrValue;
             let element = self.upcast::<Element>();
             let value = AttrValue::from_legacy_color(value.into());
@@ -375,8 +375,8 @@ macro_rules! make_legacy_color_setter(
 macro_rules! make_dimension_setter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: DOMString) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             let value = AttrValue::from_dimension(value.into());
             element.set_attribute(cx, &html5ever::local_name!($htmlname), value)
@@ -388,8 +388,8 @@ macro_rules! make_dimension_setter(
 macro_rules! make_nonzero_dimension_setter(
     ( $attr:ident, $htmlname:tt ) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: DOMString) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
             let element = self.upcast::<Element>();
             let value = AttrValue::from_nonzero_dimension(value.into());
             element.set_attribute(cx, &html5ever::local_name!($htmlname), value)
@@ -402,9 +402,9 @@ macro_rules! make_dimension_uint_getter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
         fn $attr(&self) -> u32 {
             use style::attr::parse_unsigned_integer;
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
-            use $crate::dom::values::UNSIGNED_LONG_MAX;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
+            use $crate::script::dom::values::UNSIGNED_LONG_MAX;
             let element = self.upcast::<Element>();
             element
                 .get_attribute_string_value(&html5ever::local_name!($htmlname))
@@ -428,9 +428,9 @@ macro_rules! make_dimension_uint_getter(
 macro_rules! make_dimension_uint_setter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
         fn $attr(&self, cx: &mut js::context::JSContext, value: u32) {
-            use $crate::dom::bindings::inheritance::Castable;
-            use $crate::dom::element::Element;
-            use $crate::dom::values::UNSIGNED_LONG_MAX;
+            use $crate::script::dom::bindings::inheritance::Castable;
+            use $crate::script::dom::element::Element;
+            use $crate::script::dom::values::UNSIGNED_LONG_MAX;
             let element = self.upcast::<Element>();
             let value = if value > UNSIGNED_LONG_MAX {
                 $default
@@ -452,7 +452,7 @@ macro_rules! unsafe_no_jsmanaged_fields(
     ($($ty:ty),+) => (
         $(
             #[expect(unsafe_code)]
-            unsafe impl $crate::dom::bindings::trace::JSTraceable for $ty {
+            unsafe impl $crate::script::dom::bindings::trace::JSTraceable for $ty {
                 #[inline]
                 unsafe fn trace(&self, _: *mut ::js::jsapi::JSTracer) {
                     // Do nothing
@@ -465,16 +465,16 @@ macro_rules! unsafe_no_jsmanaged_fields(
 /// These are used to generate a event handler which has no special case.
 macro_rules! define_event_handler(
     ($handler: ty, $event_type: ident, $getter: ident, $setter: ident, $setter_fn: ident) => (
-        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<script_bindings::callback::RootedCallback<$handler>> {
-            use crate::dom::bindings::inheritance::Castable;
-            use crate::dom::eventtarget::EventTarget;
+        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<crate::script_bindings::callback::RootedCallback<$handler>> {
+            use crate::script::dom::bindings::inheritance::Castable;
+            use crate::script::dom::eventtarget::EventTarget;
             let eventtarget = self.upcast::<EventTarget>();
             eventtarget.get_event_handler_common(cx, stringify!($event_type))
         }
 
-        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<script_bindings::callback::RootedCallback<$handler>>) {
-            use crate::dom::bindings::inheritance::Castable;
-            use crate::dom::eventtarget::EventTarget;
+        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<crate::script_bindings::callback::RootedCallback<$handler>>) {
+            use crate::script::dom::bindings::inheritance::Castable;
+            use crate::script::dom::eventtarget::EventTarget;
             let eventtarget = self.upcast::<EventTarget>();
             eventtarget.$setter_fn(cx, stringify!($event_type), listener)
         }
@@ -483,7 +483,7 @@ macro_rules! define_event_handler(
 
 macro_rules! define_window_owned_event_handler(
     ($handler: ty, $event_type: ident, $getter: ident, $setter: ident) => (
-        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<script_bindings::callback::RootedCallback<$handler>> {
+        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<crate::script_bindings::callback::RootedCallback<$handler>> {
             let document = self.owner_document();
             if document.has_browsing_context() {
                 document.window().$getter(cx)
@@ -492,7 +492,7 @@ macro_rules! define_window_owned_event_handler(
             }
         }
 
-        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<script_bindings::callback::RootedCallback<$handler>>) {
+        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<crate::script_bindings::callback::RootedCallback<$handler>>) {
             let document = self.owner_document();
             if document.has_browsing_context() {
                 document.window().$setter(cx, listener)
@@ -504,7 +504,7 @@ macro_rules! define_window_owned_event_handler(
 macro_rules! event_handler(
     ($event_type: ident, $getter: ident, $setter: ident) => (
         define_event_handler!(
-            crate::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull,
+            crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull,
             $event_type,
             $getter,
             $setter,
@@ -519,21 +519,21 @@ macro_rules! event_handler(
 /// only to interested pipelines.
 macro_rules! registered_event_handler(
     ($interest:expr, $event_type: ident, $getter: ident, $setter: ident) => (
-        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<script_bindings::callback::RootedCallback<
-            crate::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull,
+        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<crate::script_bindings::callback::RootedCallback<
+            crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull,
         >> {
-            use crate::dom::bindings::inheritance::Castable;
-            use crate::dom::eventtarget::EventTarget;
+            use crate::script::dom::bindings::inheritance::Castable;
+            use crate::script::dom::eventtarget::EventTarget;
             let eventtarget = self.upcast::<EventTarget>();
             eventtarget.get_event_handler_common(cx, stringify!($event_type))
         }
 
-        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<script_bindings::callback::RootedCallback<
-            crate::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull,
+        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<crate::script_bindings::callback::RootedCallback<
+            crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull,
         >>) {
-            use crate::dom::bindings::inheritance::Castable;
-            use crate::dom::bindings::reflector::DomGlobal;
-            use crate::dom::eventtarget::EventTarget;
+            use crate::script::dom::bindings::inheritance::Castable;
+            use crate::script::dom::bindings::reflector::DomGlobal;
+            use crate::script::dom::eventtarget::EventTarget;
             let had_handler = self.$getter(cx).is_some();
             let has_handler = listener.is_some();
             let eventtarget = self.upcast::<EventTarget>();
@@ -550,7 +550,7 @@ macro_rules! registered_event_handler(
 macro_rules! error_event_handler(
     ($event_type: ident, $getter: ident, $setter: ident) => (
         define_event_handler!(
-            crate::dom::bindings::codegen::Bindings::EventHandlerBinding::OnErrorEventHandlerNonNull,
+            crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::OnErrorEventHandlerNonNull,
             $event_type,
             $getter,
             $setter,
@@ -562,7 +562,7 @@ macro_rules! error_event_handler(
 macro_rules! beforeunload_event_handler(
     ($event_type: ident, $getter: ident, $setter: ident) => (
         define_event_handler!(
-            crate::dom::bindings::codegen::Bindings::EventHandlerBinding::OnBeforeUnloadEventHandlerNonNull,
+            crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::OnBeforeUnloadEventHandlerNonNull,
             $event_type,
             $getter,
             $setter,
@@ -574,7 +574,7 @@ macro_rules! beforeunload_event_handler(
 macro_rules! window_owned_event_handler(
     ($event_type: ident, $getter: ident, $setter: ident) => (
         define_window_owned_event_handler!(
-            crate::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull,
+            crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull,
             $event_type,
             $getter,
             $setter
@@ -585,7 +585,7 @@ macro_rules! window_owned_event_handler(
 macro_rules! window_owned_beforeunload_event_handler(
     ($event_type: ident, $getter: ident, $setter: ident) => (
         define_window_owned_event_handler!(
-            crate::dom::bindings::codegen::Bindings::EventHandlerBinding::OnBeforeUnloadEventHandlerNonNull,
+            crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::OnBeforeUnloadEventHandlerNonNull,
             $event_type,
             $getter,
             $setter
@@ -728,7 +728,7 @@ macro_rules! window_event_handlers(
         event_handler!(rejectionhandled, GetOnrejectionhandled,
                        SetOnrejectionhandled);
         registered_event_handler!(
-            servo_constellation_traits::ConstellationInterest::StorageEvent,
+            crate::constellation_traits::ConstellationInterest::StorageEvent,
             storage, GetOnstorage, SetOnstorage
         );
         event_handler!(unhandledrejection, GetOnunhandledrejection,

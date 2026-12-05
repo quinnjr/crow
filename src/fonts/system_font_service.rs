@@ -28,8 +28,8 @@ use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
-use crate::font_store::FontStore;
-use crate::platform::font_list::{
+use crate::fonts::font_store::FontStore;
+use crate::fonts::platform::font_list::{
     default_system_generic_font_family, for_each_available_family, for_each_variation,
 };
 

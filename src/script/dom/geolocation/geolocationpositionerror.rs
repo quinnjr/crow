@@ -5,15 +5,15 @@
 use dom_struct::dom_struct;
 use embedder_traits::{GeolocationError, GeolocationErrorKind};
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::GeolocationPositionErrorBinding::GeolocationPositionErrorConstants::{PERMISSION_DENIED, POSITION_UNAVAILABLE, TIMEOUT};
-use script_bindings::codegen::GenericBindings::GeolocationPositionErrorBinding::GeolocationPositionErrorMethods;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
+use crate::script_bindings::codegen::GenericBindings::GeolocationPositionErrorBinding::GeolocationPositionErrorConstants::{PERMISSION_DENIED, POSITION_UNAVAILABLE, TIMEOUT};
+use crate::script_bindings::codegen::GenericBindings::GeolocationPositionErrorBinding::GeolocationPositionErrorMethods;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub struct GeolocationPositionError {

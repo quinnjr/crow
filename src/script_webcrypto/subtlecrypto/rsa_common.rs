@@ -9,24 +9,24 @@ use rsa::pkcs8::spki::{DecodePublicKey, EncodePublicKey};
 use rsa::pkcs8::{DecodePrivateKey, EncodePrivateKey};
 use rsa::traits::{PrivateKeyParts, PublicKeyParts};
 use rsa::{BoxedUint, PrivateKey, PublicKey};
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
+
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
     CryptoKeyMethods, CryptoKeyPair, KeyType, KeyUsage,
 };
-use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::{
+use crate::script_bindings::codegen::GenericBindings::SubtleCryptoBinding::{
     AlgorithmIdentifier, JsonWebKey, KeyFormat, RsaOtherPrimesInfo,
 };
-use script_bindings::error::Error;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
-use script_bindings::trace::RootedTraceableBox;
-
-use crate::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
-use crate::subtlecrypto::{
+use crate::script_bindings::error::Error;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
+use crate::script_webcrypto::subtlecrypto::{
     CryptoAlgorithm, DigestOperation, ExportedKey, JsonWebKeyHelper, JwkStringField,
     KeyAlgorithmAndDerivatives, NormalizedAlgorithm, RsaHashedImportParams, RsaHashedKeyAlgorithm,
     RsaHashedKeyGenParams, normalize_algorithm,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 pub(crate) enum RsaAlgorithm {
     RsassaPkcs1v1_5,

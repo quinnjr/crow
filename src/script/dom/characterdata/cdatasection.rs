@@ -4,11 +4,11 @@
 
 use dom_struct::dom_struct;
 
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::node::Node;
-use crate::dom::text::Text;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::node::Node;
+use crate::script::dom::text::Text;
 
 #[dom_struct]
 pub(crate) struct CDATASection {

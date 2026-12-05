@@ -6,18 +6,18 @@ use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUCompilationInfoMethods, GPUCompilationInfoWrap,
-};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto_and_wrap};
-use script_bindings::utils::to_frozen_array;
 use webgpu_traits::ShaderCompilationInfo;
 
-use crate::JSTraceable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::gpucompilationmessage::GPUCompilationMessage;
-use crate::traits::Equivalence;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUCompilationInfoMethods, GPUCompilationInfoWrap,
+};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto_and_wrap};
+use crate::script_bindings::utils::to_frozen_array;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::gpucompilationmessage::GPUCompilationMessage;
+use crate::script_webgpu::traits::Equivalence;
 
 #[dom_struct]
 pub struct GPUCompilationInfo<D: DomTypes> {

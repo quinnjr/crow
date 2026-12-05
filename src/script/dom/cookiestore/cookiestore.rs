@@ -11,13 +11,6 @@ use hyper_serde::Serde;
 use itertools::Itertools;
 use js::context::JSContext;
 use js::jsval::NullValue;
-use net_traits::CookieSource::NonHTTP;
-use net_traits::{
-    CookieAsyncResponse, CookieChange, CookieChangeType, CookieData, CoreResourceMsg,
-};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::CookieStoreBinding::CookieSameSite;
-use script_bindings::reflector::reflect_dom_object;
 use servo_base::generic_channel::{GenericCallback, GenericSend, GenericSender};
 use servo_base::id::CookieStoreId;
 use servo_url::ServoUrl;
@@ -25,25 +18,32 @@ use style::Atom;
 use style::str::starts_with_ignore_ascii_case;
 use time::OffsetDateTime;
 
-use crate::dom::bindings::codegen::Bindings::CookieStoreBinding::{
+use crate::net_traits::CookieSource::NonHTTP;
+use crate::net_traits::{
+    CookieAsyncResponse, CookieChange, CookieChangeType, CookieData, CoreResourceMsg,
+};
+use crate::script::dom::bindings::codegen::Bindings::CookieStoreBinding::{
     CookieInit, CookieListItem, CookieStoreDeleteOptions, CookieStoreGetOptions, CookieStoreMethods,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::dom::cookiechangeevent::CookieChangeEvent;
-use crate::dom::document::get_registrable_domain_suffix_of_or_is_equal_to;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::window::Window;
-use crate::dom::{RootedPromise, TracedPromise};
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::cookiechangeevent::CookieChangeEvent;
+use crate::script::dom::document::get_registrable_domain_suffix_of_or_is_equal_to;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::window::Window;
+use crate::script::dom::{RootedPromise, TracedPromise};
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::CookieStoreBinding::CookieSameSite;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableCookieStore {
@@ -268,7 +268,7 @@ fn blocks_third_party_cookies(global: &GlobalScope) -> bool {
         .is_some_and(|window| window.Document().blocks_third_party_cookies())
 }
 
-impl CookieStoreMethods<crate::DomTypeHolder> for CookieStore {
+impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
     /// <https://cookiestore.spec.whatwg.org/#dom-cookiestore-get>
     fn Get(&self, cx: &mut JSContext, name: USVString) -> RootedPromise {
         // 1. Let settings be this’s relevant settings object.

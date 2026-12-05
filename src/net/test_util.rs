@@ -17,8 +17,6 @@ use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use hyper_util::rt::tokio::TokioIo;
-use net_traits::AsyncRuntime;
-use net_traits::blob_url_store::UrlWithBlobClaim;
 use rustls_pki_types::pem::PemObject;
 use rustls_pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use servo_default_resources as _;
@@ -26,10 +24,12 @@ use servo_url::ServoUrl;
 use tokio::net::{TcpListener, TcpStream};
 use tokio_rustls::{self, TlsAcceptor};
 
-use crate::async_runtime::{
+use crate::net::async_runtime::{
     async_runtime_initialized, init_async_runtime, spawn_blocking_task, spawn_task,
 };
-pub use crate::hosts::replace_host_table;
+pub use crate::net::hosts::replace_host_table;
+use crate::net_traits::AsyncRuntime;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 
 static CRT_FILE: &[u8] = include_bytes!("tests/self_signed_certificate_for_testing.crt");
 static PEM_FILE: &[u8] = include_bytes!("tests/privatekey_for_testing.key");

@@ -37,8 +37,8 @@ use webxr_api::{
     ViewerPose, Viewport, Viewports, Views, Visibility,
 };
 
-use crate::SurfmanGL;
-use crate::gl_utils::GlClearer;
+use crate::webxr_backends::SurfmanGL;
+use crate::webxr_backends::gl_utils::GlClearer;
 
 mod input;
 use input::OpenXRInput;

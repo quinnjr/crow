@@ -14,14 +14,14 @@ mod font_context {
     use std::thread;
 
     use app_units::Au;
-    use fonts::{
+    use crow::fonts::{
         FallbackFontSelectionOptions, FontContext, FontDescriptor, FontFamilyDescriptor,
         FontIdentifier, FontSearchScope, FontTemplate, FontTemplateDescriptor, FontTemplates,
         LocalFontIdentifier, SkrifaFont, SystemFontServiceMessage, SystemFontServiceProxy,
         SystemFontServiceProxySender, fallback_font_families,
     };
+    use crow::net_traits::ResourceThreads;
     use icu_locale_core::subtags::Language;
-    use net_traits::ResourceThreads;
     use paint_api::CrossProcessPaintApi;
     use parking_lot::Mutex;
     use servo_arc::Arc as ServoArc;
@@ -176,9 +176,14 @@ mod font_context {
         }
 
         fn add_face(&self, family: &mut FontTemplates, name: &str) {
-            let mut path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "support", "CSSTest"]
-                .iter()
-                .collect();
+            let mut path: PathBuf = [
+                concat!(env!("CARGO_MANIFEST_DIR"), "/../fonts"),
+                "tests",
+                "support",
+                "CSSTest",
+            ]
+            .iter()
+            .collect();
             path.push(format!("{name}.ttf"));
 
             let local_font_identifier = LocalFontIdentifier {

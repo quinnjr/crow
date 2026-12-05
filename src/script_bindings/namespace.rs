@@ -11,10 +11,10 @@ use js::context::JSContext;
 use js::jsapi::{JSClass, JSFunctionSpec, JSPropertySpec};
 use js::rust::{HandleObject, MutableHandleObject};
 
-use crate::DomTypes;
-use crate::constant::ConstantSpec;
-use crate::guard::Guard;
-use crate::interface::{create_object, define_on_global_object};
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::constant::ConstantSpec;
+use crate::script_bindings::guard::Guard;
+use crate::script_bindings::interface::{create_object, define_on_global_object};
 
 /// The class of a namespace object.
 #[derive(Clone, Copy)]

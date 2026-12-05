@@ -2,12 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use script_bindings::root::DomRoot;
-
-use crate::dom::html::htmlheadelement::HTMLHeadElement;
-use crate::dom::node::NodeTraits;
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::html::htmlheadelement::HTMLHeadElement;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::root::DomRoot;
 
 pub(crate) fn load_script(head: &HTMLHeadElement) {
     let doc = head.owner_document();

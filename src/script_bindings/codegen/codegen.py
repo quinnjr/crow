@@ -3120,8 +3120,15 @@ def DomTypes(
                 namespace = f"{toBindingPath(descriptor)}"
                 traits += [f"crate::codegen::GenericBindings::{namespace}::{iface_name}Methods<Self>"]
             isPromise = firstCap(iface_name) == "Promise"
+            # A namespace is implemented by a plain struct, not a reflected DOM
+            # object, so it is not must_root.
+            mustRoot = (
+                ""
+                if descriptor.interface.isNamespace()
+                else "    #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]\n"
+            )
             elements += [
-                CGGeneric("    #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]\n"),
+                CGGeneric(mustRoot),
                 CGGeneric(
                     "    #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_in_rc)]\n"
                     if isPromise

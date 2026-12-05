@@ -14,9 +14,9 @@ use embedder_traits::{EventLoopWaker, ShutdownState};
 use paint_api::{PaintMessage, PaintProxy};
 use profile_traits::{mem, time};
 use servo_base::generic_channel::RoutedReceiver;
-use servo_constellation_traits::EmbedderToConstellationMessage;
 
-pub use crate::paint::{Paint, WebRenderDebugOption};
+use crate::constellation_traits::EmbedderToConstellationMessage;
+pub use crate::paint::paint::{Paint, WebRenderDebugOption};
 
 #[macro_use]
 mod tracing;

@@ -9,12 +9,8 @@ use std::sync::atomic;
 use std::sync::atomic::AtomicU64;
 
 use accesskit::{ActionRequest, NodeId, Role};
-use layout_api::{
-    AccessibilityActionRequest, AccessibilityDamage, LayoutNode, node_id_from_scroll_id,
-};
 use paint_api::display_list::SpatialTreeNodeInfo;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script::layout_dom::ServoLayoutNode;
 use servo_base::Epoch;
 use servo_base::print_tree::PrintTree;
 use servo_config::opts::{self, DiagnosticsLogging, DiagnosticsLoggingOption};
@@ -24,8 +20,12 @@ use webrender_api::ExternalScrollId;
 use webrender_api::units::LayoutVector2D;
 
 use super::accessibility_node::{AccessibilityNode, DirtyState};
-use crate::ArcRefCell;
-use crate::accessibility::{AccessibilityContext, AccessibilityDamageMap};
+use crate::layout::ArcRefCell;
+use crate::layout::accessibility::{AccessibilityContext, AccessibilityDamageMap};
+use crate::layout_api::{
+    AccessibilityActionRequest, AccessibilityDamage, LayoutNode, node_id_from_scroll_id,
+};
+use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(Debug, Default)]
 pub struct UpdateCounters {

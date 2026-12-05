@@ -4,17 +4,17 @@
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_media::streams::device_monitor::MediaDeviceKind as ServoMediaDeviceKind;
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::MediaDeviceInfoBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::MediaDeviceInfoBinding::{
     MediaDeviceInfoMethods, MediaDeviceKind,
 };
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct MediaDeviceInfo {
@@ -59,7 +59,7 @@ impl MediaDeviceInfo {
     }
 }
 
-impl MediaDeviceInfoMethods<crate::DomTypeHolder> for MediaDeviceInfo {
+impl MediaDeviceInfoMethods<crate::script::DomTypeHolder> for MediaDeviceInfo {
     /// <https://w3c.github.io/mediacapture-main/#dom-mediadeviceinfo-deviceid>
     fn DeviceId(&self) -> DOMString {
         self.device_id.clone().root()

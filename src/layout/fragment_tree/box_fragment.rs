@@ -22,18 +22,18 @@ use style::logical_geometry::WritingMode;
 use style::properties::ComputedValues;
 
 use super::{BaseFragment, BaseFragmentInfo, CollapsedBlockMargins, Fragment, FragmentFlags};
-use crate::SharedStyle;
-use crate::display_list::{ClipId, ToWebRender};
-use crate::formatting_contexts::Baselines;
-use crate::fragment_tree::debug::{PrintableRect, PrintableSides};
-use crate::fragment_tree::{CumulativeContentRectCalculation, FragmentChildren};
-use crate::geom::{
+use crate::layout::SharedStyle;
+use crate::layout::display_list::{ClipId, ToWebRender};
+use crate::layout::formatting_contexts::Baselines;
+use crate::layout::fragment_tree::debug::{PrintableRect, PrintableSides};
+use crate::layout::fragment_tree::{CumulativeContentRectCalculation, FragmentChildren};
+use crate::layout::geom::{
     AuOrAuto, LogicalSides, LogicalVec2, PhysicalPoint, PhysicalRect, PhysicalSides,
     SyncPhysicalRectAu,
 };
-use crate::style_ext::{ComputedValuesExt, PaddingBorderMargin};
-use crate::table::SpecificTableGridInfo;
-use crate::taffy::SpecificTaffyGridInfo;
+use crate::layout::style_ext::{ComputedValuesExt, PaddingBorderMargin};
+use crate::layout::table::SpecificTableGridInfo;
+use crate::layout::taffy::SpecificTaffyGridInfo;
 
 /// Describes how a [`BoxFragment`] paints its background.
 #[derive(Clone, MallocSizeOf)]

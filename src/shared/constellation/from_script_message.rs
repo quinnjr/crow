@@ -9,8 +9,6 @@ use std::fmt;
 use std::sync::Arc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-#[cfg(feature = "devtools")]
-use devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
 use embedder_traits::user_contents::UserContentManagerId;
 use embedder_traits::{
     AnimationState, FocusSequenceNumber, JSValue, JavaScriptEvaluationError,
@@ -21,12 +19,6 @@ use euclid::default::Size2D as UntypedSize2D;
 use fonts_traits::SystemFontServiceProxySender;
 use http::{HeaderMap, Method};
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    Destination, InsecureRequestsPolicy, NetworkPartitionKey, Referrer, RequestBody,
-    UpgradeInsecureNavigations,
-};
-use net_traits::{ReferrerPolicy, ResourceThreads};
 use paint_api::CrossProcessPaintApi;
 use profile_traits::mem::MemoryReportResult;
 use profile_traits::{mem, time as profile_time};
@@ -39,9 +31,6 @@ use servo_base::id::{
     MessagePortRouterId, PipelineId, ScriptEventLoopId, ServiceWorkerId,
     ServiceWorkerRegistrationId, WebViewId, WorkerId,
 };
-use servo_canvas_traits::canvas::{CanvasId, CanvasMsg};
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLChan;
 use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
 use storage_traits::StorageThreads;
 use storage_traits::webstorage_thread::WebStorageType;
@@ -49,11 +38,22 @@ use strum::IntoStaticStr;
 #[cfg(feature = "webgpu")]
 use webgpu_traits::{WebGPU, WebGPUAdapterResponse};
 
-use crate::structured_data::{BroadcastChannelMsg, StructuredSerializedData};
-use crate::{
+use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::WebGLChan;
+use crate::constellation_traits::structured_data::{BroadcastChannelMsg, StructuredSerializedData};
+use crate::constellation_traits::{
     LogEntry, MessagePortMsg, PortMessageTask, PortTransferInfo, SessionHistoryTraversalRequest,
     WindowSizeType,
 };
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    Destination, InsecureRequestsPolicy, NetworkPartitionKey, Referrer, RequestBody,
+    UpgradeInsecureNavigations,
+};
+use crate::net_traits::{ReferrerPolicy, ResourceThreads};
 
 pub type ScriptToConstellationSender =
     GenericSender<(WebViewId, PipelineId, ScriptToConstellationMessage)>;

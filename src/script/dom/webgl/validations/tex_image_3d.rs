@@ -4,15 +4,15 @@
 
 use js::jsapi::Type;
 use js::typedarray::ArrayBufferView;
-use servo_canvas_traits::webgl::WebGLError::*;
-use servo_canvas_traits::webgl::{TexDataType, TexFormat};
 
 use super::WebGLValidator;
 use super::tex_image_2d::{TexImageValidationError, bound_texture, validate_internal_format};
 use super::types::TexImageTarget;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
-use crate::dom::webgl::webgltexture::WebGLTexture;
+use crate::canvas_traits::webgl::WebGLError::*;
+use crate::canvas_traits::webgl::{TexDataType, TexFormat};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::webgl::webgltexture::WebGLTexture;
 
 pub(crate) struct CommonTexImage3DValidator<'a> {
     context: &'a WebGLRenderingContext,

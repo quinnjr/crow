@@ -5,15 +5,15 @@
 use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 
-use crate::dom::bindings::codegen::Bindings::RTCErrorBinding::{
+use crate::script::dom::bindings::codegen::Bindings::RTCErrorBinding::{
     RTCErrorDetailType, RTCErrorInit, RTCErrorMethods,
 };
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::domexception::DOMException;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::domexception::DOMException;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct RTCError {
@@ -67,7 +67,7 @@ impl RTCError {
     }
 }
 
-impl RTCErrorMethods<crate::DomTypeHolder> for RTCError {
+impl RTCErrorMethods<crate::script::DomTypeHolder> for RTCError {
     /// <https://www.w3.org/TR/webrtc/#dom-rtcerror-constructor>
     fn Constructor(
         cx: &mut JSContext,

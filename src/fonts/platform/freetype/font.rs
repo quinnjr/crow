@@ -22,10 +22,10 @@ use style::Zero;
 use webrender_api::{FontInstanceFlags, FontInstancePlatformOptions, FontVariation};
 
 use super::library_handle::FreeTypeLibraryHandle;
-use crate::FontData;
-use crate::font::{FontMetrics, FontTableMethods, FractionalPixel, PlatformFontMethods};
-use crate::glyph::GlyphId;
-use crate::platform::freetype::freetype_face::{
+use crate::fonts::FontData;
+use crate::fonts::font::{FontMetrics, FontTableMethods, FractionalPixel, PlatformFontMethods};
+use crate::fonts::glyph::GlyphId;
+use crate::fonts::platform::freetype::freetype_face::{
     FALLBACK_HINTING_STYLE, FontBackingStore, FreeTypeFace,
 };
 

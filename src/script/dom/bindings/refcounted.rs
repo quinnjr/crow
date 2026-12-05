@@ -4,7 +4,7 @@
 
 //! A generic, safe mechanism by which Promise objects can be pinned and transferred
 //! between threads (or intra-thread for asynchronous events). See more information in
-//! script_bindings::refcounted
+//! crate::script_bindings::refcounted
 
 use std::cell::RefCell;
 use std::sync::{Arc, Weak};
@@ -15,13 +15,13 @@ use js::conversions::ToJSValConvertible;
 use js::jsapi::JSTracer;
 use js::rust::Trace;
 use rustc_hash::FxHashMap;
-use script_bindings::error::Error;
-use script_bindings::interfaces::ThreadTrustedPromiseHelpers;
-pub(crate) use script_bindings::refcounted::Trusted;
-use script_bindings::reflector::DomObject;
 
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::tasks::task::TaskOnce;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::interfaces::ThreadTrustedPromiseHelpers;
+pub(crate) use crate::script_bindings::refcounted::Trusted;
+use crate::script_bindings::reflector::DomObject;
 
 thread_local!(pub(super) static LIVE_PROMISE_REFERENCES: LivePromiseReferences =
     LivePromiseReferences {
@@ -169,7 +169,7 @@ impl Drop for TrustedPromise {
     }
 }
 
-impl ThreadTrustedPromiseHelpers<crate::DomTypeHolder> for TrustedPromise {
+impl ThreadTrustedPromiseHelpers<crate::script::DomTypeHolder> for TrustedPromise {
     type StackRoot = RootedPromise;
 
     fn root(self, cx: &JSContext) -> RootedPromise {
@@ -190,6 +190,6 @@ pub(crate) unsafe fn trace_refcounted_objects(tracer: *mut JSTracer) {
     });
     trace!("tracing live refcounted references");
     unsafe {
-        script_bindings::refcounted::trace_live_domreferences(tracer);
+        crate::script_bindings::refcounted::trace_live_domreferences(tracer);
     }
 }

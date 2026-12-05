@@ -15,7 +15,7 @@ use servo_url::{ImmutableOrigin, ServoUrl};
 use url::Url;
 use uuid::Uuid;
 
-use crate::{
+use crate::net_traits::{
     BlobTokenRefreshRequest, BlobTokenRevocationRequest, CoreResourceMsg, FileManagerThreadMsg,
     ResourceThreads,
 };

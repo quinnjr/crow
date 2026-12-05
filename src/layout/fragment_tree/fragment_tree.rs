@@ -12,8 +12,8 @@ use servo_base::print_tree::PrintTree;
 use style::computed_values::position::T as Position;
 
 use super::{BoxFragment, Fragment};
-use crate::fragment_tree::FragmentFlags;
-use crate::geom::PhysicalRect;
+use crate::layout::fragment_tree::FragmentFlags;
+use crate::layout::geom::PhysicalRect;
 
 #[derive(MallocSizeOf)]
 pub struct FragmentTree {

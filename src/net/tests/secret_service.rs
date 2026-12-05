@@ -16,9 +16,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use crow::net::cookie_jar_crypto::secret_service::{BUS_NAME, Store};
+use crow::net::cookie_jar_crypto::*;
 use keyring_core::{CredentialStore, Entry, Error};
-use net::cookie_jar_crypto::secret_service::{BUS_NAME, Store};
-use net::cookie_jar_crypto::*;
 use zbus::blocking::Connection;
 use zbus::blocking::connection::Builder;
 use zbus::object_server::SignalEmitter;

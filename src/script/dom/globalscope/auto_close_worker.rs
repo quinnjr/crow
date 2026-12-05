@@ -8,8 +8,8 @@ use std::thread::JoinHandle;
 
 use crossbeam_channel::Sender;
 
-use crate::dom::dedicatedworkerglobalscope::DedicatedWorkerControlMsg;
-use crate::runtime::script_runtime::ThreadSafeJSContext;
+use crate::script::dom::dedicatedworkerglobalscope::DedicatedWorkerControlMsg;
+use crate::script::runtime::script_runtime::ThreadSafeJSContext;
 
 #[derive(JSTraceable, MallocSizeOf)]
 pub(crate) struct AutoCloseWorker {

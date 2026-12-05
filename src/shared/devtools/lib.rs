@@ -12,8 +12,6 @@
 //! supported either. For JSON serialization it is preferred to use a wrapper
 //! struct in the devtools crate instead.
 
-#![crate_name = "devtools_traits"]
-#![crate_type = "rlib"]
 #![deny(unsafe_code)]
 
 use core::fmt;
@@ -25,9 +23,6 @@ pub use embedder_traits::ConsoleLogLevel;
 use embedder_traits::Theme;
 use http::{HeaderMap, Method};
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::TlsSecurityInfo;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::Destination;
 use profile_traits::mem::ReportsChan;
 use serde::de::{Error, Visitor};
 use serde::{Deserialize, Serialize};
@@ -37,6 +32,10 @@ pub use servo_base::id::WorkerId;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 use servo_url::ServoUrl;
 use uuid::Uuid;
+
+use crate::net_traits::TlsSecurityInfo;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::request::Destination;
 
 // Information would be attached to NewGlobal to be received and show in devtools.
 // Extend these fields if we need more information.

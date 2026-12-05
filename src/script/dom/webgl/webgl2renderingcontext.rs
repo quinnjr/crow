@@ -16,71 +16,71 @@ use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, U
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
 use pixels::{Alpha, Snapshot};
-use script_bindings::interfaces::WebGL2RenderingContextHelpers;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{self, GenericSharedMemory};
-use servo_canvas_traits::webgl::WebGLError::*;
-use servo_canvas_traits::webgl::{
-    AlphaTreatment, GLContextAttributes, InternalFormatParameter, TexComponentType, TexDataType,
-    TexFormat, WebGLCommand, WebGLContextId, WebGLResult, WebGLVersion, YAxisTreatment,
-    webgl_channel,
-};
 use servo_config::pref;
 use url::Host;
 use webrender_api::ImageKey;
 
 use super::validations::types::TexImageTarget;
-use crate::canvas_context::CanvasContext;
+use crate::canvas_traits::webgl::WebGLError::*;
+use crate::canvas_traits::webgl::{
+    AlphaTreatment, GLContextAttributes, InternalFormatParameter, TexComponentType, TexDataType,
+    TexFormat, WebGLCommand, WebGLContextId, WebGLResult, WebGLVersion, YAxisTreatment,
+    webgl_channel,
+};
+use crate::script::canvas_context::CanvasContext;
 #[cfg(feature = "webxr")]
-use crate::dom::RootedPromise;
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::{
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::{
     WebGL2RenderingContextConstants as constants, WebGL2RenderingContextMethods,
 };
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::{
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::{
     TexImageSource, WebGLContextAttributes, WebGLRenderingContextMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
     ArrayBufferViewOrArrayBuffer, Float32ArrayOrUnrestrictedFloatSequence,
     HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas,
     Int32ArrayOrLongSequence, Uint32ArrayOrUnsignedLongSequence,
 };
-use crate::dom::bindings::error::{ErrorResult, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::{ErrorResult, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
 #[cfg(feature = "webxr")]
-use crate::dom::promise::Promise;
-use crate::dom::webgl::validations::WebGLValidator;
-use crate::dom::webgl::validations::tex_image_2d::{
+use crate::script::dom::promise::Promise;
+use crate::script::dom::webgl::validations::WebGLValidator;
+use crate::script::dom::webgl::validations::tex_image_2d::{
     TexImage2DValidator, TexImage2DValidatorResult, TexStorageValidator, TexStorageValidatorResult,
 };
-use crate::dom::webgl::validations::tex_image_3d::{
+use crate::script::dom::webgl::validations::tex_image_3d::{
     TexImage3DValidator, TexImage3DValidatorResult,
 };
-use crate::dom::webgl::vertexarrayobject::VertexAttribPointerKind;
-use crate::dom::webgl::webglactiveinfo::WebGLActiveInfo;
-use crate::dom::webgl::webglbuffer::WebGLBuffer;
-use crate::dom::webgl::webglframebuffer::{
+use crate::script::dom::webgl::vertexarrayobject::VertexAttribPointerKind;
+use crate::script::dom::webgl::webglactiveinfo::WebGLActiveInfo;
+use crate::script::dom::webgl::webglbuffer::WebGLBuffer;
+use crate::script::dom::webgl::webglframebuffer::{
     CompleteForRendering, WebGLFramebuffer, WebGLFramebufferAttachmentRoot,
 };
-use crate::dom::webgl::webglprogram::WebGLProgram;
-use crate::dom::webgl::webglquery::WebGLQuery;
-use crate::dom::webgl::webglrenderbuffer::{WebGLRenderbuffer, renderbuffer_format};
-use crate::dom::webgl::webglrenderingcontext::{
+use crate::script::dom::webgl::webglprogram::WebGLProgram;
+use crate::script::dom::webgl::webglquery::WebGLQuery;
+use crate::script::dom::webgl::webglrenderbuffer::{WebGLRenderbuffer, renderbuffer_format};
+use crate::script::dom::webgl::webglrenderingcontext::{
     Operation, TexPixels, TexSource, VertexAttrib, WebGLRenderingContext, bytes_per_pixel,
     uniform_get, uniform_typed,
 };
-use crate::dom::webgl::webglsampler::{WebGLSampler, WebGLSamplerValue};
-use crate::dom::webgl::webglshader::WebGLShader;
-use crate::dom::webgl::webglshaderprecisionformat::WebGLShaderPrecisionFormat;
-use crate::dom::webgl::webglsync::WebGLSync;
-use crate::dom::webgl::webgltexture::WebGLTexture;
-use crate::dom::webgl::webgltransformfeedback::WebGLTransformFeedback;
-use crate::dom::webgl::webgluniformlocation::WebGLUniformLocation;
-use crate::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
-use crate::dom::window::Window;
+use crate::script::dom::webgl::webglsampler::{WebGLSampler, WebGLSamplerValue};
+use crate::script::dom::webgl::webglshader::WebGLShader;
+use crate::script::dom::webgl::webglshaderprecisionformat::WebGLShaderPrecisionFormat;
+use crate::script::dom::webgl::webglsync::WebGLSync;
+use crate::script::dom::webgl::webgltexture::WebGLTexture;
+use crate::script::dom::webgl::webgltransformfeedback::WebGLTransformFeedback;
+use crate::script::dom::webgl::webgluniformlocation::WebGLUniformLocation;
+use crate::script::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
+use crate::script::dom::window::Window;
+use crate::script_bindings::interfaces::WebGL2RenderingContextHelpers;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable, MallocSizeOf)]
@@ -707,7 +707,7 @@ impl WebGL2RenderingContext {
         pname: u32,
         mut rval: MutableHandleValue,
     ) -> WebGLResult<()> {
-        use crate::dom::webgl::webglframebuffer::WebGLFramebufferAttachmentRoot::{
+        use crate::script::dom::webgl::webglframebuffer::WebGLFramebufferAttachmentRoot::{
             Renderbuffer, Texture,
         };
 
@@ -1053,7 +1053,7 @@ impl CanvasContext for WebGL2RenderingContext {
     }
 }
 
-impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingContext {
+impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2RenderingContext {
     /// <https://www.khronos.org/registry/webgl/specs/latest/1.0/#5.14.1>
     fn Canvas(&self) -> RootedHTMLCanvasElementOrOffscreenCanvas {
         self.base.Canvas()

@@ -14,7 +14,6 @@ use std::thread;
 use log::warn;
 use malloc_size_of::MallocSizeOf;
 use malloc_size_of_derive::MallocSizeOf;
-use net_traits::pub_domains::registered_domain_name;
 use profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
 };
@@ -29,8 +28,9 @@ use servo_url::{ImmutableOrigin, ServoUrl};
 use storage_traits::webstorage_thread::{OriginDescriptor, WebStorageThreadMsg, WebStorageType};
 use uuid::Uuid;
 
-use crate::webstorage::engines::WebStorageEngine;
-use crate::webstorage::engines::sqlite::SqliteEngine;
+use crate::net_traits::pub_domains::registered_domain_name;
+use crate::storage::webstorage::engines::WebStorageEngine;
+use crate::storage::webstorage::engines::sqlite::SqliteEngine;
 
 const QUOTA_SIZE_LIMIT: usize = 5 * 1024 * 1024;
 

@@ -13,10 +13,7 @@ use background_hang_monitor_api::{BackgroundHangMonitorControlMsg, HangAlert};
 use embedder_traits::ScriptToEmbedderChan;
 #[cfg(feature = "multiprocess")]
 use embedder_traits::resources::ResourceBytes;
-use layout_api::ScriptThreadFactory;
 use log::error;
-use media::WindowGLContext;
-use script_traits::{InitialScriptState, ScriptThreadMessage};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{GenericReceiver, GenericSender, SendError};
 use servo_base::id::ScriptEventLoopId;
@@ -24,9 +21,12 @@ use servo_base::id::ScriptEventLoopId;
 use servo_config::opts::{self, Opts};
 #[cfg(feature = "multiprocess")]
 use servo_config::prefs::{self, Preferences};
-use servo_constellation_traits::ServiceWorkerManagerFactory;
 
-use crate::Constellation;
+use crate::constellation::Constellation;
+use crate::constellation_traits::ServiceWorkerManagerFactory;
+use crate::layout_api::ScriptThreadFactory;
+use crate::media_thread::WindowGLContext;
+use crate::script_traits::{InitialScriptState, ScriptThreadMessage};
 
 /// <https://html.spec.whatwg.org/multipage/#event-loop>
 pub struct EventLoop {
@@ -156,16 +156,20 @@ impl EventLoop {
         let (lifeline_sender, lifeline_receiver) =
             servo_base::generic_channel::channel().expect("Failed to create lifeline channel");
 
-        let process = crate::sandboxing::spawn_multiprocess(
-            crate::UnprivilegedContent::ScriptEventLoop(NewScriptEventLoopProcessInfo {
-                initial_script_state,
-                constellation_to_bhm_receiver: backgrond_hand_monitor_receiver,
-                bhm_to_constellation_sender: constellation.background_hang_monitor_sender.clone(),
-                lifeline_sender,
-                opts: (*opts::get()).clone(),
-                prefs: Box::new(prefs::get().clone()),
-                broken_image_icon_data: constellation.broken_image_icon_data.clone(),
-            }),
+        let process = crate::constellation::sandboxing::spawn_multiprocess(
+            crate::constellation::UnprivilegedContent::ScriptEventLoop(
+                NewScriptEventLoopProcessInfo {
+                    initial_script_state,
+                    constellation_to_bhm_receiver: backgrond_hand_monitor_receiver,
+                    bhm_to_constellation_sender: constellation
+                        .background_hang_monitor_sender
+                        .clone(),
+                    lifeline_sender,
+                    opts: (*opts::get()).clone(),
+                    prefs: Box::new(prefs::get().clone()),
+                    broken_image_icon_data: constellation.broken_image_icon_data.clone(),
+                },
+            ),
         )?;
 
         let crossbeam_receiver = lifeline_receiver.route_preserving_errors();

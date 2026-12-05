@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow::net::http_cache::{CacheKey, HttpCache, HttpCacheAssignment, ValidationStatus, refresh};
+use crow::net_traits::blob_url_store::UrlWithBlobClaim;
+use crow::net_traits::request::{Referrer, RequestBuilder};
+use crow::net_traits::response::{Response, ResponseBody};
+use crow::net_traits::{ResourceFetchTiming, ResourceTimingType};
 use http::header::{CACHE_CONTROL, CONTENT_LENGTH, CONTENT_RANGE, EXPIRES, HeaderValue, RANGE};
 use http::{HeaderMap, StatusCode};
-use net::http_cache::{CacheKey, HttpCache, HttpCacheAssignment, ValidationStatus, refresh};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{Referrer, RequestBuilder};
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{ResourceFetchTiming, ResourceTimingType};
 use servo_base::id::TEST_PIPELINE_ID;
 use servo_config::prefs::Preferences;
 use servo_url::ServoUrl;
@@ -120,7 +120,7 @@ async fn test_skip_incomplete_cache_for_range_request_with_no_end_bound() {
     );
 }
 
-fn build_stale_while_revalidate_test_request() -> net_traits::request::Request {
+fn build_stale_while_revalidate_test_request() -> crow::net_traits::request::Request {
     let url = ServoUrl::parse("https://servo.org").unwrap();
     RequestBuilder::new(
         None,

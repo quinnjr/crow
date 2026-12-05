@@ -4,6 +4,7 @@
 
 use std::path::PathBuf;
 
+use crow::storage::ClientStorageThreadFactory;
 use rusqlite::Connection;
 use servo_base::generic_channel;
 use servo_base::generic_channel::GenericCallback;
@@ -11,7 +12,6 @@ use servo_base::id::{
     BrowsingContextId, PIPELINE_NAMESPACE, PipelineNamespace, PipelineNamespaceId, WebViewId,
 };
 use servo_url::ServoUrl;
-use storage::ClientStorageThreadFactory;
 use storage_traits::client_storage::{
     ClientStorageThreadHandle, ClientStorageThreadMessage, StorageIdentifier, StorageProxyMap,
     StorageType,

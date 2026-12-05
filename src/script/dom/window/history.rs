@@ -10,31 +10,31 @@ use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue, UndefinedValue};
 use js::rust::{HandleValue, MutableHandleValue};
-use net_traits::CoreResourceMsg;
 use profile_traits::generic_channel;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::GenericSend;
 use servo_base::id::HistoryStateId;
-use servo_constellation_traits::{
+use servo_url::ServoUrl;
+
+use crate::constellation_traits::{
     HistoryTraversalSource, ScriptToConstellationMessage, SessionHistoryTraversalRequest,
     StructuredSerializedData, TraversalDirection,
 };
-use servo_url::ServoUrl;
-
-use crate::dom::bindings::codegen::Bindings::HistoryBinding::HistoryMethods;
-use crate::dom::bindings::codegen::Bindings::LocationBinding::Location_Binding::LocationMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::structuredclone;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::hashchangeevent::HashChangeEvent;
-use crate::dom::popstateevent::PopStateEvent;
-use crate::dom::window::Window;
+use crate::net_traits::CoreResourceMsg;
+use crate::script::dom::bindings::codegen::Bindings::HistoryBinding::HistoryMethods;
+use crate::script::dom::bindings::codegen::Bindings::LocationBinding::Location_Binding::LocationMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::hashchangeevent::HashChangeEvent;
+use crate::script::dom::popstateevent::PopStateEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 enum PushOrReplace {
     Push,
@@ -338,7 +338,7 @@ impl History {
     }
 }
 
-impl HistoryMethods<crate::DomTypeHolder> for History {
+impl HistoryMethods<crate::script::DomTypeHolder> for History {
     /// <https://html.spec.whatwg.org/multipage/#dom-history-state>
     fn GetState(&self, _cx: &mut JSContext, mut retval: MutableHandleValue) -> Fallible<()> {
         if !self.window.Document().is_fully_active() {

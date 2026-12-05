@@ -14,11 +14,11 @@ use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::tab::TabDescriptorActor;
-use crate::protocol::ClientRequest;
-use crate::{EmptyReplyMsg, RootActor, StreamId};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::tab::TabDescriptorActor;
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{EmptyReplyMsg, RootActor, StreamId};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -7,12 +7,6 @@ use std::fmt::Write as _;
 use std::ptr::{self, NonNull};
 use std::slice;
 
-#[cfg(feature = "devtools")]
-use devtools_traits::{
-    ConsoleMessage, ConsoleMessageFields, DebuggerValue, FunctionPreview, ObjectPreview,
-    PropertyDescriptor as DevtoolsPropertyDescriptor, ScriptToDevtoolsControlMsg, StackFrame,
-    get_time_stamp,
-};
 use embedder_traits::{ConsoleLogLevel, EmbedderMsg};
 use js::context::JSContext;
 use js::conversions::jsstr_to_string;
@@ -35,23 +29,29 @@ use js::rust::wrappers2::{
 #[cfg(feature = "devtools")]
 use js::rust::{CapturedJSStack, describe_scripted_caller, for_of};
 use js::rust::{HandleObject, HandleValue, IdVector, ToNumber, ToString};
+
 #[cfg(feature = "devtools")]
-use script_bindings::codegen::PrototypeList::proto_id_to_name;
-use script_bindings::conversions::get_dom_class;
-use script_bindings::js::{
+use crate::devtools_traits::{
+    ConsoleMessage, ConsoleMessageFields, DebuggerValue, FunctionPreview, ObjectPreview,
+    PropertyDescriptor as DevtoolsPropertyDescriptor, ScriptToDevtoolsControlMsg, StackFrame,
+    get_time_stamp,
+};
+use crate::script::dom::bindings::codegen::Bindings::ConsoleBinding::consoleMethods;
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::error::report_pending_exception;
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+#[cfg(feature = "devtools")]
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+#[cfg(feature = "devtools")]
+use crate::script_bindings::codegen::PrototypeList::proto_id_to_name;
+use crate::script_bindings::conversions::get_dom_class;
+use crate::script_bindings::js::{
     GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetPropertyById, JS_GetPrototype,
     JS_IdToValue,
 };
-
-use crate::dom::bindings::codegen::Bindings::ConsoleBinding::consoleMethods;
-#[cfg(feature = "devtools")]
-use crate::dom::bindings::error::report_pending_exception;
-#[cfg(feature = "devtools")]
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-#[cfg(feature = "devtools")]
-use crate::dom::workerglobalscope::WorkerGlobalScope;
 
 /// The maximum object depth logged by console methods.
 const MAX_LOG_DEPTH: usize = 10;
@@ -59,7 +59,6 @@ const MAX_LOG_DEPTH: usize = 10;
 const MAX_LOG_CHILDREN: usize = 15;
 
 /// <https://developer.mozilla.org/en-US/docs/Web/API/Console>
-#[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 pub(crate) struct Console;
 
 impl Console {
@@ -1146,7 +1145,7 @@ enum IncludeStackTrace {
     No,
 }
 
-impl consoleMethods<crate::DomTypeHolder> for Console {
+impl consoleMethods<crate::script::DomTypeHolder> for Console {
     /// <https://developer.mozilla.org/en-US/docs/Web/API/Console/log>
     fn Log(cx: &mut JSContext, global: &GlobalScope, messages: Vec<HandleValue>) {
         Console::method(

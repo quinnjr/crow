@@ -12,9 +12,27 @@ use std::time::{Duration, SystemTime};
 
 use content_security_policy as csp;
 use crossbeam_channel::{Sender, unbounded};
-use devtools_traits::{
+use crow::devtools_traits::{
     HttpRequest as DevtoolsHttpRequest, HttpResponse as DevtoolsHttpResponse,
     HttpResponseBody as DevtoolsHttpResponseBody,
+};
+use crow::net::async_runtime::spawn_blocking_task;
+use crow::net::connector::CACertificates;
+use crow::net::fetch::cors_cache::CorsCache;
+use crow::net::fetch::methods::{self, FetchContext};
+use crow::net::filemanager_thread::FileManager;
+use crow::net::hsts::HstsEntry;
+use crow::net::protocols::ProtocolRegistry;
+use crow::net::request_interceptor::RequestInterceptor;
+use crow::net_traits::blob_url_store::{BlobTokenCommunicator, UrlWithBlobClaim};
+use crow::net_traits::filemanager_thread::FileTokenCheck;
+use crow::net_traits::http_status::HttpStatus;
+use crow::net_traits::request::{
+    Destination, RedirectMode, Referrer, Request, RequestBuilder, RequestMode,
+};
+use crow::net_traits::response::{CacheState, Response, ResponseBody, ResponseType};
+use crow::net_traits::{
+    FetchTaskTarget, IncludeSubdomains, NetworkError, ReferrerPolicy, get_current_locale,
 };
 use headers::{
     AccessControlAllowCredentials, AccessControlAllowHeaders, AccessControlAllowMethods,
@@ -27,24 +45,6 @@ use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use mime::{self, Mime};
-use net::async_runtime::spawn_blocking_task;
-use net::connector::CACertificates;
-use net::fetch::cors_cache::CorsCache;
-use net::fetch::methods::{self, FetchContext};
-use net::filemanager_thread::FileManager;
-use net::hsts::HstsEntry;
-use net::protocols::ProtocolRegistry;
-use net::request_interceptor::RequestInterceptor;
-use net_traits::blob_url_store::{BlobTokenCommunicator, UrlWithBlobClaim};
-use net_traits::filemanager_thread::FileTokenCheck;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::{
-    Destination, RedirectMode, Referrer, Request, RequestBuilder, RequestMode,
-};
-use net_traits::response::{CacheState, Response, ResponseBody, ResponseType};
-use net_traits::{
-    FetchTaskTarget, IncludeSubdomains, NetworkError, ReferrerPolicy, get_current_locale,
-};
 use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
 use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
@@ -156,7 +156,7 @@ fn test_fetch_aboutblank() {
 
 #[test]
 fn test_fetch_blob() {
-    use net_traits::blob_url_store::BlobBuf;
+    use crow::net_traits::blob_url_store::BlobBuf;
 
     struct FetchResponseCollector {
         sender: Sender<Response>,
@@ -1530,7 +1530,7 @@ fn test_fetch_request_intercepted() {
     std::thread::spawn(move || {
         let embedder_msg = embedder_receiver.recv().unwrap();
         match embedder_msg {
-            net::embedder::NetToEmbedderMsg::WebResourceRequested(
+            crow::net::embedder::NetToEmbedderMsg::WebResourceRequested(
                 _,
                 web_resource_request,
                 response_sender,

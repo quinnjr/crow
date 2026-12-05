@@ -5,11 +5,11 @@
 use std::cell::Cell;
 
 use dom_struct::dom_struct;
-use script_bindings::num::Finite;
-use script_bindings::reflector::Reflector;
 use time::Duration;
 
-use crate::dom::bindings::codegen::Bindings::AnimationTimelineBinding::AnimationTimelineMethods;
+use crate::script::dom::bindings::codegen::Bindings::AnimationTimelineBinding::AnimationTimelineMethods;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::Reflector;
 
 /// <https://drafts.csswg.org/web-animations-1/#animationtimeline>
 #[dom_struct]
@@ -44,7 +44,7 @@ impl AnimationTimeline {
     }
 }
 
-impl AnimationTimelineMethods<crate::DomTypeHolder> for AnimationTimeline {
+impl AnimationTimelineMethods<crate::script::DomTypeHolder> for AnimationTimeline {
     /// <https://drafts.csswg.org/web-animations-1/#dom-animationtimeline-currenttime>
     fn GetCurrentTime(&self) -> Option<Finite<f64>> {
         Finite::new(self.current_time.get().as_seconds_f64() * 1000.0)

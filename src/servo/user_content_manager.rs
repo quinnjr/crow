@@ -5,9 +5,9 @@
 use std::rc::Rc;
 
 use embedder_traits::user_contents::{UserContentManagerId, UserScript, UserStyleSheet};
-use servo_constellation_traits::{EmbedderToConstellationMessage, UserContentManagerAction};
 
 use crate::Servo;
+use crate::constellation_traits::{EmbedderToConstellationMessage, UserContentManagerAction};
 
 /// The [`UserContentManager`] allows embedders to inject content (scripts, styles) during
 /// into the pages loaded within the `WebView`. The same `UserContentManager` can be

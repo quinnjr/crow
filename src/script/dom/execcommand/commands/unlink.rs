@@ -4,14 +4,14 @@
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::element::Element;
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::selection::Selection;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::selection::Selection;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-unlink-command>
 pub(crate) fn execute_unlink_command(cx: &mut JSContext, selection: &Selection) -> bool {

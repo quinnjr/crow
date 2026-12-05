@@ -2,17 +2,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::DOMString;
 
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::text_value_widget::TextValueWidget;
-use crate::dom::html::form_controls::input_type::{SpecificInputActivationType, SpecificInputType};
-use crate::dom::htmlformelement::{FormControl, FormSubmitterElement, SubmittedFrom};
-use crate::dom::input_type::text_input_widget::TextInputWidget;
-use crate::dom::node::NodeTraits;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::text_value_widget::TextValueWidget;
+use crate::script::dom::html::form_controls::input_type::{
+    SpecificInputActivationType, SpecificInputType,
+};
+use crate::script::dom::htmlformelement::{FormControl, FormSubmitterElement, SubmittedFrom};
+use crate::script::dom::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::node::NodeTraits;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::DOMString;
 
 pub const DEFAULT_SUBMIT_VALUE: &str = "Submit";
 

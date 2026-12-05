@@ -8,8 +8,9 @@ use log::warn;
 use rustc_hash::FxHashMap;
 use servo_base::generic_channel::GenericCallback;
 use servo_base::id::BroadcastChannelRouterId;
-use servo_constellation_traits::BroadcastChannelMsg;
 use servo_url::ImmutableOrigin;
+
+use crate::constellation_traits::BroadcastChannelMsg;
 
 #[derive(Default)]
 pub(crate) struct BroadcastChannels {

@@ -14,10 +14,10 @@ use style::logical_geometry::WritingMode;
 use style::properties::ComputedValues;
 
 use super::{BaseFragment, BaseFragmentInfo, Fragment};
-use crate::SharedStyle;
-use crate::fragment_tree::debug::PrintableRect;
-use crate::fragment_tree::{CumulativeContentRectCalculation, FragmentChildren};
-use crate::geom::{LogicalVec2, PhysicalRect, SyncPhysicalRectAu};
+use crate::layout::SharedStyle;
+use crate::layout::fragment_tree::debug::PrintableRect;
+use crate::layout::fragment_tree::{CumulativeContentRectCalculation, FragmentChildren};
+use crate::layout::geom::{LogicalVec2, PhysicalRect, SyncPhysicalRectAu};
 
 /// Can contain child fragments with relative coordinates, but does not contribute to painting
 /// itself. [`PositioningFragment`]s may be completely anonymous, or just non-painting Fragments

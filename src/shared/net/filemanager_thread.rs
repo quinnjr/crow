@@ -14,8 +14,8 @@ use servo_base::generic_channel::GenericSender;
 use servo_url::ImmutableOrigin;
 use uuid::Uuid;
 
-use crate::CoreResourceMsg;
-use crate::blob_url_store::{BlobBuf, BlobURLStoreError};
+use crate::net_traits::CoreResourceMsg;
+use crate::net_traits::blob_url_store::{BlobBuf, BlobURLStoreError};
 
 /// A token modulating access to a file for a blob URL.
 #[derive(Clone, Debug)]

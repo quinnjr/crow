@@ -13,7 +13,6 @@ use js::jsapi::Heap;
 use js::jsval::{DoubleValue, JSVal, NullValue, ObjectValue, UndefinedValue};
 use js::rust::HandleValue;
 use profile_traits::generic_callback::GenericCallback;
-use script_bindings::reflector::{DomObject, reflect_dom_object};
 use serde::{Deserialize, Serialize};
 use servo_base::generic_channel::{GenericSend, SendError};
 use storage_traits::indexeddb::{
@@ -22,26 +21,27 @@ use storage_traits::indexeddb::{
 };
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::IDBRequestBinding::{
+use crate::script::dom::bindings::codegen::Bindings::IDBRequestBinding::{
     IDBRequestMethods, IDBRequestReadyState,
 };
-use crate::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
-use crate::dom::bindings::error::{Error, Fallible, create_dom_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::structuredclone;
-use crate::dom::domexception::DOMException;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::idbcursor::{IterationParam, iterate_cursor};
-use crate::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
-use crate::dom::indexeddb::idbobjectstore::IDBObjectStore;
-use crate::dom::indexeddb::idbtransaction::IDBTransaction;
-use crate::dom::indexeddb::key::key_type_to_jsval;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
+use crate::script::dom::bindings::error::{Error, Fallible, create_dom_exception};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::domexception::DOMException;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::idbcursor::{IterationParam, iterate_cursor};
+use crate::script::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
+use crate::script::dom::indexeddb::idbobjectstore::IDBObjectStore;
+use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
+use crate::script::dom::indexeddb::key::key_type_to_jsval;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::{DomObject, reflect_dom_object};
 
 #[derive(Clone)]
 struct RequestListener {
@@ -568,7 +568,7 @@ impl IDBRequest {
     }
 }
 
-impl IDBRequestMethods<crate::DomTypeHolder> for IDBRequest {
+impl IDBRequestMethods<crate::script::DomTypeHolder> for IDBRequest {
     /// <https://www.w3.org/TR/IndexedDB-3/#dom-idbrequest-result>
     fn GetResult(
         &self,

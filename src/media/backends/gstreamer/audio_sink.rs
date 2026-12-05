@@ -17,7 +17,7 @@ use servo_media_audio::render_thread::AudioRenderThreadMsg;
 use servo_media_audio::sink::{AudioSink, AudioSinkError};
 use servo_media_streams::MediaSocket;
 
-use crate::media_stream::GstreamerMediaSocket;
+use crate::media_gstreamer::media_stream::GstreamerMediaSocket;
 
 const DEFAULT_SAMPLE_RATE: f32 = 44100.;
 

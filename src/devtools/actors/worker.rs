@@ -5,8 +5,6 @@
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::DevtoolScriptControlMsg;
-use devtools_traits::DevtoolScriptControlMsg::WantsLiveNotifications;
 use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashSet;
 use serde::Serialize;
@@ -15,10 +13,12 @@ use servo_base::generic_channel::GenericSender;
 use servo_base::id::{TEST_PIPELINE_ID, WorkerId};
 use servo_url::ServoUrl;
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::protocol::{ClientRequest, JsonPacketStream};
-use crate::resource::ResourceAvailable;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::protocol::{ClientRequest, JsonPacketStream};
+use crate::devtools::resource::ResourceAvailable;
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::devtools_traits::DevtoolScriptControlMsg::WantsLiveNotifications;
 
 #[derive(Clone, Copy, MallocSizeOf)]
 #[expect(dead_code)]

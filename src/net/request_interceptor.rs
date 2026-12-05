@@ -11,16 +11,16 @@ use extensions::{ExtensionRegistry, RequestDetails, ResourceType, Verdict};
 use http::StatusCode;
 use http::header::AUTHORIZATION;
 use log::{debug, error};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::http_status::HttpStatus;
-use net_traits::pub_domains::reg_suffix;
-use net_traits::request::{InternalRequest, Origin, RedirectMode, Request, RequestMode};
-use net_traits::response::{Response, ResponseBody, ResponseType};
-use net_traits::{NetworkError, ResourceFetchTiming, ResourceFetchTimingContainer};
 use parking_lot::RwLock;
 use servo_url::ServoUrl;
 
-use crate::embedder::NetToEmbedderMsg;
+use crate::net::embedder::NetToEmbedderMsg;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::pub_domains::reg_suffix;
+use crate::net_traits::request::{InternalRequest, Origin, RedirectMode, Request, RequestMode};
+use crate::net_traits::response::{Response, ResponseBody, ResponseType};
+use crate::net_traits::{NetworkError, ResourceFetchTiming, ResourceFetchTimingContainer};
 
 #[derive(Clone)]
 pub struct RequestInterceptor {

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use script::test::size_of;
+use crow::script::test::size_of;
 
 // Macro so that we can stringify type names
 // I'd really prefer the tests themselves to be run at plugin time,
@@ -35,7 +35,7 @@ sizeof_checker!(size_element, Element, 280);
 sizeof_checker!(size_htmlelement, HTMLElement, 296);
 sizeof_checker!(size_div, HTMLDivElement, 296);
 sizeof_checker!(size_span, HTMLSpanElement, 296);
-sizeof_checker!(size_htmlscript, HTMLScriptElement, 448);
+sizeof_checker!(size_htmlscript, HTMLScriptElement, 456);
 sizeof_checker!(size_htmlimage, HTMLImageElement, 528);
 sizeof_checker!(size_htmlvideo, HTMLVideoElement, 1160);
 sizeof_checker!(size_text, Text, 168);

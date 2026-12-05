@@ -41,17 +41,17 @@ use js::rust::{
     MutableHandleValue,
 };
 
-use crate::DomTypes;
-use crate::conversions::{is_dom_proxy, jsid_to_string, native_from_object};
-use crate::error::Error;
-use crate::interfaces::{DomHelpers, GlobalScopeHelpers};
-use crate::js::{
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::conversions::{is_dom_proxy, jsid_to_string, native_from_object};
+use crate::script_bindings::error::Error;
+use crate::script_bindings::interfaces::{DomHelpers, GlobalScopeHelpers};
+use crate::script_bindings::js::{
     GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_IdToValue, JS_IsExceptionPending,
     JS_NewObjectWithGivenProto,
 };
-use crate::principals::ServoJSPrincipalsRef;
-use crate::reflector::DomObject;
-use crate::str::DOMString;
+use crate::script_bindings::principals::ServoJSPrincipalsRef;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::str::DOMString;
 
 /// In WindowProxy and ProxyObject, the second slot is reserved for the
 /// cross-origin property holder weak map. This is a weak map between the realm

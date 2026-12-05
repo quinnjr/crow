@@ -10,8 +10,6 @@ use std::time::{Duration, SystemTime};
 
 use async_recursion::async_recursion;
 use content_security_policy::percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
-#[cfg(feature = "devtools")]
-use devtools_traits::HttpResponseBody as DevtoolsHttpResponseBody;
 use embedder_traits::{AuthenticationResponse, GenericEmbedderProxy};
 use futures::{TryFutureExt, TryStreamExt, future};
 use headers::authorization::Basic;
@@ -38,25 +36,6 @@ use ipc_channel::ipc::{self, IpcSender};
 use ipc_channel::router::ROUTER;
 use log::{debug, error, info, log_enabled, warn};
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::headers::get_value_from_header_list;
-use net_traits::http_status::HttpStatus;
-use net_traits::policy_container::{EmbedderPolicyValue, RequestPolicyContainer};
-use net_traits::pub_domains::{Site, is_same_site, reg_suffix};
-use net_traits::request::{
-    BodyChunkRequest, BodyChunkResponse, CacheMode, CredentialsMode, Destination, Initiator,
-    Origin, RedirectMode, Referrer, Request, RequestBuilder, RequestClient, RequestMode,
-    ResponseTainting, ServiceWorkersMode, TraversableForUserPrompts, get_cors_unsafe_header_names,
-    is_cors_non_wildcard_request_header_name, is_cors_safelisted_method,
-    is_cors_safelisted_request_header,
-};
-use net_traits::response::{CacheState, RedirectTaint, Response, ResponseBody, ResponseType};
-use net_traits::{
-    CookieSource, DOCUMENT_ACCEPT_HEADER_VALUE, DiscardFetch, NetworkError, RedirectEndValue,
-    RedirectStartValue, ReferrerPolicy, ResourceAttribute, ResourceFetchTiming,
-    ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, ServoCipherSuite,
-    ServoNamedGroup, ServoProtocolVersion, TlsSecurityInfo, TlsSecurityState,
-};
 use parking_lot::{Mutex, RwLock};
 use profile_traits::mem::{Report, ReportKind};
 use profile_traits::path;
@@ -77,36 +56,59 @@ use tokio_stream::wrappers::ReceiverStream;
 use tracing::Instrument;
 use uuid::Uuid;
 
-use crate::async_runtime::spawn_task;
-use crate::connector::{
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::HttpResponseBody as DevtoolsHttpResponseBody;
+use crate::net::async_runtime::spawn_task;
+use crate::net::connector::{
     CertificateErrorOverrideManager, ServoClient, TlsHandshakeInfo, create_tls_config,
 };
-use crate::cookie::ServoCookie;
-use crate::cookie_storage::CookieStorage;
-use crate::decoder::Decoder;
+use crate::net::cookie::ServoCookie;
+use crate::net::cookie_storage::CookieStorage;
+use crate::net::decoder::Decoder;
 #[cfg(feature = "devtools")]
-use crate::devtools::{
+use crate::net::devtools::{
     body_for_devtools, prepare_devtools_request, send_request_to_devtools,
     send_response_values_to_devtools,
 };
-use crate::devtools::{
+use crate::net::devtools::{
     send_early_httprequest_to_devtools, send_response_to_devtools, send_security_info_to_devtools,
 };
-use crate::embedder::NetToEmbedderMsg;
-use crate::fetch::cors_cache::CorsCache;
-use crate::fetch::fetch_params::FetchParams;
-use crate::fetch::headers::{SecFetchDest, SecFetchMode, SecFetchSite, SecFetchUser};
-use crate::fetch::methods::{Data, DoneChannel, FetchContext, Target, fetch, main_fetch};
-use crate::hsts::HstsList;
-use crate::http_cache::{
+use crate::net::embedder::NetToEmbedderMsg;
+use crate::net::fetch::cors_cache::CorsCache;
+use crate::net::fetch::fetch_params::FetchParams;
+use crate::net::fetch::headers::{SecFetchDest, SecFetchMode, SecFetchSite, SecFetchUser};
+use crate::net::fetch::methods::{Data, DoneChannel, FetchContext, Target, fetch, main_fetch};
+use crate::net::hsts::HstsList;
+use crate::net::http_cache::{
     CacheKey, CachedResourcesOrGuard, HttpCache, ValidationStatus, construct_response,
     invalidate_cached_resources, refresh,
 };
-use crate::resource_thread::{AuthCache, AuthCacheEntry};
-use crate::websocket_loader::start_websocket;
+use crate::net::resource_thread::{AuthCache, AuthCacheEntry};
+use crate::net::websocket_loader::start_websocket;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::headers::get_value_from_header_list;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::policy_container::{EmbedderPolicyValue, RequestPolicyContainer};
+use crate::net_traits::pub_domains::{Site, is_same_site, reg_suffix};
+use crate::net_traits::request::{
+    BodyChunkRequest, BodyChunkResponse, CacheMode, CredentialsMode, Destination, Initiator,
+    Origin, RedirectMode, Referrer, Request, RequestBuilder, RequestClient, RequestMode,
+    ResponseTainting, ServiceWorkersMode, TraversableForUserPrompts, get_cors_unsafe_header_names,
+    is_cors_non_wildcard_request_header_name, is_cors_safelisted_method,
+    is_cors_safelisted_request_header,
+};
+use crate::net_traits::response::{
+    CacheState, RedirectTaint, Response, ResponseBody, ResponseType,
+};
+use crate::net_traits::{
+    CookieSource, DOCUMENT_ACCEPT_HEADER_VALUE, DiscardFetch, NetworkError, RedirectEndValue,
+    RedirectStartValue, ReferrerPolicy, ResourceAttribute, ResourceFetchTiming,
+    ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, ServoCipherSuite,
+    ServoNamedGroup, ServoProtocolVersion, TlsSecurityInfo, TlsSecurityState,
+};
 
 #[cfg(feature = "devtools")]
-type DevtoolsResponse = Option<devtools_traits::ChromeToDevtoolsControlMsg>;
+type DevtoolsResponse = Option<crate::devtools_traits::ChromeToDevtoolsControlMsg>;
 
 #[cfg(not(feature = "devtools"))]
 type DevtoolsResponse = Option<()>;

@@ -3,19 +3,21 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::TextTrackBinding::{TextTrackMethods, TextTrackMode};
-use crate::dom::bindings::codegen::Bindings::VTTCueBinding::VTTCueMethods;
-use crate::dom::html::htmlmediaelement::HTMLMediaElement;
-use crate::dom::html::htmlvideoelement::HTMLVideoElement;
-use crate::dom::node::Node;
-use crate::dom::node::node::NodeTraits;
-use crate::dom::texttrack::TextTrack;
-use crate::dom::webvtt::vttcue::VTTCue;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::TextTrackBinding::{
+    TextTrackMethods, TextTrackMode,
+};
+use crate::script::dom::bindings::codegen::Bindings::VTTCueBinding::VTTCueMethods;
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
+use crate::script::dom::html::htmlvideoelement::HTMLVideoElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::node::NodeTraits;
+use crate::script::dom::texttrack::TextTrack;
+use crate::script::dom::webvtt::vttcue::VTTCue;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
 
 #[derive(PartialEq)]
 pub(crate) enum ShouldResetRenderingControls {

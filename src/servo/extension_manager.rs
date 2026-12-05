@@ -18,15 +18,16 @@ pub use extensions::zip::ZipError;
 pub use extensions::{ExtensionId, ExtensionSummary, PackageError};
 use extensions::{ExtensionPackage, ExtensionRegistry};
 use log::{debug, warn};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
-    CredentialsMode, InternalRequest, Referrer, RequestBuilder, RequestId, RequestMode,
-};
-use net_traits::{
-    FetchMetadata, FetchResponseMsg, ResourceThreads, cancel_async_fetch, fetch_async,
-};
 use parking_lot::RwLock;
 use servo_url::ServoUrl;
+
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{
+    CredentialsMode, InternalRequest, Referrer, RequestBuilder, RequestId, RequestMode,
+};
+use crate::net_traits::{
+    FetchMetadata, FetchResponseMsg, ResourceThreads, cancel_async_fetch, fetch_async,
+};
 
 /// The largest package [`ExtensionManager::install_from_chrome_web_store`]
 /// downloads.

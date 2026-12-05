@@ -22,9 +22,6 @@ use paint_api::viewport_description::{
 use paint_api::{PipelineExitSource, SendableFrameTree, WebViewTrait};
 use rustc_hash::FxHashMap;
 use servo_base::id::{PipelineId, WebViewId};
-use servo_constellation_traits::{
-    EmbedderToConstellationMessage, ScrollStateUpdate, WindowSizeType,
-};
 use servo_geometry::{DeviceIndependentPixel, FastLayoutTransform, au_rect_to_f32_rect};
 use style_traits::CSSPixel;
 use webrender::RenderApi;
@@ -34,12 +31,15 @@ use webrender_api::units::{
 };
 use webrender_api::{DocumentId, ExternalScrollId, PropertyBindingKey, ScrollLocation};
 
-use crate::paint::RepaintReason;
-use crate::painter::Painter;
-use crate::pinch_zoom::PinchZoom;
-use crate::pipeline_details::PipelineDetails;
-use crate::refresh_driver::BaseRefreshDriver;
-use crate::touch::{
+use crate::constellation_traits::{
+    EmbedderToConstellationMessage, ScrollStateUpdate, WindowSizeType,
+};
+use crate::paint::paint::RepaintReason;
+use crate::paint::painter::Painter;
+use crate::paint::pinch_zoom::PinchZoom;
+use crate::paint::pipeline_details::PipelineDetails;
+use crate::paint::refresh_driver::BaseRefreshDriver;
+use crate::paint::touch::{
     PanPolicyInput, PendingTouchInputEvent, TouchHandler, TouchIdMoveTracking, TouchMoveAllowed,
     TouchSequenceState,
 };

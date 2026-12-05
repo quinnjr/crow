@@ -11,28 +11,34 @@ use js::typedarray::HeapArrayBuffer;
 use jstraceable_derive::JSTraceable;
 use log::{error, warn};
 use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUBufferDescriptor, GPUBufferMapState, GPUBufferMethods, GPUBufferWrap, GPUFlagsConstant,
-    GPUMapModeConstants, GPUMapModeFlags, GPUSize64,
-};
-use script_bindings::error::{Error, Fallible};
-use script_bindings::interfaces::{PromiseHelpers, StackRootPromiseHelpers};
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use script_bindings::routed_promise::RoutedPromiseListener;
-use script_bindings::trace::RootedTraceableBox;
 use servo_base::generic_channel::GenericSharedMemory;
 use webgpu_traits::{
     BufferAccessError, BufferAddress, BufferDescriptor, BufferUpdate, BufferUsages,
     COPY_BUFFER_ALIGNMENT, HostMap, MAP_ALIGNMENT, Mapping, WebGPU, WebGPUBuffer, WebGPURequest,
 };
 
-use crate::datablock::DataBlock;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gpuconvert::WebGPUConvert;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait};
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUBufferDescriptor, GPUBufferMapState, GPUBufferMethods, GPUBufferWrap, GPUFlagsConstant,
+    GPUMapModeConstants, GPUMapModeFlags, GPUSize64,
+};
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::interfaces::{
+    HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
+};
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_bindings::routed_promise::RoutedPromiseListener;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_webgpu::datablock::DataBlock;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpuconvert::WebGPUConvert;
+use crate::script_webgpu::traits::{
+    Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
@@ -242,7 +248,13 @@ where
     fn Unmap(&self, cx: &mut js::context::JSContext) {
         // Step 1: If this.[[pending_map]] is not null:
         // 1.2 Set this.[[pending_map]] to null.
-        let promise = self.pending_map.safe_borrow_mut(cx).take();
+        // Root the promise as it leaves the traced field.
+        let promise = self
+            .pending_map
+            .safe_borrow_mut(cx)
+            .take()
+            .as_ref()
+            .map(|promise| promise.root(cx));
         if let Some(promise) = promise {
             // 1.1 Reject this.[[pending_map]] with an AbortError.
             promise.reject_error(cx, Error::Abort(Some("No pending map".into())));

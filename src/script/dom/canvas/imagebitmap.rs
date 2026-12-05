@@ -10,23 +10,23 @@ use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use pixels::{CorsStatus, Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
 use servo_base::id::{ImageBitmapId, ImageBitmapIndex};
-use servo_constellation_traits::SerializableImageBitmap;
 
-use crate::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
+use crate::constellation_traits::SerializableImageBitmap;
+use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
     ImageBitmapMethods, ImageBitmapOptions, ImageBitmapSource, ImageOrientation, PremultiplyAlpha,
     ResizeQuality,
 };
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::transferable::Transferable;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 pub(crate) struct ImageBitmap {
@@ -602,7 +602,7 @@ impl ImageBitmap {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for ImageBitmap {
+impl Serializable<crate::script::DomTypeHolder> for ImageBitmap {
     type Index = ImageBitmapIndex;
     type Data = SerializableImageBitmap;
 
@@ -715,7 +715,7 @@ impl Transferable for ImageBitmap {
     }
 }
 
-impl ImageBitmapMethods<crate::DomTypeHolder> for ImageBitmap {
+impl ImageBitmapMethods<crate::script::DomTypeHolder> for ImageBitmap {
     /// <https://html.spec.whatwg.org/multipage/#dom-imagebitmap-height>
     fn Height(&self) -> u32 {
         // Step 1. If this's [[Detached]] internal slot's value is true, then return 0.

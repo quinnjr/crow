@@ -9,7 +9,6 @@ use std::sync::atomic::{AtomicI32, Ordering};
 
 use app_units::Au;
 use euclid::{Point2D, Size2D};
-use layout_api::WritingModeExt;
 use malloc_size_of_derive::MallocSizeOf;
 use style::Zero;
 use style::logical_geometry::{BlockFlowDirection, InlineBaseDirection, WritingMode};
@@ -17,8 +16,9 @@ use style::values::computed::{CSSPixelLength, LengthPercentage};
 use style::values::generics::length::GenericLengthPercentageOrAuto as AutoOr;
 use style_traits::CSSPixel;
 
-use crate::containing_block::ContainingBlock;
-use crate::sizing::Size;
+use crate::layout::containing_block::ContainingBlock;
+use crate::layout::sizing::Size;
+use crate::layout_api::WritingModeExt;
 
 pub type PhysicalPoint<U> = euclid::Point2D<U, CSSPixel>;
 pub type PhysicalSize<U> = euclid::Size2D<U, CSSPixel>;

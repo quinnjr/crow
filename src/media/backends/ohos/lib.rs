@@ -22,8 +22,8 @@ use servo_media_audio::sink::AudioSinkError;
 use servo_media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
 use servo_media_streams::{MediaOutput, MediaSocket};
 
-use crate::player::OhosAvPlayer;
-use crate::registry_scanner::OHOS_REGISTRY_SCANNER;
+use crate::media_ohos::player::OhosAvPlayer;
+use crate::media_ohos::registry_scanner::OHOS_REGISTRY_SCANNER;
 mod ohos_media;
 mod player;
 mod registry_scanner;

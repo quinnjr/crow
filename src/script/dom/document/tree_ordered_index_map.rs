@@ -7,17 +7,17 @@ use std::collections::hash_map::Entry;
 
 use js::context::NoGC;
 use rustc_hash::{FxBuildHasher, FxHashMap};
-use script_bindings::assert::assert_in_script;
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::{Dom, DomRoot};
 use style::Atom;
 
-use crate::dom::Node;
-use crate::dom::bindings::root::{LayoutDom, MutNullableDom};
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::types::Element;
+use crate::script::dom::Node;
+use crate::script::dom::bindings::root::{LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::types::Element;
+use crate::script_bindings::assert::assert_in_script;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// An entry in the [`TreeOrderedIndexMap`].
 ///

@@ -5,7 +5,8 @@
 use content_security_policy::Destination;
 use headers::{Error, Header};
 use http::{HeaderName, HeaderValue};
-use net_traits::request::RequestMode;
+
+use crate::net_traits::request::RequestMode;
 
 static SEC_FETCH_DEST: HeaderName = HeaderName::from_static("sec-fetch-dest");
 

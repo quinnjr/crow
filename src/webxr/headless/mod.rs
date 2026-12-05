@@ -21,7 +21,7 @@ use webxr_api::{
     Viewports, Views,
 };
 
-use crate::{SurfmanGL, SurfmanLayerManager};
+use crate::webxr_backends::{SurfmanGL, SurfmanLayerManager};
 
 pub struct HeadlessMockDiscovery {
     enabled: Arc<AtomicBool>,

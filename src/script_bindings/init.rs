@@ -11,8 +11,8 @@ use js::jsapi::{
 };
 use js::{JSCLASS_IS_DOMJSCLASS, JSCLASS_RESERVED_SLOTS_MASK};
 
-use crate::lock::ThreadUnsafeOnceLock;
-use crate::utils::{DOMClass, DOMJSClass};
+use crate::script_bindings::lock::ThreadUnsafeOnceLock;
+use crate::script_bindings::utils::{DOMClass, DOMJSClass};
 
 pub(crate) struct InitClassOpsConfig {
     pub(crate) enumerate_hook: Option<

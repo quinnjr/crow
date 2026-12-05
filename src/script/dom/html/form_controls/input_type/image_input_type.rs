@@ -6,31 +6,33 @@ use std::cell::{Cell, Ref};
 
 use euclid::Point2D;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::MouseEventBinding::MouseEventMethods;
-use script_bindings::domstring::DOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::Dom;
-use script_bindings::traits::DomEventTrait;
 use style_traits::CSSPixel;
 use xml5ever::{local_name, ns};
 
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::element::AttributeMutation;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::embedded_content::htmlimageelement::HTMLImageElement;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::{SpecificInputActivationType, SpecificInputType};
-use crate::dom::htmlformelement::{FormControl, FormSubmitterElement, SubmittedFrom};
-use crate::dom::input_type::InputType;
-use crate::dom::input_type::text_input_widget::TextInputWidget;
-use crate::dom::node::NodeTraits;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
-use crate::dom::types::MouseEvent;
-use crate::dom::{Element, Node};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::element::AttributeMutation;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::embedded_content::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::{
+    SpecificInputActivationType, SpecificInputType,
+};
+use crate::script::dom::htmlformelement::{FormControl, FormSubmitterElement, SubmittedFrom};
+use crate::script::dom::input_type::InputType;
+use crate::script::dom::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script::dom::types::MouseEvent;
+use crate::script::dom::{Element, Node};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::MouseEventBinding::MouseEventMethods;
+use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::Dom;
+use crate::script_bindings::traits::DomEventTrait;
 
 #[derive(Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
