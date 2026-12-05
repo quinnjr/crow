@@ -31,8 +31,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `GPUAdapterInfo` strings are empty. The mode can be changed at runtime, also
   in multiprocess mode.
 - The `privacy_fingerprinting_key` pref, the secret behind fingerprinting
-  protection keys. `Servo::new` sets a random one when it is 0; embedders can
-  store their own to keep results stable across restarts.
+  protection keys. Setting the preferences with it at 0 picks a random one;
+  embedders can store their own to keep results stable across restarts.
 - A font allowlist against font fingerprinting, off by default. With
   `privacy_font_allowlist_enabled`, a font family that a page names in CSS or
   `@font-face` `local()` only matches a system font if it is on
@@ -150,6 +150,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   use this to corrupt memory.
 - WebGL 1 `readPixels` with a negative `y` put rows at the wrong offset when
   `PACK_ALIGNMENT` padded them.
+- `toDataURL` and `toBlob` of a WebGL 2 canvas returned the wrong image while a
+  pixel pack buffer was bound.
 - WebGL 2 `readPixels` from a framebuffer with a multisampled renderbuffer
   now fails with `INVALID_OPERATION`, as the specification requires, instead
   of sending the read to GL.

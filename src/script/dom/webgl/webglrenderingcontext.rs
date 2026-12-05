@@ -18,7 +18,9 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, TypedArrayElementCreator, Uint32};
-use pixels::{self, Alpha, NoiseLayout, PixelFormat, Snapshot, SnapshotPixelFormat};
+use pixels::{
+    self, Alpha, NoiseLayout, PixelFormat, Snapshot, SnapshotAlphaMode, SnapshotPixelFormat,
+};
 use script_bindings::cell::{DomRefCell, Ref, RefMut};
 use script_bindings::reflector::{
     AssociatedMemory, Reflector, reflect_weak_referenceable_dom_object,
@@ -4258,9 +4260,13 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
         self.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
         ));
-        let (src, _) = receiver.recv().unwrap();
+        let (src, alpha_mode) = receiver.recv().unwrap();
         let mut src = src.to_vec();
-        fingerprint_protection(&self.global()).apply_to_pixels(&mut src, NoiseLayout::RGBA8);
+        fingerprint_protection(&self.global()).apply_to_pixels(
+            &mut src,
+            NoiseLayout::RGBA8,
+            alpha_mode == SnapshotAlphaMode::Opaque,
+        );
 
         let src_row_len = src_rect.size.width as usize * bytes_per_pixel as usize;
         for i in 0..src_rect.size.height {

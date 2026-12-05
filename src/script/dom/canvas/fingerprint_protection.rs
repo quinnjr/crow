@@ -27,7 +27,7 @@ use std::sync::LazyLock;
 
 use net_traits::pub_domains::Site;
 use pixels::{FingerprintProtection, Snapshot, stable_fingerprint_hash};
-use servo_config::pref;
+use servo_config::prefs;
 use servo_url::ImmutableOrigin;
 
 use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -39,17 +39,26 @@ use crate::dom::workerglobalscope::WorkerGlobalScope;
 
 /// The protection that applies to data read back by `global`.
 pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtection {
-    // Copy the mode out first: `key_for` reads preferences too, and a second
-    // read lock taken while this one is held can deadlock with a writer.
-    let mode = pref!(privacy_canvas_fingerprint_protection);
-    match mode.as_str() {
-        "" | "off" => FingerprintProtection::Off,
-        "block" => FingerprintProtection::Block {
-            key: key_for(global),
-        },
-        _ => FingerprintProtection::Noise {
-            key: key_for(global),
-        },
+    // Read both preferences under one guard, and release it before deriving the
+    // key: a second read lock taken while one is held can deadlock with a
+    // waiting writer.
+    let (block, secret) = {
+        let prefs = prefs::get();
+        let block = match prefs.privacy_canvas_fingerprint_protection.as_str() {
+            "" | "off" => return FingerprintProtection::Off,
+            mode => mode == "block",
+        };
+        (block, prefs.privacy_fingerprinting_key)
+    };
+    let secret = match secret {
+        0 => *FALLBACK_SECRET,
+        secret => secret,
+    };
+    let key = global.fingerprinting_key(secret, || key_for(global, secret));
+    if block {
+        FingerprintProtection::Block { key }
+    } else {
+        FingerprintProtection::Noise { key }
     }
 }
 
@@ -58,31 +67,29 @@ pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
     fingerprint_protection(global).apply_to_snapshot(snapshot);
 }
 
-/// The factor by which to scale the `measureText` metrics of `text` in `font`;
-/// see `pixels::text_metrics_noise_scale`.
+/// The factors by which to scale each of the twelve `TextMetrics` values of
+/// `text` in `font`, in the order `TextMetrics::new` takes them; see
+/// `pixels::text_metrics_noise_scale`. Each value has its own factor, so that
+/// dividing one by another does not cancel the noise.
 ///
 /// This defeats hashing of exact canvas text metrics, but not comparing them
 /// with the unprotected width of the same text laid out in the DOM. Font
 /// detection is addressed by `privacy_font_allowlist_enabled` instead.
-pub(crate) fn text_metrics_scale(global: &GlobalScope, text: &str, font: &str) -> f64 {
+pub(crate) fn text_metrics_scales(global: &GlobalScope, text: &str, font: &str) -> [f64; 12] {
     let protection = fingerprint_protection(global);
     if protection.is_off() {
-        return 1.0;
+        return [1.0; 12];
     }
-    let hash = |value: &str| stable_fingerprint_hash(0, value.as_bytes());
-    protection.text_metrics_scale(hash(font), hash(text))
+    let font = stable_fingerprint_hash(0, font.as_bytes());
+    let text = stable_fingerprint_hash(0, text.as_bytes());
+    std::array::from_fn(|metric| {
+        protection.text_metrics_scale(font, stable_fingerprint_hash(text, &[metric as u8]))
+    })
 }
 
-/// Used when the embedder has not set `privacy_fingerprinting_key`, which
-/// `Servo::new` normally does. Then the key is only stable within this process.
-static FALLBACK_SECRET: LazyLock<u64> = LazyLock::new(rand::random);
-
-fn session_secret() -> u64 {
-    match pref!(privacy_fingerprinting_key) {
-        0 => *FALLBACK_SECRET,
-        key => key,
-    }
-}
+/// Used if `privacy_fingerprinting_key` is 0, which `prefs::set` normally
+/// prevents. Then the key is only stable within this process.
+static FALLBACK_SECRET: LazyLock<u64> = LazyLock::new(|| rand::random::<u64>().max(1));
 
 /// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>. A
 /// dedicated worker uses the top-level site of the global that created it.
@@ -120,12 +127,12 @@ fn origin_identity(origin: &ImmutableOrigin) -> String {
 
 /// The key, from a hash with a fixed algorithm, so that an embedder that
 /// stores `privacy_fingerprinting_key` gets the same results from later builds.
-fn key_for(global: &GlobalScope) -> u64 {
+fn key_for(global: &GlobalScope, secret: u64) -> u64 {
     let site = match top_level_site(global) {
         Site::Opaque(origin) => origin_identity(&origin),
         Site::Tuple { scheme, host } => format!("{scheme}://{host}"),
     };
     let origin = origin_identity(global.origin().immutable());
-    let key = stable_fingerprint_hash(session_secret(), site.as_bytes());
+    let key = stable_fingerprint_hash(secret, site.as_bytes());
     stable_fingerprint_hash(key, origin.as_bytes())
 }

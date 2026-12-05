@@ -75,7 +75,7 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::num::Finite;
 use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::{protect_readback, text_metrics_scale};
+use crate::dom::canvas::fingerprint_protection::{protect_readback, text_metrics_scales};
 use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
 use crate::dom::canvaspattern::CanvasPattern;
 use crate::dom::dommatrix::DOMMatrix;
@@ -1711,25 +1711,25 @@ impl CanvasState {
         };
 
         // Canvas fingerprinting protection: scale every metric by small factors
-        // keyed by the font and the text, so exact values cannot be hashed into a
-        // cross-site identifier.
-        let scale = text_metrics_scale(global, &text, &self.font().str());
+        // keyed by the font, the text, and the metric, so exact values cannot be
+        // hashed into a cross-site identifier.
+        let scale = text_metrics_scales(global, &text, &self.font().str());
 
         TextMetrics::new(
             global,
             cx,
-            total_advance as f64 * scale,
-            (anchor_x - bounding_box.min_x()) * scale,
-            (bounding_box.max_x() - anchor_x) * scale,
-            (bounding_box.max_y() - anchor_y) * scale,
-            (anchor_y - bounding_box.min_y()) * scale,
-            (ascent - anchor_y) * scale,
-            (descent + anchor_y) * scale,
-            (ascent - anchor_y) * scale,
-            (descent + anchor_y) * scale,
-            (hanging_baseline - anchor_y) * scale,
-            (alphabetic_baseline - anchor_y) * scale,
-            (ideographic_baseline - anchor_y) * scale,
+            total_advance as f64 * scale[0],
+            (anchor_x - bounding_box.min_x()) * scale[1],
+            (bounding_box.max_x() - anchor_x) * scale[2],
+            (bounding_box.max_y() - anchor_y) * scale[3],
+            (anchor_y - bounding_box.min_y()) * scale[4],
+            (ascent - anchor_y) * scale[5],
+            (descent + anchor_y) * scale[6],
+            (ascent - anchor_y) * scale[7],
+            (descent + anchor_y) * scale[8],
+            (hanging_baseline - anchor_y) * scale[9],
+            (alphabetic_baseline - anchor_y) * scale[10],
+            (ideographic_baseline - anchor_y) * scale[11],
         )
     }
 

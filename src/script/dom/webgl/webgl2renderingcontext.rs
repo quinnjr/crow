@@ -15,7 +15,7 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
-use pixels::{Alpha, FingerprintProtection, NoiseLayout, Snapshot};
+use pixels::{Alpha, FingerprintProtection, NoiseLayout, Snapshot, SnapshotAlphaMode};
 use script_bindings::interfaces::WebGL2RenderingContextHelpers;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{self, GenericSharedMemory};
@@ -645,7 +645,7 @@ impl WebGL2RenderingContext {
         self.base.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
         ));
-        let (src, _) = receiver.recv().unwrap();
+        let (src, alpha_mode) = receiver.recv().unwrap();
         let mut src = src.to_vec();
         fingerprint_protection(&self.global()).apply_to_pixels(
             &mut src,
@@ -654,6 +654,7 @@ impl WebGL2RenderingContext {
                 dst_array_type.byte_size().unwrap(),
                 elements_per_pixel,
             ),
+            alpha_mode == SnapshotAlphaMode::Opaque,
         );
 
         for i in 0..src_rect.size.height as usize {
@@ -687,9 +688,9 @@ impl WebGL2RenderingContext {
         self.base.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
         ));
-        let (src, _) = receiver.recv().unwrap();
+        let (src, alpha_mode) = receiver.recv().unwrap();
         let mut src = src.to_vec();
-        protection.apply_to_pixels(&mut src, layout);
+        protection.apply_to_pixels(&mut src, layout, alpha_mode == SnapshotAlphaMode::Opaque);
 
         let src_row_bytes = src_rect.size.width as usize * bytes_per_pixel;
         let rows = src_rect.size.height as usize;

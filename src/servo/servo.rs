@@ -1000,11 +1000,8 @@ impl Servo {
 
         // Set the preferences globally.
         // TODO: It would be better to make these private to a particular Servo instance.
-        let mut preferences = builder.preferences.map(|opts| *opts).unwrap_or_default();
-        if preferences.privacy_fingerprinting_key == 0 {
-            preferences.privacy_fingerprinting_key = random_fingerprinting_key();
-        }
-        servo_config::prefs::set(preferences);
+        let preferences = builder.preferences.map(|opts| *opts);
+        servo_config::prefs::set(preferences.unwrap_or_default());
 
         use std::sync::atomic::Ordering;
 
@@ -1204,11 +1201,6 @@ impl Servo {
     pub fn set_preference(&self, name: &str, value: PrefValue) {
         let mut preferences = prefs::get().clone();
         preferences.set_value(name, value);
-        // As in `Servo::new`: 0 asks for a random key. It must be chosen here,
-        // once, so that every content process receives the same one.
-        if preferences.privacy_fingerprinting_key == 0 {
-            preferences.privacy_fingerprinting_key = random_fingerprinting_key();
-        }
         prefs::set(preferences);
     }
 
@@ -1612,13 +1604,4 @@ fn register_system_memory_reporter_for_event_loop(
             format!("system-content-{}", std::process::id()),
             Reporter(callback),
         ));
-}
-
-/// A random, non-zero secret for `privacy_fingerprinting_key`. `RandomState` is
-/// seeded from the operating system's random source, and content processes
-/// receive the value with the rest of the preferences, so every process of
-/// this `Servo` instance uses the same secret.
-fn random_fingerprinting_key() -> u64 {
-    use std::hash::{BuildHasher, RandomState};
-    RandomState::new().hash_one(0u64).max(1)
 }

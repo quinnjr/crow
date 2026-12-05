@@ -32,6 +32,13 @@ pub fn get() -> RwLockReadGuard<'static, Preferences> {
     PREFERENCES.read().unwrap()
 }
 
+/// A random, non-zero secret for `privacy_fingerprinting_key`. `RandomState` is
+/// seeded from the operating system's random source.
+fn random_fingerprinting_key() -> u64 {
+    use std::hash::{BuildHasher, RandomState};
+    RandomState::new().hash_one(0u64).max(1)
+}
+
 /// Subscribe to notifications about changes to the global preferences for the current process.
 pub fn add_observer(observer: Box<dyn PreferencesObserver>) {
     OBSERVERS.write().unwrap().push(observer);
@@ -39,7 +46,13 @@ pub fn add_observer(observer: Box<dyn PreferencesObserver>) {
 
 /// Update the values of the global preferences for the current process. This also notifies the
 /// observers previously added using [`add_observer`].
-pub fn set(preferences: Preferences) {
+pub fn set(mut preferences: Preferences) {
+    // 0 asks for a random fingerprinting key. Choosing it here, in the process
+    // that sets the preferences, means content processes receive it with the
+    // rest of them, so all of them share it, whoever wrote the preferences.
+    if preferences.privacy_fingerprinting_key == 0 {
+        preferences.privacy_fingerprinting_key = random_fingerprinting_key();
+    }
     // Get list of changes, returning early if the preferences haven't changed.
     let changed = preferences.diff(&PREFERENCES.read().unwrap());
     if changed.is_empty() {
@@ -423,9 +436,8 @@ pub struct Preferences {
     /// - Any other value is treated as `noise`.
     pub privacy_canvas_fingerprint_protection: String,
     /// Secret mixed into the keys of fingerprinting protections such as
-    /// `privacy_canvas_fingerprint_protection`. When 0, `Servo::new` (and
-    /// `Servo::set_preference`, if it is set to 0 later) replaces it with a
-    /// random value, so results change on every start. An embedder can
+    /// `privacy_canvas_fingerprint_protection`. When 0, setting the preferences
+    /// replaces it with a random value, so results change on every start. An embedder can
     /// set a stored value instead to keep them stable across restarts, and change
     /// it to rotate them. Web content cannot read it.
     pub privacy_fingerprinting_key: u64,

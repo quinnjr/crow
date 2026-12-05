@@ -202,69 +202,79 @@ fn is_float_special(element: &[u8]) -> bool {
     }
 }
 
-/// Move one 8-bit element of `pixel` by one, as chosen by `bits`.
+/// Move the colour of `pixel`, or its alpha, by one, as chosen by `bits`.
 ///
-/// Values move towards the middle at the ends of the range. Alpha is a
-/// candidate when it is strictly between 0 and 255, and then stays so. A move
-/// that would turn a valid premultiplied pixel (colour no greater than alpha)
-/// into an invalid one goes the other way, since WebGL can read premultiplied
-/// pixels back; if that is impossible too, the pixel is left alone.
+/// Colour moves as a whole: every colour element moves by the same step, so
+/// grey stays grey and the noise does not show as one element differing from
+/// the others. An element at the end of its range in the chosen direction stays
+/// put. Alpha is a candidate when it is strictly between 0 and 255, and then
+/// stays so. A move that would turn a valid premultiplied pixel (colour no
+/// greater than alpha) into an invalid one is not made, since WebGL can read
+/// premultiplied pixels back.
 fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
-    let colours = layout.colour_elements();
-    let alpha_index = layout.alpha_element();
-    let alpha = alpha_index.map(|index| pixel[layout.physical(index)]);
-    let candidates = colours + usize::from(alpha.is_some_and(|alpha| (1..255).contains(&alpha)));
-    let element = (bits % candidates as u64) as usize;
-    let is_alpha = element == colours;
-    let (index, low, high) = match alpha_index {
-        Some(index) if is_alpha => (index, 1, 254),
-        _ => (element, 0, 255),
-    };
-    let old = pixel[layout.physical(index)];
-    let up = if old <= low {
+    let colours: Vec<usize> = (0..layout.colour_elements())
+        .map(|index| layout.physical(index))
+        .collect();
+    let alpha_index = layout.alpha_element().map(|index| layout.physical(index));
+    let alpha = alpha_index.map(|index| pixel[index]);
+    let max_colour = colours.iter().map(|&index| pixel[index]).max().unwrap_or(0);
+    let min_colour = colours.iter().map(|&index| pixel[index]).min().unwrap_or(0);
+    let translucent = alpha.is_some_and(|alpha| (1..255).contains(&alpha));
+    let up_bit = bits & (1 << 32) == 0;
+
+    if translucent && bits.is_multiple_of(4) {
+        let (Some(index), Some(alpha)) = (alpha_index, alpha) else {
+            return;
+        };
+        let up = match alpha {
+            1 => true,
+            254 => false,
+            _ => up_bit,
+        };
+        let new = if up { alpha + 1 } else { alpha - 1 };
+        // Alpha must not drop below the colour of a valid premultiplied pixel.
+        if !(alpha >= max_colour && new < max_colour) {
+            pixel[index] = new;
+        }
+        return;
+    }
+
+    let up = if max_colour == 0 {
         true
-    } else if old >= high {
+    } else if min_colour == 255 {
         false
     } else {
-        bits & (1 << 32) == 0
+        up_bit
     };
-    let mut new = if up { old + 1 } else { old - 1 };
-
-    if let Some(alpha) = alpha {
-        let max_colour = (0..colours)
-            .map(|index| pixel[layout.physical(index)])
-            .max()
-            .unwrap_or(0);
-        let breaks = |new: u8| {
-            if is_alpha {
-                old >= max_colour && new < max_colour
-            } else {
-                old <= alpha && new > alpha
-            }
+    for &index in &colours {
+        let old = pixel[index];
+        let new = if up {
+            old.checked_add(1)
+        } else {
+            old.checked_sub(1)
         };
-        if breaks(new) {
-            let other = if up {
-                old.checked_sub(1)
-            } else {
-                old.checked_add(1)
-            };
-            match other.filter(|&other| (low..=high).contains(&other) && !breaks(other)) {
-                Some(other) => new = other,
-                None => return,
-            }
+        let Some(new) = new else {
+            continue;
+        };
+        if let Some(alpha) = alpha &&
+            old <= alpha &&
+            new > alpha
+        {
+            continue;
         }
+        pixel[index] = new;
     }
-    pixel[layout.physical(index)] = new;
 }
 
 /// Domain separator, so the per-text offset is independent of the per-font one.
 const TEXT_NOISE_DOMAIN: u64 = 0x7465_7874_6e6f_6973;
 
-/// The factor by which to scale the `measureText` metrics of `text` (a hash of
-/// the string) in `font` (a hash of the font). Its offset from 1 has a sign and
-/// a base of 0.1% to 0.3% chosen per font, so averaging many strings in one
-/// font leaves a bias, plus 0% to 0.1% more chosen per string, so dividing two
-/// measurements in one font does not cancel out. The parts never cancel each
+/// The factor by which to scale a `measureText` metric. `text` is a hash of
+/// the string and of which metric it is, and `font` a hash of the font. Its
+/// offset from 1 has a sign and a base of 0.1% to 0.3% chosen per font, so
+/// averaging many strings in one font leaves a bias, plus 0% to 0.1% more
+/// chosen per string and metric, so dividing two measurements in one font, or
+/// two metrics of one measurement, does not cancel out. The parts never cancel each
 /// other, and the offset is large enough that rounding to the 1/60 px layout
 /// grid does not undo it for text wider than about 8 px.
 ///
@@ -312,12 +322,23 @@ impl FingerprintProtection {
         }
     }
 
-    /// Protect pixels laid out as `layout`.
-    pub fn apply_to_pixels(&self, bytes: &mut [u8], layout: NoiseLayout) {
+    /// Protect pixels laid out as `layout`. `opaque` says whether they come
+    /// from a surface without alpha, which `Block` then fills with opaque black
+    /// where the layout has 8-bit alpha.
+    pub fn apply_to_pixels(&self, bytes: &mut [u8], layout: NoiseLayout, opaque: bool) {
         match *self {
             Self::Off => {},
             Self::Noise { key } => add_fingerprint_noise(bytes, layout, key),
-            Self::Block { .. } => bytes.fill(0),
+            Self::Block { .. } => {
+                bytes.fill(0);
+                if let (true, Some(alpha), 1) =
+                    (opaque, layout.alpha_element(), layout.bytes_per_element)
+                {
+                    for pixel in bytes.chunks_exact_mut(layout.bytes_per_pixel()) {
+                        pixel[alpha] = 255;
+                    }
+                }
+            },
         }
     }
 
@@ -355,10 +376,12 @@ impl Snapshot {
             SnapshotAlphaMode::Transparent { .. } => SnapshotAlphaMode::Transparent {
                 premultiplied: false,
             },
-            SnapshotAlphaMode::AsOpaque { .. } => SnapshotAlphaMode::AsOpaque {
-                premultiplied: false,
+            // The alpha of an opaque snapshot is ignored, so make it 255 rather
+            // than let it vary the noise of one visible colour, or take a step
+            // that would not show.
+            SnapshotAlphaMode::AsOpaque { .. } | SnapshotAlphaMode::Opaque => {
+                SnapshotAlphaMode::Opaque
             },
-            SnapshotAlphaMode::Opaque => SnapshotAlphaMode::Opaque,
         };
         self.transform(unpremultiplied, format);
         let layout = match format {
@@ -426,7 +449,7 @@ mod test {
     }
 
     #[test]
-    fn noise_is_sparse_and_moves_one_element_by_one() {
+    fn noise_is_sparse_and_moves_colour_together_by_one() {
         let original = opaque_canvas(4096);
         let mut noised = original.clone();
         noise(&mut noised, 7);
@@ -434,17 +457,31 @@ mod test {
         // About 1 in 16; allow wide bounds.
         assert!((100..600).contains(&changed), "{changed}");
         for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
-            let moved: Vec<i16> = before
+            let deltas: Vec<i16> = before
                 .iter()
                 .zip(after)
                 .map(|(&a, &b)| i16::from(b) - i16::from(a))
-                .filter(|&delta| delta != 0)
                 .collect();
-            assert!(
-                moved.is_empty() || moved == [1] || moved == [-1],
-                "{moved:?}"
-            );
-            assert_eq!(before[3], after[3], "opaque alpha must not change");
+            assert_eq!(deltas[3], 0, "opaque alpha must not change");
+            // Every colour element that moved, moved by the same step.
+            let moved: Vec<i16> = deltas[..3].iter().copied().filter(|&d| d != 0).collect();
+            assert!(moved.iter().all(|&d| d == 1) || moved.iter().all(|&d| d == -1));
+        }
+    }
+
+    #[test]
+    fn grey_stays_grey() {
+        let original: Vec<u8> = (0..4096u32)
+            .flat_map(|i| {
+                let grey = (i % 256) as u8;
+                [grey, grey, grey, 255 - (i / 256) as u8]
+            })
+            .collect();
+        let mut noised = original.clone();
+        noise(&mut noised, 31);
+        assert_ne!(original, noised);
+        for pixel in noised.chunks_exact(4) {
+            assert!(pixel[0] == pixel[1] && pixel[1] == pixel[2], "{pixel:?}");
         }
     }
 

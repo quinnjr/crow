@@ -245,6 +245,12 @@ pub(crate) struct GlobalScope {
     #[no_trace]
     top_level_creation_url: DomRefCell<Option<ServoUrl>>,
 
+    /// The canvas fingerprinting protection key, and the secret it was derived
+    /// from (0 before the first use), so it is not derived again for every
+    /// readback or `measureText`.
+    #[ignore_malloc_size_of = "Plain integers"]
+    fingerprinting_key: Cell<(u64, u64)>,
+
     /// A map for storing the previous permission state read results.
     permission_state_invocation_results: DomRefCell<HashMap<PermissionName, PermissionState>>,
 
@@ -446,6 +452,7 @@ impl GlobalScope {
             storage_threads,
             creation_url: DomRefCell::new(creation_url),
             top_level_creation_url: DomRefCell::new(top_level_creation_url),
+            fingerprinting_key: Cell::new((0, 0)),
             permission_state_invocation_results: Default::default(),
             list_auto_close_worker: Default::default(),
             event_source_tracker: DOMTracker::new(),
@@ -2305,6 +2312,19 @@ impl GlobalScope {
     }
 
     /// Get the top_level_creation_url for this global scope
+    /// The canvas fingerprinting protection key for `secret`, derived with
+    /// `derive` the first time and whenever the secret changes.
+    pub(crate) fn fingerprinting_key(&self, secret: u64, derive: impl FnOnce() -> u64) -> u64 {
+        match self.fingerprinting_key.get() {
+            (cached_secret, key) if cached_secret == secret => key,
+            _ => {
+                let key = derive();
+                self.fingerprinting_key.set((secret, key));
+                key
+            },
+        }
+    }
+
     pub(crate) fn top_level_creation_url(&self) -> Option<ServoUrl> {
         self.top_level_creation_url.borrow().clone()
     }
