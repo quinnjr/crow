@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! Tests for how the refresh driver paces the animations of a WebView.
 mod common;
 

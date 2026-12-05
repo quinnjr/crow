@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 mod common;
 
 use std::rc::Rc;
@@ -19,7 +23,7 @@ fn cacheable_response_handler(
     request: HyperRequest<Incoming>,
     response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>,
 ) {
-    static MESSAGE: &'static [u8] = b"<!DOCTYPE html>\nHello";
+    static MESSAGE: &[u8] = b"<!DOCTYPE html>\nHello";
     // Don't cache response for fallback fetch for `favicon`.
     if request.uri().path() == "/favicon.ico" {
         response
@@ -58,7 +62,7 @@ fn test_cache_entries() {
     let delegate_clone = delegate.clone();
     servo_test.spin(move || !delegate_clone.url_changed.get());
 
-    let _ = server.close();
+    server.close();
 
     let cache_entries = network_manager.cache_entries();
     assert_eq!(
@@ -82,7 +86,7 @@ fn test_clear_cache() {
 
     servo_test.spin(move || !delegate.url_changed.get());
 
-    let _ = server.close();
+    server.close();
 
     let network_manager = servo_test.servo().network_manager();
 

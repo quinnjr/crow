@@ -228,7 +228,7 @@ mod tests {
     fn padded_rows_are_packed() {
         let data = frame_data(854, 4, 3424);
         assert_eq!(data.len(), 3416 * 4);
-        for (y, row) in data.chunks_exact(3416).enumerate() {
+        for (y, row) in data.as_chunks::<3416>().0.iter().enumerate() {
             assert!(row.iter().all(|byte| *byte == y as u8 + 1), "row {y}");
         }
     }
@@ -238,7 +238,7 @@ mod tests {
     fn packed_rows_are_unchanged() {
         let data = frame_data(854, 4, 3416);
         assert_eq!(data.len(), 3416 * 4);
-        for (y, row) in data.chunks_exact(3416).enumerate() {
+        for (y, row) in data.as_chunks::<3416>().0.iter().enumerate() {
             assert!(row.iter().all(|byte| *byte == y as u8 + 1), "row {y}");
         }
     }

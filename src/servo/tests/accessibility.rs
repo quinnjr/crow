@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! WebView API unit tests.
 mod common;
 
@@ -337,12 +341,12 @@ fn test_accessibility_with_mutation_move_nodes() {
 
     let root = assert_tree_structure_and_get_root_web_area(&tree);
     assert_eq!(root.children().count(), 2);
-    let div1 = root.children().nth(0).unwrap();
+    let div1 = root.children().next().unwrap();
     let div2 = root.children().nth(1).unwrap();
     assert_eq!(div1.children().count(), 1);
     assert_eq!(div2.children().count(), 1);
-    let h1 = div1.children().nth(0).unwrap();
-    let h2 = div2.children().nth(0).unwrap();
+    let h1 = div1.children().next().unwrap();
+    let h2 = div2.children().next().unwrap();
     assert_eq!(h1.role(), Role::Heading);
     assert_eq!(h1.label().as_deref(), Some("This is an h1"));
     assert_eq!(h2.role(), Role::Heading);
@@ -1097,7 +1101,7 @@ fn test_accessibility_display_none_change() {
     let heading_children: Vec<_> = heading.children().collect();
     assert_eq!(heading_children.len(), 3);
     let em = heading_children[1];
-    assert_eq!(em.is_hidden(), true);
+    assert!(em.is_hidden());
     assert_eq!(heading.label(), Some("We love the web".to_owned()));
 
     // Test that making previously-hidden content visible works correctly.
@@ -1118,7 +1122,7 @@ fn test_accessibility_display_none_change() {
     let heading_children: Vec<_> = heading.children().collect();
     assert_eq!(heading_children.len(), 3);
     let em = heading_children[1];
-    assert_eq!(em.is_hidden(), false);
+    assert!(!em.is_hidden());
 
     // Test that changing a node in a hidden subtree is picked up, even though the node is hidden.
     let _ = evaluate_javascript(
@@ -1139,7 +1143,7 @@ fn test_accessibility_display_none_change() {
     let heading_children: Vec<_> = heading.children().collect();
     assert_eq!(heading_children.len(), 3);
     let em = heading_children[1];
-    assert_eq!(em.is_hidden(), true);
+    assert!(em.is_hidden());
 
     // Make the previously added text content visible to ensure it was added correctly.
     let _ = evaluate_javascript(
@@ -1165,7 +1169,7 @@ fn test_accessibility_display_none_change() {
     let heading_children: Vec<_> = heading.children().collect();
     assert_eq!(heading_children.len(), 3);
     let em = heading_children[1];
-    assert_eq!(em.is_hidden(), false);
+    assert!(!em.is_hidden());
 }
 
 #[test]
@@ -1224,7 +1228,7 @@ fn test_accessibility_display_none_change_scroll() {
     let root = assert_tree_structure_and_get_root_web_area(&tree);
     let aside = find_first_matching_node(root, |node| node.role() == Role::Complementary)
         .expect("Aside should stil be present");
-    assert_eq!(aside.is_hidden(), true);
+    assert!(aside.is_hidden());
     assert_eq!(aside.bounding_box(), None);
 
     let _ = evaluate_javascript(&servo_test, webview.clone(), "main.scrollTo(0, 500);");
@@ -1264,7 +1268,7 @@ fn test_accessibility_display_none_change_scroll() {
     let root = assert_tree_structure_and_get_root_web_area(&tree);
     let aside = find_first_matching_node(root, |node| node.role() == Role::Complementary)
         .expect("Document should contain an aside");
-    assert_eq!(aside.is_hidden(), false);
+    assert!(!aside.is_hidden());
     assert_rect_eq(
         aside.bounding_box().expect("aside should have bounds"),
         Rect::new(0.0, 1550.0, 1000.0, 1600.0),
@@ -1283,9 +1287,9 @@ fn test_accessibility_a_element_with_href_mapping_static() {
 
     assert_eq!(anchor.role(), Role::Link);
     assert_eq!(anchor.url(), Some("about:blank"));
-    assert_eq!(anchor.data().supports_action(Action::Click), true);
-    assert_eq!(anchor.data().supports_action(Action::Focus), true);
-    assert_eq!(anchor.data().supports_action(Action::Blur), true);
+    assert!(anchor.data().supports_action(Action::Click));
+    assert!(anchor.data().supports_action(Action::Focus));
+    assert!(anchor.data().supports_action(Action::Blur));
 }
 
 #[test]
@@ -1300,9 +1304,9 @@ fn test_accessibility_a_element_with_no_href_mapping_static() {
 
     assert_eq!(anchor.role(), Role::GenericContainer);
     assert_eq!(anchor.url(), None);
-    assert_eq!(anchor.data().supports_action(Action::Click), false);
-    assert_eq!(anchor.data().supports_action(Action::Focus), false);
-    assert_eq!(anchor.data().supports_action(Action::Blur), false);
+    assert!(!anchor.data().supports_action(Action::Click));
+    assert!(!anchor.data().supports_action(Action::Focus));
+    assert!(!anchor.data().supports_action(Action::Blur));
 }
 
 #[test]
@@ -1317,9 +1321,9 @@ fn test_accessibility_a_element_with_href_and_link_role() {
 
     assert_eq!(anchor.role(), Role::Link);
     assert_eq!(anchor.url(), Some("about:blank"));
-    assert_eq!(anchor.data().supports_action(Action::Click), true);
-    assert_eq!(anchor.data().supports_action(Action::Focus), true);
-    assert_eq!(anchor.data().supports_action(Action::Blur), true);
+    assert!(anchor.data().supports_action(Action::Click));
+    assert!(anchor.data().supports_action(Action::Focus));
+    assert!(anchor.data().supports_action(Action::Blur));
 }
 
 #[test]
@@ -1334,9 +1338,9 @@ fn test_accessibility_a_element_with_href_and_none_role() {
 
     assert_eq!(anchor.role(), Role::GenericContainer);
     assert_eq!(anchor.url(), None);
-    assert_eq!(anchor.data().supports_action(Action::Click), true);
-    assert_eq!(anchor.data().supports_action(Action::Focus), true);
-    assert_eq!(anchor.data().supports_action(Action::Blur), true);
+    assert!(anchor.data().supports_action(Action::Click));
+    assert!(anchor.data().supports_action(Action::Focus));
+    assert!(anchor.data().supports_action(Action::Blur));
 }
 
 #[test]
@@ -1351,9 +1355,9 @@ fn test_accessibility_a_element_with_no_href_and_link_role() {
 
     assert_eq!(anchor.role(), Role::Link);
     assert_eq!(anchor.url(), None);
-    assert_eq!(anchor.data().supports_action(Action::Click), false);
-    assert_eq!(anchor.data().supports_action(Action::Focus), false);
-    assert_eq!(anchor.data().supports_action(Action::Blur), false);
+    assert!(!anchor.data().supports_action(Action::Click));
+    assert!(!anchor.data().supports_action(Action::Focus));
+    assert!(!anchor.data().supports_action(Action::Blur));
 }
 
 #[test]
@@ -1369,9 +1373,9 @@ fn test_accessibility_a_element_dynamic() {
 
         assert_eq!(anchor.role(), Role::GenericContainer);
         assert_eq!(anchor.url(), None);
-        assert_eq!(anchor.data().supports_action(Action::Click), false);
-        assert_eq!(anchor.data().supports_action(Action::Focus), false);
-        assert_eq!(anchor.data().supports_action(Action::Blur), false);
+        assert!(!anchor.data().supports_action(Action::Click));
+        assert!(!anchor.data().supports_action(Action::Focus));
+        assert!(!anchor.data().supports_action(Action::Blur));
     }
 
     let _ = evaluate_javascript(&servo_test, webview.clone(), "a.href = 'about:blank';");
@@ -1385,9 +1389,9 @@ fn test_accessibility_a_element_dynamic() {
 
         assert_eq!(anchor.role(), Role::Link);
         assert_eq!(anchor.url(), Some("about:blank"));
-        assert_eq!(anchor.data().supports_action(Action::Click), true);
-        assert_eq!(anchor.data().supports_action(Action::Focus), true);
-        assert_eq!(anchor.data().supports_action(Action::Blur), true);
+        assert!(anchor.data().supports_action(Action::Click));
+        assert!(anchor.data().supports_action(Action::Focus));
+        assert!(anchor.data().supports_action(Action::Blur));
     }
 
     let _ = evaluate_javascript(
@@ -1405,9 +1409,9 @@ fn test_accessibility_a_element_dynamic() {
 
         assert_eq!(anchor.role(), Role::Link);
         assert_eq!(anchor.url(), Some("https://servo.org"));
-        assert_eq!(anchor.data().supports_action(Action::Click), true);
-        assert_eq!(anchor.data().supports_action(Action::Focus), true);
-        assert_eq!(anchor.data().supports_action(Action::Blur), true);
+        assert!(anchor.data().supports_action(Action::Click));
+        assert!(anchor.data().supports_action(Action::Focus));
+        assert!(anchor.data().supports_action(Action::Blur));
     }
 
     let _ = evaluate_javascript(&servo_test, webview.clone(), "a.removeAttribute('href');");
@@ -1421,9 +1425,9 @@ fn test_accessibility_a_element_dynamic() {
 
         assert_eq!(anchor.role(), Role::GenericContainer);
         assert_eq!(anchor.url(), None);
-        assert_eq!(anchor.data().supports_action(Action::Click), false);
-        assert_eq!(anchor.data().supports_action(Action::Focus), false);
-        assert_eq!(anchor.data().supports_action(Action::Blur), false);
+        assert!(!anchor.data().supports_action(Action::Click));
+        assert!(!anchor.data().supports_action(Action::Focus));
+        assert!(!anchor.data().supports_action(Action::Blur));
     }
 }
 
@@ -1575,16 +1579,14 @@ fn test_accessibility_only_irrelevant_whitespace_hidden_static() {
     assert_eq!(root_children.len(), 5);
     let whitespace = root_children[1];
     assert_eq!(whitespace.role(), Role::TextRun);
-    assert_eq!(
+    assert!(
         whitespace.is_hidden(),
-        true,
         "Whitespace before <nav> is irrelevant because <nav> is a container"
     );
     let whitespace = root_children[3];
     assert_eq!(whitespace.role(), Role::TextRun);
-    assert_eq!(
+    assert!(
         whitespace.is_hidden(),
-        true,
         "Whitespace after <nav> is irrelevant because <nav> is a container"
     );
 
@@ -1597,48 +1599,41 @@ fn test_accessibility_only_irrelevant_whitespace_hidden_static() {
     // This may change if we end up being able to check bounds for text nodes and use that as a more
     // authoritative signal for whether the node should be hidden.
     // Asserting it here so we can tell when/if it changes based on future work.
-    assert_eq!(
-        all_whitespace[0].is_hidden(),
-        false,
+    assert!(
+        !all_whitespace[0].is_hidden(),
         "First whitespace should probably be hidden because it precedes any actual text in the\
          container, but it does have 'rendered' text, so it's not hidden."
     );
 
     // This illustrates the difference that using the rendered text for all nodes makes.
-    assert_eq!(
-        all_whitespace[2].is_hidden(),
-        false,
+    assert!(
+        !all_whitespace[2].is_hidden(),
         "Second whitespace is *relevant*, because \" and updates\" gets normalised to \
          \"and updates\"."
     );
 
-    assert_eq!(
-        all_whitespace[2].is_hidden(),
-        false,
+    assert!(
+        !all_whitespace[2].is_hidden(),
         "Third whitespace is *relevant* because it comes between \" and updates\" and \"Services \"."
     );
-    assert_eq!(
+    assert!(
         all_whitespace[3].is_hidden(),
-        true,
         "Fourth whitespace is irrelevant because it comes after \"Services \"."
     );
-    assert_eq!(
-        all_whitespace[4].is_hidden(),
-        false,
+    assert!(
+        !all_whitespace[4].is_hidden(),
         "Fifth whitespace is *relevant* because it comes between \"Contact\" and \"About\"."
     );
 
     // This also may change if we end up being able to check bounds.
-    assert_eq!(
-        all_whitespace[5].is_hidden(),
-        false,
+    assert!(
+        !all_whitespace[5].is_hidden(),
         "Sixth whitespace also has rendered text, so it isn't hidden, but it probably doesn't have \
          bounds."
     );
 
-    assert_eq!(
+    assert!(
         all_whitespace[6].is_hidden(),
-        true,
         "Seventh whitespace is irrelevant because it's between a whitespace-only node and the end \
          of the container."
     );
@@ -1662,9 +1657,8 @@ fn test_accessibility_only_irrelevant_whitespace_hidden_mutation() {
     assert_eq!(root_children.len(), 3);
     let root_whitespace = root_children[1];
     assert_eq!(root_whitespace.role(), Role::TextRun);
-    assert_eq!(
+    assert!(
         root_whitespace.is_hidden(),
-        true,
         "Space between <nav> and <main> should be hidden."
     );
 
@@ -1677,27 +1671,24 @@ fn test_accessibility_only_irrelevant_whitespace_hidden_mutation() {
     let nav_whitespace_1 = nav_children[0];
     assert_eq!(nav_whitespace_1.role(), Role::TextRun);
     // This assert is mostly just here to notice if anything changes in future.
-    assert_eq!(
-        nav_whitespace_1.is_hidden(),
-        false,
+    assert!(
+        !nav_whitespace_1.is_hidden(),
         "First whitespace should probably be hidden because it precedes any actual text in the\
          container, but it does have 'rendered' text, so it's not hidden."
     );
 
     let nav_whitespace_2 = nav_children[2];
     assert_eq!(nav_whitespace_2.role(), Role::TextRun);
-    assert_eq!(
-        nav_whitespace_2.is_hidden(),
-        false,
+    assert!(
+        !nav_whitespace_2.is_hidden(),
         "Space between the two links should not be hidden."
     );
 
     let nav_whitespace_3 = nav_children[4];
     assert_eq!(nav_whitespace_3.role(), Role::TextRun);
     // This assert is also mostly just here to notice if anything changes in future.
-    assert_eq!(
-        nav_whitespace_3.is_hidden(),
-        false,
+    assert!(
+        !nav_whitespace_3.is_hidden(),
         "Similarly to first whitespace, last whitespace seems like it should be hidden, but it \
          isn't."
     );
@@ -1716,9 +1707,8 @@ fn test_accessibility_only_irrelevant_whitespace_hidden_mutation() {
     assert_eq!(news_text.value(), Some("News ".to_owned()));
     let news_whitespace = news_children[1];
     assert_eq!(news_whitespace.role(), Role::TextRun);
-    assert_eq!(
+    assert!(
         news_whitespace.is_hidden(),
-        true,
         "Whitespace betwen \"News \" and \"and updates\" is hidden, because \"News \" ends with a
          space."
     );
@@ -1752,9 +1742,8 @@ fn test_accessibility_only_irrelevant_whitespace_hidden_mutation() {
 
     let news_whitespace = news_children[1];
     assert_eq!(news_whitespace.role(), Role::TextRun);
-    assert_eq!(
-        news_whitespace.is_hidden(),
-        false,
+    assert!(
+        !news_whitespace.is_hidden(),
         "Whitespace betwen \"News\" and \"and updates\" is not hidden."
     );
 
@@ -1787,9 +1776,8 @@ fn test_accessibility_only_irrelevant_whitespace_hidden_mutation() {
     assert_eq!(news_whitespace.role(), Role::TextRun);
 
     // This might be a bug in whitespace collapsing?
-    assert_eq!(
-        news_whitespace.is_hidden(),
-        false,
+    assert!(
+        !news_whitespace.is_hidden(),
         "Whitespace betwen \"News \" and \"and updates\" is not hidden."
     );
 }
@@ -1863,17 +1851,18 @@ fn assert_rect_eq(actual: Rect, expected: Rect) {
 }
 
 fn build_test() -> ServoTest {
-    let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut preferences = Preferences::default();
-        preferences.accessibility_enabled = true;
-        preferences.dom_servo_helpers_enabled = true;
-        preferences.expensive_accessibility_test_assertions_enabled = true;
+    ServoTest::new_with_builder(|builder| {
+        let preferences = Preferences {
+            accessibility_enabled: true,
+            dom_servo_helpers_enabled: true,
+            expensive_accessibility_test_assertions_enabled: true,
+            ..Preferences::default()
+        };
         let mut opts = Opts::default();
         opts.debug
             .toggle_option(DiagnosticsLoggingOption::AccessibilityTree, true);
         builder.preferences(preferences).opts(opts)
-    });
-    servo_test
+    })
 }
 
 fn build_webview_and_tree(
@@ -1919,7 +1908,7 @@ fn wait_for_min_updates(
 }
 
 fn expect_single_update(servo_test: &ServoTest, delegate: Rc<WebViewDelegateImpl>) -> TreeUpdate {
-    let mut updates = wait_for_min_updates(&servo_test, delegate.clone(), 1);
+    let mut updates = wait_for_min_updates(servo_test, delegate, 1);
     assert_eq!(updates.len(), 1);
     updates.pop().expect("Guaranteed by assert above")
 }
@@ -2009,7 +1998,7 @@ fn update_tree_after_min_updates(
     tree: &mut accesskit_consumer::Tree,
     min_updates: usize,
 ) {
-    let new_updates = wait_for_min_updates(&servo_test, delegate.clone(), min_updates);
+    let new_updates = wait_for_min_updates(servo_test, delegate.clone(), min_updates);
     for tree_update in new_updates {
         tree.update_and_process_changes(tree_update, &mut NoOpChangeHandler);
     }

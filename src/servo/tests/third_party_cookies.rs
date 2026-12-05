@@ -4,6 +4,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! Tests for the `network_cookies_block_third_party` preference.
 
 mod common;
@@ -27,10 +31,12 @@ use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 #[test]
 fn test_cross_site_iframe_cookies_are_blocked() {
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut preferences = Preferences::default();
-        preferences.network_http_proxy_uri = String::new();
-        preferences.network_https_proxy_uri = String::new();
-        preferences.network_cookies_block_third_party = true;
+        let preferences = Preferences {
+            network_http_proxy_uri: String::new(),
+            network_https_proxy_uri: String::new(),
+            network_cookies_block_third_party: true,
+            ..Preferences::default()
+        };
         builder.preferences(preferences)
     });
 
@@ -120,6 +126,6 @@ fn test_cross_site_iframe_cookies_are_blocked() {
         "the tracker iframe's request must not carry its cookie"
     );
 
-    let _ = tracker_server.close();
-    let _ = news_server.close();
+    tracker_server.close();
+    news_server.close();
 }

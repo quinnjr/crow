@@ -48,7 +48,7 @@ impl WebStorageTest {
         let threads = crow::storage::new_storage_threads(mem_profiler_chan, config_dir, false);
 
         Self {
-            tmp_dir: tmp_dir,
+            tmp_dir,
             threads: threads.0,
         }
     }
@@ -411,26 +411,21 @@ fn no_storage_type_conflict() {
     // Ensures that editing session storage does not affect local storage and vice versa.
     let mut test = WebStorageTest::new();
     let url = ServoUrl::parse("https://example.com").unwrap();
-    test.set_item(
-        WebStorageType::Local,
-        &url.origin(),
-        "key".into(),
-        "local_value".into(),
-    )
-    .unwrap();
+    test.set_item(WebStorageType::Local, &url.origin(), "key", "local_value")
+        .unwrap();
     // Set session storage item.
     test.set_item(
         WebStorageType::Session,
         &url.origin(),
-        "key".into(),
-        "session_value".into(),
+        "key",
+        "session_value",
     )
     .unwrap();
     // Shutdown threads to ensure data is cleared from session storage and local storage is loaded from disk
     test = test.restart();
-    let result = test.get_item(WebStorageType::Local, &url.origin(), "key".into());
+    let result = test.get_item(WebStorageType::Local, &url.origin(), "key");
     assert_eq!(result, Some("local_value".into()));
     // Get session storage item.
-    let result = test.get_item(WebStorageType::Session, &url.origin(), "key".into());
+    let result = test.get_item(WebStorageType::Session, &url.origin(), "key");
     assert_eq!(result, None);
 }

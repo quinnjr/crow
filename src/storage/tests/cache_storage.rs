@@ -12,7 +12,7 @@ fn test_exit() {
 
     let (sender, receiver) = generic_channel::channel().unwrap();
     handle
-        .send(CacheStorageThreadMessage::Exit(sender.into()))
+        .send(CacheStorageThreadMessage::Exit(sender))
         .unwrap();
     receiver.recv().unwrap();
 

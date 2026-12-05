@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! [`UserContentManager`] API unit tests.
 mod common;
 
@@ -150,7 +154,7 @@ fn test_user_content_manager_for_auxiliary_webviews() {
 
     let load_webview = webview.clone();
     let delegate_clone = delegate.clone();
-    let _ = servo_test.spin(move || {
+    servo_test.spin(move || {
         load_webview.load_status() != LoadStatus::Complete ||
             delegate_clone
                 .auxiliary_webview

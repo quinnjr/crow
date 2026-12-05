@@ -30,8 +30,10 @@ const TEST_JPEG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../net/tests/test.
 #[test]
 fn test_filemanager() {
     let _runtime = init_async_runtime();
-    let mut preferences = Preferences::default();
-    preferences.dom_testing_html_input_element_select_files_enabled = true;
+    let preferences = Preferences {
+        dom_testing_html_input_element_select_files_enabled: true,
+        ..Preferences::default()
+    };
     servo_config::prefs::set(preferences);
 
     let (embedder_proxy, embedder_receiver) = create_generic_embedder_proxy_and_receiver();
@@ -77,12 +79,10 @@ fn test_filemanager() {
             let message = embedder_receiver
                 .recv()
                 .expect("Should always read message properly");
-            match message {
-                NetToEmbedderMsg::SelectFiles(_, file_picker_request, response_sender) => {
-                    let _ = response_sender.send(Some(file_picker_request.current_paths));
-                    break;
-                },
-                _ => {},
+            if let NetToEmbedderMsg::SelectFiles(_, file_picker_request, response_sender) = message
+            {
+                let _ = response_sender.send(Some(file_picker_request.current_paths));
+                break;
             }
         }
 
@@ -106,7 +106,7 @@ fn test_filemanager() {
                 GenericCallback::new_blocking(profile_traits::time::ProfilerChan(None)).unwrap();
             filemanager.handle(FileManagerThreadMsg::ReadFile(
                 tx2,
-                selected.id.clone(),
+                selected.id,
                 origin.clone(),
             ));
 
@@ -145,7 +145,7 @@ fn test_filemanager() {
         {
             let (tx2, rx2) = generic_channel::channel().unwrap();
             filemanager.handle(FileManagerThreadMsg::DecRef(
-                selected.id.clone(),
+                selected.id,
                 origin.clone(),
                 tx2,
             ));
@@ -159,7 +159,7 @@ fn test_filemanager() {
                 GenericCallback::new_blocking(profile_traits::time::ProfilerChan(None)).unwrap();
             filemanager.handle(FileManagerThreadMsg::ReadFile(
                 tx2,
-                selected.id.clone(),
+                selected.id,
                 origin.clone(),
             ));
 
@@ -170,11 +170,7 @@ fn test_filemanager() {
                     BlobURLStoreError::InvalidFileID,
                 )) => {},
                 other => {
-                    assert!(
-                        false,
-                        "Get unexpected response after deleting the id: {:?}",
-                        other
-                    );
+                    panic!("Get unexpected response after deleting the id: {:?}", other);
                 },
             }
         }

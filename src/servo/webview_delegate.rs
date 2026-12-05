@@ -1214,7 +1214,7 @@ mod test {
         // No response when receiver disconnected yields no error
         let errors = ServoErrorChannel::default();
         let (sender, receiver) = tokio::sync::oneshot::channel();
-        let request = AuthenticationRequest::new(url.clone(), false, sender, errors.sender());
+        let request = AuthenticationRequest::new(url, false, sender, errors.sender());
         drop(receiver);
         drop(request);
         assert!(errors.try_recv().is_none());
@@ -1257,7 +1257,7 @@ mod test {
             receiver.try_recv(),
             Ok(WebResourceResponseMsg::CancelLoad)
         ));
-        assert!(matches!(receiver.try_recv(), Err(_)));
+        assert!(receiver.try_recv().is_err());
         assert!(errors.try_recv().is_none());
 
         // Explicit intercept with no further action yields Start and FinishLoad and nothing else
@@ -1273,7 +1273,7 @@ mod test {
             receiver.try_recv(),
             Ok(WebResourceResponseMsg::FinishLoad)
         ));
-        assert!(matches!(receiver.try_recv(), Err(_)));
+        assert!(receiver.try_recv().is_err());
         assert!(errors.try_recv().is_none());
 
         // No response yields DoNotIntercept and nothing else
@@ -1285,7 +1285,7 @@ mod test {
             receiver.try_recv(),
             Ok(WebResourceResponseMsg::DoNotIntercept)
         ));
-        assert!(matches!(receiver.try_recv(), Err(_)));
+        assert!(receiver.try_recv().is_err());
         assert!(errors.try_recv().is_none());
 
         // Explicit intercept with explicit cancel when receiver disconnected yields error

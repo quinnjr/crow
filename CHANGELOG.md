@@ -125,6 +125,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   - Log targets of engine code gain a `crow::` prefix, for example
     `crow::net::http_loader` in place of `net::http_loader`. Update
     `RUST_LOG` filters.
+- The lint CI job runs clippy on tests, benchmarks and examples too
+  (`scripts/lint.sh --all-targets`), and the existing lints in them are fixed.
+  Test crates allow `clippy::redundant_clone`: dropping the last `WebView` or
+  delegate handle closes the webview, so a clone clippy calls redundant can
+  keep a test's webview alive.
 - The experimental `llm` feature uses llama-rs 0.24. llama-rs now falls back to the
   CPU by itself when a GPU can't start the model or a CUDA library is missing,
   so `LlmProcess::start` no longer restarts the child on the CPU.

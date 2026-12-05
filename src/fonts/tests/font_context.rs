@@ -246,7 +246,7 @@ mod font_context {
 
         assert!(
             !std::ptr::eq(
-                &*context.context.font_group(ServoArc::new(style1.clone())),
+                &*context.context.font_group(ServoArc::new(style1)),
                 &*context.context.font_group(ServoArc::new(style2.clone())),
             ),
             "different font groups should be returned for two styles with different hashes"
@@ -255,7 +255,7 @@ mod font_context {
 
     #[test]
     fn test_font_group_find_by_codepoint() {
-        let mut context = TestContext::new();
+        let context = TestContext::new();
 
         let mut style = style();
         style.set_font_family(font_family(vec!["CSSTest ASCII", "CSSTest Basic"]));
@@ -263,7 +263,7 @@ mod font_context {
         let group = context.context.font_group(ServoArc::new(style));
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'a', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'a', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(&font_face_name(&font.identifier()), "csstest-ascii");
         assert_eq!(
@@ -276,7 +276,7 @@ mod font_context {
         );
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'a', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'a', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(&font_face_name(&font.identifier()), "csstest-ascii");
         assert_eq!(
@@ -289,7 +289,7 @@ mod font_context {
         );
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'á', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'á', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(&font_face_name(&font.identifier()), "csstest-basic-regular");
         assert_eq!(
@@ -304,7 +304,7 @@ mod font_context {
 
     #[test]
     fn test_font_fallback() {
-        let mut context = TestContext::new();
+        let context = TestContext::new();
 
         let mut style = style();
         style.set_font_family(font_family(vec!["CSSTest ASCII"]));
@@ -312,7 +312,7 @@ mod font_context {
         let group = context.context.font_group(ServoArc::new(style));
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'a', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'a', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(
             &font_face_name(&font.identifier()),
@@ -321,7 +321,7 @@ mod font_context {
         );
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'á', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'á', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(
             &font_face_name(&font.identifier()),
@@ -377,7 +377,7 @@ mod font_context {
         font_descriptor.pt_size = Au(20);
         let font2 = context
             .context
-            .font(font_template.clone(), &font_descriptor)
+            .font(font_template, &font_descriptor)
             .unwrap();
 
         assert_ne!(

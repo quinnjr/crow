@@ -1646,7 +1646,7 @@ mod tests {
                 "bcd" => false,
                 _ => false,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
         {
             let s = from_latin1(vec![b'a', b'b', b'c', b'/']);
@@ -1655,7 +1655,7 @@ mod tests {
                 "bcd" => false,
                 _ => false,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
         {
             let s = from_latin1(vec![b'a', b'b', b'c', b'%', b'$']);
@@ -1664,7 +1664,7 @@ mod tests {
                 "abc%$" => true,
                 _ => false,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
 
         {
@@ -1674,7 +1674,7 @@ mod tests {
                 "bcd" => false,
                 _ => true,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
         {
             let s = DOMString::from("abc%$");
@@ -1683,7 +1683,7 @@ mod tests {
                 "abc%$" => true,
                 _ => false,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
         {
             let s = from_latin1(vec![b'a', b'b', b'c']);
@@ -1692,7 +1692,7 @@ mod tests {
                 "bcd" => false,
                 _ => true,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
     }
 
@@ -1856,7 +1856,7 @@ mod tests {
         const ASCII_SMALL_Z: u8 = b'z';
 
         let v1 = vec![b'a', b'a', b'a', LATIN1_PILLCROW, b'a', b'a'];
-        let s = from_latin1(v1.clone());
+        let s = from_latin1(v1);
         {
             let no_gc = unsafe { NoGC::new() };
             assert_eq!(
@@ -1873,7 +1873,7 @@ mod tests {
             );
         }
         let v2 = vec![b'a', b'a', b'a', b'a', b'z'];
-        let s = from_latin1(v2.clone());
+        let s = from_latin1(v2);
         {
             let no_gc = unsafe { NoGC::new() };
             assert_eq!(

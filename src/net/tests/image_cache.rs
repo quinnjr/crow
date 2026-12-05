@@ -364,12 +364,10 @@ fn test_image_listener_on_complete_response() {
 
     loop {
         handle_pending_key_requests(&cache, &key_receiver);
-        match receiver.recv_timeout(Duration::from_millis(10)) {
-            Ok(response) => match response {
-                ImageResponse::Loaded(..) | ImageResponse::MetadataLoaded(..) => break,
-                _ => {},
-            },
-            Err(_) => {},
+        if let Ok(ImageResponse::Loaded(..) | ImageResponse::MetadataLoaded(..)) =
+            receiver.recv_timeout(Duration::from_millis(10))
+        {
+            break;
         }
     }
 }
@@ -1076,7 +1074,12 @@ fn test_svg_text_uses_resolved_fonts() {
     );
 
     assert!(
-        image.bytes.chunks_exact(4).any(|pixel| pixel[3] > 0),
+        image
+            .bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|pixel| pixel[3] > 0),
         "the text was drawn"
     );
     // Each distinct request is resolved once.
