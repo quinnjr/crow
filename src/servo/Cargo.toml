@@ -14,6 +14,9 @@ readme = "../../README.md"
 name = "crow"
 path = "lib.rs"
 crate-type = ["rlib"]
+# The library has no benchmarks. Without this, `cargo bench` also runs its
+# libtest harness, which rejects Criterion's flags such as `--quick`.
+bench = false
 
 [features]
 default = ["aws-lc-rs", "bundled", "clipboard", "default_tooling", "js_jit", "multiprocess", "harfrust"]
@@ -84,6 +87,18 @@ geolocation = ["dep:futures", "dep:zbus"]
 jitspew = ["script/jitspew"]
 js_backtrace = ["script/js_backtrace"]
 js_jit = ["script/js_jit"]
+
+# Spike: run a small LLM (via llama-rs) in a child process. See `llm_process.rs`.
+llm = ["dep:llama-rs"]
+# GPU inference for the LLM process. Metal (macOS) and DX12 (Windows) come with
+# `llm`, and their shaders are compiled at build time: Metal needs Xcode's
+# Metal toolchain (`xcrun metal`) and DX12 needs `dxc` from the Windows SDK.
+# Vulkan needs `glslc` or `glslangValidator`. CUDA needs nothing at build time;
+# llama-rs compiles its kernels at runtime and needs `libcuda` and `libnvrtc`.
+# llama-rs falls back to the next backend, and finally the CPU, when a GPU can't
+# start the model or a CUDA library is missing.
+llm-cuda = ["llm", "llama-rs/cuda"]
+llm-vulkan = ["llm", "llama-rs/vulkan"]
 # The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these
 # dependencies aren't declared.
 media-gstreamer = ["dep:servo-media-gstreamer", "dep:gstreamer"]
@@ -158,6 +173,7 @@ ipc-channel = { workspace = true }
 keyboard-types = { workspace = true }
 layout = { workspace = true }
 layout_api = { workspace = true }
+llama-rs = { workspace = true, optional = true }
 log = { workspace = true }
 media = { workspace = true }
 mozangle = { workspace = true, optional = true }
@@ -219,7 +235,11 @@ webxr = { workspace = true, optional = true, features = ["glwindow", "headless"]
 gaol = { workspace = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+llama-rs = { workspace = true, optional = true, features = ["dx12"] }
 webxr = { workspace = true, optional = true, features = ["glwindow", "headless", "openxr-api"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+llama-rs = { workspace = true, optional = true, features = ["metal"] }
 
 # Used for the geoclue support on Linux
 [target.'cfg(all(target_os = "linux", not(target_env = "ohos")))'.dependencies]
@@ -233,6 +253,7 @@ ohos-pasteboard = { workspace = true, optional = true }
 [dev-dependencies]
 accesskit_consumer = { workspace = true }
 content-security-policy = { workspace = true }
+criterion = { workspace = true, features = ["html_reports"] }
 gleam = { workspace = true }
 glow = { workspace = true }
 http = { workspace = true }
@@ -252,4 +273,32 @@ workspace = true
 
 [[test]]
 name = "multiprocess"
+harness = false
+
+[[test]]
+name = "llm_process"
+harness = false
+required-features = ["llm"]
+
+# The benchmarks use Criterion, so they need `harness = false`. Each one runs
+# in its own process, because Servo can only be started once per process.
+# Run them with `scripts/bench.sh`.
+[[bench]]
+name = "page_load"
+path = "benches/page_load.rs"
+harness = false
+
+[[bench]]
+name = "javascript"
+path = "benches/javascript.rs"
+harness = false
+
+[[bench]]
+name = "layout"
+path = "benches/layout.rs"
+harness = false
+
+[[bench]]
+name = "paint"
+path = "benches/paint.rs"
 harness = false

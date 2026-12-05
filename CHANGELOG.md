@@ -37,6 +37,20 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   its types erased by Spacey. Nothing is type-checked. An external script is
   still blocked when it is served with a media type such as `video/mp2t` or
   with `X-Content-Type-Options: nosniff`.
+- An experimental `llm` feature on the `crow` crate that runs a small language
+  model, through the [llama-rs](https://crates.io/crates/llama-rs) crate, in a
+  child process of the embedder. `LlmProcess::start` re-runs the embedder's
+  executable with `--llm-process <token>`, and the embedder's `main` passes
+  that token to `run_llm_process`. The child uses a GPU when one is available:
+  Metal on macOS and DX12 on Windows come with `llm`, and the `llm-cuda` and
+  `llm-vulkan` features add CUDA and Vulkan. It is not yet sandboxed, wired
+  into `Servo`, or reachable from web content.
+- Criterion benchmarks for the `crow` crate in `src/servo/benches`. They drive
+  the whole engine through the embedding API, headless, and measure page
+  loads, JavaScript and DOM operations, style and layout, and painting. See
+  `docs/benchmarking.md`.
+- `scripts/bench.sh` and `scripts/bench.ps1` run the benchmarks, and can save
+  and compare Criterion baselines.
 - Fuzzing, in `fuzz/`: cargo-fuzz targets for URL parsing (`url_parse`), the
   WebVTT parser (`webvtt_parse`) and the XPath parser (`xpath_parse`), each with
   a dictionary, libFuzzer options and seed inputs. `scripts/fuzz.sh` and
@@ -45,9 +59,59 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   minute. A nightly workflow, `.github/workflows/fuzz.yml`, fuzzes each
   target for 30 minutes and keeps the corpus between runs. See
   `fuzz/README.md`.
+- `crow-chrome`, an experimental browser window for Windows, macOS and Linux
+  in `chrome/`, with an [egui](https://github.com/emilk/egui) toolbar: back,
+  forward, reload and a location bar over a tabbed webview. The tabs run across
+  the top or down the left side, and each tab has its own webview. Build it with
+  `scripts/build.sh -p crow-chrome`. It is a spike, not a replacement for
+  servoshell: it has no dialogs, context menus, IME, accessibility or
+  media playback yet.
+  On Windows it renders through ANGLE: before running `crow-chrome.exe`
+  directly, copy `libEGL.dll` and `libGLESv2.dll` from
+  `target/debug/build/mozangle-*/out/` (or `target/release/...` for a
+  release build) next to it. `cargo run` finds them
+  without the copy. Release builds have no console window, so startup
+  errors don't show: run a debug build to see them.
+- The `network_cookies_block_third_party` preference, off by default. When it
+  is set, cookies are not sent with or stored from requests to a site other
+  than the one in the address bar, including requests from workers and
+  WebSocket connections, and frames from other sites can't use
+  `document.cookie` or the Cookie Store API. This stops trackers embedded
+  across many sites, such as ad pixels and social media buttons, from using
+  their cookies to follow you from one site to the next. It covers cookies
+  only: third-party frames still share an unpartitioned HTTP cache,
+  `localStorage`, IndexedDB, HTTP authentication and service workers.
 
 ### Changed
 
+- The experimental `llm` feature uses llama-rs 0.24. llama-rs now falls back to the
+  CPU by itself when a GPU can't start the model or a CUDA library is missing,
+  so `LlmProcess::start` no longer restarts the child on the CPU.
+  `LlmProcess::wait_until_ready` returns the name of the backend that runs
+  inference, such as `cuda`, `metal` or `cpu`.
+- Stylo (`stylo`, `selectors`, `servo_arc` and the other `stylo_*` crates)
+  now comes from crates.io (stylo 0.25.0) instead of a pinned
+  `servo/stylo` git revision.
+- Dependencies are upgraded to their latest releases, including semver-major
+  updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
+  accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind until their dependents catch up:
+  rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
+  num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61. zbus stays
+  on 5 because the Secret Service cookie-jar key store uses its blocking API,
+  which zbus 6 removed.
+- The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
+  AccessKit platform adapter built for accesskit 0.25, and should use
+  `accesskit::TreeInfo` (`accesskit::Tree` is now a deprecated alias).
+- The persistent cookie jar is now stored encrypted, as `cookie_jar.pq` in the
+  config directory, in place of plaintext `cookie_jar.json`. Each save uses a
+  fresh ML-KEM-768 encapsulation and AES-256-GCM. The ML-KEM key is kept in
+  the system credential store (Keychain on macOS and iOS, Credential Manager
+  on Windows, the freedesktop Secret Service on Linux and the BSDs), never in
+  the profile directory. An existing `cookie_jar.json` is read once and
+  deleted at exit. Without a credential store, cookies last only for the
+  session. A jar that can't be read for a reason that may pass (keyring
+  locked or absent) is kept and not overwritten; one that can never be read
+  is moved to `cookie_jar.pq.unreadable-*`.
 - Commit messages follow Conventional Commits (`type(scope): summary`) in
   place of Servo's `component: Summary` style, checked by commitlint on every
   pull request.

@@ -52,6 +52,7 @@ $CrowTomlGlobs = @(
     '*.toml',
     '.cargo/*.toml',
     'fuzz/*.toml',
+    'chrome/*.toml',
     'src/*/*.toml',
     'src/*/*/*.toml',
     'src/media/backends/*/*.toml',

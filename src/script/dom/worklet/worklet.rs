@@ -28,7 +28,9 @@ use js::realm::CurrentRealm;
 use js::rust::wrappers2::{JS_GC, JS_GetGCParameter};
 use malloc_size_of::malloc_size_of_is_0;
 use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{Destination, Origin, PreloadedResources, RequestClient};
+use net_traits::request::{
+    Destination, NetworkPartitionKey, Origin, PreloadedResources, RequestClient,
+};
 use rustc_hash::FxHashMap;
 use script_bindings::cell::DomRefCell;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
@@ -208,6 +210,7 @@ impl WorkletMethods<crate::DomTypeHolder> for Worklet {
                 pending_tasks_struct,
                 &promise,
                 global_scope.inherited_secure_context(),
+                global_scope.network_partition_key(),
             );
 
         // Step 7. Return promise
@@ -268,6 +271,7 @@ pub trait WorkletThreadPool: JSTraceable {
         pending_tasks_struct: PendingTasksStruct,
         promise: &RootedPromise,
         inherited_secure_context: Option<bool>,
+        network_partition_key: NetworkPartitionKey,
     );
     /// Request that the [`WorkletGlobalScope`] associated with the [`WorkletId`]
     /// be removed from all the threads in the thread pool.
@@ -401,6 +405,7 @@ impl WorkletThreadPool for StatelessWorkletThreadPool {
         pending_tasks_struct: PendingTasksStruct,
         promise: &RootedPromise,
         inherited_secure_context: Option<bool>,
+        network_partition_key: NetworkPartitionKey,
     ) {
         // Send each thread a control message asking it to load the script.
         for sender in &[
@@ -420,6 +425,7 @@ impl WorkletThreadPool for StatelessWorkletThreadPool {
                 pending_tasks_struct: pending_tasks_struct.clone(),
                 promise: TrustedPromise::from(promise),
                 inherited_secure_context,
+                network_partition_key: network_partition_key.clone(),
             });
         }
         self.wake_threads();
@@ -477,6 +483,7 @@ pub(crate) enum WorkletControl {
         pending_tasks_struct: PendingTasksStruct,
         promise: TrustedPromise,
         inherited_secure_context: Option<bool>,
+        network_partition_key: NetworkPartitionKey,
     },
     Common(WorkletId, CommonScriptMsg),
 }
@@ -760,6 +767,7 @@ impl WorkletThread {
         credentials: RequestCredentials,
         pending_tasks_struct: PendingTasksStruct,
         promise: TrustedPromise,
+        network_partition_key: NetworkPartitionKey,
         cx: &mut JSContext,
     ) {
         debug!("Fetching from {}.", script_url);
@@ -778,7 +786,7 @@ impl WorkletThread {
             insecure_requests_policy: global.insecure_requests_policy(),
             upgrade_insecure_navigations_set: global.upgrade_insecure_navigations_set().clone(),
             has_trustworthy_ancestor_origin: global.has_trustworthy_ancestor_origin(),
-            network_partition_key: None,
+            network_partition_key,
         };
 
         // Step 2. If moduleResponsesMap[requestURL] is "fetching", wait in parallel until that entry's value changes, then queue a task on the networking task source to proceed with running the following steps.
@@ -918,6 +926,7 @@ impl WorkletThread {
                 pending_tasks_struct,
                 promise,
                 inherited_secure_context,
+                network_partition_key,
             } => {
                 // A worklet global scope is created here as part of the AddModule specs.
                 // <https://html.spec.whatwg.org/multipage/#dom-worklet-addmodule>
@@ -930,6 +939,9 @@ impl WorkletThread {
                     global_type,
                     base_url,
                 );
+                // Crow: Every request the worklet makes, not only this one, is partitioned
+                // by the owning window's top-level site.
+                global.set_network_partition_key(network_partition_key.clone());
                 self.fetch_and_invoke_a_worklet_script(
                     &global,
                     pipeline_id,
@@ -939,6 +951,7 @@ impl WorkletThread {
                     credentials,
                     pending_tasks_struct,
                     promise,
+                    network_partition_key,
                     cx,
                 )
             },

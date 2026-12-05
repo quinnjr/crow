@@ -18,8 +18,8 @@ use js::context::JSContext;
 use net_traits::blob_url_store::UrlWithBlobClaim;
 use net_traits::fetch::fetch_controller::FetchController;
 use net_traits::request::{
-    CredentialsMode, InsecureRequestsPolicy, Origin, PreloadedResources, RedirectMode,
-    RequestBuilder, RequestClient, RequestMode,
+    CredentialsMode, InsecureRequestsPolicy, NetworkPartitionKey, Origin, PreloadedResources,
+    RedirectMode, RequestBuilder, RequestClient, RequestMode,
 };
 use net_traits::response::ResponseInit;
 use net_traits::{
@@ -186,6 +186,9 @@ pub(crate) struct InProgressLoad {
     pub(crate) target_snapshot_params: TargetSnapshotParams,
     /// Name of this iframe, if any
     pub(crate) frame_name: Option<String>,
+    /// The site of the top-level document this load is nested in, if any.
+    #[no_trace]
+    pub(crate) network_partition_key: NetworkPartitionKey,
 }
 
 impl InProgressLoad {
@@ -212,6 +215,7 @@ impl InProgressLoad {
             user_content_manager_id: new_pipeline_info.user_content_manager_id,
             target_snapshot_params: new_pipeline_info.target_snapshot_params,
             frame_name: new_pipeline_info.frame_name,
+            network_partition_key: new_pipeline_info.network_partition_key,
         }
     }
 
@@ -244,7 +248,7 @@ impl InProgressLoad {
                 .inherited_upgrade_insecure_navigations_set
                 .clone(),
             has_trustworthy_ancestor_origin: self.load_data.has_trustworthy_ancestor_origin,
-            network_partition_key: None,
+            network_partition_key: self.network_partition_key.clone(),
         };
 
         let mut request_builder = RequestBuilder::new(

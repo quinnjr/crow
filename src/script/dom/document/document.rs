@@ -826,6 +826,11 @@ pub(crate) struct Document {
     /// <https://html.spec.whatwg.org/multipage/#concept-document-internal-ancestor-origin-objects-list>
     #[no_trace]
     internal_ancestor_origin_objects_list: RefCell<Option<Vec<ImmutableOrigin>>>,
+    /// Crow: The site of the top-level document of this document's navigable, as the
+    /// constellation computed it for the navigation request. Unlike the internal ancestor
+    /// origin objects list, the referrer policy never masks it.
+    #[no_trace]
+    navigable_network_partition_key: RefCell<Option<Site>>,
 
     /// A vector of weak references to Range instances that are live on
     /// this document.
@@ -3291,6 +3296,17 @@ impl Document {
         !self.has_browsing_context || !url_has_network_scheme(&self.url())
     }
 
+    /// Whether this document may not use cookies because it is not same-site with its
+    /// top-level document and the `network_cookies_block_third_party` preference is set.
+    pub(crate) fn blocks_third_party_cookies(&self) -> bool {
+        pref!(network_cookies_block_third_party) &&
+            !self.window.is_top_level() &&
+            self.determine_the_network_partition_key()
+                .is_some_and(|top_level_site| {
+                    top_level_site != Site::from_origin(self.origin().immutable())
+                })
+    }
+
     pub(crate) fn custom_element_registry(&self) -> Option<DomRoot<CustomElementRegistry>> {
         self.document_or_shadow_root.custom_element_registry()
     }
@@ -4458,6 +4474,7 @@ impl Document {
             target_base_element: Default::default(),
             ancestor_origins_list: Default::default(),
             internal_ancestor_origin_objects_list: Default::default(),
+            navigable_network_partition_key: Default::default(),
             appropriate_template_contents_owner_document: Default::default(),
             pending_restyles: DomRefCell::new(FxHashMap::default()),
             needs_restyle: Cell::new(RestyleReason::DOMChanged),
@@ -5576,8 +5593,23 @@ impl Document {
         }
     }
 
+    pub(crate) fn set_navigable_network_partition_key(&self, key: Option<Site>) {
+        *self.navigable_network_partition_key.borrow_mut() = key;
+    }
+
     /// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>
     pub(crate) fn determine_the_network_partition_key(&self) -> Option<Site> {
+        // Crow: A nested document's top-level document may live in another script thread,
+        // where `top_level_origin` can only see the internal ancestor origin objects list,
+        // and the referrer policy may have replaced its entries with opaque origins. The
+        // key the constellation gave this document's navigation is never masked.
+        if !self.window().is_top_level() &&
+            self.window().top_level_document_if_local().is_none() &&
+            let Some(key) = self.navigable_network_partition_key.borrow().clone()
+        {
+            return Some(key);
+        }
+
         // Step 1. Let topLevelOrigin be environment’s top-level origin.
         let top_level_origin = self.top_level_origin();
 
@@ -6964,6 +6996,11 @@ impl DocumentMethods<crate::DomTypeHolder> for Document {
             return Err(Error::Security(Some("Document's origin is opaque".into())));
         }
 
+        // Crow: A third-party document whose cookies are blocked behaves as if it had none.
+        if self.blocks_third_party_cookies() {
+            return Ok(DOMString::new());
+        }
+
         let url = self.url();
         let (tx, rx) =
             profile_generic_channel::channel(self.global().time_profiler_chan().clone()).unwrap();
@@ -6984,6 +7021,11 @@ impl DocumentMethods<crate::DomTypeHolder> for Document {
 
         if !self.origin().is_tuple() {
             return Err(Error::Security(Some("Document's origin is opaque".into())));
+        }
+
+        // Crow: A third-party document whose cookies are blocked behaves as if it had none.
+        if self.blocks_third_party_cookies() {
+            return Ok(());
         }
 
         if !cookie.is_valid_for_cookie() {

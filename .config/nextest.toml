@@ -36,3 +36,8 @@ not (
     (package(servo-url) & test(=test_file_urls_are_potentially_trustworthy))
 )
 '''
+
+# SPIKE: a real LLM generation on the CPU takes longer than the default timeout.
+[[profile.default.overrides]]
+filter = 'package(crow) & binary(=llm_process)'
+slow-timeout = { period = "30s", terminate-after = 10 }
