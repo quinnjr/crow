@@ -64,7 +64,7 @@ pub fn create_generic_embedder_proxy<T>() -> GenericEmbedderProxy<T> {
     };
 
     GenericEmbedderProxy {
-        sender: sender,
+        sender,
         event_loop_waker: event_loop_waker(),
     }
 }
@@ -108,7 +108,9 @@ where
             let stream = tokio::select! {
                 stream = listener.accept() => stream.unwrap().0,
                 _val = &mut rx => {
-                    let _ = graceful.shutdown();
+                    // `shutdown` is async: it only signals the connections
+                    // when polled, so await it.
+                    graceful.shutdown().await;
                     break;
                 }
             };
@@ -137,7 +139,7 @@ where
         }
     };
 
-    let _ = spawn_task(server);
+    spawn_task(server);
     (
         Server {
             close_channel: tx,
@@ -163,9 +165,9 @@ fn load_private_key_from_file() -> Result<PrivateKeyDer<'static>, Box<dyn std::e
         PrivatePkcs8KeyDer::pem_reader_iter(&mut cursor).collect::<Result<Vec<_>, _>>()?;
 
     match keys.len() {
-        0 => Err(format!("No PKCS8-encoded private key found").into()),
-        1 => Ok(PrivateKeyDer::try_from(keys.remove(0))?),
-        _ => Err(format!("More than one PKCS8-encoded private key found").into()),
+        0 => Err("No PKCS8-encoded private key found".into()),
+        1 => Ok(PrivateKeyDer::from(keys.remove(0))),
+        _ => Err("More than one PKCS8-encoded private key found".into()),
     }
 }
 

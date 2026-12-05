@@ -26,16 +26,6 @@ use serde::{Deserialize, Serialize};
 /// The command-line flag the parent passes to the child process.
 pub const LLM_PROCESS_FLAG: &str = "--llm-process";
 
-/// Whether llama-rs is built with a GPU backend. Without one, a child that
-/// dies while loading has no GPU failure to recover from, so `start` doesn't
-/// retry.
-const GPU_BACKEND_COMPILED: bool = cfg!(any(
-    target_os = "macos",
-    target_os = "windows",
-    feature = "llm-cuda",
-    feature = "llm-vulkan"
-));
-
 /// How to load the model in the child process.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct LlmConfig {
@@ -52,11 +42,10 @@ pub struct LlmConfig {
     /// `Some(0)` means the model's full native context, which can be huge.
     pub max_context_len: Option<usize>,
     /// Run on a GPU if one is available, using the GPU backends compiled into
-    /// llama-rs. If no GPU device is found, llama-rs runs on the CPU. The child
-    /// dies instead when a device is found but the model can't start on it
-    /// (llama-rs exits the process), or when built with `llm-cuda` on a
-    /// machine without the NVIDIA driver (cudarc panics). [`LlmProcess::start`]
-    /// then retries on the CPU.
+    /// llama-rs. llama-rs falls back to the next backend, and finally the CPU,
+    /// when there is no GPU, when the model can't start on it, or when a CUDA
+    /// library is missing. [`LlmProcess::wait_until_ready`] says which backend
+    /// it picked.
     pub use_gpu: bool,
 }
 
@@ -116,40 +105,25 @@ enum LlmRequest {
 struct LlmSetup {
     config: LlmConfig,
     requests: IpcReceiver<LlmRequest>,
-    ready: IpcSender<Result<(), String>>,
+    ready: IpcSender<Result<String, String>>,
 }
 
 /// A handle to a running LLM child process. Dropping it shuts the child down.
 pub struct LlmProcess {
     child: Child,
     requests: IpcSender<LlmRequest>,
-    ready: Option<IpcReceiver<Result<(), String>>>,
-    load_result: Option<Result<(), LlmLoadError>>,
+    ready: Option<IpcReceiver<Result<String, String>>>,
+    load_result: Option<Result<String, LlmLoadError>>,
 }
 
 impl LlmProcess {
-    /// Start the child process and wait for it to load the model. If a GPU
-    /// backend is compiled in and the child dies while loading with `use_gpu`
-    /// set, start a new one on the CPU.
+    /// Start the child process and wait for it to load the model.
     pub fn start(config: LlmConfig) -> Result<Self, String> {
-        let mut process = Self::spawn(config.clone()).map_err(|error| error.to_string())?;
-        match process.wait_until_ready() {
-            Ok(()) => Ok(process),
-            Err(LlmLoadError::ProcessExited(error)) if config.use_gpu && GPU_BACKEND_COMPILED => {
-                log::warn!("LLM process exited while loading on the GPU ({error}); using the CPU");
-                drop(process);
-                let mut process = Self::spawn(LlmConfig {
-                    use_gpu: false,
-                    ..config
-                })
-                .map_err(|error| error.to_string())?;
-                process
-                    .wait_until_ready()
-                    .map_err(|error| error.to_string())?;
-                Ok(process)
-            },
-            Err(error) => Err(error.to_string()),
-        }
+        let mut process = Self::spawn(config).map_err(|error| error.to_string())?;
+        process
+            .wait_until_ready()
+            .map_err(|error| error.to_string())?;
+        Ok(process)
     }
 
     /// Start the child process and ask it to load the model in `config`.
@@ -202,20 +176,19 @@ impl LlmProcess {
         }
     }
 
-    /// Block until the child has loaded the model, or failed to.
-    ///
-    /// This doesn't say whether the model runs on a GPU: llama-rs reports a
-    /// CPU backend even when the whole model runs on the GPU. llama-rs logs
-    /// the GPU backend it picks at info level, if the embedder installs a
-    /// `log` logger.
-    pub fn wait_until_ready(&mut self) -> Result<(), LlmLoadError> {
+    /// Block until the child has loaded the model, or failed to. On success,
+    /// returns the name of the backend that runs inference, such as `"cuda"`,
+    /// `"metal"` or `"cpu"`.
+    pub fn wait_until_ready(&mut self) -> Result<String, LlmLoadError> {
         if let Some(ready) = self.ready.take() {
             self.load_result = Some(match ready.recv() {
                 Ok(result) => result.map_err(LlmLoadError::LoadFailed),
                 Err(error) => Err(LlmLoadError::ProcessExited(format!("{error:?}"))),
             });
         }
-        self.load_result.clone().unwrap_or(Ok(()))
+        self.load_result
+            .clone()
+            .unwrap_or_else(|| Err(LlmLoadError::ProcessExited("no load result".into())))
     }
 
     /// Ask the child to answer `prompt`. llama-rs wraps the prompt in the
@@ -289,9 +262,12 @@ pub fn run_llm_process(token: String) {
         ..Default::default()
     };
     let engine = llama_rs::Engine::load(engine_config).map_err(|error| error.to_string());
-    let _ = setup
-        .ready
-        .send(engine.as_ref().map(|_| ()).map_err(Clone::clone));
+    let _ = setup.ready.send(
+        engine
+            .as_ref()
+            .map(|engine| engine.inference_backend_name().to_owned())
+            .map_err(Clone::clone),
+    );
 
     while let Ok(request) = setup.requests.recv() {
         match request {
