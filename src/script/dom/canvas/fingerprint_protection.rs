@@ -28,7 +28,6 @@ use std::sync::LazyLock;
 use net_traits::pub_domains::Site;
 use pixels::{FingerprintProtection, Snapshot, keyed_fingerprint_hash, stable_fingerprint_hash};
 use servo_config::prefs;
-use servo_url::ImmutableOrigin;
 
 use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::dom::bindings::inheritance::Castable;
@@ -39,6 +38,11 @@ use crate::dom::workerglobalscope::WorkerGlobalScope;
 
 /// The protection that applies to data read back by `global`.
 pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtection {
+    protection_and_site_known(global).0
+}
+
+/// The protection for `global`, and whether its top-level site is known.
+fn protection_and_site_known(global: &GlobalScope) -> (FingerprintProtection, bool) {
     // Read both preferences under one guard, and release it before deriving the
     // key: a second read lock taken while one is held can deadlock with a
     // waiting writer.
@@ -46,7 +50,7 @@ pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtect
         let prefs = prefs::get();
         let mode = prefs.privacy_canvas_fingerprint_protection.trim();
         let block = if mode.is_empty() || mode.eq_ignore_ascii_case("off") {
-            return FingerprintProtection::Off;
+            return (FingerprintProtection::Off, true);
         } else {
             mode.eq_ignore_ascii_case("block")
         };
@@ -60,11 +64,12 @@ pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtect
     // Without a known top-level site there is no key that is both stable and
     // unshared with other sites, so noise could be averaged or would link
     // sites: block instead.
-    if block || !site_known {
+    let protection = if block || !site_known {
         FingerprintProtection::Block { key }
     } else {
         FingerprintProtection::Noise { key }
-    }
+    };
+    (protection, site_known)
 }
 
 /// Protect a canvas snapshot that `global` is about to read back.
@@ -72,8 +77,30 @@ pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
     fingerprint_protection(global).apply_to_snapshot(snapshot);
 }
 
-/// The factors by which to scale each of the twelve `TextMetrics` values of
-/// `text` in a font, in the order `TextMetrics::new` takes them. `font` gives a
+/// How to protect each of the twelve `TextMetrics` values, numbered in the order
+/// `TextMetrics::new` takes them.
+pub(crate) enum TextMetricsProtection {
+    Off,
+    /// Scale each value by its own factor.
+    Scale([f64; 12]),
+    /// Round each value to a whole pixel. Used where the top-level site is not
+    /// known: factors keyed per global could be averaged away by creating many
+    /// globals, while rounding gives the same result every time.
+    Round,
+}
+
+impl TextMetricsProtection {
+    pub(crate) fn apply(&self, metric: usize, value: f64) -> f64 {
+        match self {
+            Self::Off => value,
+            Self::Scale(factors) => value * factors[metric],
+            Self::Round => value.round(),
+        }
+    }
+}
+
+/// How to protect the `TextMetrics` values of `text` in a font: by factors, one
+/// per value, unless the top-level site is not known. `font` gives a
 /// stable hash of the identity of the font used, without its size (a page
 /// could otherwise measure at many sizes and average); it is only called when
 /// protection is on. See
@@ -85,20 +112,23 @@ pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
 /// detection is addressed by `privacy_font_allowlist_enabled` instead. A web
 /// font loaded under many URLs gets many identities, but its metrics come from
 /// its file, not the machine.
-pub(crate) fn text_metrics_scales(
+pub(crate) fn text_metrics_protection(
     global: &GlobalScope,
     text: &str,
     font: impl FnOnce() -> u64,
-) -> [f64; 12] {
-    let protection = fingerprint_protection(global);
+) -> TextMetricsProtection {
+    let (protection, site_known) = protection_and_site_known(global);
     if protection.is_off() {
-        return [1.0; 12];
+        return TextMetricsProtection::Off;
+    }
+    if !site_known {
+        return TextMetricsProtection::Round;
     }
     let font = font();
     let text = stable_fingerprint_hash(0, text.as_bytes());
-    std::array::from_fn(|metric| {
+    TextMetricsProtection::Scale(std::array::from_fn(|metric| {
         protection.text_metrics_scale(font, stable_fingerprint_hash(text, &[metric as u8]))
-    })
+    }))
 }
 
 /// Used if `privacy_fingerprinting_key` is 0, which `prefs::set` normally
@@ -141,50 +171,27 @@ pub(crate) fn top_level_site(global: &GlobalScope) -> Option<Site> {
     None
 }
 
-/// A serialization of `origin` that identifies it.
-fn origin_identity(origin: &ImmutableOrigin) -> String {
-    match origin {
-        ImmutableOrigin::Tuple(..) => origin.ascii_serialization().into_owned(),
-        // Each opaque origin is unique, and its serialization is "null".
-        ImmutableOrigin::Opaque(..) => format!("{origin:?}"),
-    }
-}
-
-fn site_identity(site: &Site) -> String {
-    match site {
-        Site::Opaque(origin) => origin_identity(origin),
-        Site::Tuple { scheme, host } => format!("{scheme}://{host}"),
-    }
-}
-
 /// The key, from a keyed hash with a fixed algorithm, so that an embedder that
 /// stores `privacy_fingerprinting_key` gets the same results from later builds,
 /// and a page that works out its own key learns nothing about the secret, and
 /// so nothing about the keys of other sites.
 ///
-/// It depends on the top-level site and the site of the reader, not its full
-/// origin: otherwise a page could read the same pixels from many subdomains,
-/// or from sandboxed frames, each with its own opaque origin, and vote the
-/// differently keyed noise away. An opaque reader counts as the top-level
-/// site.
+/// It depends on the top-level site only, so every frame on a page shares it,
+/// whatever its own site: a page could otherwise read the same pixels in frames
+/// from many sites it controls, and vote the differently keyed noise away. A
+/// frame and its top-level page can already exchange what they read, so a key
+/// per frame would not keep them apart either.
 ///
 /// Returns whether the top-level site is known, and if not, a key of this
-/// global's own, which is not stable but links nothing.
+/// global's own, which is not stable but links nothing. An opaque top-level
+/// origin counts as unknown: it is new on every load, so a key from it would
+/// change with every reload and could be averaged.
 fn key_for(global: &GlobalScope, secret: u64) -> (u64, bool) {
-    let Some(top_level_site) = top_level_site(global) else {
-        return (rand::random(), false);
-    };
-    let reader_origin = global.origin();
-    let reader_origin = reader_origin.immutable();
-    let reader_site = match reader_origin {
-        ImmutableOrigin::Opaque(..) => top_level_site.clone(),
-        ImmutableOrigin::Tuple(..) => Site::from_origin(reader_origin),
-    };
-    // Prefix the first site with its length, so that no two pairs of sites
-    // give the same bytes.
-    let top_level_site = site_identity(&top_level_site);
-    let mut input = (top_level_site.len() as u64).to_le_bytes().to_vec();
-    input.extend_from_slice(top_level_site.as_bytes());
-    input.extend_from_slice(site_identity(&reader_site).as_bytes());
-    (keyed_fingerprint_hash(secret, &input), true)
+    match top_level_site(global) {
+        Some(Site::Tuple { scheme, host }) => (
+            keyed_fingerprint_hash(secret, format!("{scheme}://{host}").as_bytes()),
+            true,
+        ),
+        Some(Site::Opaque(..)) | None => (rand::random(), false),
+    }
 }

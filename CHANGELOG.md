@@ -27,7 +27,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   hash what they read back; a script written to undo it, by reading back
   colours it drew itself or by averaging, can remove much of it, so use
   `block` where that matters. Frames whose top-level site is not known get
-  `block` for pixels. In both modes, GPU output
+  `block` for pixels and whole-pixel text metrics, and WebGL 2 `readPixels`
+  of integer and floating-point formats reads back as in `block`. In both modes, GPU output
   read from buffers (WebGL 2 transform feedback via `getBufferSubData`, and
   WebGPU storage, query, and texture data via `mapAsync`) reads back as
   zeroes, WebGL 2 occlusion queries always report that samples passed,

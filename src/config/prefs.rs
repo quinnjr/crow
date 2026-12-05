@@ -447,9 +447,12 @@ pub struct Preferences {
     ///   in `noise`. This is the robust choice.
     /// - Any other value is treated as `noise`. Values are case-insensitive.
     ///
-    /// Where the top-level site of a frame is not known, its pixels are
-    /// treated as in `block`, and its text metrics are scaled by factors of its
-    /// own, as a key shared by the sites that embed it would link them.
+    /// The key is per top-level site, shared by every frame on a page. Where
+    /// the top-level site is not known, or is an opaque origin, which is new on
+    /// every load, pixels are treated as in `block` and text metrics are
+    /// rounded to whole pixels: no key there is both stable and unshared.
+    /// WebGL `readPixels` of formats wider than 8 bits per channel are treated
+    /// as in `block` in both modes.
     pub privacy_canvas_fingerprint_protection: String,
     /// Secret mixed into the keys of fingerprinting protections such as
     /// `privacy_canvas_fingerprint_protection`. When 0, setting the preferences

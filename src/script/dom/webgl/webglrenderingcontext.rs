@@ -581,8 +581,10 @@ impl WebGLRenderingContext {
     ///
     /// <https://registry.khronos.org/webgl/specs/latest/1.0/#READING_FROM_MISSING_ATTACHMENT>
     /// In WebGL 2 that is the framebuffer bound to `READ_FRAMEBUFFER`, which
-    /// reads come from; WebGL 1 has one binding.
-    pub(crate) fn validate_read_framebuffer(&self) -> WebGLResult<()> {
+    /// reads come from; WebGL 1 has one binding. For an operation that reads
+    /// pixels, use [`Self::validate_read_framebuffer`], which also prepares the
+    /// framebuffer for reading.
+    pub(crate) fn validate_read_framebuffer_status(&self) -> WebGLResult<()> {
         let framebuffer = match self.webgl_version() {
             WebGLVersion::WebGL1 => {
                 self.validate_framebuffer()?;
@@ -590,22 +592,10 @@ impl WebGLRenderingContext {
             },
             WebGLVersion::WebGL2 => {
                 let framebuffer = self.read_framebuffer();
-                // As `blitFramebuffer` does: check the read framebuffer, and
-                // clear its uninitialized attachments while it is bound for
-                // drawing, rather than clear whatever is bound for drawing.
-                if let Some(framebuffer) = &framebuffer {
-                    if framebuffer.check_status() != constants::FRAMEBUFFER_COMPLETE {
-                        return Err(InvalidFramebufferOperation);
-                    }
-                    // <https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.10>:
-                    // reading from a multisampled framebuffer, with `readPixels`
-                    // or `copyTex*Image2D`, is `INVALID_OPERATION`. GL would
-                    // reject it too, but only after the read was sent.
-                    if framebuffer.is_multisampled() {
-                        return Err(InvalidOperation);
-                    }
-                    framebuffer
-                        .initialize_for_reading(self.bound_draw_framebuffer.get().as_deref());
+                if framebuffer.as_ref().is_some_and(|framebuffer| {
+                    framebuffer.check_status() != constants::FRAMEBUFFER_COMPLETE
+                }) {
+                    return Err(InvalidFramebufferOperation);
                 }
                 framebuffer
             },
@@ -614,6 +604,28 @@ impl WebGLRenderingContext {
             Some(framebuffer) if !framebuffer.has_color_attachment() => Err(InvalidOperation),
             _ => Ok(()),
         }
+    }
+
+    /// Validates the bound framebuffer for an operation that reads its pixels,
+    /// such as `readPixels` or `copyTexImage2D`, and prepares it for reading.
+    pub(crate) fn validate_read_framebuffer(&self) -> WebGLResult<()> {
+        self.validate_read_framebuffer_status()?;
+        if self.webgl_version() == WebGLVersion::WebGL2 &&
+            let Some(framebuffer) = self.read_framebuffer()
+        {
+            // <https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.10>:
+            // reading from a multisampled framebuffer, with `readPixels` or
+            // `copyTex*Image2D`, is `INVALID_OPERATION`. GL would reject it
+            // too, but only after the read was sent.
+            if framebuffer.is_multisampled() {
+                return Err(InvalidOperation);
+            }
+            // As `blitFramebuffer` does: clear the read framebuffer's
+            // uninitialized attachments while it is bound for drawing, rather
+            // than clear whatever is bound for drawing.
+            framebuffer.initialize_for_reading(self.bound_draw_framebuffer.get().as_deref());
+        }
+        Ok(())
     }
 
     pub(crate) fn default_fb_readbuffer(&self) -> u32 {

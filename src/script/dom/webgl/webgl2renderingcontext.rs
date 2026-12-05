@@ -1222,7 +1222,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 // The WebGL spec makes an incomplete framebuffer INVALID_OPERATION here.
                 let (format, pixel_type) = match self
                     .base
-                    .validate_read_framebuffer()
+                    .validate_read_framebuffer_status()
                     .and_then(|()| self.accepted_read_pixels_format_types())
                 {
                     Ok(accepted) => accepted[accepted.len() - 1],

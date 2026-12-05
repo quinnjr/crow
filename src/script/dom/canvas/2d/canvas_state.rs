@@ -75,7 +75,7 @@ use crate::dom::bindings::inheritance::Castable;
 use crate::dom::bindings::num::Finite;
 use crate::dom::bindings::root::{Dom, DomRoot};
 use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::{protect_readback, text_metrics_scales};
+use crate::dom::canvas::fingerprint_protection::{protect_readback, text_metrics_protection};
 use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
 use crate::dom::canvaspattern::CanvasPattern;
 use crate::dom::dommatrix::DOMMatrix;
@@ -1714,7 +1714,7 @@ impl CanvasState {
         // keyed by the font, the text, and the metric, so exact values cannot be
         // hashed into a cross-site identifier. The font is the one used, not the
         // `font` string, which a page could spell many ways to average the noise.
-        let scale = text_metrics_scales(global, &text, || {
+        let protection = text_metrics_protection(global, &text, || {
             // The PostScript name is stable across builds and font paths, so an
             // embedder that stores the fingerprinting key keeps its results.
             font.fingerprint_hash(|font| {
@@ -1728,18 +1728,18 @@ impl CanvasState {
         TextMetrics::new(
             global,
             cx,
-            total_advance as f64 * scale[0],
-            (anchor_x - bounding_box.min_x()) * scale[1],
-            (bounding_box.max_x() - anchor_x) * scale[2],
-            (bounding_box.max_y() - anchor_y) * scale[3],
-            (anchor_y - bounding_box.min_y()) * scale[4],
-            (ascent - anchor_y) * scale[5],
-            (descent + anchor_y) * scale[6],
-            (ascent - anchor_y) * scale[7],
-            (descent + anchor_y) * scale[8],
-            (hanging_baseline - anchor_y) * scale[9],
-            (alphabetic_baseline - anchor_y) * scale[10],
-            (ideographic_baseline - anchor_y) * scale[11],
+            protection.apply(0, total_advance as f64),
+            protection.apply(1, anchor_x - bounding_box.min_x()),
+            protection.apply(2, bounding_box.max_x() - anchor_x),
+            protection.apply(3, bounding_box.max_y() - anchor_y),
+            protection.apply(4, anchor_y - bounding_box.min_y()),
+            protection.apply(5, ascent - anchor_y),
+            protection.apply(6, descent + anchor_y),
+            protection.apply(7, ascent - anchor_y),
+            protection.apply(8, descent + anchor_y),
+            protection.apply(9, hanging_baseline - anchor_y),
+            protection.apply(10, alphabetic_baseline - anchor_y),
+            protection.apply(11, ideographic_baseline - anchor_y),
         )
     }
 

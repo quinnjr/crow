@@ -383,11 +383,18 @@ impl FingerprintProtection {
     /// Protect pixels laid out as `layout`. `opaque` says whether they come
     /// from a surface without alpha, which `Block` then fills with opaque black
     /// where the layout has 8-bit alpha.
+    ///
+    /// `Noise` noises only 8-bit layouts. Wider, integer, and floating-point
+    /// pixels come from shaders that can lay a result out as they like, such
+    /// as copying it into every channel, which small perturbations of one
+    /// element cannot hide, so they are blocked as GPU buffers are.
     pub fn apply_to_pixels(&self, bytes: &mut [u8], layout: NoiseLayout, opaque: bool) {
         match *self {
             Self::Off => {},
-            Self::Noise { key } => add_fingerprint_noise(bytes, layout, key),
-            Self::Block { .. } => {
+            Self::Noise { key } if layout.bytes_per_element == 1 => {
+                add_fingerprint_noise(bytes, layout, key)
+            },
+            Self::Noise { .. } | Self::Block { .. } => {
                 bytes.fill(0);
                 if let (true, Some(alpha), 1) =
                     (opaque, layout.alpha_element(), layout.bytes_per_element)
@@ -468,7 +475,9 @@ impl Snapshot {
 mod test {
     use euclid::default::Size2D;
 
-    use super::{NoiseLayout, add_fingerprint_noise, text_metrics_noise_scale};
+    use super::{
+        FingerprintProtection, NoiseLayout, add_fingerprint_noise, text_metrics_noise_scale,
+    };
     use crate::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 
     fn noise(bytes: &mut [u8], key: u64) {
@@ -642,6 +651,20 @@ mod test {
         for pixel in noised.chunks_exact(4) {
             assert!(pixel[..3].iter().all(|&c| c <= pixel[3]), "{pixel:?}");
         }
+    }
+
+    #[test]
+    fn noise_mode_blocks_wide_elements() {
+        let mut bytes: Vec<u8> = (1..=4096u32).flat_map(|v| v.to_ne_bytes()).collect();
+        let layout = NoiseLayout {
+            bytes_per_element: 4,
+            elements_per_pixel: 4,
+            flip_bit: 0,
+            swap_red_blue: false,
+            special_mask: 0,
+        };
+        FingerprintProtection::Noise { key: 3 }.apply_to_pixels(&mut bytes, layout, false);
+        assert!(bytes.iter().all(|&byte| byte == 0));
     }
 
     #[test]

@@ -10,9 +10,14 @@
 //! one `Servo` and switches modes with `Servo::set_preference`.
 mod common;
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
-use crow::{JSValue, PrefValue, Preferences, WebView, WebViewBuilder};
+use crow::{JSValue, LoadStatus, PrefValue, Preferences, WebView, WebViewBuilder};
+use http_body_util::combinators::BoxBody;
+use hyper::body::{Bytes, Incoming};
+use hyper::{Request as HyperRequest, Response as HyperResponse};
+use net::test_util::{Server, make_body, make_server, replace_host_table};
 use url::Url;
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
@@ -286,13 +291,31 @@ window.fp = {
 true
 "##;
 
-fn page(servo_test: &ServoTest, title: &str) -> WebView {
+/// Serves a blank page on every host in `hosts`, which resolve to this machine.
+/// Hosts under `localhost` are secure contexts, which WebGPU needs.
+fn serve(hosts: &[&str]) -> (Server, u16) {
+    let ip = "127.0.0.1".parse().unwrap();
+    replace_host_table(HashMap::from_iter(
+        hosts.iter().map(|host| (host.to_string(), ip)),
+    ));
+    let handler = |_: HyperRequest<Incoming>,
+                   response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+        *response.body_mut() = make_body(b"<!DOCTYPE html><title>fp</title>".to_vec());
+    };
+    let (server, url) = make_server(handler);
+    let port = url.port().unwrap();
+    (server, port)
+}
+
+/// Opens `http://{host}:{port}/` as a top-level page, with the helpers.
+fn page(servo_test: &ServoTest, host: &str, port: u16) -> WebView {
     let delegate = Rc::new(WebViewDelegateImpl::default());
-    let url = format!("data:text/html,<!DOCTYPE html><title>{title}</title>");
+    let url = format!("http://{host}:{port}/");
     let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
         .url(Url::parse(&url).unwrap())
         .delegate(delegate)
         .build();
+    servo_test.spin(|| webview.load_status() != LoadStatus::Complete);
     assert_eq!(
         evaluate_javascript(servo_test, webview.clone(), HELPERS),
         Ok(JSValue::Boolean(true)),
@@ -351,9 +374,11 @@ fn test_canvas_fingerprint_protection() {
         preferences.dom_webgpu_enabled = true;
         builder.preferences(preferences)
     });
-    // Each data: URL page has its own opaque origin, so these are two sites.
-    let site_a = page(&servo_test, "a");
-    let site_b = page(&servo_test, "b");
+    // Two top-level sites. (A data: URL page would have an opaque origin,
+    // which is new on every load, so protection blocks rather than noises it.)
+    let (_server, port) = serve(&["a.localhost", "b.localhost"]);
+    let site_a = page(&servo_test, "a.localhost", port);
+    let site_b = page(&servo_test, "b.localhost", port);
     let eval_a = |script: &str| eval(&servo_test, &site_a, script);
 
     // Off: record what the page really draws.
