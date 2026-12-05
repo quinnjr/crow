@@ -212,9 +212,15 @@ fn is_float_special(element: &[u8]) -> bool {
 /// greater than alpha) into an invalid one is not made, since WebGL can read
 /// premultiplied pixels back.
 fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
-    let colours: Vec<usize> = (0..layout.colour_elements())
-        .map(|index| layout.physical(index))
-        .collect();
+    let mut colour_indices = [0; 3];
+    for (index, slot) in colour_indices
+        .iter_mut()
+        .enumerate()
+        .take(layout.colour_elements())
+    {
+        *slot = layout.physical(index);
+    }
+    let colours = &colour_indices[..layout.colour_elements()];
     let alpha_index = layout.alpha_element().map(|index| layout.physical(index));
     let alpha = alpha_index.map(|index| pixel[index]);
     let max_colour = colours.iter().map(|&index| pixel[index]).max().unwrap_or(0);
@@ -246,7 +252,7 @@ fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
     } else {
         up_bit
     };
-    for &index in &colours {
+    for &index in colours {
         let old = pixel[index];
         let new = if up {
             old.checked_add(1)

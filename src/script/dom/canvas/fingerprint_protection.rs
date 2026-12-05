@@ -68,13 +68,17 @@ pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
 }
 
 /// The factors by which to scale each of the twelve `TextMetrics` values of
-/// `text` in `font`, in the order `TextMetrics::new` takes them; see
+/// `text` in `font`, an identity of the font used, without its size (a page
+/// could otherwise measure at many sizes and average), in the order
+/// `TextMetrics::new` takes them; see
 /// `pixels::text_metrics_noise_scale`. Each value has its own factor, so that
 /// dividing one by another does not cancel the noise.
 ///
 /// This defeats hashing of exact canvas text metrics, but not comparing them
 /// with the unprotected width of the same text laid out in the DOM. Font
-/// detection is addressed by `privacy_font_allowlist_enabled` instead.
+/// detection is addressed by `privacy_font_allowlist_enabled` instead. A web
+/// font loaded under many URLs gets many identities, but its metrics come from
+/// its file, not the machine.
 pub(crate) fn text_metrics_scales(global: &GlobalScope, text: &str, font: &str) -> [f64; 12] {
     let protection = fingerprint_protection(global);
     if protection.is_off() {
@@ -93,8 +97,9 @@ static FALLBACK_SECRET: LazyLock<u64> = LazyLock::new(|| rand::random::<u64>().m
 
 /// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>.
 /// Dedicated and shared workers use the top-level site of the global that
-/// created them; shared workers are partitioned by that site, so it is the site
-/// of every client they serve.
+/// created them. Shared workers are partitioned by that site when the creator's
+/// top-level document is in the same script thread; a shared worker that
+/// clients on several sites share can link them through its own state anyway.
 ///
 /// Service workers serve every client of their origin, on any site, so they
 /// use their own origin: their key is the same on every site that embeds them.
@@ -128,14 +133,29 @@ fn origin_identity(origin: &ImmutableOrigin) -> String {
     }
 }
 
+fn site_identity(site: &Site) -> String {
+    match site {
+        Site::Opaque(origin) => origin_identity(origin),
+        Site::Tuple { scheme, host } => format!("{scheme}://{host}"),
+    }
+}
+
 /// The key, from a hash with a fixed algorithm, so that an embedder that
 /// stores `privacy_fingerprinting_key` gets the same results from later builds.
+///
+/// It depends on the top-level site and the site of the reader, not its full
+/// origin: otherwise a page could read the same pixels from many subdomains,
+/// or from sandboxed frames, each with its own opaque origin, and vote the
+/// differently keyed noise away. An opaque reader counts as the top-level
+/// site.
 fn key_for(global: &GlobalScope, secret: u64) -> u64 {
-    let site = match top_level_site(global) {
-        Site::Opaque(origin) => origin_identity(&origin),
-        Site::Tuple { scheme, host } => format!("{scheme}://{host}"),
+    let top_level_site = top_level_site(global);
+    let reader_origin = global.origin();
+    let reader_origin = reader_origin.immutable();
+    let reader_site = match reader_origin {
+        ImmutableOrigin::Opaque(..) => top_level_site.clone(),
+        ImmutableOrigin::Tuple(..) => Site::from_origin(reader_origin),
     };
-    let origin = origin_identity(global.origin().immutable());
-    let key = stable_fingerprint_hash(secret, site.as_bytes());
-    stable_fingerprint_hash(key, origin.as_bytes())
+    let key = stable_fingerprint_hash(secret, site_identity(&top_level_site).as_bytes());
+    stable_fingerprint_hash(key, site_identity(&reader_site).as_bytes())
 }

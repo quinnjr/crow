@@ -431,8 +431,8 @@ pub struct Preferences {
     ///   site within a session, different across sites. This stops scripts
     ///   that hash what they read, but a script written to average the noise
     ///   away can still remove much of it.
-    /// - `block`: pixels read back are transparent black, and GPU buffers are
-    ///   zeroes. Text metrics are scaled as in `noise`.
+    /// - `block`: pixels read back are black, transparent unless the surface
+    ///   has no alpha, and GPU buffers are zeroes. Text metrics are scaled as in `noise`.
     /// - Any other value is treated as `noise`.
     pub privacy_canvas_fingerprint_protection: String,
     /// Secret mixed into the keys of fingerprinting protections such as

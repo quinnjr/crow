@@ -1712,8 +1712,10 @@ impl CanvasState {
 
         // Canvas fingerprinting protection: scale every metric by small factors
         // keyed by the font, the text, and the metric, so exact values cannot be
-        // hashed into a cross-site identifier.
-        let scale = text_metrics_scales(global, &text, &self.font().str());
+        // hashed into a cross-site identifier. The font is the one used, not the
+        // `font` string, which a page could spell many ways to average the noise.
+        let font_identity = format!("{:?}", *font.identifier());
+        let scale = text_metrics_scales(global, &text, &font_identity);
 
         TextMetrics::new(
             global,
