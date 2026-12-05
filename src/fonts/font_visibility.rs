@@ -18,7 +18,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::Once;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use parking_lot::Mutex;
+use parking_lot::{Mutex, RwLock};
 use rustc_hash::{FxHashSet, FxHasher};
 use servo_config::prefs::{self, PrefValue, Preferences, PreferencesObserver};
 
@@ -43,7 +43,8 @@ static SIGNATURE_LOCK: Mutex<()> = Mutex::new(());
 static REGISTER_OBSERVER: Once = Once::new();
 
 /// The parsed allowlist, and the signature of the preferences it came from.
-static ALLOWLIST: Mutex<Option<(u64, FxHashSet<String>)>> = Mutex::new(None);
+/// Layout threads only read it, so they do not contend unless it changes.
+static ALLOWLIST: RwLock<Option<(u64, FxHashSet<String>)>> = RwLock::new(None);
 
 struct VisibilityObserver;
 
@@ -109,17 +110,29 @@ pub(crate) fn is_family_visible(name: &str) -> bool {
     if signature == 0 {
         return true;
     }
-    let mut allowlist = ALLOWLIST.lock();
-    let families = match &mut *allowlist {
-        Some((cached, families)) if *cached == signature => families,
-        slot => {
-            // Take the signature and the list from the same preferences.
-            let prefs = prefs::get();
-            let entry = (signature_of(&prefs), allowed_families(&prefs));
-            &mut slot.insert(entry).1
-        },
+    // Families are mostly named in lowercase ASCII already, so look the name up
+    // as it is first, and lowercase it only when that fails.
+    let contains = |families: &FxHashSet<String>| {
+        families.contains(name) ||
+            (name.chars().any(char::is_uppercase) && families.contains(&name.to_lowercase()))
     };
-    families.contains(&name.to_lowercase())
+    {
+        let allowlist = ALLOWLIST.read();
+        if let Some((cached, families)) = &*allowlist &&
+            *cached == signature
+        {
+            return contains(families);
+        }
+    }
+    let mut allowlist = ALLOWLIST.write();
+    if !matches!(&*allowlist, Some((cached, _)) if *cached == signature) {
+        // Take the signature and the list from the same preferences.
+        let prefs = prefs::get();
+        *allowlist = Some((signature_of(&prefs), allowed_families(&prefs)));
+    }
+    allowlist
+        .as_ref()
+        .is_some_and(|(_, families)| contains(families))
 }
 
 #[cfg(test)]

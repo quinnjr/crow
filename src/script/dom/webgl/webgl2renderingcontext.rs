@@ -1921,7 +1921,8 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return self.base.webgl_error(InvalidOperation);
         };
 
-        let dst_elem_size = dst_buffer.get_array_type().byte_size().unwrap();
+        // A DataView has no element type; its elements are bytes.
+        let dst_elem_size = dst_buffer.get_array_type().byte_size().unwrap_or(1);
         let dst_elem_count = dst_buffer.len() / dst_elem_size;
         let dst_elem_offset = dst_elem_offset as usize;
         let dst_byte_offset = dst_elem_offset * dst_elem_size;
@@ -1940,7 +1941,15 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
         let copy_bytes = copy_count * dst_elem_size;
 
-        // TODO(mmatyas): Transform Feedback
+        // > If target is TRANSFORM_FEEDBACK_BUFFER, and any transform feedback
+        // > object is currently active, an INVALID_OPERATION error is generated.
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER &&
+            self.current_transform_feedback
+                .get()
+                .is_some_and(|transform_feedback| transform_feedback.is_active())
+        {
+            return self.base.webgl_error(InvalidOperation);
+        }
 
         let src_byte_offset = src_byte_offset as usize;
         if src_byte_offset + copy_bytes > bound_buffer.capacity() ||

@@ -50,8 +50,14 @@ pub fn set(mut preferences: Preferences) {
     // 0 asks for a random fingerprinting key. Choosing it here, in the process
     // that sets the preferences, means content processes receive it with the
     // rest of them, so all of them share it, whoever wrote the preferences.
+    // A key already chosen is kept, so that setting preferences built before it
+    // was chosen (such as defaults) does not change it within the session.
     if preferences.privacy_fingerprinting_key == 0 {
-        preferences.privacy_fingerprinting_key = random_fingerprinting_key();
+        let current = PREFERENCES.read().unwrap().privacy_fingerprinting_key;
+        preferences.privacy_fingerprinting_key = match current {
+            0 => random_fingerprinting_key(),
+            current => current,
+        };
     }
     // Get list of changes, returning early if the preferences haven't changed.
     let changed = preferences.diff(&PREFERENCES.read().unwrap());
@@ -437,7 +443,8 @@ pub struct Preferences {
     pub privacy_canvas_fingerprint_protection: String,
     /// Secret mixed into the keys of fingerprinting protections such as
     /// `privacy_canvas_fingerprint_protection`. When 0, setting the preferences
-    /// replaces it with a random value, so results change on every start. An embedder can
+    /// replaces it with the key in use, or with a random value if there is none
+    /// yet, so results change on every start. An embedder can
     /// set a stored value instead to keep them stable across restarts, and change
     /// it to rotate them. Web content cannot read it.
     pub privacy_fingerprinting_key: u64,

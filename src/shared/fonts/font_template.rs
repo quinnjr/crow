@@ -184,6 +184,12 @@ pub struct FontTemplate {
     #[serde(skip)]
     #[conditional_malloc_size_of]
     pub font_face_rule: Option<ServoArc<FontFaceRuleInfo>>,
+
+    /// If this is a web font from a `local()` source, the family name that
+    /// source gave, so the font can be hidden again if the family stops being
+    /// visible to pages.
+    #[serde(skip)]
+    pub local_family_name: Option<style::Atom>,
 }
 
 impl Debug for FontTemplate {
@@ -206,6 +212,7 @@ impl FontTemplate {
             identifier,
             descriptor,
             font_face_rule,
+            local_family_name: None,
         }
     }
 
@@ -214,6 +221,7 @@ impl FontTemplate {
     /// by `@font-family` in the stylesheet.
     pub fn new_for_local_web_font(
         local_template: FontTemplateRef,
+        local_family_name: style::Atom,
         css_font_template_descriptors: &CSSFontFaceDescriptors,
         font_face_rule: Option<ServoArc<FontFaceRuleInfo>>,
     ) -> Result<FontTemplate, &'static str> {
@@ -222,6 +230,7 @@ impl FontTemplate {
             .descriptor
             .override_values_with_css_font_template_descriptors(css_font_template_descriptors);
         alias_template.font_face_rule = font_face_rule;
+        alias_template.local_family_name = Some(local_family_name);
         Ok(alias_template)
     }
 

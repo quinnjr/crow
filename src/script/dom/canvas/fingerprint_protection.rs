@@ -106,10 +106,14 @@ static FALLBACK_SECRET: LazyLock<u64> = LazyLock::new(|| rand::random::<u64>().m
 /// Such a worker can link those visits through its own state anyway, as it is
 /// not partitioned by top-level site.
 pub(crate) fn top_level_site(global: &GlobalScope) -> Site {
+    // As `Document::determine_the_network_partition_key`, without its
+    // assertion that a top-level origin is known: starting a worker asks for
+    // this, and must not panic where the origin of a remote top-level document
+    // is not known here.
     if let Some(window) = global.downcast::<Window>() &&
-        let Some(site) = window.Document().determine_the_network_partition_key()
+        let Some(origin) = window.Document().top_level_origin()
     {
-        return site;
+        return Site::from_origin(&origin);
     }
     if let Some(worker) = global.downcast::<WorkerGlobalScope>() &&
         !worker.is::<ServiceWorkerGlobalScope>() &&

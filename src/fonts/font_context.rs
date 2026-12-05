@@ -453,6 +453,15 @@ impl FontContext {
             .map(|templates| {
                 let mut matching_templates =
                     templates.find_for_descriptor(Some(descriptor_to_match));
+                // A `local()` source was checked against the font allowlist when
+                // it loaded; check it again, in case the allowlist has changed.
+                matching_templates.retain(|template| {
+                    template
+                        .borrow()
+                        .local_family_name
+                        .as_ref()
+                        .is_none_or(|family| font_visibility::is_family_visible(family))
+                });
                 matching_templates.sort_unstable_by_key(|template| {
                     template
                         .font_face_rule()
@@ -1225,6 +1234,7 @@ impl FontContext {
                     .and_then(|local_template| {
                         let template = FontTemplate::new_for_local_web_font(
                             local_template,
+                            local_family_name.name.clone(),
                             &state.css_font_face_descriptors,
                             state.initiator.font_face_rule().cloned(),
                         )

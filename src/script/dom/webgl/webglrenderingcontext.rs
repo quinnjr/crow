@@ -586,7 +586,7 @@ impl WebGLRenderingContext {
                 self.bound_draw_framebuffer.get()
             },
             WebGLVersion::WebGL2 => {
-                let framebuffer = self.bound_read_framebuffer.get();
+                let framebuffer = self.read_framebuffer();
                 if let Some(framebuffer) = &framebuffer &&
                     !matches!(
                         framebuffer.check_status_for_rendering(),
@@ -601,6 +601,15 @@ impl WebGLRenderingContext {
         match framebuffer {
             Some(framebuffer) if !framebuffer.has_color_attachment() => Err(InvalidOperation),
             _ => Ok(()),
+        }
+    }
+
+    /// The framebuffer object that reads come from, if any: the one bound to
+    /// `READ_FRAMEBUFFER` in WebGL 2, and the only binding in WebGL 1.
+    pub(crate) fn read_framebuffer(&self) -> Option<DomRoot<WebGLFramebuffer>> {
+        match self.webgl_version() {
+            WebGLVersion::WebGL1 => self.bound_draw_framebuffer.get(),
+            WebGLVersion::WebGL2 => self.bound_read_framebuffer.get(),
         }
     }
 
@@ -2258,9 +2267,12 @@ impl CanvasContext for WebGLRenderingContext {
     /// painting. They come from the default framebuffer even while the page
     /// has a framebuffer object bound, which is bound back afterwards.
     fn get_image_data(&self) -> Option<Snapshot> {
+        // The canvas size, unless the drawing buffer is smaller, as when it is
+        // clamped to the maximum renderbuffer size.
+        let canvas_size = self.size();
         let size = Size2D::new(
-            self.DrawingBufferWidth() as u32,
-            self.DrawingBufferHeight() as u32,
+            canvas_size.width.min(self.DrawingBufferWidth() as u32),
+            canvas_size.height.min(self.DrawingBufferHeight() as u32),
         );
 
         // WebGL 1 has one binding; WebGL 2 reads through READ_FRAMEBUFFER.
@@ -3126,7 +3138,7 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
             return self.webgl_error(InvalidOperation);
         }
 
-        let source_format = match self.bound_draw_framebuffer.get() {
+        let source_format = match self.read_framebuffer() {
             Some(fb) => fb.attachment_effective_format(fb.read_buffer()),
             None => {
                 let attrs = self.GetContextAttributes().unwrap();
@@ -3165,7 +3177,14 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
 
         self.send_command(msg);
 
-        if let Some(framebuffer) = self.bound_draw_framebuffer.get() {
+        // The texture may be attached to either binding.
+        let draw_framebuffer = self.bound_draw_framebuffer.get();
+        if let Some(framebuffer) = &draw_framebuffer {
+            framebuffer.invalidate_texture(&texture);
+        }
+        if let Some(framebuffer) = self.bound_read_framebuffer.get() &&
+            draw_framebuffer.as_ref() != Some(&framebuffer)
+        {
             framebuffer.invalidate_texture(&texture);
         }
     }
