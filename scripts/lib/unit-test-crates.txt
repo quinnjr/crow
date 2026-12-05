@@ -32,6 +32,7 @@ servo-url
 servo-storage
 servo-storage-traits
 servo-xpath
+crow-extensions
 servo-deny-public-fields
 servo-dom-struct
 servo-webvtt

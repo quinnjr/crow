@@ -12,6 +12,7 @@ use accesskit::ActionRequest;
 use crossbeam_channel::{Receiver, Sender, unbounded};
 pub use embedder_traits::*;
 use env_logger::Builder as EnvLoggerBuilder;
+use extensions::ExtensionRegistry;
 use fonts::{SystemFontService, SystemFontServiceProxy};
 #[cfg(all(
     feature = "multiprocess",
@@ -43,6 +44,7 @@ use net_traits::ResourceThreads;
 use paint::{InitialPaintState, Paint};
 pub use paint_api::rendering_context::RenderingContext;
 use paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
+use parking_lot::RwLock;
 use profile::{mem as profile_mem, time as profile_time};
 use profile_traits::mem::MemoryReportResult;
 #[cfg(feature = "multiprocess")]
@@ -102,6 +104,7 @@ use style::global_style_data::StyleThreadPool;
 use webxr::WebXrRegistry;
 
 use crate::clipboard_delegate::StringRequest;
+use crate::extension_manager::ExtensionManager;
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{GamepadHapticEffectRequest, GamepadHapticEffectRequestType};
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
@@ -264,6 +267,7 @@ struct ServoInner {
     constellation_embedder_receiver: Receiver<ConstellationToEmbedderMsg>,
     network_manager: Rc<RefCell<NetworkManager>>,
     site_data_manager: SiteDataManager,
+    extension_manager: ExtensionManager,
     /// A struct that tracks ongoing JavaScript evaluations and is responsible for
     /// calling the callback when the evaluation is complete.
     javascript_evaluator: Rc<RefCell<JavaScriptEvaluator>>,
@@ -1076,6 +1080,7 @@ impl Servo {
         });
 
         let protocols = Arc::new(protocols);
+        let extensions = Arc::new(RwLock::new(ExtensionRegistry::default()));
         let (public_resource_threads, private_resource_threads, async_runtime) =
             new_resource_threads(
                 devtools_sender.clone(),
@@ -1086,6 +1091,7 @@ impl Servo {
                 opts.certificate_path.clone(),
                 opts.ignore_certificate_errors,
                 protocols.clone(),
+                extensions.clone(),
             );
 
         let (private_storage_threads, public_storage_threads) = new_storage_threads(
@@ -1127,6 +1133,7 @@ impl Servo {
                 private_resource_threads.clone(),
                 constellation_proxy.clone(),
             ))),
+            extension_manager: ExtensionManager::new(extensions, public_resource_threads.clone()),
             site_data_manager: SiteDataManager::new(
                 public_resource_threads,
                 private_resource_threads,
@@ -1210,6 +1217,11 @@ impl Servo {
 
     pub fn site_data_manager(&self) -> &SiteDataManager {
         &self.0.site_data_manager
+    }
+
+    /// Installs and lists WebExtensions, including from the Chrome Web Store.
+    pub fn extension_manager(&self) -> &ExtensionManager {
+        &self.0.extension_manager
     }
 
     /// When an [`ActionRequest`] is received from AccessKit, forward it to the appropriate document

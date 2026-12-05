@@ -177,6 +177,7 @@ llama-rs = { workspace = true, optional = true }
 log = { workspace = true }
 media = { workspace = true }
 mozangle = { workspace = true, optional = true }
+extensions = { workspace = true }
 net = { workspace = true }
 net_traits = { workspace = true }
 paint = { workspace = true }

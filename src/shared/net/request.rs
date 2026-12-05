@@ -491,6 +491,10 @@ pub struct RequestBuilder {
     /// <https://fetch.spec.whatwg.org/#request-keepalive-flag>
     pub keep_alive: bool,
 
+    /// Crow: whether this is a `navigator.sendBeacon()` request, which
+    /// extensions see as a `ping`.
+    pub beacon: bool,
+
     /// <https://fetch.spec.whatwg.org/#concept-request-credentials-mode>
     pub credentials_mode: CredentialsMode,
     pub use_url_credentials: bool,
@@ -559,6 +563,7 @@ impl RequestBuilder {
             cache_mode: CacheMode::Default,
             use_cors_preflight: false,
             keep_alive: false,
+            beacon: false,
             credentials_mode: CredentialsMode::CredentialsSameOrigin,
             use_url_credentials: false,
             user_activation: false,
@@ -641,6 +646,12 @@ impl RequestBuilder {
     /// <https://fetch.spec.whatwg.org/#request-keepalive-flag>
     pub fn keep_alive(mut self, keep_alive: bool) -> RequestBuilder {
         self.keep_alive = keep_alive;
+        self
+    }
+
+    /// Crow: marks a `navigator.sendBeacon()` request.
+    pub fn beacon(mut self, beacon: bool) -> RequestBuilder {
+        self.beacon = beacon;
         self
     }
 
@@ -773,6 +784,7 @@ impl RequestBuilder {
         request.mode = self.mode;
         request.use_cors_preflight = self.use_cors_preflight;
         request.keep_alive = self.keep_alive;
+        request.beacon = self.beacon;
         request.credentials_mode = self.credentials_mode;
         request.use_url_credentials = self.use_url_credentials;
         request.cache_mode = self.cache_mode;
@@ -835,6 +847,8 @@ pub struct Request {
     pub target_webview_id: Option<WebViewId>,
     /// <https://fetch.spec.whatwg.org/#request-keepalive-flag>
     pub keep_alive: bool,
+    /// Crow: whether this is a `navigator.sendBeacon()` request.
+    pub beacon: bool,
     /// <https://fetch.spec.whatwg.org/#request-service-workers-mode>
     pub service_workers_mode: ServiceWorkersMode,
     /// <https://fetch.spec.whatwg.org/#concept-request-initiator>
@@ -907,6 +921,7 @@ impl Request {
             client: None,
             traversable_for_user_prompts: TraversableForUserPrompts::Client,
             keep_alive: false,
+            beacon: false,
             service_workers_mode: ServiceWorkersMode::All,
             initiator: Initiator::None,
             destination: Destination::None,
