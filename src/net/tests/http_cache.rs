@@ -234,7 +234,7 @@ async fn http_cache_get_items() {
         ..Default::default()
     });
     let cache = HttpCache::new(HttpCacheAssignment::Public);
-    let url = ServoUrl::parse(&format!("https://www.servo.org/really_long_request")).unwrap();
+    let url = ServoUrl::parse("https://www.servo.org/really_long_request").unwrap();
     let request = RequestBuilder::new(
         None,
         UrlWithBlobClaim::new(url.clone(), None),
@@ -303,7 +303,7 @@ async fn http_cache_do_not_evict_unfinished_requests() {
 
     // Store a not yet finished request
     let not_finished_request = {
-        let url = ServoUrl::parse(&format!("https://www.servo.org/really_long_request")).unwrap();
+        let url = ServoUrl::parse("https://www.servo.org/really_long_request").unwrap();
         let request = RequestBuilder::new(
             None,
             UrlWithBlobClaim::new(url.clone(), None),

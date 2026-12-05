@@ -1131,16 +1131,10 @@ mod test {
 
         assert_eq!(image_animation_state.active_frame, 0);
         assert_eq!(image_animation_state.frame_start_time, 0.0);
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.101),
-            true
-        );
+        assert!(image_animation_state.update_frame_for_animation_timeline_value(0.101));
         assert_eq!(image_animation_state.active_frame, 1);
         assert_eq!(image_animation_state.frame_start_time, 0.101);
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.116),
-            false
-        );
+        assert!(!image_animation_state.update_frame_for_animation_timeline_value(0.116));
         assert_eq!(image_animation_state.active_frame, 1);
         assert_eq!(image_animation_state.frame_start_time, 0.101);
     }
@@ -1173,20 +1167,11 @@ mod test {
 
         assert_eq!(image_animation_state.active_frame, 0);
         assert_eq!(image_animation_state.frame_start_time, 0.0);
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.101),
-            true
-        );
+        assert!(image_animation_state.update_frame_for_animation_timeline_value(0.101));
         assert_eq!(image_animation_state.active_frame, 1);
         assert_eq!(image_animation_state.frame_start_time, 0.101);
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.202),
-            false
-        );
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.303),
-            false
-        );
+        assert!(!image_animation_state.update_frame_for_animation_timeline_value(0.202));
+        assert!(!image_animation_state.update_frame_for_animation_timeline_value(0.303));
 
         assert_eq!(image_animation_state.active_frame, 1);
     }

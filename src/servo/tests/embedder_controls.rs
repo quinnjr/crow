@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! WebView embedder controls API unit tests.
 mod common;
 
@@ -210,7 +214,7 @@ fn test_input_mode_ime() {
         let _ = evaluate_javascript(
             &servo_test,
             webview.clone(),
-            &format!("document.getElementById('{id}').focus()"),
+            format!("document.getElementById('{id}').focus()"),
         );
         let captured_delegate = delegate.clone();
         servo_test.spin(move || captured_delegate.number_of_controls_shown.get() != 1);

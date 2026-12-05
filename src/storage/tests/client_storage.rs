@@ -194,20 +194,20 @@ fn test_repeated_session_obtain_reuses_same_logical_rows() {
         ClientStorageThreadFactory::new(Some(tmp_dir.path().to_path_buf()), false);
 
     let origin = ServoUrl::parse("https://example.com").unwrap().origin();
-    let webview = Some(WebViewId::new(servo_base::id::TEST_PAINTER_ID));
-    let browsing_context = Into::<BrowsingContextId>::into(webview.clone().unwrap()).to_string();
+    let webview = WebViewId::new(servo_base::id::TEST_PAINTER_ID);
+    let browsing_context = Into::<BrowsingContextId>::into(webview).to_string();
 
     let first = obtain_bottle_map(
         &handle,
         StorageType::Session,
-        webview,
+        Some(webview),
         StorageIdentifier::SessionStorage,
         origin.clone(),
     );
     let second = obtain_bottle_map(
         &handle,
         StorageType::Session,
-        webview,
+        Some(webview),
         StorageIdentifier::SessionStorage,
         origin.clone(),
     );

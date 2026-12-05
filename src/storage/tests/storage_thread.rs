@@ -19,11 +19,8 @@ fn shutdown_storage_group(threads: &StorageThreads) {
         .expect("failed to receive client storage exit ack");
 
     let (cache_sender, cache_receiver) = generic_channel::channel().unwrap();
-    GenericSend::send(
-        threads,
-        CacheStorageThreadMessage::Exit(cache_sender.into()),
-    )
-    .expect("failed to send cache storage exit");
+    GenericSend::send(threads, CacheStorageThreadMessage::Exit(cache_sender))
+        .expect("failed to send cache storage exit");
     cache_receiver
         .recv()
         .expect("failed to receive cache storage exit ack");

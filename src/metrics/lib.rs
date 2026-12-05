@@ -315,7 +315,7 @@ mod test {
             TimerMetadataFrameType::RootWindow,
         );
 
-        assert!((&metrics).navigation_start().is_none());
+        assert!(metrics.navigation_start().is_none());
         assert!(metrics.get_tti().is_none());
         assert!(metrics.first_contentful_paint().is_none());
         assert!(metrics.first_paint().is_none());

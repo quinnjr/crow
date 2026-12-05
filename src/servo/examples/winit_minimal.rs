@@ -130,35 +130,35 @@ impl ApplicationHandler<WakerEvent> for App {
                 }
             },
             WindowEvent::MouseWheel { delta, .. } => {
-                if let Self::Running(state) = self {
-                    if let Some(webview) = state.webviews.borrow().last() {
-                        let (delta_x, delta_y, mode) = match delta {
-                            MouseScrollDelta::LineDelta(dx, dy) => {
-                                ((dx * 76.0) as f64, (dy * 76.0) as f64, WheelMode::DeltaLine)
-                            },
-                            MouseScrollDelta::PixelDelta(delta) => {
-                                (delta.x, delta.y, WheelMode::DeltaPixel)
-                            },
-                        };
+                if let Self::Running(state) = self &&
+                    let Some(webview) = state.webviews.borrow().last()
+                {
+                    let (delta_x, delta_y, mode) = match delta {
+                        MouseScrollDelta::LineDelta(dx, dy) => {
+                            ((dx * 76.0) as f64, (dy * 76.0) as f64, WheelMode::DeltaLine)
+                        },
+                        MouseScrollDelta::PixelDelta(delta) => {
+                            (delta.x, delta.y, WheelMode::DeltaPixel)
+                        },
+                    };
 
-                        webview.notify_input_event(InputEvent::Wheel(WheelEvent::new(
-                            WheelDelta {
-                                x: delta_x,
-                                y: delta_y,
-                                z: 0.0,
-                                mode,
-                            },
-                            DevicePoint::default().into(),
-                            Modifiers::default(),
-                        )));
-                    }
+                    webview.notify_input_event(InputEvent::Wheel(WheelEvent::new(
+                        WheelDelta {
+                            x: delta_x,
+                            y: delta_y,
+                            z: 0.0,
+                            mode,
+                        },
+                        DevicePoint::default().into(),
+                        Modifiers::default(),
+                    )));
                 }
             },
             WindowEvent::Resized(new_size) => {
-                if let Self::Running(state) = self {
-                    if let Some(webview) = state.webviews.borrow().last() {
-                        webview.resize(new_size);
-                    }
+                if let Self::Running(state) = self &&
+                    let Some(webview) = state.webviews.borrow().last()
+                {
+                    webview.resize(new_size);
                 }
             },
             _ => (),

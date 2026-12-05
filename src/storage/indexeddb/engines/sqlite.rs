@@ -971,7 +971,7 @@ mod tests {
                 name: "test_db".to_string(),
                 origin: test_origin(),
             },
-            thread_pool.clone(),
+            thread_pool,
         )
         .unwrap();
         let version = db.version().expect("Failed to get version");
@@ -1323,7 +1323,7 @@ mod tests {
                 let _ = done_tx.send(());
             }),
         );
-        let _ = done_rx.recv().unwrap();
+        done_rx.recv().unwrap();
         put.1.recv().unwrap().unwrap();
         put2.1.recv().unwrap().unwrap();
         put3.1.recv().unwrap().unwrap();

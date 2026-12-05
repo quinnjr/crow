@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! WebView input method tests
 mod common;
 
@@ -170,14 +174,14 @@ impl InputMethodTest {
         };
         js_events
             .into_iter()
-            .filter_map(|js_value| {
+            .map(|js_value| {
                 let JSValue::Object(mut object) = js_value else {
                     panic!("Should not put non-object into window.input_method_test_received");
                 };
                 let Some(JSValue::String(name)) = object.remove("name") else {
                     panic!("name should be a string");
                 };
-                let event = match name.as_str() {
+                match name.as_str() {
                     "beforeinput" | "input" => {
                         let Some(JSValue::String(input_type)) = object.remove("inputType") else {
                             panic!("inputType should be a string");
@@ -205,8 +209,7 @@ impl InputMethodTest {
                         }
                     },
                     _ => panic!("Shouldn't receive any other event"),
-                };
-                Some(event)
+                }
             })
             .collect()
     }

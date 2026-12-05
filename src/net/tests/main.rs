@@ -4,6 +4,9 @@
 
 #![cfg(test)]
 #![expect(dead_code)]
+// Dropping the last clone of a sender, a handle or a test server can close a
+// channel or stop a thread, so the tests keep clones clippy calls redundant.
+#![allow(clippy::redundant_clone)]
 
 mod cookie;
 mod cookie_http_state;
@@ -62,7 +65,7 @@ use rustc_hash::FxHashMap;
 use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 
-const DEFAULT_USER_AGENT: &'static str = "Such Browser. Very Layout. Wow.";
+const DEFAULT_USER_AGENT: &str = "Such Browser. Very Layout. Wow.";
 
 struct FetchResponseCollector {
     sender: Option<tokio::sync::oneshot::Sender<Response>>,
@@ -137,7 +140,7 @@ fn create_http_state(fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>) -> Http
             override_manager.clone(),
         )),
         override_manager,
-        embedder_proxy: fc.unwrap_or_else(|| create_generic_embedder_proxy()),
+        embedder_proxy: fc.unwrap_or_else(create_generic_embedder_proxy),
     }
 }
 
@@ -145,7 +148,7 @@ fn new_fetch_context(
     devtools_chan: Option<Sender<DevtoolsControlMsg>>,
     fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>,
 ) -> FetchContext {
-    let sender = fc.unwrap_or_else(|| create_generic_embedder_proxy());
+    let sender = fc.unwrap_or_else(create_generic_embedder_proxy);
 
     FetchContext {
         state: Arc::new(create_http_state(Some(sender.clone()))),
@@ -176,13 +179,13 @@ impl FetchTaskTarget for FetchResponseCollector {
     fn process_response_length_hint(&mut self, _: &Request, _: usize) {}
 }
 
-fn fetch_with_context(request: Request, mut context: &mut FetchContext) -> Response {
+fn fetch_with_context(request: Request, context: &mut FetchContext) -> Response {
     let (sender, receiver) = tokio::sync::oneshot::channel();
     let mut target = FetchResponseCollector {
         sender: Some(sender),
     };
     spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &mut context).await;
+        methods::fetch(request, &mut target, context).await;
         receiver.await.unwrap()
     })
 }
@@ -192,11 +195,11 @@ fn fetch_with_cors_cache(request: Request, cache: &mut CorsCache) -> Response {
     let mut target = FetchResponseCollector {
         sender: Some(sender),
     };
-    let mut fetch_context = new_fetch_context(None, None);
+    let fetch_context = new_fetch_context(None, None);
     // Pre-seed the shared CORS cache in the context, then read it back after.
     *fetch_context.state.cors_cache.write() = cache.clone();
     let (response, new_cors_cache) = spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &mut fetch_context).await;
+        methods::fetch(request, &mut target, &fetch_context).await;
         (
             receiver.await.unwrap(),
             fetch_context.state.cors_cache.read().clone(),

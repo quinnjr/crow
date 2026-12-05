@@ -88,7 +88,7 @@ fn fetch_with_extensions_and_mode(
         .policy_container(Default::default())
         .build();
     let response = fetch_with_context(request, &mut context);
-    let _ = server.close();
+    server.close();
     (response, hits.load(Ordering::SeqCst))
 }
 

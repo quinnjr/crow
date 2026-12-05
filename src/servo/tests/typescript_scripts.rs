@@ -27,10 +27,12 @@ use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 
 fn spacey_servo_test() -> ServoTest {
     ServoTest::new_with_builder(|builder| {
-        let mut preferences = Preferences::default();
-        preferences.network_http_proxy_uri = String::new();
-        preferences.network_https_proxy_uri = String::new();
-        preferences.js_spacey_enabled = true;
+        let preferences = Preferences {
+            network_http_proxy_uri: String::new(),
+            network_https_proxy_uri: String::new(),
+            js_spacey_enabled: true,
+            ..Preferences::default()
+        };
         builder.preferences(preferences)
     })
 }
