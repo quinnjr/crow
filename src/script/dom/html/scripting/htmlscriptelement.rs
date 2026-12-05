@@ -125,12 +125,13 @@ pub(crate) struct HTMLScriptElement {
     /// `prepare`
     marked_as_render_blocking: Cell<bool>,
 
+    /// Whether `prepare` found a TypeScript type (see [`SCRIPT_TS_MIMES`]), so the classic
+    /// script is run by Spacey as TypeScript. It sits next to `marked_as_render_blocking`,
+    /// in what would otherwise be padding, so it doesn't grow the struct.
+    typescript: Cell<bool>,
+
     /// <https://html.spec.whatwg.org/multipage/#concept-script-result>
     result: DomRefCell<Option<TracedScriptResult>>,
-
-    /// Whether `prepare` found a TypeScript type (see [`SCRIPT_TS_MIMES`]), so the classic
-    /// script is run by Spacey as TypeScript.
-    typescript: Cell<bool>,
 }
 
 impl HTMLScriptElement {
