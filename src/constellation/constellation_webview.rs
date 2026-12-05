@@ -366,7 +366,7 @@ impl ConstellationWebView {
             .collect()
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn handle_screenshot_readiness_request(
         &mut self,
         browsing_contexts: &FxHashMap<BrowsingContextId, BrowsingContext>,
@@ -426,7 +426,7 @@ impl ConstellationWebView {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn handle_screenshot_readiness_response(
         &mut self,
         updated_pipeline_id: PipelineId,

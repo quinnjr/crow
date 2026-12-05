@@ -320,7 +320,7 @@ impl Layout for LayoutThread {
         true
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn add_stylesheet(
         &mut self,
         stylesheet: ServoArc<Stylesheet>,
@@ -339,14 +339,14 @@ impl Layout for LayoutThread {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn remove_stylesheet(&mut self, stylesheet: ServoArc<Stylesheet>) {
         let guard = stylesheet.shared_lock.read();
         let stylesheet = DocumentStyleSheet(stylesheet.clone());
         self.stylist.remove_stylesheet(stylesheet, &guard);
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn remove_cached_image(&mut self, url: &ServoUrl) {
         let mut resolved_images_cache = self.resolved_images_cache.write();
         resolved_images_cache.remove(url);
@@ -380,7 +380,7 @@ impl Layout for LayoutThread {
     }
 
     /// Return the node corresponding to the containing block of the provided node.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_containing_block(&self, node: TrustedNodeAddress) -> Option<UntrustedNodeAddress> {
         with_layout_state(|| {
             let node = unsafe { ServoLayoutNode::new(&node) };
@@ -389,7 +389,7 @@ impl Layout for LayoutThread {
     }
 
     /// Return the node corresponding to the containing block of the provided node.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_containing_block_is_descendant(
         &self,
         root: TrustedNodeAddress,
@@ -407,7 +407,7 @@ impl Layout for LayoutThread {
     }
 
     /// Return the resolved values of this node's padding rect.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_padding(&self, node: TrustedNodeAddress) -> Option<PhysicalSides<Au>> {
         with_layout_state(|| {
             // If we have not built a fragment tree yet, there is no way we have layout information for
@@ -426,7 +426,7 @@ impl Layout for LayoutThread {
     /// required.
     ///
     /// Part of <https://drafts.csswg.org/cssom-view-1/#element-get-the-bounding-box>.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_box_area(
         &self,
         node: TrustedNodeAddress,
@@ -457,7 +457,7 @@ impl Layout for LayoutThread {
     /// the Document. This is used to implement `getClientRects()`.
     ///
     /// See <https://drafts.csswg.org/cssom-view/#dom-element-getclientrects>.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_box_areas(&self, node: TrustedNodeAddress, area: BoxAreaType) -> CSSPixelRectVec {
         with_layout_state(|| {
             // If we have not built a fragment tree yet, there is no way we have layout information for
@@ -479,7 +479,7 @@ impl Layout for LayoutThread {
         .unwrap_or_default()
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_client_rect(&self, node: TrustedNodeAddress) -> Rect<i32, CSSPixel> {
         with_layout_state(|| {
             let node = unsafe { ServoLayoutNode::new(&node) };
@@ -487,7 +487,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_current_css_zoom(&self, node: TrustedNodeAddress) -> f32 {
         with_layout_state(|| {
             let node = unsafe { ServoLayoutNode::new(&node) };
@@ -495,7 +495,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_element_inner_outer_text(
         &self,
         node: crate::layout_api::TrustedNodeAddress,
@@ -505,7 +505,7 @@ impl Layout for LayoutThread {
             get_the_text_steps(node)
         })
     }
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_offset_parent(&self, node: TrustedNodeAddress) -> OffsetParentResponse {
         with_layout_state(|| {
             let node = unsafe { ServoLayoutNode::new(&node) };
@@ -516,7 +516,7 @@ impl Layout for LayoutThread {
         .unwrap_or_default()
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_scroll_container(
         &self,
         node: Option<TrustedNodeAddress>,
@@ -535,7 +535,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_resolved_style(
         &self,
         node: TrustedNodeAddress,
@@ -586,7 +586,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_resolved_font_style(
         &self,
         node: TrustedNodeAddress,
@@ -622,7 +622,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_scrolling_area(&self, node: Option<TrustedNodeAddress>) -> Rect<i32, CSSPixel> {
         with_layout_state(|| {
             let node = node.map(|node| unsafe { ServoLayoutNode::new(&node) });
@@ -630,7 +630,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_text_index(
         &self,
         node: TrustedNodeAddress,
@@ -648,7 +648,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_text_segment(
         &self,
         node: TrustedNodeAddress,
@@ -665,7 +665,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn hit_test(
         &self,
         flags: HitTestFlags,
@@ -680,7 +680,7 @@ impl Layout for LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn query_effective_overflow(&self, node: TrustedNodeAddress) -> Option<AxesOverflow> {
         with_layout_state(|| {
             let node = unsafe { ServoLayoutNode::new(&node) };
@@ -1119,7 +1119,7 @@ impl LayoutThread {
     }
 
     /// The high-level routine that performs layout.
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         skip_all,
         fields(
             goal = tracing::field::debug(&reflow_request.reflow_goal),
@@ -1232,7 +1232,7 @@ impl LayoutThread {
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn prepare_stylist_for_reflow<'dom>(
         &mut self,
         reflow_request: &ReflowRequest,
@@ -1306,7 +1306,7 @@ impl LayoutThread {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn restyle_and_build_trees<'dom>(
         &mut self,
         reflow_request: &mut ReflowRequest,
@@ -1572,7 +1572,7 @@ impl LayoutThread {
         self.build_stacking_context_tree(reflow_request.viewport_details)
     }
 
-    #[servo_tracing::instrument(name = "Stacking Context Tree Construction", skip_all)]
+    #[crow_macros::instrument(name = "Stacking Context Tree Construction", skip_all)]
     fn build_stacking_context_tree(&self, viewport_details: ViewportDetails) -> bool {
         let Some(fragment_tree) = &*self.fragment_tree.borrow() else {
             return false;
@@ -1626,7 +1626,7 @@ impl LayoutThread {
 
     /// Build the display list for the current layout and send it to the renderer. If no display
     /// list is built, returns false.
-    #[servo_tracing::instrument(name = "Display List Construction", skip_all)]
+    #[crow_macros::instrument(name = "Display List Construction", skip_all)]
     fn build_display_list(
         &self,
         reflow_request: &ReflowRequest,

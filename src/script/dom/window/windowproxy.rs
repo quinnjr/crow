@@ -8,7 +8,7 @@ use std::ptr::{self, NonNull};
 use std::rc::Rc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::local_name;
 use indexmap::map::IndexMap;
 use itertools::Either;

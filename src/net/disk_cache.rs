@@ -193,7 +193,7 @@ impl DiskCache {
 
     /// Restores a cache entry from the disk if it exists.
     /// Deletes the entry from the disk cache
-    #[servo_tracing::instrument(skip(self))]
+    #[crow_macros::instrument(skip(self))]
     pub(crate) async fn get(&self, key: CacheKey) -> Option<Arc<TokioRwLock<Vec<CachedResource>>>> {
         let bytes = {
             // we lock the metadata before we update the sqlite database so that
@@ -256,7 +256,7 @@ impl DiskCache {
     }
 
     /// Stores a [`CacheEntry`]` to disk.
-    #[servo_tracing::instrument(skip(self))]
+    #[crow_macros::instrument(skip(self))]
     pub(crate) async fn store(&self, key: CacheKey, entry: CacheEntry) {
         let entry = entry.read().await;
         let data_to_serialize: Vec<&CachedResource> = entry
@@ -317,7 +317,7 @@ impl DiskCache {
     }
 
     /// Deletes data from the cache until the size is <= max_size
-    #[servo_tracing::instrument(skip(self))]
+    #[crow_macros::instrument(skip(self))]
     async fn delete_until_cache_size(&self) {
         let mut inner = self.inner.lock().await;
         let mut keys_to_delete = vec![];
@@ -344,7 +344,7 @@ impl DiskCache {
     }
 
     /// Queries the current disk cache size from the sql database.
-    #[servo_tracing::instrument(skip(self))]
+    #[crow_macros::instrument(skip(self))]
     fn get_disk_cache_total_size(&self, conn: &rusqlite::Connection) -> Option<usize> {
         let (size, size_values) = Query::select()
             .expr(Expr::col(DiskCacheTable::Size).sum())
@@ -367,7 +367,7 @@ impl DiskCache {
 
     /// Clears the disk cache.
     /// Should only be called in sync context and will panic.
-    #[servo_tracing::instrument(skip(self))]
+    #[crow_macros::instrument(skip(self))]
     pub(crate) fn clear(&self) {
         let mut inner = self.inner.blocking_lock();
         let (query, params) = Query::delete()

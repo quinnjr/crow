@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::str::FromStr;
 
 use bytes::BytesMut;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;

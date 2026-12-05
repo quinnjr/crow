@@ -126,7 +126,7 @@ impl StackingContextTreeClipStore {
         }
     }
 
-    #[servo_tracing::instrument(name = "StackingContextClipStore::add_for_basic_shape", skip_all)]
+    #[crow_macros::instrument(name = "StackingContextClipStore::add_for_basic_shape", skip_all)]
     fn add_for_basic_shape(
         &mut self,
         shape: &BasicShape,

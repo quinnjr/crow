@@ -24,7 +24,7 @@ use cookie::Cookie;
 use data_url::mime::Mime;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use crate::embedder_traits::{
     AllowOrDeny, AnimationState, CustomHandlersAutomationMode, EmbedderMsg, Image, LoadStatus,
     Theme,

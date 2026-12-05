@@ -7,8 +7,8 @@ use std::ops::ControlFlow;
 use std::ptr::NonNull;
 use std::sync::LazyLock;
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::conversions::{
     ConversionResult, FromJSValConvertible, ToJSValConvertible, jsstr_to_string,

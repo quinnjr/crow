@@ -4,7 +4,7 @@
 
 use std::convert::TryInto;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Rect, Size2D};
 use js::context::JSContext;
 use js::rust::HandleObject;

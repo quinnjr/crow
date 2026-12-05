@@ -6,7 +6,7 @@ use std::default::Default;
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use servo_base::generic_channel::GenericSend;

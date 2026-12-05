@@ -4,11 +4,10 @@
 
 use std::ops::Range;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, dom_struct};
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use js::typedarray::HeapArrayBuffer;
-use jstraceable_derive::JSTraceable;
 use log::{error, warn};
 use malloc_size_of_derive::MallocSizeOf;
 use servo_base::generic_channel::GenericSharedMemory;

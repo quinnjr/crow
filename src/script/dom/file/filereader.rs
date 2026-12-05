@@ -7,7 +7,7 @@ use std::ptr;
 use std::rc::Rc;
 
 use base64::Engine;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{self, JSVal};

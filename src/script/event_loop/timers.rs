@@ -11,7 +11,7 @@ use std::default::Default;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use deny_public_fields::DenyPublicFields;
+use crow_macros::DenyPublicFields;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};

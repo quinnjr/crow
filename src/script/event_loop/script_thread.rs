@@ -550,7 +550,7 @@ impl ScriptThreadFactory for ScriptThread {
     }
 }
 
-#[servo_tracing::instrument_all(skip_all)]
+#[crow_macros::instrument_all(skip_all)]
 impl ScriptThread {
     /// Convert the provided [`WebViewState`] into a version shared with all
     /// [`Window`]s that have the same `WebView` in this [`ScriptThread`], creating
@@ -861,7 +861,7 @@ impl ScriptThread {
     }
 
     /// Creates a new script thread.
-    #[servo_tracing::instrument(name = "ScripThread::new", level = "debug", skip_all)]
+    #[crow_macros::instrument(name = "ScripThread::new", level = "debug", skip_all)]
     pub(crate) fn new(
         state: InitialScriptState,
         layout_factory: Arc<dyn LayoutFactory>,
@@ -4100,7 +4100,7 @@ impl ScriptThread {
 
     /// Instructs the constellation to fetch the document that will be loaded. Stores the InProgressLoad
     /// argument until a notification is received that the fetch is complete.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn pre_page_load(&self, cx: &mut JSContext, mut incomplete: InProgressLoad) {
         let origin_from_snapshot = || -> Option<MutableOrigin> {
             match incomplete.load_data.load_origin {

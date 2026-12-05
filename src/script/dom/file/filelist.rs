@@ -4,7 +4,7 @@
 
 use std::slice::Iter;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use servo_base::id::{FileListId, FileListIndex};
 

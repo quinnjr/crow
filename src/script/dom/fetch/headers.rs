@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::str::{self, FromStr};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use http::header::{HeaderMap as HyperHeaders, HeaderName, HeaderValue};
 use js::context::JSContext;
 use js::rust::HandleObject;

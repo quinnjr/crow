@@ -2,16 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#![recursion_limit = "128"]
-
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::*;
 mod domobject;
-use crate::domobject::expand_dom_object;
+use crate::dom_struct::domobject::expand_dom_object;
 
-#[proc_macro_attribute]
-pub fn dom_struct(args: TokenStream, input: TokenStream) -> TokenStream {
+pub(crate) fn dom_struct(args: TokenStream, input: TokenStream) -> TokenStream {
     let args2 = proc_macro2::TokenStream::from(args);
     let input2 = proc_macro2::TokenStream::from(input);
 
@@ -27,7 +24,7 @@ fn dom_struct_impl(
         panic!("#[dom_struct] only takes 'no_has_parent' as an argument");
     }
     let attributes = quote! {
-        #[derive(deny_public_fields::DenyPublicFields, JSTraceable, MallocSizeOf)]
+        #[derive(crow_macros::DenyPublicFields, JSTraceable, MallocSizeOf)]
         #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
         #[repr(C)]
     };
@@ -102,7 +99,7 @@ fn test_valid_dom_struct_generation() {
     let formatted_output = prettyplease::unparse(&output);
 
     let expected_output = quote! {
-        #[derive(deny_public_fields::DenyPublicFields, JSTraceable, MallocSizeOf)]
+        #[derive(crow_macros::DenyPublicFields, JSTraceable, MallocSizeOf)]
         #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
         #[repr(C)]
         struct DomElement {

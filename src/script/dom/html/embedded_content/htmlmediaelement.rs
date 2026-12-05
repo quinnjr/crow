@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use atomic_refcell::AtomicRefCell;
 use bytes::Bytes;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use headers::{ContentLength, ContentRange, HeaderMapExt, Range as RangeHeader};
 use html5ever::{LocalName, Prefix, local_name};
 use http::StatusCode;

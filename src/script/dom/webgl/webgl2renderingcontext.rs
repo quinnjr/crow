@@ -7,7 +7,7 @@ use std::cell::Cell;
 use std::{cmp, ptr};
 
 use bitflags::bitflags;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::{Point2D, Rect, Size2D};
 use js::context::{JSContext, NoGC};
 use js::conversions::ToJSValConvertible;

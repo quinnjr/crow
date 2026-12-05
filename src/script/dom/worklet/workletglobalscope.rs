@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::Sender;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 #[cfg(feature = "devtools")]
 use servo_base::generic_channel::GenericCallback;

@@ -23,7 +23,7 @@ use content_security_policy::Violation;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::{Sender, unbounded};
 use cssparser::SourceLocation;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use crate::embedder_traits::user_contents::UserScript;
 use crate::embedder_traits::{
     AlertResponse, ConfirmResponse, EmbedderMsg, LoadStatus, PromptResponse, ScriptToEmbedderChan,

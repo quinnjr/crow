@@ -4,8 +4,8 @@
 
 use std::cell::RefCell;
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use servo_arc::Arc;
 use style::media_queries::{MediaList as StyleMediaList, MediaQuery};

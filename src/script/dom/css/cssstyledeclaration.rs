@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::sync::LazyLock;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
 use servo_arc::Arc;

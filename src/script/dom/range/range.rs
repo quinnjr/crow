@@ -8,7 +8,7 @@ use std::iter;
 use std::rc::Rc;
 
 use app_units::Au;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Rect;
 use js::context::{JSContext, NoGC};
 use js::jsapi::JSTracer;

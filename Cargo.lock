@@ -1671,6 +1671,7 @@ dependencies = [
  "crossbeam-channel",
  "crow",
  "crow-extensions",
+ "crow-macros",
  "crypto-bigint",
  "cshake",
  "cssparser",
@@ -1814,17 +1815,12 @@ dependencies = [
  "servo-allocator",
  "servo-base",
  "servo-config",
- "servo-deny-public-fields",
- "servo-dom-struct",
  "servo-geometry",
  "servo-hyper-serde",
- "servo-jstraceable-derive",
  "servo-malloc-size-of",
- "servo-media-derive",
  "servo-media-streams",
  "servo-media-traits",
  "servo-timers",
- "servo-tracing",
  "servo-url",
  "servo-webvtt",
  "servo-xpath",
@@ -1937,6 +1933,17 @@ name = "crow-git-hooks"
 version = "0.9.0"
 dependencies = [
  "cargo-husky",
+]
+
+[[package]]
+name = "crow-macros"
+version = "0.9.0"
+dependencies = [
+ "prettyplease 0.3.0",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+ "synstructure 0.14.0",
 ]
 
 [[package]]
@@ -8339,41 +8346,12 @@ dependencies = [
 name = "servo-config"
 version = "0.9.0"
 dependencies = [
+ "crow-macros",
  "num_enum",
  "serde",
  "serde_json",
- "servo-config-macro",
  "strum",
  "stylo_static_prefs",
-]
-
-[[package]]
-name = "servo-config-macro"
-version = "0.9.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
- "synstructure 0.14.0",
-]
-
-[[package]]
-name = "servo-deny-public-fields"
-version = "0.9.0"
-dependencies = [
- "proc-macro2",
- "syn 3.0.10",
- "synstructure 0.14.0",
-]
-
-[[package]]
-name = "servo-dom-struct"
-version = "0.9.0"
-dependencies = [
- "prettyplease 0.3.0",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
 ]
 
 [[package]]
@@ -8403,15 +8381,6 @@ dependencies = [
  "serde_core",
  "serde_json",
  "serde_test",
-]
-
-[[package]]
-name = "servo-jstraceable-derive"
-version = "0.9.0"
-dependencies = [
- "proc-macro2",
- "syn 3.0.10",
- "synstructure 0.14.0",
 ]
 
 [[package]]
@@ -8466,15 +8435,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-media-derive"
-version = "0.9.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
 name = "servo-media-streams"
 version = "0.9.0"
 dependencies = [
@@ -8505,16 +8465,6 @@ dependencies = [
  "crossbeam-channel",
  "malloc_size_of_derive",
  "servo-malloc-size-of",
-]
-
-[[package]]
-name = "servo-tracing"
-version = "0.9.0"
-dependencies = [
- "prettyplease 0.3.0",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
 ]
 
 [[package]]

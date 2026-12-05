@@ -4,7 +4,7 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use malloc_size_of_derive::MallocSizeOf;

@@ -762,7 +762,7 @@ impl Paint {
         &self.paint_receiver
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn handle_messages(&self, mut messages: Vec<PaintMessage>) {
         // Pull out the `NewWebRenderFrameReady` messages from the list of messages and handle them
         // at the end of this function. This prevents overdraw when more than a single message of
@@ -797,7 +797,7 @@ impl Paint {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn perform_updates(&self) -> bool {
         if self.shutdown_state() == ShutdownState::FinishedShuttingDown {
             return false;

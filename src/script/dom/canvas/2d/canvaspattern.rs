@@ -4,7 +4,7 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::{Size2D, Transform2D};
 use js::context::JSContext;
 

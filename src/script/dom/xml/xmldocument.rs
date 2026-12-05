@@ -5,8 +5,8 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crow_macros::dom_struct;
 use data_url::mime::Mime;
-use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use servo_url::{MutableOrigin, ServoUrl};
 

@@ -10,7 +10,7 @@ use std::ptr;
 
 #[cfg(feature = "brotli-compression-stream")]
 use brotli::CompressorWriter as BrotliEncoder;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use flate2::Compression;
 use flate2::write::{DeflateEncoder, GzEncoder, ZlibEncoder};
 use js::context::JSContext;

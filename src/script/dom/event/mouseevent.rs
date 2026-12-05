@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::default::Default;
 use std::f64::consts::PI;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;

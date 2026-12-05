@@ -7,7 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use arrayvec::ArrayVec;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use servo_base::{Epoch, generic_channel};
 use webrender_api::{ImageFormat, ImageKey};

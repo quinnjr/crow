@@ -2,18 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#![recursion_limit = "128"]
-
-extern crate proc_macro;
-extern crate proc_macro2;
-extern crate syn;
-#[macro_use]
-extern crate quote;
-
 use proc_macro::TokenStream;
+use quote::quote;
 
-#[proc_macro_derive(AudioScheduledSourceNode)]
-pub fn audio_scheduled_source_node(input: TokenStream) -> TokenStream {
+pub(crate) fn audio_scheduled_source_node(input: TokenStream) -> TokenStream {
     let ast: syn::DeriveInput = syn::parse(input).unwrap();
     let r#gen = impl_audio_scheduled_source_node(&ast);
     r#gen.into()
@@ -117,8 +109,7 @@ fn impl_audio_scheduled_source_node(ast: &syn::DeriveInput) -> proc_macro2::Toke
     }
 }
 
-#[proc_macro_derive(AudioNodeCommon)]
-pub fn channel_info(input: TokenStream) -> TokenStream {
+pub(crate) fn channel_info(input: TokenStream) -> TokenStream {
     let ast: syn::DeriveInput = syn::parse(input).unwrap();
     let name = &ast.ident;
     let r#gen = quote! {

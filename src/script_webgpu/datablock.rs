@@ -6,11 +6,11 @@ use std::ffi::c_void;
 use std::ops::Range;
 use std::sync::Arc;
 
+use crow_macros::JSTraceable;
 use js::context::JSContext;
 use js::rooted;
 use js::rust::wrappers2::NewExternalArrayBuffer;
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
-use jstraceable_derive::JSTraceable;
 use malloc_size_of_derive::MallocSizeOf;
 use servo_base::generic_channel::GenericSharedMemory;
 

@@ -11,8 +11,7 @@ use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 use std::sync::LazyLock;
 
-use deny_public_fields::DenyPublicFields;
-use dom_struct::dom_struct;
+use crow_macros::{DenyPublicFields, dom_struct};
 use js::context::JSContext;
 use js::jsapi::{JS_GetFunctionObject, SupportUnscopables};
 use js::jsval::JSVal;

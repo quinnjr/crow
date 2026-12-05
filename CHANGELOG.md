@@ -136,6 +136,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
     `RUST_LOG` filters.
 - The media examples package is renamed from `servo-media-examples` to
   `crow-media-examples`.
+- The procedural macro packages servo-dom-struct, servo-jstraceable-derive,
+  servo-deny-public-fields, servo-config-macro, servo-media-derive and
+  servo-tracing are merged into one `crow-macros` package. `crow::servo_tracing`
+  is now `crow::tracing_macros`, and its attributes are written
+  `#[crow_macros::instrument]` in place of `#[servo_tracing::instrument]`.
 - The lint CI job runs clippy on tests, benchmarks and examples too
   (`scripts/lint.sh --all-targets`), and the existing lints in them are fixed.
   Test crates allow `clippy::redundant_clone`: dropping the last `WebView` or

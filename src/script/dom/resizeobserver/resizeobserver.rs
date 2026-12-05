@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app_units::Au;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Rect;
 use euclid::num::Zero;
 use html5ever::ns;

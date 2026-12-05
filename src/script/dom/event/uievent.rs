@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::default::Default;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use stylo_atoms::Atom;

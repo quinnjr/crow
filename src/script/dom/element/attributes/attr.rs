@@ -5,7 +5,7 @@
 use std::mem;
 use std::sync::LazyLock;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, Prefix, local_name, ns};
 use js::context::JSContext;
 use style::attr::{AttrIdentifier, AttrValue};

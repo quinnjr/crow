@@ -5,8 +5,8 @@
 use std::cell::Cell;
 use std::ptr;
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use euclid::Angle;
 use euclid::default::{Transform2D, Transform3D};
 use js::context::NoGC;

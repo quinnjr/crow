@@ -4,8 +4,8 @@
 
 use std::cell::Cell;
 
+use crow_macros::dom_struct;
 use cssparser::{Parser, UnicodeRange};
-use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::gc::Handle;
 use js::jsapi::Value;

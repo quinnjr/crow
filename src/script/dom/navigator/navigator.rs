@@ -9,7 +9,7 @@ use std::ops::Deref;
 use std::sync::LazyLock;
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use headers::HeaderMap;
 use http::header::{self, HeaderValue};
 use js::context::JSContext;

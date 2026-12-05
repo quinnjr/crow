@@ -2,11 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use synstructure::{self, decl_derive};
-
-decl_derive!([DenyPublicFields] => deny_public_fields_derive);
-
-fn deny_public_fields_derive(s: synstructure::Structure) -> proc_macro2::TokenStream {
+pub(crate) fn deny_public_fields_derive(s: synstructure::Structure) -> proc_macro2::TokenStream {
     s.each(|binding| {
         if binding.ast().vis != syn::Visibility::Inherited {
             panic!(

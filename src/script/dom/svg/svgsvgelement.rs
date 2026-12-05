@@ -7,8 +7,8 @@ use std::rc::Rc;
 
 use atomic_refcell::AtomicRefCell;
 use base64::Engine as _;
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;

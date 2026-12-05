@@ -388,7 +388,7 @@ impl PaintTimingHandler {
     }
 
     /// <https://www.w3.org/TR/largest-contentful-paint/#compute-a-new-largest-contentful-paint-candidate>
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         name = "Compute New LCP Candidate",
         skip_all,
         fields(
@@ -570,7 +570,7 @@ impl PaintTimingHandler {
     /// container or it does not, so the work can be done as fragments are visited.
     ///
     /// <https://wicg.github.io/container-timing/#maybe-update-last-new-painted-area>
-    #[servo_tracing::instrument(name = "Update Container Timing", skip_all)]
+    #[crow_macros::instrument(name = "Update Container Timing", skip_all)]
     #[expect(clippy::too_many_arguments)]
     pub(crate) fn update_container_timing(
         &mut self,
@@ -714,7 +714,7 @@ impl PaintTimingHandler {
     /// Note: Step 10 is not in the current version of the specifications.
     /// Refer <https://github.com/w3c/paint-timing/issues/122> for details on
     /// the issue and for the modified steps yet to be merged.
-    #[servo_tracing::instrument(name = "Mark Paint Timing", skip_all, fields(halt_lcp = halt_lcp))]
+    #[crow_macros::instrument(name = "Mark Paint Timing", skip_all, fields(halt_lcp = halt_lcp))]
     pub(crate) fn mark_paint_timing(
         &mut self,
         paint_timing_eligible: bool,

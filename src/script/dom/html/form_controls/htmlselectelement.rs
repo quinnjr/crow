@@ -8,7 +8,7 @@ use std::cell::Cell;
 use std::default::Default;
 use std::iter;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use crate::embedder_traits::{EmbedderControlRequest, MouseButton, SelectElementRequest};
 use crate::embedder_traits::{SelectElementOption, SelectElementOptionOrOptgroup};
 use html5ever::{local_name, LocalName, Prefix};

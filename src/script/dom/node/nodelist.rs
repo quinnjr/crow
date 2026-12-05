@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use stylo_atoms::Atom;
 

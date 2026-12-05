@@ -41,7 +41,7 @@ use std::ptr;
 use std::str::FromStr;
 
 use base64ct::{Base64UrlUnpadded, Encoding};
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, dom_struct};
 use js::context::JSContext;
 use js::conversions::{
     ConversionBehavior, ConversionResult, FromJSValConvertible, ToJSValConvertible,
@@ -53,7 +53,6 @@ use js::rooted;
 use js::rust::wrappers2::JS_ParseJSON;
 use js::rust::{HandleObject, MutableHandleValue, Trace};
 use js::typedarray::{ArrayBufferU8, HeapUint8Array};
-use jstraceable_derive::JSTraceable;
 use malloc_size_of_derive::MallocSizeOf;
 use strum::{EnumString, IntoStaticStr, VariantArray};
 use zeroize::Zeroizing;

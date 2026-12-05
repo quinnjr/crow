@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 use std::vec::Vec;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::{Rect, Size2D};
 use js::context::{JSContext, NoGC};
 use js::gc::CustomAutoRooterGuard;

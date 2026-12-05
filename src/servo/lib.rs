@@ -48,13 +48,12 @@
 // nests it inside a same-named module.
 #![allow(clippy::module_inception)]
 
-#[macro_use]
-extern crate servo_media_derive;
 extern crate js as mozjs;
 #[macro_use]
 extern crate js;
+#[doc(hidden)]
 #[macro_use]
-extern crate jstraceable_derive;
+pub extern crate crow_macros as tracing_macros;
 #[macro_use]
 extern crate log;
 #[macro_use]
@@ -113,8 +112,6 @@ pub use servo_config::{opts, pref, prefs};
 pub use servo_geometry::{
     DeviceIndependentIntRect, DeviceIndependentPixel, convert_rect_to_css_pixel,
 };
-#[doc(hidden)]
-pub use servo_tracing;
 pub use servo_url::ServoUrl;
 pub use style::Zero;
 pub use style_traits::CSSPixel;

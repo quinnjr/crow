@@ -5,14 +5,11 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{Data, Fields};
-use synstructure::decl_derive;
-
-decl_derive!([ServoPreferences] => servo_preferences_derive);
 
 /// A derive macro that adds string-based getter and setter for each field of this struct
 /// (enums and other types are not supported). Each field must be able to be convertable
 /// (with `into()`) into a `PrefValue`.
-fn servo_preferences_derive(input: synstructure::Structure) -> TokenStream {
+pub(crate) fn servo_preferences_derive(input: synstructure::Structure) -> TokenStream {
     let ast = input.ast();
 
     let Data::Struct(ref data) = ast.data else {

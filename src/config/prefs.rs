@@ -8,8 +8,8 @@ use std::env::consts::ARCH;
 use std::sync::{RwLock, RwLockReadGuard};
 use std::time::Duration;
 
+use crow_macros::ServoPreferences;
 use serde::{Deserialize, Serialize};
-use servo_config_macro::ServoPreferences;
 
 pub use crate::pref_util::PrefValue;
 

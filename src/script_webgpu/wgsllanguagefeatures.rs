@@ -6,11 +6,10 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, dom_struct};
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::gc::HandleObject;
-use jstraceable_derive::JSTraceable;
 use malloc_size_of_derive::MallocSizeOf;
 
 use crate::script_bindings::DomTypes;

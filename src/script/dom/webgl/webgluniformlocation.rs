@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 // https://www.khronos.org/registry/webgl/specs/latest/1.0/webgl.idl
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 
 use crate::canvas_traits::webgl::{WebGLContextId, WebGLProgramId};

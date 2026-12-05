@@ -77,7 +77,7 @@ const MAXIMUM_SHAPE_CACHE_ENTRIES: usize = 4096;
 // resources needed by the graphics layer to draw glyphs.
 
 pub trait PlatformFontMethods: Sized {
-    #[servo_tracing::instrument(name = "PlatformFontMethods::new_from_template", skip_all)]
+    #[crow_macros::instrument(name = "PlatformFontMethods::new_from_template", skip_all)]
     fn new_from_template(
         template: FontTemplateRef,
         pt_size: Option<Au>,
@@ -505,7 +505,7 @@ struct ShapeCacheEntry {
 }
 
 impl Font {
-    #[servo_tracing::instrument(name = "Font::shape_text", skip_all)]
+    #[crow_macros::instrument(name = "Font::shape_text", skip_all)]
     pub fn shape_text(&self, text: &str, options: &ShapingOptions) -> Arc<ShapedText> {
         let font_features: Box<[(Tag, u32)]> =
             compute_used_font_features(options, self.template.borrow().font_face_rule.as_deref())

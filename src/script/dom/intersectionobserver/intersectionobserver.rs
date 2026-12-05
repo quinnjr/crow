@@ -6,8 +6,8 @@ use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 use app_units::Au;
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use euclid::{Rect, SideOffsets2D, Size2D, Vector2D};
 use js::context::{JSContext, NoGC};
 use js::rust::{HandleObject, MutableHandleValue};

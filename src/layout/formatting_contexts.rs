@@ -455,7 +455,7 @@ impl IndependentFormattingContext {
         )
     }
 
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         name = "IndependentFormattingContext::layout_without_caching",
         skip_all
     )]

@@ -5,7 +5,7 @@
 use std::cell::Cell;
 
 use bitflags::bitflags;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Rect, Scale, Size2D};
 use js::context::JSContext;
 use style_traits::CSSPixel;

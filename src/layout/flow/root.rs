@@ -42,7 +42,7 @@ pub struct BoxTree {
 }
 
 impl BoxTree {
-    #[servo_tracing::instrument(name = "Box Tree Construction", skip_all)]
+    #[crow_macros::instrument(name = "Box Tree Construction", skip_all)]
     pub(crate) fn construct(context: &LayoutContext, root_element: ServoLayoutNode<'_>) -> Self {
         let style_for_writing_mode =
             Self::writing_mode_source_style(&context.style_context, root_element);
@@ -271,7 +271,7 @@ fn construct_for_root_element(
 }
 
 impl BoxTree {
-    #[servo_tracing::instrument(name = "Fragment Tree Construction", skip_all)]
+    #[crow_macros::instrument(name = "Fragment Tree Construction", skip_all)]
     pub(crate) fn layout(
         &self,
         layout_context: &LayoutContext,

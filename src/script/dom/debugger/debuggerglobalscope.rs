@@ -11,7 +11,7 @@ use crate::devtools_traits::{
     BlackboxCoverage, DebuggerValue, DevtoolScriptControlMsg, EvaluateJSReply,
     GetEnvironmentRequest, ScriptToDevtoolsControlMsg, SourceInfo,
 };
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use crate::embedder_traits::ScriptToEmbedderChan;
 use crate::embedder_traits::resources::{self, Resource};
 use js::context::JSContext;

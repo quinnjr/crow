@@ -9,7 +9,7 @@ use std::str::{Chars, FromStr};
 use std::time::Duration;
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::{Decoder, UTF_8};
 use headers::ContentType;
 use http::StatusCode;

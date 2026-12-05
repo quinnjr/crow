@@ -8,7 +8,7 @@ use std::ptr;
 
 #[cfg(feature = "brotli-compression-stream")]
 use brotli::DecompressorWriter as BrotliDecoder;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use flate2::write::{DeflateDecoder, GzDecoder, ZlibDecoder};
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;

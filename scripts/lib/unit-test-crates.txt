@@ -20,6 +20,5 @@ servo-url
 servo-storage-traits
 servo-xpath
 crow-extensions
-servo-deny-public-fields
-servo-dom-struct
+crow-macros
 servo-webvtt

@@ -5,7 +5,7 @@
 use std::collections::VecDeque;
 use std::default::Default;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;

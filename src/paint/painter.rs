@@ -412,7 +412,7 @@ impl Painter {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn render(&mut self, time_profiler_channel: &ProfilerChan) {
         let refresh_driver = self.refresh_driver.clone();
         let notified_refresh_driver_observers = refresh_driver.notify_will_paint(self);
@@ -1028,7 +1028,7 @@ impl Painter {
             .display_list_epoch = Some(Epoch(epoch.0));
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn handle_new_display_list(
         &mut self,
         webview_id: WebViewId,

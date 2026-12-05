@@ -39,7 +39,7 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::permissions::{descriptor_permission_state, PermissionAlgorithm};
 use crate::script::dom::promise::{Promise, RootedPromise};
 use crate::script::tasks::task::TaskOnce;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::conversions::ConversionResult;
 use crate::profile_traits::{generic_channel};
 use std::collections::HashMap;

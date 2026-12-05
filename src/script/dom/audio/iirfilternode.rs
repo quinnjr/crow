@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;

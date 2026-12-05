@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::collections::VecDeque;
 
 use cookie::{Cookie, SameSite};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use hyper_serde::Serde;
 use itertools::Itertools;
 use js::context::JSContext;

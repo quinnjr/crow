@@ -6,8 +6,8 @@ use std::cell::Ref;
 use std::str::FromStr;
 
 use bytes::Bytes;
+use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
-use dom_struct::dom_struct;
 use http::Method as HttpMethod;
 use http::header::{CONTENT_TYPE, HeaderValue};
 use http::method::InvalidMethod;

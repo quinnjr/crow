@@ -4,9 +4,8 @@
 
 use std::borrow::Cow;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, dom_struct};
 use js::context::{JSContext, NoGC};
-use jstraceable_derive::JSTraceable;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
 

@@ -1558,7 +1558,7 @@ impl<'a> TableLayout<'a> {
 
     /// Lay out the table (grid and captions) of this [`TableLayout`] into fragments. This should
     /// only be be called after calling [`TableLayout.compute_measures`].
-    #[servo_tracing::instrument(name = "Table::layout", skip_all)]
+    #[crow_macros::instrument(name = "Table::layout", skip_all)]
     fn layout(
         mut self,
         layout_context: &LayoutContext,
@@ -2771,7 +2771,7 @@ impl Table {
 }
 
 impl ComputeInlineContentSizes for Table {
-    #[servo_tracing::instrument(name = "Table::compute_inline_content_sizes", skip_all)]
+    #[crow_macros::instrument(name = "Table::compute_inline_content_sizes", skip_all)]
     fn compute_inline_content_sizes(
         &self,
         layout_context: &LayoutContext,

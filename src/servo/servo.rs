@@ -227,7 +227,7 @@ impl<'a> EmbedderMessageSelector<'a> {
         }
     }
 
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         level = "debug",
         name = "EmbedderMessageSelector::try_recv_one_message",
         skip_all
@@ -328,7 +328,7 @@ impl ServoInner {
         }
     }
 
-    #[servo_tracing::instrument(level = "debug", skip_all)]
+    #[crow_macros::instrument(level = "debug", skip_all)]
     fn spin_event_loop(&self) -> bool {
         if self.shutdown_state.get() == ShutdownState::FinishedShuttingDown {
             return false;
@@ -993,7 +993,7 @@ type DevtoolsMessage = ();
 pub struct Servo(Rc<ServoInner>);
 
 impl Servo {
-    #[servo_tracing::instrument(name = "Servo::new", skip(builder))]
+    #[crow_macros::instrument(name = "Servo::new", skip(builder))]
     fn new(builder: ServoBuilder) -> Self {
         // Global configuration options, parsed from the command line.
         let opts = builder.opts.map(|opts| *opts).unwrap_or_default();

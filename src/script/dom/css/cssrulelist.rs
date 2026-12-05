@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use itertools::izip;
 use js::context::JSContext;
 use servo_arc::Arc;

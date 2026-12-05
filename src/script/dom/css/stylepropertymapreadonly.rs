@@ -5,7 +5,7 @@
 use std::cmp::Ordering;
 use std::iter::Iterator;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use rustc_hash::FxBuildHasher;
 use style::custom_properties;
 use stylo_atoms::Atom;

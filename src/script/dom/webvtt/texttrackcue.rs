@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::cmp::Ordering;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TextTrackCueBinding::TextTrackCueMethods;
 use crate::script::dom::bindings::num::Finite;

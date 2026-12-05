@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::{mem, ptr};
 
 use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use euclid::{RigidTransform3D, Transform3D, Vector3D};

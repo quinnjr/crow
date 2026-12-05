@@ -2144,7 +2144,7 @@ bitflags! {
 }
 
 impl InlineFormattingContext {
-    #[servo_tracing::instrument(name = "InlineFormattingContext::new_with_builder", skip_all)]
+    #[crow_macros::instrument(name = "InlineFormattingContext::new_with_builder", skip_all)]
     fn new_with_builder(
         mut builder: InlineFormattingContextBuilder,
         layout_context: &LayoutContext,

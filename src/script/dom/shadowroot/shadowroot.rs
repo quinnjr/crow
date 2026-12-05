@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::serialize::TraversalScope;
 use js::context::{JSContext, NoGC};
 use crate::script_bindings::cell::{DomRefCell, RefMut};

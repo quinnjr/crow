@@ -213,6 +213,7 @@ sampler = ["dep:nix", "dep:rustc-demangle"]
 accesskit = { workspace = true }
 bitflags = { workspace = true }
 cookie = { workspace = true }
+crow_macros = { workspace = true }
 crossbeam-channel = { workspace = true }
 dpi = { workspace = true }
 env_logger = { workspace = true }
@@ -232,7 +233,6 @@ serde = { workspace = true, features = ["derive"] }
 servo-base = { workspace = true }
 servo-config = { workspace = true }
 servo-geometry = { workspace = true }
-servo-tracing = { workspace = true }
 servo-url = { workspace = true }
 stylo = { workspace = true }
 stylo_traits = { workspace = true }
@@ -285,8 +285,6 @@ bytes = { workspace = true }
 chardetng = { workspace = true }
 content-security-policy = { workspace = true }
 cssparser = { workspace = true }
-deny_public_fields = { workspace = true }
-dom_struct = { workspace = true }
 flate2 = { workspace = true }
 glow = { workspace = true }
 hashlink = { workspace = true }
@@ -297,7 +295,6 @@ hyper_serde = { workspace = true }
 indexmap = { workspace = true }
 jiff = { workspace = true }
 js = { workspace = true }
-jstraceable_derive = { workspace = true }
 libc = { workspace = true }
 markup5ever = { workspace = true }
 mime = { workspace = true }
@@ -425,7 +422,6 @@ fft-convolver = { workspace = true }
 num-complex = { workspace = true }
 petgraph = { workspace = true, features = ["stable_graph"] }
 realfft = { workspace = true }
-servo-media-derive = { workspace = true }
 speexdsp-resampler = { workspace = true }
 inventory = { workspace = true }
 rustc-demangle = { workspace = true, optional = true }

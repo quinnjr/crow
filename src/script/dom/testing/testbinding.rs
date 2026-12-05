@@ -8,7 +8,7 @@ use std::borrow::ToOwned;
 use std::ptr;
 use std::time::Duration;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::RootedVec;
 use js::jsapi::{Heap, JSObject};

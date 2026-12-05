@@ -7,7 +7,7 @@ use std::cmp::Ordering;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
 use bitflags::bitflags;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_base::text::{

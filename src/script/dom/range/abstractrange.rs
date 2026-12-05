@@ -5,8 +5,7 @@
 use std::cell::Cell;
 use std::cmp::{Ord, Ordering, PartialEq};
 
-use deny_public_fields::DenyPublicFields;
-use dom_struct::dom_struct;
+use crow_macros::{DenyPublicFields, dom_struct};
 use js::context::NoGC;
 use servo_base::text::Utf16CodeUnits;
 

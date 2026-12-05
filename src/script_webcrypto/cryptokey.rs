@@ -5,14 +5,13 @@
 use std::marker::PhantomData;
 use std::str::FromStr;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, dom_struct};
 use itertools::Itertools;
 use js::context::NoGC;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{Heap, JSObject, Value};
 use js::rooted;
 use js::rust::MutableHandleObject;
-use jstraceable_derive::JSTraceable;
 use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;

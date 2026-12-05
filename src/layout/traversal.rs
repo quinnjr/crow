@@ -82,7 +82,7 @@ where
     }
 }
 
-#[servo_tracing::instrument(skip_all)]
+#[crow_macros::instrument(skip_all)]
 pub(crate) fn compute_damage_and_rebuild_box_tree<'dom>(
     box_tree: &mut Option<Arc<BoxTree>>,
     layout_context: &LayoutContext,
@@ -127,7 +127,7 @@ pub(crate) fn compute_damage_and_rebuild_box_tree<'dom>(
 }
 
 #[expect(unsafe_code)]
-#[servo_tracing::instrument(skip_all)]
+#[crow_macros::instrument(skip_all)]
 pub(crate) fn compute_damage_and_rebuild_box_tree_above_dirty_root<'dom>(
     layout_context: &LayoutContext,
     dirty_root: ServoLayoutNode<'dom>,

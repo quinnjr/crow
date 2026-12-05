@@ -4,11 +4,10 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, dom_struct};
 use js::context::JSContext;
 use js::jsapi::HandleObject;
 use js::realm::CurrentRealm;
-use jstraceable_derive::JSTraceable;
 use log::warn;
 use malloc_size_of_derive::MallocSizeOf;
 
