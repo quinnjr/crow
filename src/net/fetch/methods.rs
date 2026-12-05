@@ -43,7 +43,7 @@ use crate::net::http_loader::{
     HttpState, determine_requests_referrer, http_fetch, set_default_accept,
 };
 use crate::net::protocols::{ProtocolRegistry, is_url_potentially_trustworthy};
-use crate::net::request_interceptor::RequestInterceptor;
+use crate::net::request_interceptor::{RequestInterceptor, apply_extensions};
 use crate::net::subresource_integrity::is_response_integrity_valid;
 use crate::net_traits::fetch::headers::{determine_nosniff, extract_mime_type_as_mime};
 use crate::net_traits::filemanager_thread::{FileTokenCheck, RelativePos};
@@ -435,6 +435,18 @@ pub async fn main_fetch(
         response = Some(Response::network_error(NetworkError::UnsupportedScheme));
     }
 
+    // Crow: installed extensions may block or redirect the request. This
+    // runs before the steps below, so their checks apply to the URL an
+    // extension redirects to.
+    let mut blocked_by_extension = false;
+    if response.is_none() {
+        let extensions = context.request_interceptor.lock().await.extensions();
+        if let Some(blocked) = apply_extensions(&extensions, request).await {
+            response = Some(blocked);
+            blocked_by_extension = true;
+        }
+    }
+
     // The request should have a valid policy_container associated with it.
     // Step 4. Run report Content Security Policy violations for request.
     let csp_request = convert_request_to_csp_request(request);
@@ -554,12 +566,14 @@ pub async fn main_fetch(
     let current_scheme = current_url.scheme();
 
     // Intercept the request and maybe override the response.
-    context
-        .request_interceptor
-        .lock()
-        .await
-        .intercept_request(request, &mut response, &fetch_params.timing_info)
-        .await;
+    if !blocked_by_extension {
+        context
+            .request_interceptor
+            .lock()
+            .await
+            .intercept_request(request, &mut response, &fetch_params.timing_info)
+            .await;
+    }
 
     let mut response = match response {
         Some(response) => response,

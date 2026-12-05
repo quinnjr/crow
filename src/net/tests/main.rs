@@ -10,6 +10,7 @@ mod cookie_http_state;
 mod cookie_jar_crypto;
 mod data_loader;
 mod decoder;
+mod extensions;
 mod fetch;
 #[cfg(all(
     unix,

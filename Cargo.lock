@@ -1670,6 +1670,7 @@ dependencies = [
  "criterion",
  "crossbeam-channel",
  "crow",
+ "crow-extensions",
  "crypto-bigint",
  "cshake",
  "cssparser",
@@ -1917,6 +1918,24 @@ dependencies = [
  "rustls",
  "url",
  "winit",
+]
+
+[[package]]
+name = "crow-extensions"
+version = "0.9.0"
+dependencies = [
+ "ecdsa",
+ "elliptic-curve",
+ "flate2",
+ "log",
+ "p256",
+ "regex",
+ "rsa",
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "url",
 ]
 
 [[package]]

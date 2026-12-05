@@ -61,6 +61,7 @@ extern crate malloc_size_of_derive;
 extern crate stylo_atoms;
 
 mod clipboard_delegate;
+mod extension_manager;
 #[cfg(feature = "gamepad")]
 mod gamepad_delegate;
 #[cfg(all(feature = "geolocation", target_os = "linux", not(target_env = "ohos")))]
@@ -92,6 +93,10 @@ pub(crate) use ::js::gc::Traceable as JSTraceable;
 pub use accesskit;
 pub use embedder_traits::user_contents::UserScript;
 pub use embedder_traits::{submit_resource_reader, *};
+pub use extension_manager::{
+    CrxError, ExtensionId, ExtensionInstallError, ExtensionManager, ExtensionSummary,
+    ManifestError, PackageError, RegistryError, RulesetError, ZipError,
+};
 pub use image::RgbaImage;
 pub use keyboard_types::{Code, Key, KeyState, Location, Modifiers, NamedKey};
 pub use paint_api::rendering_context::{

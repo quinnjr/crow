@@ -608,6 +608,7 @@ impl NavigatorMethods<crate::script::DomTypeHolder> for Navigator {
         .method(http::Method::POST)
         .body(request_body)
         .keep_alive(true)
+        .beacon(true)
         .credentials_mode(CredentialsMode::Include)
         .headers(headers);
         // Step 7.2. Fetch req.

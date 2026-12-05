@@ -227,6 +227,7 @@ keyring-core = { workspace = true }
 llama-rs = { workspace = true, optional = true }
 log = { workspace = true }
 mozangle = { workspace = true, optional = true }
+extensions = { workspace = true }
 paint_api = { workspace = true }
 parking_lot = { workspace = true }
 profile = { workspace = true }

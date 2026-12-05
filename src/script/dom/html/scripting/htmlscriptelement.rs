@@ -127,6 +127,10 @@ pub(crate) struct HTMLScriptElement {
 
     /// <https://html.spec.whatwg.org/multipage/#concept-script-result>
     result: DomRefCell<Option<TracedScriptResult>>,
+
+    /// Whether `prepare` found a TypeScript type (see [`SCRIPT_TS_MIMES`]), so the classic
+    /// script is run by Spacey as TypeScript.
+    typescript: Cell<bool>,
 }
 
 impl HTMLScriptElement {
@@ -150,6 +154,7 @@ impl HTMLScriptElement {
             blocking: Default::default(),
             marked_as_render_blocking: Default::default(),
             result: DomRefCell::new(None),
+            typescript: Cell::new(false),
         }
     }
 
@@ -266,6 +271,38 @@ pub(crate) static SCRIPT_JS_MIMES: StaticStringVec = &[
     "text/x-ecmascript",
     "text/x-javascript",
 ];
+
+/// Script types that Crow runs as TypeScript classic scripts. They are not JavaScript MIME
+/// types, so they are only recognized when the `js_spacey_enabled` preference is set: only
+/// Spacey can erase the types. `script/typescript` is accepted as an alias.
+///
+/// Known limitation: Fetch still applies the JavaScript MIME checks to an external TypeScript
+/// script's response, so a `src` served as `video/mp2t` (a common `.ts` mapping) or with
+/// `X-Content-Type-Options: nosniff` is blocked.
+pub(crate) static SCRIPT_TS_MIMES: StaticStringVec = &[
+    "application/typescript",
+    "application/x-typescript",
+    "script/typescript",
+    "text/typescript",
+    "text/x-typescript",
+];
+
+/// The result of [`HTMLScriptElement::script_type`] for a script block's type string that is
+/// not "module" or "importmap": a classic script, flagged as TypeScript if it is one of
+/// [`SCRIPT_TS_MIMES`], or no script at all.
+fn classic_script_type(
+    is_a_javascript_mime: bool,
+    type_string: &str,
+) -> Option<(ScriptType, bool)> {
+    if is_a_javascript_mime {
+        return Some((ScriptType::Classic, false));
+    }
+    let is_a_typescript_mime = pref!(js_spacey_enabled) &&
+        SCRIPT_TS_MIMES
+            .iter()
+            .any(|mime| type_string.eq_ignore_ascii_case(mime));
+    is_a_typescript_mime.then_some((ScriptType::Classic, true))
+}
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum ScriptType {
@@ -425,11 +462,16 @@ impl FetchResponseListener for ClassicContext {
             ScriptOptions::MutedErrors,
             self.response_was_cors_cross_origin,
         );
+        script_options.set(ScriptOptions::TypeScript, elem.typescript.get());
 
         let fetch_options = self.fetch_options.clone();
 
         // Spacey does not compile scripts ahead of time, so it has no off-thread compilation.
-        if pref!(dom_script_asynch) && !pref!(js_spacey_enabled) {
+        // A TypeScript script is always run by Spacey, see `create_a_classic_script`.
+        if pref!(dom_script_asynch) &&
+            !pref!(js_spacey_enabled) &&
+            !script_options.contains(ScriptOptions::TypeScript)
+        {
             let options = fill_compile_options(
                 cx,
                 final_url.as_str(),
@@ -670,7 +712,7 @@ impl HTMLScriptElement {
             return;
         }
 
-        let Some(script_type) = self.script_type() else {
+        let Some((script_type, typescript)) = self.script_type() else {
             // Step 12. Otherwise, return. (No script is executed, and el's type is left as null.)
             return;
         };
@@ -685,6 +727,8 @@ impl HTMLScriptElement {
 
         // Step 14. Set el's already started to true.
         self.already_started.set(true);
+        // The type is fixed now, like el's type: later attribute changes do not affect it.
+        self.typescript.set(typescript);
 
         // Step 15. Set el's preparation-time document to its node document.
         let doc = self.owner_document();
@@ -914,11 +958,13 @@ impl HTMLScriptElement {
                 ScriptType::Classic => {
                     // Step 32.2.1 Let script be the result of creating a classic script
                     // using source text, settings object, base URL, and options.
+                    let mut script_options = ScriptOptions::empty();
+                    script_options.set(ScriptOptions::TypeScript, self.typescript.get());
                     let script = self.global().create_a_classic_script(
                         cx,
                         text,
                         base_url,
-                        ScriptOptions::empty(),
+                        script_options,
                         script_fetch_options,
                         introduction_type,
                         self.line_number as u32,
@@ -1106,7 +1152,10 @@ impl HTMLScriptElement {
     }
 
     /// <https://html.spec.whatwg.org/multipage/#prepare-a-script> Steps 8-12.
-    fn script_type(&self) -> Option<ScriptType> {
+    ///
+    /// Also returns whether a classic script's type string names TypeScript (see
+    /// [`SCRIPT_TS_MIMES`]), in which case Spacey runs it with its types erased.
+    fn script_type(&self) -> Option<(ScriptType, bool)> {
         let element = self.upcast::<Element>();
 
         let type_attr = element.get_attribute_string_ref(&local_name!("type"));
@@ -1118,9 +1167,11 @@ impl HTMLScriptElement {
             // el has no type attribute but it has a language attribute and that attribute's value
             // is the empty string; or el has neither a type attribute nor a language attribute,
             // then let the script block's type string for this script element be "text/javascript".
-            (Some(type_attribute), _) if type_attribute.is_empty() => Some(ScriptType::Classic),
-            (None, Some(lang)) if lang.is_empty() => Some(ScriptType::Classic),
-            (None, None) => Some(ScriptType::Classic),
+            (Some(type_attribute), _) if type_attribute.is_empty() => {
+                Some((ScriptType::Classic, false))
+            },
+            (None, Some(lang)) if lang.is_empty() => Some((ScriptType::Classic, false)),
+            (None, None) => Some((ScriptType::Classic, false)),
             // Otherwise, el has a non-empty language attribute; let the script block's type string
             // be the concatenation of "text/" and the value of el's language attribute.
             (None, Some(lang)) => {
@@ -1134,7 +1185,7 @@ impl HTMLScriptElement {
                     .iter()
                     .any(|mime| script_block_type_string.eq_ignore_ascii_case(mime));
 
-                is_a_javascript_mime.then_some(ScriptType::Classic)
+                classic_script_type(is_a_javascript_mime, &script_block_type_string)
             },
             // Otherwise, if el has a type attribute, then let the script block's type string be the
             // value of that attribute.
@@ -1142,13 +1193,13 @@ impl HTMLScriptElement {
                 // Step 10. Otherwise, if the script block's type string is an ASCII case-insensitive
                 // match for the string "module", then set el's type to "module".
                 if ty.eq_ignore_ascii_case("module") {
-                    return Some(ScriptType::Module);
+                    return Some((ScriptType::Module, false));
                 }
 
                 // Step 11. Otherwise, if the script block's type string is an ASCII case-insensitive
                 // match for the string "importmap", then set el's type to "importmap".
                 if ty.eq_ignore_ascii_case("importmap") {
-                    return Some(ScriptType::ImportMap);
+                    return Some((ScriptType::ImportMap, false));
                 }
 
                 let type_attr_value = ty.as_attr_ref().value();
@@ -1156,13 +1207,12 @@ impl HTMLScriptElement {
                 // Step 9. If the script block's type string is a JavaScript MIME type essence match,
                 // or el has a type attribute whose value with leading and trailing ASCII whitespace
                 // stripped is a JavaScript MIME type essence match, then set el's type to "classic".
-                let is_a_javascript_mime = SCRIPT_JS_MIMES.iter().any(|mime| {
-                    type_attr_value
-                        .trim_matches(HTML_SPACE_CHARACTERS)
-                        .eq_ignore_ascii_case(mime)
-                });
+                let type_string = type_attr_value.trim_matches(HTML_SPACE_CHARACTERS);
+                let is_a_javascript_mime = SCRIPT_JS_MIMES
+                    .iter()
+                    .any(|mime| type_string.eq_ignore_ascii_case(mime));
 
-                is_a_javascript_mime.then_some(ScriptType::Classic)
+                classic_script_type(is_a_javascript_mime, type_string)
             },
         }
     }

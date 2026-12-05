@@ -14,6 +14,7 @@ use std::thread;
 
 use cookie::Cookie;
 use embedder_traits::GenericEmbedderProxy;
+use extensions::ExtensionRegistry;
 use hyper_serde::Serde;
 use log::{debug, trace};
 use malloc_size_of_derive::MallocSizeOf;
@@ -93,6 +94,7 @@ pub fn new_resource_threads(
     certificate_path: Option<String>,
     ignore_certificate_errors: bool,
     protocols: Arc<ProtocolRegistry>,
+    extensions: Arc<RwLock<ExtensionRegistry>>,
 ) -> (ResourceThreads, ResourceThreads, Box<dyn AsyncRuntime>) {
     // Initialize the async runtime, and get a handle to it for use in clean shutdown.
     let async_runtime = init_async_runtime();
@@ -114,6 +116,7 @@ pub fn new_resource_threads(
         ca_certificates,
         ignore_certificate_errors,
         protocols,
+        extensions,
     );
     (
         ResourceThreads::new(public_core),
@@ -133,6 +136,7 @@ pub fn new_core_resource_thread(
     ca_certificates: CACertificates<'static>,
     ignore_certificate_errors: bool,
     protocols: Arc<ProtocolRegistry>,
+    extensions: Arc<RwLock<ExtensionRegistry>>,
 ) -> (CoreResourceThread, CoreResourceThread) {
     let (public_setup_chan, public_setup_port) = generic_channel::channel().unwrap();
     let (private_setup_chan, private_setup_port) = generic_channel::channel().unwrap();
@@ -154,6 +158,7 @@ pub fn new_core_resource_thread(
                 ca_certificates.clone(),
                 ignore_certificate_errors,
                 blob_token_communicator,
+                extensions,
             );
 
             let mut channel_manager = ResourceChannelManager {
@@ -737,12 +742,13 @@ impl CoreResourceManager {
         ca_certificates: CACertificates<'static>,
         ignore_certificate_errors: bool,
         blob_token_communicator: Arc<Mutex<BlobTokenCommunicator>>,
+        extensions: Arc<RwLock<ExtensionRegistry>>,
     ) -> CoreResourceManager {
         CoreResourceManager {
             devtools_sender,
             sw_managers: Default::default(),
             filemanager: FileManager::new(embedder_proxy.clone(), blob_token_communicator),
-            request_interceptor: RequestInterceptor::new(embedder_proxy),
+            request_interceptor: RequestInterceptor::with_extensions(embedder_proxy, extensions),
             ca_certificates,
             ignore_certificate_errors,
             preloaded_resources: Default::default(),

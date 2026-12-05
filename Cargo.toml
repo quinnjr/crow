@@ -304,6 +304,7 @@ zeroize = "1.9"
 # Begin workspace-version dependencies - Don't change this comment, we grep for it in scripts!
 deny_public_fields = { package = "servo-deny-public-fields", version = "=0.9.0", path = "src/deny_public_fields" }
 dom_struct = { package = "servo-dom-struct", version = "=0.9.0", path = "src/dom_struct" }
+extensions = { package = "crow-extensions", version = "=0.9.0", path = "src/extensions" }
 embedder_traits = { package = "servo-embedder-traits", version = "=0.9.0", path = "src/shared/embedder" }
 fonts_traits = { package = "servo-fonts-traits", version = "=0.9.0", path = "src/shared/fonts" }
 hyper_serde = { package = "servo-hyper-serde", version = "=0.9.0", path = "src/hyper_serde" }
