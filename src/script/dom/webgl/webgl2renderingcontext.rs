@@ -15,7 +15,7 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
-use pixels::{Alpha, FingerprintProtection, NoiseLayout, Snapshot, SnapshotAlphaMode};
+use pixels::{Alpha, FingerprintProtection, NoiseLayout, Snapshot};
 use script_bindings::interfaces::WebGL2RenderingContextHelpers;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{self, GenericSharedMemory};
@@ -145,14 +145,6 @@ impl WebGL2RenderingContext {
                 self.base.DrawingBufferHeight(),
             )),
         }
-    }
-
-    /// Whether `readPixels` reads from a surface without alpha: the drawing
-    /// buffer of a context created with `alpha: false`, as `alpha_mode` from
-    /// the WebGL thread says.
-    fn reads_opaque_pixels(&self, alpha_mode: SnapshotAlphaMode) -> bool {
-        alpha_mode == SnapshotAlphaMode::Opaque &&
-            self.base.get_read_framebuffer_slot().get().is_none()
     }
 }
 
@@ -655,7 +647,7 @@ impl WebGL2RenderingContext {
                 dst_array_type.byte_size().unwrap_or(1),
                 elements_per_pixel,
             ),
-            self.reads_opaque_pixels(alpha_mode),
+            self.base.reads_opaque_pixels(alpha_mode),
         );
 
         for i in 0..src_rect.size.height as usize {
@@ -691,7 +683,7 @@ impl WebGL2RenderingContext {
         ));
         let (src, alpha_mode) = receiver.recv().unwrap();
         let mut src = src.to_vec();
-        let opaque = self.reads_opaque_pixels(alpha_mode);
+        let opaque = self.base.reads_opaque_pixels(alpha_mode);
         protection.apply_to_pixels(&mut src, layout, opaque);
 
         let src_row_bytes = src_rect.size.width as usize * bytes_per_pixel;

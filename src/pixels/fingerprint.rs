@@ -60,8 +60,6 @@ fn mix_bytes(seed: u64, bytes: &[u8]) -> u64 {
         })
 }
 
-/// Mix `bytes` into `seed` with a fixed algorithm, for deriving fingerprinting
-/// protection keys that stay the same across builds, given the same secret.
 /// A keyed pseudorandom function of `bytes` under `secret`: SipHash-2-4, a fixed
 /// algorithm, so results stay the same in later builds. Unlike
 /// [`stable_fingerprint_hash`], a value it returns reveals nothing about the
@@ -74,6 +72,10 @@ pub fn keyed_fingerprint_hash(secret: u64, bytes: &[u8]) -> u64 {
     hasher.finish()
 }
 
+/// Mix `bytes` into `seed` with a fixed algorithm, so results stay the same in
+/// later builds. It is fast but invertible: never use it where its output must
+/// hide `seed`, such as deriving a key from a secret; use
+/// [`keyed_fingerprint_hash`] there.
 pub fn stable_fingerprint_hash(seed: u64, bytes: &[u8]) -> u64 {
     mix_bytes(seed, bytes)
 }

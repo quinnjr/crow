@@ -56,8 +56,11 @@ pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtect
         0 => *FALLBACK_SECRET,
         secret => secret,
     };
-    let key = global.fingerprinting_key(secret, || key_for(global, secret));
-    if block {
+    let (key, site_known) = global.fingerprinting_key(secret, || key_for(global, secret));
+    // Without a known top-level site there is no key that is both stable and
+    // unshared with other sites, so noise could be averaged or would link
+    // sites: block instead.
+    if block || !site_known {
         FingerprintProtection::Block { key }
     } else {
         FingerprintProtection::Noise { key }
@@ -122,11 +125,11 @@ pub(crate) fn top_level_site(global: &GlobalScope) -> Option<Site> {
     // assertion that a top-level origin is known: starting a worker asks for
     // this, and must not panic where the origin of a remote top-level document
     // is not known here.
+    // Not the top-level creation URL: Servo sets it to a frame's own URL.
     if let Some(window) = global.downcast::<Window>() {
         return window
             .Document()
             .top_level_origin()
-            .or_else(|| global.top_level_creation_url().map(|url| url.origin()))
             .map(|origin| Site::from_origin(&origin));
     }
     if let Some(worker) = global.downcast::<WorkerGlobalScope>() {
@@ -135,9 +138,7 @@ pub(crate) fn top_level_site(global: &GlobalScope) -> Option<Site> {
         }
         return worker.top_level_site().cloned();
     }
-    global
-        .top_level_creation_url()
-        .map(|url| Site::from_origin(&url.origin()))
+    None
 }
 
 /// A serialization of `origin` that identifies it.
@@ -166,11 +167,12 @@ fn site_identity(site: &Site) -> String {
 /// or from sandboxed frames, each with its own opaque origin, and vote the
 /// differently keyed noise away. An opaque reader counts as the top-level
 /// site.
-fn key_for(global: &GlobalScope, secret: u64) -> u64 {
-    // Without a known top-level site, use a key of this global's own, which
-    // is not stable but cannot link sites either.
+///
+/// Returns whether the top-level site is known, and if not, a key of this
+/// global's own, which is not stable but links nothing.
+fn key_for(global: &GlobalScope, secret: u64) -> (u64, bool) {
     let Some(top_level_site) = top_level_site(global) else {
-        return rand::random();
+        return (rand::random(), false);
     };
     let reader_origin = global.origin();
     let reader_origin = reader_origin.immutable();
@@ -184,5 +186,5 @@ fn key_for(global: &GlobalScope, secret: u64) -> u64 {
     let mut input = (top_level_site.len() as u64).to_le_bytes().to_vec();
     input.extend_from_slice(top_level_site.as_bytes());
     input.extend_from_slice(site_identity(&reader_site).as_bytes());
-    keyed_fingerprint_hash(secret, &input)
+    (keyed_fingerprint_hash(secret, &input), true)
 }

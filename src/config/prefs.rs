@@ -438,11 +438,18 @@ pub struct Preferences {
     /// - `noise`: add sparse keyed noise to pixels, read GPU buffers back as
     ///   zeroes, and scale text metrics by small keyed factors. Stable for a
     ///   site within a session, different across sites. This stops scripts
-    ///   that hash what they read, but a script written to average the noise
-    ///   away can still remove much of it.
+    ///   that hash what they read, but not one written to undo the noise: as
+    ///   the noise of a pixel depends only on its value, a script can draw the
+    ///   colours it read, read them back, and map the noise back out, or
+    ///   average several reads.
     /// - `block`: pixels read back are black, transparent unless the surface
-    ///   has no alpha, and GPU buffers are zeroes. Text metrics are scaled as in `noise`.
-    /// - Any other value is treated as `noise`.
+    ///   has no alpha, and GPU buffers are zeroes. Text metrics are scaled as
+    ///   in `noise`. This is the robust choice.
+    /// - Any other value is treated as `noise`. Values are case-insensitive.
+    ///
+    /// Where the top-level site of a frame is not known, its pixels are
+    /// treated as in `block`, and its text metrics are scaled by factors of its
+    /// own, as a key shared by the sites that embed it would link them.
     pub privacy_canvas_fingerprint_protection: String,
     /// Secret mixed into the keys of fingerprinting protections such as
     /// `privacy_canvas_fingerprint_protection`. When 0, setting the preferences
@@ -456,7 +463,8 @@ pub struct Preferences {
     /// matches a system font if it is on `privacy_font_allowlist`; other names
     /// behave as if the font were not installed. Web fonts, generic families, and
     /// fallback fonts for characters the page's fonts lack are not affected.
-    /// Turning it on hides fonts from loaded pages at once. A `local()` source
+    /// Turning it on hides fonts from font lookups made afterwards; text that
+    /// is already laid out keeps its fonts until it is laid out again. A `local()` source
     /// that failed to load while hidden stays failed until the page reloads,
     /// as loading it later would tell the page the font is installed.
     pub privacy_font_allowlist_enabled: bool,

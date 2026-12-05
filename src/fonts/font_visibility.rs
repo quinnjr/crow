@@ -23,14 +23,16 @@ use rustc_hash::{FxHashSet, FxHasher};
 use servo_config::prefs::{self, PrefValue, Preferences, PreferencesObserver};
 
 /// The allowlist used when `privacy_font_allowlist` names no family: families
-/// common across desktop and mobile systems, so allowing them reveals little
-/// beyond the operating system, which the user agent string already does.
-const DEFAULT_ALLOWLIST: &str = "Arial, Arial Black, Calibri, Cambria, Cantarell, \
-    Comic Sans MS, Consolas, Courier, Courier New, DejaVu Sans, DejaVu Sans Mono, DejaVu Serif, \
-    Georgia, Helvetica, Helvetica Neue, Impact, Liberation Mono, Liberation Sans, \
-    Liberation Serif, Lucida Grande, Menlo, Monaco, Noto Color Emoji, Noto Sans, Noto Sans Mono, \
-    Noto Serif, Roboto, Segoe UI, Segoe UI Emoji, Tahoma, Times, Times New Roman, Trebuchet MS, \
-    Ubuntu, Verdana";
+/// that operating systems or common Linux font packages ship, so allowing them
+/// reveals little beyond the operating system, which the user agent string
+/// already does. Fonts that come with other software, such as Microsoft
+/// Office's Calibri, or with one Linux distribution, such as Ubuntu, are left
+/// out.
+const DEFAULT_ALLOWLIST: &str = "Arial, Arial Black, Comic Sans MS, Courier, Courier New, \
+    DejaVu Sans, DejaVu Sans Mono, DejaVu Serif, Georgia, Helvetica, Helvetica Neue, Impact, \
+    Liberation Mono, Liberation Sans, Liberation Serif, Lucida Grande, Menlo, Monaco, \
+    Noto Color Emoji, Noto Sans, Noto Sans Mono, Noto Serif, Roboto, Segoe UI, Segoe UI Emoji, \
+    Tahoma, Times, Times New Roman, Trebuchet MS, Verdana";
 
 /// The current [`signature`], kept up to date by [`VisibilityObserver`] so that
 /// the layout hot path reads an atomic rather than the preferences.

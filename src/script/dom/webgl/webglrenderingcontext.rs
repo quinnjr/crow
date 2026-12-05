@@ -624,6 +624,27 @@ impl WebGLRenderingContext {
         self.default_fb_readbuffer.set(buffer);
     }
 
+    /// Whether `readPixels` reads from a surface without alpha: the drawing
+    /// buffer of a context created with `alpha: false`, as `alpha_mode` from
+    /// the WebGL thread says, or a framebuffer object whose read attachment
+    /// has no alpha channel.
+    pub(crate) fn reads_opaque_pixels(&self, alpha_mode: SnapshotAlphaMode) -> bool {
+        match self.read_framebuffer() {
+            None => alpha_mode == SnapshotAlphaMode::Opaque,
+            Some(framebuffer) => framebuffer
+                .attachment_effective_format(framebuffer.read_buffer())
+                .is_some_and(|format| {
+                    !matches!(
+                        format.to_unsized(),
+                        TexFormat::RGBA |
+                            TexFormat::RGBAInteger |
+                            TexFormat::LuminanceAlpha |
+                            TexFormat::Alpha
+                    )
+                }),
+        }
+    }
+
     /// The framebuffer object that reads come from, if any: the one bound to
     /// `READ_FRAMEBUFFER` in WebGL 2, and the only binding in WebGL 1.
     pub(crate) fn read_framebuffer(&self) -> Option<DomRoot<WebGLFramebuffer>> {
@@ -4368,9 +4389,7 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
         let src = fingerprint_protection(&self.global()).protect_pixels(
             &src,
             NoiseLayout::RGBA8,
-            // Only the drawing buffer lacks alpha; framebuffer objects have the
-            // alpha of their attachments.
-            alpha_mode == SnapshotAlphaMode::Opaque && self.bound_draw_framebuffer.get().is_none(),
+            self.reads_opaque_pixels(alpha_mode),
         );
 
         let src_row_len = src_rect.size.width as usize * bytes_per_pixel as usize;
