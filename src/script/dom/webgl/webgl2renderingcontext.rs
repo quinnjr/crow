@@ -16,6 +16,7 @@ use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, U
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
 use pixels::{Alpha, FingerprintProtection, NoiseLayout, Snapshot};
+use script_bindings::cell::DomRefCell;
 use script_bindings::interfaces::WebGL2RenderingContextHelpers;
 use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_base::generic_channel::{self, GenericSharedMemory};
@@ -117,9 +118,11 @@ pub(crate) struct WebGL2RenderingContext {
     indexed_uniform_buffer_bindings: Box<[IndexedBinding]>,
     indexed_transform_feedback_buffer_bindings: Box<[IndexedBinding]>,
     current_transform_feedback: MutNullableDom<WebGLTransformFeedback>,
-    /// How many transform feedback objects are active, paused or not. One that
-    /// is paused can be active without being current.
-    active_transform_feedbacks: Cell<u32>,
+    /// The transform feedback objects that have begun, paused or not, as one
+    /// that is paused can be active without being current. Holding them keeps
+    /// one that script drops while active from being collected and forgotten:
+    /// it stays active in GL.
+    active_transform_feedbacks: DomRefCell<Vec<Dom<WebGLTransformFeedback>>>,
     texture_pack_row_length: Cell<usize>,
     texture_pack_skip_pixels: Cell<usize>,
     texture_pack_skip_rows: Cell<usize>,
@@ -205,7 +208,7 @@ impl WebGL2RenderingContext {
             indexed_uniform_buffer_bindings,
             indexed_transform_feedback_buffer_bindings,
             current_transform_feedback: MutNullableDom::new(None),
-            active_transform_feedbacks: Cell::new(0),
+            active_transform_feedbacks: Default::default(),
             texture_pack_row_length: Cell::new(0),
             texture_pack_skip_pixels: Cell::new(0),
             texture_pack_skip_rows: Cell::new(0),
@@ -1931,7 +1934,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         // > If target is TRANSFORM_FEEDBACK_BUFFER, and any transform feedback
         // > object is currently active, an INVALID_OPERATION error is generated.
         if target == constants::TRANSFORM_FEEDBACK_BUFFER &&
-            self.active_transform_feedbacks.get() > 0
+            self.active_transform_feedbacks
+                .borrow()
+                .iter()
+                .any(|transform_feedback| transform_feedback.is_active())
         {
             return self.base.webgl_error(InvalidOperation);
         }
@@ -2632,8 +2638,8 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         if !protection.is_off() {
             let dst_byte_offset = dst_byte_offset +
                 skipped_bytes +
-                cmp::max(0, -x) as usize * bytes_per_pixel +
-                cmp::max(0, -y) as usize * row_stride;
+                0i32.saturating_sub(x).clamp(0, width) as usize * bytes_per_pixel +
+                0i32.saturating_sub(y).clamp(0, height) as usize * row_stride;
             let layout = read_pixels_noise_layout(
                 pixel_type,
                 array_types[0]
@@ -4767,7 +4773,14 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             }
             tf.delete(Operation::Infallible);
-            self.current_transform_feedback.set(None);
+            // Deleting another object leaves the current one bound.
+            if self
+                .current_transform_feedback
+                .get()
+                .is_some_and(|current| &*current == tf)
+            {
+                self.current_transform_feedback.set(None);
+            }
         }
     }
 
@@ -4868,7 +4881,8 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         current_tf.begin(&self.base, primitiveMode);
         if current_tf.is_active() {
             self.active_transform_feedbacks
-                .set(self.active_transform_feedbacks.get() + 1);
+                .borrow_mut()
+                .push(Dom::from_ref(&*current_tf));
         }
     }
 
@@ -4880,10 +4894,9 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 return;
             }
             current_tf.end(&self.base);
-            if !current_tf.is_active() {
-                self.active_transform_feedbacks
-                    .set(self.active_transform_feedbacks.get().saturating_sub(1));
-            }
+            self.active_transform_feedbacks
+                .borrow_mut()
+                .retain(|transform_feedback| transform_feedback.is_active());
         }
     }
 

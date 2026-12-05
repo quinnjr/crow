@@ -311,6 +311,12 @@ fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
     };
     for &index in colours {
         let old = pixel[index];
+        // A colour element at 0 stays there unless the whole colour is black,
+        // so moving a pure primary up, or a red-only read of an R8
+        // framebuffer, does not mark which pixels got noise.
+        if up && old == 0 && max_colour != 0 {
+            continue;
+        }
         let new = if up {
             old.checked_add(1)
         } else {
@@ -556,6 +562,32 @@ mod test {
             let moved: Vec<i16> = deltas[..3].iter().copied().filter(|&d| d != 0).collect();
             assert!(moved.iter().all(|&d| d == 1) || moved.iter().all(|&d| d == -1));
         }
+    }
+
+    #[test]
+    fn zero_elements_stay_zero_in_coloured_pixels() {
+        let original: Vec<u8> = (0..4096u32)
+            .flat_map(|i| [(i % 255) as u8 + 1, 0, 0, 255])
+            .collect();
+        let mut noised = original.clone();
+        noise(&mut noised, 11);
+        assert_ne!(original, noised);
+        for pixel in noised.chunks_exact(4) {
+            assert_eq!(pixel[1..], [0, 0, 255], "{pixel:?}");
+        }
+    }
+
+    #[test]
+    fn clip_handles_the_most_negative_origin() {
+        use euclid::default::{Point2D, Size2D};
+        assert_eq!(
+            crate::clip(
+                Point2D::new(i32::MIN, i32::MIN),
+                Size2D::new(1, 1),
+                Size2D::new(4, 4)
+            ),
+            None
+        );
     }
 
     #[test]
