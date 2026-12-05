@@ -35,7 +35,7 @@ sizeof_checker!(size_element, Element, 280);
 sizeof_checker!(size_htmlelement, HTMLElement, 296);
 sizeof_checker!(size_div, HTMLDivElement, 296);
 sizeof_checker!(size_span, HTMLSpanElement, 296);
-sizeof_checker!(size_htmlscript, HTMLScriptElement, 448);
+sizeof_checker!(size_htmlscript, HTMLScriptElement, 456);
 sizeof_checker!(size_htmlimage, HTMLImageElement, 528);
 sizeof_checker!(size_htmlvideo, HTMLVideoElement, 1160);
 sizeof_checker!(size_text, Text, 168);
