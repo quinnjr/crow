@@ -13,15 +13,17 @@
 //!   `measureText` results are scaled by small keyed factors. GPU buffer
 //!   contents that may hold GPU output read back as zeroes. See
 //!   `pixels::FingerprintProtection`.
-//! - `block`: pixels read back are zeroes too. Text metrics get the same keyed
-//!   scaling as in `noise`.
+//! - `block`: pixels read back are black: transparent, or opaque for a surface
+//!   without alpha. Text metrics get the same keyed scaling as in `noise`.
 //!
 //! Any other value means `noise`, so a mistyped value leaves protection on.
+//! Values are case-insensitive.
 //!
-//! The key mixes a session secret, the top-level site, and the origin of the
-//! global that reads. A site therefore sees stable results for the session,
-//! while a third-party frame embedded on two sites sees different results on
-//! each and cannot use them to link the visits.
+//! The key is derived from a session secret and the top-level site, and is
+//! shared by every frame on a page. A site therefore sees stable results for
+//! the session, while a third-party frame embedded on two sites sees different
+//! results on each and cannot use them to link the visits. Where the top-level
+//! site is not known, pixels are blocked and text metrics rounded instead.
 
 use std::sync::LazyLock;
 
@@ -99,19 +101,19 @@ impl TextMetricsProtection {
     }
 }
 
-/// How to protect the `TextMetrics` values of `text` in a font: by factors, one
-/// per value, unless the top-level site is not known. `font` gives a
-/// stable hash of the identity of the font used, without its size (a page
-/// could otherwise measure at many sizes and average); it is only called when
+/// How to protect the `TextMetrics` values of `text`: by factors, one per value,
+/// unless the top-level site is not known. `font` gives a stable hash of the
+/// system fonts that draw the text, without their sizes (a page could
+/// otherwise measure at many sizes and average); it is only called when
 /// protection is on. See
 /// `pixels::text_metrics_noise_scale`. Each value has its own factor, so that
 /// dividing one by another does not cancel the noise.
 ///
 /// This defeats hashing of exact canvas text metrics, but not comparing them
 /// with the unprotected width of the same text laid out in the DOM. Font
-/// detection is addressed by `privacy_font_allowlist_enabled` instead. A web
-/// font loaded under many URLs gets many identities, but its metrics come from
-/// its file, not the machine.
+/// detection is addressed by `privacy_font_allowlist_enabled` instead. Web
+/// fonts do not count towards the key: their metrics come from their files,
+/// not the machine, and a page could make many, under any names.
 pub(crate) fn text_metrics_protection(
     global: &GlobalScope,
     text: &str,

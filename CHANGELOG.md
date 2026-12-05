@@ -18,7 +18,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `block`. `noise` adds sparse keyed noise to pixels that script reads back
   (`toDataURL`, `toBlob`, `getImageData`, `OffscreenCanvas.convertToBlob`, and
   WebGL `readPixels`, including into pixel pack buffers) and scales
-  `measureText` results by small keyed factors. `block` returns black pixels
+  `measureText` results by small factors keyed by the system fonts that
+  draw the text. `block` returns black pixels
   instead, transparent unless the surface has no alpha. Results are stable for
   a site within a session and differ across top-level sites, also for the same
   third-party frame. The noise

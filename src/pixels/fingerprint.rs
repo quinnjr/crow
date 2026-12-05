@@ -106,6 +106,27 @@ pub struct NoiseLayout {
 }
 
 impl NoiseLayout {
+    /// The native-endian bytes of an opaque alpha element, as GL reads it back
+    /// from a surface without alpha: 255 for 8-bit normalized elements, 1.0 for
+    /// floating-point ones, and 1 for other integers.
+    fn opaque_alpha(&self) -> [u8; 4] {
+        match (self.bytes_per_element, self.special_mask) {
+            (1, _) => [255, 0, 0, 0],
+            (2, 0) => {
+                let [a, b] = 1u16.to_ne_bytes();
+                [a, b, 0, 0]
+            },
+            (2, _) => {
+                // 1.0 as a half-precision float.
+                let [a, b] = 0x3C00u16.to_ne_bytes();
+                [a, b, 0, 0]
+            },
+            (4, 0) => 1u32.to_ne_bytes(),
+            (4, _) => 1.0f32.to_ne_bytes(),
+            _ => [0; 4],
+        }
+    }
+
     /// Four 8-bit elements in RGBA order.
     pub const RGBA8: Self = Self {
         bytes_per_element: 1,
@@ -396,11 +417,12 @@ impl FingerprintProtection {
             },
             Self::Noise { .. } | Self::Block { .. } => {
                 bytes.fill(0);
-                if let (true, Some(alpha), 1) =
-                    (opaque, layout.alpha_element(), layout.bytes_per_element)
-                {
+                if let (true, Some(alpha)) = (opaque, layout.alpha_element()) {
+                    let one = layout.opaque_alpha();
+                    let size = layout.bytes_per_element;
+                    let start = layout.physical(alpha) * size;
                     for pixel in bytes.chunks_exact_mut(layout.bytes_per_pixel()) {
-                        pixel[alpha] = 255;
+                        pixel[start..start + size].copy_from_slice(&one[..size]);
                     }
                 }
             },
@@ -650,6 +672,26 @@ mod test {
         assert_ne!(original, noised);
         for pixel in noised.chunks_exact(4) {
             assert!(pixel[..3].iter().all(|&c| c <= pixel[3]), "{pixel:?}");
+        }
+    }
+
+    #[test]
+    fn block_mode_reads_opaque_floats_as_opaque_black() {
+        let mut bytes = vec![0x55u8; 16 * 8];
+        let layout = NoiseLayout {
+            bytes_per_element: 4,
+            elements_per_pixel: 4,
+            flip_bit: 0,
+            swap_red_blue: false,
+            special_mask: 0x7F80_0000,
+        };
+        FingerprintProtection::Block { key: 1 }.apply_to_pixels(&mut bytes, layout, true);
+        for pixel in bytes.chunks_exact(16) {
+            let values: Vec<f32> = pixel
+                .chunks_exact(4)
+                .map(|value| f32::from_ne_bytes(value.try_into().unwrap()))
+                .collect();
+            assert_eq!(values, [0.0, 0.0, 0.0, 1.0]);
         }
     }
 

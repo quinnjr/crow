@@ -1668,6 +1668,15 @@ impl CanvasState {
         let ascent = font.metrics().ascent.to_f64_px();
         let descent = font.metrics().descent.to_f64_px();
         let runs = self.build_unshaped_text_runs(font_context, &text, &font_group);
+        // The system fonts that draw the text, for canvas fingerprinting
+        // protection. Web fonts are left out: their metrics come from their
+        // files, not the machine, and a page can make as many of them, with
+        // whatever names, as it likes.
+        let system_fonts: Vec<FontRef> = runs
+            .iter()
+            .filter_map(|run| run.font.clone())
+            .filter(|font| matches!(*font.identifier(), FontIdentifier::Local(_)))
+            .collect();
 
         let mut total_advance = 0.0;
         let shaped_runs: Vec<_> = runs
@@ -1711,17 +1720,30 @@ impl CanvasState {
         };
 
         // Canvas fingerprinting protection: scale every metric by small factors
-        // keyed by the font, the text, and the metric, so exact values cannot be
-        // hashed into a cross-site identifier. The font is the one used, not the
-        // `font` string, which a page could spell many ways to average the noise.
+        // keyed by the system fonts that draw the text, the text, and the
+        // metric, so exact values cannot be hashed into a cross-site identifier.
+        // Keying by the fonts used, rather than the `font` string or the first
+        // font, means a page cannot get many factors for the same system font by
+        // naming it differently or falling back to it from many web fonts.
         let protection = text_metrics_protection(global, &text, || {
-            // The PostScript name is stable across builds and font paths, so an
-            // embedder that stores the fingerprinting key keeps its results.
-            font.fingerprint_hash(|font| {
-                let identity = font
-                    .postscript_name()
-                    .unwrap_or_else(|| format!("{:?}", *font.identifier()));
-                stable_fingerprint_hash(0, identity.as_bytes())
+            let mut hashes: Vec<u64> = system_fonts
+                .iter()
+                .map(|font| {
+                    // The PostScript name is stable across builds and font paths,
+                    // so an embedder that stores the fingerprinting key keeps its
+                    // results.
+                    font.fingerprint_hash(|font| {
+                        let identity = font
+                            .postscript_name()
+                            .unwrap_or_else(|| format!("{:?}", *font.identifier()));
+                        stable_fingerprint_hash(0, identity.as_bytes())
+                    })
+                })
+                .collect();
+            hashes.sort_unstable();
+            hashes.dedup();
+            hashes.iter().fold(0, |key, hash| {
+                stable_fingerprint_hash(key, &hash.to_le_bytes())
             })
         });
 
