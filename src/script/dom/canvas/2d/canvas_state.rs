@@ -1992,9 +1992,6 @@ impl CanvasState {
         sw: i32,
         sh: i32,
     ) -> Fallible<DomRoot<ImageData>> {
-        // FIXME(nox): There are many arithmetic operations here that can
-        // overflow or underflow, this should probably be audited.
-
         if sw == 0 || sh == 0 {
             return Err(Error::IndexSize(None));
         }
@@ -2088,9 +2085,6 @@ impl CanvasState {
         if !self.is_paintable() {
             return;
         }
-
-        // FIXME(nox): There are many arithmetic operations here that can
-        // overflow or underflow, this should probably be audited.
 
         let imagedata_size = Size2D::new(imagedata.Width(), imagedata.Height());
         if imagedata_size.area() == 0 {

@@ -30,8 +30,13 @@ const IMAGE_HASH: &str = r##"
   canvas.width = 64;
   canvas.height = 32;
   const ctx = canvas.getContext("2d");
+  // Hundreds of distinct colours, so that some get noise whatever the key.
+  for (let i = 0; i < 512; i++) {
+    ctx.fillStyle = `rgb(${i % 256}, ${(i * 7) % 256}, ${(i * 13) % 256})`;
+    ctx.fillRect(i % 64, i >> 6, 1, 1);
+  }
   ctx.fillStyle = "#f60";
-  ctx.fillRect(2, 2, 40, 20);
+  ctx.fillRect(2, 12, 40, 10);
   ctx.fillStyle = "rgba(0, 102, 153, 0.7)";
   ctx.fillText("Crow fp", 4, 20);
   let h = 2166136261;

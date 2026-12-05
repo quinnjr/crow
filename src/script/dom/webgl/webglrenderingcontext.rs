@@ -610,6 +610,14 @@ impl WebGLRenderingContext {
     /// such as `readPixels` or `copyTexImage2D`, and prepares it for reading.
     pub(crate) fn validate_read_framebuffer(&self) -> WebGLResult<()> {
         self.validate_read_framebuffer_status()?;
+        // With `readBuffer(NONE)` on the default framebuffer there is nothing to
+        // read, and GL would reject the read only after it was sent.
+        if self.webgl_version() == WebGLVersion::WebGL2 &&
+            self.read_framebuffer().is_none() &&
+            self.default_fb_readbuffer() == constants::NONE
+        {
+            return Err(InvalidOperation);
+        }
         if self.webgl_version() == WebGLVersion::WebGL2 &&
             let Some(framebuffer) = self.read_framebuffer()
         {

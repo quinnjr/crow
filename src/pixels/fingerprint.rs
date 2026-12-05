@@ -17,7 +17,11 @@
 //!
 //! - **stable** for a given key: reading the same pixels again, through any
 //!   rectangle, readback path, or row order, gives the same bytes, so a page
-//!   cannot average repeated or shifted reads;
+//!   cannot average repeated or shifted reads. One exception: WebGL
+//!   `readPixels` noises translucent pixels of a premultiplied drawing buffer
+//!   as they are stored, premultiplied, while snapshot paths such as
+//!   `toDataURL` noise them unpremultiplied. Each is stable, but comparing the
+//!   two shows which translucent pixels got noise;
 //! - **different** across keys, so a key per (session, site) prevents
 //!   cross-site linking;
 //! - **not masked off by rounding**: 8-bit values move by +1 or -1, not by

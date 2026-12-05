@@ -177,6 +177,12 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   set.
 - WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
   `TRANSFORM_FEEDBACK_BUFFER` while any transform feedback is active.
+- `getImageData` of a rectangle that runs past the canvas edge returned
+  its pixels packed at the start of the result, and `putImageData` put
+  pixels at the wrong place when the dirty rectangle or the canvas edge
+  clipped them. Each pixel is now at its place.
+- WebGL 2 `copyTexImage2D` and `copyTexSubImage2D` now fail with
+  `INVALID_OPERATION` after `readBuffer(NONE)` on the default framebuffer.
 - Shared workers are now partitioned by top-level site also when the
   top-level document is in another process.
 - WebGL 2 `pauseTransformFeedback` now pauses: it set the wrong flag, so
