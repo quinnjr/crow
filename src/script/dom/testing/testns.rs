@@ -11,7 +11,6 @@ use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::testbinding::TestBinding;
 
-#[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 pub(crate) struct TestNS(());
 
 impl TestNS_Binding::TestNSMethods<crate::script::DomTypeHolder> for TestNS {

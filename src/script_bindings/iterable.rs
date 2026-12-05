@@ -46,8 +46,14 @@ pub(crate) enum IteratorType {
 /// A DOM object that can be iterated over using a pair value iterator.
 pub trait Iterable {
     /// The type of the key of the iterator pair.
+    // Impls bind both plain values and rooted DOM objects here, so no crown
+    // attribute matches all of them; each impl's type is checked where it is used.
+    #[cfg_attr(crown, allow(crown::unrooted_must_root))]
     type Key: ToJSValConvertible;
     /// The type of the value of the iterator pair.
+    // Impls bind both plain values and rooted DOM objects here, so no crown
+    // attribute matches all of them; each impl's type is checked where it is used.
+    #[cfg_attr(crown, allow(crown::unrooted_must_root))]
     type Value: ToJSValConvertible;
 
     /// Return the number of entries that can be iterated over.

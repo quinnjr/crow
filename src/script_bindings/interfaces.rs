@@ -94,16 +94,19 @@ pub trait GlobalScopeHelpers<D: DomTypes>: DomObject + Sized {
 }
 
 pub trait ThreadTrustedPromiseHelpers<D: DomTypes> {
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]
     type StackRoot;
     fn root(self, cx: &JSContext) -> Self::StackRoot;
 }
 
 pub trait HeapTracedPromiseHelpers<D: DomTypes> {
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]
     type StackRoot;
     fn root(&self, cx: &JSContext) -> Self::StackRoot;
 }
 
 pub trait StackRootPromiseHelpers<D: DomTypes> {
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
     type HeapTraced;
     type ThreadTrusted: Send + ThreadTrustedPromiseHelpers<D, StackRoot = Self>;
     fn to_traced(&self) -> Self::HeapTraced;
@@ -111,10 +114,12 @@ pub trait StackRootPromiseHelpers<D: DomTypes> {
 }
 
 pub trait PromiseHelpers<D: DomTypes> {
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]
     type StackRoot: FromJSValConvertible<Config = ()>
         + ToJSValConvertible
         + Deref<Target = D::Promise>
         + StackRootPromiseHelpers<D, HeapTraced = Self::HeapTraced>;
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
     type HeapTraced: Traceable
         + MallocSizeOf
         + Deref<Target = D::Promise>

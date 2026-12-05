@@ -24,7 +24,9 @@ use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUMapModeConstants, GPUMapModeFlags, GPUSize64,
 };
 use crate::script_bindings::error::{Error, Fallible};
-use crate::script_bindings::interfaces::{PromiseHelpers, StackRootPromiseHelpers};
+use crate::script_bindings::interfaces::{
+    HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
+};
 use crate::script_bindings::reflector::{
     DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
 };
@@ -246,7 +248,13 @@ where
     fn Unmap(&self, cx: &mut js::context::JSContext) {
         // Step 1: If this.[[pending_map]] is not null:
         // 1.2 Set this.[[pending_map]] to null.
-        let promise = self.pending_map.safe_borrow_mut(cx).take();
+        // Root the promise as it leaves the traced field.
+        let promise = self
+            .pending_map
+            .safe_borrow_mut(cx)
+            .take()
+            .as_ref()
+            .map(|promise| promise.root(cx));
         if let Some(promise) = promise {
             // 1.1 Reject this.[[pending_map]] with an AbortError.
             promise.reject_error(cx, Error::Abort(Some("No pending map".into())));
