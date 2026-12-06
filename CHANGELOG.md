@@ -282,6 +282,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Fixed
 
+- Largest Contentful Paint reports each candidate once. Every frame rendered
+  after a click or scroll halted it reported the last candidate again, and a
+  frame that painted nothing larger dropped the current candidate, so a smaller
+  element painted later was reported as the largest.
 - The incremental WebVTT parser (`parse` in chunks; track loading uses
   `parse_sync` on the whole file and was not affected) gives the same cues as
   parsing at once. A CRLF split between two chunks no longer ends the cue
