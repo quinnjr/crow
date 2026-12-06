@@ -21,7 +21,6 @@ use html5ever::serialize;
 use html5ever::serialize::SerializeOpts;
 use http::Method;
 use http::header::{self, HeaderMap, HeaderName, HeaderValue};
-use hyper_serde::Serde;
 use js::context::{JSContext, NoGC};
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
@@ -33,6 +32,7 @@ use stylo_atoms::Atom;
 use url::Position;
 
 use crate::constellation_traits::BlobImpl;
+use crate::hyper_serde::Serde;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::fetch::headers::extract_mime_type_as_dataurl_mime;

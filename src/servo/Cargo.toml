@@ -201,6 +201,8 @@ gl-egl = ["dep:gstreamer-gl-egl"]
 gl-wayland = ["dep:gstreamer-gl-wayland"]
 gl-x11 = ["dep:gstreamer-gl-x11"]
 sampler = ["dep:nix", "dep:rustc-demangle"]
+allocation-tracking = ["dep:log"]
+use-jemalloc = ["dep:tikv-jemalloc-sys", "dep:tikv-jemallocator"]
 
 [dependencies]
 accesskit = { workspace = true }
@@ -278,7 +280,6 @@ hashlink = { workspace = true }
 headers = { workspace = true }
 html5ever = { workspace = true }
 httparse = { workspace = true }
-hyper_serde = { workspace = true }
 indexmap = { workspace = true }
 jiff = { workspace = true }
 js = { workspace = true }
@@ -293,7 +294,6 @@ postcard = { workspace = true }
 rand = { workspace = true }
 regex = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
-servo-webvtt = { workspace = true }
 stylo_dom = { workspace = true }
 stylo_malloc_size_of = { workspace = true }
 swapper = { workspace = true }
@@ -343,7 +343,6 @@ zeroize = { workspace = true, features = ["zeroize_derive"] }
 stylo_static_prefs = { workspace = true }
 string_cache = { workspace = true }
 gleam = { workspace = true }
-servo-allocator = { workspace = true }
 wr_malloc_size_of = { workspace = true }
 aws-lc-rs = { workspace = true, optional = true }
 async-compression = { workspace = true, features = ["brotli", "gzip", "tokio", "zlib", "zstd"] }
@@ -410,6 +409,7 @@ inventory = { workspace = true }
 rustc-demangle = { workspace = true, optional = true }
 unicode-segmentation = { workspace = true }
 num_enum = { workspace = true }
+svgtypes = { workspace = true }
 [target.'cfg(not(target_env = "ohos"))'.dependencies]
 
 [target.'cfg(any(target_os = "android", target_env = "ohos"))'.dependencies]
@@ -489,7 +489,10 @@ fst = { workspace = true }
 hyper-util = { workspace = true, features = ["server-graceful"] }
 url = { workspace = true }
 rand = { workspace = true }
-servo-allocator = { workspace = true }
+ipc-channel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_test = { workspace = true }
 
 [lints]
 workspace = true
@@ -547,7 +550,6 @@ mach2 = { workspace = true }
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))'.dependencies]
 freetype-sys = { workspace = true }
 harfbuzz-sys = { workspace = true, optional = true, features = ["freetype"] }
-servo-allocator = { workspace = true }
 
 [target.'cfg(all(any(target_os = "linux", target_os = "freebsd"), not(target_env = "ohos")))'.dependencies]
 fontconfig_sys = { workspace = true }
@@ -573,6 +575,7 @@ wgpu-core = { workspace = true, optional = true, features = ["gles", "vulkan"] }
 
 [target.'cfg(windows)'.dependencies]
 wgpu-core = { workspace = true, optional = true, features = ["dx12", "vulkan"] }
+windows-sys = { workspace = true, features = ["Win32_System_Memory"] }
 
 [[test]]
 name = "net_traits_cors_safelisted_request_header"
@@ -683,3 +686,26 @@ libc = { workspace = true }
 [[test]]
 name = "malloc_size_of_refcounted_shallow"
 path = "../malloc_size_of/tests/refcounted_shallow.rs"
+
+[[test]]
+name = "webvtt_cue"
+path = "../webvtt/tests/cue.rs"
+
+[[test]]
+name = "webvtt_parsing"
+path = "../webvtt/tests/parsing.rs"
+
+[[test]]
+name = "hyper_serde_supported"
+path = "../hyper_serde/tests/supported.rs"
+
+[[test]]
+name = "hyper_serde_tokens"
+path = "../hyper_serde/tests/tokens.rs"
+
+[target.'cfg(not(any(windows, target_env = "ohos")))'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(not(any(windows, target_env = "ohos", sanitizer = "address", sanitizer = "memory", sanitizer = "thread")))'.dependencies]
+tikv-jemalloc-sys = { workspace = true, optional = true, features = ["stats"] }
+tikv-jemallocator = { workspace = true, optional = true }

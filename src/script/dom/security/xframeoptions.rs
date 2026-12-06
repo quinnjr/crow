@@ -4,9 +4,9 @@
 
 use content_security_policy::{CspList, PolicyDisposition};
 use http::header::HeaderMap;
-use hyper_serde::Serde;
 use rustc_hash::FxHashSet;
 
+use crate::hyper_serde::Serde;
 use crate::net_traits::fetch::headers::get_decode_and_split_header_name;
 use crate::script::dom::node::NodeTraits;
 use crate::script::dom::window::Window;

@@ -20,7 +20,6 @@ use html5ever::buffer_queue::BufferQueue;
 use html5ever::tendril::StrTendril;
 use html5ever::tree_builder::{ElementFlags, NodeOrText, QuirksMode, TreeSink};
 use html5ever::{Attribute, ExpandedName, LocalName, QualName, local_name, ns};
-use hyper_serde::Serde;
 use js::context::JSContext;
 use markup5ever::TokenizerResult;
 use mime::{self, Mime};
@@ -34,6 +33,7 @@ use crate::constellation_traits::TargetSnapshotParams;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
 use crate::embedder_traits::resources::{self, Resource};
+use crate::hyper_serde::Serde;
 use crate::net_traits::mime_classifier::{ApacheBugFlag, MediaType, MimeClassifier, NoSniffFlag};
 use crate::net_traits::policy_container::PolicyContainer;
 use crate::net_traits::response::RedirectTaint;

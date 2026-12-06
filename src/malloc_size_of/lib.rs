@@ -1072,11 +1072,11 @@ impl MallocSizeOf for data_url::mime::Mime {
     }
 }
 
-impl<T> MallocSizeOf for hyper_serde::Serde<T>
+impl<T> MallocSizeOf for crate::hyper_serde::Serde<T>
 where
     T: MallocSizeOf,
-    for<'a> hyper_serde::Ser<'a, T>: serde_core::Serialize,
-    for<'de> hyper_serde::De<T>: serde_core::Deserialize<'de>,
+    for<'a> crate::hyper_serde::Ser<'a, T>: serde_core::Serialize,
+    for<'de> crate::hyper_serde::De<T>: serde_core::Deserialize<'de>,
 {
     fn size_of(&self, ops: &mut MallocSizeOfOps) -> usize {
         self.0.size_of(ops)
@@ -1245,7 +1245,7 @@ macro_rules! malloc_size_of_is_webrender_malloc_size_of(
         $(
             impl MallocSizeOf for $ty {
                 fn size_of(&self, _: &mut MallocSizeOfOps) -> usize {
-                    let mut ops = wr_malloc_size_of::MallocSizeOfOps::new(servo_allocator::usable_size, None);
+                    let mut ops = wr_malloc_size_of::MallocSizeOfOps::new(crate::allocator::usable_size, None);
                     <$ty as wr_malloc_size_of::MallocSizeOf>::size_of(self, &mut ops)
                 }
             }

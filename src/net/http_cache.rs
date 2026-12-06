@@ -18,7 +18,6 @@ use headers::{
     Vary,
 };
 use http::{HeaderMap, Method, StatusCode, header};
-use hyper_serde::Serde;
 use log::{debug, error, info};
 use parking_lot::{Mutex as ParkingLotMutex, RwLock as ParkingLotRwLock};
 use quick_cache::sync::{Cache, PlaceholderGuard};
@@ -29,6 +28,7 @@ use tokio::sync::mpsc::{UnboundedSender as TokioSender, unbounded_channel as unb
 use tokio::sync::{OwnedRwLockWriteGuard, RwLock as TokioRwLock};
 
 use crate::config::pref;
+use crate::hyper_serde::Serde;
 use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net::disk_cache::DiskCache;
 use crate::net::fetch::methods::{Data, DoneChannel};

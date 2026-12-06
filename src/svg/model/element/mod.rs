@@ -9,10 +9,10 @@ pub mod text;
 pub use self::image::SvgImage;
 pub use self::shape::{Circle, Ellipse, Line, Path, Polygon, Polyline, Rectangle, Shape};
 pub use self::text::TextSpan;
-use crate::model::document::SvgViewport;
-use crate::model::style::NodeStyle;
-use crate::model::transform::TransformOp;
-use crate::model::units::Id;
+use crate::svg::model::document::SvgViewport;
+use crate::svg::model::style::NodeStyle;
+use crate::svg::model::transform::TransformOp;
+use crate::svg::model::units::Id;
 
 /// A single node in SvgTree.
 pub struct SvgNode {

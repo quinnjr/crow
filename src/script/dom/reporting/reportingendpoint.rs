@@ -8,9 +8,9 @@ use bytes::Bytes;
 use crow_macros::MallocSizeOf;
 use headers::{ContentType, HeaderMapExt};
 use http::HeaderMap;
-use hyper_serde::Serde;
 use serde::Serialize;
 
+use crate::hyper_serde::Serde;
 use crate::net_traits::request::{
     CredentialsMode, Destination, RequestBody, RequestId, RequestMode,
     create_request_body_with_content,

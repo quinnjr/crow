@@ -9,7 +9,6 @@ use crossbeam_channel::Sender;
 use crow_macros::MallocSizeOf;
 use euclid::default::Rect as UntypedRect;
 use euclid::{Rect, Size2D};
-use hyper_serde::Serde;
 use image::RgbaImage;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
@@ -24,6 +23,7 @@ use crate::embedder_traits::{
     InputEvent, JSValue, JavaScriptEvaluationError, ScreenshotCaptureError,
 };
 use crate::geometry::{DeviceIndependentIntRect, DeviceIndependentPixel};
+use crate::hyper_serde::Serde;
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub enum WebDriverUserPrompt {
@@ -164,8 +164,8 @@ pub enum WebDriverCommandMsg {
 pub enum WebDriverScriptCommand {
     AddCookie(
         #[serde(
-            deserialize_with = "::hyper_serde::deserialize",
-            serialize_with = "::hyper_serde::serialize"
+            deserialize_with = "crate::hyper_serde::deserialize",
+            serialize_with = "crate::hyper_serde::serialize"
         )]
         Cookie<'static>,
         GenericSender<Result<(), ErrorStatus>>,

@@ -55,7 +55,7 @@ pub fn collect_reports(request: ReporterRequest) {
         report(path![SYSTEM_HEAP_ALLOCATED_STR], system_heap.allocated);
         report(path![SYSTEM_HEAP_RESERVED_STR], system_heap.reserved);
 
-        for heap_report in servo_allocator::heap_reports() {
+        for heap_report in crate::allocator::heap_reports() {
             report(path![heap_report.path], heap_report.size);
         }
     }

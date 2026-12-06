@@ -14,7 +14,7 @@ pub mod cue;
 
 use collectors::collect_webvtt_cue_timings_and_settings;
 
-use crate::cue::settings::WebVttCue;
+use crate::webvtt::cue::settings::WebVttCue;
 
 #[derive(Debug, PartialEq)]
 pub enum WebVttParserError {
@@ -421,8 +421,8 @@ pub mod shared_test_setup;
 
 #[cfg(test)]
 mod tests {
-    use crate::WebVttParserError;
-    use crate::shared_test_setup::{compute_result_in_seconds, parser_with_dummy_sink};
+    use crate::webvtt::WebVttParserError;
+    use crate::webvtt::shared_test_setup::{compute_result_in_seconds, parser_with_dummy_sink};
 
     #[test]
     fn test_header_in_two_chunks() {
@@ -460,8 +460,8 @@ mod tests {
     }
 
     mod cue_settings {
-        use crate::tests::compute_result_in_seconds;
-        use crate::{WebVttCue, collect_webvtt_cue_timings_and_settings};
+        use crate::webvtt::tests::compute_result_in_seconds;
+        use crate::webvtt::{WebVttCue, collect_webvtt_cue_timings_and_settings};
 
         #[test]
         fn test_parses_cue_correctly() {

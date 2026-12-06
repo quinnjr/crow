@@ -306,8 +306,8 @@ thread_local!(static SEEN_POINTERS: LazyCell<RefCell<HashSet<*const c_void>>> = 
 pub fn perform_memory_report<F: FnOnce(&mut MallocSizeOfOps)>(f: F) {
     let seen_pointer = move |ptr| SEEN_POINTERS.with(|pointers| !pointers.borrow_mut().insert(ptr));
     let mut ops = MallocSizeOfOps::new(
-        servo_allocator::usable_size,
-        servo_allocator::enclosing_size,
+        crate::allocator::usable_size,
+        crate::allocator::enclosing_size,
         Some(Box::new(seen_pointer)),
     );
     f(&mut ops);

@@ -12,7 +12,7 @@ pub use self::defs::{ClipPathDef, DefRef, FilterDef, GradientDef, MarkerDef, Mas
 pub use self::viewport::{
     AspectAlign, AspectRatio, MeetOrSlice, SvgViewport, ViewBox, ViewportInfo,
 };
-use crate::model::element::SvgNode;
+use crate::svg::model::element::SvgNode;
 
 pub struct SvgTree {
     pub root: SvgNode,

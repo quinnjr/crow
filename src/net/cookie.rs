@@ -31,8 +31,8 @@ use crate::url::ServoUrl;
 #[derive(Clone, Debug, Deserialize, Serialize, MallocSizeOf)]
 pub struct ServoCookie {
     #[serde(
-        deserialize_with = "hyper_serde::deserialize",
-        serialize_with = "hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub cookie: Cookie<'static>,
     pub host_only: bool,

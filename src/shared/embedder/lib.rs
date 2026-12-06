@@ -701,13 +701,13 @@ pub enum GamepadHapticEffectType {
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct WebResourceRequest {
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub method: Method,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     pub url: ServoUrl,
@@ -737,13 +737,13 @@ pub enum WebResourceResponseMsg {
 pub struct WebResourceResponse {
     pub url: Url,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub status_code: StatusCode,
     pub status_message: Vec<u8>,
@@ -1194,8 +1194,8 @@ pub struct NewWebViewDetails {
 pub struct UrlRequest {
     pub url: ServoUrl,
     #[serde(
-        deserialize_with = "hyper_serde::deserialize",
-        serialize_with = "hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
 }

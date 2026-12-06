@@ -8,10 +8,10 @@ use std::str::FromStr;
 use bytes::Bytes;
 use crow_macros::dom_struct;
 use http::header::HeaderMap as HyperHeaders;
-use hyper_serde::Serde;
 use js::rust::{HandleObject, HandleValue};
 use url::Position;
 
+use crate::hyper_serde::Serde;
 use crate::net_traits::http_status::HttpStatus;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::codegen::Bindings::HeadersBinding::HeadersMethods;

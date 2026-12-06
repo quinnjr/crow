@@ -10,7 +10,7 @@ use std::str::Chars;
 
 use html5ever::data::{C1_REPLACEMENTS, NAMED_ENTITIES};
 
-use crate::collectors::collect_webvtt_timestamp;
+use crate::webvtt::collectors::collect_webvtt_timestamp;
 
 /// <https://w3c.github.io/webvtt/#webvtt-internal-node-object>
 #[derive(Debug, Default, PartialEq)]
@@ -928,8 +928,8 @@ impl WebVTTNodeObjectIterator {
 
 #[cfg(test)]
 mod tests {
-    use crate::cue::text::WebVTTTimestamp;
-    use crate::shared_test_setup::compute_result_in_seconds;
+    use crate::webvtt::cue::text::WebVTTTimestamp;
+    use crate::webvtt::shared_test_setup::compute_result_in_seconds;
 
     #[test]
     fn test_formats_timestamp_exact_hour_correctly() {

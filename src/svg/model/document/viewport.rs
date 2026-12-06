@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crate::model::units::Length;
+use crate::svg::model::units::Length;
 
 // Viewport information for the root '<svg>' element.
 pub struct ViewportInfo {

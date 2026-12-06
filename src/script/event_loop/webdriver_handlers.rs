@@ -8,7 +8,6 @@ use std::ptr::NonNull;
 
 use cookie::Cookie;
 use euclid::default::{Point2D, Rect, Size2D};
-use hyper_serde::Serde;
 use js::context::JSContext;
 use js::conversions::{FromJSValConvertible, jsstr_to_string};
 use js::gc::RootedVec;
@@ -30,6 +29,7 @@ use crate::embedder_traits::{
     CustomHandlersAutomationMode, JSValue, JavaScriptEvaluationError,
     JavaScriptEvaluationResultSerializationError, WebDriverFrameId, WebDriverJSResult,
 };
+use crate::hyper_serde::Serde;
 use crate::net_traits::CookieSource::{HTTP, NonHTTP};
 use crate::net_traits::CoreResourceMsg::{
     DeleteCookie, DeleteCookies, GetCookiesForUrl, SetCookieForUrl,

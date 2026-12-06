@@ -447,8 +447,8 @@ pub struct RequestBuilder {
 
     /// <https://fetch.spec.whatwg.org/#concept-request-method>
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub method: Method,
 
@@ -457,8 +457,8 @@ pub struct RequestBuilder {
 
     /// <https://fetch.spec.whatwg.org/#concept-request-header-list>
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
 

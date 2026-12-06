@@ -49,7 +49,6 @@ mod enabled {
     use bytes::Bytes;
     use crossbeam_channel::Sender;
     use http::{HeaderMap, Method};
-    use hyper_serde::Serde;
     use log::error;
     use uuid::Uuid;
 
@@ -60,6 +59,7 @@ mod enabled {
         HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
         NetworkEvent, SecurityInfoUpdate,
     };
+    use crate::hyper_serde::Serde;
     use crate::net::fetch::methods::FetchContext;
     use crate::net_traits::Metadata;
     use crate::net_traits::http_status::HttpStatus;

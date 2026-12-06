@@ -8,13 +8,13 @@ use std::sync::Arc;
 use bytes::{Bytes, BytesMut};
 use cssparser::match_ignore_ascii_case;
 use http::header::HeaderMap;
-use hyper_serde::Serde;
 use mime::Mime;
 pub use nom_rfc8288::complete::LinkDataOwned as LinkHeader;
 use nom_rfc8288::complete::link_lenient as parse_link_header;
 use strum::IntoStaticStr;
 
 use crate::base::id::WebViewId;
+use crate::hyper_serde::Serde;
 use crate::net_traits::fetch::headers::get_decode_and_split_header_name;
 use crate::net_traits::mime_classifier::{MediaType, MimeClassifier};
 use crate::net_traits::policy_container::PolicyContainer;

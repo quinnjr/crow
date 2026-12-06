@@ -8,11 +8,11 @@ use std::sync::atomic::AtomicBool;
 
 use crow_macros::MallocSizeOf;
 use http::HeaderMap;
-use hyper_serde::Serde;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
 
+use crate::hyper_serde::Serde;
 use crate::net_traits::fetch::headers::extract_mime_type_as_mime;
 use crate::net_traits::http_status::HttpStatus;
 use crate::net_traits::resource_fetch_timing::{ResourceFetchTimingContainer, ResourceTimingType};
@@ -83,8 +83,8 @@ pub enum CacheState {
 pub struct ResponseInit {
     pub url: ServoUrl,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     pub status_code: u16,
@@ -101,8 +101,8 @@ pub struct Response {
     pub url_list: Vec<ServoUrl>,
     pub status: HttpStatus,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     #[conditional_malloc_size_of]

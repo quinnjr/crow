@@ -16,7 +16,6 @@ use std::sync::Arc;
 use bytes::{Bytes, BytesMut};
 use encoding_rs::UTF_8;
 use headers::{HeaderMapExt, ReferrerPolicy as ReferrerPolicyHeader};
-use hyper_serde::Serde;
 use js::context::JSContext;
 use js::conversions::{ToJSValConvertible, jsstr_to_string};
 use js::gc::{HandleObject, MutableHandleValue};
@@ -38,6 +37,7 @@ use js::rust::{Handle, HandleValue, ToString, transform_str_to_source_text};
 use mime::Mime;
 
 use crate::config::pref;
+use crate::hyper_serde::Serde;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::mime_classifier::MimeClassifier;
 use crate::net_traits::policy_container::PolicyContainer;

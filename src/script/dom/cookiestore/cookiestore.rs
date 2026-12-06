@@ -7,7 +7,6 @@ use std::collections::VecDeque;
 
 use cookie::{Cookie, SameSite};
 use crow_macros::dom_struct;
-use hyper_serde::Serde;
 use itertools::Itertools;
 use js::context::JSContext;
 use js::jsval::NullValue;
@@ -17,6 +16,7 @@ use time::OffsetDateTime;
 
 use crate::base::generic_channel::{GenericCallback, GenericSend, GenericSender};
 use crate::base::id::CookieStoreId;
+use crate::hyper_serde::Serde;
 use crate::net_traits::CookieSource::NonHTTP;
 use crate::net_traits::{
     CookieAsyncResponse, CookieChange, CookieChangeType, CookieData, CoreResourceMsg,

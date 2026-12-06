@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::model::units::Id;
+use crate::svg::model::units::Id;
 
 mod clip_path;
 mod filter;

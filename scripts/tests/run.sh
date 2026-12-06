@@ -79,21 +79,21 @@ expect_contains "check --features: appends to the defaults" "$OUT" 'testbinding\
 dry "$S/check.sh" --features=c
 expect_contains "check --features=: appends to the defaults" "$OUT" 'media-gstreamer\ c'
 
-dry "$S/check.sh" -p servo-url
-expect_contains "check -p: passes the package" "$OUT" "-p servo-url"
+dry "$S/check.sh" -p crow-macros
+expect_contains "check -p: passes the package" "$OUT" "-p crow-macros"
 expect_not_contains "check -p: no default features" "$OUT" "--features"
 
-dry "$S/check.sh" -p servo-url --features x
+dry "$S/check.sh" -p crow-macros --features x
 expect_contains "check -p --features: keeps the given feature" "$OUT" "--features x"
 expect_not_contains "check -p --features: no default features" "$OUT" "bluetooth"
 
 # With -p, features can only be given for the crow crate, so when crow is one
 # of the packages its features are named crow/<feature>.
-dry "$S/check.sh" -p crow -p servo-url
+dry "$S/check.sh" -p crow -p crow-macros
 expect_contains "check -p crow: the engine features, for crow" "$OUT" '--features crow/background_hang_monitor\ crow/bluetooth'
 expect_contains "check -p crow: all the default features" "$OUT" "crow/media-gstreamer"
 
-dry "$S/check.sh" -p servo-url --package=crow --no-media --features foo
+dry "$S/check.sh" -p crow-macros --package=crow --no-media --features foo
 expect_contains "check --package=crow: the caller's features, for crow" "$OUT" "crow/foo"
 expect_not_contains "check -p crow --no-media: no media feature" "$OUT" "media-gstreamer"
 
@@ -109,10 +109,10 @@ expect_not_contains "check -p crow --features crate/feature: no crow/ prefix" "$
 
 # crown is a feature of crow and servo-script only, so with -p and no crow
 # --use-crown adds no feature, as mach did. It still compiles with crown.
-OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p servo-url 2>/dev/null)"
+OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p crow-macros 2>/dev/null)"
 expect_not_contains "check --use-crown -p: no crown feature for another crate" "$OUT" "--features"
 
-dry "$S/test-unit.sh" -p servo-url --use-crown
+dry "$S/test-unit.sh" -p crow-macros --use-crown
 expect_not_contains "test-unit --use-crown -p: no crown feature for another crate" "$OUT" "--features"
 
 dry "$S/check.sh" --manifest-path /tmp/Cargo.toml
@@ -263,11 +263,11 @@ expect_contains "lint: reports the passing steps" "$OUT" "clippy: ok"
 
 # --- test-unit.sh -----------------------------------------------------------
 
-dry "$S/test-unit.sh" -p servo-url
+dry "$S/test-unit.sh" -p crow-macros
 expect_contains "test-unit -p: runs nextest" "$OUT" "cargo nextest run"
-expect_contains "test-unit -p: self-contained crate keeps its name" "$OUT" "-p servo-url "
+expect_contains "test-unit -p: self-contained crate keeps its name" "$OUT" "-p crow-macros "
 expect_contains "test-unit -p: does not stop at the first failure" "$OUT" "--no-fail-fast"
-expect_not_contains "test-unit -p: no _tests suffix" "$OUT" "servo-url_tests"
+expect_not_contains "test-unit -p: no _tests suffix" "$OUT" "crow-macros_tests"
 expect_not_contains "test-unit -p: no features" "$OUT" "--features"
 
 dry "$S/test-unit.sh" -p script
@@ -286,7 +286,7 @@ expect_contains "test-unit: includes self-contained crates" "$OUT" "-p selectors
 expect_contains "test-unit: includes tests/unit crates" "$OUT" "-p style_tests"
 expect_contains "test-unit: the engine features, for crow" "$OUT" "--features crow/background_hang_monitor"
 
-dry "$S/test-unit.sh" --doc -p servo-url
+dry "$S/test-unit.sh" --doc -p crow-macros
 expect_contains "test-unit --doc: runs cargo test --doc" "$OUT" "cargo test --doc"
 expect_not_contains "test-unit --doc: does not use nextest" "$OUT" "nextest"
 
@@ -297,7 +297,7 @@ expect_contains "test-unit --nextest-profile: nextest profile" "$OUT" "--profile
 dry "$S/test-unit.sh" --profile checked-release --doc
 expect_contains "test-unit --doc --profile: cargo profile" "$OUT" "--profile checked-release"
 
-dry "$S/test-unit.sh" -r -p servo-url
+dry "$S/test-unit.sh" -r -p crow-macros
 expect_contains "test-unit -r: release profile" "$OUT" "--release"
 
 dry "$S/test-unit.sh" -p crow --features "foo bar"
@@ -306,7 +306,7 @@ expect_contains "test-unit --features: passes the caller's features" "$OUT" 'cro
 dry "$S/test-unit.sh" -p crow --use-crown
 expect_contains "test-unit --use-crown: adds the crown feature" "$OUT" "crow/crown"
 
-dry "$S/test-unit.sh" -p servo-url --features foo
+dry "$S/test-unit.sh" -p crow-macros --features foo
 expect_contains "test-unit -p without crow: the caller's features" "$OUT" "--features foo"
 expect_not_contains "test-unit -p without crow: no engine features" "$OUT" "bluetooth"
 

@@ -114,17 +114,17 @@ try {
     Invoke-Script 'check.ps1' @('--features=c') -Env @{ CROW_PLATFORM = 'linux' }
     Expect-Contains 'check --features=: appends to the defaults' $Out "media-gstreamer c'"
 
-    Invoke-Script 'check.ps1' @('-p', 'servo-url')
-    Expect-Contains 'check -p: passes the package' $Out '-p servo-url'
+    Invoke-Script 'check.ps1' @('-p', 'crow-macros')
+    Expect-Contains 'check -p: passes the package' $Out '-p crow-macros'
     Expect-NotContains 'check -p: no default features' $Out '--features'
 
     # With -p, features can only be given for the crow crate, so when crow is
     # one of the packages its features are named crow/<feature>.
-    Invoke-Script 'check.ps1' @('-p', 'crow', '-p', 'servo-url') -Env @{ CROW_PLATFORM = 'linux' }
+    Invoke-Script 'check.ps1' @('-p', 'crow', '-p', 'crow-macros') -Env @{ CROW_PLATFORM = 'linux' }
     Expect-Contains 'check -p crow: the engine features, for crow' $Out "--features 'crow/background_hang_monitor crow/bluetooth"
     Expect-Contains 'check -p crow: all the default features' $Out 'crow/media-gstreamer'
 
-    Invoke-Script 'check.ps1' @('-p', 'servo-url', '--package=crow', '--no-media', '--features', 'foo') -Env @{ CROW_PLATFORM = 'linux' }
+    Invoke-Script 'check.ps1' @('-p', 'crow-macros', '--package=crow', '--no-media', '--features', 'foo') -Env @{ CROW_PLATFORM = 'linux' }
     Expect-Contains 'check --package=crow: the caller''s features, for crow' $Out 'crow/foo'
     Expect-NotContains 'check -p crow --no-media: no media feature' $Out 'media-gstreamer'
 
@@ -140,13 +140,13 @@ try {
 
     # crown is a feature of crow and servo-script only, so with -p and no
     # crow --use-crown adds no feature, as mach did.
-    Invoke-Script 'check.ps1' @('--use-crown', '-p', 'servo-url')
+    Invoke-Script 'check.ps1' @('--use-crown', '-p', 'crow-macros')
     Expect-NotContains 'check --use-crown -p: no crown feature for another crate' $Out '--features'
 
-    Invoke-Script 'test-unit.ps1' @('-p', 'servo-url', '--use-crown')
+    Invoke-Script 'test-unit.ps1' @('-p', 'crow-macros', '--use-crown')
     Expect-NotContains 'test-unit --use-crown -p: no crown feature for another crate' $Out '--features'
 
-    Invoke-Script 'check.ps1' @('-p', 'servo-url', '--features', 'x')
+    Invoke-Script 'check.ps1' @('-p', 'crow-macros', '--features', 'x')
     Expect-Contains 'check -p --features: keeps the given feature' $Out '--features x'
     Expect-NotContains 'check -p --features: no default features' $Out 'bluetooth'
 
@@ -340,11 +340,11 @@ try {
 
     # --- test-unit.ps1 ------------------------------------------------------
 
-    Invoke-Script 'test-unit.ps1' @('-p', 'servo-url')
+    Invoke-Script 'test-unit.ps1' @('-p', 'crow-macros')
     Expect-Contains 'test-unit -p: runs nextest' $Out 'cargo nextest run'
-    Expect-Contains 'test-unit -p: self-contained crate keeps its name' $Out '-p servo-url '
+    Expect-Contains 'test-unit -p: self-contained crate keeps its name' $Out '-p crow-macros '
     Expect-Contains 'test-unit -p: does not stop at the first failure' $Out '--no-fail-fast'
-    Expect-NotContains 'test-unit -p: no _tests suffix' $Out 'servo-url_tests'
+    Expect-NotContains 'test-unit -p: no _tests suffix' $Out 'crow-macros_tests'
     Expect-NotContains 'test-unit -p: no features' $Out '--features'
 
     Invoke-Script 'test-unit.ps1' @('-p', 'script')
@@ -363,7 +363,7 @@ try {
     Expect-Contains 'test-unit: includes tests/unit crates' $Out '-p style_tests'
     Expect-Contains 'test-unit: the engine features, for crow' $Out "--features 'crow/background_hang_monitor"
 
-    Invoke-Script 'test-unit.ps1' @('--doc', '-p', 'servo-url')
+    Invoke-Script 'test-unit.ps1' @('--doc', '-p', 'crow-macros')
     Expect-Contains 'test-unit --doc: runs cargo test --doc' $Out 'cargo test --doc'
     Expect-NotContains 'test-unit --doc: does not use nextest' $Out 'nextest'
 
@@ -374,7 +374,7 @@ try {
     Invoke-Script 'test-unit.ps1' @('--profile', 'checked-release', '--doc')
     Expect-Contains 'test-unit --doc --profile: cargo profile' $Out '--profile checked-release'
 
-    Invoke-Script 'test-unit.ps1' @('-r', '-p', 'servo-url')
+    Invoke-Script 'test-unit.ps1' @('-r', '-p', 'crow-macros')
     Expect-Contains 'test-unit -r: release profile' $Out '--release'
 
     Invoke-Script 'test-unit.ps1' @('-p', 'crow', '--features', 'foo bar')
@@ -383,7 +383,7 @@ try {
     Invoke-Script 'test-unit.ps1' @('-p', 'crow', '--use-crown')
     Expect-Contains 'test-unit --use-crown: adds the crown feature' $Out 'crow/crown'
 
-    Invoke-Script 'test-unit.ps1' @('-p', 'servo-url', '--features', 'foo')
+    Invoke-Script 'test-unit.ps1' @('-p', 'crow-macros', '--features', 'foo')
     Expect-Contains 'test-unit -p without crow: the caller''s features' $Out '--features foo'
     Expect-NotContains 'test-unit -p without crow: no engine features' $Out 'bluetooth'
 
@@ -577,7 +577,7 @@ try {
         Set-Content -Path (Join-Path $pyBin 'cargo') -Value "#!/bin/sh`necho `"PYTHON3=`$PYTHON3`" >> '$pyLog'"
         & chmod +x (Join-Path $pyBin 'python3') (Join-Path $pyBin 'python') (Join-Path $pyBin 'cargo')
     }
-    Invoke-Script 'check.ps1' @('-p', 'servo-url') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
+    Invoke-Script 'check.ps1' @('-p', 'crow-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
     $pyText = ''
     if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
     Expect-Contains 'check: uses python when python3 does not run' $pyText 'PYTHON3=python'
@@ -586,7 +586,7 @@ try {
     Remove-Item -Force (Join-Path $pyBin ('python3' + $(if ($Sep -eq '\') { '.cmd' } else { '' })))
     Add-OldPython $pyBin 'python3'
     Remove-Item -Force -ErrorAction SilentlyContinue $pyLog
-    Invoke-Script 'check.ps1' @('-p', 'servo-url') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
+    Invoke-Script 'check.ps1' @('-p', 'crow-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
     $pyText = ''
     if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
     Expect-Contains 'check: uses python when python3 is too old' $pyText 'PYTHON3=python'
@@ -595,7 +595,7 @@ try {
     # PYTHON3 is left alone. Setting it would make cargo rerun the bindings
     # generator whenever the build alternates with plain cargo or rust-analyzer.
     Remove-Item -Force -ErrorAction SilentlyContinue $pyLog
-    Invoke-Script 'check.ps1' @('-p', 'servo-url') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null; CROW_PLATFORM = 'windows' }
+    Invoke-Script 'check.ps1' @('-p', 'crow-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null; CROW_PLATFORM = 'windows' }
     $pyText = ''
     if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
     Expect-Contains 'check on Windows: runs cargo' $pyText 'PYTHON3='

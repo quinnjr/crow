@@ -31,7 +31,7 @@ use crate::embedder_traits::{
 };
 use encoding_rs::{Encoding, UTF_8};
 use html5ever::{LocalName, QualName, local_name, ns};
-use hyper_serde::Serde;
+use crate::hyper_serde::Serde;
 use indexmap::IndexSet;
 use jiff::ZonedDateTime;
 use js::context::{JSContext, NoGC};

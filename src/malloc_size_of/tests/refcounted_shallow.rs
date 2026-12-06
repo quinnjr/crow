@@ -22,8 +22,8 @@ const SLACK: usize = 4096;
 
 fn ops() -> MallocSizeOfOps {
     MallocSizeOfOps::new(
-        servo_allocator::usable_size,
-        servo_allocator::enclosing_size,
+        crow::allocator::usable_size,
+        crow::allocator::enclosing_size,
         None,
     )
 }

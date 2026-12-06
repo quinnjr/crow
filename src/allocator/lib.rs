@@ -13,8 +13,8 @@ static ALLOC: Allocator = Allocator;
 
 #[cfg(feature = "allocation-tracking")]
 #[global_allocator]
-static ALLOC: crate::tracking::AccountingAlloc<Allocator> =
-    crate::tracking::AccountingAlloc::with_allocator(Allocator);
+static ALLOC: crate::allocator::tracking::AccountingAlloc<Allocator> =
+    crate::allocator::tracking::AccountingAlloc::with_allocator(Allocator);
 
 #[cfg(feature = "allocation-tracking")]
 mod tracking;
@@ -38,7 +38,7 @@ pub struct HeapReport {
     pub size: Option<usize>,
 }
 
-pub use crate::platform::*;
+pub use crate::allocator::platform::*;
 
 type EnclosingSizeFn = unsafe extern "C" fn(*const c_void) -> usize;
 
@@ -48,16 +48,16 @@ type EnclosingSizeFn = unsafe extern "C" fn(*const c_void) -> usize;
 /// requires an unsafe function pointer.
 #[cfg(feature = "allocation-tracking")]
 unsafe extern "C" fn enclosing_size_impl(ptr: *const c_void) -> usize {
-    let (adjusted, size) = crate::ALLOC.enclosing_size(ptr);
+    let (adjusted, size) = crate::allocator::ALLOC.enclosing_size(ptr);
     if size != 0 {
-        crate::ALLOC.note_allocation(adjusted, size);
+        crate::allocator::ALLOC.note_allocation(adjusted, size);
     }
     size
 }
 
 #[expect(non_upper_case_globals)]
 #[cfg(feature = "allocation-tracking")]
-pub static enclosing_size: Option<EnclosingSizeFn> = Some(crate::enclosing_size_impl);
+pub static enclosing_size: Option<EnclosingSizeFn> = Some(crate::allocator::enclosing_size_impl);
 
 #[expect(non_upper_case_globals)]
 #[cfg(not(feature = "allocation-tracking"))]
@@ -73,17 +73,17 @@ mod platform {
     use tikv_jemalloc_sys::mallctl;
     pub use tikv_jemallocator::Jemalloc as Allocator;
 
-    pub fn heap_reports() -> Vec<crate::HeapReport> {
+    pub fn heap_reports() -> Vec<crate::allocator::HeapReport> {
         vec![
-            crate::HeapReport {
+            crate::allocator::HeapReport {
                 path: "jemalloc-heap-allocated",
                 size: jemalloc_stat(c"stats.allocated"),
             },
-            crate::HeapReport {
+            crate::allocator::HeapReport {
                 path: "jemalloc-heap-active",
                 size: jemalloc_stat(c"stats.active"),
             },
-            crate::HeapReport {
+            crate::allocator::HeapReport {
                 path: "jemalloc-heap-mapped",
                 size: jemalloc_stat(c"stats.mapped"),
             },
@@ -142,7 +142,7 @@ mod platform {
     pub unsafe extern "C" fn usable_size(ptr: *const c_void) -> usize {
         let size = unsafe { tikv_jemallocator::usable_size(ptr) };
         #[cfg(feature = "allocation-tracking")]
-        crate::ALLOC.note_allocation(ptr, size);
+        crate::allocator::ALLOC.note_allocation(ptr, size);
         size
     }
 
@@ -167,7 +167,7 @@ mod platform {
         unsafe {
             let size = libc::malloc_size(ptr);
             #[cfg(feature = "allocation-tracking")]
-            crate::ALLOC.note_allocation(ptr, size);
+            crate::allocator::ALLOC.note_allocation(ptr, size);
             size
         }
 
@@ -175,7 +175,7 @@ mod platform {
         unsafe {
             let size = libc::malloc_usable_size(ptr as *mut _);
             #[cfg(feature = "allocation-tracking")]
-            crate::ALLOC.note_allocation(ptr, size);
+            crate::allocator::ALLOC.note_allocation(ptr, size);
             size
         }
     }
@@ -184,7 +184,7 @@ mod platform {
         pub use libc::{free, malloc, realloc};
     }
 
-    pub fn heap_reports() -> Vec<crate::HeapReport> {
+    pub fn heap_reports() -> Vec<crate::allocator::HeapReport> {
         Vec::new()
     }
 }
@@ -212,12 +212,12 @@ mod platform {
 
             let size = HeapSize(heap, 0, ptr) as usize;
             #[cfg(feature = "allocation-tracking")]
-            crate::ALLOC.note_allocation(ptr, size);
+            crate::allocator::ALLOC.note_allocation(ptr, size);
             size
         }
     }
 
-    pub fn heap_reports() -> Vec<crate::HeapReport> {
+    pub fn heap_reports() -> Vec<crate::allocator::HeapReport> {
         Vec::new()
     }
 }

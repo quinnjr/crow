@@ -16,7 +16,6 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use crow_macros::MallocSizeOf;
 use headers::{ContentType, HeaderMapExt, ReferrerPolicy as ReferrerPolicyHeader};
 use http::{HeaderMap, HeaderValue, StatusCode, header};
-use hyper_serde::Serde;
 use hyper_util::client::legacy::Error as HyperError;
 use mime::Mime;
 use parking_lot::RwLock;
@@ -34,6 +33,7 @@ use crate::base::generic_channel::{
     SendResult,
 };
 use crate::base::id::{CookieStoreId, HistoryStateId, PipelineId};
+use crate::hyper_serde::Serde;
 use crate::malloc_size_of::malloc_size_of_is_0;
 use crate::net_traits::response::RedirectTaint;
 use crate::pixels::CorsStatus;
@@ -91,13 +91,13 @@ pub enum LoadContext {
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct CustomResponse {
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub raw_status: (StatusCode, String),
     pub body: Vec<u8>,

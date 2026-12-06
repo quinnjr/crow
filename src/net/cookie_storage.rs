@@ -13,13 +13,13 @@ use std::time::SystemTime;
 
 use cookie::Cookie;
 use crow_macros::MallocSizeOf;
-use hyper_serde::Serde;
 use itertools::Itertools;
 use log::{info, warn};
 use serde::{Deserialize, Serialize};
 
 use crate::base::generic_channel::GenericCallback;
 use crate::base::id::CookieStoreId;
+use crate::hyper_serde::Serde;
 use crate::net::cookie::ServoCookie;
 use crate::net_traits::pub_domains::reg_suffix;
 use crate::net_traits::{

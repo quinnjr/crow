@@ -26,7 +26,6 @@ members = ["."]
 [dependencies]
 crow = { path = "../src/servo", default-features = false, features = ["harfrust", "js_jit"] }
 libfuzzer-sys = "0.4.13"
-servo-webvtt = { path = "../src/webvtt" }
 
 # Line tables give readable stack traces in crash reports without slowing the
 # fuzzer down. Debug assertions and overflow checks are turned on by

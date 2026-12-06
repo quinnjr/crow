@@ -258,7 +258,7 @@ impl Painter {
                 clear_color,
                 upload_method,
                 workers,
-                size_of_op: Some(servo_allocator::usable_size),
+                size_of_op: Some(crate::allocator::usable_size),
                 // This ensures that we can use the `PainterId` as the `IdNamespace`, which allows mapping
                 // from `FontKey`, `FontInstanceKey`, and `ImageKey` back to `PainterId`.
                 namespace_alloc_by_client: true,
@@ -846,7 +846,7 @@ impl Painter {
 
     pub(crate) fn report_memory(&self) -> MemoryReport {
         self.webrender_api
-            .report_memory(MallocSizeOfOps::new(servo_allocator::usable_size, None))
+            .report_memory(MallocSizeOfOps::new(crate::allocator::usable_size, None))
     }
 
     pub(crate) fn change_running_animations_state(

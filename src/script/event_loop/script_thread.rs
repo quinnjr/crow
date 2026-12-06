@@ -35,7 +35,6 @@ use data_url::mime::Mime;
 use encoding_rs::Encoding;
 use headers::{HeaderMapExt, LastModified, ReferrerPolicy as ReferrerPolicyHeader};
 use http::header::REFRESH;
-use hyper_serde::Serde;
 use jiff::ZonedDateTime;
 use js::context::{JSContext, NoGC};
 use js::glue::GetWindowProxyClass;
@@ -97,6 +96,7 @@ use crate::embedder_traits::{
     ViewportDetails, WebDriverScriptCommand,
 };
 use crate::fonts::{FontContext, SystemFontServiceProxy, WebFontLoadEvent};
+use crate::hyper_serde::Serde;
 use crate::layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
 use crate::media_thread::WindowGLContext;
 use crate::metrics::MAX_TASK_NS;

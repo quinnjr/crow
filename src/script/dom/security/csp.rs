@@ -14,7 +14,6 @@ use content_security_policy::{
     ViolationResource,
 };
 use http::header::{HeaderMap, HeaderValue, ValueIter};
-use hyper_serde::Serde;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::describe_scripted_caller;
@@ -23,6 +22,7 @@ use url::Url;
 
 use super::csppolicyviolationreport::CSPViolationReportBuilder;
 use crate::constellation_traits::{LoadData, LoadOrigin};
+use crate::hyper_serde::Serde;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
 use crate::script::dom::bindings::inheritance::Castable;

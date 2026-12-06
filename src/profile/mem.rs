@@ -32,9 +32,9 @@ impl Profiler {
     pub fn create() -> ProfilerChan {
         let (chan, port) = generic_channel::channel().unwrap();
 
-        if servo_allocator::is_tracking_unmeasured() && std::env::var(LOG_FILE_VAR).is_err() {
+        if crate::allocator::is_tracking_unmeasured() && std::env::var(LOG_FILE_VAR).is_err() {
             eprintln!("Allocation tracking is enabled but {LOG_FILE_VAR} is unset.");
-            servo_allocator::disable_unmeasured_tracking();
+            crate::allocator::disable_unmeasured_tracking();
         }
 
         // Always spawn the memory profiler. If there is no timer thread it won't receive regular
@@ -120,7 +120,7 @@ impl Profiler {
                 if let Ok(value) = std::env::var(LOG_FILE_VAR) {
                     match File::create(&value) {
                         Ok(file) => {
-                            servo_allocator::dump_unmeasured(file);
+                            crate::allocator::dump_unmeasured(file);
                         },
                         Err(error) => {
                             log::error!("Error creating log file: {error:?}");

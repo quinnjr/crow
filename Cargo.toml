@@ -3,7 +3,6 @@ resolver = "2"
 members = [
     "chrome",
     "src/media/examples",
-    "src/svg",
     "ffi/capi",
     "support/git-hooks",
     "tests/capi",
@@ -301,10 +300,7 @@ zeroize = "1.9"
 # Begin workspace-version dependencies - Don't change this comment, we grep for it in scripts!
 extensions = { package = "crow-extensions", version = "=0.9.0", path = "src/extensions" }
 crow_macros = { package = "crow-macros", version = "=0.9.0", path = "src/macros" }
-hyper_serde = { package = "servo-hyper-serde", version = "=0.9.0", path = "src/hyper_serde" }
 crow = { version = "=0.9.0", path = "src/servo", default-features = false }
-servo-allocator = { version = "=0.9.0", path = "src/allocator" }
-servo-webvtt = { version = "=0.9.0", path = "src/webvtt" }
 # End workspace-version dependencies - Don't change this comment, we grep for it in scripts!
 
 [workspace.lints.clippy]

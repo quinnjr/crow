@@ -465,3 +465,19 @@ pub mod config;
 #[doc(hidden)]
 #[path = "../malloc_size_of/lib.rs"]
 pub mod malloc_size_of;
+
+#[doc(hidden)]
+#[path = "../webvtt/src/lib.rs"]
+pub mod webvtt;
+
+#[doc(hidden)]
+#[path = "../svg/lib.rs"]
+pub mod svg;
+
+#[doc(hidden)]
+#[path = "../hyper_serde/lib.rs"]
+pub mod hyper_serde;
+
+#[doc(hidden)]
+#[path = "../allocator/lib.rs"]
+pub mod allocator;

@@ -127,10 +127,14 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   servo-media-audio, servo-media-player, servo-media-webrtc,
   servo-media-gstreamer-render, servo-xpath, servo-url, servo-timers,
   servo-media-streams, servo-media-traits, servo-geometry, servo-base,
-  servo-config, servo-malloc-size-of and the servo-media backends (auto,
+  servo-config, servo-malloc-size-of, servo-webvtt, servo-svg,
+  servo-hyper-serde, servo-allocator and the servo-media backends (auto,
   dummy, GStreamer, OHOS, thread). `crow`'s
   features and public API keep their names and effects, with these exceptions:
   - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
+  - servo-allocator's `use-jemalloc` and `allocation-tracking` features are
+    `crow` features of the same names. servo-webvtt's test helpers are behind
+    `crow`'s `test-util` feature.
   - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`
     is on, including on Android, and the dummy backend otherwise.
   - Log targets of engine code gain a `crow::` prefix, for example

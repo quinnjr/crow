@@ -15,7 +15,6 @@ use std::thread;
 use cookie::Cookie;
 use crow_macros::MallocSizeOf;
 use extensions::ExtensionRegistry;
-use hyper_serde::Serde;
 use log::{debug, trace};
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::FxHashMap;
@@ -29,6 +28,7 @@ use crate::base::generic_channel::{
     GenericSender,
 };
 use crate::embedder_traits::GenericEmbedderProxy;
+use crate::hyper_serde::Serde;
 use crate::net::async_runtime::{init_async_runtime, spawn_task};
 use crate::net::connector::{
     CACertificates, CertificateErrorOverrideManager, create_http_client, create_tls_config,

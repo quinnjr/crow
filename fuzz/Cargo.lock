@@ -1256,9 +1256,6 @@ dependencies = [
  "serde_core",
  "serde_json",
  "serde_with",
- "servo-allocator",
- "servo-hyper-serde",
- "servo-webvtt",
  "servo_arc",
  "sha1 0.11.0",
  "sha2 0.11.3",
@@ -1279,6 +1276,7 @@ dependencies = [
  "stylo_static_prefs",
  "stylo_traits",
  "surfman",
+ "svgtypes",
  "swapper",
  "sys-locale",
  "taffy",
@@ -1344,7 +1342,6 @@ version = "0.0.0"
 dependencies = [
  "crow",
  "libfuzzer-sys",
- "servo-webvtt",
 ]
 
 [[package]]
@@ -5866,36 +5863,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "servo-allocator"
-version = "0.9.0"
-dependencies = [
- "libc",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "servo-hyper-serde"
-version = "0.9.0"
-dependencies = [
- "cookie 0.18.3",
- "headers",
- "http",
- "hyper",
- "mime",
- "serde_bytes",
- "serde_core",
-]
-
-[[package]]
-name = "servo-webvtt"
-version = "0.9.0"
-dependencies = [
- "html5ever",
- "markup5ever",
- "regex",
-]
-
-[[package]]
 name = "servo_arc"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6534,6 +6501,16 @@ name = "svg_fmt"
 version = "0.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0193cc4331cfd2f3d2011ef287590868599a2f33c3e69bc22c1a3d3acf9e02fb"
+
+[[package]]
+name = "svgtypes"
+version = "0.16.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9f12b12995e3638c70618c1facb1ce65302f6a6f706b675f07c58a5d7391120e"
+dependencies = [
+ "kurbo",
+ "siphasher",
+]
 
 [[package]]
 name = "swapper"

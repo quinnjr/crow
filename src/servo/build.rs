@@ -13,6 +13,8 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
+#[path = "../allocator/build.rs"]
+mod allocator_build;
 #[path = "../devtools/build.rs"]
 mod devtools_build;
 #[path = "../shared/embedder/build.rs"]
@@ -36,6 +38,7 @@ fn main() {
 
     media_ohos_build::emit_sdk_api_cfgs();
     embedder_traits_build::emit_profile_cfgs(&out_dir);
+    allocator_build::emit_jemalloc_cfg();
 
     if env::var_os("CARGO_FEATURE_DEVTOOLS").is_some() {
         devtools_build::write_build_id(&out_dir.join("devtools"));

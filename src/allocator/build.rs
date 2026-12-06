@@ -2,7 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-fn main() {
+/// Sets `jemalloc_enabled` when the `use-jemalloc` feature is on and jemalloc
+/// can be used: not with a sanitizer, on Windows or on OpenHarmony.
+pub(crate) fn emit_jemalloc_cfg() {
     let use_jemalloc = std::env::var("CARGO_FEATURE_USE_JEMALLOC").is_ok();
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap();
     let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap();
