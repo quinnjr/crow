@@ -764,6 +764,9 @@ mod single_process_channel_tests {
 
 /// This tests need to be in here because they use the 'new_generic_channel_..' methods
 #[cfg(test)]
+// The tests clone each sender on purpose: the original keeps its channel open
+// until the test ends, while the clone moves into a thread.
+#[allow(clippy::redundant_clone)]
 mod generic_receiversets_tests {
     use std::time::Duration;
 

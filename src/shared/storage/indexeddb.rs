@@ -675,7 +675,7 @@ mod test {
         let range = IndexedDBKeyRange::only(key.clone());
         assert!(range.is_singleton());
         assert!(range.as_singleton().is_some());
-        let range = IndexedDBKeyRange::new(Some(key), Some(key2.clone()), false, false);
+        let range = IndexedDBKeyRange::new(Some(key), Some(key2), false, false);
         assert!(!range.is_singleton());
         assert!(range.as_singleton().is_none());
         let full_range = IndexedDBKeyRange::new(None, None, false, false);

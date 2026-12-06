@@ -301,7 +301,7 @@ mod single_process_callback_test {
 
         t1.join().expect("error joining thread");
         t2.join().expect("error joining thread");
-        assert_eq!(receiver.recv().unwrap().unwrap(), true);
+        assert!(receiver.recv().unwrap().unwrap());
     }
 
     #[test]

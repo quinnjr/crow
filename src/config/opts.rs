@@ -296,11 +296,15 @@ pub fn get() -> &'static Opts {
 
 #[test]
 fn test_parsing_of_diagnostics_logging_options() {
-    assert!(DiagnosticsLoggingOption::iter().collect::<Vec<_>>().len() > 0);
+    assert!(
+        !DiagnosticsLoggingOption::iter()
+            .collect::<Vec<_>>()
+            .is_empty()
+    );
 
     let mut diagnostics = DiagnosticsLogging::new();
     for option in DiagnosticsLoggingOption::iter() {
-        assert_eq!(diagnostics.is_enabled(option), false);
+        assert!(!diagnostics.is_enabled(option));
     }
 
     assert!(

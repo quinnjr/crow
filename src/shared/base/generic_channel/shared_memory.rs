@@ -264,7 +264,7 @@ mod single_process_shared_memory_test {
         let bytes = vec![0xba; 10];
         let bytes_copy = bytes.clone();
         let shared_memory = GenericSharedMemory(super::GenericSharedMemoryVariant::InProcess(
-            Arc::new(bytes.clone()),
+            Arc::new(bytes),
         ));
 
         let (send, recv) = generic_channel::channel().unwrap();

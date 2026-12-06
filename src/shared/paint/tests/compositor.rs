@@ -92,7 +92,7 @@ fn test_scroll_tree_simple_scroll_chaining() {
     let pipeline_id = PipelineId(0, 0);
     let (parent_id, parent_external_id) = add_mock_scroll_node(&mut scroll_tree);
 
-    let unscrollable_external_id = ExternalScrollId(100 as u64, pipeline_id);
+    let unscrollable_external_id = ExternalScrollId(100_u64, pipeline_id);
     let unscrollable_child_id = scroll_tree.add_scroll_tree_node(
         Some(parent_id),
         SpatialTreeNodeInfo::Scroll(ScrollableNodeInfo {
