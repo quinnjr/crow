@@ -57,6 +57,8 @@ use crate::paint::webrender_external_images::WebGLExternalImages;
 use crate::paint::webview_renderer::{
     PinchZoomResult, ScrollResult, UnknownWebView, WebViewRenderer,
 };
+#[cfg(any(feature = "webgl", feature = "webgpu", feature = "webxr"))]
+use crate::paint_api::WebRenderImageHandlerType;
 use crate::paint_api::display_list::{
     PaintDisplayListInfo, PaintTimingInfo, PaintTimingReport, ScrollType,
 };
@@ -64,7 +66,7 @@ use crate::paint_api::rendering_context::RenderingContext;
 use crate::paint_api::viewport_description::ViewportDescription;
 use crate::paint_api::{
     ImageUpdate, PipelineExitSource, SendableFrameTree, SerializableDisplayListPayload,
-    SerializableImageData, WebRenderExternalImageHandlers, WebRenderImageHandlerType, WebViewTrait,
+    SerializableImageData, WebRenderExternalImageHandlers, WebViewTrait,
 };
 use crate::profile_traits::time::{ProfilerCategory, ProfilerChan};
 use crate::profile_traits::time_profile;

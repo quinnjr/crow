@@ -24,8 +24,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
             Default::default(),
         )
         .expect("Failed to create oscillator node");
-    let mut options = StereoPannerOptions::default();
-    options.pan = 0.;
+    let options = StereoPannerOptions { pan: 0. };
     let pan = context
         .create_node(AudioNodeInit::StereoPannerNode(options), Default::default())
         .expect("Failed to create stereo panner node");

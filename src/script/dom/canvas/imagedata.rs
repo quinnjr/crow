@@ -191,6 +191,7 @@ impl ImageData {
         )
     }
 
+    #[cfg(feature = "webgpu")]
     pub(crate) fn get_snapshot(&self, no_gc: &NoGC) -> Snapshot {
         Snapshot::from_vec(
             self.get_size(),

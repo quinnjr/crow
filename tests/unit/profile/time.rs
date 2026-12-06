@@ -14,11 +14,9 @@ use crow::profile_traits::time::{ProfilerCategory, ProfilerData, ProfilerMsg};
 #[test]
 fn time_profiler_smoke_test() {
     let chan = time::Profiler::create(&None, None);
-    assert!(true, "Can create the profiler thread");
 
     let (ipcchan, _ipcport) = generic_channel::channel().unwrap();
     chan.send(ProfilerMsg::Exit(ipcchan));
-    assert!(true, "Can tell the profiler thread to exit");
 }
 
 #[test]
@@ -82,7 +80,7 @@ fn channel_profiler_test() {
     match receiver.recv().unwrap() {
         // asserts that the time spent in the sleeping thread is more than 1500 milliseconds
         ProfilerData::Record(time_data) => assert!(time_data[0] > Duration::milliseconds(1500)),
-        ProfilerData::NoRecords => assert!(false),
+        ProfilerData::NoRecords => panic!("the profiler recorded no time"),
     };
 }
 

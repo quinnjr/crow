@@ -18,7 +18,9 @@ use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
 use style::thread_state::{self, ThreadState};
 
-use crate::base::generic_channel::{self, GenericReceiver, GenericSender, RoutedReceiver};
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::{self, GenericSender, RoutedReceiver};
 use crate::base::id::{BrowsingContextId, PipelineId, ScriptEventLoopId, WebViewId};
 use crate::constellation_traits::{
     ScriptToConstellationMessage, WorkerAnimationFrameTick, WorkerGlobalScopeInit,
@@ -462,6 +464,7 @@ impl DedicatedWorkerGlobalScope {
 
                 let WorkerScriptLoadOrigin {
                     referrer_url,
+                    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
                     pipeline_id,
                     network_partition_key,
                     ..

@@ -13,7 +13,9 @@ use crossbeam_channel::{Receiver, RecvTimeoutError, Select, SelectedOperation, S
 use rustc_hash::FxHashSet;
 use stylo_atoms::Atom;
 
-use crate::base::generic_channel::{GenericCallback, GenericSender, RoutedReceiver};
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericCallback;
+use crate::base::generic_channel::{GenericSender, RoutedReceiver};
 use crate::base::id::{PipelineId, WebViewId};
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth_traits::BluetoothRequest;

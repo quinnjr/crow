@@ -40,3 +40,6 @@ subdirectory = "crow"
 
 [package.metadata.capi.library]
 name = "crow_capi"
+
+[lints]
+workspace = true

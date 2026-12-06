@@ -17,7 +17,7 @@ fn same_origin() {
             .origin(),
     );
     assert!(a.same_origin(&b));
-    assert_eq!(a.is_tuple(), true);
+    assert!(a.is_tuple());
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn clone_same_origin() {
     assert!(a.same_origin(&c));
     assert!(b.same_origin(&b));
     assert!(c.same_origin(&b));
-    assert_eq!(c.is_tuple(), true);
+    assert!(c.is_tuple());
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn opaque() {
     let a = MutableOrigin::new(ImmutableOrigin::new_opaque());
     let b = MutableOrigin::new(ImmutableOrigin::new_opaque());
     assert!(!a.same_origin(&b));
-    assert_eq!(a.is_tuple(), false);
+    assert!(!a.is_tuple());
 }
 
 #[test]
@@ -95,5 +95,5 @@ fn opaque_clone() {
     let a = MutableOrigin::new(ImmutableOrigin::new_opaque());
     let b = a.clone();
     assert!(a.same_origin(&b));
-    assert_eq!(a.is_tuple(), false);
+    assert!(!a.is_tuple());
 }

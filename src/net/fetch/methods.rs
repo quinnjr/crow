@@ -920,7 +920,7 @@ async fn wait_for_response(
     response: &mut Response,
     target: Target<'_>,
     done_chan: &mut DoneChannel,
-    context: &FetchContext,
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] context: &FetchContext,
 ) {
     if let Some(ref mut ch) = *done_chan {
         #[cfg(feature = "devtools")]

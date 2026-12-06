@@ -78,8 +78,12 @@ fn main() {
     // directory for `cargo cinstall` to use.
     //
     // NOTE: This is deliberately not inside `OUT_DIR` to avoid hitting the MAX_PATH
-    // limit on Windows when building mozangle.
-    let cinstall_target_dir = root.join("target").join("cinstall");
+    // limit on Windows when building mozangle. A target directory given with
+    // CARGO_TARGET_DIR is used, so that it can be shared between checkouts.
+    let cinstall_target_dir = env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("target"))
+        .join("cinstall");
     eprintln!(
         "Running: cargo cinstall -p crow-capi --target {target} --profile {profile_name} --target-dir {} --destdir {} --prefix /",
         cinstall_target_dir.display(),
@@ -88,7 +92,7 @@ fn main() {
 
     // Run `cargo cinstall` to build and install the crow_capi library and headers into OUT_DIR.
     let cinstall_status = Command::new("cargo")
-        .current_dir(&root)
+        .current_dir(root)
         .args(["cinstall", "-p", "crow-capi"])
         .args(["--target", &target])
         .args(["--profile", profile_name])
@@ -144,7 +148,7 @@ fn main() {
         let copied = if search_dir.exists() {
             ["libEGL.dll", "libGLESv2.dll"]
                 .iter()
-                .all(|dll_name| find_and_copy_dll(dll_name, &search_dir, &test_binary_dir))
+                .all(|dll_name| find_and_copy_dll(dll_name, &search_dir, test_binary_dir))
         } else {
             panic!("cargo cinstall's build directory not found");
         };

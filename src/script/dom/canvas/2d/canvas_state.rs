@@ -962,6 +962,10 @@ impl CanvasState {
                         },
                     }
                 },
+                #[cfg_attr(
+                    not(any(feature = "webgl", feature = "webgpu", feature = "webxr")),
+                    expect(unreachable_patterns)
+                )]
                 _ => return Err(Error::InvalidState(None)),
             }
         } else {

@@ -134,6 +134,7 @@ use crate::script::dom::element::attributes::storage::{
 };
 use crate::script::dom::element::create::create_element;
 use crate::script::dom::eventtarget::EventTarget;
+#[cfg(feature = "devtools")]
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
 use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;

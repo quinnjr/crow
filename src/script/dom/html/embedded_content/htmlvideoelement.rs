@@ -48,6 +48,7 @@ use crate::script::fetch::fetch::RequestWithGlobalScope;
 use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
+#[cfg(feature = "webgpu")]
 use crate::script_bindings::error::Fallible;
 use crate::url::ServoUrl;
 

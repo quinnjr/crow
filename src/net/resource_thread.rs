@@ -723,6 +723,7 @@ type DevtoolsMessage = crate::devtools_traits::DevtoolsControlMsg;
 type DevtoolsMessage = ();
 
 pub struct CoreResourceManager {
+    #[cfg_attr(not(feature = "devtools"), expect(dead_code))]
     devtools_sender: Option<crossbeam_channel::Sender<DevtoolsMessage>>,
     sw_managers: HashMap<ImmutableOrigin, GenericSender<CustomResponseMediator>>,
     filemanager: FileManager,

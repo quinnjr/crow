@@ -115,7 +115,7 @@ media-gstreamer = [
 ]
 
 # Allows multiprocess and ipc mode. If enabled this still needs the correct preference flags to use multi process mode.
-multiprocess = []
+multiprocess = ["dep:gaol"]
 
 native-bluetooth = ["bluetooth-test", "dep:btleplug"]
 no-wgl = [
@@ -433,9 +433,6 @@ gstreamer-webrtc = { workspace = true, optional = true }
 log = { workspace = true, optional = true }
 url = { workspace = true, optional = true }
 
-[target.'cfg(all(not(target_os = "windows"), not(target_os = "ios"), not(target_os = "android"), not(target_env = "ohos"), not(target_arch = "arm"), not(target_arch = "aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64")))'.dependencies]
-gaol = { workspace = true }
-
 [target.'cfg(target_os = "windows")'.dependencies]
 dwrote = { workspace = true }
 harfbuzz-sys = { workspace = true, optional = true, features = ["directwrite"] }
@@ -517,7 +514,7 @@ path = "../layout/tests/text.rs"
 mozangle = { workspace = true, optional = true }
 
 [target.'cfg(any(target_os="macos", all(not(target_os = "windows"), not(target_os = "ios"), not(target_os="android"), not(target_env="ohos"), not(target_arch="arm"), not(target_arch="aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64"))))'.dependencies]
-gaol = { workspace = true }
+gaol = { workspace = true, optional = true }
 
 [build-dependencies]
 phf_codegen = { workspace = true }

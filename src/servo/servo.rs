@@ -1042,6 +1042,7 @@ impl Servo {
         );
         let mem_profiler_chan = profile_mem::Profiler::create();
 
+        #[cfg_attr(not(feature = "devtools"), expect(unused_mut))]
         let mut devtools_sender: Option<Sender<DevtoolsMessage>> = None;
         #[cfg(feature = "devtools")]
         if pref!(devtools_server_enabled) {

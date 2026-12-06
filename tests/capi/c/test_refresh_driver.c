@@ -12,10 +12,10 @@
 #include <time.h>
 #endif
 
-#define log(fmt, ...)               \
-    do {                            \
-        printf(fmt, ##__VA_ARGS__); \
-        fflush(stdout);             \
+#define log(...)           \
+    do {                   \
+        printf(__VA_ARGS__); \
+        fflush(stdout);    \
     } while (0)
 
 static void sleep_ms(long period)

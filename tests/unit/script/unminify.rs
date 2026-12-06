@@ -58,7 +58,7 @@ fn replace_script_with_query_string() {
     {
         let mut result =
             create_output_file(dir.path().to_str().unwrap().to_owned(), &url, Some(true)).unwrap();
-        result.write(b"pass").unwrap();
+        result.write_all(b"pass").unwrap();
     }
 
     let mut script = Cow::from("fail");
@@ -74,7 +74,7 @@ fn replace_script_without_query_string() {
     {
         let mut result =
             create_output_file(dir.path().to_str().unwrap().to_owned(), &url, Some(true)).unwrap();
-        result.write(b"pass").unwrap();
+        result.write_all(b"pass").unwrap();
     }
 
     let mut script = Cow::from("fail");

@@ -4,6 +4,7 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
+#[cfg(feature = "devtools")]
 use std::borrow::ToOwned;
 use std::cell::{Cell, RefCell, RefMut};
 use std::collections::HashSet;
@@ -35,12 +36,14 @@ use html5ever::LocalName;
 use js::context::{JSContext, NoGC};
 use js::conversions::ToJSValConvertible;
 use js::glue::DumpJSStack;
-use js::jsapi::{
-    GCReason, GetObjectRealmOrNull, JSContext as RawJSContext, JSObject, SetRealmPrincipals,
-};
+use js::jsapi::{GetObjectRealmOrNull, JSContext as RawJSContext, JSObject, SetRealmPrincipals};
+#[cfg(feature = "testbinding")]
+use js::jsapi::GCReason;
 use js::jsval::{NullValue, UndefinedValue};
 use js::realm::{AutoRealm, CurrentRealm};
-use js::rust::wrappers2::{JS_GC, JS_MaybeGC};
+use js::rust::wrappers2::{JS_MaybeGC};
+#[cfg(feature = "testbinding")]
+use js::rust::wrappers2::JS_GC;
 use js::rust::{
     CustomAutoRooterGuard, HandleObject, HandleValue, MutableHandleObject, MutableHandleValue,
 };
@@ -66,7 +69,9 @@ use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos};
 use crate::profile_traits::generic_channel as ProfiledGenericChannel;
 use crate::profile_traits::mem::ProfilerChan as MemProfilerChan;
 use crate::profile_traits::time::ProfilerChan as TimeProfilerChan;
-use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use rustc_hash::{FxBuildHasher, FxHashMap};
+#[cfg(feature = "devtools")]
+use rustc_hash::FxHashSet;
 use crate::script_bindings::cell::{DomRefCell, Ref};
 use crate::script_bindings::dom::UnrootedDom;
 use crate::script_bindings::domstring::TracedDOMString;
@@ -82,7 +87,9 @@ use selectors::attr::CaseSensitivity;
 use selectors::parser::is_css2_pseudo_element;
 use servo_arc::Arc as ServoArc;
 use crate::base::cross_process_instant::CrossProcessInstant;
-use crate::base::generic_channel::{self, GenericCallback, GenericSender};
+use crate::base::generic_channel::{self, GenericSender};
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericCallback;
 use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
 #[cfg(feature = "bluetooth")]
@@ -107,6 +114,7 @@ use style::str::HTML_SPACE_CHARACTERS;
 use style::stylesheets::{Origin as StyleOrigin, UrlExtraData};
 use style_traits::CSSPixel;
 use stylo_atoms::Atom;
+#[cfg(feature = "testbinding")]
 use time::Duration as TimeDuration;
 use webrender_api::ExternalScrollId;
 use webrender_api::units::{
@@ -1113,6 +1121,7 @@ impl Window {
     }
 
     #[expect(unsafe_code)]
+    #[cfg(feature = "testbinding")]
     pub(crate) fn gc(&self, cx: &mut JSContext) {
         unsafe { JS_GC(cx, GCReason::API) };
     }
@@ -2770,6 +2779,7 @@ impl Window {
 
     /// Prepares to tick animations and then does a reflow which also advances the
     /// layout animation clock.
+    #[cfg(feature = "testbinding")]
     pub(crate) fn advance_animation_clock(&self, no_gc: &NoGC, delta: TimeDuration) {
         self.Document()
             .advance_animation_timeline_for_testing(delta);

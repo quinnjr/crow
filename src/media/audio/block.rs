@@ -31,16 +31,9 @@ pub struct Tick(pub u64);
 /// Some nodes have multiple inputs or outputs, which is
 /// where this becomes useful. Source nodes have an input
 /// of an empty chunk.
+#[derive(Default)]
 pub struct Chunk {
     pub blocks: SmallVec<[Block; 1]>,
-}
-
-impl Default for Chunk {
-    fn default() -> Self {
-        Chunk {
-            blocks: SmallVec::new(),
-        }
-    }
 }
 
 impl Chunk {

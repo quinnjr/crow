@@ -91,6 +91,7 @@ use style::stylesheet_set::DocumentStylesheetSet;
 use style::stylesheets::{Origin, OriginSet, Stylesheet};
 use style::stylist::Stylist;
 use stylo_atoms::Atom;
+#[cfg(feature = "testbinding")]
 use time::Duration as TimeDuration;
 use url::{Host, Position};
 
@@ -2586,6 +2587,7 @@ impl Document {
     }
 
     /// Step 9 of <https://html.spec.whatwg.org/multipage/#the-end>
+    #[cfg_attr(not(feature = "webxr"), expect(unused_variables))]
     fn queue_document_completion(&self, cx: &mut JSContext) {
         // The initial about:blank document passes through
         // https://html.spec.whatwg.org/multipage/#creating-a-new-browsing-context
@@ -5306,6 +5308,7 @@ impl Document {
             .collect()
     }
 
+    #[cfg(feature = "testbinding")]
     pub(crate) fn advance_animation_timeline_for_testing(&self, delta: TimeDuration) {
         self.timeline.advance_specific(delta);
         let current_timeline_value = self.current_animation_timeline_value();
@@ -7730,6 +7733,7 @@ pub(crate) enum AnimationFrameCallback {
 impl js::gc::Rootable for AnimationFrameCallback {}
 
 impl AnimationFrameCallback {
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
     fn call(&self, cx: &mut JSContext, document: &Document, now: f64) {
         match *self {
             #[cfg(feature = "devtools")]

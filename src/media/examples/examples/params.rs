@@ -24,8 +24,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
             Default::default(),
         )
         .expect("Failed to create oscillator node");
-    let mut options = GainNodeOptions::default();
-    options.gain = 0.5;
+    let options = GainNodeOptions { gain: 0.5 };
     let gain = context
         .create_node(AudioNodeInit::GainNode(options), Default::default())
         .expect("Failed to create gain node");

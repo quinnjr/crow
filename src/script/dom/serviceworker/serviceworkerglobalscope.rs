@@ -288,7 +288,9 @@ impl ServiceWorkerGlobalScope {
         control_receiver: Receiver<ServiceWorkerControlMsg>,
         closing: Arc<AtomicBool>,
         font_context: Arc<FontContext>,
-        debugger_global: Option<&WorkerDebuggerGlobalScope>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] debugger_global: Option<
+            &WorkerDebuggerGlobalScope,
+        >,
         worker_id: ServiceWorkerId,
         cx: &mut JSContext,
     ) -> DomRoot<ServiceWorkerGlobalScope> {
@@ -327,7 +329,9 @@ impl ServiceWorkerGlobalScope {
         scope_things: ScopeThings,
         own_sender: Sender<ServiceWorkerScriptMsg>,
         receiver: Receiver<ServiceWorkerScriptMsg>,
-        devtools_receiver: Option<GenericReceiver<WorkerDevtoolsControlMsg>>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] devtools_receiver: Option<
+            GenericReceiver<WorkerDevtoolsControlMsg>,
+        >,
         swmanager_sender: GenericSender<ServiceWorkerMsg>,
         scope_url: ServoUrl,
         control_receiver: Receiver<ServiceWorkerControlMsg>,

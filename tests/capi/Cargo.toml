@@ -14,5 +14,7 @@ name = "crow_capi_tests"
 path = "lib.rs"
 
 [build-dependencies]
-cc = "1"
+cc = { workspace = true }
 
+[lints]
+workspace = true

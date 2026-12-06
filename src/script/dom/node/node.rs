@@ -52,11 +52,12 @@ use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLEle
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
     GetRootNodeOptions, NodeConstants, NodeMethods,
 };
+#[cfg(feature = "devtools")]
 use crate::script::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
 use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
-use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::{
-    ShadowRootMode, SlotAssignmentMode,
-};
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRootMode;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::SlotAssignmentMode;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::NodeOrString;
 use crate::script::dom::bindings::conversions::{self, DerivedFrom};

@@ -64,9 +64,11 @@ use crate::background_hang_monitor_api::{
 };
 use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::base::generic_channel::GenericSender;
+#[cfg(feature = "devtools")]
+use crate::base::id::WorkerId;
 use crate::base::id::{
     BrowsingContextId, HistoryStateId, PipelineId, PipelineNamespace, ScriptEventLoopId,
-    ServiceWorkerId, WebViewId, WorkerId,
+    ServiceWorkerId, WebViewId,
 };
 use crate::base::threadboost::{BoostAffinity, ThreadPriority};
 use crate::base::{Epoch, generic_channel};
@@ -114,6 +116,7 @@ use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos, PipelineExitSource}
 use crate::profile_traits::mem::{ProcessReports, ReportsChan, perform_memory_report};
 use crate::profile_traits::time::ProfilerCategory;
 use crate::profile_traits::time_profile;
+#[cfg(feature = "devtools")]
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -122,7 +125,9 @@ use crate::script::dom::bindings::conversions::{
 };
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::refcounted::{LivePromiseReferences, Trusted};
-use crate::script::dom::bindings::root::{Dom, DomRoot};
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::root::Dom;
+use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::csp::{CspReporting, GlobalCspReporting, Violation};
 use crate::script::dom::customelementregistry::{
@@ -135,8 +140,10 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::html::htmliframeelement::{
     HTMLIFrameElement, IframeContext, ProcessingMode,
 };
+#[cfg(feature = "devtools")]
+use crate::script::dom::node::Node;
+use crate::script::dom::node::NodeTraits;
 use crate::script::dom::node::focus::FocusTrigger;
-use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::servoparser::{ParserContext, ServoParser};
 #[cfg(feature = "devtools")]
 use crate::script::dom::types::DebuggerGlobalScope;
@@ -874,6 +881,7 @@ impl ScriptThread {
 
         // SAFETY: We ensure that only one JSContext exists in this thread.
         // This is the first one and the only one
+        #[cfg_attr(not(feature = "devtools"), expect(unused_mut))]
         let mut cx = unsafe { runtime.cx() };
 
         unsafe {
@@ -3404,6 +3412,7 @@ impl ScriptThread {
     }
 
     /// Handles animation tick requested during testing.
+    #[cfg(feature = "testbinding")]
     pub(crate) fn handle_tick_all_animations_for_testing(no_gc: &NoGC, id: PipelineId) {
         with_script_thread(|script_thread| {
             let Some(document) = script_thread.documents.borrow().find_document(id) else {

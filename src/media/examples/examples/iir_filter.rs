@@ -76,7 +76,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
         );
         print!(
             "GetFrequencyResponse for freqs: {:?}\n mag: {:?}\n phase: {:?}",
-            &freqs, &mag, &phase
+            freqs, mag, phase
         );
     }
 }

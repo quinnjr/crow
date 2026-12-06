@@ -36,13 +36,9 @@ fn run_example(servo_media: Arc<ServoMedia>) {
         )
         .expect("Failed to create ConstantSourceNode node");
 
-    let mut gain_options = GainNodeOptions::default();
-    gain_options.gain = 0.0;
+    let gain_options = GainNodeOptions { gain: 0.0 };
     let gain = context
-        .create_node(
-            AudioNodeInit::GainNode(gain_options.clone()),
-            Default::default(),
-        )
+        .create_node(AudioNodeInit::GainNode(gain_options), Default::default())
         .expect("Failed to create gain node");
 
     let osc = context

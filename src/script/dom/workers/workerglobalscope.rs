@@ -28,7 +28,9 @@ use style::Atom;
 use uuid::Uuid;
 
 use crate::base::cross_process_instant::CrossProcessInstant;
-use crate::base::generic_channel::{GenericSend, GenericSender, RoutedReceiver};
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericSender;
+use crate::base::generic_channel::{GenericSend, RoutedReceiver};
 use crate::base::id::{PipelineId, PipelineNamespace, WorkerId};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLChan;
@@ -427,7 +429,9 @@ impl WorkerGlobalScope {
         worker_type: WorkerType,
         worker_url: ServoUrl,
         runtime: Runtime,
-        devtools_receiver: Option<RoutedReceiver<WorkerDevtoolsControlMsg>>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] devtools_receiver: Option<
+            RoutedReceiver<WorkerDevtoolsControlMsg>,
+        >,
         closing: Arc<AtomicBool>,
         #[cfg(feature = "webgpu")] gpu_id_hub: Arc<IdentityHub>,
         insecure_requests_policy: InsecureRequestsPolicy,

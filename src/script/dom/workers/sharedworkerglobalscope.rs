@@ -20,7 +20,9 @@ use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
-use crate::base::generic_channel::{GenericReceiver, RoutedReceiver};
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::RoutedReceiver;
 use crate::base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
 use crate::constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit, WorkerScriptLoadOrigin};
 #[cfg(feature = "devtools")]
@@ -254,7 +256,9 @@ impl SharedWorkerGlobalScope {
         control_receiver: Receiver<SharedWorkerControlMsg>,
         insecure_requests_policy: InsecureRequestsPolicy,
         font_context: Arc<FontContext>,
-        debugger_global: Option<&WorkerDebuggerGlobalScope>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] debugger_global: Option<
+            &WorkerDebuggerGlobalScope,
+        >,
         storage_key: SharedWorkerStorageKey,
         constructor_origin: ImmutableOrigin,
         constructor_url: ServoUrl,
@@ -420,6 +424,7 @@ impl SharedWorkerGlobalScope {
 
                 let WorkerScriptLoadOrigin {
                     referrer_url,
+                    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
                     pipeline_id,
                     network_partition_key,
                     ..
@@ -475,8 +480,7 @@ impl SharedWorkerGlobalScope {
                     )
                 };
                 #[cfg(not(feature = "devtools"))]
-                let (devtools_mpsc_port, debugger_global_for_scope, devtools_enabled) =
-                    (None, None, false);
+                let (devtools_mpsc_port, debugger_global_for_scope) = (None, None);
                 // Step 3. Let origin be a unique opaque origin if worker global scope's url's scheme is "data"; otherwise outside settings's origin.
                 if worker_url.scheme() == "data" {
                     if is_secure_context {

@@ -18,8 +18,10 @@ fn run_example(servo_media: Arc<ServoMedia>) {
         .create_audio_context(&ClientContextId::build(1, 1), Default::default())
         .unwrap();
     let context = context.lock().unwrap();
-    let mut options = OscillatorNodeOptions::default();
-    options.freq = 2.0;
+    let options = OscillatorNodeOptions {
+        freq: 2.0,
+        ..Default::default()
+    };
     let lfo = context
         .create_node(AudioNodeInit::OscillatorNode(options), Default::default())
         .expect("Failed to create oscillator node");
@@ -29,8 +31,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
             Default::default(),
         )
         .expect("Failed to create oscillator node");
-    let mut options = GainNodeOptions::default();
-    options.gain = 100.;
+    let options = GainNodeOptions { gain: 100. };
     let gain = context
         .create_node(AudioNodeInit::GainNode(options), Default::default())
         .expect("Failed to create gain node");

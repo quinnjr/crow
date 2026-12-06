@@ -21,11 +21,13 @@ pub(crate) mod base {
     pub(crate) use js::panic::maybe_resume_unwind;
     #[allow(unused_imports)]
     pub(crate) use js::realm::{AutoRealm, CurrentRealm};
+    #[cfg(any(feature = "subtlecrypto", feature = "testbinding"))]
+    pub(crate) use js::rust::CustomTrace;
     pub(crate) use js::rust::wrappers2::{Call, GetArrayLength, JS_GetElement, JS_SetElement};
     pub(crate) use js::rust::{
-        CustomTrace, HandleObject, HandleValue, MutableHandle, MutableHandleObject,
-        MutableHandleValue,
+        HandleObject, HandleValue, MutableHandle, MutableHandleObject, MutableHandleValue,
     };
+    #[cfg(any(feature = "subtlecrypto", feature = "testbinding"))]
     pub(crate) use js::typedarray;
     pub(crate) use js::typedarray::{
         HeapArrayBuffer, HeapArrayBufferView, HeapFloat32Array, HeapFloat64Array, HeapUint8Array,

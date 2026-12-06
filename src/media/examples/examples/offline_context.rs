@@ -16,9 +16,11 @@ use crow::media::{ClientContextId, ServoMedia};
 fn run_example(servo_media: Arc<ServoMedia>) {
     // Create offline context to process 1024 blocks of a oscillator node produced
     // sine wave.
-    let mut options = <OfflineAudioContextOptions>::default();
-    options.channels = 2;
-    options.length = 1024 * FRAMES_PER_BLOCK_USIZE;
+    let options = OfflineAudioContextOptions {
+        channels: 2,
+        length: 1024 * FRAMES_PER_BLOCK_USIZE,
+        ..Default::default()
+    };
     let sample_rate = options.sample_rate;
     let options = AudioContextOptions::OfflineAudioContext(options);
     let context = servo_media

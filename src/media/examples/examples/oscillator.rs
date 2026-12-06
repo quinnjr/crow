@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use std::f32::consts::PI;
 use std::sync::Arc;
 use std::{thread, time};
 
@@ -11,7 +10,6 @@ use crow::media::audio::audio_node::{
 };
 use crow::media::audio::oscillator_node::OscillatorNodeOptions;
 use crow::media::audio::oscillator_node::OscillatorType::{Sawtooth, Square, Triangle};
-use crow::media::audio::periodic_wave::{PeriodicWave, PeriodicWaveOptions};
 use crow::media::{ClientContextId, ServoMedia};
 
 fn run_waveform(

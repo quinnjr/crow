@@ -60,8 +60,10 @@ use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits
 use crate::script::dom::node::focus::FocusTrigger;
 use crate::script::dom::node::{self, Node, NodeTraits};
 use crate::script::dom::pointerevent::{PointerEvent, PointerId};
+#[cfg(feature = "gamepad")]
+use crate::script::dom::types::GlobalScope;
 use crate::script::dom::types::{
-    Element, Event, EventTarget, GlobalScope, HTMLAnchorElement, HTMLAreaElement, HTMLImageElement,
+    Element, Event, EventTarget, HTMLAnchorElement, HTMLAreaElement, HTMLImageElement,
     HTMLLabelElement, MouseEvent, Touch, TouchEvent, TouchList, WheelEvent, Window,
 };
 use crate::script::dom::window::scrolling_box::{

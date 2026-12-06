@@ -10,10 +10,15 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 
 use log::error;
+#[cfg(feature = "multiprocess")]
 use serde::{Deserialize, Serialize};
 
-use crate::background_hang_monitor_api::{BackgroundHangMonitorControlMsg, HangAlert};
-use crate::base::generic_channel::{GenericReceiver, GenericSender, SendError};
+use crate::background_hang_monitor_api::BackgroundHangMonitorControlMsg;
+#[cfg(feature = "multiprocess")]
+use crate::background_hang_monitor_api::HangAlert;
+#[cfg(feature = "multiprocess")]
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::{GenericSender, SendError};
 use crate::base::id::ScriptEventLoopId;
 #[cfg(feature = "multiprocess")]
 use crate::config::opts::{self, Opts};

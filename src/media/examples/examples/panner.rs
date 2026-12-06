@@ -25,13 +25,15 @@ fn run_example(servo_media: Arc<ServoMedia>) {
             Default::default(),
         )
         .expect("Failed to create oscillator node");
-    let mut options = PannerNodeOptions::default();
-    options.cone_outer_angle = 0.;
-    options.position_x = 100.;
-    options.position_y = 0.;
-    options.position_z = 100.;
-    options.ref_distance = 100.;
-    options.rolloff_factor = 0.01;
+    let options = PannerNodeOptions {
+        cone_outer_angle: 0.,
+        position_x: 100.,
+        position_y: 0.,
+        position_z: 100.,
+        ref_distance: 100.,
+        rolloff_factor: 0.01,
+        ..Default::default()
+    };
     let panner = context
         .create_node(AudioNodeInit::PannerNode(options), Default::default())
         .expect("Failed to create panner node");

@@ -112,6 +112,7 @@ impl XRInputSource {
         &self.session
     }
 
+    #[cfg_attr(not(feature = "gamepad"), expect(unused_variables))]
     pub(crate) fn update_gamepad_state(&self, frame: InputFrame) {
         #[cfg(feature = "gamepad")]
         {

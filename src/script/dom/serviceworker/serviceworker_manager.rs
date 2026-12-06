@@ -796,7 +796,7 @@ impl ServiceWorkerManager {
 fn update_serviceworker(
     own_sender: GenericSender<ServiceWorkerMsg>,
     scope_url: ServoUrl,
-    mut scope_things: ScopeThings,
+    #[cfg_attr(not(feature = "devtools"), expect(unused_mut))] mut scope_things: ScopeThings,
     font_context: Arc<FontContext>,
 ) -> (
     ServiceWorker,
