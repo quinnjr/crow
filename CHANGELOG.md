@@ -142,6 +142,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
     `RUST_LOG` filters.
 - The media examples package is renamed from `servo-media-examples` to
   `crow-media-examples`.
+- The C API package is renamed from `servo-capi` to `crow-capi`. Its library
+  is `crow_capi` (`libcrow_capi.so`, `crow_capi.dll`, `libcrow_capi.dylib`) and
+  its header is installed as `crow/crow_capi.h`, in place of `servo_capi` and
+  `servo/servo_capi.h`. The C functions and types keep their names. Its test
+  package is `crow-capi-tests`.
 - The procedural macro packages servo-dom-struct, servo-jstraceable-derive,
   servo-deny-public-fields, servo-config-macro, servo-media-derive and
   servo-tracing are merged into one `crow-macros` package. `crow::servo_tracing`
