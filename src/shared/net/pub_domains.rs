@@ -16,12 +16,13 @@
 use std::iter::FromIterator;
 use std::sync::LazyLock;
 
-use embedder_traits::resources::{self, Resource};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
-use servo_url::{Host, ImmutableOrigin, ServoUrl};
+
+use crate::embedder_traits::resources::{self, Resource};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::url::{Host, ImmutableOrigin, ServoUrl};
 
 // We can use FxHash here.
 // The list is given by publicsuffix.org so an attack is highly unlikely

@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use svgtypes::Color as SvgColor;
 
-use crate::model::document::{GradientDef, PatternDef};
-use crate::model::units::Id;
+use crate::svg::model::document::{GradientDef, PatternDef};
+use crate::svg::model::units::Id;
 
 pub enum PaintServer {
     Solid(SvgColor),

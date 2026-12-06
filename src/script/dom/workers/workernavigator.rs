@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use servo_config::pref;
 
+use crate::config::pref;
 use crate::script::dom::bindings::codegen::Bindings::WorkerNavigatorBinding::WorkerNavigatorMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};

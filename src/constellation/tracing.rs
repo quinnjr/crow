@@ -36,9 +36,8 @@ pub(crate) trait LogTarget {
 }
 
 mod from_embedder {
-    use embedder_traits::{InputEvent, InputEventAndId};
-
     use super::LogTarget;
+    use crate::embedder_traits::{InputEvent, InputEventAndId};
 
     macro_rules! target {
         ($($name:literal)+) => {

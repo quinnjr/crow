@@ -49,23 +49,23 @@ mod enabled {
     use bytes::Bytes;
     use crossbeam_channel::Sender;
     use http::{HeaderMap, Method};
-    use hyper_serde::Serde;
     use log::error;
-    use servo_base::id::{BrowsingContextId, PipelineId};
-    use servo_config::pref;
-    use servo_url::ServoUrl;
     use uuid::Uuid;
 
+    use crate::base::id::{BrowsingContextId, PipelineId};
+    use crate::config::pref;
     use crate::devtools_traits::{
         ChromeToDevtoolsControlMsg, DevtoolsControlMsg, HttpRequest as DevtoolsHttpRequest,
         HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
         NetworkEvent, SecurityInfoUpdate,
     };
+    use crate::hyper_serde::Serde;
     use crate::net::fetch::methods::FetchContext;
     use crate::net_traits::Metadata;
     use crate::net_traits::http_status::HttpStatus;
     use crate::net_traits::request::{Destination, Request};
     use crate::net_traits::response::{CacheState, Response};
+    use crate::url::ServoUrl;
 
     #[derive(Default)]
     pub(crate) struct DevtoolsBodyBuffer {

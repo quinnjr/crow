@@ -2,16 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{
-    CommandBufferDescriptor, CommandEncoderCommand, CommandEncoderDescriptor, DebugCommand,
-    PassChannel, RenderPassColorAttachment, RenderPassDepthStencilAttachment, WebGPU,
-    WebGPUCommandBuffer, WebGPUCommandEncoder, WebGPUComputePass, WebGPUDevice, WebGPURenderPass,
-    WebGPURequest,
-};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -38,6 +31,12 @@ use crate::script_webgpu::gpuconvert::{
 use crate::script_webgpu::gpuqueryset::GPUQuerySet;
 use crate::script_webgpu::gpurenderpassencoder::GPURenderPassEncoder;
 use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{
+    CommandBufferDescriptor, CommandEncoderCommand, CommandEncoderDescriptor, DebugCommand,
+    PassChannel, RenderPassColorAttachment, RenderPassDepthStencilAttachment, WebGPU,
+    WebGPUCommandBuffer, WebGPUCommandEncoder, WebGPUComputePass, WebGPUDevice, WebGPURenderPass,
+    WebGPURequest,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUCommandEncoder {

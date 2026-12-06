@@ -11,6 +11,8 @@ mod tracing;
 
 mod broadcastchannel;
 mod browsingcontext;
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 mod constellation;
 mod constellation_webview;
 mod embedder;

@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Rect;
 use js::context::JSContext;
-use webxr_api::Viewport;
 
 use crate::script::dom::bindings::codegen::Bindings::XRViewportBinding::XRViewportMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::Viewport;
 
 #[dom_struct]
 pub(crate) struct XRViewport {

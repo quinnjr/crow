@@ -2,16 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-#[cfg(feature = "gamepad")]
-use embedder_traits::GamepadSupportedHapticEffects;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::MutableHandleValue;
-use webxr_api::{Handedness, InputFrame, InputId, InputSource, TargetRayMode};
 
+#[cfg(feature = "gamepad")]
+use crate::embedder_traits::GamepadSupportedHapticEffects;
 use crate::script::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
     XRHandedness, XRInputSourceMethods, XRTargetRayMode,
 };
@@ -27,6 +26,7 @@ use crate::script::realms::enter_auto_realm;
 #[cfg(feature = "gamepad")]
 use crate::script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingType;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{Handedness, InputFrame, InputId, InputSource, TargetRayMode};
 
 #[dom_struct]
 pub(crate) struct XRInputSource {
@@ -112,6 +112,7 @@ impl XRInputSource {
         &self.session
     }
 
+    #[cfg_attr(not(feature = "gamepad"), expect(unused_variables))]
     pub(crate) fn update_gamepad_state(&self, frame: InputFrame) {
         #[cfg(feature = "gamepad")]
         {

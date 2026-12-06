@@ -11,37 +11,37 @@ use accesskit::{
     TreeInfo, TreeUpdate, Uuid as AccesskitUuid,
 };
 use dpi::PhysicalSize;
-use embedder_traits::{
+use euclid::{Scale, Size2D};
+use image::RgbaImage;
+use log::debug;
+use style_traits::CSSPixel;
+use url::Url;
+use webrender_api::units::{DeviceIntRect, DevicePixel, DevicePoint, DeviceSize};
+
+use crate::base::Epoch;
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::WebViewId;
+use crate::clipboard_delegate::{ClipboardDelegate, DefaultClipboardDelegate};
+use crate::config::pref;
+use crate::constellation_traits::{
+    EmbedderToConstellationMessage, HistoryTraversalSource, SessionHistoryTraversalRequest,
+    TraversalDirection,
+};
+use crate::embedder_traits::{
     ContextMenuAction, ContextMenuItem, Cursor, EmbedderControlId, EmbedderControlRequest, Image,
     InputEvent, InputEventAndId, InputEventId, JSValue, JavaScriptEvaluationError, LoadStatus,
     MediaSessionActionType, NewWebViewDetails, ScreenGeometry, ScreenshotCaptureError, Scroll,
     Theme, TraversalId, UrlRequest, ViewportDetails, WebViewPoint, WebViewRect,
 };
-use euclid::{Scale, Size2D};
-use image::RgbaImage;
-use log::debug;
-use paint_api::WebViewTrait;
-use paint_api::rendering_context::RenderingContext;
-use servo_base::Epoch;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::WebViewId;
-use servo_config::pref;
-use servo_geometry::DeviceIndependentPixel;
-use servo_url::ServoUrl;
-use style_traits::CSSPixel;
-use url::Url;
-use webrender_api::units::{DeviceIntRect, DevicePixel, DevicePoint, DeviceSize};
-
-use crate::clipboard_delegate::{ClipboardDelegate, DefaultClipboardDelegate};
-use crate::constellation_traits::{
-    EmbedderToConstellationMessage, HistoryTraversalSource, SessionHistoryTraversalRequest,
-    TraversalDirection,
-};
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{DefaultGamepadDelegate, GamepadDelegate};
 use crate::geolocation_delegate::{DefaultGeolocationDelegate, GeolocationDelegate};
+use crate::geometry::DeviceIndependentPixel;
+use crate::paint_api::WebViewTrait;
+use crate::paint_api::rendering_context::RenderingContext;
 use crate::responders::AutomaticResponder;
 use crate::servo::PendingHandledInputEvent;
+use crate::url::ServoUrl;
 use crate::webview_delegate::{
     CreateNewWebViewRequest, DefaultWebViewDelegate, TooltipControl, WebViewDelegate,
 };

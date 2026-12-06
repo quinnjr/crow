@@ -10,18 +10,17 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, after};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, RawJSContext};
 use js::jsapi::JS_AddInterruptCallback;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use rand::random;
-use servo_base::generic_channel::{GenericReceiver, GenericSend, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineId, ServiceWorkerId};
-use servo_config::pref;
-use servo_url::{MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 
+use crate::base::generic_channel::{GenericReceiver, GenericSend, GenericSender, RoutedReceiver};
+use crate::base::id::{PipelineId, ServiceWorkerId};
+use crate::config::pref;
 use crate::constellation_traits::{
     ScopeThings, ServiceWorkerMsg, WorkerGlobalScopeInit, WorkerScriptLoadOrigin,
 };
@@ -73,6 +72,7 @@ use crate::script::scripting::fetching_options::ScriptFetchOptions;
 use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
 use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
 use crate::script_bindings::interfaces::HasOrigin;
+use crate::url::{MutableOrigin, ServoUrl};
 
 /// Messages used to control service worker event loop
 #[derive(MallocSizeOf)]
@@ -288,7 +288,9 @@ impl ServiceWorkerGlobalScope {
         control_receiver: Receiver<ServiceWorkerControlMsg>,
         closing: Arc<AtomicBool>,
         font_context: Arc<FontContext>,
-        debugger_global: Option<&WorkerDebuggerGlobalScope>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] debugger_global: Option<
+            &WorkerDebuggerGlobalScope,
+        >,
         worker_id: ServiceWorkerId,
         cx: &mut JSContext,
     ) -> DomRoot<ServiceWorkerGlobalScope> {
@@ -327,7 +329,9 @@ impl ServiceWorkerGlobalScope {
         scope_things: ScopeThings,
         own_sender: Sender<ServiceWorkerScriptMsg>,
         receiver: Receiver<ServiceWorkerScriptMsg>,
-        devtools_receiver: Option<GenericReceiver<WorkerDevtoolsControlMsg>>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] devtools_receiver: Option<
+            GenericReceiver<WorkerDevtoolsControlMsg>,
+        >,
         swmanager_sender: GenericSender<ServiceWorkerMsg>,
         scope_url: ServoUrl,
         control_receiver: Receiver<ServiceWorkerControlMsg>,
@@ -383,7 +387,7 @@ impl ServiceWorkerGlobalScope {
 
                 // Service workers are time limited
                 // https://w3c.github.io/ServiceWorker/#service-worker-lifetime
-                let sw_lifetime_timeout = pref!(dom_serviceworker_timeout_seconds) as u64;
+                let sw_lifetime_timeout = pref!(dom_serviceworker_timeout_seconds);
                 let time_out_port = after(Duration::new(sw_lifetime_timeout, 0));
 
                 #[cfg(feature = "devtools")]

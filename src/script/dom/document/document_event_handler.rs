@@ -8,17 +8,6 @@ use std::f64::consts::PI;
 use std::mem;
 use std::time::{Duration, Instant};
 
-use embedder_traits::{
-    Cursor, EditingAction, EmbedderMsg, ImeEvent, InputEvent, InputEventId, InputEventOutcome,
-    InputEventResult, KeyboardEvent as EmbedderKeyboardEvent, MouseButton, MouseButtonAction,
-    MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, TouchEvent as EmbedderTouchEvent,
-    TouchEventType, TouchId, TouchPointerType, UntrustedNodeAddress,
-    WheelEvent as EmbedderWheelEvent,
-};
-#[cfg(feature = "gamepad")]
-use embedder_traits::{
-    GamepadEvent as EmbedderGamepadEvent, GamepadSupportedHapticEffects, GamepadUpdateType,
-};
 use euclid::{Point2D, Vector2D};
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
@@ -26,14 +15,24 @@ use keyboard_types::{
     Code, Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey,
 };
 use rustc_hash::FxHashMap;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::Atom;
 use style_traits::CSSPixel;
 use webrender_api::ExternalScrollId;
 
+use crate::config::pref;
 use crate::constellation_traits::{
     KeyboardScroll, LoadData, NavigationHistoryBehavior, ScriptToConstellationMessage,
+};
+use crate::embedder_traits::{
+    Cursor, EditingAction, EmbedderMsg, ImeEvent, InputEvent, InputEventId, InputEventOutcome,
+    InputEventResult, KeyboardEvent as EmbedderKeyboardEvent, MouseButton, MouseButtonAction,
+    MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, TouchEvent as EmbedderTouchEvent,
+    TouchEventType, TouchId, TouchPointerType, UntrustedNodeAddress,
+    WheelEvent as EmbedderWheelEvent,
+};
+#[cfg(feature = "gamepad")]
+use crate::embedder_traits::{
+    GamepadEvent as EmbedderGamepadEvent, GamepadSupportedHapticEffects, GamepadUpdateType,
 };
 use crate::layout_api::{HitTestFlags, ScrollContainerQueryFlags, node_id_from_scroll_id};
 #[cfg(feature = "gamepad")]
@@ -61,8 +60,10 @@ use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits
 use crate::script::dom::node::focus::FocusTrigger;
 use crate::script::dom::node::{self, Node, NodeTraits};
 use crate::script::dom::pointerevent::{PointerEvent, PointerId};
+#[cfg(feature = "gamepad")]
+use crate::script::dom::types::GlobalScope;
 use crate::script::dom::types::{
-    Element, Event, EventTarget, GlobalScope, HTMLAnchorElement, HTMLAreaElement, HTMLImageElement,
+    Element, Event, EventTarget, HTMLAnchorElement, HTMLAreaElement, HTMLImageElement,
     HTMLLabelElement, MouseEvent, Touch, TouchEvent, TouchList, WheelEvent, Window,
 };
 use crate::script::dom::window::scrolling_box::{
@@ -89,6 +90,7 @@ use crate::script_bindings::num::Finite;
 use crate::script_bindings::root::{Dom, DomRoot, DomSlice};
 use crate::script_bindings::str::DOMString;
 use crate::script_traits::{ConstellationInputEvent, MouseButtons};
+use crate::url::ServoUrl;
 
 /// A data structure used for tracking the state of a particular mouse button's clicks.
 /// This is used to determine when to fire click events and for click counting. Click
@@ -147,9 +149,8 @@ impl MouseClickTracker {
             return;
         };
 
-        let double_click_timeout =
-            Duration::from_millis(pref!(dom_document_dblclick_timeout) as u64);
-        let double_click_distance_threshold = pref!(dom_document_dblclick_dist) as u64;
+        let double_click_timeout = Duration::from_millis(pref!(dom_document_dblclick_timeout));
+        let double_click_distance_threshold = pref!(dom_document_dblclick_dist);
 
         // Calculate distance between this click and the previous click.
         let line = point_in_frame - previous_point;
@@ -1120,8 +1121,8 @@ impl DocumentEventHandler {
         }
 
         let mouse_event_type = match mouse_button_event.action {
-            embedder_traits::MouseButtonAction::Up => atom!("mouseup"),
-            embedder_traits::MouseButtonAction::Down => atom!("mousedown"),
+            crate::embedder_traits::MouseButtonAction::Up => atom!("mouseup"),
+            crate::embedder_traits::MouseButtonAction::Down => atom!("mousedown"),
         };
 
         let mouse_button = mouse_button_event.button;

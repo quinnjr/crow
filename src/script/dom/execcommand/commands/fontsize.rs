@@ -4,11 +4,11 @@
 
 use app_units::Au;
 use js::context::JSContext;
-use servo_config::pref;
 use style::attr::parse_integer;
 use style::values::computed::CSSPixelLength;
 use style::values::specified::FontSize;
 
+use crate::config::pref;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::document::Document;

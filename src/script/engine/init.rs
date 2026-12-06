@@ -3,8 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::jsapi::JSObject;
-use servo_config::pref;
 
+use crate::config::pref;
 use crate::script::dom::bindings::codegen::RegisterBindings;
 use crate::script::dom::bindings::conversions::is_dom_proxy;
 use crate::script::dom::bindings::utils::is_platform_object_static;
@@ -154,7 +154,7 @@ fn jit_forbidden() -> bool {
 }
 
 #[expect(unsafe_code)]
-#[servo_tracing::instrument(name = "script::init")]
+#[crow_macros::instrument(name = "script::init")]
 pub fn init() -> JSEngineSetup {
     if pref!(js_disable_jit) || jit_forbidden() {
         let reason = if pref!(js_disable_jit) {

@@ -10,7 +10,8 @@ use std::time::Duration;
 use std::{fmt, mem};
 
 use serde::{Deserialize, Serialize};
-use servo_base::id::ScriptEventLoopId;
+
+use crate::base::id::ScriptEventLoopId;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 /// The equivalent of crow::script::script_runtime::ScriptEventCategory

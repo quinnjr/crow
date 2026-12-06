@@ -4,5 +4,5 @@
 
 #[test]
 fn c_integration_tests() {
-    servo_capi_tests::c_integration_tests();
+    crow_capi_tests::c_integration_tests();
 }

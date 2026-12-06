@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleValue;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::MutableHandleValue;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceMeasureBinding::PerformanceMeasureMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;

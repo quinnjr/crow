@@ -12,17 +12,18 @@ use std::thread::{self, JoinHandle};
 
 use content_security_policy::Violation;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
-use servo_base::generic_channel::{GenericReceiver, RoutedReceiver};
-use servo_base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::RoutedReceiver;
+use crate::base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
 use crate::constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit, WorkerScriptLoadOrigin};
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::DevtoolScriptControlMsg;
@@ -73,6 +74,7 @@ use crate::script::tasks::task_source::TaskSourceName;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::interfaces::HasOrigin;
 use crate::script_bindings::trace::RootedTraceableBox;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 #[derive(MallocSizeOf)]
 pub(crate) enum SharedWorkerScriptMsg {
@@ -106,7 +108,7 @@ impl Drop for SharedWorkerRegistrationCleanup {
 }
 
 impl QueuedTaskConversion for SharedWorkerScriptMsg {
-    fn pipeline_id(&self) -> Option<servo_base::id::PipelineId> {
+    fn pipeline_id(&self) -> Option<crate::base::id::PipelineId> {
         None
     }
 
@@ -254,7 +256,9 @@ impl SharedWorkerGlobalScope {
         control_receiver: Receiver<SharedWorkerControlMsg>,
         insecure_requests_policy: InsecureRequestsPolicy,
         font_context: Arc<FontContext>,
-        debugger_global: Option<&WorkerDebuggerGlobalScope>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] debugger_global: Option<
+            &WorkerDebuggerGlobalScope,
+        >,
         storage_key: SharedWorkerStorageKey,
         constructor_origin: ImmutableOrigin,
         constructor_url: ServoUrl,
@@ -420,6 +424,7 @@ impl SharedWorkerGlobalScope {
 
                 let WorkerScriptLoadOrigin {
                     referrer_url,
+                    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
                     pipeline_id,
                     network_partition_key,
                     ..
@@ -475,8 +480,7 @@ impl SharedWorkerGlobalScope {
                     )
                 };
                 #[cfg(not(feature = "devtools"))]
-                let (devtools_mpsc_port, debugger_global_for_scope, devtools_enabled) =
-                    (None, None, false);
+                let (devtools_mpsc_port, debugger_global_for_scope) = (None, None);
                 // Step 3. Let origin be a unique opaque origin if worker global scope's url's scheme is "data"; otherwise outside settings's origin.
                 if worker_url.scheme() == "data" {
                     if is_secure_context {

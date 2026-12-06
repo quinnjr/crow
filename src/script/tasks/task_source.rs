@@ -4,11 +4,11 @@
 
 use std::fmt;
 
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::id::PipelineId;
+use crow_macros::MallocSizeOf;
 use strum::VariantArray;
 use stylo_atoms::Atom;
 
+use crate::base::id::PipelineId;
 use crate::script::dom::bindings::refcounted::Trusted;
 use crate::script::dom::event::{EventBubbles, EventCancelable, EventTask, SimpleEventTask};
 use crate::script::dom::eventtarget::EventTarget;

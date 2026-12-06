@@ -4,17 +4,17 @@
 
 use app_units::Au;
 use euclid::default::Point2D;
-use fonts_traits::FontFaceRuleInfo;
-use fonts_traits::tag::{
-    AFRC, CALT, CLIG, CWSH, DLIG, FRAC, FWID, HIST, HLIG, JP04, JP78, JP83, JP90, KERN, LIGA, LNUM,
-    NALT, ONUM, ORDN, ORNM, PNUM, PWID, RUBY, SALT, SMPL, SUBS, SUPS, SWSH, TNUM, TRAD, ZERO,
-};
 use read_fonts::types::Tag;
 use rustc_hash::FxHashMap;
 use style::computed_values::font_variant_position::T as FontVariantPosition;
 use style::values::computed::{FontVariantEastAsian, FontVariantLigatures, FontVariantNumeric};
 
 use crate::fonts::{GlyphId, ShapingFlags, ShapingOptions};
+use crate::fonts_traits::FontFaceRuleInfo;
+use crate::fonts_traits::tag::{
+    AFRC, CALT, CLIG, CWSH, DLIG, FRAC, FWID, HIST, HLIG, JP04, JP78, JP83, JP90, KERN, LIGA, LNUM,
+    NALT, ONUM, ORDN, ORNM, PNUM, PWID, RUBY, SALT, SMPL, SUBS, SUPS, SWSH, TNUM, TRAD, ZERO,
+};
 
 #[cfg(all(not(feature = "harfbuzz"), not(feature = "harfrust")))]
 compile_error!(
@@ -56,7 +56,7 @@ mod dynamic {
 
     impl DynShaper {
         pub(crate) fn new(font: &Font) -> Self {
-            match servo_config::pref!(fonts_shaping_backend).as_ref() {
+            match crate::config::pref!(fonts_shaping_backend).as_ref() {
                 "" | "harfrust" => Self::HarfRust(super::HarfRustShaper::new(font)),
                 "harfbuzz" => Self::HarfBuzz(super::HarfBuzzShaper::new(font)),
                 "compare" => Self::Compare(super::CompareShaper::new(font)),

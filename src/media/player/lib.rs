@@ -5,20 +5,20 @@
 use std::ops::Range;
 use std::time::Duration;
 
-extern crate servo_media_streams as streams;
-extern crate servo_media_traits;
+use crate::media_streams as streams;
 
 pub mod audio;
 pub mod context;
 pub mod metadata;
 pub mod video;
 
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{self, GenericSender};
-use servo_media_traits::MediaInstance;
 use streams::registry::MediaStreamId;
+
+use crate::base::generic_channel::{self, GenericSender};
+use crate::malloc_size_of::MallocSizeOf;
+use crate::media_traits::MediaInstance;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub enum PlaybackState {

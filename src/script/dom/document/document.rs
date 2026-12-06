@@ -24,14 +24,14 @@ use cookie::Cookie;
 use data_url::mime::Mime;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
-use dom_struct::dom_struct;
-use embedder_traits::{
+use crow_macros::dom_struct;
+use crate::embedder_traits::{
     AllowOrDeny, AnimationState, CustomHandlersAutomationMode, EmbedderMsg, Image, LoadStatus,
     Theme,
 };
 use encoding_rs::{Encoding, UTF_8};
 use html5ever::{LocalName, QualName, local_name, ns};
-use hyper_serde::Serde;
+use crate::hyper_serde::Serde;
 use indexmap::IndexSet;
 use jiff::ZonedDateTime;
 use js::context::{JSContext, NoGC};
@@ -42,7 +42,7 @@ use crate::layout_api::{
     ContainerTimingRecord, LCPCandidate, PendingRestyle, ReflowGoal, ReflowPhasesRun,
     ReflowStatistics, RestyleReason, ScrollContainerQueryFlags, TrustedNodeAddress,
 };
-use malloc_size_of::MallocSizeOfOps;
+use crate::malloc_size_of::MallocSizeOfOps;
 use crate::metrics::{InteractiveFlag, InteractiveWindow, ProgressiveWebMetrics};
 use crate::net_traits::CookieSource::NonHTTP;
 use crate::net_traits::CoreResourceMsg::{GetCookieStringForUrl, SetCookiesForUrl};
@@ -54,11 +54,11 @@ use crate::net_traits::request::{
     UpgradeInsecureNavigations,
 };
 use crate::net_traits::{ReferrerPolicy, ResourceFetchTiming};
-use paint_api::display_list::PaintTimingInfo;
+use crate::paint_api::display_list::PaintTimingInfo;
 use percent_encoding::percent_decode;
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::time::TimerMetadataFrameType;
-use profile_traits::{generic_channel as profile_generic_channel, path};
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::time::TimerMetadataFrameType;
+use crate::profile_traits::{generic_channel as profile_generic_channel, path};
 use regex::bytes::Regex;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use crate::script_bindings::callback::{RootedCallback, ThisReflector};
@@ -70,16 +70,16 @@ use crate::script_bindings::tasks::NonSendTaskBox;
 use crate::script_bindings::trace::CustomTraceable;
 use crate::script_traits::{DocumentActivity, ProgressiveWebMetricType};
 use servo_arc::Arc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSend;
-use servo_base::id::{ContainerTimingID, LCPCandidateID, PipelineId, WebViewId};
-use servo_base::{Epoch, generic_channel};
-use servo_config::pref;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSend;
+use crate::base::id::{ContainerTimingID, LCPCandidateID, PipelineId, WebViewId};
+use crate::base::{Epoch, generic_channel};
+use crate::config::pref;
 use crate::constellation_traits::{
     NavigationHistoryBehavior, PaintMetricEvent, ScriptToConstellationMessage,
 };
-use servo_media::{ClientContextId, ServoMedia};
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
+use crate::media::{ClientContextId, ServoMedia};
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::attr::AttrValue;
 use style::context::QuirksMode;
 use style::dom::OpaqueNode;
@@ -91,6 +91,7 @@ use style::stylesheet_set::DocumentStylesheetSet;
 use style::stylesheets::{Origin, OriginSet, Stylesheet};
 use style::stylist::Stylist;
 use stylo_atoms::Atom;
+#[cfg(feature = "testbinding")]
 use time::Duration as TimeDuration;
 use url::{Host, Position};
 
@@ -2586,6 +2587,7 @@ impl Document {
     }
 
     /// Step 9 of <https://html.spec.whatwg.org/multipage/#the-end>
+    #[cfg_attr(not(feature = "webxr"), expect(unused_variables))]
     fn queue_document_completion(&self, cx: &mut JSContext) {
         // The initial about:blank document passes through
         // https://html.spec.whatwg.org/multipage/#creating-a-new-browsing-context
@@ -3740,7 +3742,7 @@ impl Document {
         url::Url::options()
             .base_url(Some(base_url.as_url()))
             .encoding_override(Some(&|input| {
-                servo_url::encoding::encode_as_url_query_string(input, encoding)
+                crate::url::encoding::encode_as_url_query_string(input, encoding)
             }))
             .parse(url)
             .map(ServoUrl::from)
@@ -5306,6 +5308,7 @@ impl Document {
             .collect()
     }
 
+    #[cfg(feature = "testbinding")]
     pub(crate) fn advance_animation_timeline_for_testing(&self, delta: TimeDuration) {
         self.timeline.advance_specific(delta);
         let current_timeline_value = self.current_animation_timeline_value();
@@ -7730,6 +7733,7 @@ pub(crate) enum AnimationFrameCallback {
 impl js::gc::Rootable for AnimationFrameCallback {}
 
 impl AnimationFrameCallback {
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
     fn call(&self, cx: &mut JSContext, document: &Document, now: f64) {
         match *self {
             #[cfg(feature = "devtools")]

@@ -14,6 +14,7 @@ mod font_context {
     use std::thread;
 
     use app_units::Au;
+    use crow::base::generic_channel::{self, GenericReceiver};
     use crow::fonts::{
         FallbackFontSelectionOptions, FontContext, FontDescriptor, FontFamilyDescriptor,
         FontIdentifier, FontSearchScope, FontTemplate, FontTemplateDescriptor, FontTemplates,
@@ -21,11 +22,10 @@ mod font_context {
         SystemFontServiceProxySender, fallback_font_families,
     };
     use crow::net_traits::ResourceThreads;
+    use crow::paint_api::CrossProcessPaintApi;
     use icu_locale_core::subtags::Language;
-    use paint_api::CrossProcessPaintApi;
     use parking_lot::Mutex;
     use servo_arc::Arc as ServoArc;
-    use servo_base::generic_channel::{self, GenericReceiver};
     use skrifa::font::Blob;
     use style::ArcSlice;
     use style::computed_values::font_optical_sizing::T as FontOpticalSizing;

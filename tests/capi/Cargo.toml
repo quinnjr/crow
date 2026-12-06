@@ -1,5 +1,5 @@
 [package]
-name = "servo-capi-tests"
+name = "crow-capi-tests"
 version.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -7,12 +7,14 @@ edition.workspace = true
 publish = false # This crate is only for testing.
 rust-version.workspace = true
 repository.workspace = true
-description = "Integration tests for C API of servo"
+description = "Integration tests for the C API of Crow"
 
 [lib]
-name = "servo_capi_tests"
+name = "crow_capi_tests"
 path = "lib.rs"
 
 [build-dependencies]
-cc = "1"
+cc = { workspace = true }
 
+[lints]
+workspace = true

@@ -5,12 +5,10 @@
 // https://www.khronos.org/registry/webgl/specs/latest/1.0/webgl.idl
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 #[cfg(feature = "webxr")]
 use euclid::Size2D;
 use js::context::JSContext;
-#[cfg(feature = "webxr")]
-use webxr_api::Viewport;
 
 use crate::canvas_traits::webgl::{
     TexComponentType, TexFormat, WebGLCommand, WebGLError, WebGLFramebufferBindingRequest,
@@ -32,6 +30,8 @@ use crate::script::dom::xrsession::XRSession;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::reflect_dom_object;
 use crate::script_bindings::weakref::WeakRef;
+#[cfg(feature = "webxr")]
+use crate::webxr_api::Viewport;
 
 pub(crate) enum CompleteForRendering {
     Complete,

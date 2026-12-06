@@ -2,14 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Box2D;
 use js::context::JSContext;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 use webrender_api::units::LayoutPixel;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceContainerTimingBinding::PerformanceContainerTimingMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;

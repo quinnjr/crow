@@ -2,14 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{
-    BindingCommand, BufferSize, DebugCommand, IndexFormat, RenderCommand, RenderPassEncoderCommand,
-    WebGPU, WebGPURenderPass, WebGPURequest,
-};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -32,6 +27,10 @@ use crate::script_webgpu::gpuconvert::WebGPUTryConvert;
 use crate::script_webgpu::gpurenderbundle::GPURenderBundle;
 use crate::script_webgpu::gpurenderpipeline::GPURenderPipeline;
 use crate::script_webgpu::traits::{Equivalence, WebGPUPromise};
+use crate::webgpu_traits::{
+    BindingCommand, BufferSize, DebugCommand, IndexFormat, RenderCommand, RenderPassEncoderCommand,
+    WebGPU, WebGPURenderPass, WebGPURequest,
+};
 
 #[derive(MallocSizeOf)]
 struct DroppableGPURenderPassEncoder {

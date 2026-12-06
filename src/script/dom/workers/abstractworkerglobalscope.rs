@@ -6,8 +6,8 @@
 
 use crossbeam_channel::{Receiver, Select};
 use rustc_hash::FxHashSet;
-use servo_base::generic_channel::RoutedReceiver;
 
+use crate::base::generic_channel::RoutedReceiver;
 use crate::constellation_traits::WorkerAnimationFrameTick;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::DevtoolScriptControlMsg;

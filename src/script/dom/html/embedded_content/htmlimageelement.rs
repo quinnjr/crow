@@ -8,20 +8,17 @@ use std::sync::Arc;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Point2D;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use mime::{self, Mime};
 use num_traits::ToPrimitive;
-use pixels::{CorsStatus, ImageMetadata, Snapshot};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_url::ServoUrl;
-use servo_url::origin::MutableOrigin;
 use style::Atom;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto, parse_unsigned_integer};
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::layout_api::BoxAreaType;
 use crate::net_traits::image_cache::{
     Image, ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
@@ -30,6 +27,7 @@ use crate::net_traits::request::{CorsSettings, Destination, Initiator, RequestId
 use crate::net_traits::{
     FetchMetadata, FetchResponseMsg, NetworkError, ReferrerPolicy, ResourceFetchTiming,
 };
+use crate::pixels::{CorsStatus, ImageMetadata, Snapshot};
 use crate::script::dom::activation::Activatable;
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
 use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRect_Binding::DOMRectMethods;
@@ -81,6 +79,8 @@ use crate::script::fetch::network_listener::{self, FetchResponseListener, Resour
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
 use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
+use crate::url::origin::MutableOrigin;
 
 /// <https://html.spec.whatwg.org/multipage/#img-req-state>
 #[derive(Clone, Copy, Default, JSTraceable, MallocSizeOf)]

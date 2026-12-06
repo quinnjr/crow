@@ -4,11 +4,9 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{Error, ErrorFilter};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
@@ -24,6 +22,7 @@ use crate::script_webgpu::gpuinternalerror::GPUInternalError;
 use crate::script_webgpu::gpuoutofmemoryerror::GPUOutOfMemoryError;
 use crate::script_webgpu::gpuvalidationerror::GPUValidationError;
 use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::{Error, ErrorFilter};
 
 #[dom_struct]
 pub struct GPUError<D: DomTypes> {

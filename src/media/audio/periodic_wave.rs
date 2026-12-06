@@ -6,13 +6,13 @@ use std::f32::consts::PI as PI_32;
 use std::f64::consts::PI;
 use std::iter::zip;
 
+use crow_macros::MallocSizeOf;
 use log::error;
-use malloc_size_of_derive::MallocSizeOf;
 use num_complex::Complex32;
 use num_traits::Zero;
 use realfft::RealFftPlanner;
 
-use crate::oscillator_node::OscillatorType;
+use crate::media_audio::oscillator_node::OscillatorType;
 
 // https://webaudio.github.io/web-audio-api/#PeriodicWave
 // A conforming implementation must support up to at least 8192 elements

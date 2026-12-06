@@ -32,7 +32,7 @@ use crate::script_bindings::codegen::GenericBindings::NodeBinding::{
 };
 use crate::script_bindings::str::DOMString;
 
-pub(crate) type Value = xpath::Value<XPathWrapper<DomRoot<Node>>>;
+pub(crate) type Value = crate::xpath::Value<XPathWrapper<DomRoot<Node>>>;
 
 /// Wrapper type that allows us to define xpath traits on the relevant types,
 /// since they're not defined in `script`.
@@ -41,13 +41,13 @@ pub(crate) struct XPathWrapper<T>(pub T);
 
 pub(crate) struct XPathImplementation;
 
-impl xpath::Dom for XPathImplementation {
+impl crate::xpath::Dom for XPathImplementation {
     type Context = JSContext;
     type Node = XPathWrapper<DomRoot<Node>>;
     type NamespaceResolver = XPathWrapper<RootedCallback<XPathNSResolver>>;
 }
 
-impl xpath::Node for XPathWrapper<DomRoot<Node>> {
+impl crate::xpath::Node for XPathWrapper<DomRoot<Node>> {
     type Context = JSContext;
     type ProcessingInstruction = XPathWrapper<DomRoot<ProcessingInstruction>>;
     type Document = XPathWrapper<DomRoot<Document>>;
@@ -174,7 +174,7 @@ impl xpath::Node for XPathWrapper<DomRoot<Node>> {
     }
 }
 
-impl xpath::Document for XPathWrapper<DomRoot<Document>> {
+impl crate::xpath::Document for XPathWrapper<DomRoot<Document>> {
     type Node = XPathWrapper<DomRoot<Node>>;
 
     fn get_element_by_id(
@@ -188,7 +188,7 @@ impl xpath::Document for XPathWrapper<DomRoot<Document>> {
     }
 }
 
-impl xpath::Element for XPathWrapper<DomRoot<Element>> {
+impl crate::xpath::Element for XPathWrapper<DomRoot<Element>> {
     type Context = JSContext;
     type Node = XPathWrapper<DomRoot<Node>>;
     type Attribute = XPathWrapper<DomRoot<Attr>>;
@@ -243,7 +243,7 @@ impl xpath::Element for XPathWrapper<DomRoot<Element>> {
     }
 }
 
-impl xpath::Attribute for XPathWrapper<DomRoot<Attr>> {
+impl crate::xpath::Attribute for XPathWrapper<DomRoot<Attr>> {
     type Node = XPathWrapper<DomRoot<Node>>;
 
     fn as_node(&self) -> Self::Node {
@@ -263,7 +263,7 @@ impl xpath::Attribute for XPathWrapper<DomRoot<Attr>> {
     }
 }
 
-impl xpath::NamespaceResolver for XPathWrapper<RootedCallback<XPathNSResolver>> {
+impl crate::xpath::NamespaceResolver for XPathWrapper<RootedCallback<XPathNSResolver>> {
     type Context = JSContext;
 
     fn resolve_namespace_prefix(&self, cx: &mut JSContext, prefix: &str) -> Option<String> {
@@ -275,7 +275,7 @@ impl xpath::NamespaceResolver for XPathWrapper<RootedCallback<XPathNSResolver>> 
     }
 }
 
-impl xpath::ProcessingInstruction for XPathWrapper<DomRoot<ProcessingInstruction>> {
+impl crate::xpath::ProcessingInstruction for XPathWrapper<DomRoot<ProcessingInstruction>> {
     fn target(&self) -> String {
         self.0.target().to_owned().into()
     }
@@ -292,15 +292,15 @@ pub(crate) fn parse_expression(
     expression: &str,
     resolver: Option<RootedCallback<XPathNSResolver>>,
     is_in_html_document: bool,
-) -> Fallible<xpath::Expression> {
-    xpath::parse(
+) -> Fallible<crate::xpath::Expression> {
+    crate::xpath::parse(
         cx,
         expression,
         resolver.map(XPathWrapper),
         is_in_html_document,
     )
     .map_err(|error| match error {
-        xpath::ParserError::FailedToResolveNamespacePrefix => Error::Namespace(None),
+        crate::xpath::ParserError::FailedToResolveNamespacePrefix => Error::Namespace(None),
         _ => Error::Syntax(Some(format!("Failed to parse XPath expression: {error:?}"))),
     })
 }

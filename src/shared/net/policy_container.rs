@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use content_security_policy::CspList;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::net_traits::ReferrerPolicy;

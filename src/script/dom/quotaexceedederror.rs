@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::gc::HandleObject;
 use rustc_hash::FxHashMap;
-use servo_base::id::{QuotaExceededErrorId, QuotaExceededErrorIndex};
 
+use crate::base::id::{QuotaExceededErrorId, QuotaExceededErrorIndex};
 use crate::constellation_traits::SerializableQuotaExceededError;
 use crate::script::dom::bindings::error::Error;
 use crate::script::dom::types::{DOMException, GlobalScope};

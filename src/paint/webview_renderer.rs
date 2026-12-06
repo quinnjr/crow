@@ -7,22 +7,9 @@ use std::collections::hash_map::Entry;
 use std::rc::Rc;
 
 use crossbeam_channel::Sender;
-use embedder_traits::{
-    AnimationState, InputEvent, InputEventAndId, InputEventId, InputEventResult,
-    PaintHitTestResult, Scroll, TouchEvent, TouchEventType, ViewportDetails, WebViewPoint,
-    WheelEvent,
-};
 use euclid::{Box2D, Rect, Scale, Size2D, Vector2D};
 use log::{debug, warn};
-use malloc_size_of::MallocSizeOf;
-use paint_api::display_list::ScrollType;
-use paint_api::viewport_description::{
-    DEFAULT_PAGE_ZOOM, MAX_PAGE_ZOOM, MIN_PAGE_ZOOM, ViewportDescription,
-};
-use paint_api::{PipelineExitSource, SendableFrameTree, WebViewTrait};
 use rustc_hash::FxHashMap;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_geometry::{DeviceIndependentPixel, FastLayoutTransform, au_rect_to_f32_rect};
 use style_traits::CSSPixel;
 use webrender::RenderApi;
 use webrender_api::units::{
@@ -31,9 +18,17 @@ use webrender_api::units::{
 };
 use webrender_api::{DocumentId, ExternalScrollId, PropertyBindingKey, ScrollLocation};
 
+use crate::base::id::{PipelineId, WebViewId};
 use crate::constellation_traits::{
     EmbedderToConstellationMessage, ScrollStateUpdate, WindowSizeType,
 };
+use crate::embedder_traits::{
+    AnimationState, InputEvent, InputEventAndId, InputEventId, InputEventResult,
+    PaintHitTestResult, Scroll, TouchEvent, TouchEventType, ViewportDetails, WebViewPoint,
+    WheelEvent,
+};
+use crate::geometry::{DeviceIndependentPixel, FastLayoutTransform, au_rect_to_f32_rect};
+use crate::malloc_size_of::MallocSizeOf;
 use crate::paint::paint::RepaintReason;
 use crate::paint::painter::Painter;
 use crate::paint::pinch_zoom::PinchZoom;
@@ -43,6 +38,11 @@ use crate::paint::touch::{
     PanPolicyInput, PendingTouchInputEvent, TouchHandler, TouchIdMoveTracking, TouchMoveAllowed,
     TouchSequenceState,
 };
+use crate::paint_api::display_list::ScrollType;
+use crate::paint_api::viewport_description::{
+    DEFAULT_PAGE_ZOOM, MAX_PAGE_ZOOM, MIN_PAGE_ZOOM, ViewportDescription,
+};
+use crate::paint_api::{PipelineExitSource, SendableFrameTree, WebViewTrait};
 
 #[derive(Clone, Copy)]
 pub(crate) struct ScrollEvent {
@@ -1174,7 +1174,7 @@ impl WebViewRenderer {
 
     pub(crate) fn scroll_trees_memory_usage(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> usize {
         self.pipelines
             .values()

@@ -7,21 +7,21 @@ use std::collections::hash_map::Entry;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBuffer, ArrayBufferU8};
-use servo_base::id::PipelineId;
-use servo_media::audio::context::{
+use uuid::Uuid;
+
+use crate::base::id::PipelineId;
+use crate::media::audio::context::{
     AudioContext, AudioContextOptions, OfflineAudioContextOptions, ProcessingState,
     RealTimeAudioContextOptions,
 };
-use servo_media::audio::decoder::AudioDecoderCallbacksBuilder;
-use servo_media::audio::graph::NodeId;
-use servo_media::{ClientContextId, ServoMedia};
-use uuid::Uuid;
-
+use crate::media::audio::decoder::AudioDecoderCallbacksBuilder;
+use crate::media::audio::graph::NodeId;
+use crate::media::{ClientContextId, ServoMedia};
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::analysernode::AnalyserNode;
 use crate::script::dom::audio::audiobuffer::AudioBuffer;

@@ -4,16 +4,16 @@
 
 use std::sync::{Arc, OnceLock};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Uint8Array};
-use servo_base::generic_channel::GenericCallback;
-use servo_media::audio::analyser_node::AnalysisEngine;
-use servo_media::audio::audio_node::AudioNodeInit;
-use servo_media::audio::block::Block;
-use servo_media::audio::graph::NodeId;
 
+use crate::base::generic_channel::GenericCallback;
+use crate::media::audio::analyser_node::AnalysisEngine;
+use crate::media::audio::audio_node::AudioNodeInit;
+use crate::media::audio::block::Block;
+use crate::media::audio::graph::NodeId;
 use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
 use crate::script::dom::audionode::UnwrappedAudioNodeOptions;

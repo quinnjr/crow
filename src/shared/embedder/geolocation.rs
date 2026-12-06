@@ -6,9 +6,10 @@
 //!
 //! See <https://www.w3.org/TR/geolocation/>.
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::id::{PipelineId, WebViewId};
+
+use crate::base::id::{PipelineId, WebViewId};
 
 /// Identifies a single ongoing watchPosition() subscription. A subscription lives as long as
 /// the Document that started it, so the identifier is scoped to a pipeline rather than being

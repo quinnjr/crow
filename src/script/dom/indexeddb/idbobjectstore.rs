@@ -4,19 +4,15 @@
 use std::cell::Cell;
 use std::collections::HashMap;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::gc::MutableHandleValue;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue};
 use js::rust::HandleValue;
-use servo_base::generic_channel::{GenericSend, GenericSender};
-use storage_traits::indexeddb::{
-    self, AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
-    IndexedDBKeyType, IndexedDBThreadMsg,
-};
 
+use crate::base::generic_channel::{GenericSend, GenericSender};
 use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
 use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBObjectStoreParameters;
 use crate::script::dom::bindings::codegen::Bindings::IDBObjectStoreBinding::IDBObjectStoreMethods;
@@ -48,6 +44,10 @@ use crate::script_bindings::codegen::GenericUnionTypes::StringOrStringSequence;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::error::ErrorResult;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::storage_traits::indexeddb::{
+    self, AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
+    IndexedDBKeyType, IndexedDBThreadMsg,
+};
 
 #[derive(Clone, JSTraceable, MallocSizeOf)]
 pub enum KeyPath {

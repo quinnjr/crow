@@ -2,10 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use xpath::{Expression, evaluate_parsed_xpath};
 
 use crate::script::dom::bindings::codegen::Bindings::XPathExpressionBinding::XPathExpressionMethods;
 use crate::script::dom::bindings::error::{Error, Fallible};
@@ -17,6 +16,7 @@ use crate::script::dom::xpathresult::{XPathResult, XPathResultType};
 use crate::script::xpath::{Value, XPathImplementation};
 use crate::script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId};
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::xpath::{Expression, evaluate_parsed_xpath};
 
 #[dom_struct]
 pub(crate) struct XPathExpression {

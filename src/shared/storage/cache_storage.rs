@@ -4,12 +4,12 @@
 
 use std::ops::{Deref, DerefMut};
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{GenericCallback, GenericSender};
-use servo_url::ImmutableOrigin;
 
-use crate::client_storage::StorageProxyMap;
+use crate::base::generic_channel::{GenericCallback, GenericSender};
+use crate::storage_traits::client_storage::StorageProxyMap;
+use crate::url::ImmutableOrigin;
 
 #[derive(Debug, Deserialize, Serialize)]
 pub enum CacheStorageError<T> {

@@ -4,7 +4,7 @@
 
 use uuid::Uuid;
 
-use crate::WebRtcError;
+use crate::media_webrtc::WebRtcError;
 
 pub type DataChannelId = usize;
 

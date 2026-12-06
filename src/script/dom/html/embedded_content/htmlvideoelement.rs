@@ -8,17 +8,15 @@ use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
-use servo_media::player::video::VideoFrame;
-use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
 use crate::layout_api::{HTMLMediaData, MediaMetadata};
+use crate::media::player::video::VideoFrame;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::image_cache::{
@@ -28,6 +26,7 @@ use crate::net_traits::request::{CredentialsMode, Destination, RequestBuilder, R
 use crate::net_traits::{
     CoreResourceThread, FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming,
 };
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
 use crate::script::dom::bindings::codegen::Bindings::HTMLVideoElementBinding::HTMLVideoElementMethods;
 use crate::script::dom::bindings::inheritance::Castable;
@@ -49,7 +48,9 @@ use crate::script::fetch::fetch::RequestWithGlobalScope;
 use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
+#[cfg(feature = "webgpu")]
 use crate::script_bindings::error::Fallible;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct HTMLVideoElement {

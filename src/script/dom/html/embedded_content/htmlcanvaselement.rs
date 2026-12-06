@@ -5,26 +5,26 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::NoGC;
 use js::error::throw_type_error;
 use js::rust::{HandleObject, HandleValue};
-use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::registry::MediaStreamId;
 use style::attr::AttrValue;
 use webrender_api::ImageKey;
 
+use crate::base::Epoch;
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
 use crate::constellation_traits::BlobImpl;
 #[cfg(feature = "webgpu")]
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::layout_api::HTMLCanvasData;
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::registry::MediaStreamId;
+use crate::pixels::{EncodedImageType, Snapshot};
 use crate::script::canvas_context::{CanvasContext, RenderingContext};
 #[cfg(feature = "webgl")]
 use crate::script::conversions::Convert;
@@ -345,7 +345,7 @@ impl HTMLCanvasElement {
         &self,
         cx: &mut js::context::JSContext,
     ) -> Option<DomRoot<GPUCanvasContext>> {
-        use servo_base::generic_channel;
+        use crate::base::generic_channel;
 
         if let Some(ctx) = self.context() {
             return match *ctx {
@@ -388,6 +388,7 @@ impl HTMLCanvasElement {
         }
     }
 
+    #[cfg(feature = "webgpu")]
     pub(crate) fn is_valid(&self) -> bool {
         self.Height() != 0 && self.Width() != 0
     }
@@ -398,7 +399,7 @@ impl HTMLCanvasElement {
             None => {
                 let size = self.get_size();
                 if size.is_empty() ||
-                    pixels::compute_rgba8_byte_length_if_within_limit(
+                    crate::pixels::compute_rgba8_byte_length_if_within_limit(
                         size.width as usize,
                         size.height as usize,
                     )

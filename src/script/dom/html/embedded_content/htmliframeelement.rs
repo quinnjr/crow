@@ -8,23 +8,22 @@ use std::rc::Rc;
 use content_security_policy::sandboxing_directive::{
     SandboxingFlagSet, parse_a_sandboxing_directive,
 };
-use dom_struct::dom_struct;
-use embedder_traits::ViewportDetails;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use profile_traits::generic_channel::channel;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use stylo_atoms::Atom;
 
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation_traits::{
     IFrameLoadInfo, IFrameLoadInfoWithData, LoadData, LoadOrigin, NavigationHistoryBehavior,
     ScriptToConstellationMessage, TargetSnapshotParams,
 };
+use crate::embedder_traits::ViewportDetails;
 use crate::net_traits::ReferrerPolicy;
 use crate::net_traits::request::Destination;
+use crate::profile_traits::generic_channel::channel;
 use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;
@@ -55,6 +54,7 @@ use crate::script::navigation::{
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_traits::{NewPipelineInfo, UpdatePipelineIdReason};
+use crate::url::ServoUrl;
 
 #[derive(PartialEq)]
 enum PipelineType {

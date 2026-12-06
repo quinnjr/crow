@@ -7,7 +7,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use headers::{ContentType, HeaderMapExt};
 use html5ever::{LocalName, Prefix, local_name};
@@ -1095,7 +1095,7 @@ impl HTMLFormElement {
 
     fn set_url_query_pairs<T>(
         &self,
-        url: &mut servo_url::ServoUrl,
+        url: &mut crate::url::ServoUrl,
         pairs: impl Iterator<Item = (T, String)>,
     ) where
         T: AsRef<str>,

@@ -4,13 +4,12 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel::{GenericSend, GenericSender};
-use storage_traits::indexeddb::{AsyncSchemaOperation, IndexedDBThreadMsg, KeyPath, SyncOperation};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::base::generic_channel::{GenericSend, GenericSender};
 use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::{
     IDBDatabaseMethods, IDBObjectStoreParameters, IDBTransactionOptions,
 };
@@ -31,6 +30,9 @@ use crate::script::dom::indexeddb::key::is_valid_key_path;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::storage_traits::indexeddb::{
+    AsyncSchemaOperation, IndexedDBThreadMsg, KeyPath, SyncOperation,
+};
 
 #[dom_struct]
 pub struct IDBDatabase {

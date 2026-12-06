@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::registry::MediaStreamId;
+use crow_macros::dom_struct;
 
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::registry::MediaStreamId;
 use crate::script::dom::bindings::codegen::Bindings::MediaStreamTrackBinding::MediaStreamTrackMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;

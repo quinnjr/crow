@@ -10,24 +10,23 @@ use std::result::Result;
 use std::time::Instant;
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Select, SelectedOperation, SendError, Sender};
-use embedder_traits::{EmbedderControlId, EmbedderControlResponse, ScriptToEmbedderChan};
-use profile_traits::mem::{self as profile_mem, OpaqueSender, ReportsChan};
-use profile_traits::time::{self as profile_time};
 use rustc_hash::FxHashSet;
-use servo_base::generic_channel::{GenericCallback, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineId, WebViewId};
-#[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
 use stylo_atoms::Atom;
-use timers::TimerScheduler;
-#[cfg(feature = "webgpu")]
-use webgpu_traits::WebGPUMsg;
 
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericCallback;
+use crate::base::generic_channel::{GenericSender, RoutedReceiver};
+use crate::base::id::{PipelineId, WebViewId};
+#[cfg(feature = "bluetooth")]
+use crate::bluetooth_traits::BluetoothRequest;
 use crate::constellation_traits::ScriptToConstellationMessage;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
+use crate::embedder_traits::{EmbedderControlId, EmbedderControlResponse, ScriptToEmbedderChan};
 use crate::net_traits::FetchResponseMsg;
 use crate::net_traits::image_cache::ImageCacheResponseMessage;
+use crate::profile_traits::mem::{self as profile_mem, OpaqueSender, ReportsChan};
+use crate::profile_traits::time::{self as profile_time};
 use crate::script::dom::WorkletExecutor;
 use crate::script::dom::abstractworker::WorkerScriptMsg;
 use crate::script::dom::bindings::trace::CustomTraceable;
@@ -41,6 +40,9 @@ use crate::script::tasks::task::TaskBox;
 use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
 use crate::script::tasks::task_source::TaskSourceName;
 use crate::script_traits::{Painter, ScriptThreadMessage};
+use crate::timers::TimerScheduler;
+#[cfg(feature = "webgpu")]
+use crate::webgpu_traits::WebGPUMsg;
 
 #[expect(clippy::large_enum_variant)]
 #[derive(Debug)]

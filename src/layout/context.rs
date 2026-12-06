@@ -5,12 +5,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use embedder_traits::UntrustedNodeAddress;
 use euclid::Size2D;
 use parking_lot::{Mutex, RwLock};
-use pixels::RasterImage;
-use servo_base::id::PainterId;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use style::context::SharedStyleContext;
 use style::dom::OpaqueNode;
 use style::values::computed::color::Color;
@@ -20,6 +16,8 @@ use uuid::Uuid;
 use webrender_api::ImageKey;
 use webrender_api::units::{DeviceIntSize, DeviceSize};
 
+use crate::base::id::PainterId;
+use crate::embedder_traits::UntrustedNodeAddress;
 use crate::fonts::FontContext;
 use crate::layout_api::{
     AnimatingImages, IFrameSizes, LayoutImageDestination, LayoutNode, PendingImage,
@@ -30,7 +28,9 @@ use crate::net_traits::image_cache::{
     RasterizationResult,
 };
 use crate::net_traits::request::InternalRequest;
+use crate::pixels::RasterImage;
 use crate::script::layout_dom::ServoLayoutNode;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 pub(crate) type CachedImageOrError = Result<CachedImage, ResolveImageError>;
 

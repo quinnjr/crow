@@ -23,8 +23,8 @@ use js::rust::wrappers2::{
     EnqueueMicroTask, GetJobQueue, HasAnyMicroTasks, JS_DequeueNextMicroTask, JobQueueIsEmpty,
     JobQueueMayNotBeEmpty, MaybeGetHostDefinedDataFromJSMicroTask, RunJSMicroTask, SetJobQueue,
 };
-use malloc_size_of::MallocSizeOf;
 
+use crate::malloc_size_of::MallocSizeOf;
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
 use crate::script::dom::bindings::root::DomRoot;
@@ -55,7 +55,7 @@ unsafe impl JSTraceable for JobQueue {
 }
 
 impl MallocSizeOf for JobQueue {
-    fn size_of(&self, _ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, _ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         // TODO: measure size of all enqueued microtasks
         0
     }

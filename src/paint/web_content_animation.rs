@@ -8,12 +8,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use embedder_traits::EventLoopWaker;
 use rustc_hash::FxHashMap;
-use servo_base::id::WebViewId;
-use servo_config::prefs;
 use webrender_api::{ColorF, PropertyBindingKey, PropertyValue};
 
+use crate::base::id::WebViewId;
+use crate::config::prefs;
+use crate::embedder_traits::EventLoopWaker;
 use crate::paint::refresh_driver::TimerRefreshDriver;
 use crate::paint::webview_renderer::WebViewRenderer;
 

@@ -3,10 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use app_units::Au;
+use crow_macros::MallocSizeOf;
 use euclid::Rect;
 use euclid::default::Size2D as UntypedSize2D;
-use malloc_size_of_derive::MallocSizeOf;
-use paint_api::display_list::AxesScrollSensitivity;
 use servo_arc::Arc as ServoArc;
 use style::context::SharedStyleContext;
 use style::logical_geometry::WritingMode;
@@ -28,6 +27,7 @@ use crate::layout::geom::{LogicalVec2, PhysicalSize};
 use crate::layout::positioned::{AbsolutelyPositionedBox, PositioningContext};
 use crate::layout::style_ext::Display;
 use crate::layout_api::{AxesOverflow, LayoutElement, LayoutNode};
+use crate::paint_api::display_list::AxesScrollSensitivity;
 use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(MallocSizeOf)]
@@ -42,7 +42,7 @@ pub struct BoxTree {
 }
 
 impl BoxTree {
-    #[servo_tracing::instrument(name = "Box Tree Construction", skip_all)]
+    #[crow_macros::instrument(name = "Box Tree Construction", skip_all)]
     pub(crate) fn construct(context: &LayoutContext, root_element: ServoLayoutNode<'_>) -> Self {
         let style_for_writing_mode =
             Self::writing_mode_source_style(&context.style_context, root_element);
@@ -271,7 +271,7 @@ fn construct_for_root_element(
 }
 
 impl BoxTree {
-    #[servo_tracing::instrument(name = "Fragment Tree Construction", skip_all)]
+    #[crow_macros::instrument(name = "Fragment Tree Construction", skip_all)]
     pub(crate) fn layout(
         &self,
         layout_context: &LayoutContext,

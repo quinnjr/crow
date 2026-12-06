@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
-use crate::audio_node::{
+use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, AudioScheduledSourceNodeMessage, BlockInfo, ChannelInfo,
     OnEndedCallback, ShouldPlay,
 };
-use crate::block::{Chunk, Tick};
-use crate::param::{Param, ParamType};
-use crate::periodic_wave::PeriodicWave;
+use crate::media_audio::block::{Chunk, Tick};
+use crate::media_audio::param::{Param, ParamType};
+use crate::media_audio::periodic_wave::PeriodicWave;
 
 #[derive(Clone, Debug, MallocSizeOf)]
 pub enum OscillatorType {

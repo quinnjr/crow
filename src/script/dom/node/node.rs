@@ -15,8 +15,7 @@ use std::{cmp, fmt, iter};
 
 use app_units::Au;
 use bitflags::bitflags;
-use dom_struct::dom_struct;
-use embedder_traits::{MouseButton, UntrustedNodeAddress};
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use euclid::{Point2D, Rect};
 use html5ever::serialize::HtmlSerializer;
@@ -26,7 +25,6 @@ use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
 use libc::{self, uintptr_t};
-use servo_base::id::PipelineId;
 use smallvec::SmallVec;
 use style::Atom;
 use style::context::QuirksMode;
@@ -38,6 +36,8 @@ use style_traits::CSSPixel;
 use uuid::Uuid;
 use xml5ever::{local_name, serialize as xml_serialize};
 
+use crate::base::id::PipelineId;
+use crate::embedder_traits::{MouseButton, UntrustedNodeAddress};
 use crate::layout_api::{
     AccessibilityDamage, AxesOverflow, BoxAreaType, CSSPixelRectVec, GenericLayoutData,
     NodeRenderingType, PhysicalSides, QueryMsg, TrustedNodeAddress, with_layout_state,
@@ -52,11 +52,12 @@ use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLEle
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
     GetRootNodeOptions, NodeConstants, NodeMethods,
 };
+#[cfg(feature = "devtools")]
 use crate::script::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
 use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
-use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::{
-    ShadowRootMode, SlotAssignmentMode,
-};
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRootMode;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::SlotAssignmentMode;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::NodeOrString;
 use crate::script::dom::bindings::conversions::{self, DerivedFrom};
@@ -1947,7 +1948,7 @@ impl Node {
                 return false;
             };
             !root.is_user_agent_widget() ||
-                servo_config::pref!(inspector_show_servo_internal_shadow_roots)
+                crate::config::pref!(inspector_show_servo_internal_shadow_roots)
         });
 
         let num_children = if is_shadow_host {

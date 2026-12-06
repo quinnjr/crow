@@ -7,8 +7,8 @@ use std::default::Default;
 use std::rc::Rc;
 use std::{f32, str};
 
+use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
-use dom_struct::dom_struct;
 use euclid::default::Point2D;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};

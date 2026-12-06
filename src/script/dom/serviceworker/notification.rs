@@ -6,26 +6,25 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
-use embedder_traits::{
-    EmbedderMsg, Notification as EmbedderNotification,
-    NotificationAction as EmbedderNotificationAction,
-};
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, MutableHandleValue};
-use pixels::RasterImage;
 use rustc_hash::FxHashSet;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
+use crate::embedder_traits::{
+    EmbedderMsg, Notification as EmbedderNotification,
+    NotificationAction as EmbedderNotificationAction,
+};
 use crate::net_traits::image_cache::{
     ImageCache, ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener,
     ImageOrMetadataAvailable, ImageResponse, PendingImageId,
 };
 use crate::net_traits::request::{Destination, RequestBuilder, RequestId};
 use crate::net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
+use crate::pixels::RasterImage;
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback};
 use crate::script::dom::bindings::codegen::Bindings::NotificationBinding::{
     NotificationAction, NotificationDirection, NotificationMethods, NotificationOptions,
@@ -61,6 +60,7 @@ use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::url::{ImmutableOrigin, ServoUrl};
 // TODO: Service Worker API (persistent notification)
 // https://notifications.spec.whatwg.org/#service-worker-api
 
@@ -293,7 +293,7 @@ impl Notification {
         }
     }
 
-    /// Create an [`embedder_traits::Notification`].
+    /// Create an [`crate::embedder_traits::Notification`].
     fn to_embedder_notification(&self) -> EmbedderNotification {
         let icon_resource = self
             .icon_resource

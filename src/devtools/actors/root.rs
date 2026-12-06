@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use atomic_refcell::AtomicRefCell;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 

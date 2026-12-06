@@ -9,17 +9,18 @@ use std::ops::Deref;
 use std::sync::LazyLock;
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
-use embedder_traits::{EmbedderMsg, ProtocolHandlerUpdateRegistration, RegisterOrUnregister};
+use crow_macros::dom_struct;
 use headers::HeaderMap;
 use http::header::{self, HeaderValue};
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
 use regex::Regex;
-use servo_base::generic_channel;
-use servo_config::pref;
-use servo_url::ServoUrl;
 
+use crate::base::generic_channel;
+use crate::config::pref;
+use crate::embedder_traits::{
+    EmbedderMsg, ProtocolHandlerUpdateRegistration, RegisterOrUnregister,
+};
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::request::{
     CredentialsMode, Destination, RequestBuilder, RequestId, RequestMode,
@@ -71,6 +72,7 @@ use crate::script::fetch::network_listener::{
 #[cfg(feature = "gamepad")]
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::ServoUrl;
 
 pub(crate) fn hardware_concurrency() -> u64 {
     static CPUS: LazyLock<u64> = LazyLock::new(|| num_cpus::get().try_into().unwrap_or(1));

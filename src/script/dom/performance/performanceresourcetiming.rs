@@ -2,14 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_url::ServoUrl;
 use time::Duration;
 use xml5ever::LocalName;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::net_traits::ResourceFetchTiming;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceResourceTimingBinding::PerformanceResourceTimingMethods;
@@ -20,6 +19,7 @@ use crate::script::dom::document::Document;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::url::ServoUrl;
 // TODO UA may choose to limit how many resources are included as PerformanceResourceTiming objects
 // recommended minimum is 150, can be changed by setResourceTimingBufferSize in performance
 // https://w3c.github.io/resource-timing/#sec-extensions-performance-interface

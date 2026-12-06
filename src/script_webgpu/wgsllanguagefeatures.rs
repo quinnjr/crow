@@ -6,13 +6,10 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::gc::HandleObject;
-use jstraceable_derive::JSTraceable;
-use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::ImplementedLanguageExtension;
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -25,6 +22,7 @@ use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::dom::bindings::str::DOMString;
 use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::ImplementedLanguageExtension;
 
 #[dom_struct]
 pub struct WGSLLanguageFeatures<D: DomTypes> {

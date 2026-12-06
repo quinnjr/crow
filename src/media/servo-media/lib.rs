@@ -2,12 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-pub extern crate servo_media_audio as audio;
-pub extern crate servo_media_player as player;
-pub extern crate servo_media_streams as streams;
-pub extern crate servo_media_traits as traits;
-pub extern crate servo_media_webrtc as webrtc;
-
 use std::ops::Deref;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
@@ -18,13 +12,18 @@ use player::audio::AudioRenderer;
 use player::context::PlayerGLContext;
 use player::video::VideoFrameRenderer;
 use player::{Player, PlayerEvent, StreamType};
-use servo_base::generic_channel::GenericCallback;
 use streams::capture::MediaTrackConstraintSet;
 use streams::device_monitor::MediaDeviceMonitor;
 use streams::registry::MediaStreamId;
 use streams::{MediaOutput, MediaSocket, MediaStreamType};
 pub use traits::*;
 use webrtc::{WebRtcController, WebRtcSignaller};
+
+use crate::base::generic_channel::GenericCallback;
+pub use crate::{
+    media_audio as audio, media_player as player, media_streams as streams, media_traits as traits,
+    media_webrtc as webrtc,
+};
 
 pub struct ServoMedia(Box<dyn Backend>);
 

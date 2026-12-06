@@ -19,14 +19,14 @@ use js::gc::{HandleValue, MutableHandleValue};
 use js::jsapi::{Heap, JS_GetLatin1StringCharsAndLength, JSString};
 use js::jsval::StringValue;
 use js::rust::{Runtime, Trace};
-use malloc_size_of::MallocSizeOfOps;
 use num_traits::{ToPrimitive, Zero};
 use regex::Regex;
-use servo_base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf16CodeUnits};
 use style::Atom;
 use style::str::HTML_SPACE_CHARACTERS;
 use zeroize::Zeroize;
 
+use crate::base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf16CodeUnits};
+use crate::malloc_size_of::MallocSizeOfOps;
 use crate::script_bindings::trace::RootedTraceableBox;
 
 const ASCII_END: u8 = 0x7E;
@@ -297,7 +297,7 @@ unsafe impl Trace for DOMStringType {
     }
 }
 
-impl malloc_size_of::MallocSizeOf for DOMStringType {
+impl crate::malloc_size_of::MallocSizeOf for DOMStringType {
     fn size_of(&self, ops: &mut MallocSizeOfOps) -> usize {
         match self {
             DOMStringType::Rust(s) => s.size_of(ops),

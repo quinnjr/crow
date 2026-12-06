@@ -11,23 +11,23 @@ use crate::devtools_traits::{
     BlackboxCoverage, DebuggerValue, DevtoolScriptControlMsg, EvaluateJSReply,
     GetEnvironmentRequest, ScriptToDevtoolsControlMsg, SourceInfo,
 };
-use dom_struct::dom_struct;
-use embedder_traits::ScriptToEmbedderChan;
-use embedder_traits::resources::{self, Resource};
+use crow_macros::dom_struct;
+use crate::embedder_traits::ScriptToEmbedderChan;
+use crate::embedder_traits::resources::{self, Resource};
 use js::context::JSContext;
 use js::rust::HandleValue;
 use js::rust::wrappers2::JS_DefineDebuggerObject;
 use crate::net_traits::ResourceThreads;
-use profile_traits::{mem, time};
+use crate::profile_traits::{mem, time};
 use crate::script_bindings::callback::{RootedCallback, TracedCallback};
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::interfaces::HasOrigin;
 use crate::script_bindings::reflector::DomObject;
-use servo_base::generic_channel::{GenericCallback, GenericSender, channel};
-use servo_base::id::{Index, PipelineId, PipelineNamespaceId, WorkerId};
+use crate::base::generic_channel::{GenericCallback, GenericSender, channel};
+use crate::base::id::{Index, PipelineId, PipelineNamespaceId, WorkerId};
 use crate::constellation_traits::ScriptToConstellationSender;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
+use crate::storage_traits::StorageThreads;
 
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::EnvironmentInfo;

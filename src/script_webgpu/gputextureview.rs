@@ -2,11 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{WebGPU, WebGPURequest, WebGPUTextureView};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -19,6 +17,7 @@ use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
 use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gputexture::GPUTexture;
 use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::{WebGPU, WebGPURequest, WebGPUTextureView};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUTextureView {

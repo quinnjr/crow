@@ -7,11 +7,11 @@ use std::ops::Deref;
 use std::sync::Arc;
 
 use ipc_channel::ipc::IpcSharedMemory;
-use malloc_size_of::MallocSizeOf;
 use serde::de::VariantAccess;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::generic_channel::use_ipc;
+use crate::base::generic_channel::use_ipc;
+use crate::malloc_size_of::MallocSizeOf;
 
 #[derive(Clone)]
 pub struct GenericSharedMemory(GenericSharedMemoryVariant);
@@ -41,7 +41,7 @@ impl Deref for GenericSharedMemory {
 }
 
 impl MallocSizeOf for GenericSharedMemory {
-    fn size_of(&self, ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         match &self.0 {
             GenericSharedMemoryVariant::Ipc(_) => 0,
             GenericSharedMemoryVariant::InProcess(items) => items.size_of(ops),
@@ -244,7 +244,7 @@ mod single_process_shared_memory_test {
     use ipc_channel::ipc::IpcSharedMemory;
 
     use super::GenericSharedMemory;
-    use crate::generic_channel::{self};
+    use crate::base::generic_channel::{self};
 
     #[test]
     fn test_ipc() {
@@ -264,7 +264,7 @@ mod single_process_shared_memory_test {
         let bytes = vec![0xba; 10];
         let bytes_copy = bytes.clone();
         let shared_memory = GenericSharedMemory(super::GenericSharedMemoryVariant::InProcess(
-            Arc::new(bytes.clone()),
+            Arc::new(bytes),
         ));
 
         let (send, recv) = generic_channel::channel().unwrap();

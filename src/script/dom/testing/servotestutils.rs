@@ -6,9 +6,9 @@
 
 use backtrace::Backtrace;
 use js::context::{JSContext, NoGC};
-use servo_base::Epoch;
 use time::Duration;
 
+use crate::base::Epoch;
 use crate::layout_api::ReflowPhasesRun;
 use crate::script::dom::bindings::codegen::Bindings::ServoTestUtilsBinding::ServoTestUtilsMethods;
 use crate::script::dom::globalscope::GlobalScope;

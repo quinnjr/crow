@@ -4,7 +4,6 @@
 use std::cell::Ref;
 
 use cssparser::Parser;
-use embedder_traits::{EmbedderControlRequest, RgbColor};
 use html5ever::local_name;
 use js::context::JSContext;
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
@@ -13,6 +12,7 @@ use style::stylesheets::CssRuleType;
 use style::values::specified::Color;
 use style_traits::{ParsingMode, ToCss};
 
+use crate::embedder_traits::{EmbedderControlRequest, RgbColor};
 use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_document};
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::str::{DOMString, FromInputValueString};

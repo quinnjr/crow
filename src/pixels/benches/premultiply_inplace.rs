@@ -30,7 +30,7 @@ fn bench(c: &mut Criterion) {
         group.bench_function(name, |b| {
             b.iter_batched_ref(
                 || data.clone(),
-                |data| pixels::rgba8_premultiply_inplace(data),
+                |data| crow::pixels::rgba8_premultiply_inplace(data),
                 BatchSize::LargeInput,
             )
         });

@@ -4,14 +4,14 @@
 
 use std::cell::{Cell, RefCell};
 
-use dom_struct::dom_struct;
-use embedder_traits::{GamepadSupportedHapticEffects, GamepadUpdateType};
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
 
 use super::gamepadbutton::GamepadButton;
 use super::gamepadhapticactuator::GamepadHapticActuator;
 use super::gamepadpose::GamepadPose;
+use crate::embedder_traits::{GamepadSupportedHapticEffects, GamepadUpdateType};
 use crate::script::dom::bindings::codegen::Bindings::GamepadBinding::{
     GamepadHand, GamepadMappingType, GamepadMethods,
 };

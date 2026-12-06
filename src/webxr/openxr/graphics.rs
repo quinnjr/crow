@@ -7,7 +7,8 @@ use openxr::{ExtensionSet, FrameStream, FrameWaiter, Graphics, Instance, Session
 use surfman::{
     Context as SurfmanContext, Device as SurfmanDevice, Error as SurfmanError, SurfaceTexture,
 };
-use webxr_api::Error;
+
+use crate::webxr_api::Error;
 
 pub enum GraphicsProvider {}
 

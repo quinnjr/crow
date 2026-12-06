@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crate::AudioStreamReader;
-use crate::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
-use crate::block::Chunk;
-use crate::param::{Param, ParamType};
+use crate::media_audio::AudioStreamReader;
+use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
+use crate::media_audio::block::Chunk;
+use crate::media_audio::param::{Param, ParamType};
 
 #[derive(AudioNodeCommon)]
 pub(crate) struct MediaStreamSourceNode {

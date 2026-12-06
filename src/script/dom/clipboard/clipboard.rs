@@ -4,15 +4,15 @@
 
 use std::str::FromStr;
 
+use crow_macros::dom_struct;
 use data_url::mime::Mime;
-use dom_struct::dom_struct;
-use embedder_traits::EmbedderMsg;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleValue as SafeHandleValue;
 
 use super::clipboarditem::Representation;
 use crate::constellation_traits::BlobImpl;
+use crate::embedder_traits::EmbedderMsg;
 use crate::script::dom::bindings::codegen::Bindings::ClipboardBinding::{
     ClipboardMethods, PresentationStyle,
 };

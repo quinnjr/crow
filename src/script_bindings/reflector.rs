@@ -7,10 +7,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crow_macros::MallocSizeOf;
 use js::context::JSContext;
 use js::jsapi::{AddAssociatedMemory, Heap, JSObject, MemoryUse, RemoveAssociatedMemory};
 use js::rust::HandleObject;
-use malloc_size_of_derive::MallocSizeOf;
 
 use crate::script_bindings::codegen::PrototypeList;
 use crate::script_bindings::conversions::DerivedFrom;

@@ -7,8 +7,8 @@
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use servo_config::prefs::get;
 
+use crate::config::prefs::get;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::Globals::Globals;
 use crate::script_bindings::interface::is_exposed_in;

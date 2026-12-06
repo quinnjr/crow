@@ -5,11 +5,11 @@
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use servo_base::generic_channel::channel;
 
+use crate::base::generic_channel::channel;
 use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
 use crate::devtools::actors::environment::{EnvironmentActor, EnvironmentActorMsg};
 use crate::devtools::actors::source::SourceActor;

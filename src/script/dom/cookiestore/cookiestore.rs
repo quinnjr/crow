@@ -6,18 +6,17 @@ use std::cell::Cell;
 use std::collections::VecDeque;
 
 use cookie::{Cookie, SameSite};
-use dom_struct::dom_struct;
-use hyper_serde::Serde;
+use crow_macros::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
 use js::jsval::NullValue;
-use servo_base::generic_channel::{GenericCallback, GenericSend, GenericSender};
-use servo_base::id::CookieStoreId;
-use servo_url::ServoUrl;
 use style::Atom;
 use style::str::starts_with_ignore_ascii_case;
 use time::OffsetDateTime;
 
+use crate::base::generic_channel::{GenericCallback, GenericSend, GenericSender};
+use crate::base::id::CookieStoreId;
+use crate::hyper_serde::Serde;
 use crate::net_traits::CookieSource::NonHTTP;
 use crate::net_traits::{
     CookieAsyncResponse, CookieChange, CookieChangeType, CookieData, CoreResourceMsg,
@@ -44,6 +43,7 @@ use crate::script::tasks::task_source::SendableTaskSource;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::CookieStoreBinding::CookieSameSite;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::url::ServoUrl;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableCookieStore {

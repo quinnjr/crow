@@ -2,9 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use webxr_api::{FingerJoint, Hand, Joint};
 
 use crate::script::dom::bindings::codegen::Bindings::XRHandBinding::{XRHandJoint, XRHandMethods};
 use crate::script::dom::bindings::iterable::Iterable;
@@ -13,6 +12,7 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::xrinputsource::XRInputSource;
 use crate::script::dom::xrjointspace::XRJointSpace;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{FingerJoint, Hand, Joint};
 
 const JOINT_SPACE_MAP: [(XRHandJoint, Joint); 25] = [
     (XRHandJoint::Wrist, Joint::Wrist),

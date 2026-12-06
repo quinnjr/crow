@@ -8,16 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
 
 use crossbeam_channel::{Sender, unbounded};
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use malloc_size_of_derive::MallocSizeOf;
-#[cfg(feature = "devtools")]
-use servo_base::generic_channel;
-use servo_base::id::WorkerId;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel;
+use crate::base::id::WorkerId;
 use crate::constellation_traits::{MessagePortImpl, WorkerScriptLoadOrigin};
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
@@ -52,6 +50,7 @@ use crate::script::dom::workerglobalscope::prepare_workerscope_init;
 use crate::script::tasks::task::TaskOnce;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// <https://html.spec.whatwg.org/multipage/#shared-workers-and-the-sharedworker-interface>
 #[dom_struct]

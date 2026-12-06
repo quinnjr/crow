@@ -4,13 +4,13 @@
 
 use std::collections::VecDeque;
 
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
-use storage_traits::indexeddb::{
-    AsyncOperation, CreateObjectResult, IndexedDBIndex, IndexedDBTxnMode, KeyPath,
-};
+use crow_macros::MallocSizeOf;
 
 pub use self::sqlite::SqliteEngine;
+use crate::malloc_size_of::MallocSizeOf;
+use crate::storage_traits::indexeddb::{
+    AsyncOperation, CreateObjectResult, IndexedDBIndex, IndexedDBTxnMode, KeyPath,
+};
 
 mod sqlite;
 

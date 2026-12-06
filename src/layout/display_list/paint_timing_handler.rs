@@ -6,23 +6,23 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use app_units::Au;
+use crow_macros::MallocSizeOf;
 use euclid::Rect;
-use malloc_size_of_derive::MallocSizeOf;
-use paint_api::display_list::PaintTimingReport;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{ContainerTimingID, LCPCandidateID};
-use servo_geometry::FastLayoutTransform;
-use servo_url::ServoUrl;
 use style::dom::OpaqueNode;
 use style::properties::ComputedValues;
 use webrender_api::units::{LayoutRect, LayoutSize};
 
 use super::painted_region::PaintedRegion;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{ContainerTimingID, LCPCandidateID};
+use crate::geometry::FastLayoutTransform;
 use crate::layout::fragment_tree::{BaseFragment, FragmentFlags, Tag};
 use crate::layout::query::transform_f32_rectangle;
 use crate::layout_api::{ContainerTimingRecord, LCPCandidate};
+use crate::paint_api::display_list::PaintTimingReport;
+use crate::url::ServoUrl;
 
 /// <https://w3c.github.io/paint-timing/#pending-image-record>
 /// Different struct from spec, but fulfulling the same purpose.
@@ -388,7 +388,7 @@ impl PaintTimingHandler {
     }
 
     /// <https://www.w3.org/TR/largest-contentful-paint/#compute-a-new-largest-contentful-paint-candidate>
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         name = "Compute New LCP Candidate",
         skip_all,
         fields(
@@ -570,7 +570,7 @@ impl PaintTimingHandler {
     /// container or it does not, so the work can be done as fragments are visited.
     ///
     /// <https://wicg.github.io/container-timing/#maybe-update-last-new-painted-area>
-    #[servo_tracing::instrument(name = "Update Container Timing", skip_all)]
+    #[crow_macros::instrument(name = "Update Container Timing", skip_all)]
     #[expect(clippy::too_many_arguments)]
     pub(crate) fn update_container_timing(
         &mut self,
@@ -714,7 +714,7 @@ impl PaintTimingHandler {
     /// Note: Step 10 is not in the current version of the specifications.
     /// Refer <https://github.com/w3c/paint-timing/issues/122> for details on
     /// the issue and for the modified steps yet to be merged.
-    #[servo_tracing::instrument(name = "Mark Paint Timing", skip_all, fields(halt_lcp = halt_lcp))]
+    #[crow_macros::instrument(name = "Mark Paint Timing", skip_all, fields(halt_lcp = halt_lcp))]
     pub(crate) fn mark_paint_timing(
         &mut self,
         paint_timing_eligible: bool,

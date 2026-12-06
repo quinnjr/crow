@@ -13,6 +13,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Added
 
+- A `webdriver` feature of `crow`, off by default, that builds the WebDriver
+  server (`crow::webdriver_server`, formerly the servo-webdriver-server package).
 - Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
   `pre-commit` checks formatting, `commit-msg` checks the sign-off and runs
   commitlint, and `pre-push` runs `scripts/check.sh`.
@@ -109,22 +111,52 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Changed
 
-- The engine is moving into the single `crow` crate. These packages are now
-  modules of `crow` and are no longer published or built on their own:
+- The engine is one crate, `crow`. Each of these packages is a module of it,
+  named after its crate without the `servo_` prefix (`crow::url`,
+  `crow::script`, ...), and is no longer published or built on its own:
   servo-layout, servo-layout-api, servo-script, servo-script-traits,
   servo-script-bindings, servo-script-webcrypto, servo-script-webgpu,
   servo-constellation, servo-constellation-traits, servo-metrics, servo-net,
   servo-net-traits, servo-paint, servo-devtools, servo-devtools-traits,
   servo-canvas, servo-canvas-traits, servo-webgl, servo-webgpu, servo-webxr,
-  servo-fonts, servo-storage, servo-bluetooth and the servo-media backends
-  (auto, dummy, GStreamer, OHOS, thread). `crow`'s features and public API keep
-  their names and effects, with these exceptions:
+  servo-fonts, servo-storage, servo-bluetooth, servo-bluetooth-traits,
+  servo-webxr-api, servo-webdriver-server, servo-wakelock, servo-paint-api,
+  servo-default-resources, servo-media, servo-media-gstreamer-render-unix,
+  servo-embedder-traits, servo-profile, servo-profile-traits, servo-pixels,
+  servo-fonts-traits, servo-storage-traits, servo-webgpu-traits,
+  servo-background-hang-monitor, servo-background-hang-monitor-api,
+  servo-media-audio, servo-media-player, servo-media-webrtc,
+  servo-media-gstreamer-render, servo-xpath, servo-url, servo-timers,
+  servo-media-streams, servo-media-traits, servo-geometry, servo-base,
+  servo-config, servo-malloc-size-of, servo-webvtt, servo-svg,
+  servo-hyper-serde, servo-allocator and the servo-media backends (auto,
+  dummy, GStreamer, OHOS, thread). `crow`'s
+  features and public API keep their names and effects, with these exceptions:
   - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
+  - servo-allocator's `use-jemalloc` and `allocation-tracking` features are
+    `crow` features of the same names. servo-webvtt's test helpers are behind
+    `crow`'s `test-util` feature.
   - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`
     is on, including on Android, and the dummy backend otherwise.
   - Log targets of engine code gain a `crow::` prefix, for example
     `crow::net::http_loader` in place of `net::http_loader`. Update
     `RUST_LOG` filters.
+- The media examples package is renamed from `servo-media-examples` to
+  `crow-media-examples`.
+- The C API package is renamed from `servo-capi` to `crow-capi`. Its library
+  is `crow_capi` (`libcrow_capi.so`, `crow_capi.dll`, `libcrow_capi.dylib`) and
+  its header is installed as `crow/crow_capi.h`, in place of `servo_capi` and
+  `servo/servo_capi.h`. The C functions and types keep their names. Its test
+  package is `crow-capi-tests`.
+- The procedural macro packages servo-dom-struct, servo-jstraceable-derive,
+  servo-deny-public-fields, servo-config-macro, servo-media-derive and
+  servo-tracing are merged into one `crow-macros` package. `crow::servo_tracing`
+  is now `crow::tracing_macros`, and its attributes are written
+  `#[crow_macros::instrument]` in place of `#[servo_tracing::instrument]`.
+- `#[derive(MallocSizeOf)]` comes from `crow-macros` in place of the
+  malloc_size_of_derive crate, and implements `crow::malloc_size_of`'s traits.
+  A crate outside `crow` that derives it must have `use crow::malloc_size_of;`
+  at its root.
 - The lint CI job runs clippy on tests, benchmarks and examples too
   (`scripts/lint.sh --all-targets`), and the existing lints in them are fixed.
   Test crates allow `clippy::redundant_clone`: dropping the last `WebView` or
@@ -220,6 +252,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Removed
 
+- The servo-media-gstreamer-render-android package. Nothing used it: the
+  GStreamer backend isn't built on Android.
 - `./mach` and all Python build tooling: the `python/` directory, the `uv`
   environment (`pyproject.toml`, `uv.lock`, `.python-version`), and the Python
   scripts in `etc/`. A system `python3` is still needed at build time, for the
@@ -248,6 +282,15 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Fixed
 
+- The incremental WebVTT parser (`parse` in chunks; track loading uses
+  `parse_sync` on the whole file and was not affected) gives the same cues as
+  parsing at once. A CRLF split between two chunks no longer ends the cue
+  early, even when the LF is a chunk of its own, an error such as an invalid header is final for later chunks, and only
+  the first character of the input can be a BOM to skip.
+- `scripts/fuzz.sh` and `scripts/fuzz.ps1` build the fuzz targets for the
+  host target. A cargo-fuzz installed with cargo-binstall is a musl build,
+  which built them for musl by default, and the sanitizers refuse its
+  statically linked libc: the nightly fuzz workflow had never built.
 - `scripts/bootstrap.sh` no longer stops on Ubuntu 26.04, where apt still
   knows `libgstreamer-plugins-good1.0-dev` but can't install it. It now leaves
   out the packages that apt says it has no candidate for or can't find, and

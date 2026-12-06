@@ -12,7 +12,6 @@ use headers::Range;
 use http::StatusCode;
 use log::error;
 use rustc_hash::FxHashMap;
-use servo_url::ServoUrl;
 use url::Position;
 
 use crate::net::fetch::methods::{DoneChannel, FetchContext, RangeRequestBounds, fetch};
@@ -21,6 +20,7 @@ use crate::net_traits::filemanager_thread::RelativePos;
 use crate::net_traits::request::Request;
 use crate::net_traits::response::Response;
 use crate::net_traits::{DiscardFetch, NetworkError};
+use crate::url::ServoUrl;
 
 mod blob;
 mod data;

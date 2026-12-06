@@ -8,11 +8,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::id::PipelineId;
-use servo_url::{MutableOrigin, ServoUrl};
 
+use crate::base::id::PipelineId;
 use crate::script::dom::bindings::codegen::Bindings::TestWorkletGlobalScopeBinding;
 use crate::script::dom::bindings::codegen::Bindings::TestWorkletGlobalScopeBinding::TestWorkletGlobalScopeMethods;
 use crate::script::dom::bindings::root::DomRoot;
@@ -22,6 +21,7 @@ use crate::script::dom::workletglobalscope::{WorkletGlobalScope, WorkletGlobalSc
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::inheritance::Castable;
 use crate::script_bindings::interfaces::HasOrigin;
+use crate::url::{MutableOrigin, ServoUrl};
 
 // check-tidy: no specs after this line
 

@@ -16,13 +16,13 @@ use openxr::{
     HandJoint, HandJointLocation, HandTracker, HandTrackingAimFlagsFB, Instance, Path, Posef,
     Session, Space, SpaceLocationFlags,
 };
-use webxr_api::{
-    Finger, Hand, Handedness, Input, InputFrame, InputId, InputSource, JointFrame, Native,
-    SelectEvent, TargetRayMode, Viewer,
-};
 
 use super::IDENTITY_POSE;
 use super::interaction_profiles::InteractionProfile;
+use crate::webxr_api::{
+    Finger, Hand, Handedness, Input, InputFrame, InputId, InputSource, JointFrame, Native,
+    SelectEvent, TargetRayMode, Viewer,
+};
 use crate::webxr_backends::ext_string;
 use crate::webxr_backends::openxr::interaction_profiles::INTERACTION_PROFILES;
 

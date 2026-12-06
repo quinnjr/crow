@@ -9,11 +9,11 @@ use std::collections::HashMap;
 use std::iter::once;
 use std::sync::Arc;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
-use servo_base::generic_channel::{self};
 
+use crate::base::generic_channel::{self};
 use crate::devtools::StreamId;
 use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
 use crate::devtools::actors::inspector::node::NodeActor;

@@ -5,7 +5,6 @@
 use indexmap::IndexMap;
 use js::context::JSContext;
 use serde_json::{Map as JsonMap, Value as JsonValue};
-use servo_url::ServoUrl;
 
 use crate::script::dom::bindings::error::{Error, report_pending_exception, throw_dom_exception};
 use crate::script::dom::bindings::inheritance::Castable;
@@ -16,6 +15,7 @@ use crate::script::dom::window::Window;
 use crate::script::realms::enter_auto_realm;
 use crate::script::scripting::fetching_options::BaseScript;
 use crate::script_bindings::error::Fallible;
+use crate::url::ServoUrl;
 
 type ModuleIntegrityMap = IndexMap<ServoUrl, String>;
 type ModuleSpecifierMap = IndexMap<String, Option<ServoUrl>>;

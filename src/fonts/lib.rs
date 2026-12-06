@@ -25,7 +25,6 @@ pub use font_context::{
     WebFontDocumentContext,
 };
 pub use font_store::FontTemplates;
-pub use fonts_traits::*;
 pub(crate) use glyph::*;
 pub use glyph::{GlyphInfo, ShapedText, ShapedTextSlice, ShapedTextSlicer, TrailingWhiteSpace};
 use icu_locale_core::subtags::Language;
@@ -34,6 +33,8 @@ pub(crate) use shapers::*;
 pub use system_font_service::SystemFontService;
 pub use system_font_service_proxy::SystemFontServiceProxy;
 use unicode_properties::{EmojiStatus, UnicodeEmoji, emoji};
+
+pub use crate::fonts_traits::*;
 
 /// Whether or not font fallback selection prefers the emoji or text representation
 /// of a character. If `None` then either presentation is acceptable.

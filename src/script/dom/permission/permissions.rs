@@ -2,17 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-use embedder_traits::{self, AllowOrDeny, EmbedderMsg, PermissionFeature, WakeLockType};
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ConversionResult;
 use js::jsapi::JSObject;
 use js::jsval::{ObjectValue, UndefinedValue};
 use js::realm::CurrentRealm;
-use servo_base::generic_channel;
-use servo_base::generic_channel::GenericCallback;
-use servo_config::pref;
 
+use crate::base::generic_channel;
+use crate::base::generic_channel::GenericCallback;
+use crate::config::pref;
+use crate::embedder_traits::{AllowOrDeny, EmbedderMsg, PermissionFeature, WakeLockType};
 use crate::script::conversions::Convert;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{

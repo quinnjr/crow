@@ -2,16 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use js::context::JSContext;
-use servo_url::ServoUrl;
 
 use crate::script::dom::bindings::codegen::Bindings::CSSStyleValueBinding::CSSStyleValueMethods;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct CSSStyleValue {

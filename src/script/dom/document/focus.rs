@@ -6,15 +6,15 @@ use std::cell::{Cell, Ref};
 use std::cmp::Ordering;
 
 use bitflags::bitflags;
-use embedder_traits::FocusSequenceNumber;
 use js::context::{JSContext, NoGC};
 use js::gc::RootedGuard;
 use keyboard_types::{KeyboardEvent as KeyboardTypesEvent, Modifiers};
-use servo_base::id::BrowsingContextId;
 
+use crate::base::id::BrowsingContextId;
 use crate::constellation_traits::{
     RemoteFocusOperation, ScriptToConstellationMessage, SequentialFocusDirection,
 };
+use crate::embedder_traits::FocusSequenceNumber;
 use crate::script::dom::bindings::root::MutNullableDom;
 use crate::script::dom::focusevent::FocusEventType;
 use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;

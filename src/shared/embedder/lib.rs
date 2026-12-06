@@ -25,20 +25,11 @@ use std::sync::Arc;
 use accesskit::TreeUpdate;
 use content_security_policy::Destination;
 use crossbeam_channel::Sender;
+use crow_macros::MallocSizeOf;
 use euclid::{Box2D, Point2D, Rect, Scale, Size2D, Vector2D};
 use http::{HeaderMap, Method, StatusCode};
 use log::warn;
-use malloc_size_of::malloc_size_of_is_0;
-use malloc_size_of_derive::MallocSizeOf;
-use pixels::SharedRasterImage;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use servo_base::Epoch;
-use servo_base::generic_channel::{
-    GenericCallback, GenericSender, GenericSharedMemory, SendResult,
-};
-use servo_base::id::{PipelineId, WebViewId};
-use servo_geometry::{DeviceIndependentIntRect, DeviceIndependentIntSize};
-use servo_url::ServoUrl;
 use strum::{EnumMessage, IntoStaticStr};
 use style::queries::values::PrefersColorScheme;
 use style_traits::CSSPixel;
@@ -50,11 +41,20 @@ use webrender_api::units::{
     DeviceVector2D, LayoutPoint, LayoutRect, LayoutSize, LayoutVector2D,
 };
 
-pub use crate::embedder_controls::*;
-pub use crate::geolocation::*;
-pub use crate::input_events::*;
-use crate::user_contents::UserContentManagerId;
-pub use crate::webdriver::*;
+use crate::base::Epoch;
+use crate::base::generic_channel::{
+    GenericCallback, GenericSender, GenericSharedMemory, SendResult,
+};
+use crate::base::id::{PipelineId, WebViewId};
+pub use crate::embedder_traits::embedder_controls::*;
+pub use crate::embedder_traits::geolocation::*;
+pub use crate::embedder_traits::input_events::*;
+use crate::embedder_traits::user_contents::UserContentManagerId;
+pub use crate::embedder_traits::webdriver::*;
+use crate::geometry::{DeviceIndependentIntRect, DeviceIndependentIntSize};
+use crate::malloc_size_of::malloc_size_of_is_0;
+use crate::pixels::SharedRasterImage;
+use crate::url::ServoUrl;
 
 /// A point in a `WebView`, either expressed in device pixels or page pixels.
 /// Page pixels are CSS pixels, which take into account device pixel scale,
@@ -701,13 +701,13 @@ pub enum GamepadHapticEffectType {
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct WebResourceRequest {
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub method: Method,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     pub url: ServoUrl,
@@ -737,13 +737,13 @@ pub enum WebResourceResponseMsg {
 pub struct WebResourceResponse {
     pub url: Url,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub status_code: StatusCode,
     pub status_message: Vec<u8>,
@@ -1185,7 +1185,7 @@ pub struct NewWebViewDetails {
 #[derive(Serialize, Deserialize, Debug)]
 /// A request to load a URL. This can be used to trigger a configurable load in a `WebView`.
 ///
-/// ```
+/// ```ignore
 ///  let mut headers = http::HeaderMap::new();
 ///  headers.append(HeaderName::from_static("CustomHeader"), "Value".parse().unwrap());
 ///  let url_request = URLRequest::new(url).headers(headers);
@@ -1194,8 +1194,8 @@ pub struct NewWebViewDetails {
 pub struct UrlRequest {
     pub url: ServoUrl,
     #[serde(
-        deserialize_with = "hyper_serde::deserialize",
-        serialize_with = "hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
 }
@@ -1236,3 +1236,7 @@ pub trait WakeLockDelegate: Send + Sync {
     /// from N to 0.
     fn release(&self, type_: WakeLockType) -> Result<(), Box<dyn std::error::Error>>;
 }
+
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::submit_resource_reader;

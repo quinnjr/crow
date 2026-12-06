@@ -4,14 +4,14 @@
 
 use std::net::IpAddr;
 
+use crow::base::generic_channel;
 use crow::net::connector::CACertificates;
 use crow::net::protocols::ProtocolRegistry;
 use crow::net::resource_thread::new_core_resource_thread;
 use crow::net::test::parse_hostsfile;
 use crow::net_traits::CoreResourceMsg;
-use profile_traits::mem::ProfilerChan as MemProfilerChan;
-use profile_traits::time::ProfilerChan;
-use servo_base::generic_channel;
+use crow::profile_traits::mem::ProfilerChan as MemProfilerChan;
+use crow::profile_traits::time::ProfilerChan;
 
 use crate::create_generic_embedder_proxy;
 

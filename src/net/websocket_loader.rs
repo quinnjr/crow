@@ -23,9 +23,6 @@ use headers::{
 use http::HeaderMap;
 use http::header::{self, HeaderName, HeaderValue};
 use log::{debug, trace, warn};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use servo_base::generic_channel::CallbackSetter;
-use servo_url::ServoUrl;
 use tokio::net::TcpStream;
 use tokio::select;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -35,6 +32,7 @@ use tungstenite::handshake::client::Response;
 use tungstenite::protocol::CloseFrame;
 use tungstenite::{ClientRequestBuilder, Message};
 
+use crate::base::generic_channel::CallbackSetter;
 use crate::net::async_runtime::spawn_task;
 use crate::net::connector::TlsConfig;
 use crate::net::cookie::ServoCookie;
@@ -42,6 +40,8 @@ use crate::net::hosts::replace_host;
 use crate::net::http_loader::{HttpState, should_block_third_party_cookies};
 use crate::net_traits::request::{RequestBuilder, RequestMode};
 use crate::net_traits::{CookieSource, MessageData, WebSocketDomAction, WebSocketNetworkEvent};
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::url::ServoUrl;
 
 /// Create a Request object for the initial HTTP request.
 /// This request contains `Origin`, `Sec-WebSocket-Protocol`, `Authorization`,

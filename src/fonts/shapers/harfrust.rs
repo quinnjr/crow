@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use app_units::Au;
 use euclid::default::Point2D;
-use fonts_traits::SkrifaFont;
 use harfrust::{
     Buffer, ClusterLevel, Feature, Language, Script, ShapeOptions, ShapePlan, ShapePlanKey,
     ShaperFont, Tag,
@@ -18,6 +17,7 @@ use super::{GlyphShapingResult, unicode_script_to_iso15924_tag};
 use crate::fonts::{
     Font, ShapedGlyph, ShapedText, ShapingFlags, ShapingOptions, fixed_to_float, float_to_fixed,
 };
+use crate::fonts_traits::SkrifaFont;
 
 pub(crate) struct HarfrustGlyphShapingResult {
     data: Buffer,

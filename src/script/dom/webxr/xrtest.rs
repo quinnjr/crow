@@ -6,14 +6,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::JSVal;
 use js::realm::CurrentRealm;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use servo_base::generic_channel::GenericSender;
-use webxr_api::{self, Error as XRError, MockDeviceInit, MockDeviceMsg};
 
+use crate::base::generic_channel::GenericSender;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::callback::ExceptionHandling;
 use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
@@ -31,6 +30,7 @@ use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script_bindings::callback::RootedCallback;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{Error as XRError, MockDeviceInit, MockDeviceMsg};
 
 #[dom_struct]
 pub(crate) struct XRTest {

@@ -13,17 +13,16 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crow_macros::MallocSizeOf;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use servo_base::id::BrowsingContextId;
-use servo_url::ServoUrl;
 
 use self::network_parent::NetworkParentActor;
 use super::breakpoint::BreakpointListActor;
 use super::thread::ThreadActor;
 use super::worker::WorkerTargetActorMsg;
+use crate::base::id::BrowsingContextId;
 use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
 use crate::devtools::actors::blackboxing::BlackboxingActor;
 use crate::devtools::actors::browsing_context::{BrowsingContextActor, BrowsingContextActorMsg};
@@ -38,6 +37,7 @@ use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStr
 use crate::devtools::resource::{ResourceArrayType, ResourceAvailable};
 use crate::devtools::{ActorMsg, EmptyReplyMsg, IdMap, StreamId, WorkerTargetActor};
 use crate::devtools_traits::get_time_stamp;
+use crate::url::ServoUrl;
 
 pub mod network_parent;
 pub mod target_configuration;

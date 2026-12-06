@@ -8,16 +8,10 @@ use std::sync::Arc;
 
 use euclid::default::Size2D;
 use js::context::NoGC;
-use pixels::Snapshot;
 use serde_core::Serialize;
-use servo_base::generic_channel::GenericCallback;
-use servo_url::MutableOrigin;
-use webgpu_traits::{
-    BufferAccessError, Mapping, ShaderCompilationInfo, WebGPUAdapterResponse,
-    WebGPUComputePipelineResponse, WebGPUDeviceResponse, WebGPUPoppedErrorScopeResponse,
-    WebGPURenderPipelineResponse,
-};
 
+use crate::base::generic_channel::GenericCallback;
+use crate::pixels::Snapshot;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::callback::{CallbackContainer, HasCallbackHolder, RootedCallback};
 use crate::script_bindings::error::{Error, Fallible};
@@ -64,6 +58,12 @@ use crate::script_webgpu::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
 use crate::script_webgpu::gpuvalidationerror::GPUValidationError;
 use crate::script_webgpu::identityhub::IdentityHub;
 use crate::script_webgpu::wgsllanguagefeatures::WGSLLanguageFeatures;
+use crate::url::MutableOrigin;
+use crate::webgpu_traits::{
+    BufferAccessError, Mapping, ShaderCompilationInfo, WebGPUAdapterResponse,
+    WebGPUComputePipelineResponse, WebGPUDeviceResponse, WebGPUPoppedErrorScopeResponse,
+    WebGPURenderPipelineResponse,
+};
 
 // This trait enforces the equivalence of all local types with the types in DomTypes.
 trait_set::trait_set! {

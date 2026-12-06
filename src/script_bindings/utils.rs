@@ -33,8 +33,8 @@ use js::rust::{
     HandleId, HandleObject, HandleValue, MutableHandleValue, Runtime, get_object_class,
 };
 use js::{JS_CALLEE, rooted};
-use malloc_size_of::MallocSizeOfOps;
 
+use crate::malloc_size_of::MallocSizeOfOps;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::Globals::Globals;
 use crate::script_bindings::codegen::InheritTypes::TopTypeId;

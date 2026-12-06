@@ -7,7 +7,7 @@ use crow::net::subresource_integrity::{
 };
 use crow::net_traits::response::{Response, ResponseBody};
 use crow::net_traits::{ResourceFetchTiming, ResourceTimingType};
-use servo_url::ServoUrl;
+use crow::url::ServoUrl;
 
 #[test]
 fn test_parsed_metadata_without_options() {

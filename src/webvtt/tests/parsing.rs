@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use servo_webvtt::WebVttParserError;
-use servo_webvtt::cue::settings::{
+use crow::webvtt::WebVttParserError;
+use crow::webvtt::cue::settings::{
     WebVttCue, WebVttCueSize, WebVttLineAndPositionSetting, WebVttSnapToLines, WebVttTextAlignment,
     WebVttWritingDirection,
 };
-use servo_webvtt::shared_test_setup::{compute_result_in_seconds, parser_with_dummy_sink};
+use crow::webvtt::shared_test_setup::{compute_result_in_seconds, parser_with_dummy_sink};
 
 macro_rules! include_vtt_file {
     ($file:expr $(,)?) => {
@@ -823,4 +823,86 @@ fn test_cues_without_whitespace_separation_means_id_is_part_of_text() {
             },
         ]
     )
+}
+
+/// A CRLF pair split between two chunks is still one line break. Found by the
+/// webvtt_parse fuzz target: the cue lost its text, because the CR and the LF
+/// each ended a line, and the empty line between them ended the cue.
+#[test]
+fn test_crlf_split_between_chunks() {
+    let mut parser = parser_with_dummy_sink();
+    assert_eq!(
+        parser.parse(&mut (), "WEBVTT\r\n\r\n00:00.000 --> 00:00.500\r"),
+        Ok(())
+    );
+    assert_eq!(parser.parse(&mut (), "\nright\r\n"), Ok(()));
+    assert_eq!(parser.end(&mut ()), Ok(()));
+    assert_eq!(
+        *parser.sink.collected_cues.borrow(),
+        vec![WebVttCue {
+            start_time: compute_result_in_seconds(0., 0., 0., 0.),
+            end_time: compute_result_in_seconds(0., 0., 0., 500.),
+            text: "right".into(),
+            ..Default::default()
+        }]
+    )
+}
+
+/// A chunk that is only the LF of a split CRLF pair leaves nothing to parse,
+/// and the chunk after it keeps its own leading LF: here it is the blank line
+/// that ends the cue, so "b" is not part of the cue's text.
+#[test]
+fn test_crlf_split_with_lf_alone_in_a_chunk() {
+    let mut parser = parser_with_dummy_sink();
+    assert_eq!(
+        parser.parse(&mut (), "WEBVTT\n\n00:00.000 --> 00:00.500\na\r"),
+        Ok(())
+    );
+    assert_eq!(parser.parse(&mut (), "\n"), Ok(()));
+    assert_eq!(parser.parse(&mut (), "\nb\n"), Ok(()));
+    assert_eq!(parser.end(&mut ()), Ok(()));
+    assert_eq!(
+        *parser.sink.collected_cues.borrow(),
+        vec![WebVttCue {
+            start_time: compute_result_in_seconds(0., 0., 0., 0.),
+            end_time: compute_result_in_seconds(0., 0., 0., 500.),
+            text: "a".into(),
+            ..Default::default()
+        }]
+    )
+}
+
+/// Once parsing fails, it stays failed: later chunks give the same error and
+/// no cues. Found by the webvtt_parse fuzz target: a header with two BOMs
+/// failed, but the next chunk skipped the second BOM and parsed the file.
+#[test]
+fn test_error_is_final_for_later_chunks() {
+    let mut parser = parser_with_dummy_sink();
+    assert_eq!(
+        parser.parse(&mut (), "\u{FEFF}\u{FEFF}WEBVTT\n"),
+        Err(WebVttParserError::InvalidHeader)
+    );
+    assert_eq!(
+        parser.parse(&mut (), "\n00:00.000 --> 00:00.500\nright\n"),
+        Err(WebVttParserError::InvalidHeader)
+    );
+    assert_eq!(parser.end(&mut ()), Err(WebVttParserError::InvalidHeader));
+    assert!(parser.sink.collected_cues.borrow().is_empty());
+}
+
+/// Only the first character of the input can be a BOM to skip, even when it
+/// is a chunk of its own.
+#[test]
+fn test_only_one_bom_across_chunks() {
+    let mut parser = parser_with_dummy_sink();
+    assert_eq!(parser.parse(&mut (), "\u{FEFF}"), Ok(()));
+    assert_eq!(
+        parser.parse(
+            &mut (),
+            "\u{FEFF}WEBVTT\n\n00:00.000 --> 00:00.500\nright\n"
+        ),
+        Err(WebVttParserError::InvalidHeader)
+    );
+    assert_eq!(parser.end(&mut ()), Err(WebVttParserError::InvalidHeader));
+    assert!(parser.sink.collected_cues.borrow().is_empty());
 }

@@ -3,14 +3,14 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use bitflags::bitflags;
-use dom_struct::dom_struct;
-use embedder_traits::Cursor;
+use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use style::Atom;
 use style_traits::CSSPixel;
 
+use crate::embedder_traits::Cursor;
 use crate::script::dom::bindings::codegen::Bindings::InputEventBinding::{self, InputEventMethods};
 use crate::script::dom::bindings::codegen::Bindings::UIEventBinding::UIEvent_Binding::UIEventMethods;
 use crate::script::dom::bindings::error::Fallible;

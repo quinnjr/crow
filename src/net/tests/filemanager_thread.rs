@@ -6,6 +6,12 @@ use std::fs::File;
 use std::io::Read;
 use std::path::PathBuf;
 
+use crow::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use crow::base::{Epoch, generic_channel};
+use crow::config::prefs::Preferences;
+use crow::embedder_traits::{
+    EmbedderControlId, EmbedderControlResponse, FilePickerRequest, FilterPattern,
+};
 use crow::net::async_runtime::init_async_runtime;
 use crow::net::embedder::NetToEmbedderMsg;
 use crow::net::filemanager_thread::FileManager;
@@ -13,14 +19,8 @@ use crow::net_traits::blob_url_store::{BlobTokenCommunicator, BlobURLStoreError}
 use crow::net_traits::filemanager_thread::{
     FileManagerThreadError, FileManagerThreadMsg, ReadFileProgress,
 };
-use embedder_traits::{
-    EmbedderControlId, EmbedderControlResponse, FilePickerRequest, FilterPattern,
-};
-use profile_traits::generic_callback::GenericCallback;
-use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use servo_base::{Epoch, generic_channel};
-use servo_config::prefs::Preferences;
-use servo_url::ServoUrl;
+use crow::profile_traits::generic_callback::GenericCallback;
+use crow::url::ServoUrl;
 
 use crate::create_generic_embedder_proxy_and_receiver;
 
@@ -34,7 +34,7 @@ fn test_filemanager() {
         dom_testing_html_input_element_select_files_enabled: true,
         ..Preferences::default()
     };
-    servo_config::prefs::set(preferences);
+    crow::config::prefs::set(preferences);
 
     let (embedder_proxy, embedder_receiver) = create_generic_embedder_proxy_and_receiver();
     let filemanager = FileManager::new(embedder_proxy, BlobTokenCommunicator::stub_for_testing());
@@ -52,7 +52,7 @@ fn test_filemanager() {
     {
         // Try to select a dummy file "src/net/tests/test.jpeg"
         let (result_sender, result_receiver) = crossbeam_channel::unbounded();
-        let callback = profile_traits::generic_callback::GenericCallback::new(move |msg| {
+        let callback = crow::profile_traits::generic_callback::GenericCallback::new(move |msg| {
             result_sender.send(msg.unwrap()).unwrap();
         })
         .unwrap();
@@ -103,7 +103,8 @@ fn test_filemanager() {
         // Test by reading, expecting same content
         {
             let (tx2, rx2) =
-                GenericCallback::new_blocking(profile_traits::time::ProfilerChan(None)).unwrap();
+                GenericCallback::new_blocking(crow::profile_traits::time::ProfilerChan(None))
+                    .unwrap();
             filemanager.handle(FileManagerThreadMsg::ReadFile(
                 tx2,
                 selected.id,
@@ -156,7 +157,8 @@ fn test_filemanager() {
         // Test by reading again, expecting read error because we invalidated the id
         {
             let (tx2, rx2) =
-                GenericCallback::new_blocking(profile_traits::time::ProfilerChan(None)).unwrap();
+                GenericCallback::new_blocking(crow::profile_traits::time::ProfilerChan(None))
+                    .unwrap();
             filemanager.handle(FileManagerThreadMsg::ReadFile(
                 tx2,
                 selected.id,

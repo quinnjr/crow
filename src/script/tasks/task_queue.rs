@@ -10,8 +10,8 @@ use std::default::Default;
 use crossbeam_channel::{self, Receiver};
 use js::context::JSContext;
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::id::PipelineId;
 
+use crate::base::id::PipelineId;
 use crate::script::dom::GlobalScope;
 use crate::script::dom::worker::TrustedWorkerAddress;
 use crate::script::realms::enter_auto_realm;

@@ -5,8 +5,8 @@
 use js::context::JSContext;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use servo_base::generic_channel::GenericCallback;
 
+use crate::base::generic_channel::GenericCallback;
 use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
 use crate::script::dom::promise::RootedPromise;
 use crate::script::tasks::task_source::TaskSource;

@@ -176,8 +176,8 @@ pub(crate) mod codegen {
     }
     pub(crate) use crate::script_bindings::codegen::GenericBindings;
     #[expect(dead_code)]
-    #[expect(non_camel_case_types)]
-    #[expect(clippy::upper_case_acronyms)]
+    #[allow(non_camel_case_types)]
+    #[allow(clippy::upper_case_acronyms)]
     pub(crate) mod Bindings {
         include!(concat!(env!("OUT_DIR"), "/script/ConcreteBindings/mod.rs"));
     }

@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use crossbeam_channel::unbounded;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;

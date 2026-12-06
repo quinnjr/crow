@@ -6,9 +6,9 @@ use std::ops::Range;
 
 use icu_segmenter::WordSegmenter;
 use itertools::Either;
-use servo_base::text::{AssumeUnder4GB, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
 use style::dom::OpaqueNode;
 
+use crate::base::text::{AssumeUnder4GB, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
 use crate::layout::ArcRefCell;
 use crate::layout::dom::{LayoutBox, NodeExt};
 use crate::layout::flow::inline::InlineFormattingContext;

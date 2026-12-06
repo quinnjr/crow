@@ -16,12 +16,7 @@ use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use euclid::{Vector2D, vec2};
 use icu_locale_core::LanguageIdentifier;
 use js::context::{JSContext, NoGC};
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use servo_arc::Arc as ServoArc;
-use servo_base::generic_channel::GenericBufferedSender;
-use servo_base::{Epoch, generic_channel};
-use servo_config::pref;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
 use style::computed_values::font_variant_position::T as FontVariantPosition;
 use style::context::QuirksMode;
@@ -44,12 +39,15 @@ use style_traits::{CssWriter, ParsingMode};
 use unicode_script::Script;
 use webrender_api::ImageKey;
 
+use crate::base::generic_channel::GenericBufferedSender;
+use crate::base::{Epoch, generic_channel};
 use crate::canvas_traits::canvas::{
     CanvasCommand, CanvasFont, CanvasId, CanvasMsg, CompositionOptions, CompositionOrBlending,
     FillOrStrokeStyle, FillRule, GlyphAndPosition, LineCapStyle, LineJoinStyle, LineOptions,
     LinearGradientStyle, Path, RadialGradientStyle, RangeError, RepetitionStyle, RoundRectRadius,
     ShadowOptions, TextRun,
 };
+use crate::config::pref;
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::fonts::{
     FontBaseline, FontContext, FontGroup, FontIdentifier, FontMetrics, FontRef, ShapingFlags,
@@ -57,6 +55,7 @@ use crate::fonts::{
 };
 use crate::net_traits::image_cache::{ImageCache, ImageResponse};
 use crate::net_traits::request::CorsSettings;
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext, RenderingContext};
 use crate::script::conversions::Convert;
 use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
@@ -92,6 +91,7 @@ use crate::script::dom::offscreencanvas::OffscreenCanvas;
 use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
 use crate::script::dom::textmetrics::TextMetrics;
 use crate::script_bindings::cell::DomRefCell;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 const HANGING_BASELINE_DEFAULT: f64 = 0.8;
 const IDEOGRAPHIC_BASELINE_DEFAULT: f64 = 0.5;
@@ -289,7 +289,8 @@ impl CanvasState {
     pub(super) fn new(global: &GlobalScope, size: Size2D<u64>) -> Option<CanvasState> {
         debug!("Creating new canvas rendering context.");
         let (sender, receiver) =
-            profile_traits::generic_channel::channel(global.time_profiler_chan().clone()).unwrap();
+            crate::profile_traits::generic_channel::channel(global.time_profiler_chan().clone())
+                .unwrap();
         let script_to_constellation_chan = global.script_to_constellation_chan();
         debug!("Asking constellation to create new canvas thread.");
         let size = adjust_canvas_size(size);
@@ -322,7 +323,7 @@ impl CanvasState {
             buffered_sender: GenericBufferedSender::new(
                 canvas_thread_sender,
                 Box::new(move |cmds| (canvas_id, CanvasCommand::ProcessBatchMessages(cmds))),
-                servo_config::pref!(dom_canvas_msg_buffer_size) as usize,
+                crate::config::pref!(dom_canvas_msg_buffer_size) as usize,
             ),
         })
     }
@@ -961,6 +962,10 @@ impl CanvasState {
                         },
                     }
                 },
+                #[cfg_attr(
+                    not(any(feature = "webgl", feature = "webgpu", feature = "webxr")),
+                    expect(unreachable_patterns)
+                )]
                 _ => return Err(Error::InvalidState(None)),
             }
         } else {
@@ -1965,7 +1970,7 @@ impl CanvasState {
         }
 
         let (origin, size) = adjust_size_sign(Point2D::new(sx, sy), Size2D::new(sw, sh));
-        let read_rect = match pixels::clip(origin, size.to_u32(), canvas_size) {
+        let read_rect = match crate::pixels::clip(origin, size.to_u32(), canvas_size) {
             Some(rect) => rect,
             None => {
                 // All the pixels are outside the canvas surface.
@@ -2054,17 +2059,18 @@ impl CanvasState {
             Point2D::new(dirty_x, dirty_y),
             Size2D::new(dirty_width, dirty_height),
         );
-        let src_rect = match pixels::clip(src_origin, src_size.to_u32(), imagedata_size.to_u32()) {
-            Some(rect) => rect,
-            None => return,
-        };
+        let src_rect =
+            match crate::pixels::clip(src_origin, src_size.to_u32(), imagedata_size.to_u32()) {
+                Some(rect) => rect,
+                None => return,
+            };
         let (dst_origin, _) = adjust_size_sign(
             Point2D::new(dirty_x.saturating_add(dx), dirty_y.saturating_add(dy)),
             Size2D::new(dirty_width, dirty_height),
         );
         // By clipping to the canvas surface, we avoid sending any pixel
         // that would fall outside it.
-        let dst_rect = match pixels::clip(dst_origin, src_rect.size, canvas_size) {
+        let dst_rect = match crate::pixels::clip(dst_origin, src_rect.size, canvas_size) {
             Some(rect) => rect,
             None => return,
         };

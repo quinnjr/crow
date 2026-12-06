@@ -8,8 +8,8 @@
 use std::hash::Hash;
 
 use rustc_hash::FxHashMap;
-use servo_base::id::NamespaceIndex;
 
+use crate::base::id::NamespaceIndex;
 use crate::script::dom::bindings::error::Fallible;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::globalscope::GlobalScope;

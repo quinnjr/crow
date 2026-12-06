@@ -4,11 +4,9 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::JSContext;
-use malloc_size_of_derive::MallocSizeOf;
 use num_traits::bounds::UpperBounded;
-use webgpu_traits::Limits;
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
@@ -18,6 +16,7 @@ use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap}
 use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::Limits;
 
 /// <https://gpuweb.github.io/gpuweb/#gpusupportedlimits>
 #[dom_struct]

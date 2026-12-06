@@ -13,8 +13,12 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
+#[path = "../allocator/build.rs"]
+mod allocator_build;
 #[path = "../devtools/build.rs"]
 mod devtools_build;
+#[path = "../shared/embedder/build.rs"]
+mod embedder_traits_build;
 #[path = "../media/backends/ohos/build.rs"]
 mod media_ohos_build;
 #[path = "../script_bindings/build.rs"]
@@ -33,6 +37,8 @@ fn main() {
     copy_script_bindings_output(&bindings, &out_dir);
 
     media_ohos_build::emit_sdk_api_cfgs();
+    embedder_traits_build::emit_profile_cfgs(&out_dir);
+    allocator_build::emit_jemalloc_cfg();
 
     if env::var_os("CARGO_FEATURE_DEVTOOLS").is_some() {
         devtools_build::write_build_id(&out_dir.join("devtools"));
@@ -121,6 +127,13 @@ fn copy_generated_dir(from: &Path, to: &Path, module: &str) {
     }
 }
 
+/// Crates that are now modules of crow, as the bindings generator names them,
+/// and the module each became.
+const MERGED_CRATE_PATHS: &[(&str, &str)] = &[
+    ("malloc_size_of::", "malloc_size_of::"),
+    ("servo_url::", "url::"),
+];
+
 /// Copies one generated file into the directory of `module`. The code was
 /// generated for a crate of its own, so `crate::` paths gain the module, and
 /// `include!`s of `OUT_DIR` files look in the module's directory.
@@ -136,6 +149,10 @@ fn copy_generated(from: &Path, to: &Path, module: &str) {
         "env!(\"OUT_DIR\"), \"/",
         &format!("env!(\"OUT_DIR\"), \"/{module}/"),
     );
+    let text = MERGED_CRATE_PATHS.iter().fold(text, |text, (old, new)| {
+        prefix_paths(&text, old, "crate::")
+            .replace(&format!("crate::{old}"), &format!("crate::{new}"))
+    });
     std::fs::write(to, text).unwrap_or_else(|error| panic!("{}: {error}", to.display()));
 }
 

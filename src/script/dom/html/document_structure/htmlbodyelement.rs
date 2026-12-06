@@ -4,14 +4,14 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
-use embedder_traits::{EmbedderMsg, LoadStatus};
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use style::attr::AttrValue;
 use style::color::AbsoluteColor;
 
+use crate::embedder_traits::{EmbedderMsg, LoadStatus};
 use crate::script::dom::bindings::codegen::Bindings::HTMLBodyElementBinding::HTMLBodyElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::inheritance::Castable;

@@ -5,15 +5,14 @@
 use std::sync::Arc;
 
 use content_security_policy::Destination;
-use embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
 use extensions::request::is_extension_visible_scheme;
 use extensions::{ExtensionRegistry, RequestDetails, ResourceType, Verdict};
 use http::StatusCode;
 use http::header::AUTHORIZATION;
 use log::{debug, error};
 use parking_lot::RwLock;
-use servo_url::ServoUrl;
 
+use crate::embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
 use crate::net::embedder::NetToEmbedderMsg;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::http_status::HttpStatus;
@@ -21,6 +20,7 @@ use crate::net_traits::pub_domains::reg_suffix;
 use crate::net_traits::request::{InternalRequest, Origin, RedirectMode, Request, RequestMode};
 use crate::net_traits::response::{Response, ResponseBody, ResponseType};
 use crate::net_traits::{NetworkError, ResourceFetchTiming, ResourceFetchTimingContainer};
+use crate::url::ServoUrl;
 
 #[derive(Clone)]
 pub struct RequestInterceptor {

@@ -4,10 +4,10 @@
 
 use std::cmp::Ordering;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
-use crate::audio_node::BlockInfo;
-use crate::block::{Block, FRAMES_PER_BLOCK_USIZE, Tick};
+use crate::media_audio::audio_node::BlockInfo;
+use crate::media_audio::block::{Block, FRAMES_PER_BLOCK_USIZE, Tick};
 
 #[derive(Clone, Copy, Debug, Hash, Eq, PartialEq, Ord, PartialOrd, MallocSizeOf)]
 pub enum ParamType {

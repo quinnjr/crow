@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use js::context::{JSContext, NoGC};
-use pixels::Snapshot;
-use servo_base::{Epoch, generic_channel};
 use webrender_api::ImageKey;
 
 use super::canvas_state::CanvasState;
+use crate::base::{Epoch, generic_channel};
 use crate::canvas_traits::canvas::{CanvasCommand, CanvasId};
+use crate::pixels::Snapshot;
 use crate::script::canvas_context::{
     CanvasContext, CanvasHelpers, HTMLCanvasElementOrOffscreenCanvas,
 };

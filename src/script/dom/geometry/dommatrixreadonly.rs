@@ -5,8 +5,8 @@
 use std::cell::Cell;
 use std::ptr;
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use euclid::Angle;
 use euclid::default::{Transform2D, Transform3D};
 use js::context::NoGC;
@@ -15,10 +15,10 @@ use js::jsval;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Float64Array, HeapFloat32Array, HeapFloat64Array};
 use rustc_hash::FxHashMap;
-use servo_base::id::{DomMatrixId, DomMatrixIndex};
 use style::stylesheets::CssRuleType;
 use style_traits::ParsingMode;
 
+use crate::base::id::{DomMatrixId, DomMatrixIndex};
 use crate::constellation_traits::DomMatrix;
 use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
 use crate::script::dom::bindings::buffer_source::create_buffer_source;

@@ -3,12 +3,12 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::collections::HashSet;
 
-use embedder_traits::ViewportDetails;
 use log::warn;
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation::pipeline::Pipeline;
+use crate::embedder_traits::ViewportDetails;
 use crate::net_traits::request::UpgradeInsecureNavigations;
 
 /// Because a browsing context is only constructed once the document that's

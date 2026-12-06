@@ -11,7 +11,7 @@
 //! The client application should implement this trait and pass the
 //! trait object to its `player` instance.
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Serialize, MallocSizeOf)]

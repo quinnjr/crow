@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-use embedder_traits::{EmbedderMsg, ScreenMetrics};
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel;
 
+use crate::base::generic_channel;
+use crate::embedder_traits::{EmbedderMsg, ScreenMetrics};
 use crate::script::dom::bindings::codegen::Bindings::ScreenBinding::ScreenMethods;
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::{Dom, DomRoot};

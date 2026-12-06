@@ -7,8 +7,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use app_units::Au;
 use bitflags::bitflags;
-use malloc_size_of::malloc_size_of_is_0;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use num_derive::FromPrimitive;
 use num_traits::FromPrimitive;
 use style::dom::OpaqueNode;
@@ -23,6 +22,7 @@ use crate::layout::geom::{PhysicalPoint, PhysicalRect, PhysicalSize, SyncPhysica
 use crate::layout_api::{
     LayoutElement, LayoutNode, PseudoElementChain, combine_id_with_fragment_type,
 };
+use crate::malloc_size_of::malloc_size_of_is_0;
 use crate::script::layout_dom::ServoLayoutNode;
 
 /// The Container Timing attributes aren't static atoms, so intern them once.

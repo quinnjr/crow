@@ -2,12 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Angle, RigidTransform3D, Rotation3D, Vector3D};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use js::typedarray::{Float32, HeapFloat32Array};
-use webxr_api::{ApiSpace, Ray};
 
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
 use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
@@ -22,6 +21,7 @@ use crate::script::dom::window::Window;
 use crate::script::dom::xrrigidtransform::XRRigidTransform;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use crate::script_bindings::trace::RootedTraceableBox;
+use crate::webxr_api::{ApiSpace, Ray};
 
 #[dom_struct]
 pub(crate) struct XRRay {

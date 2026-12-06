@@ -6,7 +6,6 @@ use bytes::Bytes;
 use content_security_policy as csp;
 use headers::{ContentType, HeaderMap, HeaderMapExt};
 use js::context::JSContext;
-use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
 use crate::net_traits::request::{
@@ -35,6 +34,7 @@ use crate::script::fetch::network_listener::{
 use crate::script::tasks::task::TaskOnce;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::str::DOMString;
+use crate::url::ServoUrl;
 
 pub(crate) struct CSPViolationReportTask {
     global: Trusted<GlobalScope>,

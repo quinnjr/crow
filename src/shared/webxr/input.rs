@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow_macros::MallocSizeOf;
 use euclid::RigidTransform3D;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
-use crate::{Hand, Input, JointFrame, Native};
+use crate::webxr_api::{Hand, Input, JointFrame, Native};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize, Deserialize, MallocSizeOf)]
 pub struct InputId(pub u32);

@@ -4,8 +4,8 @@
 
 use js::context::{JSContext, NoGC};
 use rustc_hash::FxHashMap;
-use servo_base::id::NamespaceIndex;
 
+use crate::base::id::NamespaceIndex;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::reflector::DomObject;
 use crate::script_bindings::root::DomRoot;

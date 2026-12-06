@@ -4,18 +4,18 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::oscillator_node::{
+
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::oscillator_node::{
     OscillatorNodeMessage, OscillatorNodeOptions as ServoMediaOscillatorOptions,
     OscillatorType as ServoMediaOscillatorType,
 };
-use servo_media::audio::param::ParamType;
-use servo_media::audio::periodic_wave::PeriodicWave as ServoMediaPeriodicWave;
-
+use crate::media::audio::param::ParamType;
+use crate::media::audio::periodic_wave::PeriodicWave as ServoMediaPeriodicWave;
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
 use crate::script::dom::audio::audioparam::AudioParam;

@@ -13,12 +13,13 @@ use std::time::Duration;
 use std::{fmt, io};
 
 use crossbeam_channel::RecvTimeoutError;
+use crow_macros::MallocSizeOf;
 use ipc_channel::router::ROUTER;
 use ipc_channel::{IpcError, SerDeError};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
 use serde::de::VariantAccess;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
 mod callback;
 pub use callback::GenericCallback;
@@ -41,7 +42,7 @@ static USE_IPC: OnceLock<bool> = OnceLock::new();
 #[cfg(feature = "multiprocess")]
 fn use_ipc() -> bool {
     *USE_IPC.get_or_init(|| {
-        servo_config::opts::get().multiprocess || servo_config::opts::get().force_ipc
+        crate::config::opts::get().multiprocess || crate::config::opts::get().force_ipc
     })
 }
 
@@ -641,7 +642,7 @@ mod single_process_channel_tests {
     //! can be sent over each other without problems in single-process mode.
     //! In multiprocess mode we exclusively use `ipc_channel` anyway, which is ensured due
     //! to `channel()` being the only way to construct `GenericSender` and Receiver pairs.
-    use crate::generic_channel::{new_generic_channel_crossbeam, new_generic_channel_ipc};
+    use crate::base::generic_channel::{new_generic_channel_crossbeam, new_generic_channel_ipc};
 
     #[test]
     fn generic_crossbeam_can_send() {
@@ -763,13 +764,16 @@ mod single_process_channel_tests {
 
 /// This tests need to be in here because they use the 'new_generic_channel_..' methods
 #[cfg(test)]
+// The tests clone each sender on purpose: the original keeps its channel open
+// until the test ends, while the clone moves into a thread.
+#[allow(clippy::redundant_clone)]
 mod generic_receiversets_tests {
     use std::time::Duration;
 
-    use crate::generic_channel::generic_channelset::{
+    use crate::base::generic_channel::generic_channelset::{
         GenericSelectionResult, create_crossbeam_receiver_set, create_ipc_receiver_set,
     };
-    use crate::generic_channel::{new_generic_channel_crossbeam, new_generic_channel_ipc};
+    use crate::base::generic_channel::{new_generic_channel_crossbeam, new_generic_channel_ipc};
 
     #[test]
     fn test_ipc_side1() {

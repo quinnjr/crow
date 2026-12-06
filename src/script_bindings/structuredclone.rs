@@ -5,11 +5,11 @@
 use js::gc::RootedVec;
 use js::jsapi::{Heap, JSObject};
 use rustc_hash::FxHashMap;
-use servo_base::id::{
+
+use crate::base::id::{
     BlobId, CryptoKeyId, DomExceptionId, DomMatrixId, DomPointId, DomQuadId, DomRectId, FileId,
     FileListId, ImageBitmapId, ImageDataId, MessagePortId, OffscreenCanvasId, QuotaExceededErrorId,
 };
-
 use crate::constellation_traits::{
     BlobImpl, DomException, DomMatrix, DomPoint, DomQuad, DomRect, MessagePortImpl,
     SerializableCryptoKey, SerializableFile, SerializableFileList, SerializableImageBitmap,

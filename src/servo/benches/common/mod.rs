@@ -21,12 +21,12 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use criterion::{Bencher, Criterion};
+use crow::embedder_traits::EventLoopWaker;
+use crow::paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
 use crow::{
     JSValue, LoadStatus, Preferences, Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate,
 };
 use dpi::PhysicalSize;
-use embedder_traits::EventLoopWaker;
-use paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
 use url::Url;
 
 /// The size of the rendering context that every benchmark starts with.

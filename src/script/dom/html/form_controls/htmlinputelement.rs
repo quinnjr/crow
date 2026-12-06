@@ -7,10 +7,7 @@ use std::ptr;
 use std::rc::Rc;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use dom_struct::dom_struct;
-use embedder_traits::{
-    EmbedderControlRequest, InputMethodRequest, InputMethodType, RgbColor, SelectedFile,
-};
+use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
@@ -22,8 +19,6 @@ use js::rust::wrappers2::{
 };
 use js::rust::{HandleObject, MutableHandleObject, MutableHandleValue};
 use num_traits::ToPrimitive;
-use servo_base::generic_channel::GenericSender;
-use servo_base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use style::str::split_commas;
 use stylo_atoms::Atom;
@@ -33,6 +28,11 @@ use unicode_bidi::{BidiClass, bidi_class};
 use webdriver::error::ErrorStatus;
 use xml5ever::ns;
 
+use crate::base::generic_channel::GenericSender;
+use crate::base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
+use crate::embedder_traits::{
+    EmbedderControlRequest, InputMethodRequest, InputMethodType, RgbColor, SelectedFile,
+};
 use crate::script::dom::MoveContext;
 use crate::script::dom::activation::Activatable;
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;

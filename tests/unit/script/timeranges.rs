@@ -37,7 +37,7 @@ fn single_range() {
 #[test]
 fn add_order() {
     let mut time_ranges_a = TimeRangesContainer::default();
-    for range in vec![(0., 2.), (3., 4.), (5., 100.)].iter() {
+    for range in [(0., 2.), (3., 4.), (5., 100.)].iter() {
         time_ranges_a.add(range.0, range.1).unwrap();
     }
     let expected = "[0,2), [3,4), [5,100)";

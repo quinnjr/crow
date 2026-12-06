@@ -11,16 +11,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender, RoutedReceiver};
-use servo_base::id::{BrowsingContextId, PipelineId, ScriptEventLoopId, WebViewId};
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::{self, GenericSender, RoutedReceiver};
+use crate::base::id::{BrowsingContextId, PipelineId, ScriptEventLoopId, WebViewId};
 use crate::constellation_traits::{
     ScriptToConstellationMessage, WorkerAnimationFrameTick, WorkerGlobalScopeInit,
     WorkerScriptLoadOrigin,
@@ -79,6 +80,7 @@ use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQue
 use crate::script::tasks::task_source::TaskSourceName;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::interfaces::HasOrigin;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 /// Set the `worker` field of a related DedicatedWorkerGlobalScope object to a particular
 /// value for the duration of this object's lifetime. This ensures that the related Worker
@@ -462,6 +464,7 @@ impl DedicatedWorkerGlobalScope {
 
                 let WorkerScriptLoadOrigin {
                     referrer_url,
+                    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
                     pipeline_id,
                     network_partition_key,
                     ..

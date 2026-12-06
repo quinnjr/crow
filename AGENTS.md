@@ -12,9 +12,14 @@ Guidance for AI coding agents working in the Crow repository.
 
 Crow is a web browser engine written in Rust, forked from
 [Servo](https://github.com/servo/servo). This fork builds it as a
-library only (the `crow` crate in `src/servo`). Only that crate and the
-user-visible branding are renamed: the internal `servo-*` crates and the `Servo`
-Rust types keep their upstream names. **servoshell, the
+library only: the whole engine is one crate, `crow` in `src/servo`. Each crate
+that upstream splits the engine into is a module of it, named after the crate
+without its `servo_` prefix (`crow::script`, `crow::net`, `crow::url`, ...) and
+mounted with `#[path]` from its directory under `src/`. The procedural macros
+are a package of their own, `crow-macros` in `src/macros`, because a proc macro
+must be a crate of its own, and so are the browser extension support in
+`src/extensions` (`crow-extensions`) and the C API in `ffi/capi` (`crow-capi`). The `Servo` Rust types keep their upstream names.
+**servoshell, the
 browser application, has been removed**, so there is no way to run the Web
 Platform Tests. `crow-chrome` in `chrome/` is an experimental egui browser
 window for Windows, macOS and Linux. Most documentation lives in the
@@ -24,7 +29,7 @@ window for Windows, macOS and Linux. Most documentation lives in the
 
 | Path | Contents |
 |------|----------|
-| `src/` | The engine crates (one crate per directory). Upstream Servo calls this directory `components/`. |
+| `src/` | The engine's modules, one directory per crate of upstream Servo, all compiled into the `crow` crate. Upstream Servo calls this directory `components/`. |
 | `src/script/` | DOM implementation, JS integration, event loop (`dom/` holds the DOM interfaces) |
 | `src/script_bindings/` | WebIDL bindings, codegen, and `webidls/*.webidl` |
 | `src/layout/` | Layout engine |
@@ -32,7 +37,8 @@ window for Windows, macOS and Linux. Most documentation lives in the
 | `src/net/` | Networking, fetch, caching, cookies |
 | `src/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
 | `src/shared/` | Shared types and traits used across components |
-| `src/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
+| `src/servo/` | The `crow` crate: its `lib.rs` mounts every engine module, and holds the embedding API (upstream `libservo`) |
+| `src/macros/` | `crow-macros`: the procedural macros (`#[dom_struct]`, `#[derive(JSTraceable)]`, `#[derive(MallocSizeOf)]`, the tracing attributes, ...) |
 | `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-crow-js` crate. Make changes in the Spacey repository, not here. |
 | `chrome/` | `crow-chrome`, an experimental egui browser window around the `crow` crate. Build it with `scripts/build.sh -p crow-chrome` |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
@@ -183,8 +189,11 @@ exclusively. Do not use any other branching model.
 
 Pull requests for `feature/*` and `bugfix/*` branches target `develop` on
 `quinnjr/crow`. Only `release/*` and `hotfix/*` branches merge into `main`.
-To sync with `servo/servo`, fetch `upstream` and merge or rebase it into
-`develop` on a feature branch. Never push it straight to `main`.
+To sync with `servo/servo`, fetch `upstream` and port its changes into
+`develop` on a feature branch. They no longer merge on their own: upstream's
+crates are modules of `crow` here, so their paths (`servo_url::ServoUrl`,
+`crate::dom::...`) become `crate::url::ServoUrl` and
+`crate::script::dom::...`. Never push it straight to `main`.
 
 ## Worktrees: always
 

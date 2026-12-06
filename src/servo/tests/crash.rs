@@ -12,11 +12,11 @@ mod common;
 use std::panic::PanicHookInfo;
 use std::rc::Rc;
 
+use crow::config::prefs::Preferences;
 use crow::{DeviceIntRect, DevicePoint, MouseButton, Opts, WebViewBuilder};
 use dpi::PhysicalSize;
 use euclid::default::Point2D;
 use log::error;
-use servo_config::prefs::Preferences;
 use url::Url;
 
 use crate::common::{

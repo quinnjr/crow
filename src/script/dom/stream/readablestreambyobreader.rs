@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 use std::mem;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;
 use js::jsapi::Heap;

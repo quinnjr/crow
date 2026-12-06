@@ -10,7 +10,6 @@ use std::time::{Duration, SystemTime};
 
 use async_recursion::async_recursion;
 use content_security_policy::percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
-use embedder_traits::{AuthenticationResponse, GenericEmbedderProxy};
 use futures::{TryFutureExt, TryStreamExt, future};
 use headers::authorization::Basic;
 use headers::{
@@ -35,18 +34,8 @@ use ipc_channel::IpcError;
 use ipc_channel::ipc::{self, IpcSender};
 use ipc_channel::router::ROUTER;
 use log::{debug, error, info, log_enabled, warn};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use parking_lot::{Mutex, RwLock};
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::path;
-#[cfg(feature = "tracing")]
-use profile_traits::trace_span;
 use rustc_hash::FxHashMap;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::id::HistoryStateId;
-use servo_config::pref;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::mpsc::{
     Receiver as TokioReceiver, Sender as TokioSender, UnboundedReceiver, UnboundedSender, channel,
     unbounded_channel,
@@ -56,8 +45,14 @@ use tokio_stream::wrappers::ReceiverStream;
 use tracing::Instrument;
 use uuid::Uuid;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::id::HistoryStateId;
+use crate::config::pref;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::HttpResponseBody as DevtoolsHttpResponseBody;
+use crate::embedder_traits::{AuthenticationResponse, GenericEmbedderProxy};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net::async_runtime::spawn_task;
 use crate::net::connector::{
     CertificateErrorOverrideManager, ServoClient, TlsHandshakeInfo, create_tls_config,
@@ -106,6 +101,11 @@ use crate::net_traits::{
     ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, ServoCipherSuite,
     ServoNamedGroup, ServoProtocolVersion, TlsSecurityInfo, TlsSecurityState,
 };
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::path;
+#[cfg(feature = "tracing")]
+use crate::profile_traits::trace_span;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[cfg(feature = "devtools")]
 type DevtoolsResponse = Option<crate::devtools_traits::ChromeToDevtoolsControlMsg>;
@@ -555,14 +555,14 @@ fn log_fetch_terminated_send_failure(terminated_with_error: bool, context: &str)
 
 const FRAGMENT: &AsciiSet = &CONTROLS.add(b'|').add(b'{').add(b'}');
 
-#[servo_tracing::instrument(skip_all, fields(url=url.as_str()))]
+#[crow_macros::instrument(skip_all, fields(url=url.as_str()))]
 /// This sets up the callback infrastructure to send body frames to `body_sender` and fires the client request.
 async fn obtain_response(
     fetch_params: &mut FetchParams,
     client: &ServoClient,
     url: &ServoUrl,
     body_sender: Option<StdArc<Mutex<Option<IpcSender<BodyChunkRequest>>>>>,
-    request_id: Option<&Uuid>,
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] request_id: Option<&Uuid>,
     context: &FetchContext,
     fetch_terminated: UnboundedSender<bool>,
 ) -> Result<(HyperResponse<Decoder>, DevtoolsResponse), NetworkError> {
@@ -778,7 +778,9 @@ async fn obtain_response(
 
 /// Setup the callback mechanism to forward chunks from the request received to the `chunk_requester`.
 fn obtain_response_setup_router_callback(
-    devtools_bytes: Option<StdArc<Mutex<Vec<u8>>>>,
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] devtools_bytes: Option<
+        StdArc<Mutex<Vec<u8>>>,
+    >,
     chunk_requester: StdArc<Mutex<Option<IpcSender<BodyChunkRequest>>>>,
     sink: BodySink,
     fetch_terminated: UnboundedSender<bool>,
@@ -1404,7 +1406,7 @@ pub async fn http_redirect_fetch(
 
 /// [HTTP network or cache fetch](https://fetch.spec.whatwg.org/#concept-http-network-or-cache-fetch)
 #[async_recursion]
-#[servo_tracing::instrument(skip_all,fields(url=fetch_params.request.url().as_str()))]
+#[crow_macros::instrument(skip_all,fields(url=fetch_params.request.url().as_str()))]
 async fn http_network_or_cache_fetch(
     fetch_params: &mut FetchParams,
     authentication_fetch_flag: bool,
@@ -1900,7 +1902,7 @@ async fn http_network_or_cache_fetch(
 ///
 /// Note that this is a different workflow from the one involving `wait_for_cached_response`.
 /// That one happens when a fetch gets a cache hit, and the resource is pending completion from the network.
-#[servo_tracing::instrument(skip_all)]
+#[crow_macros::instrument(skip_all)]
 async fn block_for_cache_ready<'a>(
     context: &'a FetchContext,
     http_request: &mut Request,
@@ -2208,7 +2210,7 @@ impl Drop for ResponseEndTimer {
 }
 
 /// [HTTP network fetch](https://fetch.spec.whatwg.org/#http-network-fetch)
-#[servo_tracing::instrument(skip_all,fields(url=fetch_params.request.url().as_str()))]
+#[crow_macros::instrument(skip_all,fields(url=fetch_params.request.url().as_str()))]
 async fn http_network_fetch(
     fetch_params: &mut FetchParams,
     credentials_flag: bool,
@@ -2255,6 +2257,7 @@ async fn http_network_fetch(
     // Step 6. Let newConnection be "yes" if forceNewConnection is true; otherwise "no".
 
     // Step 7. Switch on request’s mode:
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
     let (response_stream, msg) = match &request.mode {
         // Let connection be the result of obtaining a WebSocket connection, given request’s current URL.
         RequestMode::WebSocket {

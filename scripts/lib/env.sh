@@ -217,7 +217,7 @@ crow_parse_args() {
     if ((CROW_HAS_PACKAGE == 0)); then
         features=("${CROW_ENGINE_FEATURES[@]}")
     elif crow_has_crow "${CROW_PACKAGES[@]}"; then
-        # A feature that already names its crate, like servo-script/foo, is
+        # A feature that already names its crate, like stylo/foo, is
         # passed as it is.
         for feature in "${CROW_ENGINE_FEATURES[@]}"; do
             if [[ "$feature" == */* ]]; then

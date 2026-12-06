@@ -4,12 +4,14 @@
 
 use markup5ever::{LocalName, Namespace, Prefix, QualName};
 
-use crate::NamespaceResolver;
-use crate::ast::{
+use crate::xpath::NamespaceResolver;
+use crate::xpath::ast::{
     Axis, BinaryOperator, CoreFunction, Expression, FilterExpression, KindTest, Literal,
     LocationStepExpression, NodeTest, PathExpression, PredicateListExpression,
 };
-use crate::tokenizer::{Error as TokenizerError, LiteralToken, OperatorToken, Token, tokenize};
+use crate::xpath::tokenizer::{
+    Error as TokenizerError, LiteralToken, OperatorToken, Token, tokenize,
+};
 
 #[derive(Clone, Debug)]
 pub enum Error {
@@ -611,7 +613,7 @@ mod tests {
     use markup5ever::{LocalName, QualName, local_name, namespace_prefix, ns};
 
     use super::*;
-    use crate::NamespaceResolver;
+    use crate::xpath::NamespaceResolver;
 
     #[derive(Clone)]
     struct DummyNamespaceResolver;

@@ -5,12 +5,10 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel::{GenericCallback, GenericSend};
-use servo_url::ServoUrl;
-use storage_traits::cache_storage::{CacheStorageThreadMessage, CacheStorageThreadResponse};
 
+use crate::base::generic_channel::{GenericCallback, GenericSend};
 use crate::script::dom::bindings::codegen::Bindings::CacheBinding::CacheMethods;
 use crate::script::dom::bindings::codegen::GenericBindings::CacheBinding::CacheQueryOptions;
 use crate::script::dom::bindings::codegen::UnionTypes::RequestOrUSVString;
@@ -24,6 +22,8 @@ use crate::script::dom::{Promise, RootedPromise, TracedPromise};
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::script_bindings::root::DomRoot;
+use crate::storage_traits::cache_storage::{CacheStorageThreadMessage, CacheStorageThreadResponse};
+use crate::url::ServoUrl;
 
 /// <https://w3c.github.io/ServiceWorker/#cache>
 #[dom_struct]

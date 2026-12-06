@@ -22,18 +22,8 @@ use glow::{
 use half::f16;
 use itertools::Itertools;
 use log::{debug, error, trace, warn};
-use paint_api::{
-    CrossProcessPaintApi, PainterSurfmanDetailsMap, SerializableImageData,
-    WebRenderExternalImageIdManager, WebRenderImageHandlerType,
-};
 use parking_lot::RwLock;
-use pixels::{self, PixelFormat, SnapshotAlphaMode, unmultiply_inplace};
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::generic_channel::{
-    GenericReceiver, GenericSender, GenericSharedMemory, RoutedReceiver,
-};
-use servo_base::id::PainterId;
 use surfman::chains::{PreserveBuffer, SwapChains, SwapChainsAPI};
 use surfman::{
     self, Context, ContextAttributeFlags, ContextAttributes, Device, GLVersion, SurfaceAccess,
@@ -45,6 +35,11 @@ use webrender_api::{
     ImageDescriptorFlags, ImageFormat, ImageKey,
 };
 
+use crate::base::Epoch;
+use crate::base::generic_channel::{
+    GenericReceiver, GenericSender, GenericSharedMemory, RoutedReceiver,
+};
+use crate::base::id::PainterId;
 use crate::canvas_traits::webgl;
 #[cfg(feature = "webxr")]
 use crate::canvas_traits::webgl::WebXRCommand;
@@ -57,6 +52,11 @@ use crate::canvas_traits::webgl::{
     WebGLSamplerId, WebGLShaderId, WebGLSyncId, WebGLTextureId, WebGLVersion, WebGLVertexArrayId,
     YAxisTreatment,
 };
+use crate::paint_api::{
+    CrossProcessPaintApi, PainterSurfmanDetailsMap, SerializableImageData,
+    WebRenderExternalImageIdManager, WebRenderImageHandlerType,
+};
+use crate::pixels::{PixelFormat, SnapshotAlphaMode, unmultiply_inplace};
 use crate::webgl::webgl_limits::GLLimitsDetect;
 #[cfg(feature = "webxr")]
 use crate::webgl::webxr::{WebXRBridge, WebXRBridgeInit};
@@ -3185,7 +3185,7 @@ fn image_to_tex_image_data(
     let pixel_count = pixels.len() / 4;
 
     match pixel_format {
-        PixelFormat::BGRA8 => pixels::rgba8_byte_swap_colors_inplace(&mut pixels),
+        PixelFormat::BGRA8 => crate::pixels::rgba8_byte_swap_colors_inplace(&mut pixels),
         PixelFormat::RGBA8 => {},
         _ => unimplemented!("unsupported pixel format ({:?})", pixel_format),
     }
@@ -3396,11 +3396,11 @@ fn image_to_tex_image_data(
 fn premultiply_inplace(format: TexFormat, data_type: TexDataType, pixels: &mut [u8]) {
     match (format, data_type) {
         (TexFormat::RGBA, TexDataType::UnsignedByte) => {
-            pixels::rgba8_premultiply_inplace(pixels);
+            crate::pixels::rgba8_premultiply_inplace(pixels);
         },
         (TexFormat::LuminanceAlpha, TexDataType::UnsignedByte) => {
             for la in pixels.chunks_mut(2) {
-                la[0] = pixels::multiply_u8_color(la[0], la[1]);
+                la[0] = crate::pixels::multiply_u8_color(la[0], la[1]);
             }
         },
         (TexFormat::RGBA, TexDataType::UnsignedShort5551) => {
@@ -3420,9 +3420,9 @@ fn premultiply_inplace(format: TexFormat, data_type: TexDataType, pixels: &mut [
                 let a = extend_to_8_bits(pix & 0x0f);
                 NativeEndian::write_u16(
                     rgba,
-                    (((pixels::multiply_u8_color(r, a) & 0xf0) as u16) << 8) |
-                        (((pixels::multiply_u8_color(g, a) & 0xf0) as u16) << 4) |
-                        ((pixels::multiply_u8_color(b, a) & 0xf0) as u16) |
+                    (((crate::pixels::multiply_u8_color(r, a) & 0xf0) as u16) << 8) |
+                        (((crate::pixels::multiply_u8_color(g, a) & 0xf0) as u16) << 4) |
+                        ((crate::pixels::multiply_u8_color(b, a) & 0xf0) as u16) |
                         ((a & 0x0f) as u16),
                 );
             }

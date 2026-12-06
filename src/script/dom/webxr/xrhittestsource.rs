@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use webxr_api::HitTestId;
 
 use crate::script::dom::bindings::codegen::Bindings::XRHitTestSourceBinding::XRHitTestSourceMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::window::Window;
 use crate::script::dom::xrsession::XRSession;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::HitTestId;
 
 #[dom_struct]
 pub(crate) struct XRHitTestSource {

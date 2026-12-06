@@ -10,6 +10,16 @@
 
 #![deny(unsafe_code)]
 
+// The paths are those rustc finds on its own. cbindgen, which reads these
+// modules for the C API, looks for the modules of a file that crow mounts with
+// #[path] in the wrong directory unless they say where they are.
+#[path = "opts.rs"]
 pub mod opts;
+#[path = "pref_util.rs"]
 pub mod pref_util;
+#[path = "prefs.rs"]
 pub mod prefs;
+
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::pref;

@@ -6,10 +6,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::generic_channel;
 
+use crate::base::generic_channel;
 use crate::canvas_traits::webgl::{
     WebGLBufferId, WebGLCommand, WebGLError, WebGLResult, webgl_channel,
 };

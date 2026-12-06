@@ -4,17 +4,18 @@
 
 use std::cell::{Cell, Ref};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use crate::script_bindings::cell::DomRefCell;
+#[cfg(feature = "devtools")]
 use crate::script_bindings::codegen::GenericBindings::StyleSheetBinding::StyleSheetMethods;
 use crate::script_bindings::inheritance::Castable;
 use crate::script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
 use crate::script_bindings::root::Dom;
 use servo_arc::Arc;
-use servo_url::ServoUrl;
+use crate::url::ServoUrl;
 use style::shared_lock::{SharedRwLock, SharedRwLockReadGuard};
 use style::stylesheets::{
     AllowImportRules, Origin, Stylesheet as StyleStyleSheet, StylesheetContents,
@@ -172,10 +173,12 @@ impl CSSStyleSheet {
         self.style_stylesheet.borrow().disabled()
     }
 
+    #[cfg(feature = "devtools")]
     pub(crate) fn href(&self) -> Option<DOMString> {
         self.upcast::<StyleSheet>().GetHref()
     }
 
+    #[cfg(feature = "devtools")]
     pub(crate) fn title(&self) -> DOMString {
         self.upcast::<StyleSheet>().GetTitle().unwrap_or_default()
     }
@@ -187,6 +190,7 @@ impl CSSStyleSheet {
         sheet.contents(&guard).rules.read_with(&guard).0.len() as u32
     }
 
+    #[cfg(feature = "devtools")]
     pub(crate) fn origin(&self) -> Origin {
         let guard = self.style_shared_lock.read();
         self.style_stylesheet()
@@ -312,7 +316,7 @@ impl CSSStyleSheet {
 
         self.will_modify(no_gc);
 
-        let _span = profile_traits::trace_span!("ParseStylesheet").entered();
+        let _span = crate::profile_traits::trace_span!("ParseStylesheet").entered();
         let sheet = self.style_stylesheet();
         let stylesheet_base_url = self
             .stylesheet_base_url

@@ -5,12 +5,12 @@
 use std::cell::Cell;
 use std::sync::mpsc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_media::audio::audio_node::{AudioNodeMessage, AudioNodeType};
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::param::{ParamRate, ParamType, RampKind, UserAutomationEvent};
 
+use crate::media::audio::audio_node::{AudioNodeMessage, AudioNodeType};
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::param::{ParamRate, ParamType, RampKind, UserAutomationEvent};
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
 use crate::script::dom::bindings::codegen::Bindings::AudioParamBinding::{

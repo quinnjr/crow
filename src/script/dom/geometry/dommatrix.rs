@@ -4,14 +4,14 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Transform3D;
 use js::context::{JSContext, NoGC};
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Float64Array};
 use rustc_hash::FxHashMap;
-use servo_base::id::{DomMatrixId, DomMatrixIndex};
 
+use crate::base::id::{DomMatrixId, DomMatrixIndex};
 use crate::constellation_traits::DomMatrix;
 use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::{
     DOMMatrixInit, DOMMatrixMethods,

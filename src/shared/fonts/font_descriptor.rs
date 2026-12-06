@@ -4,7 +4,7 @@
 
 use std::ops::{Deref, RangeInclusive};
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use style::computed_values::font_optical_sizing::T as FontOpticalSizing;
 use style::computed_values::font_variant_caps::T as FontVariantCaps;

@@ -6,8 +6,8 @@
 
 use std::marker::PhantomData;
 
+use crow_macros::MallocSizeOf;
 use euclid::{Rect, RigidTransform3D, Transform3D};
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 /// The coordinate space of the viewer

@@ -11,13 +11,8 @@ use std::sync::Arc;
 
 use app_units::Au;
 use bitflags::bitflags;
-use embedder_traits::UntrustedNodeAddress;
 use euclid::{Point2D, Rect, Size2D};
-use paint_api::display_list::ScrollTree;
 use servo_arc::Arc as ServoArc;
-use servo_base::text::Utf32CodeUnits;
-use servo_geometry::{FastLayoutTransform, au_rect_to_f32_rect, f32_rect_to_au_rect};
-use servo_url::ServoUrl;
 use style::Zero;
 use style::computed_values::display::T as Display;
 use style::computed_values::position::T as Position;
@@ -45,6 +40,9 @@ use style::values::specified::box_::DisplayInside;
 use style_traits::{CSSPixel, ParsingMode, ToCss};
 use webrender_api::units::LayoutPixel;
 
+use crate::base::text::Utf32CodeUnits;
+use crate::embedder_traits::UntrustedNodeAddress;
+use crate::geometry::{FastLayoutTransform, au_rect_to_f32_rect, f32_rect_to_au_rect};
 use crate::layout::cell::RefOrAtomicRef;
 use crate::layout::display_list::{
     ClosestFragmentSearch, StackingContextTree, au_rect_to_length_rect,
@@ -63,7 +61,9 @@ use crate::layout_api::{
     LayoutElementType, LayoutNode, LayoutNodeType, OffsetParentResponse, ScrollContainerQueryFlags,
     ScrollContainerResponse,
 };
+use crate::paint_api::display_list::ScrollTree;
 use crate::script::layout_dom::ServoLayoutNode;
+use crate::url::ServoUrl;
 
 /// Calculate the cumulative transform from the root scroll node for `fragments`.
 fn root_transform_for_fragments(

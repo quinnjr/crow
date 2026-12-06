@@ -6,9 +6,9 @@ use std::cell::Ref;
 use html5ever::{local_name, ns};
 use js::context::JSContext;
 use markup5ever::QualName;
-use servo_base::text::{RangeAny, Utf32CodeUnits};
 use style::selector_parser::PseudoElement;
 
+use crate::base::text::{RangeAny, Utf32CodeUnits};
 use crate::script::dom::bindings::conversions::DerivedFrom;
 use crate::script::dom::bindings::root::MutNullableDom;
 use crate::script::dom::characterdata::CharacterData;

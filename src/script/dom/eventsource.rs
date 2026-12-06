@@ -9,7 +9,7 @@ use std::str::{Chars, FromStr};
 use std::time::Duration;
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::{Decoder, UTF_8};
 use headers::ContentType;
 use http::StatusCode;
@@ -19,13 +19,12 @@ use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
 use js::rust::HandleObject;
 use mime::{self, Mime};
-use pixels::CorsStatus;
-use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::request::{CacheMode, CorsSettings, Destination, RequestBuilder, RequestId};
 use crate::net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
+use crate::pixels::CorsStatus;
 use crate::script::dom::bindings::codegen::Bindings::EventSourceBinding::{
     EventSourceInit, EventSourceMethods,
 };
@@ -48,6 +47,7 @@ use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
+use crate::url::ServoUrl;
 
 const DEFAULT_RECONNECTION_TIME: Duration = Duration::from_millis(5000);
 

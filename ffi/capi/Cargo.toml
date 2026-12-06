@@ -1,5 +1,5 @@
 [package]
-name = "servo-capi"
+name = "crow-capi"
 version.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -7,10 +7,10 @@ edition.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 repository.workspace = true
-description = "C API for the Servo rendering engine"
+description = "C API for the Crow web engine"
 
 [lib]
-name = "servo_capi"
+name = "crow_capi"
 path = "lib.rs"
 crate-type = ["cdylib"]
 
@@ -36,7 +36,10 @@ url = { workspace = true }
 crow = { workspace = true, features = ["no-wgl"] }
 
 [package.metadata.capi.header]
-subdirectory = "servo"
+subdirectory = "crow"
 
 [package.metadata.capi.library]
-name = "servo_capi"
+name = "crow_capi"
+
+[lints]
+workspace = true

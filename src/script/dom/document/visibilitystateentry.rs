@@ -4,11 +4,11 @@
 
 use std::ops::Deref;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentVisibilityState;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceEntryBinding::PerformanceEntryMethods;
 use crate::script::dom::bindings::codegen::Bindings::VisibilityStateEntryBinding::VisibilityStateEntryMethods;

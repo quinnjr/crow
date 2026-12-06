@@ -20,9 +20,9 @@ use std::{env, process};
 ))]
 use gaol::profile::{Operation, PathPattern, Profile};
 use serde::{Deserialize, Serialize};
-use servo_config::opts::Opts;
-use servo_config::prefs::Preferences;
 
+use crate::config::opts::Opts;
+use crate::config::prefs::Preferences;
 use crate::constellation::event_loop::NewScriptEventLoopProcessInfo;
 use crate::constellation::serviceworker::ServiceWorkerUnprivilegedContent;
 
@@ -54,8 +54,9 @@ impl UnprivilegedContent {
 pub fn content_process_sandbox_profile() -> Profile {
     use std::path::PathBuf;
 
-    use embedder_traits::resources;
     use gaol::platform;
+
+    use crate::embedder_traits::resources;
 
     let mut operations = vec![
         Operation::FileReadAll(PathPattern::Literal(PathBuf::from("/dev/urandom"))),
@@ -106,7 +107,7 @@ pub fn content_process_sandbox_profile() -> Profile {
 pub fn content_process_sandbox_profile() -> Profile {
     use std::path::PathBuf;
 
-    use embedder_traits::resources;
+    use crate::embedder_traits::resources;
 
     let mut operations = vec![Operation::FileReadAll(PathPattern::Literal(PathBuf::from(
         "/dev/urandom",

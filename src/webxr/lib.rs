@@ -17,8 +17,13 @@ pub mod inline;
 
 pub mod surfman_layer_manager;
 pub use surfman_layer_manager::{SurfmanGL, SurfmanLayerManager};
-pub type MainThreadRegistry = webxr_api::MainThreadRegistry<surfman_layer_manager::SurfmanGL>;
-pub type Discovery = Box<dyn webxr_api::DiscoveryAPI<SurfmanGL>>;
+
+// cbindgen, which reads all of crow for the C API, knows a type by the last
+// segment of its path only. An alias that named the struct it aliases by the
+// same name would look like an alias of itself, so the struct is renamed here.
+use crate::webxr_api::MainThreadRegistry as GenericMainThreadRegistry;
+pub type MainThreadRegistry = GenericMainThreadRegistry<surfman_layer_manager::SurfmanGL>;
+pub type Discovery = Box<dyn crate::webxr_api::DiscoveryAPI<SurfmanGL>>;
 
 pub(crate) mod gl_utils;
 

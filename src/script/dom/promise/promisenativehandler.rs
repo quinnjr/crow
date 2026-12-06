@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleValue;
-use malloc_size_of::MallocSizeOf;
 
+use crate::malloc_size_of::MallocSizeOf;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::trace::JSTraceable;
 use crate::script::dom::globalscope::GlobalScope;

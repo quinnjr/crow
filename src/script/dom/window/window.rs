@@ -4,6 +4,7 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
+#[cfg(feature = "devtools")]
 use std::borrow::ToOwned;
 use std::cell::{Cell, RefCell, RefMut};
 use std::collections::HashSet;
@@ -23,9 +24,9 @@ use content_security_policy::Violation;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::{Sender, unbounded};
 use cssparser::SourceLocation;
-use dom_struct::dom_struct;
-use embedder_traits::user_contents::UserScript;
-use embedder_traits::{
+use crow_macros::dom_struct;
+use crate::embedder_traits::user_contents::UserScript;
+use crate::embedder_traits::{
     AlertResponse, ConfirmResponse, EmbedderMsg, LoadStatus, PromptResponse, ScriptToEmbedderChan,
     SimpleDialogRequest, Theme, UntrustedNodeAddress, ViewportDetails,
 };
@@ -35,12 +36,14 @@ use html5ever::LocalName;
 use js::context::{JSContext, NoGC};
 use js::conversions::ToJSValConvertible;
 use js::glue::DumpJSStack;
-use js::jsapi::{
-    GCReason, GetObjectRealmOrNull, JSContext as RawJSContext, JSObject, SetRealmPrincipals,
-};
+use js::jsapi::{GetObjectRealmOrNull, JSContext as RawJSContext, JSObject, SetRealmPrincipals};
+#[cfg(feature = "testbinding")]
+use js::jsapi::GCReason;
 use js::jsval::{NullValue, UndefinedValue};
 use js::realm::{AutoRealm, CurrentRealm};
-use js::rust::wrappers2::{JS_GC, JS_MaybeGC};
+use js::rust::wrappers2::{JS_MaybeGC};
+#[cfg(feature = "testbinding")]
+use js::rust::wrappers2::JS_GC;
 use js::rust::{
     CustomAutoRooterGuard, HandleObject, HandleValue, MutableHandleObject, MutableHandleValue,
 };
@@ -52,7 +55,7 @@ use crate::layout_api::{
     ReflowStatistics, RestyleReason, ScrollContainerQueryFlags, ScrollContainerResponse,
     SegmentGranularity, TrustedNodeAddress, combine_id_with_fragment_type,
 };
-use malloc_size_of::MallocSizeOf;
+use crate::malloc_size_of::MallocSizeOf;
 use crate::media_thread::WindowGLContext;
 use crate::net_traits::image_cache::{
     ImageCache, ImageCacheResponseCallback, ImageCacheResponseMessage, ImageLoadListener,
@@ -61,12 +64,14 @@ use crate::net_traits::image_cache::{
 use crate::net_traits::request::{Origin, Referrer, RequestClient, UpgradeInsecureNavigations};
 use crate::net_traits::{ResourceFetchTiming, ResourceThreads};
 use num_traits::ToPrimitive;
-use paint_api::display_list::scroll_range_for_scrolling_area_and_scrollport;
-use paint_api::{CrossProcessPaintApi, PinchZoomInfos};
-use profile_traits::generic_channel as ProfiledGenericChannel;
-use profile_traits::mem::ProfilerChan as MemProfilerChan;
-use profile_traits::time::ProfilerChan as TimeProfilerChan;
-use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use crate::paint_api::display_list::scroll_range_for_scrolling_area_and_scrollport;
+use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos};
+use crate::profile_traits::generic_channel as ProfiledGenericChannel;
+use crate::profile_traits::mem::ProfilerChan as MemProfilerChan;
+use crate::profile_traits::time::ProfilerChan as TimeProfilerChan;
+use rustc_hash::{FxBuildHasher, FxHashMap};
+#[cfg(feature = "devtools")]
+use rustc_hash::FxHashSet;
 use crate::script_bindings::cell::{DomRefCell, Ref};
 use crate::script_bindings::dom::UnrootedDom;
 use crate::script_bindings::domstring::TracedDOMString;
@@ -81,23 +86,25 @@ use selectors::Parser;
 use selectors::attr::CaseSensitivity;
 use selectors::parser::is_css2_pseudo_element;
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::{self, GenericCallback, GenericSender};
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::{self, GenericSender};
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
+use crate::base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
 #[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
+use crate::bluetooth_traits::BluetoothRequest;
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLChan;
-use servo_config::pref;
+use crate::config::pref;
 use crate::constellation_traits::{
     LoadData, LoadOrigin, ScreenshotReadinessResponse, ScriptToConstellationMessage,
     ScriptToConstellationSender, StructuredSerializedData, WindowSizeType,
 };
-use servo_geometry::DeviceIndependentIntRect;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::WebStorageType;
+use crate::geometry::DeviceIndependentIntRect;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::webstorage_thread::WebStorageType;
 use style::dom::OpaqueNode;
 use style::error_reporting::{ContextualParseError, ParseErrorReporter};
 use style::properties::PropertyId;
@@ -107,6 +114,7 @@ use style::str::HTML_SPACE_CHARACTERS;
 use style::stylesheets::{Origin as StyleOrigin, UrlExtraData};
 use style_traits::CSSPixel;
 use stylo_atoms::Atom;
+#[cfg(feature = "testbinding")]
 use time::Duration as TimeDuration;
 use webrender_api::ExternalScrollId;
 use webrender_api::units::{
@@ -408,7 +416,7 @@ pub(crate) struct Window {
 
     #[no_trace]
     #[cfg(feature = "webxr")]
-    webxr_registry: Option<webxr_api::Registry>,
+    webxr_registry: Option<crate::webxr_api::Registry>,
 
     /// When an element triggers an image load or starts watching an image load from the
     /// `ImageCache` it adds an entry to this list. When those loads are triggered from
@@ -763,7 +771,7 @@ impl Window {
     }
 
     #[cfg(feature = "webxr")]
-    pub(crate) fn webxr_registry(&self) -> Option<webxr_api::Registry> {
+    pub(crate) fn webxr_registry(&self) -> Option<crate::webxr_api::Registry> {
         self.webxr_registry.clone()
     }
 
@@ -1113,6 +1121,7 @@ impl Window {
     }
 
     #[expect(unsafe_code)]
+    #[cfg(feature = "testbinding")]
     pub(crate) fn gc(&self, cx: &mut JSContext) {
         unsafe { JS_GC(cx, GCReason::API) };
     }
@@ -2770,6 +2779,7 @@ impl Window {
 
     /// Prepares to tick animations and then does a reflow which also advances the
     /// layout animation clock.
+    #[cfg(feature = "testbinding")]
     pub(crate) fn advance_animation_clock(&self, no_gc: &NoGC, delta: TimeDuration) {
         self.Document()
             .advance_animation_timeline_for_testing(delta);
@@ -4240,7 +4250,7 @@ impl Window {
         top_level_creation_url: ServoUrl,
         navigation_start: CrossProcessInstant,
         #[cfg(feature = "webgl")] webgl_chan: Option<WebGLChan>,
-        #[cfg(feature = "webxr")] webxr_registry: Option<webxr_api::Registry>,
+        #[cfg(feature = "webxr")] webxr_registry: Option<crate::webxr_api::Registry>,
         paint_api: CrossProcessPaintApi,
         unminify_js: bool,
         unminify_css: bool,

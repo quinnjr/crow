@@ -4,13 +4,12 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
-use servo_base::id::ServiceWorkerId;
-use servo_url::ServoUrl;
 
+use crate::base::id::ServiceWorkerId;
 use crate::constellation_traits::{
     DOMMessage, ScriptToConstellationMessage, ServiceWorkerState as ConstellationServiceWorkerState,
 };
@@ -31,6 +30,7 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::tasks::task::TaskOnce;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::url::ServoUrl;
 
 pub(crate) type TrustedServiceWorkerAddress = Trusted<ServiceWorker>;
 

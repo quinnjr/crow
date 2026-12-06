@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::vec::IntoIter;
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
 use style::computed_values::alignment_baseline::T as AlignmentBaseline;

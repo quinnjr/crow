@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use profile_traits::generic_channel;
-use servo_base::generic_channel::GenericSender;
-use servo_bluetooth_traits::BluetoothRequest;
 
+use crate::base::generic_channel::GenericSender;
+use crate::bluetooth_traits::BluetoothRequest;
+use crate::profile_traits::generic_channel;
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::TestRunnerBinding::TestRunnerMethods;
 use crate::script::dom::bindings::error::ErrorResult;

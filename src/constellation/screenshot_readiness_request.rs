@@ -3,8 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::id::PipelineId;
+
+use crate::base::Epoch;
+use crate::base::id::PipelineId;
 
 /// When a [`ScreenshotReadinessRequest`] is received from the renderer, the
 /// [`crate::constellation::Constellation`] goes through a variety of states to process them. This data structure

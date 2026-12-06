@@ -9,13 +9,13 @@ use std::ops::Deref;
 use html5ever::{LocalName, Namespace, Prefix, ns};
 use itertools::Either;
 use js::context::JSContext;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use servo_arc::{Arc, HeaderSlice, UniqueArc};
 use style::attr::{AttrIdentifier, AttrValue};
 use style::properties::PropertyDeclarationBlock;
 use style::shared_lock::Locked;
 use style::values::GenericAtomIdent;
 
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::script::dom::attr::Attr;
 use crate::script::dom::bindings::root::{LayoutDom, ToLayout};
 use crate::script::dom::element::Element;

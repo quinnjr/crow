@@ -6,18 +6,17 @@ use std::default::Default;
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use profile_traits::generic_channel;
-use servo_base::generic_channel::GenericSend;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use url::Url;
 use uuid::Uuid;
 
+use crate::base::generic_channel::GenericSend;
 use crate::net_traits::CoreResourceMsg;
 use crate::net_traits::blob_url_store::parse_blob_url;
 use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
+use crate::profile_traits::generic_channel;
 use crate::script::dom::bindings::codegen::Bindings::URLBinding::URLMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
 use crate::script::dom::bindings::reflector::DomGlobal;
@@ -32,6 +31,7 @@ use crate::script_bindings::cformat;
 use crate::script_bindings::reflector::{
     Reflector, reflect_weak_referenceable_dom_object_with_proto,
 };
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// <https://url.spec.whatwg.org/#url>
 #[dom_struct]

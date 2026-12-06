@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::fmt;
 
 use bitflags::bitflags;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
 use stylo_dom::ElementState;

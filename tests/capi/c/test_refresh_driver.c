@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 #define _POSIX_C_SOURCE 200809L // required by `nanosleep` in `<time.h>`
-#include "servo/servo_capi.h"
+#include "crow/crow_capi.h"
 #include <stdio.h>
 
 #ifdef _WIN32
@@ -12,10 +12,10 @@
 #include <time.h>
 #endif
 
-#define log(fmt, ...)               \
-    do {                            \
-        printf(fmt, ##__VA_ARGS__); \
-        fflush(stdout);             \
+#define log(...)           \
+    do {                   \
+        printf(__VA_ARGS__); \
+        fflush(stdout);    \
     } while (0)
 
 static void sleep_ms(long period)

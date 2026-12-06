@@ -24,10 +24,8 @@ cargo-fuzz = true
 members = ["."]
 
 [dependencies]
+crow = { path = "../src/servo", default-features = false, features = ["harfrust", "js_jit"] }
 libfuzzer-sys = "0.4.13"
-servo-url = { path = "../src/url" }
-servo-webvtt = { path = "../src/webvtt" }
-xpath = { package = "servo-xpath", path = "../src/xpath" }
 
 # Line tables give readable stack traces in crash reports without slowing the
 # fuzzer down. Debug assertions and overflow checks are turned on by

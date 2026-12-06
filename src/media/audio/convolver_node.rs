@@ -4,15 +4,15 @@
 
 use std::sync::Arc;
 
+use crow_macros::MallocSizeOf;
 use fft_convolver::FFTConvolver;
 use log::error;
-use malloc_size_of_derive::MallocSizeOf;
 
-use crate::audio_node::{
+use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo, ChannelInterpretation,
 };
-use crate::block::{Block, Chunk, FRAMES_PER_BLOCK_USIZE};
-use crate::buffer_source_node::AudioBuffer;
+use crate::media_audio::block::{Block, Chunk, FRAMES_PER_BLOCK_USIZE};
+use crate::media_audio::buffer_source_node::AudioBuffer;
 
 #[derive(Clone, Debug, MallocSizeOf)]
 pub struct ConvolverNodeOptions {

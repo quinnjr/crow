@@ -22,7 +22,6 @@ use html5ever::tree_builder::{
 use html5ever::{Attribute as HtmlAttribute, ExpandedName, QualName, local_name, ns};
 use markup5ever::TokenizerResult;
 use rustc_hash::FxHashMap;
-use servo_url::ServoUrl;
 use style::context::QuirksMode as ServoQuirksMode;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
@@ -44,6 +43,7 @@ use crate::script::dom::processinginstruction::ProcessingInstruction;
 use crate::script::dom::servoparser::{
     ElementAttribute, ParsingAlgorithm, attach_declarative_shadow_inner, create_element_for_token,
 };
+use crate::url::ServoUrl;
 
 type ParseNodeId = usize;
 

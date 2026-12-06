@@ -2,9 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use webxr_api::LayerId;
 
 use crate::canvas_traits::webgl::WebGLContextId;
 use crate::script::canvas_context::CanvasContext as _;
@@ -15,6 +14,7 @@ use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
 use crate::script::dom::xrframe::XRFrame;
 use crate::script::dom::xrsession::XRSession;
 use crate::script::dom::xrwebgllayer::XRWebGLLayer;
+use crate::webxr_api::LayerId;
 
 #[dom_struct]
 pub(crate) struct XRLayer {

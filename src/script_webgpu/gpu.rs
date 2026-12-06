@@ -4,14 +4,11 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::JSContext;
 use js::jsapi::HandleObject;
 use js::realm::CurrentRealm;
-use jstraceable_derive::JSTraceable;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{PowerPreference, RequestAdapterOptions, WebGPUAdapterResponse};
 
 use super::wgsllanguagefeatures::WGSLLanguageFeatures;
 use crate::constellation_traits::ScriptToConstellationMessage;
@@ -32,6 +29,7 @@ use crate::script_webgpu::gpuadapter::GPUAdapter;
 use crate::script_webgpu::traits::{
     Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
 };
+use crate::webgpu_traits::{PowerPreference, RequestAdapterOptions, WebGPUAdapterResponse};
 
 #[dom_struct]
 pub struct GPU<D: DomTypes> {

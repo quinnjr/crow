@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
 use content_security_policy::CspList;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::UTF_8;
 use headers::{HeaderMapExt, ReferrerPolicy as ReferrerPolicyHeader};
 use js::context::JSContext;
@@ -24,15 +24,14 @@ use js::jsapi::{Heap, JSContext as RawJSContext, Value};
 use js::realm::CurrentRealm;
 use js::rust::{HandleValue, MutableHandleValue, ParentRuntime};
 use mime::Mime;
-use profile_traits::mem::{ProcessReports, perform_memory_report};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::{GenericSend, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineId, PipelineNamespace, WorkerId};
-use servo_url::{MutableOrigin, ServoUrl};
 use style::Atom;
-use timers::TimerScheduler;
 use uuid::Uuid;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericSender;
+use crate::base::generic_channel::{GenericSend, RoutedReceiver};
+use crate::base::id::{PipelineId, PipelineNamespace, WorkerId};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLChan;
 use crate::constellation_traits::WorkerGlobalScopeInit;
@@ -47,6 +46,7 @@ use crate::net_traits::request::{
 use crate::net_traits::{
     FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
 };
+use crate::profile_traits::mem::{ProcessReports, perform_memory_report};
 use crate::script::dom::Window;
 use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
     ImageBitmapOptions, ImageBitmapSource,
@@ -121,6 +121,8 @@ use crate::script_bindings::reflector::DomObject;
 #[cfg(feature = "devtools")]
 use crate::script_bindings::root::rooted_heap_handle;
 use crate::script_bindings::trace::CustomTraceable;
+use crate::timers::TimerScheduler;
+use crate::url::{MutableOrigin, ServoUrl};
 
 #[cfg(feature = "devtools")]
 pub(crate) type WorkerDevtoolsControlMsg = DevtoolScriptControlMsg;
@@ -427,7 +429,9 @@ impl WorkerGlobalScope {
         worker_type: WorkerType,
         worker_url: ServoUrl,
         runtime: Runtime,
-        devtools_receiver: Option<RoutedReceiver<WorkerDevtoolsControlMsg>>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] devtools_receiver: Option<
+            RoutedReceiver<WorkerDevtoolsControlMsg>,
+        >,
         closing: Arc<AtomicBool>,
         #[cfg(feature = "webgpu")] gpu_id_hub: Arc<IdentityHub>,
         insecure_requests_policy: InsecureRequestsPolicy,

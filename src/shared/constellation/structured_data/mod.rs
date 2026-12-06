@@ -8,17 +8,18 @@
 mod serializable;
 mod transferable;
 
+use crow_macros::MallocSizeOf;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::{FxBuildHasher, FxHashMap};
 use serde::{Deserialize, Serialize};
 pub use serializable::*;
-use servo_base::id::{
+use strum::IntoEnumIterator;
+pub use transferable::*;
+
+use crate::base::id::{
     BlobId, CryptoKeyId, DomExceptionId, DomMatrixId, DomPointId, DomQuadId, DomRectId, FileId,
     FileListId, ImageBitmapId, ImageDataId, MessagePortId, OffscreenCanvasId, QuotaExceededErrorId,
 };
-use strum::IntoEnumIterator;
-pub use transferable::*;
 
 /// A data-holder for serialized data and transferred objects.
 /// <https://html.spec.whatwg.org/multipage/#structuredserializewithtransfer>

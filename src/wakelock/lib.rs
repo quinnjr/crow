@@ -12,7 +12,7 @@
 //! <https://w3c.github.io/screen-wake-lock/>
 use std::error::Error;
 
-use embedder_traits::{WakeLockDelegate, WakeLockType};
+use crate::embedder_traits::{WakeLockDelegate, WakeLockType};
 
 /// A no-op [`WakeLockDelegate`] used when no platform implementation is
 /// available. All operations succeed silently.

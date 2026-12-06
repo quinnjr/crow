@@ -7,8 +7,9 @@ use std::collections::VecDeque;
 use std::str::FromStr;
 
 use jiff::civil;
-use servo_url::ServoUrl;
 use url::{Position, Url, form_urlencoded};
+
+use crate::url::ServoUrl;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SpatialRegion {

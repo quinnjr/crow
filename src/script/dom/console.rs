@@ -7,14 +7,15 @@ use std::fmt::Write as _;
 use std::ptr::{self, NonNull};
 use std::slice;
 
-use embedder_traits::{ConsoleLogLevel, EmbedderMsg};
 use js::context::JSContext;
 use js::conversions::jsstr_to_string;
 use js::gc::RootedVec;
 use js::jsapi::{self, ESClass, Heap, PropertyDescriptor};
 #[cfg(feature = "devtools")]
 use js::jsapi::{JS_GetFunctionArity, SavedFrameSelfHosted};
-use js::jsval::{Int32Value, JSVal, ObjectValue, UndefinedValue};
+#[cfg(feature = "devtools")]
+use js::jsval::ObjectValue;
+use js::jsval::{Int32Value, JSVal, UndefinedValue};
 #[cfg(feature = "devtools")]
 use js::realm::CurrentRealm;
 #[cfg(feature = "devtools")]
@@ -36,6 +37,7 @@ use crate::devtools_traits::{
     PropertyDescriptor as DevtoolsPropertyDescriptor, ScriptToDevtoolsControlMsg, StackFrame,
     get_time_stamp,
 };
+use crate::embedder_traits::{ConsoleLogLevel, EmbedderMsg};
 use crate::script::dom::bindings::codegen::Bindings::ConsoleBinding::consoleMethods;
 #[cfg(feature = "devtools")]
 use crate::script::dom::bindings::error::report_pending_exception;
@@ -48,9 +50,10 @@ use crate::script::dom::workerglobalscope::WorkerGlobalScope;
 #[cfg(feature = "devtools")]
 use crate::script_bindings::codegen::PrototypeList::proto_id_to_name;
 use crate::script_bindings::conversions::get_dom_class;
+#[cfg(feature = "devtools")]
+use crate::script_bindings::js::JS_GetPrototype;
 use crate::script_bindings::js::{
-    GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetPropertyById, JS_GetPrototype,
-    JS_IdToValue,
+    GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetPropertyById, JS_IdToValue,
 };
 
 /// The maximum object depth logged by console methods.
@@ -85,6 +88,7 @@ impl Console {
     }
 
     /// Same as Console::method but sends to devtools instead if enabled.
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
     fn method_for_devtools(
         cx: &mut JSContext,
         global: &GlobalScope,

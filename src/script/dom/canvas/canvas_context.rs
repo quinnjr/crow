@@ -5,9 +5,9 @@
 //! Common interfaces for Canvas Contexts
 
 use euclid::default::Size2D;
-use pixels::Snapshot;
 use webrender_api::ImageKey;
 
+use crate::pixels::Snapshot;
 use crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::node::{Node, NodeTraits};
@@ -72,6 +72,10 @@ impl From<&HTMLCanvasElementOrOffscreenCanvas> for RootedHTMLCanvasElementOrOffs
 pub(crate) trait CanvasContext {
     type ID;
 
+    #[cfg_attr(
+        not(any(feature = "webgl", feature = "webgpu", feature = "webxr")),
+        expect(dead_code)
+    )]
     fn context_id(&self) -> Self::ID;
 
     fn canvas(&self) -> Option<RootedHTMLCanvasElementOrOffscreenCanvas>;

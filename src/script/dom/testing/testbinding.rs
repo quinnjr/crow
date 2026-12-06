@@ -8,7 +8,7 @@ use std::borrow::ToOwned;
 use std::ptr;
 use std::time::Duration;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::RootedVec;
 use js::jsapi::{Heap, JSObject};
@@ -19,8 +19,8 @@ use js::rust::{
     CustomAutoRooterGuard, HandleObject, HandleValue, MutableHandleObject, MutableHandleValue,
 };
 use js::typedarray::{self, HeapUint8ClampedArray};
-use servo_config::prefs;
 
+use crate::config::prefs;
 use crate::constellation_traits::BlobImpl;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::buffer_source::create_buffer_source;

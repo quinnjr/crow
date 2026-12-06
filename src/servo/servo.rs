@@ -10,7 +10,6 @@ use std::time::Duration;
 
 use accesskit::ActionRequest;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-pub use embedder_traits::*;
 use env_logger::Builder as EnvLoggerBuilder;
 use extensions::ExtensionRegistry;
 #[cfg(all(
@@ -28,40 +27,26 @@ use gaol::sandbox::{ChildSandbox, ChildSandboxMethods};
 #[cfg(feature = "multiprocess")]
 use ipc_channel::ipc::{self, IpcSender};
 use log::{Log, Metadata, Record, debug, warn};
-pub use paint_api::rendering_context::RenderingContext;
-use paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
 use parking_lot::RwLock;
-use profile::{mem as profile_mem, time as profile_time};
-use profile_traits::mem::MemoryReportResult;
-#[cfg(feature = "multiprocess")]
-use profile_traits::mem::{ProfilerMsg, Reporter};
-use profile_traits::{mem, time};
 use rustc_hash::FxHashMap;
-#[cfg(feature = "multiprocess")]
-use servo_background_hang_monitor::HangMonitorRegister;
-#[cfg(feature = "bluetooth")]
-use servo_base::generic_channel::GenericSender;
-use servo_base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
-pub use servo_base::id::WebViewId;
-use servo_base::id::{EMBEDDER_PIPELINE_NAMESPACE_ID, PipelineId, PipelineNamespace};
-#[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
-use servo_config::opts::{DiagnosticsLoggingOption, Opts};
-use servo_config::prefs::{PrefValue, Preferences};
-use servo_config::{opts, pref, prefs};
-use servo_geometry::{
-    DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
-};
-use servo_media::ServoMedia;
-use servo_media::player::context::GlContext;
-use servo_wakelock::DefaultWakeLockDelegate;
-use storage_traits::StorageThreads;
 #[cfg(feature = "multiprocess")]
 use style::global_style_data::StyleThreadPool;
 
+#[cfg(feature = "multiprocess")]
+use crate::background_hang_monitor::HangMonitorRegister;
+#[cfg(feature = "bluetooth")]
+use crate::base::generic_channel::GenericSender;
+use crate::base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
+pub use crate::base::id::WebViewId;
+use crate::base::id::{EMBEDDER_PIPELINE_NAMESPACE_ID, PipelineId, PipelineNamespace};
 #[cfg(feature = "bluetooth")]
 use crate::bluetooth::BluetoothThreadFactory;
+#[cfg(feature = "bluetooth")]
+use crate::bluetooth_traits::BluetoothRequest;
 use crate::clipboard_delegate::StringRequest;
+use crate::config::opts::{DiagnosticsLoggingOption, Opts};
+use crate::config::prefs::{PrefValue, Preferences};
+use crate::config::{opts, pref, prefs};
 #[cfg(feature = "multiprocess")]
 use crate::constellation::UnprivilegedContent;
 #[cfg(all(
@@ -84,15 +69,21 @@ use crate::constellation::{FromScriptLogger, NewScriptEventLoopProcessInfo};
 use crate::constellation_traits::EmbedderToConstellationMessage;
 #[cfg(feature = "multiprocess")]
 use crate::constellation_traits::ScriptToConstellationSender;
+pub use crate::embedder_traits::*;
 use crate::extension_manager::ExtensionManager;
 use crate::fonts::{SystemFontService, SystemFontServiceProxy};
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{GamepadHapticEffectRequest, GamepadHapticEffectRequestType};
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
+use crate::geometry::{
+    DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
+};
 use crate::javascript_evaluator::JavaScriptEvaluator;
 use crate::layout::LayoutFactoryImpl;
 #[cfg(feature = "multiprocess")]
 use crate::layout_api::ScriptThreadFactory;
+use crate::media::ServoMedia;
+use crate::media::player::context::GlContext;
 use crate::media_thread::{GlApi, NativeDisplay, WindowGLContext};
 use crate::net::embedder::NetToEmbedderMsg;
 #[cfg(feature = "multiprocess")]
@@ -104,6 +95,13 @@ use crate::net_traits::FetchThread;
 use crate::net_traits::ResourceThreads;
 use crate::network_manager::NetworkManager;
 use crate::paint::{InitialPaintState, Paint};
+pub use crate::paint_api::rendering_context::RenderingContext;
+use crate::paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
+use crate::profile::{mem as profile_mem, time as profile_time};
+use crate::profile_traits::mem::MemoryReportResult;
+#[cfg(feature = "multiprocess")]
+use crate::profile_traits::mem::{ProfilerMsg, Reporter};
+use crate::profile_traits::{mem, time};
 use crate::proxies::ConstellationProxy;
 use crate::responders::ServoErrorChannel;
 use crate::script::JSEngineSetup;
@@ -112,6 +110,8 @@ use crate::script::ServiceWorkerManager;
 use crate::servo_delegate::{DefaultServoDelegate, ServoDelegate, ServoError};
 use crate::site_data_manager::{CookieOperationResponse, SiteDataManager};
 use crate::storage::new_storage_threads;
+use crate::storage_traits::StorageThreads;
+use crate::wakelock::DefaultWakeLockDelegate;
 use crate::webview::{MINIMUM_WEBVIEW_SIZE, WebView, WebViewInner};
 use crate::webview_delegate::{
     AllowOrDenyRequest, AuthenticationRequest, BluetoothDeviceSelectionRequest, EmbedderControl,
@@ -131,7 +131,7 @@ mod media_platform {
     #[cfg(any(windows, target_os = "macos"))]
     pub fn init() {
         ServoMedia::init_with_backend(|| {
-            use servo_media::BackendInit;
+            use crate::media::BackendInit;
 
             let mut plugin_dir = std::env::current_exe().unwrap();
             plugin_dir.pop();
@@ -227,7 +227,7 @@ impl<'a> EmbedderMessageSelector<'a> {
         }
     }
 
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         level = "debug",
         name = "EmbedderMessageSelector::try_recv_one_message",
         skip_all
@@ -328,7 +328,7 @@ impl ServoInner {
         }
     }
 
-    #[servo_tracing::instrument(level = "debug", skip_all)]
+    #[crow_macros::instrument(level = "debug", skip_all)]
     fn spin_event_loop(&self) -> bool {
         if self.shutdown_state.get() == ShutdownState::FinishedShuttingDown {
             return false;
@@ -993,7 +993,7 @@ type DevtoolsMessage = ();
 pub struct Servo(Rc<ServoInner>);
 
 impl Servo {
-    #[servo_tracing::instrument(name = "Servo::new", skip(builder))]
+    #[crow_macros::instrument(name = "Servo::new", skip(builder))]
     fn new(builder: ServoBuilder) -> Self {
         // Global configuration options, parsed from the command line.
         let opts = builder.opts.map(|opts| *opts).unwrap_or_default();
@@ -1003,7 +1003,7 @@ impl Servo {
         // Set the preferences globally.
         // TODO: It would be better to make these private to a particular Servo instance.
         let preferences = builder.preferences.map(|opts| *opts);
-        servo_config::prefs::set(preferences.unwrap_or_default());
+        crate::config::prefs::set(preferences.unwrap_or_default());
 
         use std::sync::atomic::Ordering;
 
@@ -1042,6 +1042,7 @@ impl Servo {
         );
         let mem_profiler_chan = profile_mem::Profiler::create();
 
+        #[cfg_attr(not(feature = "devtools"), expect(unused_mut))]
         let mut devtools_sender: Option<Sender<DevtoolsMessage>> = None;
         #[cfg(feature = "devtools")]
         if pref!(devtools_server_enabled) {
@@ -1525,15 +1526,18 @@ fn create_sandbox() {
         .expect("Failed to activate sandbox!");
 }
 
-#[cfg(any(
-    target_os = "windows",
-    target_os = "ios",
-    target_os = "android",
-    target_arch = "arm",
-    target_arch = "aarch64",
-    target_arch = "riscv32",
-    target_arch = "riscv64",
-    target_env = "ohos",
+#[cfg(all(
+    feature = "multiprocess",
+    any(
+        target_os = "windows",
+        target_os = "ios",
+        target_os = "android",
+        target_arch = "arm",
+        target_arch = "aarch64",
+        target_arch = "riscv32",
+        target_arch = "riscv64",
+        target_env = "ohos",
+    )
 ))]
 fn create_sandbox() {
     panic!("Sandboxing is not supported on Windows, iOS, ARM, RISC-V targets and android.");
@@ -1603,7 +1607,7 @@ fn register_system_memory_reporter_for_event_loop(
     // reporter can make measurements.
     let callback = GenericCallback::new(|message| {
         if let Ok(request) = message {
-            profile::system_reporter::collect_reports(request);
+            crate::profile::system_reporter::collect_reports(request);
         }
     })
     .expect("Could not create memory reporter callback");

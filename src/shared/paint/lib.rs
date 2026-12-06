@@ -8,19 +8,20 @@ use std::collections::HashMap;
 use std::fmt::{Debug, Error, Formatter};
 
 use crossbeam_channel::Sender;
-use embedder_traits::{AnimationState, EventLoopWaker};
+use crow_macros::MallocSizeOf;
 use euclid::{Rect, Scale, Size2D};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::id::{PainterId, PipelineId, WebViewId};
 use smallvec::SmallVec;
 use strum::IntoStaticStr;
 use style_traits::CSSPixel;
 use surfman::{Adapter, Connection};
 use webrender_api::{DocumentId, FontInstancePlatformOptions, FontVariation};
+
+use crate::base::Epoch;
+use crate::base::id::{PainterId, PipelineId, WebViewId};
+use crate::embedder_traits::{AnimationState, EventLoopWaker};
 
 pub mod display_list;
 pub mod rendering_context;
@@ -30,13 +31,8 @@ use std::sync::{Arc, Mutex};
 
 use bitflags::bitflags;
 use display_list::PaintDisplayListInfo;
-use embedder_traits::ScreenGeometry;
 use euclid::default::Size2D as UntypedSize2D;
-use profile_traits::mem::{OpaqueSender, ReportsChan};
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{
-    self, GenericCallback, GenericReceiver, GenericSender, GenericSharedMemory, SendError,
-};
 pub use webrender_api::ExternalImageSource;
 use webrender_api::units::{DevicePixel, LayoutVector2D, TexelRect};
 use webrender_api::{
@@ -46,7 +42,12 @@ use webrender_api::{
     PipelineId as WebRenderPipelineId,
 };
 
-use crate::viewport_description::ViewportDescription;
+use crate::base::generic_channel::{
+    self, GenericCallback, GenericReceiver, GenericSender, GenericSharedMemory, SendError,
+};
+use crate::embedder_traits::ScreenGeometry;
+use crate::paint_api::viewport_description::ViewportDescription;
+use crate::profile_traits::mem::{OpaqueSender, ReportsChan};
 
 /// Sends messages to `Paint`.
 #[derive(Clone)]
@@ -326,7 +327,7 @@ impl CrossProcessPaintApi {
     /// Inform WebRender of a new display list for the given pipeline.
     /// We send the `PaintDisplayListInfo` and `DisplayListPayload` separately to not overwhelm
     /// the ipc_channel (see <https://github.com/servo/servo/pull/36484>)
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn send_display_list(
         &self,
         webview_id: WebViewId,

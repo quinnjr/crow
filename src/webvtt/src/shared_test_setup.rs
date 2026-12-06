@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use crate::{IncrementalWebVTTParser, WebVttCue, WebVttParserSink};
+use crate::webvtt::{IncrementalWebVTTParser, WebVttCue, WebVttParserSink};
 
 pub fn compute_result_in_seconds(hours: f64, minutes: f64, seconds: f64, thousands: f64) -> f64 {
     hours * 60. * 60. + minutes * 60. + seconds + thousands / 1000.

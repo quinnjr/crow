@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use servo_media::audio::audio_node::AudioNodeInit;
-use servo_media::audio::graph::NodeId;
 
+use crate::media::audio::audio_node::AudioNodeInit;
+use crate::media::audio::graph::NodeId;
 use crate::script::dom::audio::audiocontext::AudioContext;
 use crate::script::dom::audio::audionode::AudioNode;
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;

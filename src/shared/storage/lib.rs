@@ -2,15 +2,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of::malloc_size_of_is_0;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{self, GenericCallback, GenericSend, GenericSender, SendResult};
-use servo_url::ImmutableOrigin;
 
-use crate::cache_storage::CacheStorageThreadMessage;
-use crate::client_storage::{ClientStorageThreadHandle, ClientStorageThreadMessage};
-use crate::indexeddb::IndexedDBThreadMsg;
-use crate::webstorage_thread::{OriginDescriptor, WebStorageThreadMsg, WebStorageType};
+use crate::base::generic_channel::{self, GenericCallback, GenericSend, GenericSender, SendResult};
+use crate::malloc_size_of::malloc_size_of_is_0;
+use crate::storage_traits::cache_storage::CacheStorageThreadMessage;
+use crate::storage_traits::client_storage::{
+    ClientStorageThreadHandle, ClientStorageThreadMessage,
+};
+use crate::storage_traits::indexeddb::IndexedDBThreadMsg;
+use crate::storage_traits::webstorage_thread::{
+    OriginDescriptor, WebStorageThreadMsg, WebStorageType,
+};
+use crate::url::ImmutableOrigin;
 
 pub mod cache_storage;
 pub mod client_storage;

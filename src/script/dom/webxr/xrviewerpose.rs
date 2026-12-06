@@ -2,14 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::MutableHandleValue;
-use webxr_api::{Viewer, ViewerPose, Views};
 
 use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
 use crate::script::dom::bindings::codegen::Bindings::XRViewerPoseBinding::XRViewerPoseMethods;
@@ -21,6 +20,7 @@ use crate::script::dom::xrsession::{BaseSpace, BaseTransform, XRSession, cast_tr
 use crate::script::dom::xrview::XRView;
 use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::reflector::reflect_dom_object;
+use crate::webxr_api::{Viewer, ViewerPose, Views};
 
 #[dom_struct]
 pub(crate) struct XRViewerPose {

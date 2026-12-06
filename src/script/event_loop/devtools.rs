@@ -15,13 +15,13 @@ use html5ever::local_name;
 use js::context::JSContext;
 use markup5ever::{LocalName, ns};
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::PipelineId;
-use servo_config::pref;
 use style::properties::{NonCustomPropertyId, PropertyId};
 use style::stylesheets::Origin;
 use style_traits::CssType;
 
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::PipelineId;
+use crate::config::pref;
 use crate::devtools_traits::{
     AncestorData, AttrModification, AutoMargins, ComputedNodeLayout, CssDatabaseProperty,
     EventListenerInfo, GetHTMLType, MatchedRule, NodeInfo, NodeStyle, RuleModification,

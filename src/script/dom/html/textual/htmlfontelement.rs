@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
+use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
-use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;

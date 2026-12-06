@@ -5,17 +5,17 @@
 use std::cell::Cell;
 use std::ptr::{self};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{JSVal, ObjectValue, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use rustc_hash::FxHashMap;
-use servo_base::id::{MessagePortId, MessagePortIndex};
 
 use super::readablestream::CrossRealmTransformReadable;
 use super::writablestream::CrossRealmTransformWritable;
+use crate::base::id::{MessagePortId, MessagePortIndex};
 use crate::constellation_traits::TransformStreamData;
 use crate::script::dom::bindings::callback::RootedCallback;
 use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{

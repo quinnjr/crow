@@ -6,17 +6,17 @@ use std::collections::HashMap;
 
 use rustc_hash::FxHashSet;
 use serde_json::{Map, Value, json};
-use servo_base::id::{BrowsingContextId, WebViewId};
 use uuid::Uuid;
 use webdriver::error::WebDriverResult;
 
-use crate::Handler;
-use crate::actions::{ActionItem, InputSourceState};
-use crate::capabilities::ServoCapabilities;
-use crate::timeout::{
+use crate::base::id::{BrowsingContextId, WebViewId};
+use crate::webdriver_server::Handler;
+use crate::webdriver_server::actions::{ActionItem, InputSourceState};
+use crate::webdriver_server::capabilities::ServoCapabilities;
+use crate::webdriver_server::timeout::{
     TimeoutsConfiguration, deserialize_as_timeouts_configuration, serialize_timeouts_configuration,
 };
-use crate::user_prompt::{
+use crate::webdriver_server::user_prompt::{
     UserPromptHandler, default_unhandled_prompt_behavior, deserialize_unhandled_prompt_behaviour,
 };
 
@@ -260,7 +260,7 @@ impl Handler {
         );
         capabilities.insert(
             "userAgent".to_string(),
-            servo_config::pref!(user_agent).into(),
+            crate::config::pref!(user_agent).into(),
         );
 
         // Step 12. Append session to active sessions

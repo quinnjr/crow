@@ -2,10 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, HandleValue};
-use servo_url::{ImmutableOrigin, ServoUrl};
 
 use crate::net_traits::pub_domains::is_same_site;
 use crate::script::dom::bindings::codegen::Bindings::OriginBinding::OriginMethods;
@@ -24,6 +23,7 @@ use crate::script::dom::html::links::htmlhyperlinkelementutils::{
 use crate::script::dom::url::URL;
 use crate::script::dom::window::Window;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// <https://html.spec.whatwg.org/multipage/#the-origin-interface>
 #[dom_struct]

@@ -6,17 +6,6 @@ use std::borrow::Cow;
 use std::num::NonZeroU64;
 
 use js::context::JSContext;
-use webgpu_traits::{
-    AddressMode, AstcBlock, AstcChannel, BindGroupEntry, BindGroupLayoutEntry, BindingResource,
-    BindingType, BlendComponent, BlendFactor, BlendOperation, BufferAddress, BufferBinding,
-    BufferBindingType, Color, CompareFunction, ComputePassDescriptor, Extent3d, Face, FilterMode,
-    FrontFace, IndexFormat, LoadOp, MipmapFilterMode, Origin2d, Origin3d, PassTimestampWrites,
-    PredefinedColorSpace as WGPUPredefinedColorSpace, PrimitiveState, PrimitiveTopology,
-    ProgrammableStageDescriptor, QuerySetDescriptor, QueryType, SamplerBindingType, ShaderStages,
-    StencilOperation, StorageTextureAccess, StoreOp, TexelCopyBufferInfo, TexelCopyBufferLayout,
-    TexelCopyTextureInfo, TextureAspect, TextureDescriptor, TextureDimension, TextureFormat,
-    TextureSampleType, TextureUsages, TextureViewDimension, VertexFormat, WebGPUTextureView,
-};
 
 use crate::script_bindings::codegen::GenericBindings::CanvasRenderingContext2DBinding::PredefinedColorSpace;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
@@ -35,6 +24,17 @@ use crate::script_bindings::codegen::GenericUnionTypes::GPUTextureOrGPUTextureVi
 use crate::script_bindings::interfaces::PromiseHelpers;
 use crate::script_webgpu::dom::bindings::error::{Error, Fallible};
 use crate::script_webgpu::traits::{Equivalence, WebGPUPromise};
+use crate::webgpu_traits::{
+    AddressMode, AstcBlock, AstcChannel, BindGroupEntry, BindGroupLayoutEntry, BindingResource,
+    BindingType, BlendComponent, BlendFactor, BlendOperation, BufferAddress, BufferBinding,
+    BufferBindingType, Color, CompareFunction, ComputePassDescriptor, Extent3d, Face, FilterMode,
+    FrontFace, IndexFormat, LoadOp, MipmapFilterMode, Origin2d, Origin3d, PassTimestampWrites,
+    PredefinedColorSpace as WGPUPredefinedColorSpace, PrimitiveState, PrimitiveTopology,
+    ProgrammableStageDescriptor, QuerySetDescriptor, QueryType, SamplerBindingType, ShaderStages,
+    StencilOperation, StorageTextureAccess, StoreOp, TexelCopyBufferInfo, TexelCopyBufferLayout,
+    TexelCopyTextureInfo, TextureAspect, TextureDescriptor, TextureDimension, TextureFormat,
+    TextureSampleType, TextureUsages, TextureViewDimension, VertexFormat, WebGPUTextureView,
+};
 
 /// A version of the `Into<T>` trait from the standard library that can be used
 /// to convert between two types that are not defined in the script crate.
@@ -615,7 +615,7 @@ impl<'a> WebGPUConvert<Option<Cow<'a, str>>> for &GPUObjectDescriptorBase {
 pub(crate) fn convert_bind_group_layout_entry<D>(
     bgle: &GPUBindGroupLayoutEntry,
     device: &D::GPUDevice,
-) -> Fallible<Result<BindGroupLayoutEntry, webgpu_traits::Error>>
+) -> Fallible<Result<BindGroupLayoutEntry, crate::webgpu_traits::Error>>
 where
     D: Equivalence,
     <D::Promise as PromiseHelpers<D>>::StackRoot: WebGPUPromise<D>,
@@ -677,7 +677,7 @@ where
     } else {
         ty
     }
-    .ok_or(webgpu_traits::Error::Validation(
+    .ok_or(crate::webgpu_traits::Error::Validation(
         "Exactly on entry type must be provided".to_string(),
     ));
 

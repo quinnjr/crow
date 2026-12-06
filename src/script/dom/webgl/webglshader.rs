@@ -8,7 +8,7 @@ use std::os::raw::c_int;
 use std::rc::Rc;
 use std::sync::Once;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use mozangle::shaders::{BuiltInResources, CompileOptions, Output, ShaderValidator};
 #[cfg(feature = "webgl")]

@@ -14,9 +14,9 @@ pub mod cue;
 
 use collectors::collect_webvtt_cue_timings_and_settings;
 
-use crate::cue::settings::WebVttCue;
+use crate::webvtt::cue::settings::WebVttCue;
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum WebVttParserError {
     InvalidHeader,
 }
@@ -66,6 +66,15 @@ pub struct IncrementalWebVTTParser<Context, Sink: WebVttParserSink<Context>> {
     current_line_in_block: StrTendril,
     current_buffer_in_block: String,
     lines_from_previous_position: StrTendril,
+    /// Whether the last chunk ended in a CR, which may be the first half of a
+    /// CRLF pair whose LF starts the next chunk.
+    ended_with_carriage_return: bool,
+    /// Whether the first character of the input was seen, and skipped if it was
+    /// a BOM. Only that one character can be a BOM to skip.
+    checked_for_byte_order_mark: bool,
+    /// The error parsing stopped with. Parsing is aborted: later chunks give
+    /// the same error.
+    error: Option<WebVttParserError>,
 
     current_cue_in_block: Option<WebVttCue>,
 }
@@ -92,6 +101,9 @@ where
             current_buffer_in_block: Default::default(),
             current_cue_in_block: Default::default(),
             lines_from_previous_position: Default::default(),
+            ended_with_carriage_return: Default::default(),
+            checked_for_byte_order_mark: Default::default(),
+            error: Default::default(),
         }
     }
 
@@ -113,6 +125,17 @@ where
         // > Replace each U+000D CARRIAGE RETURN U+000A LINE FEED (CRLF) character pair
         // > by a single U+000A LINE FEED (LF) character.
         // > Replace all remaining U+000D CARRIAGE RETURN characters by U+000A LINE FEED (LF) characters.
+        // The CR of a CRLF pair split between two chunks was already replaced
+        // by a LF, so the LF that starts this chunk is not a line of its own.
+        // Only the first character after the CR can be its LF, so the flag is
+        // cleared even when that LF is all this chunk holds.
+        let mut input = input;
+        if !input.is_empty() && std::mem::take(&mut self.ended_with_carriage_return) {
+            input = input.strip_prefix('\u{000A}').unwrap_or(input);
+        }
+        if !input.is_empty() {
+            self.ended_with_carriage_return = input.ends_with('\u{000D}');
+        }
         let input = input
             .replace("\u{0000}", "\u{FFFD}")
             .replace("\u{000D}\u{000A}", "\u{000A}")
@@ -130,6 +153,17 @@ where
     }
 
     fn step(&mut self, cx: &mut Context) -> ParserUpdate {
+        if let Some(error) = &self.error {
+            return Err(error.clone());
+        }
+        let result = self.step_until_more_input_is_needed(cx);
+        if let Err(error) = &result {
+            self.error = Some(error.clone());
+        }
+        result
+    }
+
+    fn step_until_more_input_is_needed(&mut self, cx: &mut Context) -> ParserUpdate {
         loop {
             let current_state = self.state;
             match current_state {
@@ -137,8 +171,13 @@ where
                 ParserState::FileTag => {
                     // https://w3c.github.io/webvtt/#webvtt-file-body
                     // > An optional U+FEFF BYTE ORDER MARK (BOM) character.
-                    if self.buffer.peek().is_some_and(|c| c == '\u{FEFF}') {
-                        let _ = self.buffer.next();
+                    if !self.checked_for_byte_order_mark &&
+                        let Some(first) = self.buffer.peek()
+                    {
+                        if first == '\u{FEFF}' {
+                            let _ = self.buffer.next();
+                        }
+                        self.checked_for_byte_order_mark = true;
                     }
                     let Some(input) = self.buffer.eat("WEBVTT", u8::eq) else {
                         // Step 4. If input is less than six characters long, then abort these steps.
@@ -421,8 +460,8 @@ pub mod shared_test_setup;
 
 #[cfg(test)]
 mod tests {
-    use crate::WebVttParserError;
-    use crate::shared_test_setup::{compute_result_in_seconds, parser_with_dummy_sink};
+    use crate::webvtt::WebVttParserError;
+    use crate::webvtt::shared_test_setup::{compute_result_in_seconds, parser_with_dummy_sink};
 
     #[test]
     fn test_header_in_two_chunks() {
@@ -460,8 +499,8 @@ mod tests {
     }
 
     mod cue_settings {
-        use crate::tests::compute_result_in_seconds;
-        use crate::{WebVttCue, collect_webvtt_cue_timings_and_settings};
+        use crate::webvtt::tests::compute_result_in_seconds;
+        use crate::webvtt::{WebVttCue, collect_webvtt_cue_timings_and_settings};
 
         #[test]
         fn test_parses_cue_correctly() {

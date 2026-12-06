@@ -6,19 +6,19 @@
 //! (usually from the ScriptThread, and more specifically from DOM objects)
 
 use arrayvec::ArrayVec;
-use pixels::{SharedSnapshot, SnapshotPixelFormat};
 use serde::{Deserialize, Serialize};
-use servo_base::Epoch;
-use servo_base::generic_channel::{
-    GenericCallback, GenericOneshotSender, GenericSender, GenericSharedMemory,
-};
-use servo_base::id::PipelineId;
 use webrender_api::ImageKey;
 use webrender_api::euclid::default::Size2D;
 use webrender_api::units::DeviceIntSize;
 
-use crate::id::*;
-use crate::{
+use crate::base::Epoch;
+use crate::base::generic_channel::{
+    GenericCallback, GenericOneshotSender, GenericSender, GenericSharedMemory,
+};
+use crate::base::id::PipelineId;
+use crate::pixels::{SharedSnapshot, SnapshotPixelFormat};
+use crate::webgpu_traits::id::*;
+use crate::webgpu_traits::{
     BindGroupDescriptor, BindGroupLayoutDescriptor, BufferAccessError, BufferDescriptor,
     BufferUpdate, CommandBufferDescriptor, CommandEncoderCommand, CommandEncoderDescriptor,
     ComputePassEncoderCommand, ComputePipelineDescriptor, ContextConfiguration, DeviceDescriptor,
@@ -138,7 +138,7 @@ pub enum WebGPURequest {
         size: Size2D<u32>,
         canvas_epoch: Epoch,
     },
-    /// Create [`pixels::Snapshot`] with contents of the last present operation
+    /// Create [`crate::pixels::Snapshot`] with contents of the last present operation
     /// or provided pending texture and send it over provided [`IpcSender`].
     GetImage {
         context_id: WebGPUContextId,

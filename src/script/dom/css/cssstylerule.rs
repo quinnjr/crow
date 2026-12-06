@@ -5,8 +5,8 @@
 use std::cell::RefCell;
 use std::mem;
 
+use crow_macros::dom_struct;
 use cssparser::{Parser as CssParser, ToCss};
-use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use selectors::parser::{ParseRelative, SelectorList};
 use servo_arc::Arc;

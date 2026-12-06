@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use style::Atom;
 use style::stylesheets::FontFeatureValuesRule;
 use style::stylesheets::font_feature_values_rule::{PairValues, SingleValue, VectorValues};

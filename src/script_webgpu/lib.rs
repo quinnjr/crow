@@ -49,9 +49,10 @@ pub mod identityhub;
 pub mod traits;
 pub mod wgsllanguagefeatures;
 
+pub(crate) use crow_macros::JSTraceable;
 pub(crate) use js::gc::Traceable as JSTraceable;
-pub(crate) use jstraceable_derive::JSTraceable;
-use webgpu_traits::id::PipelineLayoutId;
+
+use crate::webgpu_traits::id::PipelineLayoutId;
 
 pub enum PipelineLayout {
     Implicit,

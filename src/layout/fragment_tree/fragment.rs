@@ -8,14 +8,9 @@ use std::sync::atomic::AtomicBool;
 
 use app_units::Au;
 use atomic_refcell::AtomicRef;
+use crow_macros::MallocSizeOf;
 use euclid::{Point2D, Rect, Size2D};
-use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{PipelineId, ScrollTreeNodeId};
-use servo_base::print_tree::PrintTree;
-use servo_base::text::Utf32CodeUnits;
-use servo_url::ServoUrl;
 use style::Zero;
 use style::logical_geometry::WritingMode;
 use style::properties::ComputedValues;
@@ -23,6 +18,10 @@ use style_traits::CSSPixel;
 use webrender_api::{FontInstanceKey, ImageKey};
 
 use super::{BaseFragment, BoxFragment, HoistedSharedFragment, PositioningFragment, Tag};
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{PipelineId, ScrollTreeNodeId};
+use crate::base::print_tree::PrintTree;
+use crate::base::text::Utf32CodeUnits;
 use crate::fonts::{FontMetrics, ShapedTextSlice};
 use crate::layout::SharedStyle;
 use crate::layout::cell::{ArcRefCell, RefOrAtomicRef};
@@ -31,6 +30,7 @@ use crate::layout::fragment_tree::FragmentStatus;
 use crate::layout::geom::{LogicalRect, LogicalSides, LogicalVec2, PhysicalPoint, PhysicalRect};
 use crate::layout::layout_impl::LayoutThread;
 use crate::layout_api::BoxAreaType;
+use crate::url::ServoUrl;
 
 #[derive(Clone, MallocSizeOf)]
 pub(crate) enum Fragment {

@@ -13,30 +13,22 @@ use std::sync::{Arc, Weak};
 use std::thread;
 
 use cookie::Cookie;
-use embedder_traits::GenericEmbedderProxy;
+use crow_macros::MallocSizeOf;
 use extensions::ExtensionRegistry;
-use hyper_serde::Serde;
 use log::{debug, trace};
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::{Mutex, RwLock};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use profile_traits::mem::{
-    ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, ReportsChan,
-    perform_memory_report,
-};
-use profile_traits::path;
-use profile_traits::time::ProfilerChan;
 use rustc_hash::FxHashMap;
 use rustls_pki_types::CertificateDer;
 use rustls_pki_types::pem::PemObject;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{
+use tokio::sync::Mutex as TokioMutex;
+
+use crate::base::generic_channel::{
     self, CallbackSetter, GenericReceiver, GenericReceiverSet, GenericSelectionResult,
     GenericSender,
 };
-use servo_url::{ImmutableOrigin, ServoUrl};
-use tokio::sync::Mutex as TokioMutex;
-
+use crate::embedder_traits::GenericEmbedderProxy;
+use crate::hyper_serde::Serde;
 use crate::net::async_runtime::{init_async_runtime, spawn_task};
 use crate::net::connector::{
     CACertificates, CertificateErrorOverrideManager, create_http_client, create_tls_config,
@@ -69,6 +61,14 @@ use crate::net_traits::{
     ResourceFetchTiming, ResourceThreads, ResourceTimingType, WebSocketDomAction,
     WebSocketNetworkEvent,
 };
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::profile_traits::mem::{
+    ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, ReportsChan,
+    perform_memory_report,
+};
+use crate::profile_traits::path;
+use crate::profile_traits::time::ProfilerChan;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// Load a file with CA certificate and produce a RootCertStore with the results.
 fn load_root_cert_store_from_file(file_path: String) -> io::Result<Vec<CertificateDer<'static>>> {
@@ -206,10 +206,10 @@ fn create_http_states(
     embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
 ) -> (Arc<HttpState>, Arc<HttpState>) {
     let auth_cache = config_dir
-        .and_then(|config_dir| servo_base::read_json_from_file(config_dir, "auth_cache.json").ok())
+        .and_then(|config_dir| crate::base::read_json_from_file(config_dir, "auth_cache.json").ok())
         .unwrap_or_default();
     let hsts_list = config_dir
-        .and_then(|config_dir| servo_base::read_json_from_file(config_dir, "hsts_list.json").ok())
+        .and_then(|config_dir| crate::base::read_json_from_file(config_dir, "hsts_list.json").ok())
         .unwrap_or_default();
     let cookie_jar = config_dir
         .and_then(|config_dir| {
@@ -662,7 +662,7 @@ impl ResourceChannelManager {
             CoreResourceMsg::Exit(sender) => {
                 if let Some(ref config_dir) = self.config_dir {
                     let auth_cache = http_state.auth_cache.read();
-                    servo_base::write_json_to_file(&*auth_cache, config_dir, "auth_cache.json");
+                    crate::base::write_json_to_file(&*auth_cache, config_dir, "auth_cache.json");
                     let jar = http_state.cookie_jar.read();
                     if let Err(error) = crate::net::cookie_jar_crypto::write_jar(
                         crate::net::cookie_jar_crypto::system_store().as_ref(),
@@ -672,7 +672,7 @@ impl ResourceChannelManager {
                         log::warn!("Could not write encrypted cookie jar: {error:?}");
                     }
                     let hsts = http_state.hsts_list.read();
-                    servo_base::write_json_to_file(&*hsts, config_dir, "hsts_list.json");
+                    crate::base::write_json_to_file(&*hsts, config_dir, "hsts_list.json");
                 }
                 self.resource_manager.exit();
 
@@ -723,6 +723,7 @@ type DevtoolsMessage = crate::devtools_traits::DevtoolsControlMsg;
 type DevtoolsMessage = ();
 
 pub struct CoreResourceManager {
+    #[cfg_attr(not(feature = "devtools"), expect(dead_code))]
     devtools_sender: Option<crossbeam_channel::Sender<DevtoolsMessage>>,
     sw_managers: HashMap<ImmutableOrigin, GenericSender<CustomResponseMediator>>,
     filemanager: FileManager,
@@ -858,7 +859,7 @@ impl CoreResourceManager {
             // todo service worker stuff
             let context = FetchContext {
                 state: http_state,
-                user_agent: servo_config::pref!(user_agent),
+                user_agent: crate::config::pref!(user_agent),
                 #[cfg(feature = "devtools")]
                 devtools_chan,
                 filemanager,
@@ -955,7 +956,7 @@ impl CoreResourceManager {
                 Ok(request) => {
                     let context = FetchContext {
                         state: http_state,
-                        user_agent: servo_config::pref!(user_agent),
+                        user_agent: crate::config::pref!(user_agent),
                         #[cfg(feature = "devtools")]
                         devtools_chan,
                         filemanager,

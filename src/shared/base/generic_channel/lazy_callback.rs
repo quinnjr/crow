@@ -18,14 +18,14 @@ use std::cell::{OnceCell, RefCell};
 use std::fmt;
 use std::marker::PhantomData;
 
+use crow_macros::MallocSizeOf;
 use ipc_channel::ipc::{IpcReceiver, IpcSender};
 use ipc_channel::router::ROUTER;
-use malloc_size_of::{MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
 use serde::de::VariantAccess;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::generic_channel::{GenericCallback, SendError, SendResult, use_ipc};
+use crate::base::generic_channel::{GenericCallback, SendError, SendResult, use_ipc};
+use crate::malloc_size_of::{MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps};
 
 /// Basic struct for [LazyCallback]
 #[derive(MallocSizeOf)]
@@ -284,8 +284,8 @@ where
 
 #[cfg(test)]
 mod single_process_callback_test {
-    use crate::generic_channel::lazy_callback::{lazy_callback_inprocess, lazy_callback_ipc};
-    use crate::generic_channel::{CallbackSetter, LazyCallback, SendError};
+    use crate::base::generic_channel::lazy_callback::{lazy_callback_inprocess, lazy_callback_ipc};
+    use crate::base::generic_channel::{CallbackSetter, LazyCallback, SendError};
     fn test_lazy_callback(callback: LazyCallback<bool>, callback_setter: CallbackSetter<bool>) {
         let t1 = std::thread::spawn(move || {
             callback.send(true).expect("Could not send");
@@ -301,7 +301,7 @@ mod single_process_callback_test {
 
         t1.join().expect("error joining thread");
         t2.join().expect("error joining thread");
-        assert_eq!(receiver.recv().unwrap().unwrap(), true);
+        assert!(receiver.recv().unwrap().unwrap());
     }
 
     #[test]

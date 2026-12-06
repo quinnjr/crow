@@ -4,19 +4,13 @@
 
 use std::ops::Range;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use js::typedarray::HeapArrayBuffer;
-use jstraceable_derive::JSTraceable;
 use log::{error, warn};
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::generic_channel::GenericSharedMemory;
-use webgpu_traits::{
-    BufferAccessError, BufferAddress, BufferDescriptor, BufferUpdate, BufferUsages,
-    COPY_BUFFER_ALIGNMENT, HostMap, MAP_ALIGNMENT, Mapping, WebGPU, WebGPUBuffer, WebGPURequest,
-};
 
+use crate::base::generic_channel::GenericSharedMemory;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
@@ -38,6 +32,10 @@ use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gpuconvert::WebGPUConvert;
 use crate::script_webgpu::traits::{
     Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
+};
+use crate::webgpu_traits::{
+    BufferAccessError, BufferAddress, BufferDescriptor, BufferUpdate, BufferUsages,
+    COPY_BUFFER_ALIGNMENT, HostMap, MAP_ALIGNMENT, Mapping, WebGPU, WebGPUBuffer, WebGPURequest,
 };
 
 #[derive(JSTraceable, MallocSizeOf)]
@@ -325,7 +323,7 @@ where
         if self.MapState() != GPUBufferMapState::Unmapped {
             // 2.1 Issue the early-reject steps on the Device timeline of this.[[device]].
             self.device
-                .dispatch_error(webgpu_traits::Error::Validation(String::from(
+                .dispatch_error(crate::webgpu_traits::Error::Validation(String::from(
                     "Buffer is not in unmapped state",
                 )));
             // 2.2 Return a promise rejected with OperationError.
@@ -343,7 +341,7 @@ where
             GPUMapModeConstants::WRITE => HostMap::Write,
             _ => {
                 self.device
-                    .dispatch_error(webgpu_traits::Error::Validation(String::from(
+                    .dispatch_error(crate::webgpu_traits::Error::Validation(String::from(
                         "Invalid MapModeFlags",
                     )));
                 self.map_failure(cx, &p);

@@ -5,10 +5,9 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crow_macros::dom_struct;
 use data_url::mime::Mime;
-use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use servo_url::{MutableOrigin, ServoUrl};
 
 use crate::net_traits::image_cache::ImageCache;
 use crate::net_traits::request::InsecureRequestsPolicy;
@@ -29,6 +28,7 @@ use crate::script::event_loop::document_loader::DocumentLoader;
 use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
 use crate::script_bindings::reflector::reflect_dom_object;
 use crate::script_traits::DocumentActivity;
+use crate::url::{MutableOrigin, ServoUrl};
 
 // https://dom.spec.whatwg.org/#xmldocument
 #[dom_struct]

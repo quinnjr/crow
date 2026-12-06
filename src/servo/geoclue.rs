@@ -15,15 +15,15 @@
 
 use std::collections::HashMap;
 
-use embedder_traits::{GeolocationError, GeolocationPositionData, GeolocationWatchId};
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use futures::{FutureExt, StreamExt, select};
 use log::{debug, error};
-use servo_config::pref;
 use zbus::proxy::CacheProperties;
 use zbus::zvariant::OwnedObjectPath;
 use zbus::{Connection, proxy};
 
+use crate::config::pref;
+use crate::embedder_traits::{GeolocationError, GeolocationPositionData, GeolocationWatchId};
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
 use crate::net::async_runtime;
 

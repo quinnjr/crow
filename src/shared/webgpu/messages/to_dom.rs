@@ -4,7 +4,7 @@
 
 //! IPC messages that are sent to WebGPU DOM objects.
 
-use crate::{DeviceDescriptor, RequestDeviceError, WebGPUDevice, WebGPUQueue};
+use crate::webgpu_traits::{DeviceDescriptor, RequestDeviceError, WebGPUDevice, WebGPUQueue};
 
 pub type WebGPUDeviceResponse = (
     WebGPUDevice,

@@ -8,8 +8,8 @@
 use std::sync::Arc;
 
 use app_units::{Au, MAX_AU};
+use crow_macros::MallocSizeOf;
 use inline::InlineFormattingContext;
-use malloc_size_of_derive::MallocSizeOf;
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator};
 use servo_arc::Arc as ServoArc;
 use style::Zero;

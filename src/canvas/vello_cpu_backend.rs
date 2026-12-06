@@ -8,22 +8,22 @@ use std::sync::Arc;
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use kurbo::Shape;
-use malloc_size_of::MallocSizeOf;
-use paint_api::SerializableImageData;
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
-use profile_traits::mem::ReportKind;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_config::pref;
 use vello_cpu::{RenderSettings, kurbo, peniko};
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags};
 
+use crate::base::generic_channel::GenericSharedMemory;
 use crate::canvas::backend::{CanvasStoreSizesPerType, Convert, GenericDrawTarget};
 use crate::canvas::canvas_data::Filter;
 use crate::canvas_traits::canvas::{
     CompositionOptions, CompositionOrBlending, CompositionStyle, FillOrStrokeStyle, FillRule,
     LineOptions, Path, ShadowOptions, TextRun,
 };
+use crate::config::pref;
 use crate::fonts::FontIdentifier;
+use crate::malloc_size_of::MallocSizeOf;
+use crate::paint_api::SerializableImageData;
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
+use crate::profile_traits::mem::ReportKind;
 
 thread_local! {
     /// The shared font cache used by all canvases that render on a thread.
@@ -181,7 +181,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
 
     fn canvas_store_sizes(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> Option<Vec<CanvasStoreSizesPerType>> {
         Some(vec![CanvasStoreSizesPerType {
             name: "backing-buffer",
@@ -226,7 +226,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         };
         let source_origin = source.origin + (dest.origin - destination);
         self.pixmap(); // sync pixmap
-        pixels::copy_rgba8_image(
+        crate::pixels::copy_rgba8_image(
             Size2D::new(surface.width(), surface.height()).cast(),
             Rect::new(source_origin, dest.size).to_u32(),
             surface.data_as_u8_slice(),
@@ -505,7 +505,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         (image_desc, data)
     }
 
-    fn snapshot(&mut self) -> pixels::Snapshot {
+    fn snapshot(&mut self) -> crate::pixels::Snapshot {
         Snapshot::from_vec(
             self.size().cast(),
             SnapshotPixelFormat::RGBA,

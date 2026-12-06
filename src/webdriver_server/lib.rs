@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#![crate_name = "webdriver_server"]
-#![crate_type = "rlib"]
 #![deny(unsafe_code)]
 
 mod actions;
@@ -26,12 +24,6 @@ use base64::Engine;
 use capabilities::ServoCapabilities;
 use cookie::{CookieBuilder, Expiration, SameSite};
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
-use embedder_traits::{
-    CustomHandlersAutomationMode, EventLoopWaker, ImeEvent, InputEvent, JSValue,
-    JavaScriptEvaluationError, JavaScriptEvaluationResultSerializationError, NewWindowTypeHint,
-    WebDriverCommandMsg, WebDriverFrameId, WebDriverJSResult, WebDriverLoadStatus,
-    WebDriverLoadStatusMessage, WebDriverScriptCommand,
-};
 use euclid::{Point2D, Rect, Size2D};
 use http::method::Method;
 use image::{DynamicImage, ImageFormat};
@@ -45,11 +37,6 @@ use serde::de::{Deserializer, MapAccess, Visitor};
 use serde::ser::Serializer;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender, RoutedReceiver};
-use servo_base::id::{BrowsingContextId, WebViewId};
-use servo_config::prefs::{self, PrefValue, Preferences};
-use servo_geometry::DeviceIndependentIntRect;
-use servo_url::ServoUrl;
 use style_traits::CSSPixel;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -75,11 +62,22 @@ use webdriver::response::{
 };
 use webdriver::server::{Session, SessionTeardownKind, WebDriverHandler};
 
-use crate::actions::{
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender, RoutedReceiver};
+use crate::base::id::{BrowsingContextId, WebViewId};
+use crate::config::prefs::{self, PrefValue, Preferences};
+use crate::embedder_traits::{
+    CustomHandlersAutomationMode, EventLoopWaker, ImeEvent, InputEvent, JSValue,
+    JavaScriptEvaluationError, JavaScriptEvaluationResultSerializationError, NewWindowTypeHint,
+    WebDriverCommandMsg, WebDriverFrameId, WebDriverJSResult, WebDriverLoadStatus,
+    WebDriverLoadStatusMessage, WebDriverScriptCommand,
+};
+use crate::geometry::DeviceIndependentIntRect;
+use crate::url::ServoUrl;
+use crate::webdriver_server::actions::{
     ActionItem, ELEMENT_CLICK_BUTTON, InputSourceState, PendingActions, PointerInputState,
 };
-use crate::session::{PageLoadStrategy, WebDriverSession};
-use crate::timeout::{DEFAULT_PAGE_LOAD_TIMEOUT, SCREENSHOT_TIMEOUT};
+use crate::webdriver_server::session::{PageLoadStrategy, WebDriverSession};
+use crate::webdriver_server::timeout::{DEFAULT_PAGE_LOAD_TIMEOUT, SCREENSHOT_TIMEOUT};
 
 /// <https://262.ecma-international.org/6.0/#sec-number.max_safe_integer>
 /// 2^53 - 1

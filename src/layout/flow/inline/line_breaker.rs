@@ -6,7 +6,8 @@ use std::ops::Range;
 
 use icu_segmenter::LineSegmenter;
 use icu_segmenter::options::LineBreakOptions;
-use servo_base::text::Utf8CodeUnits;
+
+use crate::base::text::Utf8CodeUnits;
 
 pub(crate) struct LineBreaker {
     linebreaks: Vec<Utf8CodeUnits>,

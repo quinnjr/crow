@@ -3,13 +3,13 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use peniko::ImageAlphaType;
-use pixels::{Alpha, SnapshotPixelFormat};
 use style::color::AbsoluteColor;
 
 use crate::canvas::backend::Convert;
 use crate::canvas::canvas_data::Filter;
 use crate::canvas_traits::canvas::*;
 use crate::fonts::FontDataAndIndex;
+use crate::pixels::{Alpha, SnapshotPixelFormat};
 
 impl Convert<peniko::FontData> for FontDataAndIndex {
     fn convert(self) -> peniko::FontData {

@@ -5,13 +5,14 @@ use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
 use std::str::FromStr;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{
+
+use crate::base::generic_channel::{
     self, GenericCallback, GenericReceiver, GenericSender, SendResult,
 };
-use servo_base::id::WebViewId;
-use servo_url::ImmutableOrigin;
+use crate::base::id::WebViewId;
+use crate::url::ImmutableOrigin;
 
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct ClientStorageThreadHandle {

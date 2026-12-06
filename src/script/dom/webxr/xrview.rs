@@ -4,11 +4,10 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
 use js::typedarray::{Float32, HeapFloat32Array};
-use webxr_api::{ApiSpace, View};
 
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
 use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::{XREye, XRViewMethods};
@@ -19,6 +18,7 @@ use crate::script::dom::xrrigidtransform::XRRigidTransform;
 use crate::script::dom::xrsession::{BaseSpace, BaseTransform, XRSession, cast_transform};
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::script_bindings::trace::RootedTraceableBox;
+use crate::webxr_api::{ApiSpace, View};
 
 #[dom_struct]
 pub(crate) struct XRView {

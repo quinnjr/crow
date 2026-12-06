@@ -4,18 +4,18 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use js::error::throw_type_error;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue};
-use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
-use servo_base::id::{OffscreenCanvasId, OffscreenCanvasIndex};
 
+use crate::base::id::{OffscreenCanvasId, OffscreenCanvasIndex};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
 use crate::constellation_traits::{BlobImpl, TransferableOffscreenCanvas};
+use crate::pixels::{EncodedImageType, Snapshot};
 use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext};
 #[cfg(feature = "webgl")]
 use crate::script::conversions::Convert;
@@ -145,7 +145,7 @@ impl OffscreenCanvas {
             None => {
                 let size = self.get_size();
                 if size.is_empty() ||
-                    pixels::compute_rgba8_byte_length_if_within_limit(
+                    crate::pixels::compute_rgba8_byte_length_if_within_limit(
                         size.width as usize,
                         size.height as usize,
                     )

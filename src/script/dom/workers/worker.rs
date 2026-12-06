@@ -9,16 +9,16 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::{Sender, unbounded};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleObject, HandleValue};
-#[cfg(feature = "devtools")]
-use servo_base::generic_channel;
-use servo_base::id::WorkerId;
 use uuid::Uuid;
 
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel;
+use crate::base::id::WorkerId;
 use crate::constellation_traits::{StructuredSerializedData, WorkerScriptLoadOrigin};
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};

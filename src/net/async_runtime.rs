@@ -49,8 +49,8 @@ pub fn init_async_runtime() -> Box<dyn AsyncRuntime> {
         .worker_threads(
             thread::available_parallelism()
                 .map(|i| i.get())
-                .unwrap_or(servo_config::pref!(thread_pool_fallback_workers) as usize)
-                .min(servo_config::pref!(thread_pool_async_runtime_workers_max).max(1) as usize),
+                .unwrap_or(crate::config::pref!(thread_pool_fallback_workers) as usize)
+                .min(crate::config::pref!(thread_pool_async_runtime_workers_max).max(1) as usize),
         )
         .enable_io()
         .enable_time()

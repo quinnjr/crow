@@ -6,9 +6,9 @@ use std::fmt;
 use std::iter::Sum;
 use std::ops::{Add, AddAssign, Range, Sub, SubAssign};
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
-pub use crate::unicode_block::{UnicodeBlock, UnicodeBlockMethod};
+pub use crate::base::unicode_block::{UnicodeBlock, UnicodeBlockMethod};
 
 pub fn is_bidi_control(c: char) -> bool {
     matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200E}' | '\u{200F}' | '\u{061C}')
@@ -479,36 +479,36 @@ mod test {
     #[test]
     fn test_is_cjk() {
         // Test characters from different CJK blocks
-        assert_eq!(is_cjk('〇'), true);
-        assert_eq!(is_cjk('㐀'), true);
-        assert_eq!(is_cjk('あ'), true);
-        assert_eq!(is_cjk('ア'), true);
-        assert_eq!(is_cjk('㆒'), true);
-        assert_eq!(is_cjk('ㆣ'), true);
-        assert_eq!(is_cjk('龥'), true);
-        assert_eq!(is_cjk('𰾑'), true);
-        assert_eq!(is_cjk('𰻝'), true);
+        assert!(is_cjk('〇'));
+        assert!(is_cjk('㐀'));
+        assert!(is_cjk('あ'));
+        assert!(is_cjk('ア'));
+        assert!(is_cjk('㆒'));
+        assert!(is_cjk('ㆣ'));
+        assert!(is_cjk('龥'));
+        assert!(is_cjk('𰾑'));
+        assert!(is_cjk('𰻝'));
 
         // Korean
-        assert_eq!(is_cjk('ᄀ'), true); // U+1100 (Hangul Jamo)
-        assert_eq!(is_cjk('\u{A960}'), true); // (Hangul Jamo Extended-A)
-        assert_eq!(is_cjk('한'), true); // U+D55C (Hangul Syllables)
-        assert_eq!(is_cjk('\u{D7B0}'), true); // (Hangul Jamo Extended-B)
+        assert!(is_cjk('ᄀ')); // U+1100 (Hangul Jamo)
+        assert!(is_cjk('\u{A960}')); // (Hangul Jamo Extended-A)
+        assert!(is_cjk('한')); // U+D55C (Hangul Syllables)
+        assert!(is_cjk('\u{D7B0}')); // (Hangul Jamo Extended-B)
         // Punctuation forms
-        assert_eq!(is_cjk('︐'), true); // U+FE10 (Vertical Forms)
-        assert_eq!(is_cjk('﹐'), true); // U+FE50 (Small Form Variants)
+        assert!(is_cjk('︐')); // U+FE10 (Vertical Forms)
+        assert!(is_cjk('﹐')); // U+FE50 (Small Form Variants)
         // Kana
-        assert_eq!(is_cjk('\u{1AFF0}'), true); // (Kana Extended-B)
-        assert_eq!(is_cjk('\u{1B000}'), true); // (Kana Supplement)
-        assert_eq!(is_cjk('\u{1B100}'), true); // (Kana Extended-A)
-        assert_eq!(is_cjk('\u{1B132}'), true); // (Small Kana Extension)
+        assert!(is_cjk('\u{1AFF0}')); // (Kana Extended-B)
+        assert!(is_cjk('\u{1B000}')); // (Kana Supplement)
+        assert!(is_cjk('\u{1B100}')); // (Kana Extended-A)
+        assert!(is_cjk('\u{1B132}')); // (Small Kana Extension)
         // Enclosed forms
-        assert_eq!(is_cjk('\u{1F200}'), true); // (Enclosed Ideographic Supplement)
+        assert!(is_cjk('\u{1F200}')); // (Enclosed Ideographic Supplement)
 
         // Test characters from outside CJK blocks
-        assert_eq!(is_cjk('a'), false);
-        assert_eq!(is_cjk('🙂'), false);
-        assert_eq!(is_cjk('©'), false);
+        assert!(!is_cjk('a'));
+        assert!(!is_cjk('🙂'));
+        assert!(!is_cjk('©'));
     }
 
     #[test]

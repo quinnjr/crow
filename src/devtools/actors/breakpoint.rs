@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Deserialize;
 use serde_json::Map;
 

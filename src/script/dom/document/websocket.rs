@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::ptr::{self, NonNull};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::JSObject;
@@ -14,10 +14,8 @@ use js::jsval::UndefinedValue;
 use js::realm::AutoRealm;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use servo_base::generic_channel::{LazyCallback, lazy_callback};
-use servo_url::{ImmutableOrigin, ServoUrl};
 
+use crate::base::generic_channel::{LazyCallback, lazy_callback};
 use crate::constellation_traits::BlobImpl;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::request::{
@@ -27,6 +25,7 @@ use crate::net_traits::request::{
 use crate::net_traits::{
     CoreResourceMsg, FetchChannels, MessageData, WebSocketDomAction, WebSocketNetworkEvent,
 };
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
 use crate::script::dom::bindings::codegen::Bindings::WebSocketBinding::{
@@ -55,6 +54,7 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::{
     DomObject, reflect_weak_referenceable_dom_object_with_proto,
 };
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum WebSocketRequestState {

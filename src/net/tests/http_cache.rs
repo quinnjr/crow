@@ -2,16 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow::base::id::TEST_PIPELINE_ID;
+use crow::config::prefs::Preferences;
 use crow::net::http_cache::{CacheKey, HttpCache, HttpCacheAssignment, ValidationStatus, refresh};
 use crow::net_traits::blob_url_store::UrlWithBlobClaim;
 use crow::net_traits::request::{Referrer, RequestBuilder};
 use crow::net_traits::response::{Response, ResponseBody};
 use crow::net_traits::{ResourceFetchTiming, ResourceTimingType};
+use crow::url::ServoUrl;
 use http::header::{CACHE_CONTROL, CONTENT_LENGTH, CONTENT_RANGE, EXPIRES, HeaderValue, RANGE};
 use http::{HeaderMap, StatusCode};
-use servo_base::id::TEST_PIPELINE_ID;
-use servo_config::prefs::Preferences;
-use servo_url::ServoUrl;
 use tokio::sync::mpsc::unbounded_channel as unbounded;
 
 #[tokio::test]
@@ -229,7 +229,7 @@ async fn test_stale_while_revalidate_not_used_when_request_demands_revalidation(
 
 #[tokio::test]
 async fn http_cache_get_items() {
-    servo_config::prefs::set(Preferences {
+    crow::config::prefs::set(Preferences {
         network_http_cache_size: 4,
         ..Default::default()
     });
@@ -263,7 +263,7 @@ async fn http_cache_get_items() {
 
 #[tokio::test]
 async fn http_cache_size() {
-    servo_config::prefs::set(Preferences {
+    crow::config::prefs::set(Preferences {
         network_http_cache_size: 4,
         ..Default::default()
     });
@@ -295,7 +295,7 @@ async fn http_cache_size() {
 
 #[tokio::test]
 async fn http_cache_do_not_evict_unfinished_requests() {
-    servo_config::prefs::set(Preferences {
+    crow::config::prefs::set(Preferences {
         network_http_cache_size: 4,
         ..Default::default()
     });

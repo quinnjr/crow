@@ -7,13 +7,10 @@ use std::rc::Rc;
 
 use bytes::Bytes;
 use content_security_policy::Destination;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use servo_url::ServoUrl;
-use servo_webvtt::cue::settings::WebVttCue;
-use servo_webvtt::{IncrementalWebVTTParser, WebVttParserSink};
 
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::fetch_controller::FetchController;
@@ -57,6 +54,9 @@ use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
 use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
+use crate::webvtt::cue::settings::WebVttCue;
+use crate::webvtt::{IncrementalWebVTTParser, WebVttParserSink};
 
 #[derive(Clone, Copy, Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[repr(u16)]

@@ -6,9 +6,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use app_units::Au;
-use servo_base::id::ScrollTreeNodeId;
 use style::values::computed::TextDecorationLine;
 
+use crate::base::id::ScrollTreeNodeId;
 use crate::layout::display_list::{
     ClipId, ContainerTimingRootChain, ContainerTimingRoots, FragmentTextDecoration,
     StackingContext, StackingContextFragments, resolve_underline_offset,

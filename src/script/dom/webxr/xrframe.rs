@@ -4,11 +4,10 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;
 use js::typedarray::Float32Array;
-use webxr_api::{Frame, LayerId, SubImages};
 
 use crate::script::dom::bindings::codegen::Bindings::XRFrameBinding::XRFrameMethods;
 use crate::script::dom::bindings::error::Error;
@@ -27,6 +26,7 @@ use crate::script::dom::xrsession::{ApiPose, XRSession};
 use crate::script::dom::xrspace::XRSpace;
 use crate::script::dom::xrviewerpose::XRViewerPose;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{Frame, LayerId, SubImages};
 
 #[dom_struct]
 pub(crate) struct XRFrame {

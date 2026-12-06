@@ -7,12 +7,7 @@ use std::ffi::CString;
 use std::ptr::NonNull;
 
 use cookie::Cookie;
-use embedder_traits::{
-    CustomHandlersAutomationMode, JSValue, JavaScriptEvaluationError,
-    JavaScriptEvaluationResultSerializationError, WebDriverFrameId, WebDriverJSResult,
-};
 use euclid::default::{Point2D, Rect, Size2D};
-use hyper_serde::Serde;
 use js::context::JSContext;
 use js::conversions::{FromJSValConvertible, jsstr_to_string};
 use js::gc::RootedVec;
@@ -23,13 +18,18 @@ use js::rust::wrappers2::{
     IsArgumentsObject, JS_CallFunctionName, JS_HasOwnProperty, JS_TypeOfValue,
 };
 use js::rust::{HandleObject, HandleValue, IdVector};
-use servo_base::Epoch;
-use servo_base::generic_channel::{self, GenericOneshotSender, GenericSend, GenericSender};
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_config::pref;
 use webdriver::command::SetPermissionState;
 use webdriver::error::ErrorStatus;
 
+use crate::base::Epoch;
+use crate::base::generic_channel::{self, GenericOneshotSender, GenericSend, GenericSender};
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::config::pref;
+use crate::embedder_traits::{
+    CustomHandlersAutomationMode, JSValue, JavaScriptEvaluationError,
+    JavaScriptEvaluationResultSerializationError, WebDriverFrameId, WebDriverJSResult,
+};
+use crate::hyper_serde::Serde;
 use crate::net_traits::CookieSource::{HTTP, NonHTTP};
 use crate::net_traits::CoreResourceMsg::{
     DeleteCookie, DeleteCookies, GetCookiesForUrl, SetCookieForUrl,

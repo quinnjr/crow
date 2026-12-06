@@ -4,11 +4,10 @@
 
 /**
 ```
-extern crate malloc_size_of;
 extern crate servo_arc;
 
-fn sizeable<T: malloc_size_of::MallocSizeOf>() {}
-fn shallow_sizeable<T: malloc_size_of::MallocShallowSizeOf>() {}
+fn sizeable<T: crow::malloc_size_of::MallocSizeOf>() {}
+fn shallow_sizeable<T: crow::malloc_size_of::MallocShallowSizeOf>() {}
 fn cloneable<T: Clone>() {}
 
 fn main() {
@@ -23,10 +22,9 @@ pub fn imports_ok() {}
 pub mod does_not_impl_malloc_size_of {
     /**
     ```compile_fail,E0277
-    extern crate malloc_size_of;
     extern crate servo_arc;
 
-    fn sizeable<T: malloc_size_of::MallocSizeOf>() {}
+    fn sizeable<T: crow::malloc_size_of::MallocSizeOf>() {}
 
     fn main() {
         sizeable::<servo_arc::Arc<i32>>();
@@ -37,9 +35,8 @@ pub mod does_not_impl_malloc_size_of {
 
     /**
     ```compile_fail,E0277
-    extern crate malloc_size_of;
 
-    fn sizeable<T: malloc_size_of::MallocSizeOf>() {}
+    fn sizeable<T: crow::malloc_size_of::MallocSizeOf>() {}
 
     fn main() {
         sizeable::<std::sync::Arc<i32>>();
@@ -50,9 +47,8 @@ pub mod does_not_impl_malloc_size_of {
 
     /**
     ```compile_fail,E0277
-    extern crate malloc_size_of;
 
-    fn sizeable<T: malloc_size_of::MallocSizeOf>() {}
+    fn sizeable<T: crow::malloc_size_of::MallocSizeOf>() {}
 
     fn main() {
         sizeable::<std::rc::Rc<i32>>();
@@ -65,10 +61,9 @@ pub mod does_not_impl_malloc_size_of {
 pub mod does_not_impl_malloc_shallow_size_of {
     /**
     ```compile_fail,E0277
-    extern crate malloc_size_of;
     extern crate servo_arc;
 
-    fn shallow_sizeable<T: malloc_size_of::MallocShallowSizeOf>() {}
+    fn shallow_sizeable<T: crow::malloc_size_of::MallocShallowSizeOf>() {}
 
     fn main() {
         shallow_sizeable::<servo_arc::Arc<i32>>();
@@ -79,9 +74,8 @@ pub mod does_not_impl_malloc_shallow_size_of {
 
     /**
     ```compile_fail,E0277
-    extern crate malloc_size_of;
 
-    fn shallow_sizeable<T: malloc_size_of::MallocShallowSizeOf>() {}
+    fn shallow_sizeable<T: crow::malloc_size_of::MallocShallowSizeOf>() {}
 
     fn main() {
         shallow_sizeable::<std::sync::Arc<i32>>();
@@ -92,9 +86,8 @@ pub mod does_not_impl_malloc_shallow_size_of {
 
     /**
     ```compile_fail,E0277
-    extern crate malloc_size_of;
 
-    fn shallow_sizeable<T: malloc_size_of::MallocShallowSizeOf>() {}
+    fn shallow_sizeable<T: crow::malloc_size_of::MallocShallowSizeOf>() {}
 
     fn main() {
         shallow_sizeable::<std::rc::Rc<i32>>();

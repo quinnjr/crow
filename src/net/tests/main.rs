@@ -8,6 +8,9 @@
 // channel or stop a thread, so the tests keep clones clippy calls redundant.
 #![allow(clippy::redundant_clone)]
 
+// The MallocSizeOf derive names `crate::malloc_size_of`.
+use crow::malloc_size_of;
+
 mod cookie;
 mod cookie_http_state;
 mod cookie_jar_crypto;
@@ -42,6 +45,9 @@ use std::sync::Arc;
 use content_security_policy as csp;
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use crow::devtools_traits::DevtoolsControlMsg;
+use crow::embedder_traits::{
+    AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy,
+};
 use crow::net::async_runtime::spawn_blocking_task;
 use crow::net::connector::{CACertificates, create_http_client, create_tls_config};
 use crow::net::embedder::NetToEmbedderMsg;
@@ -59,10 +65,9 @@ use crow::net_traits::blob_url_store::BlobTokenCommunicator;
 use crow::net_traits::filemanager_thread::FileTokenCheck;
 use crow::net_traits::request::Request;
 use crow::net_traits::response::Response;
-use embedder_traits::{AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy};
+use crow::url::{ImmutableOrigin, ServoUrl};
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 
 const DEFAULT_USER_AGENT: &str = "Such Browser. Very Layout. Wow.";
@@ -84,9 +89,9 @@ fn create_generic_embedder_proxy_and_receiver<T>() -> (GenericEmbedderProxy<T>, 
                 DummyEventLoopWaker {}
             }
         }
-        impl embedder_traits::EventLoopWaker for DummyEventLoopWaker {
+        impl crow::embedder_traits::EventLoopWaker for DummyEventLoopWaker {
             fn wake(&self) {}
-            fn clone_box(&self) -> Box<dyn embedder_traits::EventLoopWaker> {
+            fn clone_box(&self) -> Box<dyn crow::embedder_traits::EventLoopWaker> {
                 Box::new(DummyEventLoopWaker {})
             }
         }
@@ -94,7 +99,7 @@ fn create_generic_embedder_proxy_and_receiver<T>() -> (GenericEmbedderProxy<T>, 
         Box::new(DummyEventLoopWaker::new())
     };
 
-    let embedder_proxy = embedder_traits::GenericEmbedderProxy {
+    let embedder_proxy = crow::embedder_traits::GenericEmbedderProxy {
         sender,
         event_loop_waker: event_loop_waker(),
     };

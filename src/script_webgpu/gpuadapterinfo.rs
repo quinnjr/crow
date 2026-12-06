@@ -4,10 +4,8 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::JSContext;
-use jstraceable_derive::JSTraceable;
-use malloc_size_of_derive::MallocSizeOf;
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{

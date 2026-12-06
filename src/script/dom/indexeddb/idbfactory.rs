@@ -3,20 +3,15 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::collections::HashSet;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
 use js::rust::HandleValue;
-use profile_traits::generic_callback::GenericCallback;
-use servo_base::generic_channel::GenericSend;
-use servo_url::origin::ImmutableOrigin;
-use storage_traits::client_storage::{StorageIdentifier, StorageProxyMap, StorageType};
-use storage_traits::indexeddb::{
-    BackendResult, ConnectionMsg, DatabaseInfo, IndexedDBThreadMsg, SyncOperation,
-};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
+use crate::base::generic_channel::GenericSend;
+use crate::profile_traits::generic_callback::GenericCallback;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::codegen::Bindings::IDBFactoryBinding::{
     IDBDatabaseInfo, IDBFactoryMethods,
@@ -36,6 +31,11 @@ use crate::script::dom::types::IDBTransaction;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::inheritance::Castable;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::storage_traits::client_storage::{StorageIdentifier, StorageProxyMap, StorageType};
+use crate::storage_traits::indexeddb::{
+    BackendResult, ConnectionMsg, DatabaseInfo, IndexedDBThreadMsg, SyncOperation,
+};
+use crate::url::origin::ImmutableOrigin;
 
 /// A non-jstraceable string wrapper for use in `HashMapTracedValues`.
 #[derive(Clone, Debug, Eq, Hash, MallocSizeOf, PartialEq)]

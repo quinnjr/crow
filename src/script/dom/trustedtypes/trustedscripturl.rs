@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TrustedScriptURLBinding::TrustedScriptURLMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptURLOrUSVString;

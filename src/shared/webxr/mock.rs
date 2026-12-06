@@ -3,11 +3,11 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use euclid::{Point2D, Rect, RigidTransform3D, Transform3D};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericReceiver;
 
-use crate::{
+use crate::base::generic_channel::GenericReceiver;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::webxr_api::{
     DiscoveryAPI, Display, EntityType, Error, Floor, Handedness, Input, InputId, InputSource,
     LeftEye, Native, RightEye, SelectEvent, SelectKind, TargetRayMode, Triangle, Viewer, Viewport,
     Visibility,

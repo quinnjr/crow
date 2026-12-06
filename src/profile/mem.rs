@@ -10,13 +10,13 @@ use std::fs::File;
 use std::thread;
 
 use log::debug;
-use profile_traits::mem::{
+
+use crate::base::generic_channel::{self, GenericCallback, GenericReceiver};
+use crate::profile::system_reporter;
+use crate::profile_traits::mem::{
     MemoryReport, MemoryReportResult, ProfilerChan, ProfilerMsg, Report, Reporter, ReporterRequest,
     ReportsChan,
 };
-use servo_base::generic_channel::{self, GenericCallback, GenericReceiver};
-
-use crate::system_reporter;
 
 const LOG_FILE_VAR: &str = "UNTRACKED_LOG_FILE";
 
@@ -32,9 +32,9 @@ impl Profiler {
     pub fn create() -> ProfilerChan {
         let (chan, port) = generic_channel::channel().unwrap();
 
-        if servo_allocator::is_tracking_unmeasured() && std::env::var(LOG_FILE_VAR).is_err() {
+        if crate::allocator::is_tracking_unmeasured() && std::env::var(LOG_FILE_VAR).is_err() {
             eprintln!("Allocation tracking is enabled but {LOG_FILE_VAR} is unset.");
-            servo_allocator::disable_unmeasured_tracking();
+            crate::allocator::disable_unmeasured_tracking();
         }
 
         // Always spawn the memory profiler. If there is no timer thread it won't receive regular
@@ -120,7 +120,7 @@ impl Profiler {
                 if let Ok(value) = std::env::var(LOG_FILE_VAR) {
                     match File::create(&value) {
                         Ok(file) => {
-                            servo_allocator::dump_unmeasured(file);
+                            crate::allocator::dump_unmeasured(file);
                         },
                         Err(error) => {
                             log::error!("Error creating log file: {error:?}");

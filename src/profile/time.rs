@@ -11,15 +11,15 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::thread;
 
-use profile_traits::time::{
+use time::Duration;
+
+use crate::base::generic_channel::{self, GenericReceiver};
+use crate::config::opts::OutputOptions;
+use crate::profile::trace_dump::TraceDump;
+use crate::profile_traits::time::{
     ProfilerCategory, ProfilerChan, ProfilerData, ProfilerMsg, TimerMetadata,
     TimerMetadataFrameType, TimerMetadataReflowType,
 };
-use servo_base::generic_channel::{self, GenericReceiver};
-use servo_config::opts::OutputOptions;
-use time::Duration;
-
-use crate::trace_dump::TraceDump;
 
 pub trait Formattable {
     fn format(&self, output: &Option<OutputOptions>) -> String;

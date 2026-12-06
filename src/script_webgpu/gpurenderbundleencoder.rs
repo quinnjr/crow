@@ -4,15 +4,9 @@
 
 use std::borrow::Cow;
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{
-    BindingCommand, BufferSize, DebugCommand, RenderBundleDepthStencil, RenderBundleDescriptor,
-    RenderBundleEncoderCommand, RenderBundleEncoderDescriptor, RenderCommand, WebGPU,
-    WebGPURenderBundle, WebGPURenderBundleEncoder, WebGPURequest,
-};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -34,6 +28,11 @@ use crate::script_webgpu::gpuconvert::WebGPUConvert;
 use crate::script_webgpu::gpurenderbundle::GPURenderBundle;
 use crate::script_webgpu::gpurenderpipeline::GPURenderPipeline;
 use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{
+    BindingCommand, BufferSize, DebugCommand, RenderBundleDepthStencil, RenderBundleDescriptor,
+    RenderBundleEncoderCommand, RenderBundleEncoderDescriptor, RenderCommand, WebGPU,
+    WebGPURenderBundle, WebGPURenderBundleEncoder, WebGPURequest,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPURenderBundleEncoder {

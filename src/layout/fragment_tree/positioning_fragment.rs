@@ -6,14 +6,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
-use servo_base::id::AtomicOptionScrollTreeNodeId;
-use servo_base::print_tree::PrintTree;
 use style::logical_geometry::WritingMode;
 use style::properties::ComputedValues;
 
 use super::{BaseFragment, BaseFragmentInfo, Fragment};
+use crate::base::id::AtomicOptionScrollTreeNodeId;
+use crate::base::print_tree::PrintTree;
 use crate::layout::SharedStyle;
 use crate::layout::fragment_tree::debug::PrintableRect;
 use crate::layout::fragment_tree::{CumulativeContentRectCalculation, FragmentChildren};

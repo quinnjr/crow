@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use servo_media::ServoMedia;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::capture::{Constrain, ConstrainRange, MediaTrackConstraintSet};
 
+use crate::media::ServoMedia;
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::capture::{Constrain, ConstrainRange, MediaTrackConstraintSet};
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::MediaDevicesBinding::{
     MediaDevicesMethods, MediaStreamConstraints,

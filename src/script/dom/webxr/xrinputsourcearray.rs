@@ -2,9 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use webxr_api::{InputId, InputSource};
 
 use crate::script::dom::bindings::codegen::Bindings::XRInputSourceArrayBinding::XRInputSourceArrayMethods;
 use crate::script::dom::bindings::inheritance::Castable;
@@ -18,6 +17,7 @@ use crate::script::dom::xrsession::XRSession;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::script_bindings::root::DomSlice;
+use crate::webxr_api::{InputId, InputSource};
 
 #[dom_struct]
 pub(crate) struct XRInputSourceArray {

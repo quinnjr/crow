@@ -7,7 +7,7 @@
 use std::cell::Cell;
 use std::cmp;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 
 use crate::canvas_traits::webgl::{

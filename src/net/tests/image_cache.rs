@@ -7,6 +7,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
+// For dummy Font Resolver
+use crow::base::id::{PipelineId, TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use crow::embedder_traits::resources::ResourceBytes;
 use crow::net::image_cache::ImageCacheFactoryImpl;
 use crow::net_traits::image_cache::{
     FontResolver, ImageCache, ImageCacheFactory, ImageCacheResponseMessage, ImageCacheResult,
@@ -18,13 +21,10 @@ use crow::net_traits::{
     FetchMetadata, FetchResponseMsg, FilteredMetadata, Metadata, NetworkError, ResourceFetchTiming,
     ResourceTimingType,
 };
-use embedder_traits::resources::ResourceBytes;
-use malloc_size_of_derive::MallocSizeOf;
-use paint_api::{CrossProcessPaintApi, PaintMessage};
-use pixels::{ImageMetadata, PixelFormat, RasterImage};
-// For dummy Font Resolver
-use servo_base::id::{PipelineId, TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use servo_url::ServoUrl;
+use crow::paint_api::{CrossProcessPaintApi, PaintMessage};
+use crow::pixels::{ImageMetadata, PixelFormat, RasterImage};
+use crow::url::ServoUrl;
+use crow_macros::MallocSizeOf;
 use uuid::Uuid;
 use webrender_api::ImageKey;
 

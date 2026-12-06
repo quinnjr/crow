@@ -2,14 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
 use num_traits::ToPrimitive;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_config::pref;
 use time::Duration;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::config::pref;
 use crate::script::dom::bindings::codegen::Bindings::DocumentTimelineBinding::DocumentTimelineMethods;
 use crate::script::dom::types::{AnimationTimeline, Window};
 use crate::script_bindings::codegen::GenericBindings::DocumentTimelineBinding::DocumentTimelineOptions;
@@ -77,6 +77,7 @@ impl DocumentTimeline {
 
     /// Increments the current value of the timeline by a specific number of seconds.
     /// This is used for testing.
+    #[cfg(feature = "testbinding")]
     pub(crate) fn advance_specific(&self, by: Duration) {
         self.animation_timeline.advance_specific(by);
     }

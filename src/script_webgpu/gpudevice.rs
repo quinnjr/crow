@@ -6,22 +6,12 @@ use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use js::jsapi::{HandleObject, Heap, JSObject};
 use js::realm::CurrentRealm;
-use jstraceable_derive::JSTraceable;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use stylo_atoms::atom;
-use webgpu_traits::{
-    BlendState, ColorTargetState, ColorWrites, DepthBiasState, DepthStencilState, Features,
-    FragmentState, Limits, MultisampleState, PopError, RenderPipelineDescriptor, StencilFaceState,
-    StencilState, TextureFormat, VertexAttribute, VertexBufferLayout, VertexState, VertexStepMode,
-    WebGPU, WebGPUComputePipeline, WebGPUComputePipelineResponse, WebGPUDevice,
-    WebGPUPoppedErrorScopeResponse, WebGPUQueue, WebGPURenderPipeline,
-    WebGPURenderPipelineResponse, WebGPURequest,
-};
 
 use super::gpudevicelostinfo::GPUDeviceLostInfo;
 use crate::script_bindings::callback::CallbackContainer;
@@ -79,6 +69,14 @@ use crate::script_webgpu::gputexture::GPUTexture;
 use crate::script_webgpu::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
 use crate::script_webgpu::traits::{
     Equivalence, EventTargetTrait, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
+};
+use crate::webgpu_traits::{
+    BlendState, ColorTargetState, ColorWrites, DepthBiasState, DepthStencilState, Features,
+    FragmentState, Limits, MultisampleState, PopError, RenderPipelineDescriptor, StencilFaceState,
+    StencilState, TextureFormat, VertexAttribute, VertexBufferLayout, VertexState, VertexStepMode,
+    WebGPU, WebGPUComputePipeline, WebGPUComputePipelineResponse, WebGPUDevice,
+    WebGPUPoppedErrorScopeResponse, WebGPUQueue, WebGPURenderPipeline,
+    WebGPURenderPipelineResponse, WebGPURequest,
 };
 
 macro_rules! event_handler(
@@ -233,7 +231,7 @@ where
         self.default_queue.id()
     }
 
-    pub(crate) fn dispatch_error(&self, error: webgpu_traits::Error) {
+    pub(crate) fn dispatch_error(&self, error: crate::webgpu_traits::Error) {
         if let Err(e) = self.droppable.channel.0.send(WebGPURequest::DispatchError {
             device_id: self.id().0,
             error,
@@ -243,7 +241,7 @@ where
     }
 
     /// <https://gpuweb.github.io/gpuweb/#eventdef-gpudevice-uncapturederror>
-    pub fn fire_uncaptured_error(&self, error: webgpu_traits::Error) {
+    pub fn fire_uncaptured_error(&self, error: crate::webgpu_traits::Error) {
         let this = Trusted::new(self);
 
         // Queue a global task, using the webgpu task source, to fire an event named
@@ -763,7 +761,7 @@ where
                 );
                 promise.resolve_native(cx, &gpu_compute_pipeline)
             },
-            Err(webgpu_traits::Error::Validation(msg)) => {
+            Err(crate::webgpu_traits::Error::Validation(msg)) => {
                 let gpu_pipeline_error = GPUPipelineError::<D>::new(
                     cx,
                     &self.global_from_reflector(),
@@ -772,7 +770,10 @@ where
                 );
                 promise.reject_native(cx, &gpu_pipeline_error)
             },
-            Err(webgpu_traits::Error::OutOfMemory(msg) | webgpu_traits::Error::Internal(msg)) => {
+            Err(
+                crate::webgpu_traits::Error::OutOfMemory(msg) |
+                crate::webgpu_traits::Error::Internal(msg),
+            ) => {
                 let gpu_pipeline_error = GPUPipelineError::<D>::new(
                     cx,
                     &self.global_from_reflector(),
@@ -811,7 +812,7 @@ where
                 );
                 promise.resolve_native(cx, &gpu_pipeline)
             },
-            Err(webgpu_traits::Error::Validation(msg)) => {
+            Err(crate::webgpu_traits::Error::Validation(msg)) => {
                 let pipeline_error = GPUPipelineError::<D>::new(
                     cx,
                     &self.global_from_reflector(),
@@ -821,7 +822,10 @@ where
 
                 promise.reject_native(cx, &pipeline_error)
             },
-            Err(webgpu_traits::Error::OutOfMemory(msg) | webgpu_traits::Error::Internal(msg)) => {
+            Err(
+                crate::webgpu_traits::Error::OutOfMemory(msg) |
+                crate::webgpu_traits::Error::Internal(msg),
+            ) => {
                 let pipeline_error = GPUPipelineError::<D>::new(
                     cx,
                     &self.global_from_reflector(),

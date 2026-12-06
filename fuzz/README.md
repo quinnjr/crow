@@ -103,6 +103,8 @@ When you fix a bug that fuzzing found, add the minimized input to
 
 `.github/workflows/fuzz.yml` fuzzes every target each night at 04:00 UTC, for
 30 minutes per target, in parallel jobs that use one fuzzing process per core.
+Each job first builds the whole `crow` crate with the sanitizer, which takes
+much longer than the fuzzing, so a job may run for up to three hours.
 New targets are picked up without changing the workflow. The corpus each run
 grows is cached and starts the next run. A crash fails that target's job and
 uploads its input as the `fuzz-crash-<target>` artifact; the job summary says

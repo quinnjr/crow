@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_media::audio::audio_node::AudioNodeType;
-use servo_media::audio::param::{ParamDir, ParamType};
 
+use crate::media::audio::audio_node::AudioNodeType;
+use crate::media::audio::param::{ParamDir, ParamType};
 use crate::script::dom::audio::audioparam::AudioParam;
 use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
 use crate::script::dom::bindings::codegen::Bindings::AudioListenerBinding::AudioListenerMethods;

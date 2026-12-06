@@ -5,11 +5,11 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bitflags::bitflags;
+use crow_macros::MallocSizeOf;
 use keyboard_types::{Code, Key, KeyState, Location, Modifiers};
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
-use crate::WebViewPoint;
+use crate::embedder_traits::WebViewPoint;
 
 /// An opaque id for an [`InputEvent`].
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize)]

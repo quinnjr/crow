@@ -5,7 +5,7 @@
 use crow::net::cookie::ServoCookie;
 use crow::net::cookie_storage::CookieStorage;
 use crow::net_traits::CookieSource;
-use servo_url::ServoUrl;
+use crow::url::ServoUrl;
 
 fn run(set_location: &str, set_cookies: &[&str], final_location: &str) -> String {
     let mut storage = CookieStorage::new(150);

@@ -62,8 +62,9 @@ jobs:
     needs: targets
     name: Fuzz ${{ matrix.target }}
     runs-on: ubuntu-24.04
-    # The build takes a few minutes, and fuzzing at most an hour.
-    timeout-minutes: 90
+    # The targets link the whole crow crate, so the sanitized build takes up to
+    # about an hour and a half on these runners, and fuzzing at most an hour.
+    timeout-minutes: 180
     strategy:
       # A crash in one target must not stop the others.
       fail-fast: false

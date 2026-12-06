@@ -6,13 +6,12 @@ use std::cell::Cell;
 use std::str::FromStr;
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use http::header::HeaderMap as HyperHeaders;
-use hyper_serde::Serde;
 use js::rust::{HandleObject, HandleValue};
-use servo_url::ServoUrl;
 use url::Position;
 
+use crate::hyper_serde::Serde;
 use crate::net_traits::http_status::HttpStatus;
 use crate::script::dom::RootedPromise;
 use crate::script::dom::bindings::codegen::Bindings::HeadersBinding::HeadersMethods;
@@ -37,6 +36,7 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::cformat;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use crate::script_bindings::str::DOMString;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct Response {

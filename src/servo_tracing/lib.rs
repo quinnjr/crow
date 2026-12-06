@@ -1,8 +1,6 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-extern crate proc_macro;
-
 use proc_macro::TokenStream;
 use proc_macro2::{Ident, Punct, Span};
 use quote::{ToTokens, TokenStreamExt, quote};
@@ -168,52 +166,22 @@ fn instrument_internal(
     Ok(output)
 }
 
-#[proc_macro_attribute]
-/// Instruments a function with some sane defaults by automatically:
-///  - setting the attribute behind the "tracing" flag
-///  - adding `servo_profiling = true` in the `tracing::instrument(fields(...))` argument.
-///  - setting `level = "trace"` if it is not given.
-///
-/// This macro assumes the consuming crate has a `tracing` feature flag.
-///
-/// We need to be able to set the following
-/// ```
-/// #[cfg_attr(
-///         feature = "tracing",
-///         tracing::instrument(
-///             name = "MyCustomName",
-///             skip_all,
-///             fields(servo_profiling = true),
-///             level = "trace",
-///         )
-///     )]
-/// fn my_fn() { /* .... */ }
-/// ```
-/// from a simpler macro, such as:
-///
-/// ```
-/// #[servo_tracing::instrument(name = "MyCustomName", skip_all)]
-/// fn my_fn() { /* .... */ }
-/// ```
-pub fn instrument(attr: TokenStream, item: TokenStream) -> TokenStream {
+pub(crate) fn instrument(attr: TokenStream, item: TokenStream) -> TokenStream {
     match instrument_internal(attr.into(), item.into()) {
         Ok(stream) => stream.into(),
         Err(err) => err.to_compile_error().into(),
     }
 }
 
-#[proc_macro_attribute]
-/// This is only useful for `#[servo_tracing::instrument_all]` and has no
-/// functionality except in that context.`
-pub fn skip(_attr: TokenStream, item: TokenStream) -> TokenStream {
+pub(crate) fn skip(_attr: TokenStream, item: TokenStream) -> TokenStream {
     item
 }
 
 fn should_apply_instrument_method(method: &mut ImplItemFn) -> bool {
-    let ident = Ident::new("servo_tracing", Span::call_site());
+    let ident = Ident::new("crow_macros", Span::call_site());
     // Test empty
     method.attrs.is_empty() ||
-    // Test not already have servo_tracing macro
+    // Test not already have the crow_macros instrument attribute
         ! method
             .attrs
             .iter()
@@ -222,24 +190,7 @@ fn should_apply_instrument_method(method: &mut ImplItemFn) -> bool {
             })
 }
 
-#[proc_macro_attribute]
-/// Instruments a whole impl block with the default servo tracing.
-/// See the documentation for `#[servo_tracing::instrument]`.
-/// If you want special treatment of a specific function you can override it
-/// with the normal tracing macro
-/// ```
-/// struct Foo {}
-/// #[servo_tracing::instrument_all(skip_all))]
-/// impl Foo {
-///     fn bar(&self) {}
-///
-///     #[servo_tracing::instrument(name="Do baz")]
-///     fn baz(&self) {}
-///
-///     fn bazz(&self) {}
-/// }
-/// ```
-pub fn instrument_all(attr: TokenStream, item: TokenStream) -> TokenStream {
+pub(crate) fn instrument_all(attr: TokenStream, item: TokenStream) -> TokenStream {
     let attr: proc_macro2::TokenStream = attr.into();
     let parsed_item = parse_macro_input!(item as Item);
     match parsed_item {
@@ -268,7 +219,7 @@ mod test {
     use quote::{ToTokens, quote};
     use syn::{Attribute, ItemFn};
 
-    use crate::instrument_internal;
+    use crate::tracing_attrs::instrument_internal;
 
     fn extract_instrument_attribute(item_fn: &mut ItemFn) -> TokenStream {
         let attr: &Attribute = item_fn
@@ -278,9 +229,9 @@ mod test {
                 // because this is a very nested structure, it is easier to check
                 // by constructing the full path, and then doing a string comparison.
                 let p = attr.path().to_token_stream().to_string();
-                p == "servo_tracing :: instrument"
+                p == "crow_macros :: instrument"
             })
-            .expect("Attribute `servo_tracing::instrument` not found");
+            .expect("Attribute `crow_macros::instrument` not found");
 
         // we create a tokenstream of the actual internal contents of the attribute
         let attr_args = attr
@@ -289,17 +240,17 @@ mod test {
 
         // we remove the tracing attribute, this is to avoid passing it as an actual attribute to itself.
         item_fn.attrs.retain(|attr| {
-            attr.path().to_token_stream().to_string() != "servo_tracing :: instrument"
+            attr.path().to_token_stream().to_string() != "crow_macros :: instrument"
         });
 
         attr_args
     }
 
     /// To make test case generation easy, we parse a test_case as a function item
-    /// with its own attributes, including [`servo_tracing::instrument`].
+    /// with its own attributes, including [`crow_macros::instrument`].
     ///
-    /// We extract the [`servo_tracing::instrument`] attribute, and pass it as the first argument to
-    /// [`servo_tracing::instrument_internal`],
+    /// We extract the [`crow_macros::instrument`] attribute, and pass it as the first argument to
+    /// [`crow_macros::instrument_internal`],
     fn evaluate(function: TokenStream, test_case: TokenStream, expected: TokenStream) {
         let test_case = quote! {
             #test_case
@@ -379,7 +330,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[servo_tracing::instrument(skip(state, layout_factory),fields(servo_profiling = true),level = "trace",)]
+            #[crow_macros::instrument(skip(state, layout_factory),fields(servo_profiling = true),level = "trace",)]
         };
 
         evaluate(function, test_case, expected);
@@ -396,7 +347,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[servo_tracing::instrument(fields(servo_profiling = true),level = "trace",)]
+            #[crow_macros::instrument(fields(servo_profiling = true),level = "trace",)]
         };
         evaluate(function, test_case, expected);
     }
@@ -412,7 +363,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[servo_tracing::instrument(fields(servo_profiling = true))]
+            #[crow_macros::instrument(fields(servo_profiling = true))]
         };
         evaluate(function, test_case, expected);
     }
@@ -428,7 +379,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[servo_tracing::instrument()]
+            #[crow_macros::instrument()]
         };
         evaluate(function, test_case, expected);
     }
@@ -449,7 +400,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[servo_tracing::instrument(name="Table::layout", skip_all)]
+            #[crow_macros::instrument(name="Table::layout", skip_all)]
         };
 
         evaluate(function, test_case, expected);

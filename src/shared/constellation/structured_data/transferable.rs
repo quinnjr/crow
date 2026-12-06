@@ -8,11 +8,11 @@
 
 use std::collections::VecDeque;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::id::MessagePortId;
 use strum::EnumIter;
 
+use crate::base::id::MessagePortId;
 use crate::constellation_traits::PortMessageTask;
 
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]

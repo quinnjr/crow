@@ -5,16 +5,16 @@
 use std::cell::Cell;
 use std::collections::HashMap;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use profile_traits::generic_channel;
-use servo_base::generic_channel::GenericSender;
-use servo_bluetooth_traits::{
+
+use crate::base::generic_channel::GenericSender;
+use crate::bluetooth_traits::{
     BluetoothCharacteristicMsg, BluetoothDescriptorMsg, BluetoothRequest, BluetoothResponse,
     BluetoothServiceMsg,
 };
-
+use crate::profile_traits::generic_channel;
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::BluetoothDeviceBinding::BluetoothDeviceMethods;
 use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;

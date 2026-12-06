@@ -13,15 +13,14 @@ use std::time::{Duration, Instant};
 use atomic_refcell::AtomicRefCell;
 use bytes::{Bytes, BytesMut};
 use crossbeam_channel::RecvTimeoutError;
+use crow_macros::dom_struct;
 use data_url::mime::Mime;
-use dom_struct::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use headers::{ContentLength, ContentType, HeaderMapExt};
 use html5ever::serialize;
 use html5ever::serialize::SerializeOpts;
 use http::Method;
 use http::header::{self, HeaderMap, HeaderName, HeaderValue};
-use hyper_serde::Serde;
 use js::context::{JSContext, NoGC};
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
@@ -29,11 +28,11 @@ use js::jsval::{JSVal, NullValue};
 use js::rust::wrappers2::{JS_ClearPendingException, JS_ParseJSON};
 use js::rust::{HandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
-use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use url::Position;
 
 use crate::constellation_traits::BlobImpl;
+use crate::hyper_serde::Serde;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::fetch_controller::FetchController;
 use crate::net_traits::fetch::headers::extract_mime_type_as_dataurl_mime;
@@ -90,6 +89,7 @@ use crate::script_bindings::num::Finite;
 use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 use crate::script_bindings::trace::RootedTraceableBox;
 use crate::script_traits::DocumentActivity;
+use crate::url::ServoUrl;
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum XMLHttpRequestState {

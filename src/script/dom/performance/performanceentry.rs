@@ -4,15 +4,14 @@
 
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::Trace;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_url::ServoUrl;
 use strum::VariantArray;
 use time::Duration;
 
 use super::performance::ToDOMHighResTimeStamp;
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceEntryBinding::PerformanceEntryMethods;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceNavigationTimingBinding::PerformanceNavigationTimingMethods;
@@ -25,6 +24,7 @@ use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::inheritance::Castable;
 use crate::script_bindings::num::Finite;
 use crate::script_bindings::reflector::Reflector;
+use crate::url::ServoUrl;
 
 /// All supported entry types, in alphabetical order.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq, VariantArray)]

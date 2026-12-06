@@ -2,14 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use pixels::{SnapshotAlphaMode, SnapshotPixelFormat};
-use servo_base::generic_channel::GenericSharedMemory;
-use webgpu_traits::{COPY_BUFFER_ALIGNMENT, TextureFormat, WebGPU, WebGPUQueue, WebGPURequest};
 
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::pixels::{SnapshotAlphaMode, SnapshotPixelFormat};
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::buffer_source::get_buffer_source_slice;
 use crate::script_bindings::cell::DomRefCell;
@@ -46,6 +44,9 @@ use crate::script_webgpu::traits::{
     Equivalence, HtmlCanvasElementTrait, HtmlImageElementTrait, ImageBitmapTrait, ImageDataTrait,
     OffscreenCanvasTrait, OriginIsCleanTrait, WebGPUHTMLVideoTrait, WebGPUPromise,
     WebGPUPromiseCallbackTrait,
+};
+use crate::webgpu_traits::{
+    COPY_BUFFER_ALIGNMENT, TextureFormat, WebGPU, WebGPUQueue, WebGPURequest,
 };
 
 #[dom_struct]
@@ -372,7 +373,10 @@ where
         };
         let usable_snapshot = usable_snapshot.map(|mut snapshot| {
             if source.flipY {
-                pixels::flip_y_rgba8_image_inplace(snapshot.size(), snapshot.as_raw_bytes_mut());
+                crate::pixels::flip_y_rgba8_image_inplace(
+                    snapshot.size(),
+                    snapshot.as_raw_bytes_mut(),
+                );
             }
             snapshot.transform(
                 SnapshotAlphaMode::Transparent {

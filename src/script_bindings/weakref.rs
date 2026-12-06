@@ -17,8 +17,8 @@ use std::{mem, ptr};
 
 use js::context::NoGC;
 use js::jsapi::JSTracer;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::script_bindings::JSTraceable;
 use crate::script_bindings::codegen::PrototypeList::proto_id_to_id;
 use crate::script_bindings::conversions::IDLInterface;

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::gc::MutableHandleValue;
@@ -10,10 +10,10 @@ use js::jsapi::Heap;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use profile_traits::mem::MemoryReportResult;
-use servo_config::prefs::{self, PrefValue, Preferences};
 
+use crate::config::prefs::{self, PrefValue, Preferences};
 use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::profile_traits::mem::MemoryReportResult;
 use crate::script::dom::bindings::codegen::Bindings::ServoInternalsBinding::ServoInternalsMethods;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::DomRoot;

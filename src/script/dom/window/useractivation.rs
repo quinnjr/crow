@@ -4,11 +4,11 @@
 
 use std::ops::Add;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::document::{

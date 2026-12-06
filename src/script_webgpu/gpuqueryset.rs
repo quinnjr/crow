@@ -3,11 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use webgpu_traits::{Features, WebGPU, WebGPUQuerySet, WebGPURequest};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
@@ -24,6 +22,7 @@ use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gpuconvert::WebGPUConvert;
 use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{Features, WebGPU, WebGPUQuerySet, WebGPURequest};
 
 #[derive(MallocSizeOf)]
 struct DroppableGPUQuerySet {

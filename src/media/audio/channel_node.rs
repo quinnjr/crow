@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
-use crate::audio_node::{
+use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, BlockInfo, ChannelCountMode, ChannelInfo, ChannelInterpretation,
 };
-use crate::block::{Block, Chunk, FRAMES_PER_BLOCK_USIZE};
+use crate::media_audio::block::{Block, Chunk, FRAMES_PER_BLOCK_USIZE};
 
 #[derive(Copy, Clone, Debug, MallocSizeOf)]
 pub struct ChannelNodeOptions {

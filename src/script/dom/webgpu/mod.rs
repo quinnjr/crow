@@ -8,12 +8,11 @@ use std::sync::Arc;
 
 use euclid::default::Size2D;
 use js::context::NoGC;
-use pixels::Snapshot;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use servo_base::generic_channel::GenericCallback;
-use servo_url::MutableOrigin;
 
+use crate::base::generic_channel::GenericCallback;
+use crate::pixels::Snapshot;
 use crate::script::dom::GlobalScope;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::promise::RootedPromise;
@@ -32,6 +31,7 @@ use crate::script_webgpu::traits::{
     ImageDataTrait, OffscreenCanvasTrait, OriginIsCleanTrait, WebGPUGlobalTrait,
     WebGPUHTMLVideoTrait, WebGPUPromiseCallbackTrait,
 };
+use crate::url::MutableOrigin;
 
 pub(crate) mod gpu {
     #[expect(clippy::upper_case_acronyms)]
@@ -267,7 +267,7 @@ impl WebGPUHTMLVideoTrait<crate::script::DomTypeHolder> for HTMLVideoElement {
         HTMLVideoElement::is_usable(self)
     }
 
-    fn get_current_frame_data(&self) -> Option<pixels::Snapshot> {
+    fn get_current_frame_data(&self) -> Option<crate::pixels::Snapshot> {
         HTMLVideoElement::get_current_frame_data(self)
     }
 }

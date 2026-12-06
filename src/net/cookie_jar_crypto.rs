@@ -375,7 +375,7 @@ pub fn read_jar<T: DeserializeOwned>(
         },
         Err(JarCryptoError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
             held_jars().lock().remove(config_dir);
-            servo_base::read_json_from_file(config_dir, LEGACY_JAR_FILE).ok()
+            crate::base::read_json_from_file(config_dir, LEGACY_JAR_FILE).ok()
         },
         Err(error) if error.is_transient() => {
             warn!(

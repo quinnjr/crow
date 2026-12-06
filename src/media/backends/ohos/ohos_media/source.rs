@@ -5,8 +5,8 @@
 use core::slice;
 use std::sync::{Arc, Mutex};
 
+use crow_macros::MallocSizeOf;
 use log::debug;
-use malloc_size_of_derive::MallocSizeOf;
 use ohos_media_sys::avbuffer::OH_AVBuffer;
 use ohos_media_sys::avcodec_base::OH_AVDataSourceExt;
 use ohos_media_sys::avplayer::OH_AVPlayer_SetDataSource;

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
@@ -18,8 +18,8 @@ use crate::script_bindings::codegen::GenericBindings::MediaStreamTrackAudioSourc
 };
 use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 use crate::script_bindings::trace::RootedTraceableBox;
-use servo_base::id::PipelineId;
-use servo_media::audio::context::{LatencyCategory, ProcessingState, RealTimeAudioContextOptions};
+use crate::base::id::PipelineId;
+use crate::media::audio::context::{LatencyCategory, ProcessingState, RealTimeAudioContextOptions};
 
 use crate::script::conversions::Convert;
 use crate::script::dom::audio::baseaudiocontext::{BaseAudioContext, BaseAudioContextOptions};

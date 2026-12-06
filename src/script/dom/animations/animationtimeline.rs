@@ -4,7 +4,7 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use time::Duration;
 
 use crate::script::dom::bindings::codegen::Bindings::AnimationTimelineBinding::AnimationTimelineMethods;
@@ -39,6 +39,7 @@ impl AnimationTimeline {
         self.current_time.set(duration);
     }
 
+    #[cfg(feature = "testbinding")]
     pub(crate) fn advance_specific(&self, by: Duration) {
         self.current_time.set(self.current_time.get() + by);
     }

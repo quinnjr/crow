@@ -4,10 +4,10 @@
 
 use std::slice::Iter;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use servo_base::id::{FileListId, FileListIndex};
 
+use crate::base::id::{FileListId, FileListIndex};
 use crate::constellation_traits::SerializableFileList;
 use crate::script::dom::bindings::codegen::Bindings::FileListBinding::FileListMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot};

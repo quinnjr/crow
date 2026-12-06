@@ -3,9 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use rustc_hash::FxBuildHasher;
-use servo_base::generic_channel;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 
+use crate::base::generic_channel;
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation_traits::ScriptToConstellationMessage;
 use crate::script::dom::bindings::trace::HashMapTracedValues;
 use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;

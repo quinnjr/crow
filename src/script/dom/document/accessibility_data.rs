@@ -4,9 +4,9 @@
 
 use js::context::NoGC;
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_config::pref;
 use style::dom::OpaqueNode;
 
+use crate::config::pref;
 use crate::layout_api::{AccessibilityDamage, TrustedNodeAddress};
 use crate::script::dom::Node;
 use crate::script::dom::bindings::trace::NoTrace;

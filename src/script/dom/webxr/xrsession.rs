@@ -9,21 +9,21 @@ use std::rc::Rc;
 use std::{mem, ptr};
 
 use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use euclid::{RigidTransform3D, Transform3D, Vector3D};
 use js::jsapi::JSObject;
 use js::rust::MutableHandleValue;
 use js::typedarray::HeapFloat32Array;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use rustc_hash::FxBuildHasher;
 use crate::script_bindings::callback::{RootedCallback, TracedCallback};
 use crate::script_bindings::trace::RootedTraceableBox;
-use servo_base::cross_process_instant::CrossProcessInstant;
+use crate::base::cross_process_instant::CrossProcessInstant;
 use stylo_atoms::Atom;
-use webxr_api::{
-    self, ApiSpace, ContextId as WebXRContextId, Display, EntityTypes, EnvironmentBlendMode,
+use crate::webxr_api::{
+    ApiSpace, ContextId as WebXRContextId, Display, EntityTypes, EnvironmentBlendMode,
     Event as XREvent, Frame, FrameUpdateEvent, HitTestId, HitTestSource, InputFrame, InputId, Ray,
     SelectEvent, SelectKind, Session, SessionId, View, Viewer, Visibility, util,
 };
@@ -385,11 +385,11 @@ impl XRSession {
                     .iter()
                     .filter(|space| {
                         let base = match space.ty() {
-                            XRReferenceSpaceType::Local => webxr_api::BaseSpace::Local,
-                            XRReferenceSpaceType::Viewer => webxr_api::BaseSpace::Viewer,
-                            XRReferenceSpaceType::Local_floor => webxr_api::BaseSpace::Floor,
+                            XRReferenceSpaceType::Local => crate::webxr_api::BaseSpace::Local,
+                            XRReferenceSpaceType::Viewer => crate::webxr_api::BaseSpace::Viewer,
+                            XRReferenceSpaceType::Local_floor => crate::webxr_api::BaseSpace::Floor,
                             XRReferenceSpaceType::Bounded_floor => {
-                                webxr_api::BaseSpace::BoundedFloor
+                                crate::webxr_api::BaseSpace::BoundedFloor
                             },
                             _ => panic!("unsupported reference space found"),
                         };
@@ -1090,14 +1090,14 @@ impl XRSessionMethods<crate::script::DomTypeHolder> for XRSession {
 }
 
 // The pose of an object in native-space. Should never be exposed.
-pub(crate) type ApiPose = RigidTransform3D<f32, ApiSpace, webxr_api::Native>;
+pub(crate) type ApiPose = RigidTransform3D<f32, ApiSpace, crate::webxr_api::Native>;
 // A transform between objects in some API-space
 pub(crate) type ApiRigidTransform = RigidTransform3D<f32, ApiSpace, ApiSpace>;
 
 #[derive(Clone, Copy)]
 pub(crate) struct BaseSpace;
 
-pub(crate) type BaseTransform = RigidTransform3D<f32, webxr_api::Native, BaseSpace>;
+pub(crate) type BaseTransform = RigidTransform3D<f32, crate::webxr_api::Native, BaseSpace>;
 
 pub(crate) fn cast_transform<T, U, V, W>(
     transform: RigidTransform3D<f32, T, U>,

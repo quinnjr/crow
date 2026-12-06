@@ -12,8 +12,8 @@ use std::mem;
 use std::ops::Range;
 
 use app_units::{Au, MAX_AU, MIN_AU};
+use crow_macros::MallocSizeOf;
 use euclid::num::Zero;
-use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc;
 use style::computed_values::float::T as FloatProperty;
 use style::computed_values::position::T as Position;

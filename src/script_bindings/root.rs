@@ -12,8 +12,8 @@ use js::context::NoGC;
 use js::gc::{Handle, Traceable as JSTraceable};
 use js::jsapi::{Heap, JSObject, JSTracer};
 use js::rust::GCMethods;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::script_bindings::assert::assert_in_script;
 use crate::script_bindings::conversions::DerivedFrom;
 use crate::script_bindings::dom::UnrootedDom;

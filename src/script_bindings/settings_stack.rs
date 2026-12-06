@@ -42,7 +42,8 @@ where
             global: Dom::from_ref(global),
             kind: StackEntryKind::Entry,
         });
-        profile_traits::info_span!("ScriptEvaluate", url = global.get_url().to_string()).entered()
+        crate::profile_traits::info_span!("ScriptEvaluate", url = global.get_url().to_string())
+            .entered()
     });
     let result = f(cx);
     let stack_is_empty = settings_stack.with(|stack| {

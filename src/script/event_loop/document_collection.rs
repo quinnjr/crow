@@ -5,8 +5,8 @@
 use std::collections::hash_map;
 
 use rustc_hash::{FxBuildHasher, FxHashMap};
-use servo_base::id::{BrowsingContextId, PipelineId};
 
+use crate::base::id::{BrowsingContextId, PipelineId};
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::bindings::trace::HashMapTracedValues;

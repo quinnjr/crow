@@ -7,14 +7,14 @@
     not(target_os = "android"),
     not(target_env = "ohos")
 ))]
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod};
+use unicode_script::Script;
+
 #[cfg(all(
     any(target_os = "linux", target_os = "macos", target_os = "freebsd"),
     not(target_os = "android"),
     not(target_env = "ohos")
 ))]
-use unicode_script::Script;
-
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod};
 #[cfg(all(
     any(target_os = "linux", target_os = "macos", target_os = "freebsd"),
     not(target_os = "android"),

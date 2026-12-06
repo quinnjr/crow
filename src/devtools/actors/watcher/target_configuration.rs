@@ -8,9 +8,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use embedder_traits::Theme;
+use crow_macros::MallocSizeOf;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -19,6 +18,7 @@ use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::tab::TabDescriptorActor;
 use crate::devtools::protocol::ClientRequest;
 use crate::devtools::{EmptyReplyMsg, RootActor, StreamId};
+use crate::embedder_traits::Theme;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

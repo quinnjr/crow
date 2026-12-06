@@ -5,21 +5,20 @@
 use std::cell::Cell;
 use std::cmp::Ordering;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue, UndefinedValue};
 use js::rust::{HandleValue, MutableHandleValue};
-use profile_traits::generic_channel;
-use servo_base::generic_channel::GenericSend;
-use servo_base::id::HistoryStateId;
-use servo_url::ServoUrl;
 
+use crate::base::generic_channel::GenericSend;
+use crate::base::id::HistoryStateId;
 use crate::constellation_traits::{
     HistoryTraversalSource, ScriptToConstellationMessage, SessionHistoryTraversalRequest,
     StructuredSerializedData, TraversalDirection,
 };
 use crate::net_traits::CoreResourceMsg;
+use crate::profile_traits::generic_channel;
 use crate::script::dom::bindings::codegen::Bindings::HistoryBinding::HistoryMethods;
 use crate::script::dom::bindings::codegen::Bindings::LocationBinding::Location_Binding::LocationMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -35,6 +34,7 @@ use crate::script::dom::hashchangeevent::HashChangeEvent;
 use crate::script::dom::popstateevent::PopStateEvent;
 use crate::script::dom::window::Window;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::ServoUrl;
 
 enum PushOrReplace {
     Push,

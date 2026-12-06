@@ -6,8 +6,8 @@ pub mod paint;
 pub mod paint_servers;
 
 pub use self::paint::{FillParams, MarkerRefs, StrokeParams};
-use crate::model::document::{ClipPathDef, DefRef, FilterDef, MaskDef};
-use crate::model::units::Opacity;
+use crate::svg::model::document::{ClipPathDef, DefRef, FilterDef, MaskDef};
+use crate::svg::model::units::Opacity;
 
 pub struct NodeStyle {
     pub visibility: Visibility,

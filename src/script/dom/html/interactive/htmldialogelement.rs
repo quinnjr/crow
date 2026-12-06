@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use app_units::Au;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Point2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};

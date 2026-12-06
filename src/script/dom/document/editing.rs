@@ -5,16 +5,16 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use embedder_traits::{
-    ClipboardAction, EditingAction, EditingDirection, EditingMotion, EmbedderMsg, InputEventResult,
-    ModifySelection, MouseButton,
-};
 use js::context::{JSContext, NoGC};
 use keyboard_types::{
     Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey, ShortcutMatcher,
 };
-use servo_base::generic_channel::GenericCallback;
 
+use crate::base::generic_channel::GenericCallback;
+use crate::embedder_traits::{
+    ClipboardAction, EditingAction, EditingDirection, EditingMotion, EmbedderMsg, InputEventResult,
+    ModifySelection, MouseButton,
+};
 use crate::layout_api::{QueryMsg, SegmentGranularity};
 use crate::script::dom::clipboardevent::ClipboardEventType;
 use crate::script::dom::event::{EventBubbles, EventCancelable};
@@ -386,7 +386,7 @@ impl Document {
         cx: &mut JSContext,
         editing_action: &EditingAction,
     ) -> bool {
-        if !servo_config::pref!(dom_exec_command_enabled) {
+        if !crate::config::pref!(dom_exec_command_enabled) {
             return false;
         }
 

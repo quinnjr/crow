@@ -6,16 +6,16 @@ use std::collections::HashSet;
 use std::ffi::c_void;
 use std::fmt;
 
-use embedder_traits::UntrustedNodeAddress;
 use js::context::JSContext;
 use servo_arc::Arc;
-use servo_config::pref;
 use style::media_queries::MediaList;
 use style::shared_lock::{SharedRwLock as StyleSharedRwLock, SharedRwLockReadGuard};
 use style::stylesheets::scope_rule::ImplicitScopeRoot;
 use style::stylesheets::{Stylesheet, StylesheetContents};
 use webrender_api::units::LayoutPoint;
 
+use crate::config::pref;
+use crate::embedder_traits::UntrustedNodeAddress;
 use crate::layout_api::HitTestFlags;
 use crate::script::css::stylesheet_set::StylesheetSetRef;
 use crate::script::dom::Document;
@@ -80,7 +80,7 @@ pub(crate) struct ServoStylesheetInDocument {
 // Stylo's version of MallocSizeOf.
 impl stylo_malloc_size_of::MallocSizeOf for ServoStylesheetInDocument {
     fn size_of(&self, ops: &mut stylo_malloc_size_of::MallocSizeOfOps) -> usize {
-        <ServoStylesheetInDocument as malloc_size_of::MallocSizeOf>::size_of(self, ops)
+        <ServoStylesheetInDocument as crate::malloc_size_of::MallocSizeOf>::size_of(self, ops)
     }
 }
 

@@ -10,7 +10,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use dpi::PhysicalSize;
-use embedder_traits::RefreshDriver;
 use euclid::default::{Rect, Size2D as UntypedSize2D};
 use euclid::{Point2D, Size2D};
 use gleam::gl::{self, Gl};
@@ -25,6 +24,8 @@ use surfman::{
     GLVersion, NativeWidget, Surface, SurfaceAccess, SurfaceInfo, SurfaceTexture, SurfaceType,
 };
 use webrender_api::units::{DeviceIntRect, DevicePixel};
+
+use crate::embedder_traits::RefreshDriver;
 
 /// The `RenderingContext` trait defines a set of methods for managing
 /// an OpenGL or GLES rendering context.
@@ -381,7 +382,7 @@ impl RenderingContext for SoftwareRenderingContext {
         let _ = self.swap_chain.resize(device, context, size);
     }
 
-    #[servo_tracing::instrument(skip_all, name = "SoftwareRenderingContext::present")]
+    #[crow_macros::instrument(skip_all, name = "SoftwareRenderingContext::present")]
     fn present(&self) {
         let device = &mut self.surfman_rendering_info.device.borrow_mut();
         let context = &mut self.surfman_rendering_info.context.borrow_mut();
@@ -578,7 +579,7 @@ impl RenderingContext for WindowRenderingContext {
         }
     }
 
-    #[servo_tracing::instrument(skip_all, name = "WindowRenderingContext::present")]
+    #[crow_macros::instrument(skip_all, name = "WindowRenderingContext::present")]
     fn present(&self) {
         if let Err(error) = self.surfman_context.present_bound_surface() {
             warn!("Error presenting surface: {error:?}");
@@ -992,7 +993,7 @@ mod test {
     use surfman::{Connection, ContextAttributeFlags, ContextAttributes, Error, GLApi, GLVersion};
 
     use super::Framebuffer;
-    use crate::rendering_context::SoftwareRenderingContext;
+    use crate::paint_api::rendering_context::SoftwareRenderingContext;
 
     #[test]
     #[expect(unsafe_code)]
