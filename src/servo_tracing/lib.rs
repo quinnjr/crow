@@ -181,7 +181,7 @@ fn should_apply_instrument_method(method: &mut ImplItemFn) -> bool {
     let ident = Ident::new("crow_macros", Span::call_site());
     // Test empty
     method.attrs.is_empty() ||
-    // Test not already have servo_tracing macro
+    // Test not already have the crow_macros instrument attribute
         ! method
             .attrs
             .iter()

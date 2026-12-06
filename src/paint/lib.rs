@@ -21,6 +21,8 @@ use crate::profile_traits::{mem, time};
 #[macro_use]
 mod tracing;
 
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 mod paint;
 mod painter;
 mod pinch_zoom;

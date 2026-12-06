@@ -78,10 +78,13 @@ fn main() {
     // directory for `cargo cinstall` to use.
     //
     // NOTE: This is deliberately not inside `OUT_DIR` to avoid hitting the MAX_PATH
-    // limit on Windows when building mozangle. A target directory given with
-    // CARGO_TARGET_DIR is used, so that it can be shared between checkouts.
-    let cinstall_target_dir = env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
+    // limit on Windows when building mozangle. It goes in the target directory
+    // of this build, wherever CARGO_TARGET_DIR or --target-dir put it: that is
+    // the ancestor of OUT_DIR where cargo writes its CACHEDIR.TAG.
+    let cinstall_target_dir = out_dir
+        .ancestors()
+        .find(|dir| dir.join("CACHEDIR.TAG").is_file())
+        .map(Path::to_path_buf)
         .unwrap_or_else(|| root.join("target"))
         .join("cinstall");
     eprintln!(

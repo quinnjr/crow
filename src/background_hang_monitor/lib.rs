@@ -4,6 +4,8 @@
 
 #![deny(unsafe_code)]
 
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 pub mod background_hang_monitor;
 mod sampler;
 #[cfg(all(

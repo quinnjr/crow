@@ -127,8 +127,10 @@ where
         // > Replace all remaining U+000D CARRIAGE RETURN characters by U+000A LINE FEED (LF) characters.
         // The CR of a CRLF pair split between two chunks was already replaced
         // by a LF, so the LF that starts this chunk is not a line of its own.
+        // Only the first character after the CR can be its LF, so the flag is
+        // cleared even when that LF is all this chunk holds.
         let mut input = input;
-        if self.ended_with_carriage_return {
+        if !input.is_empty() && std::mem::take(&mut self.ended_with_carriage_return) {
             input = input.strip_prefix('\u{000A}').unwrap_or(input);
         }
         if !input.is_empty() {

@@ -1526,15 +1526,18 @@ fn create_sandbox() {
         .expect("Failed to activate sandbox!");
 }
 
-#[cfg(any(
-    target_os = "windows",
-    target_os = "ios",
-    target_os = "android",
-    target_arch = "arm",
-    target_arch = "aarch64",
-    target_arch = "riscv32",
-    target_arch = "riscv64",
-    target_env = "ohos",
+#[cfg(all(
+    feature = "multiprocess",
+    any(
+        target_os = "windows",
+        target_os = "ios",
+        target_os = "android",
+        target_arch = "arm",
+        target_arch = "aarch64",
+        target_arch = "riscv32",
+        target_arch = "riscv64",
+        target_env = "ohos",
+    )
 ))]
 fn create_sandbox() {
     panic!("Sandboxing is not supported on Windows, iOS, ARM, RISC-V targets and android.");

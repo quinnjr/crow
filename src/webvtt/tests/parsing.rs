@@ -848,6 +848,30 @@ fn test_crlf_split_between_chunks() {
     )
 }
 
+/// A chunk that is only the LF of a split CRLF pair leaves nothing to parse,
+/// and the chunk after it keeps its own leading LF: here it is the blank line
+/// that ends the cue, so "b" is not part of the cue's text.
+#[test]
+fn test_crlf_split_with_lf_alone_in_a_chunk() {
+    let mut parser = parser_with_dummy_sink();
+    assert_eq!(
+        parser.parse(&mut (), "WEBVTT\n\n00:00.000 --> 00:00.500\na\r"),
+        Ok(())
+    );
+    assert_eq!(parser.parse(&mut (), "\n"), Ok(()));
+    assert_eq!(parser.parse(&mut (), "\nb\n"), Ok(()));
+    assert_eq!(parser.end(&mut ()), Ok(()));
+    assert_eq!(
+        *parser.sink.collected_cues.borrow(),
+        vec![WebVttCue {
+            start_time: compute_result_in_seconds(0., 0., 0., 0.),
+            end_time: compute_result_in_seconds(0., 0., 0., 500.),
+            text: "a".into(),
+            ..Default::default()
+        }]
+    )
+}
+
 /// Once parsing fails, it stays failed: later chunks give the same error and
 /// no cues. Found by the webvtt_parse fuzz target: a header with two BOMs
 /// failed, but the next chunk skipped the second BOM and parsed the file.

@@ -43,10 +43,6 @@
 
 #![cfg_attr(crown, feature(register_tool))]
 #![cfg_attr(crown, register_tool(crown))]
-// Each former crate is mounted as a module of the same name, so a crate root
-// that has a module named after itself (`constellation::constellation`) now
-// nests it inside a same-named module.
-#![allow(clippy::module_inception)]
 
 extern crate js as mozjs;
 #[macro_use]
@@ -96,9 +92,6 @@ pub use extension_manager::{
 };
 pub use image::RgbaImage;
 pub use keyboard_types::{Code, Key, KeyState, Location, Modifiers, NamedKey};
-// Expose our profile traits for embedders, so they can instrument their code, but don't
-// add it as an official API.
-#[doc(hidden)]
 // This should be replaced with an API on ServoBuilder.
 // See <https://github.com/servo/servo/issues/40950>.
 pub use resources;
@@ -349,7 +342,12 @@ pub mod media_gstreamer_render_unix;
 #[path = "../media/servo-media/lib.rs"]
 pub mod media;
 
-#[cfg(any(feature = "baked-in-resources", feature = "test-util"))]
+// OHOS embedders read resources themselves, so the baked-in reader is not
+// registered there, as before it was a module of crow.
+#[cfg(any(
+    all(feature = "baked-in-resources", not(target_env = "ohos")),
+    feature = "test-util"
+))]
 #[doc(hidden)]
 #[path = "../default-resources/lib.rs"]
 pub mod default_resources;
@@ -411,6 +409,9 @@ pub mod embedder_traits;
 #[path = "../background_hang_monitor/lib.rs"]
 pub mod background_hang_monitor;
 
+// Expose our profile traits for embedders, so they can instrument their code, but don't
+// add it as an official API.
+#[doc(hidden)]
 #[path = "../shared/profile/lib.rs"]
 pub mod profile_traits;
 

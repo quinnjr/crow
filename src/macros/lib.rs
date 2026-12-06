@@ -150,7 +150,7 @@ pub fn channel_info(input: TokenStream) -> TokenStream {
 /// from a simpler macro, such as:
 ///
 /// ```ignore
-/// #[servo_tracing::instrument(name = "MyCustomName", skip_all)]
+/// #[crow_macros::instrument(name = "MyCustomName", skip_all)]
 /// fn my_fn() { /* .... */ }
 /// ```
 #[proc_macro_attribute]
@@ -158,7 +158,7 @@ pub fn instrument(attr: TokenStream, item: TokenStream) -> TokenStream {
     tracing_attrs::instrument(attr, item)
 }
 
-/// This is only useful for `#[servo_tracing::instrument_all]` and has no
+/// This is only useful for `#[crow_macros::instrument_all]` and has no
 /// functionality except in that context.`
 #[proc_macro_attribute]
 pub fn skip(attr: TokenStream, item: TokenStream) -> TokenStream {
@@ -166,16 +166,16 @@ pub fn skip(attr: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// Instruments a whole impl block with the default servo tracing.
-/// See the documentation for `#[servo_tracing::instrument]`.
+/// See the documentation for `#[crow_macros::instrument]`.
 /// If you want special treatment of a specific function you can override it
 /// with the normal tracing macro
 /// ```ignore
 /// struct Foo {}
-/// #[servo_tracing::instrument_all(skip_all))]
+/// #[crow_macros::instrument_all(skip_all))]
 /// impl Foo {
 ///     fn bar(&self) {}
 ///
-///     #[servo_tracing::instrument(name="Do baz")]
+///     #[crow_macros::instrument(name="Do baz")]
 ///     fn baz(&self) {}
 ///
 ///     fn bazz(&self) {}

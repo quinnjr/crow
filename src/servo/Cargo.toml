@@ -57,8 +57,10 @@ brotli-compression-stream = ["dep:brotli"]
 harfrust = ["dep:harfrust"]
 harfbuzz = ["dep:harfbuzz-sys"]
 
-# This is slightly magical, but this will also work on ohos, where `servo-default-resource` is not added,
-# which makes `baked-in-resources a no-op (as intended) on ohos (and perhaps other platforms in the future).
+# Builds the resources into crow and registers a reader for them. It is a no-op
+# on OHOS, where crow does not mount the default_resources module and resources
+# are read from the filesystem. Without it, the embedder must register a
+# resource reader with `submit_resource_reader!`.
 baked-in-resources = []
 bluetooth = [
     "bluetooth-test",
@@ -90,10 +92,10 @@ llm = ["dep:llama-rs"]
 # start the model or a CUDA library is missing.
 llm-cuda = ["llm", "llama-rs/cuda"]
 llm-vulkan = ["llm", "llama-rs/vulkan"]
-# The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these
-# dependencies aren't declared.
 # The WebDriver server, for embedders that drive the engine through WebDriver.
 webdriver = []
+# The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these
+# dependencies aren't declared.
 media-gstreamer = [
     "dep:gstreamer",
     "dep:byte-slice-cast",
@@ -234,9 +236,6 @@ url = { workspace = true, features = ["serde"] }
 webrender = { workspace = true }
 webrender_api = { workspace = true }
 
-# On most platforms we bake in the resources for simplicity. On ohos we load resources via the filesystem.
-# In the future we might want to use this approach also for the other platforms.
-# If the feature is turned off, a resource reader must be injected into the build via `inventory::submit!()`.
 app_units = { workspace = true }
 arrayvec = { workspace = true }
 atomic_refcell = { workspace = true }
@@ -410,8 +409,6 @@ rustc-demangle = { workspace = true, optional = true }
 unicode-segmentation = { workspace = true }
 num_enum = { workspace = true }
 svgtypes = { workspace = true }
-[target.'cfg(not(target_env = "ohos"))'.dependencies]
-
 [target.'cfg(any(target_os = "android", target_env = "ohos"))'.dependencies]
 freetype-sys = { workspace = true, features = ["bundled"] }
 
@@ -441,9 +438,9 @@ openxr = { workspace = true, optional = true }
 wio = { workspace = true, optional = true }
 llama-rs = { workspace = true, optional = true, features = ["dx12"] }
 windows-native-keyring-store = { workspace = true }
+windows-sys = { workspace = true, features = ["Win32_System_Performance"] }
 
 # The cookie jar's key lives in the Secret Service; geoclue support also uses zbus.
-windows-sys = { workspace = true, features = ["Win32_System_Performance"] }
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_env = "ohos"))))'.dependencies]
 zbus = { workspace = true }
 
@@ -454,10 +451,6 @@ futures = { workspace = true, features = ["async-await", "std"], optional = true
 [target.'cfg(target_env = "ohos")'.dependencies]
 ohos-deviceinfo = { workspace = true }
 ohos-pasteboard = { workspace = true, optional = true }
-crossbeam-channel = { workspace = true }
-libc = { workspace = true }
-log = { workspace = true }
-mime = { workspace = true }
 ohos-media-sys = { workspace = true, features = ["api-21"] }
 ohos-sys-opaque-types = { workspace = true }
 ohos-window-sys = { workspace = true, features = ["api-13"] }
@@ -542,7 +535,6 @@ objc2-core-foundation = { workspace = true }
 objc2-core-graphics = { workspace = true }
 objc2-core-text = { workspace = true }
 llama-rs = { workspace = true, optional = true, features = ["metal"] }
-mach2 = { workspace = true }
 
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))'.dependencies]
 freetype-sys = { workspace = true }
@@ -572,7 +564,7 @@ wgpu-core = { workspace = true, optional = true, features = ["gles", "vulkan"] }
 
 [target.'cfg(windows)'.dependencies]
 wgpu-core = { workspace = true, optional = true, features = ["dx12", "vulkan"] }
-windows-sys = { workspace = true, features = ["Win32_System_Memory"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Memory"] }
 
 [[test]]
 name = "net_traits_cors_safelisted_request_header"
@@ -635,14 +627,6 @@ harness = false
 name = "paint_api_compositor"
 path = "../shared/paint/tests/compositor.rs"
 
-[target.'cfg(target_os = "linux")'.dependencies]
-regex = { workspace = true }
-
-[target.'cfg(not(target_os = "windows"))'.dependencies]
-libc = { workspace = true }
-
-[target.'cfg(any(all(not(any(target_os = "android", target_env = "ohos")), any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")), not(any(target_os = "android", target_env = "ohos"))))'.dependencies]
-gstreamer = { workspace = true, optional = true }
 
 [target.'cfg(all(target_os = "linux", not(any(target_arch = "arm", target_arch = "aarch64", target_env = "ohos", target_env = "musl"))))'.dependencies]
 nix = { workspace = true, features = ["signal"], optional = true }
@@ -677,8 +661,6 @@ path = "../url/tests/main.rs"
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 mach2 = { workspace = true }
 
-[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios"))))'.dependencies]
-libc = { workspace = true }
 
 [[test]]
 name = "malloc_size_of_refcounted_shallow"
@@ -700,8 +682,6 @@ path = "../hyper_serde/tests/supported.rs"
 name = "hyper_serde_tokens"
 path = "../hyper_serde/tests/tokens.rs"
 
-[target.'cfg(not(any(windows, target_env = "ohos")))'.dependencies]
-libc = { workspace = true }
 
 [target.'cfg(not(any(windows, target_env = "ohos", sanitizer = "address", sanitizer = "memory", sanitizer = "thread")))'.dependencies]
 tikv-jemalloc-sys = { workspace = true, optional = true, features = ["stats"] }

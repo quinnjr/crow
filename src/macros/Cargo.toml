@@ -8,7 +8,9 @@
 name = "crow-macros"
 version.workspace = true
 authors.workspace = true
-license.workspace = true
+# malloc_size_of_derive.rs is a copy of malloc_size_of_derive, which is
+# MIT or Apache-2.0.
+license = "MPL-2.0 AND (MIT OR Apache-2.0)"
 edition.workspace = true
 publish.workspace = true
 rust-version.workspace = true

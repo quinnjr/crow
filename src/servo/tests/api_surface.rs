@@ -1048,6 +1048,450 @@ mod path_251 {
     use crow::WebDriverSenders;
 }
 
+/// Each type the embedder_traits glob brings to the crow root is that type, and
+/// not another one a root item or import of the same name put in its place.
+#[allow(dead_code)]
+mod same_types {
+    fn webviewpoint_(x: crow::embedder_traits::WebViewPoint) -> crow::WebViewPoint {
+        x
+    }
+    fn webviewrect_(x: crow::embedder_traits::WebViewRect) -> crow::WebViewRect {
+        x
+    }
+    fn webviewvector_(x: crow::embedder_traits::WebViewVector) -> crow::WebViewVector {
+        x
+    }
+    fn scroll_(x: crow::embedder_traits::Scroll) -> crow::Scroll {
+        x
+    }
+    fn shutdownstate_(x: crow::embedder_traits::ShutdownState) -> crow::ShutdownState {
+        x
+    }
+    fn cursor_(x: crow::embedder_traits::Cursor) -> crow::Cursor {
+        x
+    }
+    fn embedderproxy_(x: crow::embedder_traits::EmbedderProxy) -> crow::EmbedderProxy {
+        x
+    }
+    fn authenticationresponse_(
+        x: crow::embedder_traits::AuthenticationResponse,
+    ) -> crow::AuthenticationResponse {
+        x
+    }
+    fn allowordeny_(x: crow::embedder_traits::AllowOrDeny) -> crow::AllowOrDeny {
+        x
+    }
+    fn registerorunregister_(
+        x: crow::embedder_traits::RegisterOrUnregister,
+    ) -> crow::RegisterOrUnregister {
+        x
+    }
+    fn protocolhandlerupdateregistration_(
+        x: crow::embedder_traits::ProtocolHandlerUpdateRegistration,
+    ) -> crow::ProtocolHandlerUpdateRegistration {
+        x
+    }
+    fn viewportdetails_(x: crow::embedder_traits::ViewportDetails) -> crow::ViewportDetails {
+        x
+    }
+    fn screenmetrics_(x: crow::embedder_traits::ScreenMetrics) -> crow::ScreenMetrics {
+        x
+    }
+    fn traversalid_(x: crow::embedder_traits::TraversalId) -> crow::TraversalId {
+        x
+    }
+    fn pixelformat_(x: crow::embedder_traits::PixelFormat) -> crow::PixelFormat {
+        x
+    }
+    fn image_(x: crow::embedder_traits::Image) -> crow::Image {
+        x
+    }
+    fn consoleloglevel_(x: crow::embedder_traits::ConsoleLogLevel) -> crow::ConsoleLogLevel {
+        x
+    }
+    fn bluetoothdevicedescription_(
+        x: crow::embedder_traits::BluetoothDeviceDescription,
+    ) -> crow::BluetoothDeviceDescription {
+        x
+    }
+    fn pipelinerect_(x: crow::embedder_traits::PipelineRect) -> crow::PipelineRect {
+        x
+    }
+    fn embeddermsg_(x: crow::embedder_traits::EmbedderMsg) -> crow::EmbedderMsg {
+        x
+    }
+    fn mediametadata_(x: crow::embedder_traits::MediaMetadata) -> crow::MediaMetadata {
+        x
+    }
+    fn mediasessionplaybackstate_(
+        x: crow::embedder_traits::MediaSessionPlaybackState,
+    ) -> crow::MediaSessionPlaybackState {
+        x
+    }
+    fn mediapositionstate_(
+        x: crow::embedder_traits::MediaPositionState,
+    ) -> crow::MediaPositionState {
+        x
+    }
+    fn mediasessionevent_(x: crow::embedder_traits::MediaSessionEvent) -> crow::MediaSessionEvent {
+        x
+    }
+    fn permissionfeature_(x: crow::embedder_traits::PermissionFeature) -> crow::PermissionFeature {
+        x
+    }
+    fn inputmethodtype_(x: crow::embedder_traits::InputMethodType) -> crow::InputMethodType {
+        x
+    }
+    fn dualrumbleeffectparams_(
+        x: crow::embedder_traits::DualRumbleEffectParams,
+    ) -> crow::DualRumbleEffectParams {
+        x
+    }
+    fn gamepadhapticeffecttype_(
+        x: crow::embedder_traits::GamepadHapticEffectType,
+    ) -> crow::GamepadHapticEffectType {
+        x
+    }
+    fn webresourcerequest_(
+        x: crow::embedder_traits::WebResourceRequest,
+    ) -> crow::WebResourceRequest {
+        x
+    }
+    fn webresourceresponsemsg_(
+        x: crow::embedder_traits::WebResourceResponseMsg,
+    ) -> crow::WebResourceResponseMsg {
+        x
+    }
+    fn webresourceresponse_(
+        x: crow::embedder_traits::WebResourceResponse,
+    ) -> crow::WebResourceResponse {
+        x
+    }
+    fn theme_(x: crow::embedder_traits::Theme) -> crow::Theme {
+        x
+    }
+    fn mediasessionactiontype_(
+        x: crow::embedder_traits::MediaSessionActionType,
+    ) -> crow::MediaSessionActionType {
+        x
+    }
+    fn loadstatus_(x: crow::embedder_traits::LoadStatus) -> crow::LoadStatus {
+        x
+    }
+    fn notification_(x: crow::embedder_traits::Notification) -> crow::Notification {
+        x
+    }
+    fn notificationaction_(
+        x: crow::embedder_traits::NotificationAction,
+    ) -> crow::NotificationAction {
+        x
+    }
+    fn screengeometry_(x: crow::embedder_traits::ScreenGeometry) -> crow::ScreenGeometry {
+        x
+    }
+    fn untrustednodeaddress_(
+        x: crow::embedder_traits::UntrustedNodeAddress,
+    ) -> crow::UntrustedNodeAddress {
+        x
+    }
+    fn painthittestresult_(
+        x: crow::embedder_traits::PaintHitTestResult,
+    ) -> crow::PaintHitTestResult {
+        x
+    }
+    fn animationstate_(x: crow::embedder_traits::AnimationState) -> crow::AnimationState {
+        x
+    }
+    fn focussequencenumber_(
+        x: crow::embedder_traits::FocusSequenceNumber,
+    ) -> crow::FocusSequenceNumber {
+        x
+    }
+    fn javascriptevaluationid_(
+        x: crow::embedder_traits::JavaScriptEvaluationId,
+    ) -> crow::JavaScriptEvaluationId {
+        x
+    }
+    fn jsvalue_(x: crow::embedder_traits::JSValue) -> crow::JSValue {
+        x
+    }
+    fn javascripterrorinfo_(
+        x: crow::embedder_traits::JavaScriptErrorInfo,
+    ) -> crow::JavaScriptErrorInfo {
+        x
+    }
+    fn javascriptevaluationresultserializationerror_(
+        x: crow::embedder_traits::JavaScriptEvaluationResultSerializationError,
+    ) -> crow::JavaScriptEvaluationResultSerializationError {
+        x
+    }
+    fn javascriptevaluationerror_(
+        x: crow::embedder_traits::JavaScriptEvaluationError,
+    ) -> crow::JavaScriptEvaluationError {
+        x
+    }
+    fn screenshotcaptureerror_(
+        x: crow::embedder_traits::ScreenshotCaptureError,
+    ) -> crow::ScreenshotCaptureError {
+        x
+    }
+    fn rgbcolor_(x: crow::embedder_traits::RgbColor) -> crow::RgbColor {
+        x
+    }
+    fn scripttoembedderchan_(
+        x: crow::embedder_traits::ScriptToEmbedderChan,
+    ) -> crow::ScriptToEmbedderChan {
+        x
+    }
+    fn newwebviewdetails_(x: crow::embedder_traits::NewWebViewDetails) -> crow::NewWebViewDetails {
+        x
+    }
+    fn urlrequest_(x: crow::embedder_traits::UrlRequest) -> crow::UrlRequest {
+        x
+    }
+    fn wakelocktype_(x: crow::embedder_traits::WakeLockType) -> crow::WakeLockType {
+        x
+    }
+    fn embeddercontrolid_(x: crow::embedder_traits::EmbedderControlId) -> crow::EmbedderControlId {
+        x
+    }
+    fn embeddercontrolrequest_(
+        x: crow::embedder_traits::EmbedderControlRequest,
+    ) -> crow::EmbedderControlRequest {
+        x
+    }
+    fn tooltiprequest_(x: crow::embedder_traits::TooltipRequest) -> crow::TooltipRequest {
+        x
+    }
+    fn selectelementoption_(
+        x: crow::embedder_traits::SelectElementOption,
+    ) -> crow::SelectElementOption {
+        x
+    }
+    fn selectelementoptionoroptgroup_(
+        x: crow::embedder_traits::SelectElementOptionOrOptgroup,
+    ) -> crow::SelectElementOptionOrOptgroup {
+        x
+    }
+    fn contextmenurequest_(
+        x: crow::embedder_traits::ContextMenuRequest,
+    ) -> crow::ContextMenuRequest {
+        x
+    }
+    fn contextmenuitem_(x: crow::embedder_traits::ContextMenuItem) -> crow::ContextMenuItem {
+        x
+    }
+    fn contextmenuaction_(x: crow::embedder_traits::ContextMenuAction) -> crow::ContextMenuAction {
+        x
+    }
+    fn contextmenuelementinformation_(
+        x: crow::embedder_traits::ContextMenuElementInformation,
+    ) -> crow::ContextMenuElementInformation {
+        x
+    }
+    fn inputmethodrequest_(
+        x: crow::embedder_traits::InputMethodRequest,
+    ) -> crow::InputMethodRequest {
+        x
+    }
+    fn filterpattern_(x: crow::embedder_traits::FilterPattern) -> crow::FilterPattern {
+        x
+    }
+    fn filepickerrequest_(x: crow::embedder_traits::FilePickerRequest) -> crow::FilePickerRequest {
+        x
+    }
+    fn selectelementrequest_(
+        x: crow::embedder_traits::SelectElementRequest,
+    ) -> crow::SelectElementRequest {
+        x
+    }
+    fn embeddercontrolresponse_(
+        x: crow::embedder_traits::EmbedderControlResponse,
+    ) -> crow::EmbedderControlResponse {
+        x
+    }
+    fn selectedfile_(x: crow::embedder_traits::SelectedFile) -> crow::SelectedFile {
+        x
+    }
+    fn simpledialogrequest_(
+        x: crow::embedder_traits::SimpleDialogRequest,
+    ) -> crow::SimpleDialogRequest {
+        x
+    }
+    fn alertresponse_(x: crow::embedder_traits::AlertResponse) -> crow::AlertResponse {
+        x
+    }
+    fn confirmresponse_(x: crow::embedder_traits::ConfirmResponse) -> crow::ConfirmResponse {
+        x
+    }
+    fn promptresponse_(x: crow::embedder_traits::PromptResponse) -> crow::PromptResponse {
+        x
+    }
+    fn geolocationwatchid_(
+        x: crow::embedder_traits::GeolocationWatchId,
+    ) -> crow::GeolocationWatchId {
+        x
+    }
+    fn geolocationrequestoptions_(
+        x: crow::embedder_traits::GeolocationRequestOptions,
+    ) -> crow::GeolocationRequestOptions {
+        x
+    }
+    fn geolocationpositiondata_(
+        x: crow::embedder_traits::GeolocationPositionData,
+    ) -> crow::GeolocationPositionData {
+        x
+    }
+    fn geolocationerrorkind_(
+        x: crow::embedder_traits::GeolocationErrorKind,
+    ) -> crow::GeolocationErrorKind {
+        x
+    }
+    fn geolocationerror_(x: crow::embedder_traits::GeolocationError) -> crow::GeolocationError {
+        x
+    }
+    fn geolocationresult_(x: crow::embedder_traits::GeolocationResult) -> crow::GeolocationResult {
+        x
+    }
+    fn inputeventid_(x: crow::embedder_traits::InputEventId) -> crow::InputEventId {
+        x
+    }
+    fn inputeventoutcome_(x: crow::embedder_traits::InputEventOutcome) -> crow::InputEventOutcome {
+        x
+    }
+    fn inputevent_(x: crow::embedder_traits::InputEvent) -> crow::InputEvent {
+        x
+    }
+    fn inputeventandid_(x: crow::embedder_traits::InputEventAndId) -> crow::InputEventAndId {
+        x
+    }
+    fn editingdirection_(x: crow::embedder_traits::EditingDirection) -> crow::EditingDirection {
+        x
+    }
+    fn editingmotion_(x: crow::embedder_traits::EditingMotion) -> crow::EditingMotion {
+        x
+    }
+    fn modifyselection_(x: crow::embedder_traits::ModifySelection) -> crow::ModifySelection {
+        x
+    }
+    fn clipboardaction_(x: crow::embedder_traits::ClipboardAction) -> crow::ClipboardAction {
+        x
+    }
+    fn editingaction_(x: crow::embedder_traits::EditingAction) -> crow::EditingAction {
+        x
+    }
+    fn keyboardevent_(x: crow::embedder_traits::KeyboardEvent) -> crow::KeyboardEvent {
+        x
+    }
+    fn mousebuttonevent_(x: crow::embedder_traits::MouseButtonEvent) -> crow::MouseButtonEvent {
+        x
+    }
+    fn mousebutton_(x: crow::embedder_traits::MouseButton) -> crow::MouseButton {
+        x
+    }
+    fn mousebuttonaction_(x: crow::embedder_traits::MouseButtonAction) -> crow::MouseButtonAction {
+        x
+    }
+    fn mousemoveevent_(x: crow::embedder_traits::MouseMoveEvent) -> crow::MouseMoveEvent {
+        x
+    }
+    fn mouseleftviewportevent_(
+        x: crow::embedder_traits::MouseLeftViewportEvent,
+    ) -> crow::MouseLeftViewportEvent {
+        x
+    }
+    fn toucheventtype_(x: crow::embedder_traits::TouchEventType) -> crow::TouchEventType {
+        x
+    }
+    fn touchid_(x: crow::embedder_traits::TouchId) -> crow::TouchId {
+        x
+    }
+    fn touchpointertype_(x: crow::embedder_traits::TouchPointerType) -> crow::TouchPointerType {
+        x
+    }
+    fn touchevent_(x: crow::embedder_traits::TouchEvent) -> crow::TouchEvent {
+        x
+    }
+    fn wheelmode_(x: crow::embedder_traits::WheelMode) -> crow::WheelMode {
+        x
+    }
+    fn wheeldelta_(x: crow::embedder_traits::WheelDelta) -> crow::WheelDelta {
+        x
+    }
+    fn wheelevent_(x: crow::embedder_traits::WheelEvent) -> crow::WheelEvent {
+        x
+    }
+    fn imeevent_(x: crow::embedder_traits::ImeEvent) -> crow::ImeEvent {
+        x
+    }
+    fn gamepadindex_(x: crow::embedder_traits::GamepadIndex) -> crow::GamepadIndex {
+        x
+    }
+    fn gamepadinputbounds_(
+        x: crow::embedder_traits::GamepadInputBounds,
+    ) -> crow::GamepadInputBounds {
+        x
+    }
+    fn gamepadsupportedhapticeffects_(
+        x: crow::embedder_traits::GamepadSupportedHapticEffects,
+    ) -> crow::GamepadSupportedHapticEffects {
+        x
+    }
+    fn gamepadevent_(x: crow::embedder_traits::GamepadEvent) -> crow::GamepadEvent {
+        x
+    }
+    fn gamepadupdatetype_(x: crow::embedder_traits::GamepadUpdateType) -> crow::GamepadUpdateType {
+        x
+    }
+    fn webdriveruserprompt_(
+        x: crow::embedder_traits::WebDriverUserPrompt,
+    ) -> crow::WebDriverUserPrompt {
+        x
+    }
+    fn webdriveruserpromptaction_(
+        x: crow::embedder_traits::WebDriverUserPromptAction,
+    ) -> crow::WebDriverUserPromptAction {
+        x
+    }
+    fn customhandlersautomationmode_(
+        x: crow::embedder_traits::CustomHandlersAutomationMode,
+    ) -> crow::CustomHandlersAutomationMode {
+        x
+    }
+    fn newwindowtypehint_(x: crow::embedder_traits::NewWindowTypeHint) -> crow::NewWindowTypeHint {
+        x
+    }
+    fn webdrivercommandmsg_(
+        x: crow::embedder_traits::WebDriverCommandMsg,
+    ) -> crow::WebDriverCommandMsg {
+        x
+    }
+    fn webdriverscriptcommand_(
+        x: crow::embedder_traits::WebDriverScriptCommand,
+    ) -> crow::WebDriverScriptCommand {
+        x
+    }
+    fn webdriverjsresult_(x: crow::embedder_traits::WebDriverJSResult) -> crow::WebDriverJSResult {
+        x
+    }
+    fn webdriverframeid_(x: crow::embedder_traits::WebDriverFrameId) -> crow::WebDriverFrameId {
+        x
+    }
+    fn webdriverloadstatus_(
+        x: crow::embedder_traits::WebDriverLoadStatus,
+    ) -> crow::WebDriverLoadStatus {
+        x
+    }
+    fn webdriverloadstatusmessage_(
+        x: crow::embedder_traits::WebDriverLoadStatusMessage,
+    ) -> crow::WebDriverLoadStatusMessage {
+        x
+    }
+    fn webdriversenders_(x: crow::embedder_traits::WebDriverSenders) -> crow::WebDriverSenders {
+        x
+    }
+}
+
 /// Names that `pub use embedder_traits::*` brought to the crow root. A module
 /// of crow with one of these names would hide it without an error, because an
 /// item declared in a module wins over one a glob imports.

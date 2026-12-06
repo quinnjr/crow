@@ -16,8 +16,9 @@ library only: the whole engine is one crate, `crow` in `src/servo`. Each crate
 that upstream splits the engine into is a module of it, named after the crate
 without its `servo_` prefix (`crow::script`, `crow::net`, `crow::url`, ...) and
 mounted with `#[path]` from its directory under `src/`. The procedural macros
-are the one other package, `crow-macros` in `src/macros`, because a proc macro
-must be a crate of its own. The `Servo` Rust types keep their upstream names.
+are a package of their own, `crow-macros` in `src/macros`, because a proc macro
+must be a crate of its own, and so are the browser extension support in
+`src/extensions` (`crow-extensions`) and the C API in `ffi/capi` (`crow-capi`). The `Servo` Rust types keep their upstream names.
 **servoshell, the
 browser application, has been removed**, so there is no way to run the Web
 Platform Tests. `crow-chrome` in `chrome/` is an experimental egui browser

@@ -5,6 +5,8 @@
 #![deny(unsafe_code)]
 #![allow(clippy::type_complexity)]
 
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 mod media_thread;
 
 use std::sync::Mutex;

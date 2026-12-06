@@ -3,6 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 pub mod adapter;
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 pub mod bluetooth;
 pub mod test;
 
