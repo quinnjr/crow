@@ -132,6 +132,7 @@ impl<T: MallocSizeOf, const N: usize> MallocSizeOf for Box<[T; N]> {
 }
 
 /// For use on types where size_of() returns 0.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! malloc_size_of_is_0(
     ($($ty:ty),+) => (

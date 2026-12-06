@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_getter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -14,6 +15,7 @@ macro_rules! make_getter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_bool_getter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -26,6 +28,7 @@ macro_rules! make_bool_getter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_limited_int_setter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
@@ -46,6 +49,7 @@ macro_rules! make_limited_int_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_int_setter(
     ($attr:ident, $htmlname:tt) => (
@@ -59,6 +63,7 @@ macro_rules! make_int_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_int_getter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
@@ -75,6 +80,7 @@ macro_rules! make_int_getter(
     };
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_uint_getter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
@@ -90,6 +96,7 @@ macro_rules! make_uint_getter(
     };
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_url_getter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -102,6 +109,7 @@ macro_rules! make_url_getter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_url_setter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -114,6 +122,7 @@ macro_rules! make_url_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_form_action_getter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -135,6 +144,7 @@ macro_rules! make_form_action_getter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_labels_getter(
     ( $attr:ident, $memo:ident ) => (
@@ -260,6 +270,7 @@ macro_rules! make_enumerated_getter(
 
 // concat_idents! doesn't work for function name positions, so
 // we have to specify both the content name and the HTML name here
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_setter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -272,6 +283,7 @@ macro_rules! make_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_bool_setter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -284,6 +296,7 @@ macro_rules! make_bool_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_uint_setter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
@@ -305,6 +318,7 @@ macro_rules! make_uint_setter(
     };
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_clamped_uint_setter(
     ($attr:ident, $htmlname:tt, $min:expr, $max:expr, $default:expr) => (
@@ -324,6 +338,7 @@ macro_rules! make_clamped_uint_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_limited_uint_setter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
@@ -345,6 +360,7 @@ macro_rules! make_limited_uint_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_atomic_setter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -357,6 +373,7 @@ macro_rules! make_atomic_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_legacy_color_setter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -371,6 +388,7 @@ macro_rules! make_legacy_color_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_dimension_setter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -384,6 +402,7 @@ macro_rules! make_dimension_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_nonzero_dimension_setter(
     ( $attr:ident, $htmlname:tt ) => (
@@ -397,6 +416,7 @@ macro_rules! make_nonzero_dimension_setter(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_dimension_uint_getter(
     ($attr:ident, $htmlname:tt, $default:expr) => (
@@ -424,6 +444,7 @@ macro_rules! make_dimension_uint_getter(
     };
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_dimension_uint_setter(
     ($attr:ident, $htmlname:tt, $default:expr) => (

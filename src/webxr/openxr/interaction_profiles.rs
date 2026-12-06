@@ -12,6 +12,7 @@ use openxr::sys::{
     META_TOUCH_CONTROLLER_PLUS_EXTENSION_NAME, ML_ML2_CONTROLLER_INTERACTION_EXTENSION_NAME,
 };
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! ext_string {
     ($ext_name:expr) => {

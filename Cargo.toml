@@ -319,11 +319,12 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(crown)', 'cfg(coverage)', 
 opt-level = 3
 
 [profile.dev.package.crow]
-# On windows builds the default 256 codegen units cause the script rlib file
-# to exceed 4 GB, whichs causes build errors due to
+# On windows builds the default 256 codegen units cause the rlib that holds
+# script to exceed 4 GB, which causes build errors due to
 # https://github.com/rust-lang/rust/issues/151184.
 # Reducing the codegen-units seems to significantly decrease the rlib size and
-# avoids the issue.
+# avoids the issue. Script is a module of crow, so this covers the whole
+# engine; a profile can't name a module.
 codegen-units = 16
 
 # pbkdf2 could be very slow without compilation optimizations, which

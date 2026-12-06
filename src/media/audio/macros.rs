@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_message_handler(
     (
@@ -18,6 +19,7 @@ macro_rules! make_message_handler(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_state_change(
     ($fn_name:ident, $state:ident, $render_msg:ident) => (
@@ -31,6 +33,7 @@ macro_rules! make_state_change(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_render_thread_state_change(
     ($fn_name:ident, $state:ident, $sink_method:ident) => (

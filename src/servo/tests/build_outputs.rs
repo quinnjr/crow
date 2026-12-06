@@ -43,7 +43,7 @@ fn script_bindings_code_is_generated_for_its_module() {
 
 #[test]
 fn script_copies_name_script_bindings_by_its_module_path() {
-    for module in ["script", "script_webcrypto"] {
+    for module in copied_modules() {
         let directory = Path::new(env!("OUT_DIR"))
             .join(module)
             .join("ConcreteBindings");
@@ -59,4 +59,53 @@ fn script_copies_name_script_bindings_by_its_module_path() {
             );
         }
     }
+}
+
+/// The modules whose generated files are copies made for them.
+fn copied_modules() -> Vec<&'static str> {
+    let mut modules = vec!["script", "script_webcrypto"];
+    if cfg!(feature = "webgpu") {
+        modules.push("script_webgpu");
+    }
+    modules
+}
+
+fn files_in(directory: &Path) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(directory).expect("read generated directory") {
+        let path = entry.expect("entry").path();
+        if path.is_dir() {
+            files.extend(files_in(&path));
+        } else {
+            files.push(path);
+        }
+    }
+    files
+}
+
+#[test]
+fn copies_include_files_from_their_own_module_directory() {
+    let out_dir = Path::new(env!("OUT_DIR"));
+    let mut includes = 0;
+    for module in copied_modules() {
+        for path in files_in(&out_dir.join(module)) {
+            let text = std::fs::read_to_string(&path).expect("read");
+            for (index, _) in text.match_indices("env!(\"OUT_DIR\"), \"/") {
+                let rest = &text[index + "env!(\"OUT_DIR\"), \"/".len()..];
+                let included = &rest[..rest.find('"').expect("end of the included path")];
+                assert!(
+                    included.starts_with(&format!("{module}/")),
+                    "{} includes {included}, outside {module}/",
+                    path.display()
+                );
+                assert!(
+                    out_dir.join(included).is_file(),
+                    "{} includes {included}, which does not exist",
+                    path.display()
+                );
+                includes += 1;
+            }
+        }
+    }
+    assert!(includes > 0, "no copy includes an OUT_DIR file");
 }

@@ -17,6 +17,7 @@ pub mod time;
 /// Measure the given callback with the time profiler and (if enabled) tracing.
 ///
 /// `$category` must be const, because we use it to derive the span name.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! time_profile {
     ($category:expr, $meta:expr, $profiler_chan:expr, $($callback:tt)+) => {{
@@ -144,6 +145,7 @@ pub mod dummy_tracing {
 ///
 /// Attention: This macro requires the user crate to have a `tracing` feature,
 /// which can be used to disable the effects of this macro.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! trace_span {
     ($span_name:literal $(, $($fields:tt)+)?) => {
@@ -161,6 +163,7 @@ macro_rules! trace_span {
 ///
 /// Attention: This macro requires the user crate to have a `tracing` feature,
 /// which can be used to disable the effects of this macro.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! debug_span {
     ($span_name:literal $(, $($fields:tt)+)?) => {
@@ -178,6 +181,7 @@ macro_rules! debug_span {
 ///
 /// Attention: This macro requires the user crate to have a `tracing` feature,
 /// which can be used to disable the effects of this macro.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! info_span {
     ($span_name:literal $(, $($fields:tt)+)?) => {
@@ -195,6 +199,7 @@ macro_rules! info_span {
 ///
 /// Attention: This macro requires the user crate to have a `tracing` feature,
 /// which can be used to disable the effects of this macro.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! trace_event {
     ($event_name:literal $(, $($fields:tt)+)?) => {
@@ -212,6 +217,7 @@ macro_rules! trace_event {
 ///
 /// Attention: This macro requires the user crate to have a `tracing` feature,
 /// which can be used to disable the effects of this macro.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! debug_event {
     ($event_name:literal $(, $($fields:tt)+)?) => {
@@ -229,6 +235,7 @@ macro_rules! debug_event {
 ///
 /// Attention: This macro requires the user crate to have a `tracing` feature,
 /// which can be used to disable the effects of this macro.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! info_event {
     ($event_name:literal $(, $($fields:tt)+)?) => {

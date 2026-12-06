@@ -16,7 +16,7 @@ use crate::script_bindings::codegen::GenericBindings::DebuggerUnblackboxEventBin
 use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope`].
 pub(crate) struct DebuggerUnblackboxEvent {
     event: Event,
     spidermonkey_id: u32,

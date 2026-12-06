@@ -94,7 +94,7 @@ impl FusedIterator for ServoLayoutNodeChildrenIterator<'_> {}
 
 pub enum DOMDescendantIterator<'dom> {
     /// Iterating over the children of a node, including children of a potential
-    /// [ShadowRoot](crate::script::dom::shadow_root::ShadowRoot)
+    /// [ShadowRoot](crate::script::dom::shadowroot::ShadowRoot)
     Children(DomChildren<ServoDangerousStyleNode<'dom>>),
     /// Iterating over the content's of a [`<slot>`](HTMLSlotElement) element.
     Slottables {

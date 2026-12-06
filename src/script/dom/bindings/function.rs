@@ -7,6 +7,7 @@
 /// ```ignore
 /// let js_function: Rc<Function> = native_fn!(my_rust_function, c"myFunction", 2, 0);
 /// ```
+#[doc(hidden)]
 #[macro_export]
 macro_rules! native_fn {
     ($cx:expr, $call:expr, $name:expr, $nargs:expr, $flags:expr) => {{
@@ -24,6 +25,7 @@ macro_rules! native_fn {
 /// ```ignore
 /// let raw_function_obj: *mut JSObject = native_raw_obj_fn!(cx, my_rust_function, c"myFunction", 2, 0);
 /// ```
+#[doc(hidden)]
 #[macro_export]
 macro_rules! native_raw_obj_fn {
     ($cx:expr, $call:expr, $name:expr, $nargs:expr, $flags:expr) => {{

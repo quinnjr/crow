@@ -47,7 +47,7 @@
 //! Fragment tree construction involves calculating the size and positioning of all table elements,
 //! given their style, content, and cell and row spans. This happens both during intrinsic inline
 //! size computation as well as layout into Fragments. In both of these cases, measurement and
-//! layout is done by [`crate::layout::TableLayout`], though for intrinsic size computation only a partial
+//! layout is done by [`layout::TableLayout`], though for intrinsic size computation only a partial
 //! layout is done.
 //!
 //! In general, we follow the following steps when laying out table content:

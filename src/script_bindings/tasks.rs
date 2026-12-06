@@ -8,6 +8,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! task {
     ($name:ident: |$($field:ident: $field_type:ty$(,)*)*| $body:tt) => {{

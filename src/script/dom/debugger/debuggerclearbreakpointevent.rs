@@ -15,7 +15,7 @@ use crate::script_bindings::codegen::GenericBindings::DebuggerClearBreakpointEve
 use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope`].
 pub(crate) struct DebuggerClearBreakpointEvent {
     event: Event,
     spidermonkey_id: u32,
