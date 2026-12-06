@@ -276,6 +276,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Fixed
 
+- The incremental WebVTT parser (`parse` in chunks; track loading uses
+  `parse_sync` on the whole file and was not affected) gives the same cues as
+  parsing at once. A CRLF split between two chunks no longer ends the cue
+  early, an error such as an invalid header is final for later chunks, and only
+  the first character of the input can be a BOM to skip.
 - `scripts/fuzz.sh` and `scripts/fuzz.ps1` build the fuzz targets for the
   host target. A cargo-fuzz installed with cargo-binstall is a musl build,
   which built them for musl by default, and the sanitizers refuse its
