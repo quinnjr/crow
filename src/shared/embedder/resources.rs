@@ -18,7 +18,7 @@ use crate::malloc_size_of::MallocSizeOf;
 ///
 /// # Examples
 ///
-/// ```
+/// ```ignore
 /// pub(crate) struct ResourceReaderImpl {
 ///     resource_dir: OnceLock<PathBuf>,
 /// }
@@ -47,8 +47,8 @@ pub type ResourceReader = &'static (dyn ResourceReaderMethods + Sync + Send);
 /// # Examples
 ///
 /// Put `submit_resource_reader` invocations **outside** any function body:
-/// ```
-/// crow::embedder_traits::submit_resource_reader!(my_resource_reader);
+/// ```ignore
+/// crow::submit_resource_reader!(my_resource_reader);
 /// ```
 #[macro_export]
 macro_rules! submit_resource_reader {

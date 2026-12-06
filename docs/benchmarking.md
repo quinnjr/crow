@@ -30,7 +30,7 @@ scripts/bench.sh -- 'dom/'                # benchmarks whose name matches a rege
 scripts/bench.sh --quick                  # short runs, to see that they work
 scripts/bench.sh --list                   # list the benchmarks
 scripts/bench.sh --no-run                 # compile only
-scripts/bench.sh -p servo-pixels          # another crate's benchmarks
+scripts/bench.sh --bench pixels_load_from_memory  # a former crate's benchmarks
 ```
 
 The benchmarks build with cargo's `bench` profile, which inherits `release`.

@@ -37,9 +37,10 @@ This repository builds the Crow engine as a library (the `crow` crate in
 nothing to run after building. To display web pages, embed the library in your
 own application. `src/servo/examples` has a minimal example.
 
-Only the embedding crate and the user-visible branding have been renamed so
-far. The internal `servo-*` crates, the `Servo` and `ServoBuilder` types, and
-the C API symbols keep their upstream names.
+The engine is one crate, `crow`, with a module for each of upstream Servo's
+crates (`crow::script`, `crow::net`, ...), and its procedural macros are in
+`crow-macros`. The `Servo` and `ServoBuilder` types and the C API's symbols keep
+their upstream names.
 
 For more detailed build instructions, see the Servo Book under [Getting the Code] and [Building Servo].
 

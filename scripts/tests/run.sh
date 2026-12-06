@@ -103,11 +103,11 @@ expect_contains "check -pcrow: the engine features, for crow" "$OUT" "crow/bluet
 expect_contains "check -pcrow: passed to cargo as -p crow" "$OUT" "-p crow"
 
 # A feature that already names its crate keeps its name.
-dry "$S/check.sh" -p crow --features servo-script/foo
-expect_contains "check -p crow --features crate/feature: kept as it is" "$OUT" "\\ servo-script/foo"
-expect_not_contains "check -p crow --features crate/feature: no crow/ prefix" "$OUT" "crow/servo-script/foo"
+dry "$S/check.sh" -p crow --features stylo/foo
+expect_contains "check -p crow --features crate/feature: kept as it is" "$OUT" "\\ stylo/foo"
+expect_not_contains "check -p crow --features crate/feature: no crow/ prefix" "$OUT" "crow/stylo/foo"
 
-# crown is a feature of crow and servo-script only, so with -p and no crow
+# crown is a feature of crow only, so with -p and no crow
 # --use-crown adds no feature, as mach did. It still compiles with crown.
 OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p crow-macros 2>/dev/null)"
 expect_not_contains "check --use-crown -p: no crown feature for another crate" "$OUT" "--features"
@@ -354,8 +354,8 @@ expect_contains "bench --no-run: passed to cargo" "$OUT" "--no-run"
 expect_not_contains "bench --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
 expect_not_contains "bench --no-run: no Criterion arguments" "$OUT" "--quick"
 
-dry "$S/bench.sh" -p servo-pixels --quick
-expect_contains "bench -p: passes the package" "$OUT" "-p servo-pixels"
+dry "$S/bench.sh" -p crow-macros --quick
+expect_contains "bench -p: passes the package" "$OUT" "-p crow-macros"
 expect_not_contains "bench -p without crow: no engine features" "$OUT" "--features"
 # The library's libtest harness rejects --quick, so only bench targets run.
 expect_contains "bench -p --quick: only the bench targets" "$OUT" '--bench \* '

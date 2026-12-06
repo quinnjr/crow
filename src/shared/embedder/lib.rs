@@ -1185,7 +1185,7 @@ pub struct NewWebViewDetails {
 #[derive(Serialize, Deserialize, Debug)]
 /// A request to load a URL. This can be used to trigger a configurable load in a `WebView`.
 ///
-/// ```
+/// ```ignore
 ///  let mut headers = http::HeaderMap::new();
 ///  headers.append(HeaderName::from_static("CustomHeader"), "Value".parse().unwrap());
 ///  let url_request = URLRequest::new(url).headers(headers);

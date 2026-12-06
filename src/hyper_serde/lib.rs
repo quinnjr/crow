@@ -28,8 +28,8 @@
 //! ```
 //! #[derive(serde::Deserialize, serde::Serialize)]
 //! struct MyStruct {
-//!     #[serde(deserialize_with = "servo_hyper_serde::deserialize",
-//!             serialize_with = "servo_hyper_serde::serialize")]
+//!     #[serde(deserialize_with = "crow::hyper_serde::deserialize",
+//!             serialize_with = "crow::hyper_serde::serialize")]
 //!     headers: http::header::HeaderMap,
 //! }
 //! ```

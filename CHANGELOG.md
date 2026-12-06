@@ -111,8 +111,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Changed
 
-- The engine is moving into the single `crow` crate. These packages are now
-  modules of `crow` and are no longer published or built on their own:
+- The engine is one crate, `crow`. Each of these packages is a module of it,
+  named after its crate without the `servo_` prefix (`crow::url`,
+  `crow::script`, ...), and is no longer published or built on its own:
   servo-layout, servo-layout-api, servo-script, servo-script-traits,
   servo-script-bindings, servo-script-webcrypto, servo-script-webgpu,
   servo-constellation, servo-constellation-traits, servo-metrics, servo-net,

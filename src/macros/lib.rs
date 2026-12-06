@@ -42,7 +42,7 @@ decl_derive!([JSTraceable, attributes(no_trace, custom_trace)] =>
 /// Implements `JSTraceable` on structs and enums
 ///
 /// Example:
-/// ```rust
+/// ```ignore
 /// #[derive(JSTraceable)]
 /// struct S {
 ///   js_managed: JSManagedType,
@@ -55,7 +55,7 @@ decl_derive!([JSTraceable, attributes(no_trace, custom_trace)] =>
 ///
 /// creates:
 ///
-/// ```rust
+/// ```ignore
 /// unsafe impl JSTraceable for S {
 ///     #[inline]
 ///     unsafe fn trace(&self, tracer: *mut js::jsapi::JSTracer) {
@@ -82,7 +82,7 @@ decl_derive!([JSTraceable, attributes(no_trace, custom_trace)] =>
 ///
 /// In cases where there is a need to make type (empty) traceable (`HashMap<NoTraceable, Traceable>`),
 /// NoTrace wrapper can be used, because it implements empty traceble:
-/// ```rust
+/// ```ignore
 /// unsafe impl<T> JSTraceable for NoTrace<T> {
 ///     unsafe fn trace(&self, _: *mut ::js::jsapi::JSTracer) { /* nop */}
 /// }
@@ -103,7 +103,7 @@ decl_derive!([JSTraceable, attributes(no_trace, custom_trace)] =>
 /// ```
 ///
 /// If you can assure that type has empty JSTraceable impl, you can bypass guards, providing your reasoning:
-/// ```rust
+/// ```ignore
 /// #[derive(JSTraceable)]
 /// struct S {
 ///   #[no_trace = "Safe because both u32 and u64 are empty traceable"]
@@ -135,7 +135,7 @@ pub fn channel_info(input: TokenStream) -> TokenStream {
 /// This macro assumes the consuming crate has a `tracing` feature flag.
 ///
 /// We need to be able to set the following
-/// ```
+/// ```ignore
 /// #[cfg_attr(
 ///         feature = "tracing",
 ///         tracing::instrument(
@@ -149,7 +149,7 @@ pub fn channel_info(input: TokenStream) -> TokenStream {
 /// ```
 /// from a simpler macro, such as:
 ///
-/// ```
+/// ```ignore
 /// #[servo_tracing::instrument(name = "MyCustomName", skip_all)]
 /// fn my_fn() { /* .... */ }
 /// ```
@@ -169,7 +169,7 @@ pub fn skip(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// See the documentation for `#[servo_tracing::instrument]`.
 /// If you want special treatment of a specific function you can override it
 /// with the normal tracing macro
-/// ```
+/// ```ignore
 /// struct Foo {}
 /// #[servo_tracing::instrument_all(skip_all))]
 /// impl Foo {

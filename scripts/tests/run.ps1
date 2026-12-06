@@ -134,11 +134,11 @@ try {
     Expect-Contains 'check -pcrow: passed to cargo as -p crow' $Out '-p crow'
 
     # A feature that already names its crate keeps its name.
-    Invoke-Script 'check.ps1' @('-p', 'crow', '--features', 'servo-script/foo') -Env @{ CROW_PLATFORM = 'linux' }
-    Expect-Contains 'check -p crow --features crate/feature: kept as it is' $Out ' servo-script/foo'
-    Expect-NotContains 'check -p crow --features crate/feature: no crow/ prefix' $Out 'crow/servo-script/foo'
+    Invoke-Script 'check.ps1' @('-p', 'crow', '--features', 'stylo/foo') -Env @{ CROW_PLATFORM = 'linux' }
+    Expect-Contains 'check -p crow --features crate/feature: kept as it is' $Out ' stylo/foo'
+    Expect-NotContains 'check -p crow --features crate/feature: no crow/ prefix' $Out 'crow/stylo/foo'
 
-    # crown is a feature of crow and servo-script only, so with -p and no
+    # crown is a feature of crow only, so with -p and no
     # crow --use-crown adds no feature, as mach did.
     Invoke-Script 'check.ps1' @('--use-crown', '-p', 'crow-macros')
     Expect-NotContains 'check --use-crown -p: no crown feature for another crate' $Out '--features'
@@ -431,8 +431,8 @@ try {
     Expect-NotContains 'bench --no-run: no --no-fail-fast' $Out '--no-fail-fast'
     Expect-NotContains 'bench --no-run: no Criterion arguments' $Out '--quick'
 
-    Invoke-Script 'bench.ps1' @('-p', 'servo-pixels', '--quick')
-    Expect-Contains 'bench -p: passes the package' $Out '-p servo-pixels'
+    Invoke-Script 'bench.ps1' @('-p', 'crow-macros', '--quick')
+    Expect-Contains 'bench -p: passes the package' $Out '-p crow-macros'
     Expect-NotContains 'bench -p without crow: no engine features' $Out '--features'
     # The library's libtest harness rejects --quick, so only bench targets run.
     Expect-Contains 'bench -p --quick: only the bench targets' $Out '--bench * '
