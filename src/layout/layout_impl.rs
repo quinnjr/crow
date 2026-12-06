@@ -1211,10 +1211,9 @@ impl LayoutThread {
 
         let lcp_candidate = self
             .paint_timing_handler
-            .borrow()
-            .as_ref()
-            .map(|handler| handler.largest_contentful_paint_candidate())
-            .unwrap_or_default();
+            .borrow_mut()
+            .as_mut()
+            .and_then(|handler| handler.take_new_largest_contentful_paint_candidate());
 
         Some(ReflowResult {
             reflow_phases_run,
@@ -1691,7 +1690,7 @@ impl LayoutThread {
                 reflow_request.halt_lcp,
             );
 
-        if let Some(lcp_candidate) = paint_timing_handler.largest_contentful_paint_candidate() {
+        if let Some(lcp_candidate) = paint_timing_handler.new_largest_contentful_paint_candidate() {
             stacking_context_tree.paint_info.lcp_candidate =
                 Some((lcp_candidate.id, lcp_candidate.area));
         } else {

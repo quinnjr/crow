@@ -10,6 +10,8 @@
 mod common;
 
 use std::rc::Rc;
+use std::thread::sleep;
+use std::time::Duration;
 
 use crow::config::prefs::Preferences;
 use crow::{JSValue, WebViewBuilder};
@@ -40,11 +42,19 @@ fn test_paint_timing_js_api() {
 
     show_webview_and_wait_for_rendering_to_be_ready(&servo_test, &webview, &delegate);
 
-    let paint_entries = evaluate_javascript(
-        &servo_test,
-        webview.clone(),
-        "performance.getEntriesByType('paint').length;",
-    );
+    // Paint sends the paint timings to script once the frame is presented, which can be
+    // after rendering is ready.
+    let paint_entries = loop {
+        let paint_entries = evaluate_javascript(
+            &servo_test,
+            webview.clone(),
+            "performance.getEntriesByType('paint').length;",
+        );
+        if !matches!(paint_entries, Ok(JSValue::Number(count)) if count < 2.0) {
+            break paint_entries;
+        }
+        sleep(Duration::from_millis(1));
+    };
     assert_eq!(paint_entries, Ok(JSValue::Number(2.0)));
 
     let first_paint = evaluate_javascript(

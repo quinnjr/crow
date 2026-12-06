@@ -29,6 +29,10 @@ static DATA_URL_FOR_PAGE_WITH_SINGLE_RED_SQUARE: &str = "data:text/html,<!DOCTYP
 <div><img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVQIW2P8z8AARAwMjDAGACwBA/+8RVWvAAAAAElFTkSuQmCC'\
 style='width: 50px; height: 50px;'></div>";
 
+// A 1x1 and a 10x10 red PNG.
+static ONE_PIXEL_IMAGE: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
+static TEN_PIXEL_IMAGE: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFElEQVR4nGP4z8DwnxjMMKqQvgoBksPHOas6/LEAAAAASUVORK5CYII=";
+
 // Observer script that buffers all largest-contentful-paint entries
 // into `window.lcpEntries`.
 static OBSERVER_SCRIPT: &str = "
@@ -61,6 +65,65 @@ fn lcp_entry_count(servo_test: &ServoTest, webview: &WebView) -> usize {
     {
         JSValue::Number(number) => number as usize,
         value => unreachable!("Got an unexpected lcpEntries value: {value:?}"),
+    }
+}
+
+/// The sizes of the buffered LCP entries, in the order they were reported.
+fn lcp_entry_sizes(servo_test: &ServoTest, webview: &WebView) -> String {
+    match evaluate_javascript(
+        servo_test,
+        webview.clone(),
+        "window.lcpEntries.map(entry => entry.size).join(',');",
+    ) {
+        Ok(JSValue::String(sizes)) => sizes,
+        value => unreachable!("Got an unexpected lcpEntries value: {value:?}"),
+    }
+}
+
+/// Waits until the page has run `count` animation frames.
+fn wait_for_frames(servo_test: &ServoTest, webview: &WebView, count: usize) {
+    let script = format!(
+        "window.framesDone = false;
+        (async () => {{
+            for (let i = 0; i < {count}; i++) {{
+                await new Promise(resolve => requestAnimationFrame(() => resolve()));
+            }}
+            window.framesDone = true;
+        }})();"
+    );
+    if let Err(err) = evaluate_javascript(servo_test, webview.clone(), script) {
+        panic!("Failed to evaluate the frame script: {:?}", err);
+    }
+    while evaluate_javascript(servo_test, webview.clone(), "window.framesDone === true;") !=
+        Ok(JSValue::Boolean(true))
+    {
+        sleep(Duration::from_millis(1));
+    }
+}
+
+/// Appends an image with the given data URL, displayed at `size` CSS pixels square,
+/// and waits until it has loaded and a frame has rendered it.
+fn append_image(servo_test: &ServoTest, webview: &WebView, src: &str, size: u32) {
+    let script = format!(
+        "window.imageDone = false;
+        (async () => {{
+            const img = document.createElement('img');
+            img.style.width = '{size}px';
+            img.style.height = '{size}px';
+            img.src = '{src}';
+            document.body.appendChild(img);
+            await new Promise(resolve => {{ img.addEventListener('load', resolve); }});
+            await new Promise(resolve => requestAnimationFrame(() => resolve()));
+            window.imageDone = true;
+        }})();"
+    );
+    if let Err(err) = evaluate_javascript(servo_test, webview.clone(), script) {
+        panic!("Failed to evaluate the append image script: {:?}", err);
+    }
+    while evaluate_javascript(servo_test, webview.clone(), "window.imageDone === true;") !=
+        Ok(JSValue::Boolean(true))
+    {
+        sleep(Duration::from_millis(1));
     }
 }
 
@@ -223,7 +286,25 @@ fn test_largest_contentful_paint_js_api_with_mouse_click_and_reload() {
     assert_eq!(lcp_entry_count(&servo_test, &webview), 1);
 
     // Simulate a click, which should halt LCP calculation.
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "window.addEventListener('mousedown', () => { window.mouseDownSeen = true; });",
+    ) {
+        panic!("Failed to add the mousedown listener: {:?}", err);
+    }
     click_at_point(&webview, Point2D::new(1., 1.), MouseButton::Primary);
+
+    // The click reaches script through hit testing, after scripts sent later, so wait
+    // until script has dispatched it: LCP halts before the first listener runs.
+    while evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "window.mouseDownSeen === true;",
+    ) != Ok(JSValue::Boolean(true))
+    {
+        sleep(Duration::from_millis(1));
+    }
 
     // Append a larger image; it should not be reported because LCP is halted.
     if let Err(err) = evaluate_javascript(&servo_test, webview.clone(), APPEND_LARGER_IMAGE_SCRIPT)
@@ -240,8 +321,10 @@ fn test_largest_contentful_paint_js_api_with_mouse_click_and_reload() {
         }
     }
 
-    // The LCP entry count should still be 1: the larger image was not reported.
-    // TODO: This check can miss late-added LCP entries.
+    // The LCP entry count should still be 1: neither the larger image nor the
+    // frames rendered after the click were reported.
+    // Let a few more frames render, so that an entry reported late is counted.
+    wait_for_frames(&servo_test, &webview, 5);
     assert_eq!(lcp_entry_count(&servo_test, &webview), 1);
 
     // Reloading the WebView should re-enable LCP reporting.
@@ -257,4 +340,53 @@ fn test_largest_contentful_paint_js_api_with_mouse_click_and_reload() {
         sleep(Duration::from_millis(1));
     }
     assert_eq!(lcp_entry_count(&servo_test, &webview), 1);
+}
+
+/// A frame that paints nothing larger keeps the current candidate, so an image smaller
+/// than it is never reported, even when painted after such a frame.
+#[test]
+fn test_largest_contentful_paint_ignores_a_smaller_image_painted_later() {
+    let servo_test = ServoTest::new_with_builder(|builder| {
+        let preferences = Preferences {
+            largest_contentful_paint_enabled: true,
+            ..Preferences::default()
+        };
+        builder.preferences(preferences)
+    });
+
+    let delegate = Rc::new(WebViewDelegateImpl::default());
+    let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
+        .delegate(delegate.clone())
+        .url(Url::parse(DATA_URL_FOR_PAGE_WITH_SINGLE_RED_SQUARE).unwrap())
+        .build();
+
+    show_webview_and_wait_for_rendering_to_be_ready(&servo_test, &webview, &delegate);
+
+    if let Err(err) = evaluate_javascript(&servo_test, webview.clone(), OBSERVER_SCRIPT) {
+        panic!("Failed to evaluate LCP observer script: {:?}", err);
+    }
+    while lcp_entry_count(&servo_test, &webview) == 0 {
+        sleep(Duration::from_millis(1));
+    }
+
+    // Frames that paint no new content.
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "document.body.style.backgroundColor = 'blue';",
+    ) {
+        panic!("Failed to change the background: {:?}", err);
+    }
+    wait_for_frames(&servo_test, &webview, 3);
+
+    // A 1x1 image is smaller than the 2x2 candidate.
+    append_image(&servo_test, &webview, ONE_PIXEL_IMAGE, 50);
+
+    // A 10x10 image is larger. Entries are reported in order, so once its entry is
+    // there, an entry for the smaller image would be too.
+    append_image(&servo_test, &webview, TEN_PIXEL_IMAGE, 100);
+    while lcp_entry_count(&servo_test, &webview) < 2 {
+        sleep(Duration::from_millis(1));
+    }
+    assert_eq!(lcp_entry_sizes(&servo_test, &webview), "4,100");
 }
