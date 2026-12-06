@@ -115,6 +115,7 @@ pub fn throw_constructor_without_new(cx: &mut JSContext, name: &str) {
     throw_type_error(cx, &error);
 }
 
+#[doc(hidden)]
 #[macro_export]
 /// Creates a `CString` using interpolation of runtime expressions.
 /// Basically a `format!` that produces a `CString`.

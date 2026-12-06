@@ -1311,6 +1311,7 @@ impl Zeroize for DOMString {
     }
 }
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! match_domstring_ascii_inner {
     ($variant: expr, $input: expr, $ascii_literal: literal => $then: expr, $($rest:tt)*) => {
@@ -1356,6 +1357,7 @@ pub fn is_valid_floating_point_number_string(s: &str) -> bool {
 ///
 /// The `RefCell` inside `DOMString` is borrowed for the duration of the `match`,
 /// so the string cannot be accessed again inside a `match` arm.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! match_domstring_ascii {
     ($input:expr, $($tail:tt)*) => {

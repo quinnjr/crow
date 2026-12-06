@@ -15,7 +15,7 @@ use crate::script_bindings::reflector::reflect_dom_object;
 use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope`].
 pub(crate) struct DebuggerEvalEvent {
     event: Event,
     code: TracedDOMString,

@@ -18,7 +18,7 @@ use crate::script_bindings::reflector::{DomObject, reflect_dom_object};
 use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::script::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope`].
 pub(crate) struct DebuggerAddDebuggeeEvent {
     event: Event,
     #[ignore_malloc_size_of = "Measured by the JS engine"]

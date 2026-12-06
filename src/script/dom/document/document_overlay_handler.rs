@@ -34,8 +34,8 @@ use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::dom::UnrootedDom;
 
 /// The [`DocumentOverlayHandler`] is a structure responsible for overlays for
-/// the [`crate::script::Document`] and storing data related to overlays. It exists to
-/// decrease the size of the [`crate::script::Document`] structure.
+/// the [`crate::script::dom::document::Document`] and storing data related to overlays. It exists to
+/// decrease the size of the [`crate::script::dom::document::Document`] structure.
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 pub(crate) struct DocumentOverlayHandler {

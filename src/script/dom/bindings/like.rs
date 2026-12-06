@@ -15,6 +15,7 @@
 ///     setlike!(self, internal);
 /// }
 /// ```
+#[doc(hidden)]
 #[macro_export]
 macro_rules! setlike {
     ( $self:ident, $x:ident ) => {
@@ -62,6 +63,7 @@ macro_rules! setlike {
 ///     maplike!(self, internal);
 /// }
 /// ```
+#[doc(hidden)]
 #[macro_export]
 macro_rules! maplike {
     ( $self:ident, $internal:ident ) => {

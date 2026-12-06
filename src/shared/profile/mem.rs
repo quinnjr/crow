@@ -249,6 +249,7 @@ impl Reporter {
 }
 
 /// An easy way to build a path for a report.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! path {
     ($($x:expr),*) => {{

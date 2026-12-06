@@ -162,10 +162,10 @@
 //! which provides both downcast and upcasts.
 //!
 //! ```ignore
-//! # use crate::script::dom::bindings::inheritance::Castable;
-//! # use crate::script::dom::element::Element;
-//! # use crate::script::dom::node::Node;
-//! # use crate::script::dom::htmlelement::HTMLElement;
+//! # use crow::script::dom::bindings::inheritance::Castable;
+//! # use crow::script::dom::element::Element;
+//! # use crow::script::dom::node::Node;
+//! # use crow::script::dom::htmlelement::HTMLElement;
 //! fn f(element: &Element) {
 //!     let base = element.upcast::<Node>();
 //!     let derived = element.downcast::<HTMLElement>().unwrap();

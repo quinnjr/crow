@@ -1007,6 +1007,7 @@ parameters! {
     }
 }
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! gl_enums {
     ($(pub enum $name:ident { $($variant:ident = $mod:ident::$constant:ident,)+ })*) => {

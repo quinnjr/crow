@@ -135,7 +135,7 @@ impl<T> DomRefCell<T> {
     /// }
     /// ```
     ///
-    /// ```compile_fail
+    /// ```compile_fail,E0502
     /// use js::context::{JSContext, NoGC};
     /// use crow::script_bindings::cell::DomRefCell;
     /// fn GC(cx: &mut JSContext) {}
