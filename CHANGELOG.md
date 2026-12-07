@@ -172,11 +172,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `servo/stylo` git revision.
 - Dependencies are upgraded to their latest releases, including semver-major
   updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
-  accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind until their dependents catch up:
-  rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
-  num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61. zbus stays
-  on 5 because the Secret Service cookie-jar key store uses its blocking API,
-  which zbus 6 removed.
+  zbus 6, accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind
+  until their dependents catch up: rusqlite 0.38, icu 2.1, glow 0.17,
+  gleam 0.15, parking_lot 0.12, num-derive 0.4, hashlink 0.11, uuid 1.26 and
+  windows-sys 0.61.
 - The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
   AccessKit platform adapter built for accesskit 0.25, and should use
   `accesskit::TreeInfo` (`accesskit::Tree` is now a deprecated alias).
@@ -308,5 +307,14 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - Code that clippy rejects under Rust 1.100.1: redundant clones, `if` blocks
   that only return `true` or `false`, two index loops, and lint expectations
   that no longer apply. Behaviour is unchanged.
+
+### Security
+
+- serde_json is raised to 1.0.157, which fixes RUSTSEC-2026-0649 (a
+  `RawValue` deserialized from a map skips JSON validation) and
+  RUSTSEC-2026-0650 (parsing a `Value` from untrusted input can overflow the
+  stack).
+- zbus 6 drops `zvariant`, `zvariant_derive` and `zbus_names`, which are
+  unmaintained (RUSTSEC-2026-0370, -0371 and -0372).
 
 [Unreleased]: https://github.com/quinnjr/crow/compare/main...develop

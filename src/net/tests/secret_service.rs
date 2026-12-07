@@ -16,14 +16,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crow::net::cookie_jar_crypto::secret_service::{BUS_NAME, Store};
+use crow::net::cookie_jar_crypto::secret_service::{BUS_NAME, Store, wait};
 use crow::net::cookie_jar_crypto::*;
 use keyring_core::{CredentialStore, Entry, Error};
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
+use zbus::connection::Builder;
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
-use zbus::{ObjectServer, fdo, interface};
+use zbus::{
+    Connection, ObjectServer, OwnedObjectPath, OwnedVariant as OwnedValue, Variant, fdo, interface,
+};
 
 type Secret = (OwnedObjectPath, Vec<u8>, Vec<u8>, String);
 type ItemMap = BTreeMap<String, (HashMap<String, String>, Vec<u8>)>;
@@ -36,7 +36,7 @@ fn path(path: &str) -> OwnedObjectPath {
 }
 
 fn empty() -> OwnedValue {
-    Value::from("").try_to_owned().unwrap()
+    Variant::from("").try_to_owned().unwrap()
 }
 
 /// What the unlock prompt does when the client calls `Prompt`.
@@ -267,9 +267,7 @@ impl FakeBus {
         let state = Arc::new(State::default());
         *state.has_default.lock().unwrap() = has_default;
         let mut builder = Builder::address(address.as_str())
-            .unwrap()
             .name(BUS_NAME)
-            .unwrap()
             .serve_at(
                 "/org/freedesktop/secrets",
                 FakeService {
@@ -277,26 +275,23 @@ impl FakeBus {
                     prompt_mode,
                 },
             )
-            .unwrap()
             .serve_at(
                 PROMPT,
                 FakePrompt {
                     state: state.clone(),
                     mode: prompt_mode,
                 },
-            )
-            .unwrap();
+            );
         if has_default {
-            builder = builder
-                .serve_at(
-                    COLLECTION,
-                    FakeCollection {
-                        state: state.clone(),
-                    },
-                )
-                .unwrap();
+            builder = builder.serve_at(
+                COLLECTION,
+                FakeCollection {
+                    state: state.clone(),
+                },
+            );
         }
-        let service = builder.build().unwrap();
+        // Built outside `zbus::block_on`, so zbus's own thread serves it.
+        let service = wait(builder.build()).unwrap();
         Some(FakeBus {
             daemon,
             _service: service,
@@ -306,10 +301,7 @@ impl FakeBus {
     }
 
     fn connection(&self) -> Connection {
-        Builder::address(self.address.as_str())
-            .unwrap()
-            .build()
-            .unwrap()
+        wait(Builder::address(self.address.as_str()).build()).unwrap()
     }
 
     fn store_with_prompt_timeout(&self, prompt_timeout: Duration) -> Arc<CredentialStore> {

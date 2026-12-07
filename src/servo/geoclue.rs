@@ -19,8 +19,7 @@ use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use futures::{FutureExt, StreamExt, select};
 use log::{debug, error};
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::OwnedObjectPath;
-use zbus::{Connection, proxy};
+use zbus::{Connection, OwnedObjectPath, proxy};
 
 use crate::config::pref;
 use crate::embedder_traits::{GeolocationError, GeolocationPositionData, GeolocationWatchId};
@@ -125,7 +124,7 @@ async fn read_position(
     // A Location object is an immutable snapshot that GeoClue discards again, so caching its
     // properties would only add a PropertiesChanged subscription with nothing to report.
     let location = LocationProxy::builder(connection)
-        .path(path)?
+        .path(path)
         .cache_properties(CacheProperties::No)
         .build()
         .await?;
@@ -430,7 +429,7 @@ impl GeoclueTaskState {
         let connection = Connection::system().await?;
         let manager = ManagerProxy::new(&connection).await?;
         let client = ClientProxy::builder(&connection)
-            .path(manager.get_client().await?)?
+            .path(manager.get_client().await?)
             .cache_properties(CacheProperties::No)
             .build()
             .await?;
