@@ -425,6 +425,12 @@ where
     }
 }
 
+/// The listed face whose full name or PostScript name is `name`, ignoring
+/// ASCII case, and the name of its family, for a `@font-face` `local()` source.
+pub(crate) fn find_local_font_face(name: &str) -> Option<(FontTemplate, String)> {
+    crate::platform::freetype::find_local_font_face_in_name_tables(name)
+}
+
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)
 where
     F: FnMut(FontTemplate),

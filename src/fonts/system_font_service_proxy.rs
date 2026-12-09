@@ -70,6 +70,9 @@ impl From<Option<&Arc<SkrifaFont>>> for SkrifaFontCacheEntry {
 pub struct SystemFontServiceProxy {
     sender: GenericSender<SystemFontServiceMessage>,
     templates: RwLock<HashMap<FontTemplateCacheKey, Vec<FontTemplateRef>>>,
+    /// The faces found for `local()` names, keyed by the name in ASCII
+    /// lowercase, with the name of each face's family.
+    local_font_faces: RwLock<HashMap<String, Option<(FontTemplateRef, String)>>>,
     system_font_cache: Mutex<LruCache<FontCacheKey, Option<FontRef>>>,
     skrifa_fonts: RwLock<HashMap<FontIdentifier, SkrifaFontCacheEntry>>,
 }
@@ -79,6 +82,7 @@ impl SystemFontServiceProxy {
         Self {
             sender: sender.0.clone(),
             templates: Default::default(),
+            local_font_faces: Default::default(),
             system_font_cache: Mutex::new(LruCache::new(SYSTEM_FONT_CACHE_CAPACITY)),
             skrifa_fonts: Default::default(),
         }
@@ -132,6 +136,38 @@ impl SystemFontServiceProxy {
             panic!("SystemFontService has already exited.");
         }
         instance_key.unwrap()
+    }
+
+    /// The system font face whose full name or PostScript name is `name`, ignoring
+    /// ASCII case, as a `@font-face` `local()` source names it, with the name of
+    /// its family.
+    pub fn find_local_font_face(&self, name: &str) -> Option<(FontTemplateRef, String)> {
+        let key = name.to_ascii_lowercase();
+        if let Some(face) = self.local_font_faces.read().get(&key).cloned() {
+            return face;
+        }
+
+        let (response_chan, response_port) =
+            generic_channel::channel().expect("failed to create IPC channel");
+        self.sender
+            .send(SystemFontServiceMessage::GetLocalFontFace(
+                name.to_owned(),
+                response_chan,
+            ))
+            .expect("failed to send message to system font service");
+
+        let Ok(face) = response_port.recv() else {
+            let font_thread_has_closed = self.sender.send(SystemFontServiceMessage::Ping).is_err();
+            assert!(
+                font_thread_has_closed,
+                "Failed to receive a response from live font cache"
+            );
+            panic!("SystemFontService has already exited.");
+        };
+
+        let face = face.map(|face| (FontTemplateRef::new(face.template), face.family_name));
+        self.local_font_faces.write().insert(key, face.clone());
+        face
     }
 
     pub fn find_matching_font_templates(

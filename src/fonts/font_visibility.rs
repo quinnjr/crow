@@ -8,9 +8,10 @@
 //!
 //! Pages can tell which fonts are installed by asking for a family by name and
 //! measuring whether the text changes width. With `privacy_font_allowlist_enabled`
-//! on, a family named in CSS (or in `@font-face` `local()`) is only matched
-//! against system fonts when it is on `privacy_font_allowlist`; any other name
-//! behaves as if the font were not installed. Web fonts, generic families such as
+//! on, a family named in CSS is only matched against system fonts when it is
+//! on `privacy_font_allowlist`, and a face named in `@font-face` `local()` only
+//! when its family is; any other name behaves as if the font were not
+//! installed. Web fonts, generic families such as
 //! `serif`, and fallback fonts chosen for characters the page's fonts lack are not
 //! affected, so text still renders.
 

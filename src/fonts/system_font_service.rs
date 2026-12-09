@@ -9,8 +9,8 @@ use std::thread;
 
 use app_units::Au;
 use fonts_traits::{
-    FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LowercaseFontFamilyName,
-    SystemFontServiceMessage, SystemFontServiceProxySender,
+    FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LocalFontFace,
+    LowercaseFontFamilyName, SystemFontServiceMessage, SystemFontServiceProxySender,
 };
 use malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
 use malloc_size_of_derive::MallocSizeOf;
@@ -30,7 +30,8 @@ use webrender_api::{
 
 use crate::font_store::FontStore;
 use crate::platform::font_list::{
-    default_system_generic_font_family, for_each_available_family, for_each_variation,
+    default_system_generic_font_family, find_local_font_face, for_each_available_family,
+    for_each_variation,
 };
 
 #[derive(Default, MallocSizeOf)]
@@ -79,6 +80,10 @@ pub struct SystemFontService {
     /// instance key for the instance. Once the free keys are exhausted, the
     /// [`SystemFontService`] will fetch a new batch.
     free_font_instance_keys: FxHashMap<PainterId, Vec<FontInstanceKey>>,
+
+    /// The faces found for `local()` names, keyed by the name in ASCII
+    /// lowercase, as matching ignores ASCII case.
+    local_font_faces: FxHashMap<String, Option<LocalFontFace>>,
 }
 
 impl SystemFontService {
@@ -101,6 +106,7 @@ impl SystemFontService {
                     generic_fonts: Default::default(),
                     free_font_keys: Default::default(),
                     free_font_instance_keys: Default::default(),
+                    local_font_faces: Default::default(),
                 };
 
                 cache.refresh_local_families();
@@ -130,6 +136,9 @@ impl SystemFontService {
                 ) => {
                     let _ =
                         result_sender.send(self.get_font_templates(font_descriptor, font_family));
+                },
+                SystemFontServiceMessage::GetLocalFontFace(name, result_sender) => {
+                    let _ = result_sender.send(self.find_local_font_face(name));
                 },
                 SystemFontServiceMessage::GetFontInstance(
                     painter_id,
@@ -222,6 +231,22 @@ impl SystemFontService {
             .into_iter()
             .map(|template| template.borrow().clone())
             .collect()
+    }
+
+    /// <https://drafts.csswg.org/css-fonts/#src-desc>: a `local()` name is
+    /// matched against the full font name and the PostScript name of each
+    /// installed face, ignoring ASCII case.
+    #[servo_tracing::instrument(skip_all)]
+    fn find_local_font_face(&mut self, name: String) -> Option<LocalFontFace> {
+        self.local_font_faces
+            .entry(name.to_ascii_lowercase())
+            .or_insert_with(|| {
+                find_local_font_face(&name).map(|(template, family_name)| LocalFontFace {
+                    template,
+                    family_name,
+                })
+            })
+            .clone()
     }
 
     #[servo_tracing::instrument(skip_all)]

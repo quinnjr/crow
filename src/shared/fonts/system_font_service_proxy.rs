@@ -23,6 +23,8 @@ pub enum SystemFontServiceMessage {
         SingleFontFamily,
         GenericSender<Vec<FontTemplate>>,
     ),
+    /// Find the system font face that a `@font-face` `local()` source names.
+    GetLocalFontFace(String, GenericSender<Option<LocalFontFace>>),
     GetFontInstance(
         PainterId,
         FontIdentifier,
@@ -38,6 +40,14 @@ pub enum SystemFontServiceMessage {
     CollectMemoryReport(ReportsChan),
     Exit(GenericSender<()>),
     Ping,
+}
+
+/// A system font face found by name, for a `@font-face` `local()` source.
+#[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
+pub struct LocalFontFace {
+    pub template: FontTemplate,
+    /// The name of the face's family, which the font allowlist checks.
+    pub family_name: String,
 }
 
 #[derive(Clone, Deserialize, Serialize)]

@@ -42,10 +42,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   one if there is none yet; embedders can store their own to keep results
   stable across restarts, or set a new one to change them.
 - A font allowlist against font fingerprinting, off by default. With
-  `privacy_font_allowlist_enabled`, a font family that a page names in CSS or
-  `@font-face` `local()` only matches a system font if it is on
-  `privacy_font_allowlist` (comma-separated; empty means a built-in list of
-  common families). Web fonts, generic families, and fallback fonts for
+  `privacy_font_allowlist_enabled`, a font family that a page names in CSS,
+  or the family of a face it names in `@font-face` `local()`, only matches a
+  system font if it is on `privacy_font_allowlist` (comma-separated; empty
+  means a built-in list of common families). Web fonts, generic families, and fallback fonts for
   missing characters are not affected.
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
@@ -178,6 +178,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   set.
 - WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
   `TRANSFORM_FEEDBACK_BUFFER` while any transform feedback is active.
+- `@font-face` `local()` sources now match an installed face by its full
+  font name or PostScript name, ignoring ASCII case, as the specification
+  requires, rather than by family name.
 - `getImageData` of a rectangle that runs past the canvas edge returned
   its pixels packed at the start of the result, and `putImageData` put
   pixels at the wrong place when the dirty rectangle or the canvas edge

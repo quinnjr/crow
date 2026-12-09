@@ -48,7 +48,7 @@ use style::shared_lock::StylesheetGuards;
 use style::stylesheets::{FontFaceRule, LockedFontFaceRule, Origin};
 use style::stylist::Stylist;
 use style::values::computed::FontVariantAlternates;
-use style::values::computed::font::{FamilyName, FontFamilyNameSyntax, SingleFontFamily};
+use style::values::computed::font::SingleFontFamily;
 use style::values::specified::font::VariantAlternates;
 use url::Url;
 use uuid::Uuid;
@@ -763,7 +763,7 @@ pub(crate) struct WebFontDownloadState {
     webview_id: Option<WebViewId>,
     css_font_face_descriptors: CSSFontFaceDescriptors,
     remaining_sources: Vec<Source>,
-    local_fonts: FxHashMap<Atom, Option<FontTemplateRef>>,
+    local_fonts: FxHashMap<Atom, Option<(FontTemplateRef, Atom)>>,
     #[conditional_malloc_size_of]
     pub(crate) font_context: Arc<FontContext>,
     initiator: WebFontLoadInitiator,
@@ -777,7 +777,7 @@ impl WebFontDownloadState {
         css_font_face_descriptors: CSSFontFaceDescriptors,
         initiator: WebFontLoadInitiator,
         sources: Vec<Source>,
-        local_fonts: FxHashMap<Atom, Option<FontTemplateRef>>,
+        local_fonts: FxHashMap<Atom, Option<(FontTemplateRef, Atom)>>,
         document_context: WebFontDocumentContext,
     ) -> WebFontDownloadState {
         WebFontDownloadState {
@@ -1172,29 +1172,25 @@ impl FontContext {
         // loading the list of web font `src`s we may be running in the context of the router thread, which
         // means we won't be able to seend IPC messages to the FontCacheThread.
         //
-        // TODO: This is completely wrong. The specification says that `local()` font-family should match
-        // against full PostScript names, but this is matching against font family names. This works...
-        // sometimes.
+        // <https://drafts.csswg.org/css-fonts/#src-desc>: a `local()` name is the
+        // full font name or the PostScript name of a single face. A face whose
+        // family the font allowlist hides is not found.
         let sources_transformed = sources
             .iter()
             .filter_map(|source| {
-                if let Source::Local(family_name) = source {
-                    Some(family_name)
+                if let Source::Local(face_name) = source {
+                    Some(face_name)
                 } else {
                     None
                 }
             })
-            .filter(|family_name| font_visibility::is_family_visible(&family_name.name))
-            .map(|family_name| {
-                let family = SingleFontFamily::FamilyName(FamilyName {
-                    name: family_name.name.clone(),
-                    syntax: FontFamilyNameSyntax::Quoted,
-                });
-                let matching_font_templates = self
+            .map(|face_name| {
+                let face = self
                     .system_font_service_proxy
-                    .find_matching_font_templates(None, &family);
-                let value = matching_font_templates.first();
-                (family_name.name.clone(), value.cloned())
+                    .find_local_font_face(&face_name.name)
+                    .filter(|(_, family_name)| font_visibility::is_family_visible(family_name))
+                    .map(|(template, family_name)| (template, Atom::from(family_name)));
+                (face_name.name.clone(), face)
             });
 
         let local_fonts = FxHashMap::from_iter(sources_transformed);
@@ -1225,16 +1221,16 @@ impl FontContext {
             Source::Url(url_source) => {
                 RemoteWebFontDownloader::download(url_source, this, web_font_family_name, state)
             },
-            Source::Local(ref local_family_name) => {
+            Source::Local(ref local_face_name) => {
                 if let Some(new_template) = state
                     .local_fonts
-                    .get(&local_family_name.name)
+                    .get(&local_face_name.name)
                     .cloned()
                     .flatten()
-                    .and_then(|local_template| {
+                    .and_then(|(local_template, local_family_name)| {
                         let template = FontTemplate::new_for_local_web_font(
                             local_template,
-                            local_family_name.name.clone(),
+                            local_family_name,
                             &state.css_font_face_descriptors,
                             state.initiator.font_face_rule().cloned(),
                         )

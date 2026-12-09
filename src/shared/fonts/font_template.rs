@@ -185,9 +185,9 @@ pub struct FontTemplate {
     #[conditional_malloc_size_of]
     pub font_face_rule: Option<ServoArc<FontFaceRuleInfo>>,
 
-    /// If this is a web font from a `local()` source, the family name that
-    /// source gave, so the font can be hidden again if the family stops being
-    /// visible to pages.
+    /// If this is a web font from a `local()` source, the family of the system
+    /// face that source named, so the font can be hidden again if the family
+    /// stops being visible to pages.
     #[serde(skip)]
     pub local_family_name: Option<style::Atom>,
 }

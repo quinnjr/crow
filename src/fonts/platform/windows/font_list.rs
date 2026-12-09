@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use dwrote::{Font, FontCollection, FontStretch, FontStyle};
+use dwrote::{Font, FontCollection, FontStretch, FontStyle, InformationalStringId};
 use fonts_traits::LocalFontIdentifier;
 use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use style::values::computed::font::GenericFontFamily;
@@ -26,6 +26,42 @@ where
             callback(&family_name);
         }
     }
+}
+
+/// The installed face whose full name or PostScript name is `name`, ignoring
+/// ASCII case, and the name of its family, for a `@font-face` `local()` source.
+/// <https://drafts.csswg.org/css-fonts/#src-desc>
+pub(crate) fn find_local_font_face(name: &str) -> Option<(FontTemplate, String)> {
+    let system_fc = FontCollection::system();
+    for family in system_fc.families_iter() {
+        for i in 0..family.get_font_count() {
+            let Ok(font) = family.font(i) else {
+                continue;
+            };
+            let is_named = [
+                InformationalStringId::FullName,
+                InformationalStringId::PostscriptName,
+            ]
+            .into_iter()
+            .filter_map(|id| font.informational_string(id))
+            .any(|value| value.eq_ignore_ascii_case(name));
+            if !is_named {
+                continue;
+            }
+            let Ok(family_name) = family.family_name() else {
+                continue;
+            };
+            let template = FontTemplate::new(
+                FontIdentifier::Local(LocalFontIdentifier {
+                    font_descriptor: Arc::new(font.to_descriptor()),
+                }),
+                font_template_descriptor_from_font(&font),
+                None,
+            );
+            return Some((template, family_name));
+        }
+    }
+    None
 }
 
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)

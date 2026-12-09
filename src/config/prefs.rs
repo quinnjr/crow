@@ -467,9 +467,10 @@ pub struct Preferences {
     /// turning protection off, where an embedder exposes it.
     pub privacy_fingerprinting_key: u64,
     /// Restrict the system fonts pages can name, against font fingerprinting.
-    /// When on, a font family named in CSS or in `@font-face` `local()` only
-    /// matches a system font if it is on `privacy_font_allowlist`; other names
-    /// behave as if the font were not installed. Web fonts, generic families, and
+    /// When on, a font family named in CSS, or the family of a face named in
+    /// `@font-face` `local()`, only matches a system font if it is on
+    /// `privacy_font_allowlist`; other names behave as if the font were not
+    /// installed. Web fonts, generic families, and
     /// fallback fonts for characters the page's fonts lack are not affected.
     /// Turning it on hides fonts from font lookups made afterwards; text that
     /// is already laid out keeps its fonts until it is laid out again. A `local()` source
