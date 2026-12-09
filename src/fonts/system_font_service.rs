@@ -41,16 +41,22 @@ type LocalFontFaceRequest = (String, GenericSender<Option<LocalFontFace>>);
 /// Spawn a thread that indexes the installed faces by full font name and
 /// PostScript name, in ASCII lowercase, and answers `local()` lookups from the
 /// index, so that a name that matches nothing costs a hash lookup, not a pass
-/// over every face. It ends when the returned sender is dropped.
+/// over every face. Lookups made while it indexes are answered as
+/// soon as their face is indexed. It ends when the returned sender is dropped.
 fn spawn_local_font_face_index() -> mpsc::Sender<LocalFontFaceRequest> {
     let (sender, receiver) = mpsc::channel::<LocalFontFaceRequest>();
     thread::Builder::new()
         .name("LocalFontFaces".to_owned())
         .spawn(move || {
             let mut faces = FxHashMap::default();
+            // Lookups that arrived while indexing, by lowercase name. Each is
+            // answered as soon as its face is indexed, so a page waits for the
+            // whole index only for a name that matches nothing.
+            let mut waiting: Vec<(String, GenericSender<Option<LocalFontFace>>)> = Vec::new();
             for_each_local_font_face(|names, template, family_name| {
                 for name in names {
-                    // The first face with a name keeps it.
+                    // The first face with a name keeps it, so an early answer
+                    // is the one the finished index would give.
                     faces
                         .entry(name.to_ascii_lowercase())
                         .or_insert_with(|| LocalFontFace {
@@ -58,7 +64,22 @@ fn spawn_local_font_face_index() -> mpsc::Sender<LocalFontFaceRequest> {
                             family_name: family_name.clone(),
                         });
                 }
+                waiting.extend(
+                    receiver
+                        .try_iter()
+                        .map(|(name, result_sender)| (name.to_ascii_lowercase(), result_sender)),
+                );
+                waiting.retain(|(name, result_sender)| {
+                    let Some(face) = faces.get(name) else {
+                        return true;
+                    };
+                    let _ = result_sender.send(Some(face.clone()));
+                    false
+                });
             });
+            for (name, result_sender) in waiting {
+                let _ = result_sender.send(faces.get(&name).cloned());
+            }
             for (name, result_sender) in receiver {
                 let _ = result_sender.send(faces.get(&name.to_ascii_lowercase()).cloned());
             }

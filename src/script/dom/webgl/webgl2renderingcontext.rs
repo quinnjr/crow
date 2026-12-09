@@ -5151,7 +5151,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
 
         match target {
             constants::TRANSFORM_FEEDBACK_BUFFER => {
-                if size % 4 != 0 && offset % 4 != 0 {
+                // > If target is TRANSFORM_FEEDBACK_BUFFER and either size or
+                // > offset is not a multiple of 4, an INVALID_VALUE error is
+                // > generated.
+                if size % 4 != 0 || offset % 4 != 0 {
                     return self.base.webgl_error(InvalidValue);
                 }
             },

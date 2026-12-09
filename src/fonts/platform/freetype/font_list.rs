@@ -430,14 +430,14 @@ mod tests {
     use std::ffi::CStr;
     use std::ptr;
 
-    use fontconfig_sys::constants::{FC_FONTFORMAT, FC_FULLNAME, FC_POSTSCRIPT_NAME};
+    use fontconfig_sys::constants::{FC_FAMILY, FC_FONTFORMAT, FC_FULLNAME, FC_POSTSCRIPT_NAME};
     use fontconfig_sys::{
         FcChar8, FcConfigGetCurrent, FcConfigGetFonts, FcPatternGetString, FcResultMatch,
         FcSetSystem,
     };
     use libc::c_char;
 
-    use super::{for_each_local_font_face, pattern_has_string};
+    use super::{for_each_local_font_face, pattern_has_string, template_from_pattern};
 
     /// The family of the face named `name`, ignoring ASCII case, as the system
     /// font service's index finds it.
@@ -451,7 +451,9 @@ mod tests {
         found
     }
 
-    /// The full name and PostScript name of an installed scalable face.
+    /// The full name and PostScript name of an installed face that
+    /// `for_each_local_font_face` lists: one in a format FreeType can load,
+    /// with a family and a template.
     fn some_named_face() -> Option<(String, String)> {
         unsafe {
             let font_set = FcConfigGetFonts(FcConfigGetCurrent(), FcSetSystem);
@@ -469,10 +471,12 @@ mod tests {
             (0..(*font_set).nfont as isize).find_map(|index| {
                 let font = *(*font_set).fonts.offset(index);
                 if !pattern_has_string(font, FC_FONTFORMAT, |format| {
-                    matches!(format, b"TrueType" | b"CFF")
+                    matches!(format, b"TrueType" | b"CFF" | b"Type 1")
                 }) {
                     return None;
                 }
+                string(font, FC_FAMILY)?;
+                template_from_pattern(font)?;
                 Some((
                     string(font, FC_FULLNAME)?,
                     string(font, FC_POSTSCRIPT_NAME)?,

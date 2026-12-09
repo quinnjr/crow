@@ -1737,7 +1737,7 @@ impl CanvasState {
                 }
             };
             let bounds = text_run.bounds;
-            // Left, right, bottom, top.
+            // Left, right, top and bottom: y grows downwards.
             let run_edges = [
                 total_advance + scale(1, bounds.min_x() - start),
                 total_advance + scale(2, bounds.max_x() - start),
