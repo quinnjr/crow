@@ -2323,10 +2323,8 @@ impl GlobalScope {
             (cached_secret, key, true) if cached_secret == secret => (key, true),
             _ => {
                 // Only a known site is cached. A document's ancestor origins
-                // are set before its script runs, so a site unknown here
-                // usually stays unknown; looking it up again costs little, and
-                // a lookup that failed only because the ancestor origins were
-                // borrowed at the time gets another try.
+                // are set before its script runs, so a site unknown here stays
+                // unknown; looking it up again costs little.
                 let (key, site_known) = derive();
                 if site_known {
                     self.fingerprinting_key.set((secret, key, site_known));

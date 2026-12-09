@@ -6,8 +6,8 @@ use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::default::Default;
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, LazyLock, mpsc};
 use std::{iter, thread};
 
 use app_units::Au;
@@ -757,6 +757,43 @@ impl FontContext {
     }
 }
 
+/// A web font whose `local()` names the installed faces were still being
+/// indexed for when it started loading, and those names.
+type PendingLocalFonts = (WebFontDownloadState, Vec<Atom>);
+
+/// The thread that waits for the final answers to `local()` lookups made while
+/// the installed faces are being indexed, and goes on loading those web fonts.
+/// One for the process, however many fonts wait, as each waits only for the
+/// index; `None` if it could not be started.
+static LOCAL_FONT_LOOKUP: LazyLock<Option<mpsc::Sender<PendingLocalFonts>>> = LazyLock::new(|| {
+    let (sender, receiver) = mpsc::channel::<PendingLocalFonts>();
+    thread::Builder::new()
+        .name("LocalFontLookup".to_owned())
+        .spawn(move || {
+            for pending_local_fonts in receiver {
+                finish_pending_local_fonts(pending_local_fonts);
+            }
+        })
+        .ok()?;
+    Some(sender)
+});
+
+/// Wait for the final answers to the pending `local()` lookups of a web font,
+/// then go on loading it.
+fn finish_pending_local_fonts((mut state, pending): PendingLocalFonts) {
+    let font_context = state.font_context.clone();
+    for face_name in pending {
+        let face = font_context
+            .system_font_service_proxy
+            .find_local_font_face(&face_name, true)
+            .flatten();
+        state
+            .local_fonts
+            .insert(face_name, visible_local_face(face));
+    }
+    font_context.process_next_web_font_source(state);
+}
+
 /// The face a `local()` source found, if the font allowlist allows any of the
 /// names of its family, with those names. They are the names family matching
 /// accepts on this platform, so the two agree: every name fontconfig lists,
@@ -1206,7 +1243,7 @@ impl FontContext {
             }
         }
 
-        let mut state = WebFontDownloadState::new(
+        let state = WebFontDownloadState::new(
             webview_id,
             self.clone(),
             css_font_face_descriptors,
@@ -1221,26 +1258,20 @@ impl FontContext {
         }
 
         // The installed faces are still being indexed, and some `local()`
-        // names have not been found yet. Wait for the final answers on another
-        // thread rather than stall this one, and go on loading from there, so
-        // that whether a `local()` source matches does not depend on how soon
-        // after startup the page loaded.
-        let this = self.clone();
-        thread::Builder::new()
-            .name("LocalFontLookup".to_owned())
-            .spawn(move || {
-                for face_name in pending {
-                    let face = this
-                        .system_font_service_proxy
-                        .find_local_font_face(&face_name, true)
-                        .flatten();
-                    state
-                        .local_fonts
-                        .insert(face_name, visible_local_face(face));
-                }
-                this.process_next_web_font_source(state);
-            })
-            .expect("Thread spawning failed");
+        // names have not been found yet. Wait for the final answers on the
+        // lookup thread rather than stall this one, and go on loading from
+        // there, so that whether a `local()` source matches does not depend on
+        // how soon after startup the page loaded.
+        let pending_local_fonts = (state, pending);
+        let pending_local_fonts = match &*LOCAL_FONT_LOOKUP {
+            Some(sender) => match sender.send(pending_local_fonts) {
+                Ok(()) => return,
+                Err(mpsc::SendError(pending_local_fonts)) => pending_local_fonts,
+            },
+            None => pending_local_fonts,
+        };
+        // The lookup thread could not be started: wait here instead.
+        finish_pending_local_fonts(pending_local_fonts);
     }
 
     pub(crate) fn process_next_web_font_source(

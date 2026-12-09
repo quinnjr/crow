@@ -450,8 +450,9 @@ pub struct Preferences {
     /// The key is per top-level site, shared by every frame on a page. Where
     /// the top-level site is not known, or is an opaque origin, which is new on
     /// every load, pixels are treated as in `block` and text metrics are
-    /// rounded to a sixteenth of the font size, and at least a whole pixel: no
-    /// key there is both stable and unshared.
+    /// rounded to a sixteenth of the font size, at least a whole pixel, or to
+    /// six significant bits, whichever is coarser: no key there is both
+    /// stable and unshared.
     /// WebGL `readPixels` of formats wider than 8 bits per channel are treated
     /// as in `block` in both modes. A WebGL buffer ever bound for transform
     /// feedback reads back as zeroes for good; one that an unprotected

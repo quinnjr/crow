@@ -5566,13 +5566,13 @@ impl Document {
             Some(self.origin().immutable().clone())
         } else if let Some(top_level_document) = self.window().top_level_document_if_local() {
             Some(top_level_document.origin().immutable().clone())
-        } else if let Ok(ancestor_origins) = self.internal_ancestor_origin_objects_list.try_borrow()
-        {
-            ancestor_origins
+        } else {
+            // Only `set_internal_ancestor_origin_objects_list` borrows the list
+            // mutably, for a single assignment, so this borrow cannot fail.
+            self.internal_ancestor_origin_objects_list
+                .borrow()
                 .as_ref()
                 .and_then(|ancestors| ancestors.last().cloned())
-        } else {
-            None
         }
     }
 

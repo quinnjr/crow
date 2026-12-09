@@ -92,12 +92,13 @@ pub(crate) enum TextMetricsProtection {
     Off,
     /// Scale each quantity by its own factor.
     Scale([f64; 12]),
-    /// Round each quantity to a multiple of this many pixels: a sixteenth of
-    /// the font size, and at least one. Used where the top-level site is not
-    /// known: factors keyed per global could be averaged away by creating many
-    /// globals, while rounding gives the same result every time. The grid
-    /// grows with the font size, so measuring huge text does not make the
-    /// rounding negligible.
+    /// Round each quantity to a multiple of this many pixels, a sixteenth of
+    /// the font size and at least one, or to six significant bits, whichever
+    /// is coarser. Used where the top-level site is not known: factors keyed
+    /// per global could be averaged away by creating many globals, while
+    /// rounding gives the same result every time. The grid grows with the
+    /// font size and with the value, so measuring huge text, or a long string,
+    /// does not make the rounding negligible.
     Round(f64),
 }
 
@@ -106,7 +107,17 @@ impl TextMetricsProtection {
         match self {
             Self::Off => value,
             Self::Scale(factors) => value * factors[metric],
-            Self::Round(grid) => (value / grid).round() * grid,
+            Self::Round(grid) => {
+                // About 1.5% of the value: 2 to the power of its exponent,
+                // less 5.
+                let relative = if value == 0.0 || !value.is_finite() {
+                    0.0
+                } else {
+                    2f64.powi(value.abs().log2().floor() as i32 - 5)
+                };
+                let grid = grid.max(relative);
+                (value / grid).round() * grid
+            },
         }
     }
 }
