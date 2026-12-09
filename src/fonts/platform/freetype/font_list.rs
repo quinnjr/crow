@@ -68,6 +68,8 @@ where
                         log::error!(
                             "Ignoring font family because its name contains invalid UTF-8: {error:?}"
                         );
+                        // Move on to the next name, or this one is read forever.
+                        v += 1;
                         continue;
                     },
                 };

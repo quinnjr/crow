@@ -1728,6 +1728,8 @@ impl CanvasState {
         let mut shaping_advance = 0.0;
         let mut total_advance = 0.0;
         let mut edges: Option<[f64; 4]> = None;
+        // The edges of the first run, used only if no run has ink.
+        let mut empty_edges: Option<[f64; 4]> = None;
         for unshaped_text_run in runs {
             let system_font = unshaped_text_run
                 .font
@@ -1754,6 +1756,13 @@ impl CanvasState {
                 scale(3, bounds.max_y()),
             ];
             total_advance += scale(0, text_run.advance as f64);
+            // A run with no ink, such as one of only spaces, has an empty
+            // rectangle at its start, which does not count towards the
+            // bounding box, as `Rect::union` skips empty rectangles.
+            if bounds.is_empty() {
+                empty_edges.get_or_insert(run_edges);
+                continue;
+            }
             edges = Some(match edges {
                 None => run_edges,
                 Some(edges) => [
@@ -1764,7 +1773,7 @@ impl CanvasState {
                 ],
             });
         }
-        let [min_x, max_x, min_y, max_y] = edges.unwrap_or_default();
+        let [min_x, max_x, min_y, max_y] = edges.or(empty_edges).unwrap_or_default();
 
         let baseline = font.baseline().unwrap_or_else(|| FontBaseline {
             hanging_baseline: (ascent * HANGING_BASELINE_DEFAULT) as f32,
