@@ -1188,8 +1188,14 @@ impl FontContext {
                 let face = self
                     .system_font_service_proxy
                     .find_local_font_face(&face_name.name)
-                    .filter(|(_, family_name)| font_visibility::is_family_visible(family_name))
-                    .map(|(template, family_name)| (template, Atom::from(family_name)));
+                    .and_then(|(template, family_names)| {
+                        // Visible if the allowlist allows any of the family's
+                        // names, as family matching accepts any of them.
+                        let family_name = family_names
+                            .into_iter()
+                            .find(|family_name| font_visibility::is_family_visible(family_name))?;
+                        Some((template, Atom::from(family_name)))
+                    });
                 (face_name.name.clone(), face)
             });
 

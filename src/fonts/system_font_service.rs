@@ -51,9 +51,11 @@ fn spawn_local_font_face_index() -> mpsc::Sender<LocalFontFaceRequest> {
             let mut faces = FxHashMap::default();
             // Lookups that arrived while indexing, by lowercase name. Each is
             // answered as soon as its face is indexed, so a page waits for the
-            // whole index only for a name that matches nothing.
+            // whole index only for a name that matches nothing. Such a name
+            // is not answered early: whether a `local()` source matched would
+            // then depend on how soon after startup the page loaded.
             let mut waiting: Vec<(String, GenericSender<Option<LocalFontFace>>)> = Vec::new();
-            for_each_local_font_face(|names, template, family_name| {
+            for_each_local_font_face(|names, template, family_names| {
                 for name in names {
                     // The first face with a name keeps it, so an early answer
                     // is the one the finished index would give.
@@ -61,7 +63,7 @@ fn spawn_local_font_face_index() -> mpsc::Sender<LocalFontFaceRequest> {
                         .entry(name.to_ascii_lowercase())
                         .or_insert_with(|| LocalFontFace {
                             template: template.clone(),
-                            family_name: family_name.clone(),
+                            family_names: family_names.clone(),
                         });
                 }
                 waiting.extend(

@@ -186,11 +186,11 @@ unsafe fn template_from_pattern(font: *mut FcPattern) -> Option<FontTemplate> {
 }
 
 /// Calls `callback` with the full font names and PostScript names of each
-/// installed face, its template, and the name of its family, for matching
+/// installed face, its template, and the names of its family, for matching
 /// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
 pub(crate) fn for_each_local_font_face<F>(mut callback: F)
 where
-    F: FnMut(Vec<String>, FontTemplate, String),
+    F: FnMut(Vec<String>, FontTemplate, Vec<String>),
 {
     unsafe {
         let font_set = FcConfigGetFonts(FcConfigGetCurrent(), FcSetSystem);
@@ -207,14 +207,14 @@ where
             }
             let mut names = pattern_strings(font, FC_FULLNAME);
             names.extend(pattern_strings(font, FC_POSTSCRIPT_NAME));
-            let Some(family_name) = pattern_strings(font, FC_FAMILY).into_iter().next() else {
-                continue;
-            };
-            if names.is_empty() {
+            // Every family name, as family matching accepts any of them:
+            // fontconfig lists one per language a font names its family in.
+            let family_names = pattern_strings(font, FC_FAMILY);
+            if names.is_empty() || family_names.is_empty() {
                 continue;
             }
             if let Some(template) = template_from_pattern(font) {
-                callback(names, template, family_name);
+                callback(names, template, family_names);
             }
         }
     }
@@ -439,13 +439,13 @@ mod tests {
 
     use super::{for_each_local_font_face, pattern_has_string, template_from_pattern};
 
-    /// The family of the face named `name`, ignoring ASCII case, as the system
-    /// font service's index finds it.
-    fn find_local_font_face(name: &str) -> Option<String> {
+    /// The family names of the face named `name`, ignoring ASCII case, as the
+    /// system font service's index finds it.
+    fn find_local_font_face(name: &str) -> Option<Vec<String>> {
         let mut found = None;
-        for_each_local_font_face(|names, _, family_name| {
+        for_each_local_font_face(|names, _, family_names| {
             if found.is_none() && names.iter().any(|face| face.eq_ignore_ascii_case(name)) {
-                found = Some(family_name);
+                found = Some(family_names);
             }
         });
         found

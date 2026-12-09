@@ -426,11 +426,11 @@ where
 }
 
 /// Calls `callback` with the full font names and PostScript names of each
-/// listed face, its template, and the name of its family, for matching
+/// listed face, its template, and the names of its family, for matching
 /// `@font-face` `local()` sources.
 pub(crate) fn for_each_local_font_face<F>(callback: F)
 where
-    F: FnMut(Vec<String>, FontTemplate, String),
+    F: FnMut(Vec<String>, FontTemplate, Vec<String>),
 {
     crate::platform::freetype::for_each_local_font_face_in_name_tables(callback)
 }

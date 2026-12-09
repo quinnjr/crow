@@ -64,6 +64,10 @@ impl From<Option<&Arc<SkrifaFont>>> for SkrifaFontCacheEntry {
     }
 }
 
+/// A system font face found for a `@font-face` `local()` source, with the
+/// names of its family.
+pub type LocalFace = (FontTemplateRef, Vec<String>);
+
 /// The public interface to the [`SystemFontService`], used by per-Document
 /// `FontContext` instances.
 #[derive(MallocSizeOf)]
@@ -75,7 +79,7 @@ pub struct SystemFontServiceProxy {
     /// name as many faces as it likes. Misses are kept too: the service reads
     /// the font list once, when it starts, so its answer for a name never
     /// changes.
-    local_font_faces: Mutex<LruCache<String, Option<(FontTemplateRef, String)>>>,
+    local_font_faces: Mutex<LruCache<String, Option<LocalFace>>>,
     system_font_cache: Mutex<LruCache<FontCacheKey, Option<FontRef>>>,
     skrifa_fonts: RwLock<HashMap<FontIdentifier, SkrifaFontCacheEntry>>,
 }
@@ -142,9 +146,9 @@ impl SystemFontServiceProxy {
     }
 
     /// The system font face whose full name or PostScript name is `name`, ignoring
-    /// ASCII case, as a `@font-face` `local()` source names it, with the name of
-    /// its family.
-    pub fn find_local_font_face(&self, name: &str) -> Option<(FontTemplateRef, String)> {
+    /// ASCII case, as a `@font-face` `local()` source names it, with the names
+    /// of its family.
+    pub fn find_local_font_face(&self, name: &str) -> Option<LocalFace> {
         let key = name.to_ascii_lowercase();
         if let Some(face) = self.local_font_faces.lock().get(&key).cloned() {
             return face;
@@ -171,7 +175,7 @@ impl SystemFontServiceProxy {
             return None;
         };
 
-        let face = face.map(|face| (FontTemplateRef::new(face.template), face.family_name));
+        let face = face.map(|face| (FontTemplateRef::new(face.template), face.family_names));
         self.local_font_faces.lock().insert(key, face.clone());
         face
     }

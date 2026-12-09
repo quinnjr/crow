@@ -30,14 +30,14 @@ pub use self::ohos::font_list;
 mod library_handle;
 
 /// Calls `callback` with the full font names and PostScript names of each
-/// listed face, its template, and the name of its family, for matching
+/// listed face, its template, and the names of its family, for matching
 /// `@font-face` `local()` sources, by reading the `name` table of every listed
 /// face. For font lists that do not record those names.
 /// <https://drafts.csswg.org/css-fonts/#src-desc>
 #[cfg(any(target_os = "android", target_env = "ohos", ohos_mock))]
 pub(crate) fn for_each_local_font_face_in_name_tables<F>(mut callback: F)
 where
-    F: FnMut(Vec<String>, fonts_traits::FontTemplate, String),
+    F: FnMut(Vec<String>, fonts_traits::FontTemplate, Vec<String>),
 {
     let mut families = Vec::new();
     font_list::for_each_available_family(|family| families.push(family.to_owned()));
@@ -45,7 +45,7 @@ where
         font_list::for_each_variation(&family, |template| {
             let names = face_names(&template);
             if !names.is_empty() {
-                callback(names, template, family.clone());
+                callback(names, template, vec![family.clone()]);
             }
         });
     }

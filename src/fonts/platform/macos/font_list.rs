@@ -69,11 +69,11 @@ pub(crate) fn font_template_for_local_font_descriptor(
 }
 
 /// Calls `callback` with the full font names and PostScript names of each
-/// installed face, its template, and the name of its family, for matching
+/// installed face, its template, and the names of its family, for matching
 /// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
 pub(crate) fn for_each_local_font_face<F>(mut callback: F)
 where
-    F: FnMut(Vec<String>, FontTemplate, String),
+    F: FnMut(Vec<String>, FontTemplate, Vec<String>),
 {
     let string = |descriptor: &CTFontDescriptor, attribute: &CFString| {
         unsafe { descriptor.attribute(attribute) }
@@ -104,7 +104,7 @@ where
             continue;
         }
         if let Some(template) = font_template_for_local_font_descriptor(descriptor) {
-            callback(names, template, family_name);
+            callback(names, template, vec![family_name]);
         }
     }
 }

@@ -46,8 +46,9 @@ pub enum SystemFontServiceMessage {
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct LocalFontFace {
     pub template: FontTemplate,
-    /// The name of the face's family, which the font allowlist checks.
-    pub family_name: String,
+    /// The names of the face's family, such as one per language, any of
+    /// which the font allowlist may allow.
+    pub family_names: Vec<String>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
