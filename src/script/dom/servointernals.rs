@@ -132,9 +132,7 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
         if !Preferences::exists(&name) {
             return Err(Error::NotFound(None));
         }
-        // The secret behind every site's fingerprinting key: a page that read
-        // it could work out the keys of other sites.
-        if name.0 == "privacy_fingerprinting_key" {
+        if is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         let pref = prefs::get().get_value(&name);
@@ -177,6 +175,9 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn SetBoolPreference(&self, name: USVString, value: bool) {
+        if is_fingerprinting_secret(&name) {
+            return;
+        }
         let mut current_prefs = prefs::get().clone();
         current_prefs.set_value(&name, value.into());
         prefs::set(current_prefs);
@@ -184,6 +185,9 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn SetIntPreference(&self, name: USVString, value: i64) {
+        if is_fingerprinting_secret(&name) {
+            return;
+        }
         let mut current_prefs = prefs::get().clone();
         current_prefs.set_value(&name, value.into());
         prefs::set(current_prefs);
@@ -191,10 +195,20 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn SetStringPreference(&self, name: USVString, value: USVString) {
+        if is_fingerprinting_secret(&name) {
+            return;
+        }
         let mut current_prefs = prefs::get().clone();
         current_prefs.set_value(&name, value.0.into());
         prefs::set(current_prefs);
     }
+}
+
+/// The secret behind every site's fingerprinting key. A page that read it
+/// could work out the keys of other sites, and one that set it could choose
+/// them, so it is neither read nor set here.
+fn is_fingerprinting_secret(name: &USVString) -> bool {
+    name.0 == "privacy_fingerprinting_key"
 }
 
 impl RoutedPromiseListener<crate::DomTypeHolder, MemoryReportResult> for ServoInternals {

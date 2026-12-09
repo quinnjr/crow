@@ -9,9 +9,9 @@ use icu_locale_core::subtags::language;
 use log::debug;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFSet, CFString, CFType, CFURL};
 use objc2_core_text::{
-    CTFontCollection, CTFontDescriptor, CTFontManagerCopyAvailableFontFamilyNames,
-    kCTFontDisplayNameAttribute, kCTFontFamilyNameAttribute, kCTFontNameAttribute,
-    kCTFontTraitsAttribute, kCTFontURLAttribute,
+    CTFont, CTFontCollection, CTFontDescriptor, CTFontManagerCopyAvailableFontFamilyNames,
+    kCTFontDisplayNameAttribute, kCTFontFamilyNameAttribute, kCTFontFullNameKey,
+    kCTFontNameAttribute, kCTFontTraitsAttribute, kCTFontURLAttribute,
 };
 use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use style::Atom;
@@ -86,12 +86,16 @@ where
     };
     let descriptors = unsafe { descriptors.cast_unchecked::<CTFontDescriptor>() };
     for descriptor in descriptors.iter() {
-        // The display name is the full font name, localized.
+        // The display name is the full font name localized to the user's
+        // language; the font's own full name is the one the specification
+        // matches against, so both count.
+        let font = unsafe { CTFont::with_font_descriptor(&descriptor, 0.0, std::ptr::null()) };
         let names: Vec<String> = [unsafe { kCTFontDisplayNameAttribute }, unsafe {
             kCTFontNameAttribute
         }]
         .into_iter()
         .filter_map(|attribute| string(&*descriptor, attribute))
+        .chain(unsafe { font.name(kCTFontFullNameKey) }.map(|name| name.to_string()))
         .collect();
         let Some(family_name) = string(&*descriptor, unsafe { kCTFontFamilyNameAttribute }) else {
             continue;
