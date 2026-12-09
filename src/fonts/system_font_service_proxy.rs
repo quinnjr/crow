@@ -161,11 +161,14 @@ impl SystemFontServiceProxy {
 
         let Ok(face) = response_port.recv() else {
             let font_thread_has_closed = self.sender.send(SystemFontServiceMessage::Ping).is_err();
-            assert!(
-                font_thread_has_closed,
-                "Failed to receive a response from live font cache"
-            );
-            panic!("SystemFontService has already exited.");
+            if font_thread_has_closed {
+                panic!("SystemFontService has already exited.");
+            }
+            // The service is alive, so the thread that indexes local faces
+            // ended without answering, as it would if reading a face panicked.
+            // No face can be found then; that is not worth crashing for, nor,
+            // as a later lookup starts a new index, worth caching.
+            return None;
         };
 
         let face = face.map(|face| (FontTemplateRef::new(face.template), face.family_name));
