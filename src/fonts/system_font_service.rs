@@ -72,7 +72,9 @@ impl LocalFontFaceIndex {
 /// one that waits for a final answer while indexing goes on is sent to the
 /// returned sender, and answered when its face is indexed or indexing ends.
 /// The thread ends once it has indexed every face and the sender is dropped.
-fn spawn_local_font_face_index() -> (mpsc::Sender<LocalFontFaceRequest>, Arc<LocalFontFaceIndex>) {
+/// `None` if the thread could not be started.
+fn spawn_local_font_face_index()
+-> Option<(mpsc::Sender<LocalFontFaceRequest>, Arc<LocalFontFaceIndex>)> {
     let (sender, receiver) = mpsc::channel::<LocalFontFaceRequest>();
     let index = Arc::new(LocalFontFaceIndex::default());
     let thread_index = index.clone();
@@ -109,8 +111,8 @@ fn spawn_local_font_face_index() -> (mpsc::Sender<LocalFontFaceRequest>, Arc<Loc
                 let _ = result_sender.send(index.look_up(&name));
             }
         })
-        .expect("Thread spawning failed");
-    (sender, index)
+        .ok()?;
+    Some((sender, index))
 }
 
 #[derive(Default, MallocSizeOf)]
@@ -352,7 +354,8 @@ impl SystemFontService {
     #[servo_tracing::instrument(skip_all)]
     fn refresh_local_families(&mut self) {
         self.local_families.clear();
-        self.local_font_faces = Some(spawn_local_font_face_index());
+        // If indexing cannot start, `local()` finds nothing.
+        self.local_font_faces = spawn_local_font_face_index();
         for_each_available_family(|family_name| {
             self.local_families
                 .families

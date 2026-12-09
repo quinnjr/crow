@@ -13,11 +13,11 @@ use fontconfig_sys::constants::{
     FC_WIDTH_ULTRACONDENSED, FC_WIDTH_ULTRAEXPANDED,
 };
 use fontconfig_sys::{
-    FcChar8, FcConfigDestroy, FcConfigGetCurrent, FcConfigGetFonts, FcConfigReference,
-    FcConfigSubstitute, FcDefaultSubstitute, FcFontMatch, FcFontSetDestroy, FcFontSetList,
-    FcMatchPattern, FcNameParse, FcObjectSetAdd, FcObjectSetCreate, FcObjectSetDestroy, FcPattern,
-    FcPatternAddString, FcPatternCreate, FcPatternDestroy, FcPatternGetInteger, FcPatternGetString,
-    FcResultMatch, FcSetSystem,
+    FcChar8, FcConfigGetCurrent, FcConfigGetFonts, FcConfigSubstitute, FcDefaultSubstitute,
+    FcFontList, FcFontMatch, FcFontSetDestroy, FcFontSetList, FcMatchPattern, FcNameParse,
+    FcObjectSetAdd, FcObjectSetCreate, FcObjectSetDestroy, FcPattern, FcPatternAddString,
+    FcPatternCreate, FcPatternDestroy, FcPatternGetInteger, FcPatternGetString, FcResultMatch,
+    FcSetSystem,
 };
 use fonts_traits::{FontTemplate, FontTemplateDescriptor, LocalFontIdentifier};
 use icu_locale_core::subtags::language;
@@ -197,16 +197,28 @@ where
 {
     unsafe {
         // This runs on its own thread, alongside fontconfig calls on others,
-        // so hold a reference to the configuration for the walk: one of those
-        // calls may replace the current configuration, which would otherwise
-        // free the font set walked here.
-        let config = FcConfigReference(ptr::null_mut());
-        if config.is_null() {
-            return;
+        // so walk a copy of the font list that it owns, rather than the
+        // configuration's own set, which one of those calls could free by
+        // replacing the configuration.
+        let pattern = FcPatternCreate();
+        let object_set = FcObjectSetCreate();
+        for object in [
+            FC_FILE,
+            FC_INDEX,
+            FC_WEIGHT,
+            FC_WIDTH,
+            FC_SLANT,
+            FC_FONTFORMAT,
+            FC_FAMILY,
+            FC_FULLNAME,
+            FC_POSTSCRIPT_NAME,
+        ] {
+            FcObjectSetAdd(object_set, object.as_ptr() as *mut c_char);
         }
-        let font_set = FcConfigGetFonts(config, FcSetSystem);
+        let font_set = FcFontList(ptr::null_mut(), pattern, object_set);
+        FcObjectSetDestroy(object_set);
+        FcPatternDestroy(pattern);
         if font_set.is_null() {
-            FcConfigDestroy(config);
             return;
         }
         for index in 0..((*font_set).nfont as isize) {
@@ -229,7 +241,7 @@ where
                 callback(names, template, family_names);
             }
         }
-        FcConfigDestroy(config);
+        FcFontSetDestroy(font_set);
     }
 }
 

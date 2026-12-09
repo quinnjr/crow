@@ -52,6 +52,19 @@ pub fn set(mut preferences: Preferences) {
     // rest of them, so all of them share it, whoever wrote the preferences.
     // A key already chosen is kept, so that setting preferences built before it
     // was chosen (such as defaults) does not change it within the session.
+    //
+    // First, return under a read lock if nothing would change, so that a
+    // caller still holding a `get()` guard does not deadlock on a no-op.
+    {
+        let current = PREFERENCES.read().unwrap();
+        // As below, a key already chosen is kept.
+        if preferences.privacy_fingerprinting_key == 0 {
+            preferences.privacy_fingerprinting_key = current.privacy_fingerprinting_key;
+        }
+        if preferences.privacy_fingerprinting_key != 0 && preferences.diff(&current).is_empty() {
+            return;
+        }
+    }
     // Holding the write lock from here until the preferences are stored means
     // two threads setting preferences at once cannot each choose a key.
     let mut current = PREFERENCES.write().unwrap();

@@ -1677,10 +1677,10 @@ impl CanvasState {
         // naming it differently or falling back to it from many web fonts. Web
         // fonts are left out: their metrics come from their files, not the
         // machine, and a page can make as many of them, with whatever names, as
-        // it likes. The first font counts too: the ascent, descent, and
-        // baselines come from it, even if it draws none of the text, as for an
-        // empty string. The fonts are only looked at with protection on, as
-        // measuring text is a hot path.
+        // it likes. The first font counts only if it draws some of the text,
+        // or there is none; the ascent, descent and baselines come from it and
+        // have their own factors keyed by it. The fonts are only looked at
+        // with protection on, as measuring text is a hot path.
         let protection = text_metrics_protection(global, &text, font.descriptor.pt_size.0, || {
             let system_font_hash = |font: &FontRef| {
                 if !matches!(*font.identifier(), FontIdentifier::Local(_)) {
@@ -1696,10 +1696,19 @@ impl CanvasState {
                     stable_fingerprint_hash(0, identity.as_bytes())
                 }))
             };
-            let mut hashes: Vec<u64> = runs
-                .iter()
-                .filter_map(|run| run.font.as_ref())
-                .chain(std::iter::once(&font))
+            // The fonts that draw the runs, or the first font if there are
+            // none: counting the first font when it draws nothing would let a
+            // page get a new factor for the same text by naming another
+            // system font first.
+            let run_fonts: Vec<&FontRef> =
+                runs.iter().filter_map(|run| run.font.as_ref()).collect();
+            let text_fonts_drawn = if run_fonts.is_empty() {
+                vec![&font]
+            } else {
+                run_fonts.clone()
+            };
+            let mut hashes: Vec<u64> = text_fonts_drawn
+                .into_iter()
                 .filter_map(system_font_hash)
                 .collect();
             hashes.sort_unstable();
@@ -1707,15 +1716,14 @@ impl CanvasState {
             let text_fonts = hashes.iter().fold(0, |key, hash| {
                 stable_fingerprint_hash(key, &hash.to_le_bytes())
             });
-            // The size of each run's font, in order: a font synthesized from
-            // the same face at another size, as for small caps, has the same
-            // PostScript name, and would otherwise share the factor.
-            let run_sizes = runs
-                .iter()
-                .filter_map(|run| run.font.as_ref())
-                .fold(0, |key, font| {
-                    stable_fingerprint_hash(key, &font.descriptor.pt_size.0.to_le_bytes())
-                });
+            // The descriptor of each run's font, in order: its size, weight,
+            // width, style, variant and variations. A face drawn at another
+            // size, as for synthesized small caps, with synthesized bold, or at
+            // another point of its variation axes, has the same PostScript
+            // name but other metrics, and would otherwise share the factor.
+            let run_sizes = run_fonts.iter().fold(0, |key, font| {
+                stable_fingerprint_hash(key, format!("{:?}", font.descriptor).as_bytes())
+            });
             (text_fonts, system_font_hash(&font).unwrap_or(0), run_sizes)
         });
 
