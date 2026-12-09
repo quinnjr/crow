@@ -6,9 +6,9 @@ use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::default::Default;
 use std::hash::{Hash, Hasher};
-use std::iter;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::{iter, thread};
 
 use app_units::Au;
 use content_security_policy::Violation;
@@ -62,7 +62,7 @@ use crate::font_feature_values::{
     ResolvedFontVariantAlternates,
 };
 use crate::font_store::{CrossThreadFontStore, FontStore};
-use crate::system_font_service_proxy::SystemFontServiceProxy;
+use crate::system_font_service_proxy::{LocalFace, SystemFontServiceProxy};
 use crate::{FontData, LowercaseFontFamilyName, SkrifaFont, font_visibility};
 
 static SMALL_CAPS_SCALE_FACTOR: f32 = 0.8; // Matches FireFox (see gfxFont.h)
@@ -757,6 +757,19 @@ impl FontContext {
     }
 }
 
+/// The face a `local()` source found, if the font allowlist allows any of the
+/// names of its family, with those names. They are the names family matching
+/// accepts on this platform, so the two agree: every name fontconfig lists,
+/// and on other platforms the one name they list the family under.
+fn visible_local_face(face: Option<LocalFace>) -> Option<(FontTemplateRef, Vec<Atom>)> {
+    face.filter(|(_, family_names)| {
+        family_names
+            .iter()
+            .any(|family_name| font_visibility::is_family_visible(family_name))
+    })
+    .map(|(template, family_names)| (template, family_names.into_iter().map(Atom::from).collect()))
+}
+
 /// Tracks the progress of loading a single `@font-face` rule by trying all specified
 /// sources in order.
 #[derive(MallocSizeOf)]
@@ -1176,35 +1189,24 @@ impl FontContext {
         // <https://drafts.csswg.org/css-fonts/#src-desc>: a `local()` name is the
         // full font name or the PostScript name of a single face. A face whose
         // family the font allowlist hides is not found.
-        let sources_transformed = sources
-            .iter()
-            .filter_map(|source| {
-                if let Source::Local(face_name) = source {
-                    Some(face_name)
-                } else {
-                    None
-                }
-            })
-            .map(|face_name| {
-                let face = self
-                    .system_font_service_proxy
-                    .find_local_font_face(&face_name.name)
-                    .filter(|(_, family_names)| {
-                        // Visible if the allowlist allows any of the family's
-                        // names, as family matching accepts any of them.
-                        family_names
-                            .iter()
-                            .any(|family_name| font_visibility::is_family_visible(family_name))
-                    })
-                    .map(|(template, family_names)| {
-                        (template, family_names.into_iter().map(Atom::from).collect())
-                    });
-                (face_name.name.clone(), face)
-            });
+        let mut local_fonts = FxHashMap::default();
+        let mut pending = Vec::new();
+        for source in &sources {
+            let Source::Local(face_name) = source else {
+                continue;
+            };
+            match self
+                .system_font_service_proxy
+                .find_local_font_face(&face_name.name, false)
+            {
+                Some(face) => {
+                    local_fonts.insert(face_name.name.clone(), visible_local_face(face));
+                },
+                None => pending.push(face_name.name.clone()),
+            }
+        }
 
-        let local_fonts = FxHashMap::from_iter(sources_transformed);
-
-        self.process_next_web_font_source(WebFontDownloadState::new(
+        let mut state = WebFontDownloadState::new(
             webview_id,
             self.clone(),
             css_font_face_descriptors,
@@ -1212,7 +1214,33 @@ impl FontContext {
             sources,
             local_fonts,
             document_context.clone(),
-        ));
+        );
+        if pending.is_empty() {
+            self.process_next_web_font_source(state);
+            return;
+        }
+
+        // The installed faces are still being indexed, and some `local()`
+        // names have not been found yet. Wait for the final answers on another
+        // thread rather than stall this one, and go on loading from there, so
+        // that whether a `local()` source matches does not depend on how soon
+        // after startup the page loaded.
+        let this = self.clone();
+        thread::Builder::new()
+            .name("LocalFontLookup".to_owned())
+            .spawn(move || {
+                for face_name in pending {
+                    let face = this
+                        .system_font_service_proxy
+                        .find_local_font_face(&face_name, true)
+                        .flatten();
+                    state
+                        .local_fonts
+                        .insert(face_name, visible_local_face(face));
+                }
+                this.process_next_web_font_source(state);
+            })
+            .expect("Thread spawning failed");
     }
 
     pub(crate) fn process_next_web_font_source(

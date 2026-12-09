@@ -148,10 +148,14 @@ impl SystemFontServiceProxy {
     /// The system font face whose full name or PostScript name is `name`, ignoring
     /// ASCII case, as a `@font-face` `local()` source names it, with the names
     /// of its family.
-    pub fn find_local_font_face(&self, name: &str) -> Option<LocalFace> {
+    ///
+    /// `None` if the installed faces are still being indexed and none named
+    /// `name` has been found yet, unless `wait`, in which case this waits for
+    /// the final answer.
+    pub fn find_local_font_face(&self, name: &str, wait: bool) -> Option<Option<LocalFace>> {
         let key = name.to_ascii_lowercase();
         if let Some(face) = self.local_font_faces.lock().get(&key).cloned() {
-            return face;
+            return Some(face);
         }
 
         let (response_chan, response_port) =
@@ -159,6 +163,7 @@ impl SystemFontServiceProxy {
         self.sender
             .send(SystemFontServiceMessage::GetLocalFontFace(
                 name.to_owned(),
+                wait,
                 response_chan,
             ))
             .expect("failed to send message to system font service");
@@ -172,16 +177,15 @@ impl SystemFontServiceProxy {
             // ended without answering, as it would if reading a face panicked.
             // No face can be found then, now or later; that is not worth
             // crashing for.
-            return None;
+            return Some(None);
         };
 
         let face = face.map(|face| (FontTemplateRef::new(face.template), face.family_names));
-        // An answer given before the installed faces were all indexed may
-        // change, so ask again next time.
-        if complete {
-            self.local_font_faces.lock().insert(key, face.clone());
+        if !complete {
+            return None;
         }
-        face
+        self.local_font_faces.lock().insert(key, face.clone());
+        Some(face)
     }
 
     pub fn find_matching_font_templates(

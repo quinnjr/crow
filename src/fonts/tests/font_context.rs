@@ -141,7 +141,7 @@ mod font_context {
                         break;
                     },
                     // The mock has no system fonts to name.
-                    SystemFontServiceMessage::GetLocalFontFace(_, result_sender) => {
+                    SystemFontServiceMessage::GetLocalFontFace(_, _, result_sender) => {
                         let _ = result_sender.send(LocalFontFaceLookup {
                             face: None,
                             complete: true,
