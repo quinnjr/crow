@@ -92,10 +92,13 @@ pub(crate) enum TextMetricsProtection {
     Off,
     /// Scale each quantity by its own factor.
     Scale([f64; 12]),
-    /// Round each quantity to a whole pixel. Used where the top-level site is not
+    /// Round each quantity to a multiple of this many pixels: a sixteenth of
+    /// the font size, and at least one. Used where the top-level site is not
     /// known: factors keyed per global could be averaged away by creating many
-    /// globals, while rounding gives the same result every time.
-    Round,
+    /// globals, while rounding gives the same result every time. The grid
+    /// grows with the font size, so measuring huge text does not make the
+    /// rounding negligible.
+    Round(f64),
 }
 
 impl TextMetricsProtection {
@@ -103,7 +106,7 @@ impl TextMetricsProtection {
         match self {
             Self::Off => value,
             Self::Scale(factors) => value * factors[metric],
-            Self::Round => value.round(),
+            Self::Round(grid) => (value / grid).round() * grid,
         }
     }
 }
@@ -142,7 +145,8 @@ pub(crate) fn text_metrics_protection(
         return TextMetricsProtection::Off;
     }
     if !site_known {
-        return TextMetricsProtection::Round;
+        // `size` is in app units, 60 to a pixel.
+        return TextMetricsProtection::Round((f64::from(size) / 60.0 / 16.0).max(1.0));
     }
     let (text_fonts, first_font) = fonts();
     let size = stable_fingerprint_hash(0, &size.to_le_bytes());

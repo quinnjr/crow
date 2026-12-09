@@ -82,16 +82,25 @@ impl WebGLTransformFeedback {
         }
     }
 
-    pub(crate) fn new(cx: &mut JSContext, context: &WebGLRenderingContext) -> DomRoot<Self> {
+    /// A new transform feedback object, or `None` if GL could not make one.
+    /// GL reports that as object 0, which is the default object, and an object
+    /// for it would be the default under another name.
+    pub(crate) fn maybe_new(
+        cx: &mut JSContext,
+        context: &WebGLRenderingContext,
+    ) -> Option<DomRoot<Self>> {
         let (sender, receiver) = webgl_channel().unwrap();
         context.send_command(WebGLCommand::CreateTransformFeedback(sender));
         let id = receiver.recv().unwrap();
+        if id == 0 {
+            return None;
+        }
 
-        reflect_dom_object(
+        Some(reflect_dom_object(
             cx,
             Box::new(WebGLTransformFeedback::new_inherited(context, id)),
             &*context.global(),
-        )
+        ))
     }
 
     /// The default transform feedback object, which is bound when no other is:

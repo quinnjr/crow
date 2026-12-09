@@ -4801,7 +4801,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         &self,
         cx: &mut JSContext,
     ) -> Option<DomRoot<WebGLTransformFeedback>> {
-        Some(WebGLTransformFeedback::new(cx, &self.base))
+        WebGLTransformFeedback::maybe_new(cx, &self.base)
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.15>

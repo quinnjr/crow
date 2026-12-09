@@ -1710,21 +1710,52 @@ impl CanvasState {
             (text_fonts, system_font_hash(&font).unwrap_or(0))
         });
 
+        // Protection scales what system fonts draw: the advance and the
+        // bounding box of each run in a system font, relative to the run's
+        // start, each by its own factor. What web fonts draw is left exact: a
+        // page makes them, and scaling them by the factor of the system fonts
+        // in the same text would let it solve for that factor, by measuring
+        // the same text with two web fonts of known, different advances.
+        let mut shaping_advance = 0.0;
         let mut total_advance = 0.0;
-        let shaped_runs: Vec<_> = runs
-            .into_iter()
-            .filter_map(|unshaped_text_run| {
-                let text_run = unshaped_text_run.into_shaped_text_run(total_advance)?;
-                total_advance += text_run.advance;
-                Some(text_run)
-            })
-            .collect();
-
-        let bounding_box = shaped_runs
-            .iter()
-            .map(|text_run| text_run.bounds)
-            .reduce(|a, b| a.union(&b))
-            .unwrap_or_default();
+        let mut edges: Option<[f64; 4]> = None;
+        for unshaped_text_run in runs {
+            let system_font = unshaped_text_run
+                .font
+                .as_ref()
+                .is_some_and(|font| matches!(*font.identifier(), FontIdentifier::Local(_)));
+            let Some(text_run) = unshaped_text_run.into_shaped_text_run(shaping_advance) else {
+                continue;
+            };
+            let start = shaping_advance as f64;
+            shaping_advance += text_run.advance;
+            let scale = |metric, value| {
+                if system_font {
+                    protection.apply(metric, value)
+                } else {
+                    value
+                }
+            };
+            let bounds = text_run.bounds;
+            // Left, right, bottom, top.
+            let run_edges = [
+                total_advance + scale(1, bounds.min_x() - start),
+                total_advance + scale(2, bounds.max_x() - start),
+                scale(4, bounds.min_y()),
+                scale(3, bounds.max_y()),
+            ];
+            total_advance += scale(0, text_run.advance as f64);
+            edges = Some(match edges {
+                None => run_edges,
+                Some(edges) => [
+                    edges[0].min(run_edges[0]),
+                    edges[1].max(run_edges[1]),
+                    edges[2].min(run_edges[2]),
+                    edges[3].max(run_edges[3]),
+                ],
+            });
+        }
+        let [min_x, max_x, min_y, max_y] = edges.unwrap_or_default();
 
         let baseline = font.baseline().unwrap_or_else(|| FontBaseline {
             hanging_baseline: (ascent * HANGING_BASELINE_DEFAULT) as f32,
@@ -1737,11 +1768,6 @@ impl CanvasState {
         // anchor-relative values instead would multiply values the page can
         // choose, by measuring with another `textAlign` or `textBaseline`, by
         // one factor, which dividing would cancel.
-        let total_advance = protection.apply(0, total_advance as f64);
-        let min_x = protection.apply(1, bounding_box.min_x());
-        let max_x = protection.apply(2, bounding_box.max_x());
-        let max_y = protection.apply(3, bounding_box.max_y());
-        let min_y = protection.apply(4, bounding_box.min_y());
         let ascent = protection.apply(5, ascent);
         let descent = protection.apply(6, descent);
         let hanging_baseline = protection.apply(9, baseline.hanging_baseline as f64);
