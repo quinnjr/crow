@@ -13,10 +13,11 @@ use fontconfig_sys::constants::{
     FC_WIDTH_ULTRACONDENSED, FC_WIDTH_ULTRAEXPANDED,
 };
 use fontconfig_sys::{
-    FcChar8, FcConfigGetCurrent, FcConfigGetFonts, FcConfigSubstitute, FcDefaultSubstitute,
-    FcFontMatch, FcFontSetDestroy, FcFontSetList, FcMatchPattern, FcNameParse, FcObjectSetAdd,
-    FcObjectSetCreate, FcObjectSetDestroy, FcPattern, FcPatternAddString, FcPatternCreate,
-    FcPatternDestroy, FcPatternGetInteger, FcPatternGetString, FcResultMatch, FcSetSystem,
+    FcChar8, FcConfigDestroy, FcConfigGetCurrent, FcConfigGetFonts, FcConfigReference,
+    FcConfigSubstitute, FcDefaultSubstitute, FcFontMatch, FcFontSetDestroy, FcFontSetList,
+    FcMatchPattern, FcNameParse, FcObjectSetAdd, FcObjectSetCreate, FcObjectSetDestroy, FcPattern,
+    FcPatternAddString, FcPatternCreate, FcPatternDestroy, FcPatternGetInteger, FcPatternGetString,
+    FcResultMatch, FcSetSystem,
 };
 use fonts_traits::{FontTemplate, FontTemplateDescriptor, LocalFontIdentifier};
 use icu_locale_core::subtags::language;
@@ -195,8 +196,17 @@ where
     F: FnMut(Vec<String>, FontTemplate, Vec<String>),
 {
     unsafe {
-        let font_set = FcConfigGetFonts(FcConfigGetCurrent(), FcSetSystem);
+        // This runs on its own thread, alongside fontconfig calls on others,
+        // so hold a reference to the configuration for the walk: one of those
+        // calls may replace the current configuration, which would otherwise
+        // free the font set walked here.
+        let config = FcConfigReference(ptr::null_mut());
+        if config.is_null() {
+            return;
+        }
+        let font_set = FcConfigGetFonts(config, FcSetSystem);
         if font_set.is_null() {
+            FcConfigDestroy(config);
             return;
         }
         for index in 0..((*font_set).nfont as isize) {
@@ -219,6 +229,7 @@ where
                 callback(names, template, family_names);
             }
         }
+        FcConfigDestroy(config);
     }
 }
 

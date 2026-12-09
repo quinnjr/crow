@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use fonts_traits::{SystemFontServiceMessage, SystemFontServiceProxySender};
+use fonts_traits::{LocalFontFaceLookup, SystemFontServiceMessage, SystemFontServiceProxySender};
 use hashlink::LruCache;
 use log::debug;
 use malloc_size_of_derive::MallocSizeOf;
@@ -163,7 +163,7 @@ impl SystemFontServiceProxy {
             ))
             .expect("failed to send message to system font service");
 
-        let Ok(face) = response_port.recv() else {
+        let Ok(LocalFontFaceLookup { face, complete }) = response_port.recv() else {
             let font_thread_has_closed = self.sender.send(SystemFontServiceMessage::Ping).is_err();
             if font_thread_has_closed {
                 panic!("SystemFontService has already exited.");
@@ -176,7 +176,11 @@ impl SystemFontServiceProxy {
         };
 
         let face = face.map(|face| (FontTemplateRef::new(face.template), face.family_names));
-        self.local_font_faces.lock().insert(key, face.clone());
+        // An answer given before the installed faces were all indexed may
+        // change, so ask again next time.
+        if complete {
+            self.local_font_faces.lock().insert(key, face.clone());
+        }
         face
     }
 

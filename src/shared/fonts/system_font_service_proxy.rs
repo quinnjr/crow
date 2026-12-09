@@ -24,7 +24,7 @@ pub enum SystemFontServiceMessage {
         GenericSender<Vec<FontTemplate>>,
     ),
     /// Find the system font face that a `@font-face` `local()` source names.
-    GetLocalFontFace(String, GenericSender<Option<LocalFontFace>>),
+    GetLocalFontFace(String, GenericSender<LocalFontFaceLookup>),
     GetFontInstance(
         PainterId,
         FontIdentifier,
@@ -40,6 +40,17 @@ pub enum SystemFontServiceMessage {
     CollectMemoryReport(ReportsChan),
     Exit(GenericSender<()>),
     Ping,
+}
+
+/// The answer to a `local()` lookup.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct LocalFontFaceLookup {
+    /// The face found, if any.
+    pub face: Option<LocalFontFace>,
+    /// Whether the answer is final. A lookup made while the installed faces
+    /// are still being indexed is answered from those indexed so far, so as
+    /// not to stall the page; finding no face then may change.
+    pub complete: bool,
 }
 
 /// A system font face found by name, for a `@font-face` `local()` source.

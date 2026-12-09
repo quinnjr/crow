@@ -11,7 +11,8 @@ use std::thread;
 use app_units::Au;
 use fonts_traits::{
     FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LocalFontFace,
-    LowercaseFontFamilyName, SystemFontServiceMessage, SystemFontServiceProxySender,
+    LocalFontFaceLookup, LowercaseFontFamilyName, SystemFontServiceMessage,
+    SystemFontServiceProxySender,
 };
 use malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
 use malloc_size_of_derive::MallocSizeOf;
@@ -36,29 +37,30 @@ use crate::platform::font_list::{
 };
 
 /// A `local()` name, and where to send the face it names.
-type LocalFontFaceRequest = (String, GenericSender<Option<LocalFontFace>>);
+type LocalFontFaceRequest = (String, GenericSender<LocalFontFaceLookup>);
 
 /// Spawn a thread that indexes the installed faces by full font name and
 /// PostScript name, in ASCII lowercase, and answers `local()` lookups from the
 /// index, so that a name that matches nothing costs a hash lookup, not a pass
-/// over every face. Lookups made while it indexes are answered as
-/// soon as their face is indexed. It ends when the returned sender is dropped.
+/// over every face. Lookups made while it indexes are answered from the faces
+/// indexed so far, marked incomplete if none matched. It ends when the
+/// returned sender is dropped.
 fn spawn_local_font_face_index() -> mpsc::Sender<LocalFontFaceRequest> {
     let (sender, receiver) = mpsc::channel::<LocalFontFaceRequest>();
     thread::Builder::new()
         .name("LocalFontFaces".to_owned())
         .spawn(move || {
-            let mut faces = FxHashMap::default();
-            // Lookups that arrived while indexing, by lowercase name. Each is
-            // answered as soon as its face is indexed, so a page waits for the
-            // whole index only for a name that matches nothing. Such a name
-            // is not answered early: whether a `local()` source matched would
-            // then depend on how soon after startup the page loaded.
-            let mut waiting: Vec<(String, GenericSender<Option<LocalFontFace>>)> = Vec::new();
+            let mut faces: FxHashMap<String, LocalFontFace> = FxHashMap::default();
+            let answer = |faces: &FxHashMap<String, LocalFontFace>,
+                          (name, result_sender): LocalFontFaceRequest,
+                          complete: bool| {
+                let face = faces.get(&name.to_ascii_lowercase()).cloned();
+                // A face found is final: the first face with a name keeps it.
+                let complete = complete || face.is_some();
+                let _ = result_sender.send(LocalFontFaceLookup { face, complete });
+            };
             for_each_local_font_face(|names, template, family_names| {
                 for name in names {
-                    // The first face with a name keeps it, so an early answer
-                    // is the one the finished index would give.
                     faces
                         .entry(name.to_ascii_lowercase())
                         .or_insert_with(|| LocalFontFace {
@@ -66,24 +68,15 @@ fn spawn_local_font_face_index() -> mpsc::Sender<LocalFontFaceRequest> {
                             family_names: family_names.clone(),
                         });
                 }
-                waiting.extend(
-                    receiver
-                        .try_iter()
-                        .map(|(name, result_sender)| (name.to_ascii_lowercase(), result_sender)),
-                );
-                waiting.retain(|(name, result_sender)| {
-                    let Some(face) = faces.get(name) else {
-                        return true;
-                    };
-                    let _ = result_sender.send(Some(face.clone()));
-                    false
-                });
+                // Answer lookups made while indexing from the faces indexed so
+                // far, rather than stall the page that made them until every
+                // installed face has been read.
+                for request in receiver.try_iter() {
+                    answer(&faces, request, false);
+                }
             });
-            for (name, result_sender) in waiting {
-                let _ = result_sender.send(faces.get(&name).cloned());
-            }
-            for (name, result_sender) in receiver {
-                let _ = result_sender.send(faces.get(&name.to_ascii_lowercase()).cloned());
+            for request in receiver {
+                answer(&faces, request, true);
             }
         })
         .expect("Thread spawning failed");
@@ -141,8 +134,8 @@ pub struct SystemFontService {
     /// faces by name and answers them. Indexing reads every face, and on some
     /// platforms every font file, so it runs on its own thread, not holding up
     /// other requests here, and starts when the font list is read, so that the
-    /// index is usually ready before a page asks: a page waiting for it would
-    /// stall its script or layout thread. `None` once that thread has ended
+    /// index is usually ready before a page asks; one that asks sooner is not
+    /// kept waiting. `None` once that thread has ended
     /// without answering, as when reading a face panicked; it is not started
     /// again, as it would fail the same way, and `local()` then finds nothing.
     #[ignore_malloc_size_of = "A channel"]
@@ -302,16 +295,20 @@ impl SystemFontService {
     fn find_local_font_face(
         &mut self,
         name: String,
-        result_sender: GenericSender<Option<LocalFontFace>>,
+        result_sender: GenericSender<LocalFontFaceLookup>,
     ) {
+        let none = LocalFontFaceLookup {
+            face: None,
+            complete: true,
+        };
         let Some(index) = &self.local_font_faces else {
-            let _ = result_sender.send(None);
+            let _ = result_sender.send(none);
             return;
         };
         if let Err(mpsc::SendError((_, result_sender))) = index.send((name, result_sender)) {
             // The indexing thread is gone, so no face can be found.
             self.local_font_faces = None;
-            let _ = result_sender.send(None);
+            let _ = result_sender.send(none);
         }
     }
 

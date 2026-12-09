@@ -456,11 +456,12 @@ impl FontContext {
                 // A `local()` source was checked against the font allowlist when
                 // it loaded; check it again, in case the allowlist has changed.
                 matching_templates.retain(|template| {
-                    template
-                        .borrow()
-                        .local_family_name
-                        .as_ref()
-                        .is_none_or(|family| font_visibility::is_family_visible(family))
+                    let template = template.borrow();
+                    template.local_family_names.is_empty() ||
+                        template
+                            .local_family_names
+                            .iter()
+                            .any(|family| font_visibility::is_family_visible(family))
                 });
                 matching_templates.sort_unstable_by_key(|template| {
                     template
@@ -763,7 +764,7 @@ pub(crate) struct WebFontDownloadState {
     webview_id: Option<WebViewId>,
     css_font_face_descriptors: CSSFontFaceDescriptors,
     remaining_sources: Vec<Source>,
-    local_fonts: FxHashMap<Atom, Option<(FontTemplateRef, Atom)>>,
+    local_fonts: FxHashMap<Atom, Option<(FontTemplateRef, Vec<Atom>)>>,
     #[conditional_malloc_size_of]
     pub(crate) font_context: Arc<FontContext>,
     initiator: WebFontLoadInitiator,
@@ -777,7 +778,7 @@ impl WebFontDownloadState {
         css_font_face_descriptors: CSSFontFaceDescriptors,
         initiator: WebFontLoadInitiator,
         sources: Vec<Source>,
-        local_fonts: FxHashMap<Atom, Option<(FontTemplateRef, Atom)>>,
+        local_fonts: FxHashMap<Atom, Option<(FontTemplateRef, Vec<Atom>)>>,
         document_context: WebFontDocumentContext,
     ) -> WebFontDownloadState {
         WebFontDownloadState {
@@ -1188,13 +1189,15 @@ impl FontContext {
                 let face = self
                     .system_font_service_proxy
                     .find_local_font_face(&face_name.name)
-                    .and_then(|(template, family_names)| {
+                    .filter(|(_, family_names)| {
                         // Visible if the allowlist allows any of the family's
                         // names, as family matching accepts any of them.
-                        let family_name = family_names
-                            .into_iter()
-                            .find(|family_name| font_visibility::is_family_visible(family_name))?;
-                        Some((template, Atom::from(family_name)))
+                        family_names
+                            .iter()
+                            .any(|family_name| font_visibility::is_family_visible(family_name))
+                    })
+                    .map(|(template, family_names)| {
+                        (template, family_names.into_iter().map(Atom::from).collect())
                     });
                 (face_name.name.clone(), face)
             });
@@ -1233,10 +1236,10 @@ impl FontContext {
                     .get(&local_face_name.name)
                     .cloned()
                     .flatten()
-                    .and_then(|(local_template, local_family_name)| {
+                    .and_then(|(local_template, local_family_names)| {
                         let template = FontTemplate::new_for_local_web_font(
                             local_template,
-                            local_family_name,
+                            local_family_names,
                             &state.css_font_face_descriptors,
                             state.initiator.font_face_rule().cloned(),
                         )

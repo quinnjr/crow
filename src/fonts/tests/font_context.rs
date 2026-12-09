@@ -17,8 +17,8 @@ mod font_context {
     use fonts::{
         FallbackFontSelectionOptions, FontContext, FontDescriptor, FontFamilyDescriptor,
         FontIdentifier, FontSearchScope, FontTemplate, FontTemplateDescriptor, FontTemplates,
-        LocalFontIdentifier, SkrifaFont, SystemFontServiceMessage, SystemFontServiceProxy,
-        SystemFontServiceProxySender, fallback_font_families,
+        LocalFontFaceLookup, LocalFontIdentifier, SkrifaFont, SystemFontServiceMessage,
+        SystemFontServiceProxy, SystemFontServiceProxySender, fallback_font_families,
     };
     use icu_locale_core::subtags::Language;
     use net_traits::ResourceThreads;
@@ -142,7 +142,10 @@ mod font_context {
                     },
                     // The mock has no system fonts to name.
                     SystemFontServiceMessage::GetLocalFontFace(_, result_sender) => {
-                        let _ = result_sender.send(None);
+                        let _ = result_sender.send(LocalFontFaceLookup {
+                            face: None,
+                            complete: true,
+                        });
                     },
                     SystemFontServiceMessage::PrefetchFontKeys(_) => {},
                     SystemFontServiceMessage::Ping => {},
