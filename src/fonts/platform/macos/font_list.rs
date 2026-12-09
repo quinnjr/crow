@@ -9,7 +9,7 @@ use icu_locale_core::subtags::language;
 use log::debug;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFSet, CFString, CFType, CFURL};
 use objc2_core_text::{
-    CTFont, CTFontCollection, CTFontDescriptor, CTFontManagerCopyAvailableFontFamilyNames,
+    CTFontCollection, CTFontDescriptor, CTFontManagerCopyAvailableFontFamilyNames,
     kCTFontDisplayNameAttribute, kCTFontFamilyNameAttribute, kCTFontNameAttribute,
     kCTFontTraitsAttribute, kCTFontURLAttribute,
 };
@@ -68,45 +68,41 @@ pub(crate) fn font_template_for_local_font_descriptor(
     ))
 }
 
-/// The installed face whose full name or PostScript name is `name`, ignoring
-/// ASCII case, and the name of its family, for a `@font-face` `local()` source.
-/// <https://drafts.csswg.org/css-fonts/#src-desc>
-pub(crate) fn find_local_font_face(name: &str) -> Option<(FontTemplate, String)> {
-    let named = |descriptor: &CTFontDescriptor, attribute: &CFString| {
+/// Calls `callback` with the full font names and PostScript names of each
+/// installed face, its template, and the name of its family, for matching
+/// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
+pub(crate) fn for_each_local_font_face<F>(mut callback: F)
+where
+    F: FnMut(Vec<String>, FontTemplate, String),
+{
+    let string = |descriptor: &CTFontDescriptor, attribute: &CFString| {
         unsafe { descriptor.attribute(attribute) }
             .and_then(|value| value.downcast::<CFString>().ok())
-            .is_some_and(|value| value.to_string().eq_ignore_ascii_case(name))
+            .map(|value| value.to_string())
     };
-    let face = |descriptor: CFRetained<CTFontDescriptor>| -> Option<(FontTemplate, String)> {
-        let font = unsafe { CTFont::with_font_descriptor(&descriptor, 0.0, std::ptr::null()) };
-        let family_name = unsafe { font.family_name() }.to_string();
-        Some((
-            font_template_for_local_font_descriptor(descriptor)?,
-            family_name,
-        ))
-    };
-
-    // CoreText looks a name up as a PostScript name, and resolves to some face
-    // even when none has it, so check the face it resolves to.
-    let descriptor =
-        unsafe { CTFontDescriptor::with_name_and_size(&CFString::from_str(name), 0.0) };
-    if let Some(matched) = unsafe { descriptor.matching_font_descriptor(None) } &&
-        named(&*matched, unsafe { kCTFontNameAttribute })
-    {
-        return face(matched);
-    }
-
-    // Otherwise, a full name: look through every available face.
     let collection = unsafe { CTFontCollection::from_available_fonts(None) };
-    let descriptors = unsafe { collection.matching_font_descriptors() }?;
+    let Some(descriptors) = (unsafe { collection.matching_font_descriptors() }) else {
+        return;
+    };
     let descriptors = unsafe { descriptors.cast_unchecked::<CTFontDescriptor>() };
-    descriptors
-        .iter()
-        .find(|descriptor| {
-            named(&**descriptor, unsafe { kCTFontDisplayNameAttribute }) ||
-                named(&**descriptor, unsafe { kCTFontNameAttribute })
-        })
-        .and_then(face)
+    for descriptor in descriptors.iter() {
+        // The display name is the full font name, localized.
+        let names: Vec<String> = [unsafe { kCTFontDisplayNameAttribute }, unsafe {
+            kCTFontNameAttribute
+        }]
+        .into_iter()
+        .filter_map(|attribute| string(&*descriptor, attribute))
+        .collect();
+        let Some(family_name) = string(&*descriptor, unsafe { kCTFontFamilyNameAttribute }) else {
+            continue;
+        };
+        if names.is_empty() {
+            continue;
+        }
+        if let Some(template) = font_template_for_local_font_descriptor(descriptor) {
+            callback(names, template, family_name);
+        }
+    }
 }
 
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)

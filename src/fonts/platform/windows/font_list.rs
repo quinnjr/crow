@@ -28,29 +28,32 @@ where
     }
 }
 
-/// The installed face whose full name or PostScript name is `name`, ignoring
-/// ASCII case, and the name of its family, for a `@font-face` `local()` source.
-/// <https://drafts.csswg.org/css-fonts/#src-desc>
-pub(crate) fn find_local_font_face(name: &str) -> Option<(FontTemplate, String)> {
+/// Calls `callback` with the full font names and PostScript names of each
+/// installed face, its template, and the name of its family, for matching
+/// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
+pub(crate) fn for_each_local_font_face<F>(mut callback: F)
+where
+    F: FnMut(Vec<String>, FontTemplate, String),
+{
     let system_fc = FontCollection::system();
     for family in system_fc.families_iter() {
+        let Ok(family_name) = family.family_name() else {
+            continue;
+        };
         for i in 0..family.get_font_count() {
             let Ok(font) = family.font(i) else {
                 continue;
             };
-            let is_named = [
+            let names: Vec<String> = [
                 InformationalStringId::FullName,
                 InformationalStringId::PostscriptName,
             ]
             .into_iter()
             .filter_map(|id| font.informational_string(id))
-            .any(|value| value.eq_ignore_ascii_case(name));
-            if !is_named {
+            .collect();
+            if names.is_empty() {
                 continue;
             }
-            let Ok(family_name) = family.family_name() else {
-                continue;
-            };
             let template = FontTemplate::new(
                 FontIdentifier::Local(LocalFontIdentifier {
                     font_descriptor: Arc::new(font.to_descriptor()),
@@ -58,10 +61,9 @@ pub(crate) fn find_local_font_face(name: &str) -> Option<(FontTemplate, String)>
                 font_template_descriptor_from_font(&font),
                 None,
             );
-            return Some((template, family_name));
+            callback(names, template, family_name.clone());
         }
     }
-    None
 }
 
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)

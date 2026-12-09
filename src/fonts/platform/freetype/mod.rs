@@ -29,56 +29,58 @@ pub use self::ohos::font_list;
 
 mod library_handle;
 
-/// The listed face whose full name or PostScript name is `name`, ignoring
-/// ASCII case, and the name of its family, for a `@font-face` `local()`
-/// source, found by reading the `name` table of every listed face. For font
-/// lists that do not index faces by name.
+/// Calls `callback` with the full font names and PostScript names of each
+/// listed face, its template, and the name of its family, for matching
+/// `@font-face` `local()` sources, by reading the `name` table of every listed
+/// face. For font lists that do not record those names.
 /// <https://drafts.csswg.org/css-fonts/#src-desc>
 #[cfg(any(target_os = "android", target_env = "ohos", ohos_mock))]
-pub(crate) fn find_local_font_face_in_name_tables(
-    name: &str,
-) -> Option<(fonts_traits::FontTemplate, String)> {
+pub(crate) fn for_each_local_font_face_in_name_tables<F>(mut callback: F)
+where
+    F: FnMut(Vec<String>, fonts_traits::FontTemplate, String),
+{
     let mut families = Vec::new();
     font_list::for_each_available_family(|family| families.push(family.to_owned()));
-    families.into_iter().find_map(|family| {
-        let mut found = None;
+    for family in families {
         font_list::for_each_variation(&family, |template| {
-            if found.is_none() && face_is_named(&template, name) {
-                found = Some(template);
+            let names = face_names(&template);
+            if !names.is_empty() {
+                callback(names, template, family.clone());
             }
         });
-        found.map(|template| (template, family))
-    })
+    }
 }
 
+/// The full font names and PostScript names in the `name` table of the face
+/// that `template` describes.
 #[cfg(any(target_os = "android", target_env = "ohos", ohos_mock))]
-fn face_is_named(template: &fonts_traits::FontTemplate, name: &str) -> bool {
+fn face_names(template: &fonts_traits::FontTemplate) -> Vec<String> {
     use read_fonts::types::NameId;
     use read_fonts::{FileRef, TableProvider};
 
     let fonts_traits::FontIdentifier::Local(identifier) = template.identifier() else {
-        return false;
+        return Vec::new();
     };
     let Ok(file) = std::fs::File::open(&*identifier.path) else {
-        return false;
+        return Vec::new();
     };
     // SAFETY: the map is only read here, and system font files are not
     // expected to change while it is.
     let Ok(data) = (unsafe { memmap2::Mmap::map(&file) }) else {
-        return false;
+        return Vec::new();
     };
     let font = match FileRef::new(data.as_ref()) {
         Ok(FileRef::Font(font)) => font,
         Ok(FileRef::Collection(collection)) => {
             match collection.get(u32::from(identifier.face_index)) {
                 Ok(font) => font,
-                Err(_) => return false,
+                Err(_) => return Vec::new(),
             }
         },
-        Err(_) => return false,
+        Err(_) => return Vec::new(),
     };
     let Ok(names) = font.name() else {
-        return false;
+        return Vec::new();
     };
     names
         .name_record()
@@ -90,5 +92,6 @@ fn face_is_named(template: &fonts_traits::FontTemplate, name: &str) -> bool {
             )
         })
         .filter_map(|record| record.string(names.string_data()).ok())
-        .any(|value| value.to_string().eq_ignore_ascii_case(name))
+        .map(|value| value.to_string())
+        .collect()
 }

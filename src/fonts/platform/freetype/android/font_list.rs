@@ -425,10 +425,14 @@ where
     }
 }
 
-/// The listed face whose full name or PostScript name is `name`, ignoring
-/// ASCII case, and the name of its family, for a `@font-face` `local()` source.
-pub(crate) fn find_local_font_face(name: &str) -> Option<(FontTemplate, String)> {
-    crate::platform::freetype::find_local_font_face_in_name_tables(name)
+/// Calls `callback` with the full font names and PostScript names of each
+/// listed face, its template, and the name of its family, for matching
+/// `@font-face` `local()` sources.
+pub(crate) fn for_each_local_font_face<F>(callback: F)
+where
+    F: FnMut(Vec<String>, FontTemplate, String),
+{
+    crate::platform::freetype::for_each_local_font_face_in_name_tables(callback)
 }
 
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)

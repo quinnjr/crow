@@ -30,7 +30,7 @@ use webrender_api::{
 
 use crate::font_store::FontStore;
 use crate::platform::font_list::{
-    default_system_generic_font_family, find_local_font_face, for_each_available_family,
+    default_system_generic_font_family, for_each_available_family, for_each_local_font_face,
     for_each_variation,
 };
 
@@ -81,9 +81,11 @@ pub struct SystemFontService {
     /// [`SystemFontService`] will fetch a new batch.
     free_font_instance_keys: FxHashMap<PainterId, Vec<FontInstanceKey>>,
 
-    /// The faces found for `local()` names, keyed by the name in ASCII
-    /// lowercase, as matching ignores ASCII case.
-    local_font_faces: FxHashMap<String, Option<LocalFontFace>>,
+    /// The installed faces by full font name and PostScript name, in ASCII
+    /// lowercase, as `local()` matching ignores ASCII case. Built on the first
+    /// `local()` lookup after the font list is read, so that a name that
+    /// matches nothing costs a hash lookup, not a pass over every face.
+    local_font_faces: Option<FxHashMap<String, LocalFontFace>>,
 }
 
 impl SystemFontService {
@@ -106,7 +108,7 @@ impl SystemFontService {
                     generic_fonts: Default::default(),
                     free_font_keys: Default::default(),
                     free_font_instance_keys: Default::default(),
-                    local_font_faces: Default::default(),
+                    local_font_faces: None,
                 };
 
                 cache.refresh_local_families();
@@ -239,19 +241,29 @@ impl SystemFontService {
     #[servo_tracing::instrument(skip_all)]
     fn find_local_font_face(&mut self, name: String) -> Option<LocalFontFace> {
         self.local_font_faces
-            .entry(name.to_ascii_lowercase())
-            .or_insert_with(|| {
-                find_local_font_face(&name).map(|(template, family_name)| LocalFontFace {
-                    template,
-                    family_name,
-                })
+            .get_or_insert_with(|| {
+                let mut faces = FxHashMap::default();
+                for_each_local_font_face(|names, template, family_name| {
+                    for name in names {
+                        // The first face with a name keeps it.
+                        faces
+                            .entry(name.to_ascii_lowercase())
+                            .or_insert_with(|| LocalFontFace {
+                                template: template.clone(),
+                                family_name: family_name.clone(),
+                            });
+                    }
+                });
+                faces
             })
-            .clone()
+            .get(&name.to_ascii_lowercase())
+            .cloned()
     }
 
     #[servo_tracing::instrument(skip_all)]
     fn refresh_local_families(&mut self) {
         self.local_families.clear();
+        self.local_font_faces = None;
         for_each_available_family(|family_name| {
             self.local_families
                 .families

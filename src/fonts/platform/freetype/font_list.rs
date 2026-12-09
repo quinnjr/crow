@@ -185,96 +185,61 @@ unsafe fn template_from_pattern(font: *mut FcPattern) -> Option<FontTemplate> {
     }
 }
 
-/// The installed face whose full name or PostScript name is `name`, ignoring
-/// ASCII case, and the name of its family, for a `@font-face` `local()` source.
-/// <https://drafts.csswg.org/css-fonts/#src-desc>
-pub(crate) fn find_local_font_face(name: &str) -> Option<(FontTemplate, String)> {
-    let name = CString::new(name).ok()?;
-    // SAFETY: the name objects are fontconfig's own constants.
+/// Calls `callback` with the full font names and PostScript names of each
+/// installed face, its template, and the name of its family, for matching
+/// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
+pub(crate) fn for_each_local_font_face<F>(mut callback: F)
+where
+    F: FnMut(Vec<String>, FontTemplate, String),
+{
     unsafe {
-        find_local_font_face_by(FC_FULLNAME, &name)
-            .or_else(|| find_local_font_face_by(FC_POSTSCRIPT_NAME, &name))
+        let font_set = FcConfigGetFonts(FcConfigGetCurrent(), FcSetSystem);
+        if font_set.is_null() {
+            return;
+        }
+        for index in 0..((*font_set).nfont as isize) {
+            let font = *(*font_set).fonts.offset(index);
+            // FreeType cannot load bitmap fonts.
+            if !pattern_has_string(font, FC_FONTFORMAT, |format| {
+                matches!(format, b"TrueType" | b"CFF" | b"Type 1")
+            }) {
+                continue;
+            }
+            let mut names = pattern_strings(font, FC_FULLNAME);
+            names.extend(pattern_strings(font, FC_POSTSCRIPT_NAME));
+            let Some(family_name) = pattern_strings(font, FC_FAMILY).into_iter().next() else {
+                continue;
+            };
+            if names.is_empty() {
+                continue;
+            }
+            if let Some(template) = template_from_pattern(font) {
+                callback(names, template, family_name);
+            }
+        }
     }
 }
 
+/// The values of the string `object` of `font` that are valid UTF-8.
+///
 /// # Safety
 ///
-/// `object` must name a string object of fontconfig patterns.
-unsafe fn find_local_font_face_by(object: &CStr, name: &CStr) -> Option<(FontTemplate, String)> {
+/// `font` must be a valid pattern.
+unsafe fn pattern_strings(font: *mut FcPattern, object: &CStr) -> Vec<String> {
+    let mut strings = Vec::new();
     unsafe {
-        let config = FcConfigGetCurrent();
-        let mut font_set = FcConfigGetFonts(config, FcSetSystem);
-        let pattern = FcPatternCreate();
-        if pattern.is_null() {
-            log::error!("Failed to create FcPattern");
-            return None;
-        }
-        if FcPatternAddString(
-            pattern,
-            object.as_ptr() as *mut c_char,
-            name.as_ptr() as *const FcChar8,
-        ) == 0
+        let mut value: *mut FcChar8 = ptr::null_mut();
+        let mut index: c_int = 0;
+        while FcPatternGetString(font, object.as_ptr() as *mut c_char, index, &mut value) ==
+            FcResultMatch
         {
-            FcPatternDestroy(pattern);
-            return None;
-        }
-        let object_set = FcObjectSetCreate();
-        if object_set.is_null() {
-            FcPatternDestroy(pattern);
-            log::error!("Failed to create FcObjectSet");
-            return None;
-        }
-        for added in [
-            object,
-            FC_FILE,
-            FC_INDEX,
-            FC_WEIGHT,
-            FC_SLANT,
-            FC_WIDTH,
-            FC_FAMILY,
-            FC_FONTFORMAT,
-        ] {
-            FcObjectSetAdd(object_set, added.as_ptr() as *mut c_char);
-        }
-
-        let matches = FcFontSetList(config, &mut font_set, 1, pattern, object_set);
-        let mut found = None;
-        if !matches.is_null() {
-            for index in 0..((*matches).nfont as isize) {
-                let font = *(*matches).fonts.offset(index);
-                // fontconfig compares names ignoring case; check that it was
-                // only ASCII case.
-                if !pattern_has_string(font, object, |value| {
-                    value.eq_ignore_ascii_case(name.to_bytes())
-                }) {
-                    continue;
-                }
-                // FreeType cannot load bitmap fonts.
-                if !pattern_has_string(font, FC_FONTFORMAT, |format| {
-                    matches!(format, b"TrueType" | b"CFF" | b"Type 1")
-                }) {
-                    continue;
-                }
-                let mut family: *mut FcChar8 = ptr::null_mut();
-                if FcPatternGetString(font, FC_FAMILY.as_ptr() as *mut c_char, 0, &mut family) !=
-                    FcResultMatch
-                {
-                    continue;
-                }
-                let Ok(family) = CStr::from_ptr(family as *const c_char).to_str() else {
-                    continue;
-                };
-                if let Some(template) = template_from_pattern(font) {
-                    found = Some((template, family.to_owned()));
-                    break;
-                }
+            if let Ok(string) = CStr::from_ptr(value as *const c_char).to_str() {
+                strings.push(string.to_owned());
             }
-            FcFontSetDestroy(matches);
+            index += 1;
         }
-        FcPatternDestroy(pattern);
-        FcObjectSetDestroy(object_set);
-        found
     }
+    strings
 }
 
 /// Whether any value of the string `object` of `font` satisfies `predicate`.
@@ -472,7 +437,19 @@ mod tests {
     };
     use libc::c_char;
 
-    use super::{find_local_font_face, pattern_has_string};
+    use super::{for_each_local_font_face, pattern_has_string};
+
+    /// The family of the face named `name`, ignoring ASCII case, as the system
+    /// font service's index finds it.
+    fn find_local_font_face(name: &str) -> Option<String> {
+        let mut found = None;
+        for_each_local_font_face(|names, _, family_name| {
+            if found.is_none() && names.iter().any(|face| face.eq_ignore_ascii_case(name)) {
+                found = Some(family_name);
+            }
+        });
+        found
+    }
 
     /// The full name and PostScript name of an installed scalable face.
     fn some_named_face() -> Option<(String, String)> {
@@ -516,7 +493,7 @@ mod tests {
         ] {
             let found = find_local_font_face(&name);
             assert!(found.is_some(), "no face named {name:?}");
-            assert!(!found.unwrap().1.is_empty(), "no family for {name:?}");
+            assert!(!found.unwrap().is_empty(), "no family for {name:?}");
         }
         assert!(find_local_font_face("No Such Face Name 7f3a").is_none());
     }

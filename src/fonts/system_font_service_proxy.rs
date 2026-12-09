@@ -71,8 +71,9 @@ pub struct SystemFontServiceProxy {
     sender: GenericSender<SystemFontServiceMessage>,
     templates: RwLock<HashMap<FontTemplateCacheKey, Vec<FontTemplateRef>>>,
     /// The faces found for `local()` names, keyed by the name in ASCII
-    /// lowercase, with the name of each face's family.
-    local_font_faces: RwLock<HashMap<String, Option<(FontTemplateRef, String)>>>,
+    /// lowercase, with the name of each face's family. Bounded, as a page can
+    /// name as many faces as it likes.
+    local_font_faces: Mutex<LruCache<String, Option<(FontTemplateRef, String)>>>,
     system_font_cache: Mutex<LruCache<FontCacheKey, Option<FontRef>>>,
     skrifa_fonts: RwLock<HashMap<FontIdentifier, SkrifaFontCacheEntry>>,
 }
@@ -82,7 +83,7 @@ impl SystemFontServiceProxy {
         Self {
             sender: sender.0.clone(),
             templates: Default::default(),
-            local_font_faces: Default::default(),
+            local_font_faces: Mutex::new(LruCache::new(SYSTEM_FONT_CACHE_CAPACITY)),
             system_font_cache: Mutex::new(LruCache::new(SYSTEM_FONT_CACHE_CAPACITY)),
             skrifa_fonts: Default::default(),
         }
@@ -143,7 +144,7 @@ impl SystemFontServiceProxy {
     /// its family.
     pub fn find_local_font_face(&self, name: &str) -> Option<(FontTemplateRef, String)> {
         let key = name.to_ascii_lowercase();
-        if let Some(face) = self.local_font_faces.read().get(&key).cloned() {
+        if let Some(face) = self.local_font_faces.lock().get(&key).cloned() {
             return face;
         }
 
@@ -166,7 +167,7 @@ impl SystemFontServiceProxy {
         };
 
         let face = face.map(|face| (FontTemplateRef::new(face.template), face.family_name));
-        self.local_font_faces.write().insert(key, face.clone());
+        self.local_font_faces.lock().insert(key, face.clone());
         face
     }
 
