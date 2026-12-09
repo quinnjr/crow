@@ -79,6 +79,11 @@ pub(crate) fn protect_readback(global: &GlobalScope, snapshot: &mut Snapshot) {
     fingerprint_protection(global).apply_to_snapshot(snapshot);
 }
 
+/// The `TextMetrics` values that come from the first font alone, not the
+/// text: the font bounding box, em height and baselines. The em height values
+/// use the font bounding box factors.
+const TEXT_INDEPENDENT_METRICS: [usize; 7] = [5, 6, 7, 8, 9, 10, 11];
+
 /// How to protect each of the twelve `TextMetrics` values, numbered in the order
 /// `TextMetrics::new` takes them.
 pub(crate) enum TextMetricsProtection {
@@ -102,12 +107,17 @@ impl TextMetricsProtection {
 }
 
 /// How to protect the `TextMetrics` values of `text`: by factors, one per value,
-/// unless the top-level site is not known. `font` gives a stable hash of the
-/// system fonts that draw the text, without their sizes (a page could
-/// otherwise measure at many sizes and average); it is only called when
-/// protection is on. See
-/// `pixels::text_metrics_noise_scale`. Each value has its own factor, so that
-/// dividing one by another does not cancel the noise.
+/// unless the top-level site is not known. `fonts` gives stable hashes, without
+/// sizes (a page could otherwise measure at many sizes and average), of the
+/// system fonts that draw the text, and of the first font, which alone sets
+/// the values that do not depend on the text; it is only called when
+/// protection is on. See `pixels::text_metrics_noise_scale`. Each value has
+/// its own factor, so that dividing one by another does not cancel the noise.
+///
+/// The values that come from the first font alone, the font bounding box,
+/// em height and baselines, get factors that do not depend on the text:
+/// varying from string to string, they would show that protection is on, and
+/// give a page as many samples of one true value as it liked.
 ///
 /// This defeats hashing of exact canvas text metrics, but not comparing them
 /// with the unprotected width of the same text laid out in the DOM. Font
@@ -117,7 +127,7 @@ impl TextMetricsProtection {
 pub(crate) fn text_metrics_protection(
     global: &GlobalScope,
     text: &str,
-    font: impl FnOnce() -> u64,
+    fonts: impl FnOnce() -> (u64, u64),
 ) -> TextMetricsProtection {
     let (protection, site_known) = protection_and_site_known(global);
     if protection.is_off() {
@@ -126,10 +136,15 @@ pub(crate) fn text_metrics_protection(
     if !site_known {
         return TextMetricsProtection::Round;
     }
-    let font = font();
+    let (text_fonts, first_font) = fonts();
     let text = stable_fingerprint_hash(0, text.as_bytes());
     TextMetricsProtection::Scale(std::array::from_fn(|metric| {
-        protection.text_metrics_scale(font, stable_fingerprint_hash(text, &[metric as u8]))
+        if TEXT_INDEPENDENT_METRICS.contains(&metric) {
+            protection.text_metrics_scale(first_font, stable_fingerprint_hash(0, &[metric as u8]))
+        } else {
+            protection
+                .text_metrics_scale(text_fonts, stable_fingerprint_hash(text, &[metric as u8]))
+        }
     }))
 }
 

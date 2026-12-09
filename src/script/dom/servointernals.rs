@@ -94,6 +94,7 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
     fn PreferenceList(&self) -> Vec<USVString> {
         Preferences::all_fields()
             .into_iter()
+            .filter(|name| *name != FINGERPRINTING_SECRET)
             .map(|s| USVString::from(s.to_string()))
             .collect()
     }
@@ -114,7 +115,7 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
         name: USVString,
         rval: MutableHandleValue,
     ) -> Fallible<()> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         let pref = Preferences::default().get_value(&name);
@@ -206,9 +207,11 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
 /// The secret behind every site's fingerprinting key. A page that read it
 /// could work out the keys of other sites, and one that set it could choose
-/// them, so here it is neither read nor set, and reads as not existing.
+/// them, so here it is neither listed, read nor set, and reads as not existing.
+const FINGERPRINTING_SECRET: &str = "privacy_fingerprinting_key";
+
 fn is_fingerprinting_secret(name: &USVString) -> bool {
-    name.0 == "privacy_fingerprinting_key"
+    name.0 == FINGERPRINTING_SECRET
 }
 
 impl RoutedPromiseListener<crate::DomTypeHolder, MemoryReportResult> for ServoInternals {

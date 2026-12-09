@@ -115,10 +115,11 @@ pub struct SystemFontService {
     free_font_instance_keys: FxHashMap<PainterId, Vec<FontInstanceKey>>,
 
     /// Where to send `local()` lookups: the thread that indexes the installed
-    /// faces by name and answers them, spawned when the font list is read so
-    /// that the index is usually ready by the first lookup. Indexing reads
-    /// every face, and on some platforms every font file, so it does not hold
-    /// up other requests here.
+    /// faces by name and answers them. Indexing reads every face, and on some
+    /// platforms every font file, so it runs on its own thread, not holding up
+    /// other requests here, and only once a page uses `local()`: the first such
+    /// lookup in a session waits for it, rather than every session paying for
+    /// an index most never use.
     #[ignore_malloc_size_of = "A channel"]
     local_font_faces: Option<mpsc::Sender<LocalFontFaceRequest>>,
 }
@@ -291,7 +292,7 @@ impl SystemFontService {
     #[servo_tracing::instrument(skip_all)]
     fn refresh_local_families(&mut self) {
         self.local_families.clear();
-        self.local_font_faces = Some(spawn_local_font_face_index());
+        self.local_font_faces = None;
         for_each_available_family(|family_name| {
             self.local_families
                 .families

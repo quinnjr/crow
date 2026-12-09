@@ -359,23 +359,41 @@ fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
 /// Domain separator, so the per-text offset is independent of the per-font one.
 const TEXT_NOISE_DOMAIN: u64 = 0x7465_7874_6e6f_6973;
 
+/// Domain separator, so the per-font spread is independent of the per-font
+/// base offset and sign.
+const TEXT_SPREAD_DOMAIN: u64 = 0x7370_7265_6164_7478;
+
+/// A number in [0, 1) from the top 53 bits of `bits`.
+fn unit_interval(bits: u64) -> f64 {
+    (bits >> 11) as f64 / (1u64 << 53) as f64
+}
+
 /// The factor by which to scale a `measureText` metric. `text` is a hash of
 /// the string and of which metric it is, and `font` a hash of the font. Its
 /// offset from 1 has a sign and a base of 0.1% to 0.3% chosen per font, so
-/// averaging many strings in one font leaves a bias, plus 0% to 0.1% more
-/// chosen per string and metric, so dividing two measurements in one font, or
-/// two metrics of one measurement, does not cancel out. The parts never cancel each
-/// other, and the offset is large enough that rounding to the 1/60 px layout
-/// grid does not undo it for text wider than about 8 px.
+/// averaging many strings in one font leaves a bias, plus a part chosen per
+/// string and metric, so dividing two measurements in one font, or two
+/// metrics of one measurement, does not cancel out. The per-string part is 0
+/// to a spread of 0.05% to 0.15%, also chosen per font. The parts never
+/// cancel each other, and the offset is large enough that rounding to the
+/// 1/60 px layout grid does not undo it for text wider than about 8 px.
+///
+/// The base and spread take any value in their ranges, not a few public
+/// steps: measuring many strings of one true width W shows W·(1 ± base) and,
+/// from the largest minus the smallest, W·spread, which with both unknown
+/// does not give W.
 ///
 /// This defeats hashing exact metrics. Measuring many strings and solving for
 /// per-glyph widths can still estimate them, and text laid out in the page is
 /// not scaled at all; font detection is what the font allowlist is for.
 pub fn text_metrics_noise_scale(key: u64, font: u64, text: u64) -> f64 {
     let font_bits = splitmix64(key ^ splitmix64(font));
+    let spread_bits = splitmix64(font_bits ^ TEXT_SPREAD_DOMAIN);
     let text_bits = splitmix64(key ^ TEXT_NOISE_DOMAIN ^ splitmix64(font ^ splitmix64(text)));
-    let magnitude = (10 + font_bits % 21) as f64 * 1e-4 + (text_bits % 101) as f64 * 1e-5;
-    if font_bits & (1 << 63) == 0 {
+    let base = 1e-3 + unit_interval(font_bits) * 2e-3;
+    let spread = 0.5e-3 + unit_interval(spread_bits) * 1e-3;
+    let magnitude = base + (text_bits % 101) as f64 / 100.0 * spread;
+    if spread_bits & 1 == 0 {
         1.0 + magnitude
     } else {
         1.0 - magnitude
@@ -961,12 +979,35 @@ mod test {
                 let scale = text_metrics_noise_scale(3, font, text);
                 assert_eq!(scale, text_metrics_noise_scale(3, font, text));
                 let offset = (scale - 1.0).abs();
-                assert!((0.999e-3..=4.001e-3).contains(&offset), "{scale}");
+                assert!((0.999e-3..=4.501e-3).contains(&offset), "{scale}");
                 // A 20 px width moves by at least one 1/60 px layout unit.
                 let width = 20.0 * scale;
                 assert_ne!((width * 60.0_f64).round() / 60.0, 20.0, "{scale}");
             }
         }
+    }
+
+    #[test]
+    fn text_scale_spread_does_not_reveal_the_true_value() {
+        // Across many strings of one true width, the largest factor minus the
+        // smallest is the font's spread, which differs by font and key rather
+        // than being a public constant that would give the width away.
+        let spread = |key, font| {
+            let scales: Vec<f64> = (0..5000)
+                .map(|text| text_metrics_noise_scale(key, font, text))
+                .collect();
+            let max = scales.iter().copied().fold(f64::MIN, f64::max);
+            let min = scales.iter().copied().fold(f64::MAX, f64::min);
+            max - min
+        };
+        let spreads: Vec<f64> = (0..20).map(|key| spread(key, 1)).collect();
+        for (index, a) in spreads.iter().enumerate() {
+            assert!((0.499e-3..=1.501e-3).contains(a), "{a}");
+            for b in &spreads[index + 1..] {
+                assert!((a - b).abs() > 1e-9, "{a} {b}");
+            }
+        }
+        assert!((spread(3, 1) - spread(3, 2)).abs() > 1e-9);
     }
 
     #[test]

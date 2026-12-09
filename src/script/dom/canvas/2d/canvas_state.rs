@@ -1682,28 +1682,32 @@ impl CanvasState {
         // empty string. The fonts are only looked at with protection on, as
         // measuring text is a hot path.
         let protection = text_metrics_protection(global, &text, || {
+            let system_font_hash = |font: &FontRef| {
+                if !matches!(*font.identifier(), FontIdentifier::Local(_)) {
+                    return None;
+                }
+                // The PostScript name is stable across builds and font paths,
+                // so an embedder that stores the fingerprinting key keeps its
+                // results.
+                Some(font.fingerprint_hash(|font| {
+                    let identity = font
+                        .postscript_name()
+                        .unwrap_or_else(|| format!("{:?}", *font.identifier()));
+                    stable_fingerprint_hash(0, identity.as_bytes())
+                }))
+            };
             let mut hashes: Vec<u64> = runs
                 .iter()
                 .filter_map(|run| run.font.as_ref())
                 .chain(std::iter::once(&font))
-                .filter(|font| matches!(*font.identifier(), FontIdentifier::Local(_)))
-                .map(|font| {
-                    // The PostScript name is stable across builds and font paths,
-                    // so an embedder that stores the fingerprinting key keeps its
-                    // results.
-                    font.fingerprint_hash(|font| {
-                        let identity = font
-                            .postscript_name()
-                            .unwrap_or_else(|| format!("{:?}", *font.identifier()));
-                        stable_fingerprint_hash(0, identity.as_bytes())
-                    })
-                })
+                .filter_map(system_font_hash)
                 .collect();
             hashes.sort_unstable();
             hashes.dedup();
-            hashes.iter().fold(0, |key, hash| {
+            let text_fonts = hashes.iter().fold(0, |key, hash| {
                 stable_fingerprint_hash(key, &hash.to_le_bytes())
-            })
+            });
+            (text_fonts, system_font_hash(&font).unwrap_or(0))
         });
 
         let mut total_advance = 0.0;
