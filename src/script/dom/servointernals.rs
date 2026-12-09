@@ -100,7 +100,7 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn PreferenceType(&self, name: USVString) -> Fallible<USVString> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         let type_name = Preferences::type_of(&name).split("::").last().unwrap();
@@ -142,7 +142,7 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn GetBoolPreference(&self, name: USVString) -> Fallible<bool> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         if let PrefValue::Bool(b) = prefs::get().get_value(&name) {
@@ -153,7 +153,7 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn GetIntPreference(&self, name: USVString) -> Fallible<i64> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         if let PrefValue::Int(i) = prefs::get().get_value(&name) {
@@ -164,7 +164,7 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn GetStringPreference(&self, name: USVString) -> Fallible<USVString> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         if let PrefValue::Str(s) = prefs::get().get_value(&name) {
@@ -206,7 +206,7 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
 
 /// The secret behind every site's fingerprinting key. A page that read it
 /// could work out the keys of other sites, and one that set it could choose
-/// them, so it is neither read nor set here.
+/// them, so here it is neither read nor set, and reads as not existing.
 fn is_fingerprinting_secret(name: &USVString) -> bool {
     name.0 == "privacy_fingerprinting_key"
 }

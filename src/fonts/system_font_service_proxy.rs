@@ -72,7 +72,9 @@ pub struct SystemFontServiceProxy {
     templates: RwLock<HashMap<FontTemplateCacheKey, Vec<FontTemplateRef>>>,
     /// The faces found for `local()` names, keyed by the name in ASCII
     /// lowercase, with the name of each face's family. Bounded, as a page can
-    /// name as many faces as it likes.
+    /// name as many faces as it likes. Misses are kept too: the service reads
+    /// the font list once, when it starts, so its answer for a name never
+    /// changes.
     local_font_faces: Mutex<LruCache<String, Option<(FontTemplateRef, String)>>>,
     system_font_cache: Mutex<LruCache<FontCacheKey, Option<FontRef>>>,
     skrifa_fonts: RwLock<HashMap<FontIdentifier, SkrifaFontCacheEntry>>,

@@ -644,10 +644,6 @@ impl WebGLRenderingContext {
         self.default_fb_readbuffer.set(buffer);
     }
 
-    /// Whether `readPixels` reads from a surface without alpha: the drawing
-    /// buffer of a context created with `alpha: false`, as `alpha_mode` from
-    /// the WebGL thread says, or a framebuffer object whose read attachment
-    /// has no alpha channel.
     /// The layout `layout` of pixels read back with `alpha_mode`, marked
     /// premultiplied when they come from a premultiplied drawing buffer. A
     /// framebuffer object holds whatever its shaders wrote.
@@ -671,6 +667,10 @@ impl WebGLRenderingContext {
         }
     }
 
+    /// Whether `readPixels` reads from a surface without alpha: the drawing
+    /// buffer of a context created with `alpha: false`, as `alpha_mode` from
+    /// the WebGL thread says, or a framebuffer object whose read attachment
+    /// has no alpha channel.
     pub(crate) fn reads_opaque_pixels(&self, alpha_mode: SnapshotAlphaMode) -> bool {
         match self.read_framebuffer() {
             None => alpha_mode == SnapshotAlphaMode::Opaque,
