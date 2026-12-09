@@ -176,6 +176,8 @@ fn read_pixels_noise_layout(
         flip_bit: 0,
         swap_red_blue: false,
         special_mask,
+        // `read_pixels_layout` says whether they are premultiplied.
+        premultiplied: false,
     }
 }
 
@@ -668,10 +670,13 @@ impl WebGL2RenderingContext {
         let (src, alpha_mode) = receiver.recv().unwrap();
         let src = fingerprint_protection(&self.global()).protect_pixels(
             &src,
-            read_pixels_noise_layout(
-                pixel_type,
-                dst_array_type.byte_size().unwrap_or(1),
-                elements_per_pixel,
+            self.base.read_pixels_layout(
+                read_pixels_noise_layout(
+                    pixel_type,
+                    dst_array_type.byte_size().unwrap_or(1),
+                    elements_per_pixel,
+                ),
+                alpha_mode,
             ),
             self.base.reads_opaque_pixels(alpha_mode),
         );
@@ -710,6 +715,7 @@ impl WebGL2RenderingContext {
         let (src, alpha_mode) = receiver.recv().unwrap();
         let mut src = src.to_vec();
         let opaque = self.base.reads_opaque_pixels(alpha_mode);
+        let layout = self.base.read_pixels_layout(layout, alpha_mode);
         protection.apply_to_pixels(&mut src, layout, opaque);
 
         let src_row_bytes = src_rect.size.width as usize * bytes_per_pixel;
@@ -1821,7 +1827,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         let copy_bytes = copy_count * src_elem_size;
 
         let dst_byte_offset = dst_byte_offset as usize;
-        if dst_byte_offset + copy_bytes > bound_buffer.capacity() ||
+        // The offset can be as large as `i64::MAX`, so the sum can overflow.
+        if dst_byte_offset
+            .checked_add(copy_bytes)
+            .is_none_or(|dst_end| dst_end > bound_buffer.capacity()) ||
             src_byte_offset + copy_bytes > src_data.len()
         {
             return self.base.webgl_error(InvalidValue);
@@ -1870,8 +1879,14 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             return self.base.webgl_error(InvalidOperation);
         };
 
-        let read_until = read_offset + size;
-        let write_until = write_offset + size;
+        // The offsets and size can be as large as `i64::MAX`, so the sums
+        // can overflow.
+        let (Some(read_until), Some(write_until)) = (
+            read_offset.checked_add(size),
+            write_offset.checked_add(size),
+        ) else {
+            return self.base.webgl_error(InvalidValue);
+        };
         if read_until as usize > read_buffer.capacity() ||
             write_until as usize > write_buffer.capacity()
         {
@@ -1956,7 +1971,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
 
         let src_byte_offset = src_byte_offset as usize;
-        if src_byte_offset + copy_bytes > bound_buffer.capacity() ||
+        // The offset can be as large as `i64::MAX`, so the sum can overflow.
+        if src_byte_offset
+            .checked_add(copy_bytes)
+            .is_none_or(|src_end| src_end > bound_buffer.capacity()) ||
             dst_byte_offset + copy_bytes > dst_buffer.len()
         {
             return self.base.webgl_error(InvalidValue);
@@ -2612,6 +2630,17 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             .expect("readPixels pixel types map to scalar array types") *
             elements_per_pixel;
         if !accepted.contains(&(format, pixel_type)) {
+            return self.base.webgl_error(InvalidOperation);
+        }
+        // > If offset is not a multiple of the size of the type, an
+        // > INVALID_OPERATION error is generated. GL would reject the read, but
+        // > the protected path writes with `bufferSubData`, which has no such
+        // > rule, so check here for both.
+        if !dst_byte_offset.is_multiple_of(
+            array_types[0]
+                .byte_size()
+                .expect("readPixels pixel types map to scalar array types"),
+        ) {
             return self.base.webgl_error(InvalidOperation);
         }
 

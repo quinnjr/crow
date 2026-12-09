@@ -648,6 +648,29 @@ impl WebGLRenderingContext {
     /// buffer of a context created with `alpha: false`, as `alpha_mode` from
     /// the WebGL thread says, or a framebuffer object whose read attachment
     /// has no alpha channel.
+    /// The layout `layout` of pixels read back with `alpha_mode`, marked
+    /// premultiplied when they come from a premultiplied drawing buffer. A
+    /// framebuffer object holds whatever its shaders wrote.
+    pub(crate) fn read_pixels_layout(
+        &self,
+        layout: NoiseLayout,
+        alpha_mode: SnapshotAlphaMode,
+    ) -> NoiseLayout {
+        let premultiplied = self.read_framebuffer().is_none() &&
+            matches!(
+                alpha_mode,
+                SnapshotAlphaMode::Transparent {
+                    premultiplied: true
+                } | SnapshotAlphaMode::AsOpaque {
+                    premultiplied: true
+                }
+            );
+        NoiseLayout {
+            premultiplied,
+            ..layout
+        }
+    }
+
     pub(crate) fn reads_opaque_pixels(&self, alpha_mode: SnapshotAlphaMode) -> bool {
         match self.read_framebuffer() {
             None => alpha_mode == SnapshotAlphaMode::Opaque,
@@ -4408,7 +4431,7 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
         let (src, alpha_mode) = receiver.recv().unwrap();
         let src = fingerprint_protection(&self.global()).protect_pixels(
             &src,
-            NoiseLayout::RGBA8,
+            self.read_pixels_layout(NoiseLayout::RGBA8, alpha_mode),
             self.reads_opaque_pixels(alpha_mode),
         );
 

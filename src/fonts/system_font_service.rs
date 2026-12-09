@@ -5,6 +5,7 @@
 use std::borrow::ToOwned;
 use std::cell::OnceCell;
 use std::collections::HashMap;
+use std::sync::mpsc;
 use std::thread;
 
 use app_units::Au;
@@ -20,7 +21,7 @@ use profile_traits::mem::{
 };
 use profile_traits::path;
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::{self, GenericReceiver};
+use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
 use servo_base::id::PainterId;
 use servo_config::pref;
 use style::values::computed::font::{GenericFontFamily, SingleFontFamily};
@@ -33,6 +34,38 @@ use crate::platform::font_list::{
     default_system_generic_font_family, for_each_available_family, for_each_local_font_face,
     for_each_variation,
 };
+
+/// A `local()` name, and where to send the face it names.
+type LocalFontFaceRequest = (String, GenericSender<Option<LocalFontFace>>);
+
+/// Spawn a thread that indexes the installed faces by full font name and
+/// PostScript name, in ASCII lowercase, and answers `local()` lookups from the
+/// index, so that a name that matches nothing costs a hash lookup, not a pass
+/// over every face. It ends when the returned sender is dropped.
+fn spawn_local_font_face_index() -> mpsc::Sender<LocalFontFaceRequest> {
+    let (sender, receiver) = mpsc::channel::<LocalFontFaceRequest>();
+    thread::Builder::new()
+        .name("LocalFontFaces".to_owned())
+        .spawn(move || {
+            let mut faces = FxHashMap::default();
+            for_each_local_font_face(|names, template, family_name| {
+                for name in names {
+                    // The first face with a name keeps it.
+                    faces
+                        .entry(name.to_ascii_lowercase())
+                        .or_insert_with(|| LocalFontFace {
+                            template: template.clone(),
+                            family_name: family_name.clone(),
+                        });
+                }
+            });
+            for (name, result_sender) in receiver {
+                let _ = result_sender.send(faces.get(&name.to_ascii_lowercase()).cloned());
+            }
+        })
+        .expect("Thread spawning failed");
+    sender
+}
 
 #[derive(Default, MallocSizeOf)]
 struct ResolvedGenericFontFamilies {
@@ -81,11 +114,12 @@ pub struct SystemFontService {
     /// [`SystemFontService`] will fetch a new batch.
     free_font_instance_keys: FxHashMap<PainterId, Vec<FontInstanceKey>>,
 
-    /// The installed faces by full font name and PostScript name, in ASCII
-    /// lowercase, as `local()` matching ignores ASCII case. Built on the first
-    /// `local()` lookup after the font list is read, so that a name that
-    /// matches nothing costs a hash lookup, not a pass over every face.
-    local_font_faces: Option<FxHashMap<String, LocalFontFace>>,
+    /// Where to send `local()` lookups: the thread that indexes the installed
+    /// faces by name and answers them, spawned on the first lookup after the
+    /// font list is read. Indexing reads every face, and on some platforms
+    /// every font file, so it does not hold up other requests here.
+    #[ignore_malloc_size_of = "A channel"]
+    local_font_faces: Option<mpsc::Sender<LocalFontFaceRequest>>,
 }
 
 impl SystemFontService {
@@ -140,7 +174,7 @@ impl SystemFontService {
                         result_sender.send(self.get_font_templates(font_descriptor, font_family));
                 },
                 SystemFontServiceMessage::GetLocalFontFace(name, result_sender) => {
-                    let _ = result_sender.send(self.find_local_font_face(name));
+                    self.find_local_font_face(name, result_sender);
                 },
                 SystemFontServiceMessage::GetFontInstance(
                     painter_id,
@@ -238,26 +272,19 @@ impl SystemFontService {
     /// <https://drafts.csswg.org/css-fonts/#src-desc>: a `local()` name is
     /// matched against the full font name and the PostScript name of each
     /// installed face, ignoring ASCII case.
-    #[servo_tracing::instrument(skip_all)]
-    fn find_local_font_face(&mut self, name: String) -> Option<LocalFontFace> {
-        self.local_font_faces
-            .get_or_insert_with(|| {
-                let mut faces = FxHashMap::default();
-                for_each_local_font_face(|names, template, family_name| {
-                    for name in names {
-                        // The first face with a name keeps it.
-                        faces
-                            .entry(name.to_ascii_lowercase())
-                            .or_insert_with(|| LocalFontFace {
-                                template: template.clone(),
-                                family_name: family_name.clone(),
-                            });
-                    }
-                });
-                faces
-            })
-            .get(&name.to_ascii_lowercase())
-            .cloned()
+    fn find_local_font_face(
+        &mut self,
+        name: String,
+        result_sender: GenericSender<Option<LocalFontFace>>,
+    ) {
+        let index = self
+            .local_font_faces
+            .get_or_insert_with(spawn_local_font_face_index);
+        if let Err(mpsc::SendError((_, result_sender))) = index.send((name, result_sender)) {
+            // The indexing thread is gone, so no face can be found.
+            self.local_font_faces = None;
+            let _ = result_sender.send(None);
+        }
     }
 
     #[servo_tracing::instrument(skip_all)]

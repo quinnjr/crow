@@ -117,6 +117,11 @@ pub struct NoiseLayout {
     /// floats: when they are all set, the component is an infinity or NaN, and
     /// is left alone. 0 for integer types.
     pub special_mask: u32,
+    /// Whether colour is premultiplied by alpha, so that no colour element
+    /// exceeds alpha. Noise then keeps it so: an element above alpha could
+    /// only be noise. Unpremultiplied colour, and output a shader laid out as
+    /// it liked, can exceed alpha, and moves as a whole.
+    pub premultiplied: bool,
 }
 
 impl NoiseLayout {
@@ -148,6 +153,7 @@ impl NoiseLayout {
         flip_bit: 0,
         swap_red_blue: false,
         special_mask: 0,
+        premultiplied: false,
     };
 
     /// Four 8-bit elements in BGRA order.
@@ -279,9 +285,9 @@ fn is_float_special(element: &[u8], special_mask: u32) -> bool {
 /// grey stays grey and the noise does not show as one element differing from
 /// the others. An element at the end of its range in the chosen direction stays
 /// put. Alpha is a candidate when it is strictly between 0 and 255, and then
-/// stays so. A move that would turn a valid premultiplied pixel (colour no
-/// greater than alpha) into an invalid one is not made, since WebGL can read
-/// premultiplied pixels back.
+/// stays so. For a premultiplied layout, a move that would turn a valid
+/// premultiplied pixel (colour no greater than alpha) into an invalid one is
+/// not made, since WebGL can read premultiplied pixels back.
 fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
     let mut colour_indices = [0; 3];
     for (index, slot) in colour_indices
@@ -310,7 +316,7 @@ fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
         };
         let new = if up { alpha + 1 } else { alpha - 1 };
         // Alpha must not drop below the colour of a valid premultiplied pixel.
-        if !(alpha >= max_colour && new < max_colour) {
+        if !(layout.premultiplied && alpha >= max_colour && new < max_colour) {
             pixel[index] = new;
         }
         return;
@@ -340,6 +346,7 @@ fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
             continue;
         };
         if let Some(alpha) = alpha &&
+            layout.premultiplied &&
             old <= alpha &&
             new > alpha
         {
@@ -714,10 +721,38 @@ mod test {
             })
             .collect();
         let mut noised = original.clone();
-        noise(&mut noised, 23);
+        let layout = NoiseLayout {
+            premultiplied: true,
+            ..NoiseLayout::RGBA8
+        };
+        add_fingerprint_noise(&mut noised, layout, 23);
         assert_ne!(original, noised);
         for pixel in noised.chunks_exact(4) {
             assert!(pixel[..3].iter().all(|&c| c <= pixel[3]), "{pixel:?}");
+        }
+    }
+
+    #[test]
+    fn unpremultiplied_colour_moves_as_a_whole_above_alpha() {
+        // Colour above alpha, as unpremultiplied pixels read back from a 2D
+        // canvas can be, still moves every element together.
+        let original: Vec<u8> = (0..4096u32)
+            .flat_map(|i| {
+                let alpha = (i % 200) as u8 + 20;
+                [alpha + 30, alpha + 10, alpha - 10, alpha]
+            })
+            .collect();
+        let mut noised = original.clone();
+        noise(&mut noised, 31);
+        assert_ne!(original, noised);
+        for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
+            let steps: Vec<i16> = (0..3)
+                .map(|index| i16::from(after[index]) - i16::from(before[index]))
+                .collect();
+            assert!(
+                steps.iter().all(|&step| step == steps[0]),
+                "{before:?} {after:?}"
+            );
         }
     }
 
@@ -730,6 +765,7 @@ mod test {
             flip_bit: 0,
             swap_red_blue: false,
             special_mask: 0x7F80_0000,
+            premultiplied: false,
         };
         FingerprintProtection::Block { key: 1 }.apply_to_pixels(&mut bytes, layout, true);
         for pixel in bytes.chunks_exact(16) {
@@ -750,6 +786,7 @@ mod test {
             flip_bit: 0,
             swap_red_blue: false,
             special_mask: 0,
+            premultiplied: false,
         };
         FingerprintProtection::Noise { key: 3 }.apply_to_pixels(&mut bytes, layout, false);
         assert!(bytes.iter().all(|&byte| byte == 0));
@@ -793,6 +830,7 @@ mod test {
             flip_bit: 0,
             swap_red_blue: false,
             special_mask: 0x7F80_0000,
+            premultiplied: false,
         };
         add_fingerprint_noise(&mut bytes, layout, 29);
         for (before, after) in floats.iter().zip(bytes.chunks_exact(4)) {
@@ -815,6 +853,7 @@ mod test {
             flip_bit: 0,
             swap_red_blue: false,
             special_mask: 0,
+            premultiplied: false,
         };
         add_fingerprint_noise(&mut noised, layout, 17);
         let changed = changed_pixels(&original, &noised, 16);
@@ -866,6 +905,7 @@ mod test {
             flip_bit: 0,
             swap_red_blue: false,
             special_mask: 0x7C0,
+            premultiplied: false,
         };
         let mut noised = original.clone();
         add_fingerprint_noise(&mut noised, layout, 23);
@@ -885,6 +925,7 @@ mod test {
             flip_bit: 0,
             swap_red_blue: false,
             special_mask: 0,
+            premultiplied: false,
         };
         let mut noised = original.clone();
         add_fingerprint_noise(&mut noised, layout, 37);
@@ -902,6 +943,7 @@ mod test {
             flip_bit: 1,
             swap_red_blue: false,
             special_mask: 0,
+            premultiplied: false,
         };
         add_fingerprint_noise(&mut noised, layout, 19);
         assert_ne!(original, noised);
