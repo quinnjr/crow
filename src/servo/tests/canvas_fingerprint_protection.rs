@@ -332,6 +332,21 @@ const CLIPPED_IMAGE_DATA: &str = r##"
   if (pixel(2, 1) !== "255,0,0,255" || pixel(1, 1) !== "0,0,0,0") {
     return `putImageData dirty: ${pixel(1, 1)} ${pixel(2, 1)}`;
   }
+  // Image data whose buffer is detached throws.
+  const detached = new ImageData(1, 1);
+  try {
+    structuredClone(detached.data.buffer, { transfer: [detached.data.buffer] });
+  } catch (e) {}
+  if (detached.data.buffer.byteLength === 0) {
+    try {
+      ctx.putImageData(detached, 0, 0);
+      return "putImageData of detached data did not throw";
+    } catch (e) {
+      if (e.name !== "InvalidStateError") {
+        return `putImageData of detached data threw ${e.name}`;
+      }
+    }
+  }
   return "ok";
 })()
 "##;

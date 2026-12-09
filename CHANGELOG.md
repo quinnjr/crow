@@ -34,7 +34,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   WebGPU storage, query, and texture data via `mapAsync`) reads back as
   zeroes, WebGL 2 occlusion queries always report that samples passed,
   `WEBGL_debug_renderer_info` reports a masked renderer, and
-  `GPUAdapterInfo` strings are empty. The mode can be changed at runtime, also
+  `GPUAdapterInfo` strings are empty and its subgroup sizes span the
+  widest range allowed. The mode can be changed at runtime, also
   in multiprocess mode.
 - The `privacy_fingerprinting_key` pref, the secret behind fingerprinting
   protection keys. Setting it to 0 keeps the key in use, or picks a random
@@ -183,6 +184,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   clipped them. Each pixel is now at its place.
 - WebGL 2 `copyTexImage2D` and `copyTexSubImage2D` now fail with
   `INVALID_OPERATION` after `readBuffer(NONE)` on the default framebuffer.
+- `putImageData` now throws an `InvalidStateError` for image data whose
+  buffer is detached, as the specification requires, rather than reading
+  an empty buffer.
 - Shared workers are now partitioned by top-level site also when the
   top-level document is in another process.
 - WebGL 2 `pauseTransformFeedback` now pauses: it set the wrong flag, so

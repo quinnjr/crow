@@ -4,7 +4,7 @@
 
 use dom_struct::dom_struct;
 use euclid::default::Size2D;
-use js::context::{JSContext, NoGC};
+use js::context::JSContext;
 use pixels::Snapshot;
 use script_bindings::reflector::{AssociatedMemory, Reflector, reflect_dom_object};
 use servo_base::{Epoch, generic_channel};
@@ -640,16 +640,23 @@ impl CanvasRenderingContext2DMethods<crate::DomTypeHolder> for CanvasRenderingCo
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-putimagedata>
-    fn PutImageData(&self, no_gc: &NoGC, imagedata: &ImageData, dx: i32, dy: i32) {
+    fn PutImageData(
+        &self,
+        cx: &mut JSContext,
+        imagedata: &ImageData,
+        dx: i32,
+        dy: i32,
+    ) -> ErrorResult {
         self.canvas_state
-            .put_image_data(no_gc, self.canvas.size(), imagedata, dx, dy);
+            .put_image_data(cx, self.canvas.size(), imagedata, dx, dy)?;
         self.mark_as_dirty();
+        Ok(())
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-putimagedata>
     fn PutImageData_(
         &self,
-        no_gc: &NoGC,
+        cx: &mut JSContext,
         imagedata: &ImageData,
         dx: i32,
         dy: i32,
@@ -657,9 +664,9 @@ impl CanvasRenderingContext2DMethods<crate::DomTypeHolder> for CanvasRenderingCo
         dirty_y: i32,
         dirty_width: i32,
         dirty_height: i32,
-    ) {
+    ) -> ErrorResult {
         self.canvas_state.put_image_data_(
-            no_gc,
+            cx,
             self.canvas.size(),
             imagedata,
             dx,
@@ -668,8 +675,9 @@ impl CanvasRenderingContext2DMethods<crate::DomTypeHolder> for CanvasRenderingCo
             dirty_y,
             dirty_width,
             dirty_height,
-        );
+        )?;
         self.mark_as_dirty();
+        Ok(())
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-createlineargradient>

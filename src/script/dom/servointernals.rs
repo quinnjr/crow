@@ -132,6 +132,11 @@ impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
         if !Preferences::exists(&name) {
             return Err(Error::NotFound(None));
         }
+        // The secret behind every site's fingerprinting key: a page that read
+        // it could work out the keys of other sites.
+        if name.0 == "privacy_fingerprinting_key" {
+            return Err(Error::NotFound(None));
+        }
         let pref = prefs::get().get_value(&name);
         pref_to_jsval(cx, &pref, rval);
         Ok(())

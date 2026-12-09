@@ -24,9 +24,13 @@
 //!   two shows which translucent pixels got noise;
 //! - **different** across keys, so a key per (session, site) prevents
 //!   cross-site linking;
-//! - **not masked off by rounding**: 8-bit values move by +1 or -1, not by
-//!   flipping their lowest bit, so a page that clears or rounds away low bits
-//!   still sees the change in some pixels.
+//! - **not masked off by rounding** arbitrary content: 8-bit values move by +1
+//!   or -1, not by flipping their lowest bit, so a page that clears or rounds
+//!   away low bits still sees the change in some pixels. Content whose values
+//!   are already coarse, as a page can draw on purpose, or as a WebGL
+//!   attachment with fewer than 8 bits per channel or a shader that rounds
+//!   its output gives, can be rounded back exactly. That is one of the ways a
+//!   script written to undo the noise can; `block` is the robust mode.
 //!
 //! Noise stops scripts that hash what they read back. It is not proof against
 //! a script built to remove it: such a script can draw the same content in

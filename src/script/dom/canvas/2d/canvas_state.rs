@@ -19,7 +19,7 @@ use fonts::{
     ShapingOptions,
 };
 use icu_locale_core::LanguageIdentifier;
-use js::context::{JSContext, NoGC};
+use js::context::JSContext;
 use net_traits::image_cache::{ImageCache, ImageResponse};
 use net_traits::request::CorsSettings;
 use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat, stable_fingerprint_hash};
@@ -2049,14 +2049,14 @@ impl CanvasState {
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-putimagedata>
     pub(super) fn put_image_data(
         &self,
-        no_gc: &NoGC,
+        cx: &mut JSContext,
         canvas_size: Size2D<u32>,
         imagedata: &ImageData,
         dx: i32,
         dy: i32,
-    ) {
+    ) -> ErrorResult {
         self.put_image_data_(
-            no_gc,
+            cx,
             canvas_size,
             imagedata,
             dx,
@@ -2072,7 +2072,7 @@ impl CanvasState {
     #[expect(clippy::too_many_arguments)]
     pub(super) fn put_image_data_(
         &self,
-        no_gc: &NoGC,
+        cx: &mut JSContext,
         canvas_size: Size2D<u32>,
         imagedata: &ImageData,
         dx: i32,
@@ -2081,21 +2081,26 @@ impl CanvasState {
         dirty_y: i32,
         dirty_width: i32,
         dirty_height: i32,
-    ) {
+    ) -> ErrorResult {
+        // Step 1.
+        // Done later.
+
+        // Step 2. If imagedata's data attribute value's [[ViewedArrayBuffer]]
+        // internal slot's [[IsDetached]] value is true, then throw an
+        // "InvalidStateError" DOMException.
+        if imagedata.is_detached(cx) {
+            return Err(Error::InvalidState(None));
+        }
+        let no_gc = cx.no_gc();
+
         if !self.is_paintable() {
-            return;
+            return Ok(());
         }
 
         let imagedata_size = Size2D::new(imagedata.Width(), imagedata.Height());
         if imagedata_size.area() == 0 {
-            return;
+            return Ok(());
         }
-
-        // Step 1.
-        // Done later.
-
-        // Step 2.
-        // TODO: throw InvalidState if buffer is detached.
 
         // Steps 3-6.
         let (src_origin, src_size) = adjust_size_sign(
@@ -2104,7 +2109,7 @@ impl CanvasState {
         );
         let src_rect = match pixels::clip(src_origin, src_size, imagedata_size.to_u32()) {
             Some(rect) => rect,
-            None => return,
+            None => return Ok(()),
         };
         // Step 7: the image data pixel at (x, y) goes to (dx + x, dy + y). By
         // clipping to the canvas surface, we avoid sending any pixel that would
@@ -2118,7 +2123,7 @@ impl CanvasState {
             canvas_size,
         ) {
             Some(rect) => rect,
-            None => return,
+            None => return Ok(()),
         };
         // Within `src_rect`, as the destination was clipped within the
         // translated source.
@@ -2133,6 +2138,7 @@ impl CanvasState {
             dst_rect,
             snapshot.into_shared(),
         ));
+        Ok(())
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-drawimage>

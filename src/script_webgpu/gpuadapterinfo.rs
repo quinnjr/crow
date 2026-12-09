@@ -110,12 +110,17 @@ impl<D: Equivalence> GPUAdapterInfo<D> {
     /// on every read, so that turning protection on hides it from adapters
     /// that already exist.
     fn identity(&self, value: &TracedDOMString) -> DOMString {
-        let global = <Self as DomGlobalGeneric<D>>::global_from_reflector(self);
-        if global.fingerprint_protection().is_off() {
-            value.clone().root()
-        } else {
+        if self.is_protected() {
             DOMString::new()
+        } else {
+            value.clone().root()
         }
+    }
+
+    fn is_protected(&self) -> bool {
+        !<Self as DomGlobalGeneric<D>>::global_from_reflector(self)
+            .fingerprint_protection()
+            .is_off()
     }
 }
 
@@ -142,11 +147,20 @@ impl<D: Equivalence> GPUAdapterInfoMethods<D> for GPUAdapterInfo<D> {
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuadapterinfo-subgroupminsize>
     fn SubgroupMinSize(&self) -> u32 {
+        // Subgroup sizes differ by vendor, so they are withheld like the
+        // strings, by reporting the widest range the spec allows: the real
+        // sizes are within it.
+        if self.is_protected() {
+            return 4;
+        }
         self.subgroup_min_size
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuadapterinfo-subgroupmaxsize>
     fn SubgroupMaxSize(&self) -> u32 {
+        if self.is_protected() {
+            return 128;
+        }
         self.subgroup_max_size
     }
 
