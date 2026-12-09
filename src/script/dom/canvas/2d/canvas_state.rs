@@ -1707,7 +1707,16 @@ impl CanvasState {
             let text_fonts = hashes.iter().fold(0, |key, hash| {
                 stable_fingerprint_hash(key, &hash.to_le_bytes())
             });
-            (text_fonts, system_font_hash(&font).unwrap_or(0))
+            // The size of each run's font, in order: a font synthesized from
+            // the same face at another size, as for small caps, has the same
+            // PostScript name, and would otherwise share the factor.
+            let run_sizes = runs
+                .iter()
+                .filter_map(|run| run.font.as_ref())
+                .fold(0, |key, font| {
+                    stable_fingerprint_hash(key, &font.descriptor.pt_size.0.to_le_bytes())
+                });
+            (text_fonts, system_font_hash(&font).unwrap_or(0), run_sizes)
         });
 
         // Protection scales what system fonts draw: the advance and the
@@ -1768,11 +1777,22 @@ impl CanvasState {
         // anchor-relative values instead would multiply values the page can
         // choose, by measuring with another `textAlign` or `textBaseline`, by
         // one factor, which dividing would cancel.
-        let ascent = protection.apply(5, ascent);
-        let descent = protection.apply(6, descent);
-        let hanging_baseline = protection.apply(9, baseline.hanging_baseline as f64);
-        let alphabetic_baseline = protection.apply(10, baseline.alphabetic_baseline as f64);
-        let ideographic_baseline = protection.apply(11, baseline.ideographic_baseline as f64);
+        // The ascent, descent and baselines come from the first font. A web
+        // font's are left exact, as its runs are: the page knows them, and
+        // scaling them would show it the factors.
+        let first_font_is_system = matches!(*font.identifier(), FontIdentifier::Local(_));
+        let scale_first_font = |metric, value| {
+            if first_font_is_system {
+                protection.apply(metric, value)
+            } else {
+                value
+            }
+        };
+        let ascent = scale_first_font(5, ascent);
+        let descent = scale_first_font(6, descent);
+        let hanging_baseline = scale_first_font(9, baseline.hanging_baseline as f64);
+        let alphabetic_baseline = scale_first_font(10, baseline.alphabetic_baseline as f64);
+        let ideographic_baseline = scale_first_font(11, baseline.ideographic_baseline as f64);
 
         let state = self.state.borrow();
         let anchor_x = match state.text_align {

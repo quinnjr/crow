@@ -114,15 +114,16 @@ impl TextMetricsProtection {
 /// How to protect the quantities `measureText` measures for `text` in a font
 /// of `size` app units: by factors, one per quantity, unless the top-level
 /// site is not known. `fonts` gives stable hashes, without sizes, of the
-/// system fonts that draw the text, and of the first font, which alone sets
-/// the quantities that do not depend on the text; it is only called when
-/// protection is on. See `pixels::text_metrics_noise_scale`. Each quantity has
+/// system fonts that draw the text, of the first font, which alone sets the
+/// quantities that do not depend on the text, and of the sizes of the fonts
+/// that draw each run; it is only called when protection is on. See `pixels::text_metrics_noise_scale`. Each quantity has
 /// its own factor, so that dividing one by another does not cancel the noise.
 ///
 /// The fonts are hashed without their sizes, so that the per-font part of
 /// each factor, a bias, stays the same however many sizes a page averages
-/// over; the per-string part is keyed by the size, so that dividing
-/// measurements at two sizes does not cancel it either.
+/// over; the per-string part is keyed by the sizes, so that dividing
+/// measurements at two sizes, or with and without synthesized small caps,
+/// does not cancel it either.
 ///
 /// The quantities that come from the first font alone get factors that do not
 /// depend on the text: varying from string to string, they would show that
@@ -138,7 +139,7 @@ pub(crate) fn text_metrics_protection(
     global: &GlobalScope,
     text: &str,
     size: i32,
-    fonts: impl FnOnce() -> (u64, u64),
+    fonts: impl FnOnce() -> (u64, u64, u64),
 ) -> TextMetricsProtection {
     let (protection, site_known) = protection_and_site_known(global);
     if protection.is_off() {
@@ -148,9 +149,12 @@ pub(crate) fn text_metrics_protection(
         // `size` is in app units, 60 to a pixel.
         return TextMetricsProtection::Round((f64::from(size) / 60.0 / 16.0).max(1.0));
     }
-    let (text_fonts, first_font) = fonts();
+    let (text_fonts, first_font, run_sizes) = fonts();
     let size = stable_fingerprint_hash(0, &size.to_le_bytes());
-    let text = stable_fingerprint_hash(size, text.as_bytes());
+    let text = stable_fingerprint_hash(
+        stable_fingerprint_hash(size, &run_sizes.to_le_bytes()),
+        text.as_bytes(),
+    );
     TextMetricsProtection::Scale(std::array::from_fn(|metric| {
         if TEXT_INDEPENDENT_METRICS.contains(&metric) {
             protection

@@ -80,6 +80,23 @@ pub fn keyed_fingerprint_hash(secret: u64, bytes: &[u8]) -> u64 {
     hasher.finish()
 }
 
+/// Domain separators for [`keyed_noise_bits`], so that the noise of pixels
+/// and of each part of a text factor are independent functions of the key.
+const PIXEL_DOMAIN: u64 = 0x7069_7865_6c6e_6f69;
+const TEXT_FONT_DOMAIN: u64 = 0x7465_7874_666f_6e74;
+
+/// Noise bits for `bytes` under `key` in `domain`: SipHash-1-3, a keyed
+/// pseudorandom function, so that however many outputs a page learns, by
+/// comparing noised results with values it knows, it cannot work out the key
+/// and so undo the noise. Fast enough to run for every pixel read back, and a
+/// fixed algorithm, so results stay the same in later builds.
+fn keyed_noise_bits(key: u64, domain: u64, bytes: &[u8]) -> u64 {
+    use std::hash::Hasher;
+    let mut hasher = siphasher::sip::SipHasher13::new_with_keys(key, domain);
+    hasher.write(bytes);
+    hasher.finish()
+}
+
 /// Mix `bytes` into `seed` with a fixed algorithm, so results stay the same in
 /// later builds. It is fast but invertible: never use it where its output must
 /// hide `seed`, such as deriving a key from a secret; use
@@ -234,7 +251,7 @@ pub fn add_fingerprint_noise(bytes: &mut [u8], layout: NoiseLayout, key: u64) {
             rgba[index * element_size..(index + 1) * element_size]
                 .copy_from_slice(&pixel[from..from + element_size]);
         }
-        let bits = mix_bytes(key, &rgba[..bytes_per_pixel]);
+        let bits = keyed_noise_bits(key, PIXEL_DOMAIN, &rgba[..bytes_per_pixel]);
         if bits & mask != 0 {
             continue;
         }
@@ -356,7 +373,8 @@ fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
     }
 }
 
-/// Domain separator, so the per-text offset is independent of the per-font one.
+/// Domain separator, so the per-text part of a text factor is independent of
+/// the per-font one.
 const TEXT_NOISE_DOMAIN: u64 = 0x7465_7874_6e6f_6973;
 
 /// Domain separator, so the per-font spread is independent of the per-font
@@ -387,9 +405,12 @@ fn unit_interval(bits: u64) -> f64 {
 /// per-glyph widths can still estimate them, and text laid out in the page is
 /// not scaled at all; font detection is what the font allowlist is for.
 pub fn text_metrics_noise_scale(key: u64, font: u64, text: u64) -> f64 {
-    let font_bits = splitmix64(key ^ splitmix64(font));
-    let spread_bits = splitmix64(font_bits ^ TEXT_SPREAD_DOMAIN);
-    let text_bits = splitmix64(key ^ TEXT_NOISE_DOMAIN ^ splitmix64(font ^ splitmix64(text)));
+    let font_bits = keyed_noise_bits(key, TEXT_FONT_DOMAIN, &font.to_le_bytes());
+    let spread_bits = keyed_noise_bits(key, TEXT_SPREAD_DOMAIN, &font.to_le_bytes());
+    let mut font_and_text = [0; 16];
+    font_and_text[..8].copy_from_slice(&font.to_le_bytes());
+    font_and_text[8..].copy_from_slice(&text.to_le_bytes());
+    let text_bits = keyed_noise_bits(key, TEXT_NOISE_DOMAIN, &font_and_text);
     let base = 1e-3 + unit_interval(font_bits) * 2e-3;
     let spread = 0.5e-3 + unit_interval(spread_bits) * 1e-3;
     let magnitude = base + (text_bits % 101) as f64 / 100.0 * spread;
