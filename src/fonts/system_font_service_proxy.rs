@@ -166,8 +166,8 @@ impl SystemFontServiceProxy {
             }
             // The service is alive, so the thread that indexes local faces
             // ended without answering, as it would if reading a face panicked.
-            // No face can be found then; that is not worth crashing for, nor,
-            // as a later lookup starts a new index, worth caching.
+            // No face can be found then, now or later; that is not worth
+            // crashing for.
             return None;
         };
 

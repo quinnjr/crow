@@ -97,6 +97,20 @@ window.fp = {
     return a.every((v, i) => v === b[i]);
   },
   textWidth() { return fp.draw().measureText("Crow fingerprinting").width; },
+  // Ratios of one string's metrics measured against two anchors: dividing
+  // them would cancel a factor applied after the anchor.
+  anchorRatios() {
+    const ctx = fp.draw();
+    const measure = (align, baseline) => {
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
+      return ctx.measureText("Crow fingerprinting");
+    };
+    const a = measure("left", "alphabetic");
+    const b = measure("right", "bottom");
+    return `${a.actualBoundingBoxRight / b.actualBoundingBoxRight} ` +
+      `${a.fontBoundingBoxAscent / b.fontBoundingBoxAscent}`;
+  },
   gl(type) {
     const canvas = document.createElement("canvas");
     canvas.width = 16;
@@ -467,6 +481,7 @@ fn test_canvas_fingerprint_protection() {
     let clean_data_url = eval_a("fp.dataUrl()");
     let clean_image = eval_a("fp.imageHash()");
     let clean_width = eval_a("fp.textWidth()");
+    let clean_anchor_ratios = eval_a("fp.anchorRatios()");
     let clean_webgl = eval_a("fp.readPixelsHash('webgl')");
     let clean_webgl2 = eval_a("fp.readPixelsHash('webgl2')");
     assert_eq!(eval_a("fp.imageHash()"), clean_image);
@@ -519,6 +534,7 @@ fn test_canvas_fingerprint_protection() {
     let noised_width = eval_a("fp.textWidth()");
     assert_ne!(noised_width, clean_width);
     assert_eq!(eval_a("fp.textWidth()"), noised_width);
+    assert_ne!(eval_a("fp.anchorRatios()"), clean_anchor_ratios);
     let noised_webgl = eval_a("fp.readPixelsHash('webgl')");
     assert_ne!(noised_webgl, clean_webgl);
     assert_eq!(eval_a("fp.readPixelsHash('webgl')"), noised_webgl);

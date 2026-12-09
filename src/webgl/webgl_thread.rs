@@ -109,6 +109,9 @@ pub struct GLState {
     // True when the default framebuffer is bound to DRAW_FRAMEBUFFER
     drawing_to_default_framebuffer: bool,
     default_vao: Option<NativeVertexArray>,
+    /// The buffer bound to `PIXEL_PACK_BUFFER`, kept here so that reading
+    /// pixels into memory need not ask the driver for it every time.
+    pixel_pack_buffer: Option<gl::NativeBuffer>,
 }
 
 impl GLState {
@@ -218,6 +221,7 @@ impl Default for GLState {
             depth_test_enabled: false,
             depth_clear_value: 1.,
             default_vao: None,
+            pixel_pack_buffer: None,
             drawing_to_default_framebuffer: true,
         }
     }
@@ -1293,8 +1297,7 @@ impl WebGLImpl {
                         gl.pixel_store_i32(glow::PACK_ROW_LENGTH, 0);
                         gl.pixel_store_i32(glow::PACK_SKIP_ROWS, 0);
                         gl.pixel_store_i32(glow::PACK_SKIP_PIXELS, 0);
-                        let binding = gl.get_parameter_i32(gl::PIXEL_PACK_BUFFER_BINDING);
-                        let buffer = NonZeroU32::new(binding as u32).map(gl::NativeBuffer);
+                        let buffer = state.pixel_pack_buffer;
                         if buffer.is_some() {
                             gl.bind_buffer(gl::PIXEL_PACK_BUFFER, None);
                         }
@@ -1487,14 +1490,23 @@ impl WebGLImpl {
             WebGLCommand::CreateShader(shader_type, ref chan) => {
                 Self::create_shader(gl, shader_type, chan)
             },
-            WebGLCommand::DeleteBuffer(id) => unsafe { gl.delete_buffer(id.glow()) },
+            WebGLCommand::DeleteBuffer(id) => {
+                // Deleting a bound buffer unbinds it.
+                if state.pixel_pack_buffer == Some(id.glow()) {
+                    state.pixel_pack_buffer = None;
+                }
+                unsafe { gl.delete_buffer(id.glow()) }
+            },
             WebGLCommand::DeleteFramebuffer(id) => unsafe { gl.delete_framebuffer(id.glow()) },
             WebGLCommand::DeleteRenderbuffer(id) => unsafe { gl.delete_renderbuffer(id.glow()) },
             WebGLCommand::DeleteTexture(id) => unsafe { gl.delete_texture(id.glow()) },
             WebGLCommand::DeleteProgram(id) => unsafe { gl.delete_program(id.glow()) },
             WebGLCommand::DeleteShader(id) => unsafe { gl.delete_shader(id.glow()) },
-            WebGLCommand::BindBuffer(target, id) => unsafe {
-                gl.bind_buffer(target, id.map(WebGLBufferId::glow))
+            WebGLCommand::BindBuffer(target, id) => {
+                if target == gl::PIXEL_PACK_BUFFER {
+                    state.pixel_pack_buffer = id.map(WebGLBufferId::glow);
+                }
+                unsafe { gl.bind_buffer(target, id.map(WebGLBufferId::glow)) }
             },
             WebGLCommand::BindFramebuffer(target, request) => {
                 Self::bind_framebuffer(gl, target, request, ctx, device, state)

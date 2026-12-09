@@ -1681,7 +1681,7 @@ impl CanvasState {
         // baselines come from it, even if it draws none of the text, as for an
         // empty string. The fonts are only looked at with protection on, as
         // measuring text is a hot path.
-        let protection = text_metrics_protection(global, &text, || {
+        let protection = text_metrics_protection(global, &text, font.descriptor.pt_size.0, || {
             let system_font_hash = |font: &FontRef| {
                 if !matches!(*font.identifier(), FontIdentifier::Local(_)) {
                     return None;
@@ -1731,9 +1731,22 @@ impl CanvasState {
             ideographic_baseline: (-descent * IDEOGRAPHIC_BASELINE_DEFAULT) as f32,
             alphabetic_baseline: 0.,
         });
-        let ideographic_baseline = baseline.ideographic_baseline as f64;
-        let alphabetic_baseline = baseline.alphabetic_baseline as f64;
-        let hanging_baseline = baseline.hanging_baseline as f64;
+
+        // Protection scales the measured quantities, each by its own factor,
+        // before they are taken relative to the anchor. Scaling the
+        // anchor-relative values instead would multiply values the page can
+        // choose, by measuring with another `textAlign` or `textBaseline`, by
+        // one factor, which dividing would cancel.
+        let total_advance = protection.apply(0, total_advance as f64);
+        let min_x = protection.apply(1, bounding_box.min_x());
+        let max_x = protection.apply(2, bounding_box.max_x());
+        let max_y = protection.apply(3, bounding_box.max_y());
+        let min_y = protection.apply(4, bounding_box.min_y());
+        let ascent = protection.apply(5, ascent);
+        let descent = protection.apply(6, descent);
+        let hanging_baseline = protection.apply(9, baseline.hanging_baseline as f64);
+        let alphabetic_baseline = protection.apply(10, baseline.alphabetic_baseline as f64);
+        let ideographic_baseline = protection.apply(11, baseline.ideographic_baseline as f64);
 
         let state = self.state.borrow();
         let anchor_x = match state.text_align {
@@ -1741,7 +1754,7 @@ impl CanvasState {
             CanvasTextAlign::Center => total_advance / 2.,
             CanvasTextAlign::Right => total_advance,
             _ => 0.,
-        } as f64;
+        };
         let anchor_y = match state.text_baseline {
             CanvasTextBaseline::Top => ascent,
             CanvasTextBaseline::Hanging => hanging_baseline,
@@ -1754,21 +1767,19 @@ impl CanvasState {
         TextMetrics::new(
             global,
             cx,
-            protection.apply(0, total_advance as f64),
-            protection.apply(1, anchor_x - bounding_box.min_x()),
-            protection.apply(2, bounding_box.max_x() - anchor_x),
-            protection.apply(3, bounding_box.max_y() - anchor_y),
-            protection.apply(4, anchor_y - bounding_box.min_y()),
-            protection.apply(5, ascent - anchor_y),
-            protection.apply(6, descent + anchor_y),
-            // The em height values equal the font bounding box ones here, so
-            // they share their factors: differing, they would show that
-            // protection is on.
-            protection.apply(5, ascent - anchor_y),
-            protection.apply(6, descent + anchor_y),
-            protection.apply(9, hanging_baseline - anchor_y),
-            protection.apply(10, alphabetic_baseline - anchor_y),
-            protection.apply(11, ideographic_baseline - anchor_y),
+            total_advance,
+            anchor_x - min_x,
+            max_x - anchor_x,
+            max_y - anchor_y,
+            anchor_y - min_y,
+            ascent - anchor_y,
+            descent + anchor_y,
+            // The em height values equal the font bounding box ones here.
+            ascent - anchor_y,
+            descent + anchor_y,
+            hanging_baseline - anchor_y,
+            alphabetic_baseline - anchor_y,
+            ideographic_baseline - anchor_y,
         )
     }
 
