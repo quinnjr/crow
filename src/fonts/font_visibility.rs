@@ -15,12 +15,11 @@
 //! `serif`, and fallback fonts chosen for characters the page's fonts lack are not
 //! affected, so text still renders.
 
-use std::hash::{Hash, Hasher};
 use std::sync::Once;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use parking_lot::{Mutex, RwLock};
-use rustc_hash::{FxHashSet, FxHasher};
+use rustc_hash::FxHashSet;
 use servo_config::prefs::{self, PrefValue, Preferences, PreferencesObserver};
 
 /// The allowlist used when `privacy_font_allowlist` names no family: families
@@ -64,14 +63,17 @@ impl PreferencesObserver for VisibilityObserver {
     }
 }
 
-/// The signature of `prefs`: 0 when the restriction is off.
+/// The last signature given out while the restriction was on.
+static GENERATION: AtomicU64 = AtomicU64::new(0);
+
+/// A new signature for `prefs`: 0 when the restriction is off, and otherwise
+/// one never given out before, as the preferences may have changed. A count,
+/// not a hash of the list, so that two lists can never share one.
 fn signature_of(prefs: &Preferences) -> u64 {
     if !prefs.privacy_font_allowlist_enabled {
         return 0;
     }
-    let mut hasher = FxHasher::default();
-    prefs.privacy_font_allowlist.hash(&mut hasher);
-    hasher.finish() | 1
+    GENERATION.fetch_add(1, Ordering::AcqRel) + 1
 }
 
 /// A value that changes whenever the font visibility preferences do. It is 0

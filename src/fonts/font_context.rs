@@ -6,6 +6,7 @@ use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::default::Default;
 use std::hash::{Hash, Hasher};
+use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, mpsc};
 use std::{iter, thread};
@@ -771,7 +772,11 @@ static LOCAL_FONT_LOOKUP: LazyLock<Option<mpsc::Sender<PendingLocalFonts>>> = La
         .name("LocalFontLookup".to_owned())
         .spawn(move || {
             for pending_local_fonts in receiver {
-                finish_pending_local_fonts(pending_local_fonts);
+                // Keep serving the fonts queued behind one whose loading
+                // panics.
+                let _ = panic::catch_unwind(AssertUnwindSafe(|| {
+                    finish_pending_local_fonts(pending_local_fonts)
+                }));
             }
         })
         .ok()?;
@@ -1263,15 +1268,19 @@ impl FontContext {
         // there, so that whether a `local()` source matches does not depend on
         // how soon after startup the page loaded.
         let pending_local_fonts = (state, pending);
-        let pending_local_fonts = match &*LOCAL_FONT_LOOKUP {
+        let (mut state, pending) = match &*LOCAL_FONT_LOOKUP {
             Some(sender) => match sender.send(pending_local_fonts) {
                 Ok(()) => return,
                 Err(mpsc::SendError(pending_local_fonts)) => pending_local_fonts,
             },
             None => pending_local_fonts,
         };
-        // The lookup thread could not be started: wait here instead.
-        finish_pending_local_fonts(pending_local_fonts);
+        // The lookup thread could not be started. Rather than stall this
+        // thread, treat the names not found yet as not installed.
+        for face_name in pending {
+            state.local_fonts.insert(face_name, None);
+        }
+        self.process_next_web_font_source(state);
     }
 
     pub(crate) fn process_next_web_font_source(

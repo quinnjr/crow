@@ -199,7 +199,9 @@ where
         // This runs on its own thread, alongside fontconfig calls on others,
         // so walk a copy of the font list that it owns, rather than the
         // configuration's own set, which one of those calls could free by
-        // replacing the configuration.
+        // replacing the configuration. Pass the configuration: given none,
+        // fontconfig would first bring it up to date, which can replace it
+        // while the font service thread walks its font set.
         let pattern = FcPatternCreate();
         let object_set = FcObjectSetCreate();
         for object in [
@@ -215,7 +217,7 @@ where
         ] {
             FcObjectSetAdd(object_set, object.as_ptr() as *mut c_char);
         }
-        let font_set = FcFontList(ptr::null_mut(), pattern, object_set);
+        let font_set = FcFontList(FcConfigGetCurrent(), pattern, object_set);
         FcObjectSetDestroy(object_set);
         FcPatternDestroy(pattern);
         if font_set.is_null() {
