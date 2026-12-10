@@ -118,6 +118,9 @@ pub struct GLState {
     /// again then.
     default_read_buffer: u32,
     default_draw_buffer: u32,
+    /// How many draw buffers, and so color attachments, WebGL offers: see
+    /// `GLLimits::detect`.
+    max_draw_buffers: u32,
 }
 
 impl GLState {
@@ -231,6 +234,7 @@ impl Default for GLState {
             drawing_to_default_framebuffer: true,
             default_read_buffer: gl::BACK,
             default_draw_buffer: gl::BACK,
+            max_draw_buffers: 1,
         }
     }
 }
@@ -694,6 +698,7 @@ impl WebGLThread {
             webgl_version,
             requested_flags,
             default_vao,
+            max_draw_buffers: limits.max_draw_buffers,
             ..Default::default()
         };
         debug!("Created state {:?}", state);
@@ -2865,12 +2870,7 @@ impl WebGLImpl {
             !state.drawing_to_default_framebuffer &&
             state.gl_version.major >= 3)
             .then(|| unsafe {
-                // As many as the color attachments WebGL offers: see
-                // `GLLimits::detect`.
-                let count = gl
-                    .get_parameter_i32(gl::MAX_DRAW_BUFFERS)
-                    .min(gl.get_parameter_i32(gl::MAX_COLOR_ATTACHMENTS))
-                    .max(0) as u32;
+                let count = state.max_draw_buffers;
                 let previous: Vec<u32> = (0..count)
                     .map(|index| gl.get_parameter_i32(gl::DRAW_BUFFER0 + index) as u32)
                     .collect();

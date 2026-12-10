@@ -508,6 +508,22 @@ window.fp = {
     const insideOk = at(50, 50)[3] === 0;
     return [edgeOk, drawnOk, insideOk].join(",");
   },
+  // Rectangles drawn with a shadow are drawn themselves.
+  shadowedRectsDraw() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 100;
+    canvas.height = 100;
+    const ctx = canvas.getContext("2d");
+    ctx.shadowColor = "black";
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = "#0f0";
+    ctx.fillRect(0, 0, 50, 50);
+    ctx.strokeStyle = "#00f";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(60, 60, 30, 30);
+    const at = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 4)).join(",");
+    return [at(10, 10), at(60, 75)].join(";");
+  },
   // A pattern that does not repeat is drawn where its own transform puts
   // it.
   transformedPatternShows() {
@@ -961,6 +977,10 @@ fn test_canvas_fingerprint_protection() {
     assert_eq!(
         eval_a("fp.copyPatternEdgesAndInside()"),
         JSValue::String("true,true,true".into())
+    );
+    assert_eq!(
+        eval_a("fp.shadowedRectsDraw()"),
+        JSValue::String("0,255,0,255;0,0,255,255".into())
     );
     assert_eq!(
         eval_a("fp.scaledAndRotatedPatterns()"),

@@ -188,21 +188,21 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
                 composition_options,
                 transform,
                 |new_draw_target, transform| {
-                    new_draw_target.fill_rect(rect, style, composition_options, transform);
-                },
-            );
-        } else {
-            self.maybe_bound_shape_with_pattern(
-                style,
-                composition_options,
-                transform,
-                |self_, style| {
-                    self_
-                        .draw_target
-                        .fill_rect(rect, style, composition_options, transform);
+                    new_draw_target.fill_rect(rect, style.clone(), composition_options, transform);
                 },
             );
         }
+        // The shape itself, under its shadow.
+        self.maybe_bound_shape_with_pattern(
+            style,
+            composition_options,
+            transform,
+            |self_, style| {
+                self_
+                    .draw_target
+                    .fill_rect(rect, style, composition_options, transform);
+            },
+        );
     }
 
     pub(crate) fn clear_rect(&mut self, rect: &Rect<f32>, transform: Transform2D<f64>) {
@@ -231,29 +231,29 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
                 |new_draw_target, transform| {
                     new_draw_target.stroke_rect(
                         rect,
-                        style,
-                        line_options,
+                        style.clone(),
+                        line_options.clone(),
                         composition_options,
                         transform,
                     );
                 },
             );
-        } else {
-            self.maybe_bound_shape_with_pattern(
-                style,
-                composition_options,
-                transform,
-                |self_, style| {
-                    self_.draw_target.stroke_rect(
-                        rect,
-                        style,
-                        line_options,
-                        composition_options,
-                        transform,
-                    );
-                },
-            )
         }
+        // The shape itself, under its shadow.
+        self.maybe_bound_shape_with_pattern(
+            style,
+            composition_options,
+            transform,
+            |self_, style| {
+                self_.draw_target.stroke_rect(
+                    rect,
+                    style,
+                    line_options,
+                    composition_options,
+                    transform,
+                );
+            },
+        )
     }
 
     pub(crate) fn fill_path(
