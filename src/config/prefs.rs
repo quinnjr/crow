@@ -5,7 +5,7 @@
 //! Preferences are the global configuration options that can be changed at runtime.
 
 use std::env::consts::ARCH;
-use std::sync::{RwLock, RwLockReadGuard};
+use std::sync::{Arc, RwLock, RwLockReadGuard};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ pub trait PreferencesObserver: Send + Sync {
     fn prefs_changed(&self, _changes: &[(&'static str, PrefValue)]) {}
 }
 
-static OBSERVERS: RwLock<Vec<Box<dyn PreferencesObserver>>> = RwLock::new(Vec::new());
+static OBSERVERS: RwLock<Vec<Arc<dyn PreferencesObserver>>> = RwLock::new(Vec::new());
 
 #[inline]
 /// Get the current set of global preferences for Servo.
@@ -41,7 +41,7 @@ fn random_fingerprinting_key() -> u64 {
 
 /// Subscribe to notifications about changes to the global preferences for the current process.
 pub fn add_observer(observer: Box<dyn PreferencesObserver>) {
-    OBSERVERS.write().unwrap().push(observer);
+    OBSERVERS.write().unwrap().push(Arc::from(observer));
 }
 
 /// Update the values of the global preferences for the current process. This also notifies the
@@ -118,7 +118,11 @@ pub fn set(mut preferences: Preferences) {
     *current = preferences;
     drop(current);
 
-    for observer in &*OBSERVERS.read().unwrap() {
+    // Notify a copy of the list, without holding its lock, so that an
+    // observer that adds another, directly or through code that registers
+    // one on first use, does not deadlock.
+    let observers = OBSERVERS.read().unwrap().clone();
+    for observer in &observers {
         observer.prefs_changed(&changed);
     }
 }
@@ -834,5 +838,33 @@ impl UserAgentPlatform {
                 "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X; rv:153.0) Crow/{CROW_VERSION} Firefox/153.0"
             ),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use super::{PrefValue, PreferencesObserver, add_observer, get, set};
+
+    #[test]
+    fn an_observer_can_add_an_observer_while_notified() {
+        static NOTIFIED: AtomicUsize = AtomicUsize::new(0);
+        struct Nothing;
+        impl PreferencesObserver for Nothing {}
+        struct AddsAnother;
+        impl PreferencesObserver for AddsAnother {
+            fn prefs_changed(&self, _: &[(&'static str, PrefValue)]) {
+                // Holding the observers' lock while notifying would deadlock
+                // here.
+                add_observer(Box::new(Nothing));
+                NOTIFIED.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        add_observer(Box::new(AddsAnother));
+        let mut preferences = get().clone();
+        preferences.layout_threads += 1;
+        set(preferences);
+        assert_eq!(NOTIFIED.load(Ordering::SeqCst), 1);
     }
 }

@@ -121,6 +121,34 @@ window.fp = {
     const m = ctx.measureText("abc");
     return m.actualBoundingBoxLeft > m.width / 2 && m.actualBoundingBoxRight < m.width / 2;
   },
+  // With the default direction, "inherit", a right-to-left canvas element
+  // measures right-to-left text too.
+  inheritedRtlStartIsRight() {
+    const canvas = document.createElement("canvas");
+    canvas.dir = "rtl";
+    const ctx = canvas.getContext("2d");
+    ctx.font = "48px sans-serif";
+    ctx.textAlign = "start";
+    const m = ctx.measureText("abc");
+    return m.actualBoundingBoxLeft > m.width / 2 && m.actualBoundingBoxRight < m.width / 2;
+  },
+  // Copying from a framebuffer whose read buffer is NONE is an error.
+  copyFromReadBufferNoneFails() {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const source = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, source);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const framebuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, source, 0);
+    gl.readBuffer(gl.NONE);
+    const target = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, target);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.getError();
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, 4, 4);
+    return gl.getError() === gl.INVALID_OPERATION;
+  },
   // A default framebuffer draw buffer of NONE still applies after a resize,
   // and only to the default framebuffer, even with one of the page's bound
   // during the resize.
@@ -548,6 +576,14 @@ fn test_canvas_fingerprint_protection() {
     let clean_ascents = eval_a("fp.ascents()");
     assert_eq!(eval_a("fp.fontBoxIgnoresText()"), JSValue::Boolean(true));
     assert_eq!(eval_a("fp.rtlStartIsRight()"), JSValue::Boolean(true));
+    assert_eq!(
+        eval_a("fp.inheritedRtlStartIsRight()"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.copyFromReadBufferNoneFails()"),
+        JSValue::Boolean(true)
+    );
     assert_eq!(
         eval_a("fp.drawBufferNoneSurvivesResize()"),
         JSValue::Boolean(true)

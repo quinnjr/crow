@@ -1568,6 +1568,7 @@ impl CanvasState {
             Point2D::new(x, y),
             size,
             max_width,
+            self.is_rtl(canvas),
         ) else {
             return;
         };
@@ -1617,6 +1618,7 @@ impl CanvasState {
             Point2D::new(x, y),
             size,
             max_width,
+            self.is_rtl(canvas),
         ) else {
             return;
         };
@@ -1688,12 +1690,19 @@ impl CanvasState {
                 }
                 // The PostScript name, or failing that the family name, is
                 // stable across builds and font paths, so an embedder that
-                // stores the fingerprinting key keeps its results.
+                // stores the fingerprinting key keeps its results. A font with
+                // neither is told apart by its identifier, its file and face
+                // where it has one, so that such fonts do not share a factor,
+                // at the cost of a new one if the file moves or a later build
+                // prints identifiers differently.
                 Some(font.fingerprint_hash(|font| {
                     let identity = font
                         .postscript_name()
                         .or_else(|| font.family_name().map(|name| name.to_string()))
-                        .unwrap_or_default();
+                        .unwrap_or_else(|| {
+                            let identifier = font.identifier();
+                            format!("{:?}#{}", *identifier, identifier.index())
+                        });
                     stable_fingerprint_hash(0, identity.as_bytes())
                 }))
             };
@@ -1840,7 +1849,7 @@ impl CanvasState {
 
         let state = self.state.borrow();
         // Start and end follow the direction, as when drawing the text.
-        let is_rtl = matches!(state.direction, CanvasDirection::Rtl);
+        let is_rtl = self.is_rtl(canvas);
         let anchor_x = match state.text_align {
             CanvasTextAlign::Start if is_rtl => total_advance,
             CanvasTextAlign::End if !is_rtl => total_advance,
@@ -1923,6 +1932,20 @@ impl CanvasState {
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-textalign>
+    /// Whether text is laid out right to left: as `direction` says, or for
+    /// `inherit`, as the canvas element's directionality is. A canvas without
+    /// an element, such as an `OffscreenCanvas`, is left to right.
+    /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-direction>
+    fn is_rtl(&self, canvas: Option<&HTMLCanvasElement>) -> bool {
+        match self.state.borrow().direction {
+            CanvasDirection::Ltr => false,
+            CanvasDirection::Rtl => true,
+            CanvasDirection::Inherit => {
+                canvas.is_some_and(|canvas| canvas.upcast::<Element>().directionality() == "rtl")
+            },
+        }
+    }
+
     pub(super) fn text_align(&self) -> CanvasTextAlign {
         self.state.borrow().text_align
     }
@@ -2634,6 +2657,7 @@ impl CanvasState {
         origin: Point2D<f64>,
         size: f64,
         max_width: Option<f64>,
+        is_rtl: bool,
     ) -> Option<(Rect<f64>, Vec<TextRun>)> {
         let font_context = &global_scope.font_context();
 
@@ -2681,13 +2705,24 @@ impl CanvasState {
         if let Some(max_width) = max_width {
             let new_size = (max_width / total_advance * size).floor().max(5.);
             if total_advance > max_width && new_size != size {
-                return self.text_with_size(global_scope, &text, origin, new_size, Some(max_width));
+                return self.text_with_size(
+                    global_scope,
+                    &text,
+                    origin,
+                    new_size,
+                    Some(max_width),
+                    is_rtl,
+                );
             }
         }
 
         // > Step 7: Find the anchor point for the line of text.
-        let start =
-            self.find_anchor_point_for_line_of_text(origin, first_font.metrics(), total_advance);
+        let start = self.find_anchor_point_for_line_of_text(
+            origin,
+            first_font.metrics(),
+            total_advance,
+            is_rtl,
+        );
 
         // > Step 8: Let result be an array constructed by iterating over each glyph in the inline box
         // > from left to right (if any), adding to the array, for each glyph, the shape of the glyph
@@ -2780,14 +2815,8 @@ impl CanvasState {
         origin: Point2D<f64>,
         metrics: &FontMetrics,
         width: f64,
+        is_rtl: bool,
     ) -> Point2D<f64> {
-        let state = self.state.borrow();
-        let is_rtl = match state.direction {
-            CanvasDirection::Ltr => false,
-            CanvasDirection::Rtl => true,
-            CanvasDirection::Inherit => false, // TODO: resolve direction wrt to canvas element
-        };
-
         let text_align = match self.text_align() {
             CanvasTextAlign::Start if is_rtl => CanvasTextAlign::Right,
             CanvasTextAlign::Start => CanvasTextAlign::Left,
