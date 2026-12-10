@@ -457,18 +457,19 @@ impl FontContext {
                 let matched = matching_templates.len();
                 // A `local()` source was checked against the font allowlist when
                 // it loaded; check it again, in case the allowlist has changed.
-                matching_templates.retain(|template| {
-                    let template = template.borrow();
-                    template.local_family_names.is_empty() ||
-                        template
-                            .local_family_names
-                            .iter()
-                            .any(|family| font_visibility::is_family_visible(family))
-                });
-                // If the allowlist hid every face that matched, look for a
-                // system font, as when a hidden `local()` face fails to load.
+                matching_templates
+                    .retain(|template| is_visible_web_font_template(&template.borrow()));
+                // If the allowlist hid every face that matched best, match
+                // among the family's other faces, as if the hidden ones had
+                // failed to load, and if it hid them all, look for a system
+                // font.
                 if matching_templates.is_empty() && matched > 0 {
-                    return None;
+                    let visible = templates
+                        .retaining(|template| is_visible_web_font_template(&template.borrow()));
+                    matching_templates = visible.find_for_descriptor(Some(descriptor_to_match));
+                    if matching_templates.is_empty() {
+                        return None;
+                    }
                 }
                 matching_templates.sort_unstable_by_key(|template| {
                     template
@@ -764,8 +765,8 @@ impl FontContext {
     }
 }
 
-/// A web font whose `local()` names the installed faces were still being
-/// indexed for when it started loading, and those names.
+/// A web font whose next source is a `local()` name the installed faces were
+/// still being indexed for when it started loading, and that name.
 type PendingLocalFonts = (WebFontDownloadState, Vec<Atom>);
 
 /// The thread that waits for the final answers to `local()` lookups made while
@@ -893,6 +894,18 @@ fn watch_for_unreported_load(
     }
 }
 
+/// Whether the font allowlist lets a page use a web font template: any not
+/// loaded from `local()`, and one that was if it allows a name of the family
+/// of the face it was loaded from. A `local()` source was checked when it
+/// loaded; this checks it again, in case the allowlist has changed since.
+fn is_visible_web_font_template(template: &FontTemplate) -> bool {
+    template.local_family_names.is_empty() ||
+        template
+            .local_family_names
+            .iter()
+            .any(|family| font_visibility::is_family_visible(family))
+}
+
 /// The face a `local()` source found, if the font allowlist allows any of the
 /// names of its family, with those names. They are the names family matching
 /// accepts on this platform, so the two agree: every name fontconfig lists,
@@ -919,8 +932,9 @@ pub(crate) struct WebFontDownloadState {
     initiator: WebFontLoadInitiator,
     document_context: WebFontDocumentContext,
     /// Set as the load ends, successfully or not, just before the count of
-    /// loading fonts or the initiator hears of it, if something watches for
-    /// loads that end without being reported.
+    /// loading fonts or the initiator hears of it, or as it is handed to a
+    /// fetch or the lookup thread, which report it from then on, if
+    /// something watches for loads that end without being reported.
     #[ignore_malloc_size_of = "Arc<AtomicBool>"]
     load_ended: Option<Arc<AtomicBool>>,
 }
@@ -1338,20 +1352,18 @@ impl FontContext {
         // <https://drafts.csswg.org/css-fonts/#src-desc>: a `local()` name is the
         // full font name or the PostScript name of a single face. A face whose
         // family the font allowlist hides is not found.
+        // Names the installed faces are still being indexed for are left
+        // out, and looked up once loading reaches them.
         let mut local_fonts = FxHashMap::default();
-        let mut pending = Vec::new();
         for source in &sources {
             let Source::Local(face_name) = source else {
                 continue;
             };
-            match self
+            if let Some(face) = self
                 .system_font_service_proxy
                 .find_local_font_face(&face_name.name, false)
             {
-                Some(face) => {
-                    local_fonts.insert(face_name.name.clone(), visible_local_face(face));
-                },
-                None => pending.push(face_name.name.clone()),
+                local_fonts.insert(face_name.name.clone(), visible_local_face(face));
             }
         }
 
@@ -1364,26 +1376,37 @@ impl FontContext {
             local_fonts,
             document_context.clone(),
         );
-        if pending.is_empty() {
-            self.process_next_web_font_source(state);
-            return;
-        }
+        self.process_next_web_font_source(state);
+    }
 
-        // The installed faces are still being indexed, and some `local()`
-        // names have not been found yet. Wait for the final answers on the
-        // lookup thread rather than stall this one, and go on loading from
-        // there, so that whether a `local()` source matches does not depend on
-        // how soon after startup the page loaded.
-        let pending_local_fonts = (state, pending);
+    /// Go on loading a web font whose next source is `local(face_name)`, a
+    /// name the installed faces were still being indexed for when it started
+    /// loading: wait for the final answer on the lookup thread rather than
+    /// stall this one, and go on loading from there, so that whether a
+    /// `local()` source matches does not depend on how soon after startup the
+    /// page loaded. Earlier sources have been tried already.
+    fn wait_for_local_font(
+        self: &Arc<FontContext>,
+        mut state: WebFontDownloadState,
+        source: Source,
+        face_name: Atom,
+    ) {
+        state.remaining_sources.push(source);
+        let handed_off = state.load_ended.clone();
+        let pending_local_fonts = (state, vec![face_name]);
         let (mut state, pending) = match &*LOCAL_FONT_LOOKUP {
             Some(sender) => match sender.send(pending_local_fonts) {
-                Ok(()) => return,
+                Ok(()) => {
+                    // The lookup thread reports how the load ends now.
+                    mark_load_ended(&handed_off);
+                    return;
+                },
                 Err(mpsc::SendError(pending_local_fonts)) => pending_local_fonts,
             },
             None => pending_local_fonts,
         };
         // The lookup thread could not be started. Rather than stall this
-        // thread, treat the names not found yet as not installed.
+        // thread, treat the name as not installed.
         for face_name in pending {
             state.local_fonts.insert(face_name, None);
         }
@@ -1404,6 +1427,12 @@ impl FontContext {
         match source {
             Source::Url(url_source) => {
                 RemoteWebFontDownloader::download(url_source, this, web_font_family_name, state)
+            },
+            Source::Local(ref local_face_name)
+                if !state.local_fonts.contains_key(&local_face_name.name) =>
+            {
+                let face_name = local_face_name.name.clone();
+                this.wait_for_local_font(state, source, face_name);
             },
             Source::Local(ref local_face_name) => {
                 if let Some(new_template) = state
@@ -1651,6 +1680,9 @@ impl RemoteWebFontDownloader {
 
         let webview_id = state.webview_id;
         let document_context = state.document_context.clone();
+        // The fetch, or another for the same URL, reports how the load ends
+        // from here on.
+        mark_load_ended(&state.load_ended);
         if !font_context.handle_web_font_request_started(url.clone().into(), state) {
             // This URL is already being fetched for another font, and we will be
             // notified when that request completes.

@@ -477,6 +477,26 @@ window.fp = {
     document.head.appendChild(style);
     return true;
   },
+  // Declares a family that is not installed, with a regular face from the
+  // installed font `regular` and a bold one from `bold`.
+  addTwoFaceFamily(regular, bold) {
+    const style = document.createElement("style");
+    style.id = "two-face-family";
+    style.textContent = `
+      @font-face { font-family: "Two Face Test"; font-weight: 400; src: local("${regular}"); }
+      @font-face { font-family: "Two Face Test"; font-weight: 700; src: local("${bold}"); }`;
+    document.head.appendChild(style);
+    return true;
+  },
+  boldTextWidthIn(family) {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `bold 32px ${family}`;
+    return ctx.measureText("mmmmmmmmmmlli WWW 0123456789").width;
+  },
+  removeTwoFaceFamily() {
+    document.getElementById("two-face-family").remove();
+    return true;
+  },
   removeLocalFace() {
     document.getElementById("local-face").remove();
     return true;
@@ -1050,6 +1070,27 @@ fn test_canvas_fingerprint_protection() {
                 );
                 set_allowlist(false, "");
                 assert_eq!(eval_a("fp.removeLocalFace()"), JSValue::Boolean(true));
+
+                // A family with a regular face from this font and a bold one
+                // from the other: once the allowlist hides the bold face's
+                // source, bold text uses the regular face, rather than no
+                // face of the family.
+                assert_eq!(
+                    eval_a(&format!("fp.addTwoFaceFamily({name:?}, {source:?})")),
+                    JSValue::Boolean(true)
+                );
+                let bold_width = || eval_a("fp.boldTextWidthIn('\"Two Face Test\", monospace')");
+                let bold_fallback = eval_a("fp.boldTextWidthIn('monospace')");
+                let loaded = (0..10_000).any(|_| bold_width() != bold_fallback);
+                assert!(loaded, "the two-face family should load");
+                set_allowlist(true, name);
+                assert_ne!(
+                    bold_width(),
+                    bold_fallback,
+                    "bold text should use the family's regular face"
+                );
+                set_allowlist(false, "");
+                assert_eq!(eval_a("fp.removeTwoFaceFamily()"), JSValue::Boolean(true));
             } else {
                 eprintln!("Skipping the local() allowlist check: one candidate font is installed");
             }

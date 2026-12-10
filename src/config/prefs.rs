@@ -856,16 +856,19 @@ mod tests {
         struct AddsAnother;
         impl PreferencesObserver for AddsAnother {
             fn prefs_changed(&self, _: &[(&'static str, PrefValue)]) {
-                // Holding the observers' lock while notifying would deadlock
-                // here.
-                add_observer(Box::new(Nothing));
-                NOTIFIED.fetch_add(1, Ordering::SeqCst);
+                // Only the first time, as this observer stays for every
+                // later change in the process. Holding the observers' lock
+                // while notifying would deadlock here.
+                if NOTIFIED.fetch_add(1, Ordering::SeqCst) == 0 {
+                    add_observer(Box::new(Nothing));
+                }
             }
         }
         add_observer(Box::new(AddsAnother));
         let mut preferences = get().clone();
         preferences.layout_threads += 1;
         set(preferences);
-        assert_eq!(NOTIFIED.load(Ordering::SeqCst), 1);
+        // Other tests in this process may change preferences too.
+        assert!(NOTIFIED.load(Ordering::SeqCst) >= 1);
     }
 }

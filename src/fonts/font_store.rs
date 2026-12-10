@@ -172,6 +172,16 @@ impl FontTemplates {
         Vec::new()
     }
 
+    /// The templates for which `keep` is true, as a family of their own.
+    pub(crate) fn retaining(&self, keep: impl Fn(&FontTemplateRef) -> bool) -> FontTemplates {
+        let mut family = FontTemplates::default();
+        for template in self.templates.iter().filter(|template| keep(template)) {
+            family.templates.push(template.clone());
+            family.update_simple_family(template.clone());
+        }
+        family
+    }
+
     pub fn add_template(&mut self, new_template: FontTemplate) {
         for existing_template in &self.templates {
             let existing_template = existing_template.borrow();
