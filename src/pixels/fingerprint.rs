@@ -555,7 +555,8 @@ impl Snapshot {
             },
         };
         self.transform(unpremultiplied, format);
-        // A snapshot that was already opaque is left as it is, alpha too.
+        // transform() leaves a snapshot that is already opaque as it is,
+        // alpha too: make every opaque snapshot's alpha 255.
         if unpremultiplied == SnapshotAlphaMode::Opaque {
             for pixel in self.as_raw_bytes_mut().as_chunks_mut::<4>().0 {
                 pixel[3] = 255;

@@ -521,8 +521,11 @@ window.fp = {
     ctx.strokeStyle = "#00f";
     ctx.lineWidth = 6;
     ctx.strokeRect(60, 60, 30, 30);
+    // One far larger than the canvas, or than a draw target can be.
+    ctx.fillStyle = "#f0f";
+    ctx.fillRect(0, 95, 70000, 5);
     const at = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 4)).join(",");
-    return [at(10, 10), at(60, 75)].join(";");
+    return [at(10, 10), at(60, 75), at(99, 97)].join(";");
   },
   // A pattern that does not repeat is drawn where its own transform puts
   // it.
@@ -980,7 +983,7 @@ fn test_canvas_fingerprint_protection() {
     );
     assert_eq!(
         eval_a("fp.shadowedRectsDraw()"),
-        JSValue::String("0,255,0,255;0,0,255,255".into())
+        JSValue::String("0,255,0,255;0,0,255,255;255,0,255,255".into())
     );
     assert_eq!(
         eval_a("fp.scaledAndRotatedPatterns()"),

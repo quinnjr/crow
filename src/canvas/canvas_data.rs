@@ -192,7 +192,7 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
                 },
             );
         }
-        // The shape itself, under its shadow.
+        // Then the shape itself, over its shadow.
         self.maybe_bound_shape_with_pattern(
             style,
             composition_options,
@@ -239,7 +239,7 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
                 },
             );
         }
-        // The shape itself, under its shadow.
+        // Then the shape itself, over its shadow.
         self.maybe_bound_shape_with_pattern(
             style,
             composition_options,
@@ -376,7 +376,16 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
     ) where
         F: FnOnce(&mut DrawTarget, Transform2D<f64>),
     {
-        let shadow_src_rect = transform.outer_transformed_rect(&rect.cast());
+        // Only as much as is on the canvas, so that a large shape does not
+        // make a scratch target larger than the draw target can be.
+        let canvas_rect = Rect::from_size(self.draw_target.get_size().cast());
+        let Some(shadow_src_rect) = transform
+            .outer_transformed_rect(&rect.cast())
+            .intersection(&canvas_rect)
+            .filter(|rect| !rect.is_empty())
+        else {
+            return;
+        };
         // Because this comes from the rect on f32 precision, casting it down should be ok.
         let mut new_draw_target = self.create_draw_target_for_shadow(&shadow_src_rect.cast());
         let shadow_transform = transform
