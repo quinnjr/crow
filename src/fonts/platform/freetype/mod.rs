@@ -41,13 +41,36 @@ where
 {
     let mut families = Vec::new();
     font_list::for_each_available_family(|family| families.push(family.to_owned()));
+    // Every family and alias that reaches a face, as family matching would
+    // find it by any of them, in the order the faces are first found; and
+    // each face's name table read once, however many families reach it.
+    let mut faces: Vec<(fonts_traits::FontTemplate, Vec<String>)> = Vec::new();
+    let mut face_indices: std::collections::HashMap<(String, u16, u16), usize> = Default::default();
     for family in families {
         font_list::for_each_variation(&family, |template| {
-            let names = face_names(&template);
-            if !names.is_empty() {
-                callback(names, template, vec![family.clone()]);
+            let fonts_traits::FontIdentifier::Local(identifier) = template.identifier() else {
+                return;
+            };
+            let key = (
+                identifier.path.to_string(),
+                identifier.face_index,
+                identifier.named_instance_index,
+            );
+            let index = *face_indices.entry(key).or_insert_with(|| {
+                faces.push((template.clone(), Vec::new()));
+                faces.len() - 1
+            });
+            let family_names = &mut faces[index].1;
+            if !family_names.contains(&family) {
+                family_names.push(family.clone());
             }
         });
+    }
+    for (template, family_names) in faces {
+        let names = face_names(&template);
+        if !names.is_empty() {
+            callback(names, template, family_names);
+        }
     }
 }
 

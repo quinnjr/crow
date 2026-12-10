@@ -10,8 +10,8 @@ use log::debug;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFSet, CFString, CFType, CFURL};
 use objc2_core_text::{
     CTFont, CTFontCollection, CTFontDescriptor, CTFontManagerCopyAvailableFontFamilyNames,
-    kCTFontDisplayNameAttribute, kCTFontFamilyNameAttribute, kCTFontFullNameKey,
-    kCTFontNameAttribute, kCTFontTraitsAttribute, kCTFontURLAttribute,
+    kCTFontDisplayNameAttribute, kCTFontFamilyNameAttribute, kCTFontFamilyNameKey,
+    kCTFontFullNameKey, kCTFontNameAttribute, kCTFontTraitsAttribute, kCTFontURLAttribute,
 };
 use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use style::Atom;
@@ -112,8 +112,19 @@ where
         if names.is_empty() {
             continue;
         }
+        // The family name in the user's language too, as the face may be
+        // matched by its localized display name, and family matching sees
+        // the families by the names the font manager lists.
+        let mut family_names = vec![family_name];
+        if let Some(localized) =
+            unsafe { font.localized_name(kCTFontFamilyNameKey, std::ptr::null_mut()) }
+                .map(|name| name.to_string())
+                .filter(|localized| !family_names.contains(localized))
+        {
+            family_names.push(localized);
+        }
         if let Some(template) = font_template_for_local_font_descriptor(descriptor) {
-            callback(names, template, vec![family_name]);
+            callback(names, template, family_names);
         }
     }
 }
