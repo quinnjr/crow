@@ -424,11 +424,23 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
             draw_shape(self, style);
             return;
         }
-        let rect = Rect::from_size(Size2D::new(
-            x_bound.unwrap_or(path_bound_box.size.width.ceil() as u32),
-            y_bound.unwrap_or(path_bound_box.size.height.ceil() as u32),
-        ))
-        .cast();
+        // The pattern's own extent where it does not repeat; where it
+        // does, the shape's, from the shape's edge rather than the origin.
+        let (x, width) = match x_bound {
+            Some(width) => (0., width as f64),
+            None => (
+                path_bound_box.min_x().floor(),
+                path_bound_box.width().ceil() + 1.,
+            ),
+        };
+        let (y, height) = match y_bound {
+            Some(height) => (0., height as f64),
+            None => (
+                path_bound_box.min_y().floor(),
+                path_bound_box.height().ceil() + 1.,
+            ),
+        };
+        let rect = Rect::new(Point2D::new(x, y), Size2D::new(width, height));
         let rect = transform.outer_transformed_rect(&rect);
         self.draw_target.push_clip_rect(&rect.cast());
         draw_shape(self, style);

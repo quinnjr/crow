@@ -87,7 +87,7 @@ pub(crate) struct GLContextData {
 #[derive(Debug)]
 pub struct GLState {
     webgl_version: WebGLVersion,
-    _gl_version: GLVersion,
+    gl_version: GLVersion,
     requested_flags: ContextAttributeFlags,
     // This is the WebGL view of the color mask
     // The GL view may be different: if the GL context supports alpha
@@ -212,7 +212,7 @@ impl GLState {
 impl Default for GLState {
     fn default() -> GLState {
         GLState {
-            _gl_version: GLVersion { major: 1, minor: 0 },
+            gl_version: GLVersion { major: 1, minor: 0 },
             webgl_version: WebGLVersion::WebGL1,
             requested_flags: ContextAttributeFlags::empty(),
             color_write_mask: [true, true, true, true],
@@ -690,7 +690,7 @@ impl WebGLThread {
         debug_assert_eq!(unsafe { gl.get_error() }, gl::NO_ERROR);
 
         let state = GLState {
-            _gl_version: gl_version,
+            gl_version,
             webgl_version,
             requested_flags,
             default_vao,
@@ -2854,6 +2854,27 @@ impl WebGLImpl {
             bits | if enabled { bit } else { 0 }
         });
 
+        // A framebuffer object's draw buffers may leave out some of its color
+        // attachments, which the clear would then miss: draw to all of them
+        // for it, and put the page's draw buffers back after.
+        let draw_buffers = (color &&
+            !state.drawing_to_default_framebuffer &&
+            state.gl_version.major >= 3)
+            .then(|| unsafe {
+                let count = gl
+                    .get_parameter_i32(gl::MAX_DRAW_BUFFERS)
+                    .min(gl.get_parameter_i32(gl::MAX_COLOR_ATTACHMENTS))
+                    .max(0) as u32;
+                let previous: Vec<u32> = (0..count)
+                    .map(|index| gl.get_parameter_i32(gl::DRAW_BUFFER0 + index) as u32)
+                    .collect();
+                let all: Vec<u32> = (0..count)
+                    .map(|index| gl::COLOR_ATTACHMENT0 + index)
+                    .collect();
+                gl.draw_buffers(&all);
+                previous
+            });
+
         unsafe {
             gl.disable(gl::SCISSOR_TEST);
             gl.color_mask(true, true, true, true);
@@ -2864,6 +2885,9 @@ impl WebGLImpl {
             gl.stencil_mask_separate(gl::BACK, 0xFFFFFFFF);
             gl.clear_stencil(0);
             gl.clear(bits);
+            if let Some(draw_buffers) = draw_buffers {
+                gl.draw_buffers(&draw_buffers);
+            }
         }
 
         state.restore_invariant(gl);

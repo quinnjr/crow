@@ -2736,22 +2736,19 @@ impl CanvasState {
         // > from left to right (if any), adding to the array, for each glyph, the shape of the glyph
         // > as it is in the inline box, positioned on a coordinate space using CSS pixels with its
         // > origin is at the anchor point.
-        let mut bounds = None;
+        let mut bounds: Option<Rect<f64>> = None;
         for text_run in shaped_runs.iter_mut() {
             for glyph_and_position in text_run.glyphs_and_positions.iter_mut() {
                 glyph_and_position.point += Vector2D::new(start.x as f32, start.y as f32);
             }
-            bounds
-                .get_or_insert(text_run.bounds)
-                .union(&text_run.bounds);
+            bounds = Some(bounds.map_or(text_run.bounds, |bounds| bounds.union(&text_run.bounds)));
         }
 
-        Some((
-            bounds
-                .unwrap_or_default()
-                .translate(start.to_vector().cast_unit()),
-            shaped_runs,
-        ))
+        // The runs' bounds have y growing upwards from the baseline; flip
+        // them into canvas space, where it grows downwards.
+        let bounds = bounds.unwrap_or_default();
+        let bounds = Rect::new(Point2D::new(bounds.min_x(), -bounds.max_y()), bounds.size);
+        Some((bounds.translate(start.to_vector().cast_unit()), shaped_runs))
     }
 
     fn build_unshaped_text_runs<'text>(

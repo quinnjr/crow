@@ -357,6 +357,49 @@ window.fp = {
     gl.readPixels(0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     return pixels[3];
   },
+  // Whether text filled with a pattern that repeats along `repeat`'s axis
+  // only, away from the origin, has ink above its baseline: the fill is
+  // bounded by the text's bounds along that axis.
+  patternTextInkAboveBaseline(repeat) {
+    const source = document.createElement("canvas");
+    source.width = repeat === "repeat-x" ? 8 : 100;
+    source.height = repeat === "repeat-x" ? 100 : 8;
+    const sourceCtx = source.getContext("2d");
+    sourceCtx.fillStyle = "#f00";
+    sourceCtx.fillRect(0, 0, source.width, source.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = 100;
+    canvas.height = 100;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = ctx.createPattern(source, repeat);
+    ctx.font = "40px sans-serif";
+    ctx.fillText("H", 50, 60);
+    const pixels = ctx.getImageData(50, 0, 50, 58).data;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 0) {
+        return true;
+      }
+    }
+    return false;
+  },
+  // Reading a framebuffer object whose draw buffers leave out the read
+  // attachment, after its storage was replaced, reads zeroes.
+  uninitializedReadAttachmentIsZero() {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const renderbuffer = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, renderbuffer);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 16, 16);
+    const framebuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, renderbuffer);
+    gl.clearColor(1, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 16, 16);
+    gl.drawBuffers([gl.NONE]);
+    const pixels = new Uint8Array(16 * 16 * 4);
+    gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return gl.getError() === gl.NO_ERROR && pixels.every(v => v === 0);
+  },
   // Declares a face for `family` from the installed font `source`, which
   // loads once text uses it.
   addLocalFace(family, source) {
@@ -675,6 +718,18 @@ fn test_canvas_fingerprint_protection() {
     assert_eq!(eval_a("fp.fontBoxIgnoresText()"), JSValue::Boolean(true));
     assert_eq!(eval_a("fp.rtlStartIsRight()"), JSValue::Boolean(true));
     assert_eq!(eval_a("fp.emHeightsAtEdges()"), JSValue::Boolean(true));
+    assert_eq!(
+        eval_a("fp.patternTextInkAboveBaseline('repeat-x')"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.patternTextInkAboveBaseline('repeat-y')"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.uninitializedReadAttachmentIsZero()"),
+        JSValue::Boolean(true)
+    );
     assert_eq!(
         eval_a("fp.inheritedRtlStartIsRight()"),
         JSValue::Boolean(true)
