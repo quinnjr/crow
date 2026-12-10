@@ -440,12 +440,16 @@ window.fp = {
   // A pattern that does not repeat is drawn where its own transform puts
   // it.
   transformedPatternShows() {
+    // Red in its top left quarter and green elsewhere, so that the
+    // image itself tells apart from its edges stretched outwards.
     const source = document.createElement("canvas");
     source.width = 50;
     source.height = 50;
     const sourceCtx = source.getContext("2d");
-    sourceCtx.fillStyle = "#f00";
+    sourceCtx.fillStyle = "#0f0";
     sourceCtx.fillRect(0, 0, 50, 50);
+    sourceCtx.fillStyle = "#f00";
+    sourceCtx.fillRect(0, 0, 25, 25);
     const canvas = document.createElement("canvas");
     canvas.width = 200;
     canvas.height = 200;
@@ -454,8 +458,11 @@ window.fp = {
     pattern.setTransform(new DOMMatrix().translate(100, 100));
     ctx.fillStyle = pattern;
     ctx.fillRect(0, 0, 200, 200);
-    return ctx.getImageData(120, 120, 1, 1).data[0] === 255 &&
-      ctx.getImageData(20, 20, 1, 1).data[3] === 0;
+    const at = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 4));
+    const same = (a, b) => a.every((v, i) => v === b[i]);
+    return same(at(110, 110), [255, 0, 0, 255]) &&
+      same(at(140, 140), [0, 255, 0, 255]) &&
+      at(20, 20)[3] === 0;
   },
   // Starting to draw to a framebuffer object clears only its attachments
   // that hold no content yet, not one drawn to through another.

@@ -397,12 +397,13 @@ impl GenericDrawTarget for VelloDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
+        let brush_transform = brush_transform(&style);
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.scene.fill(
                 fill_rule.convert(),
                 transform.cast().into(),
                 &convert_to_brush(style, composition_options),
-                None,
+                brush_transform,
                 &path.0,
             );
         })
@@ -416,6 +417,7 @@ impl GenericDrawTarget for VelloDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
+        let brush_transform = brush_transform(&style);
         let pattern = convert_to_brush(style, composition_options);
         let transform = transform.cast().into();
         self.with_composition(composition_options.composition_operation, |self_| {
@@ -440,6 +442,7 @@ impl GenericDrawTarget for VelloDrawTarget {
                         .draw_glyphs(font)
                         .transform(transform)
                         .brush(&pattern)
+                        .brush_transform(brush_transform)
                         .font_size(text_run.pt_size)
                         .draw(
                             peniko::Fill::NonZero,
@@ -465,13 +468,18 @@ impl GenericDrawTarget for VelloDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
+        let brush_transform = brush_transform(&style);
         let pattern = convert_to_brush(style, composition_options);
         let transform = transform.cast().into();
         let rect: kurbo::Rect = rect.cast().into();
         self.with_composition(composition_options.composition_operation, |self_| {
-            self_
-                .scene
-                .fill(peniko::Fill::NonZero, transform, &pattern, None, &rect);
+            self_.scene.fill(
+                peniko::Fill::NonZero,
+                transform,
+                &pattern,
+                brush_transform,
+                &rect,
+            );
         })
     }
 
@@ -502,12 +510,13 @@ impl GenericDrawTarget for VelloDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
+        let brush_transform = brush_transform(&style);
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.scene.stroke(
                 &line_options.convert(),
                 transform.cast().into(),
                 &convert_to_brush(style, composition_options),
-                None,
+                brush_transform,
                 &path.0,
             );
         })
@@ -522,6 +531,7 @@ impl GenericDrawTarget for VelloDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
+        let brush_transform = brush_transform(&style);
         let pattern = convert_to_brush(style, composition_options);
         let transform = transform.cast().into();
         let line_options: kurbo::Stroke = line_options.convert();
@@ -547,6 +557,7 @@ impl GenericDrawTarget for VelloDrawTarget {
                         .draw_glyphs(font)
                         .transform(transform)
                         .brush(&pattern)
+                        .brush_transform(brush_transform)
                         .font_size(text_run.pt_size)
                         .draw(
                             &line_options,
@@ -573,13 +584,14 @@ impl GenericDrawTarget for VelloDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
+        let brush_transform = brush_transform(&style);
         let rect: kurbo::Rect = rect.cast().into();
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.scene.stroke(
                 &line_options.convert(),
                 transform.cast().into(),
                 &convert_to_brush(style, composition_options),
-                None,
+                brush_transform,
                 &rect,
             );
         })
@@ -654,6 +666,14 @@ impl Drop for VelloDrawTarget {
         self.renderer
             .borrow_mut()
             .override_image(&self.render_image.image, None);
+    }
+}
+
+/// The transform of a pattern's brush, from `CanvasPattern.setTransform`.
+fn brush_transform(style: &FillOrStrokeStyle) -> Option<kurbo::Affine> {
+    match style {
+        FillOrStrokeStyle::Surface(pattern) => Some(pattern.transform.cast().into()),
+        _ => None,
     }
 }
 

@@ -44,11 +44,8 @@ pub(crate) struct VelloCPUDrawTarget {
     /// Because this is stateful context
     /// caller cannot assume anything about transform, paint, stroke,
     /// so it should provide it's own used by each command
-    /// but it can assume paint_transform to be identity
-    /// and fill rule to be `peniko::Fill::NonZero`
-    ///
-    /// This is because paint_transform is rarely set,
-    /// so it's cheaper to always reset it after use.
+    /// and fill rule to be `peniko::Fill::NonZero`. Each command that sets a
+    /// paint sets its paint transform too.
     ctx: vello_cpu::RenderContext,
     resources: vello_cpu::Resources,
     pixmap: vello_cpu::Pixmap,
@@ -57,6 +54,17 @@ pub(crate) struct VelloCPUDrawTarget {
 }
 
 impl VelloCPUDrawTarget {
+    /// Paint with `style`, and for a pattern, through the pattern's own
+    /// transform, from `CanvasPattern.setTransform`.
+    fn set_style(&mut self, style: FillOrStrokeStyle, alpha: f64) {
+        let paint_transform = match &style {
+            FillOrStrokeStyle::Surface(pattern) => pattern.transform.cast().into(),
+            _ => kurbo::Affine::IDENTITY,
+        };
+        self.ctx.set_paint(paint(style, alpha));
+        self.ctx.set_paint_transform(paint_transform);
+    }
+
     fn with_composition(
         &mut self,
         composition_operation: CompositionOrBlending,
@@ -311,7 +319,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.ctx.set_transform(transform.cast().into());
             self_.ctx.set_fill_rule(fill_rule.convert());
-            self_.ctx.set_paint(paint(style, composition_options.alpha));
+            self_.set_style(style, composition_options.alpha);
             self_.ctx.fill_path(&path.0);
         });
         self.ctx.set_fill_rule(peniko::Fill::NonZero);
@@ -325,7 +333,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
-        self.ctx.set_paint(paint(style, composition_options.alpha));
+        self.set_style(style, composition_options.alpha);
         self.ctx.set_transform(transform.cast().into());
         self.with_composition(composition_options.composition_operation, |self_| {
             for text_run in text_runs.iter() {
@@ -369,7 +377,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.ensure_drawing();
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.ctx.set_transform(transform.cast().into());
-            self_.ctx.set_paint(paint(style, composition_options.alpha));
+            self_.set_style(style, composition_options.alpha);
             self_.ctx.fill_rect(&rect.cast().into());
         })
     }
@@ -404,7 +412,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.ensure_drawing();
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.ctx.set_transform(transform.cast().into());
-            self_.ctx.set_paint(paint(style, composition_options.alpha));
+            self_.set_style(style, composition_options.alpha);
             self_.ctx.set_stroke(line_options.convert());
             self_.ctx.stroke_path(&path.0);
         })
@@ -419,7 +427,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
-        self.ctx.set_paint(paint(style, composition_options.alpha));
+        self.set_style(style, composition_options.alpha);
         self.ctx.set_stroke(line_options.convert());
         self.ctx.set_transform(transform.cast().into());
         self.with_composition(composition_options.composition_operation, |self_| {
@@ -465,7 +473,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.ensure_drawing();
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.ctx.set_transform(transform.cast().into());
-            self_.ctx.set_paint(paint(style, composition_options.alpha));
+            self_.set_style(style, composition_options.alpha);
             self_.ctx.set_stroke(line_options.convert());
             self_.ctx.stroke_rect(&rect.cast().into());
         })
