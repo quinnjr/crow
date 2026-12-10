@@ -827,11 +827,11 @@ pub(crate) struct Document {
     #[no_trace]
     internal_ancestor_origin_objects_list: RefCell<Option<Vec<ImmutableOrigin>>>,
 
-    /// The origin of the top-level document, once asked for, when it is in
-    /// another script thread: `None` until then, and `Some(None)` if it could
-    /// not be found.
+    /// The top-level origin, unmasked by referrer policy, as the parent
+    /// document gave it when the internal ancestor origin objects list was
+    /// created, for a document in another event loop from its top-level one.
     #[no_trace]
-    remote_top_level_origin: RefCell<Option<Option<ImmutableOrigin>>>,
+    parent_top_level_origin: RefCell<Option<ImmutableOrigin>>,
 
     /// A vector of weak references to Range instances that are live on
     /// this document.
@@ -4464,7 +4464,7 @@ impl Document {
             target_base_element: Default::default(),
             ancestor_origins_list: Default::default(),
             internal_ancestor_origin_objects_list: Default::default(),
-            remote_top_level_origin: Default::default(),
+            parent_top_level_origin: Default::default(),
             appropriate_template_contents_owner_document: Default::default(),
             pending_restyles: DomRefCell::new(FxHashMap::default()),
             needs_restyle: Cell::new(RestyleReason::DOMChanged),
@@ -5573,28 +5573,26 @@ impl Document {
             Some(self.origin().immutable().clone())
         } else if let Some(top_level_document) = self.window().top_level_document_if_local() {
             Some(top_level_document.origin().immutable().clone())
-        } else {
-            if let Some(origin) = &*self.remote_top_level_origin.borrow() {
-                return origin.clone();
-            }
-            // Ask the top-level document for its origin, rather than take the
-            // last of the internal ancestor origin objects list: that is a new
-            // opaque origin for each frame whose container or ancestors set a
+        } else if let Some(origin) = self.parent_top_level_origin.borrow().clone() {
+            // Given by the parent, rather than taken from the internal
+            // ancestor origin objects list, whose last entry is a new opaque
+            // origin for each frame whose container or ancestors set a
             // `no-referrer` policy, which would give two such frames of one
             // page different top-level origins.
-            // A top-level document in this script thread is read directly:
-            // asking would have this thread wait on itself.
-            let window_proxy = self.window().window_proxy();
-            let top = window_proxy.top();
-            let origin = match top.currently_active().and_then(ScriptThread::find_document) {
-                Some(document) => Some(document.origin().immutable().clone()),
-                None => top
-                    .document_origin_and_internal_ancestor_origin_objects_list()
-                    .map(|(origin, _)| origin.immutable().clone()),
-            };
-            *self.remote_top_level_origin.borrow_mut() = Some(origin.clone());
-            origin
+            Some(origin)
+        } else {
+            // Only `set_internal_ancestor_origin_objects_list` borrows the list
+            // mutably, for a single assignment, so this borrow cannot fail.
+            self.internal_ancestor_origin_objects_list
+                .borrow()
+                .as_ref()
+                .and_then(|ancestors| ancestors.last().cloned())
         }
+    }
+
+    /// Record the top-level origin that the parent document gave.
+    pub(crate) fn set_parent_top_level_origin(&self, origin: Option<ImmutableOrigin>) {
+        *self.parent_top_level_origin.borrow_mut() = origin;
     }
 
     /// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>

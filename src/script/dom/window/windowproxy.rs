@@ -65,10 +65,10 @@ use servo_base::generic_channel;
 use servo_base::generic_channel::GenericSend;
 use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
 use servo_constellation_traits::{
-    AuxiliaryWebViewCreationRequest, LoadData, LoadOrigin, NavigationHistoryBehavior,
-    ScriptToConstellationMessage, TargetSnapshotParams,
+    AuxiliaryWebViewCreationRequest, DocumentOriginDetails, LoadData, LoadOrigin,
+    NavigationHistoryBehavior, ScriptToConstellationMessage, TargetSnapshotParams,
 };
-use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
+use servo_url::{ImmutableOrigin, ServoUrl};
 use storage_traits::webstorage_thread::WebStorageThreadMsg;
 use style::attr::parse_integer;
 
@@ -993,7 +993,7 @@ impl WindowProxy {
 
     pub(crate) fn document_origin_and_internal_ancestor_origin_objects_list(
         &self,
-    ) -> Option<(OriginSnapshot, Vec<ImmutableOrigin>)> {
+    ) -> Option<DocumentOriginDetails> {
         let pipeline_id = self.currently_active()?;
         let (result_sender, result_receiver) = generic_channel::channel().unwrap();
         self.global()
@@ -1007,9 +1007,12 @@ impl WindowProxy {
     }
 
     /// <https://html.spec.whatwg.org/multipage/#internal-ancestor-origin-objects-list-creation-steps>
+    /// Also the parent's top-level origin, unmasked by referrer policy, if
+    /// known: a document in another event loop from its top-level document
+    /// learns it this way, as its parent did.
     pub(crate) fn parent_origin_and_internal_ancestor_origin_objects_list(
         &self,
-    ) -> Option<(OriginSnapshot, Vec<ImmutableOrigin>)> {
+    ) -> Option<DocumentOriginDetails> {
         if let Some(frame_element) = self.frame_element() {
             let parent_document = frame_element.owner_document();
             // Step 4. Assert: parentDoc is fully active.
@@ -1023,6 +1026,7 @@ impl WindowProxy {
                     .internal_ancestor_origin_objects_list()
                     .clone()
                     .expect("Must always be fully active"),
+                parent_document.top_level_origin(),
             ))
         } else if let Some(parent_proxy) = self.parent() {
             // Step 4. Assert: parentDoc is fully active.

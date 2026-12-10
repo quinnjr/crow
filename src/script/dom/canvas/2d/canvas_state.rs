@@ -1744,7 +1744,9 @@ impl CanvasState {
         let mut shaping_advance = 0.0;
         let mut total_advance = 0.0;
         let mut edges: Option<[f64; 4]> = None;
-        // The edges of the first run, used only if no run has ink.
+        // The edges of the first run, used only if no run has ink: of two
+        // empty rectangles, `Rect::union` keeps the first, as it returns
+        // itself when the other is empty before checking whether it is.
         let mut empty_edges: Option<[f64; 4]> = None;
         for unshaped_text_run in runs {
             let system_font = unshaped_text_run

@@ -99,15 +99,15 @@ use servo_base::{Epoch, generic_channel};
 use servo_canvas_traits::webgl::WebGLPipeline;
 use servo_config::opts::{self, DiagnosticsLoggingOption};
 use servo_config::{pref, prefs};
+use servo_constellation_traits::{
+    DocumentOriginDetails, LoadData, LoadOrigin, NavigationHistoryBehavior, PaintMetricEvent,
+    RemoteFocusOperation, ScreenshotReadinessResponse, ScriptToConstellationChan,
+    ScriptToConstellationMessage, ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData,
+    TargetSnapshotParams, WindowSizeType,
+};
 #[cfg(feature = "devtools")]
 use servo_constellation_traits::{
     HistoryTraversalSource, SessionHistoryTraversalRequest, TraversalDirection,
-};
-use servo_constellation_traits::{
-    LoadData, LoadOrigin, NavigationHistoryBehavior, PaintMetricEvent, RemoteFocusOperation,
-    ScreenshotReadinessResponse, ScriptToConstellationChan, ScriptToConstellationMessage,
-    ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData, TargetSnapshotParams,
-    WindowSizeType,
 };
 use servo_url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
 use smallvec::SmallVec;
@@ -2824,7 +2824,7 @@ impl ScriptThread {
     fn handle_get_origin_details(
         &self,
         id: PipelineId,
-        result_sender: GenericSender<Option<(OriginSnapshot, Vec<ImmutableOrigin>)>>,
+        result_sender: GenericSender<Option<DocumentOriginDetails>>,
     ) {
         let origin_details = self.documents.borrow().find_document(id).map(|document| {
             (
@@ -2833,6 +2833,7 @@ impl ScriptThread {
                     .internal_ancestor_origin_objects_list()
                     .clone()
                     .unwrap_or_default(),
+                document.top_level_origin(),
             )
         });
         let _ = result_sender.send(origin_details);

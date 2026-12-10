@@ -2441,12 +2441,15 @@ impl Document {
         // Step 4. Assert: parentDoc is fully active.
         // Step 5. Let ancestorOrigins be parentDoc's internal ancestor origin objects list.
         let window_proxy = self.window().window_proxy();
-        let Some((parent_origin, ancestor_origins)) =
+        let Some((parent_origin, ancestor_origins, parent_top_level_origin)) =
             window_proxy.parent_origin_and_internal_ancestor_origin_objects_list()
         else {
             // Step 3. If parentDoc is null, then return output.
             return output;
         };
+        // Not part of these steps: keep the parent's top-level origin, which
+        // the list below may mask.
+        self.set_parent_top_level_origin(parent_top_level_origin);
         // Step 6. Let masked be false.
         let mut masked =
             // Step 7. If referrerPolicy is "no-referrer", then set masked to true.

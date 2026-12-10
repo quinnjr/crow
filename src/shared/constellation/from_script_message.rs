@@ -188,6 +188,14 @@ pub struct LoadData {
     pub has_transient_activation: bool,
 }
 
+/// A document's origin, its internal ancestor origin objects list, and its
+/// top-level origin, unmasked by referrer policy, if known.
+pub type DocumentOriginDetails = (
+    OriginSnapshot,
+    Vec<ImmutableOrigin>,
+    Option<ImmutableOrigin>,
+);
+
 impl LoadData {
     /// Create a new `LoadData` object.
     #[expect(clippy::too_many_arguments)]
@@ -789,12 +797,9 @@ pub enum ScriptToConstellationMessage {
     GetDocumentOrigin(PipelineId, GenericSender<Option<OriginSnapshot>>),
     /// If the document corresponding to the given pipeline is fully active
     IsCurrentlyFullyActive(PipelineId, GenericSender<bool>),
-    /// Get the origin and internal ancestor origin objects list of the `Document`
-    /// corresponding to the given `PipelineId`.
-    GetDocumentOriginDetails(
-        PipelineId,
-        GenericSender<Option<(OriginSnapshot, Vec<ImmutableOrigin>)>>,
-    ),
+    /// Get the origin, internal ancestor origin objects list and top-level
+    /// origin of the `Document` corresponding to the given `PipelineId`.
+    GetDocumentOriginDetails(PipelineId, GenericSender<Option<DocumentOriginDetails>>),
     /// Inform the constellation that this pipeline's pending loads are finished, either because
     /// they were completed or because the load has been aborted. In the case it has not been
     /// aborted this indicates that the pipeline's `load` event has already been dispatched.
