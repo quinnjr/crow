@@ -585,12 +585,13 @@ impl WebGL2RenderingContext {
         dst: &mut ArrayBufferView,
         dst_elem_offset: u32,
     ) {
-        if let Err(error) = self.base.validate_read_framebuffer() {
-            return self.base.webgl_error(error);
-        }
-
+        // Checked first: validating the read framebuffer sends GL commands.
         if self.bound_pixel_pack_buffer.get().is_some() {
             return self.base.webgl_error(InvalidOperation);
+        }
+
+        if let Err(error) = self.base.validate_read_framebuffer() {
+            return self.base.webgl_error(error);
         }
 
         let accepted = match self.accepted_read_pixels_format_types() {

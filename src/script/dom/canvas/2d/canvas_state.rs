@@ -2727,6 +2727,7 @@ impl CanvasState {
         let start = self.find_anchor_point_for_line_of_text(
             origin,
             first_font.metrics(),
+            first_font.baseline(),
             total_advance,
             is_rtl,
         );
@@ -2821,6 +2822,7 @@ impl CanvasState {
         &self,
         origin: Point2D<f64>,
         metrics: &FontMetrics,
+        baseline: Option<FontBaseline>,
         width: f64,
         is_rtl: bool,
     ) -> Point2D<f64> {
@@ -2842,10 +2844,18 @@ impl CanvasState {
         let (em_ascent, em_descent) = em_square(metrics.em_size.to_f64_px(), ascent, descent);
         let anchor_y = match self.text_baseline() {
             CanvasTextBaseline::Top => em_ascent,
-            CanvasTextBaseline::Hanging => ascent * HANGING_BASELINE_DEFAULT,
-            CanvasTextBaseline::Ideographic => -descent * IDEOGRAPHIC_BASELINE_DEFAULT,
+            // Hanging, ideographic and alphabetic come from the font's
+            // baseline table where it has one, as measureText reports them.
+            CanvasTextBaseline::Hanging => baseline
+                .map_or(ascent * HANGING_BASELINE_DEFAULT, |b| {
+                    b.hanging_baseline as f64
+                }),
+            CanvasTextBaseline::Ideographic => baseline
+                .map_or(-descent * IDEOGRAPHIC_BASELINE_DEFAULT, |b| {
+                    b.ideographic_baseline as f64
+                }),
             CanvasTextBaseline::Middle => (em_ascent - em_descent) / 2.,
-            CanvasTextBaseline::Alphabetic => 0.,
+            CanvasTextBaseline::Alphabetic => baseline.map_or(0., |b| b.alphabetic_baseline as f64),
             CanvasTextBaseline::Bottom => -em_descent,
         };
 
