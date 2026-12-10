@@ -1688,7 +1688,10 @@ impl CanvasState {
                 }
                 // The PostScript name, or failing that the family name, is
                 // stable across builds and font paths, so an embedder that
-                // stores the fingerprinting key keeps its results. A font with
+                // stores the fingerprinting key keeps its results. Both come
+                // from the font itself, not from a `@font-face` rule that
+                // loads it with `local()`, whose family the page names, so
+                // that aliases of one font share its factor. A font with
                 // neither is told apart by its identifier, its file and face
                 // where it has one, so that such fonts do not share a factor,
                 // at the cost of a new one if the file moves or a later build
@@ -1696,7 +1699,7 @@ impl CanvasState {
                 Some(font.fingerprint_hash(|font| {
                     let identity = font
                         .postscript_name()
-                        .or_else(|| font.family_name().map(|name| name.to_string()))
+                        .or_else(|| font.family_name_in_font_data().map(|name| name.to_string()))
                         .unwrap_or_else(|| {
                             let identifier = font.identifier();
                             format!("{:?}#{}", *identifier, identifier.index())

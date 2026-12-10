@@ -725,6 +725,15 @@ impl Font {
             .ok_or(NoUsableFamilyName)
     }
 
+    /// The family name in the font's own `name` table, whatever family a
+    /// `@font-face` rule that loaded it declares.
+    pub fn family_name_in_font_data(&self) -> Option<Atom> {
+        self.family_name
+            .get_or_init(|| self.family_name_from_font_data())
+            .clone()
+            .ok()
+    }
+
     /// Return the font's declared family name:
     ///  - Platform: fonts: A value from OpenType `name` table, or `None` if either the platform
     ///    does not support that query or the font does not have a usable name.
@@ -736,12 +745,7 @@ impl Font {
                 AtomicRef::filter_map(font_face_rule, |rule| rule.descriptors.font_family.as_ref())
             })
             .map(|font_family| font_family.name.clone())
-            .or_else(|| {
-                self.family_name
-                    .get_or_init(|| self.family_name_from_font_data())
-                    .clone()
-                    .ok()
-            })
+            .or_else(|| self.family_name_in_font_data())
     }
 }
 
