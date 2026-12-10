@@ -147,8 +147,9 @@ pub struct NoiseLayout {
 
 impl NoiseLayout {
     /// The native-endian bytes of an opaque alpha element, as GL reads it back
-    /// from a surface without alpha: 255 for 8-bit normalized elements, 1.0 for
-    /// floating-point ones, and 1 for other integers.
+    /// from a surface without alpha: 255 for 8-bit elements, 1.0 for
+    /// floating-point ones, and 1 for wider integers. 8-bit integer reads,
+    /// whose alpha GL reads as 1, are not offered, so no layout has them.
     fn opaque_alpha(&self) -> [u8; 4] {
         match (self.bytes_per_element, self.special_mask) {
             (1, _) => [255, 0, 0, 0],

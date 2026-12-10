@@ -321,7 +321,9 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         _shadow_options: ShadowOptions,
         _composition_options: CompositionOptions,
     ) {
-        log::warn!("no support for drawing shadows");
+        // Once, not on every shadowed draw.
+        static WARNED: std::sync::Once = std::sync::Once::new();
+        WARNED.call_once(|| log::warn!("no support for drawing shadows"));
         /*
         We will need to do some changes to support drawing shadows with vello, as current abstraction is made for azure.
         In vello we do not need new draw target (we will use layers) and we need to pass whole rect.
