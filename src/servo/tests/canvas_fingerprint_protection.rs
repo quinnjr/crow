@@ -391,7 +391,7 @@ window.fp = {
     };
   },
   // A default framebuffer draw buffer of NONE still applies after frames
-  // are presented, each of which swaps in a new back buffer.
+  // are presented, each of which swaps in another back buffer.
   startDrawBufferAcrossFrames() {
     window.drawBufferResult = undefined;
     const canvas = document.createElement("canvas");
@@ -401,16 +401,28 @@ window.fp = {
     const gl = canvas.getContext("webgl2");
     gl.drawBuffers([gl.NONE]);
     gl.clearColor(1, 0, 0, 1);
+    // Then back to BACK: back buffers are reused, and every frame's clear
+    // must draw again, whichever one is swapped in.
     let frames = 0;
+    let ok = true;
+    const pixels = new Uint8Array(8 * 8 * 4);
     const frame = () => {
       gl.clear(gl.COLOR_BUFFER_BIT);
-      if (++frames < 4) {
+      gl.readPixels(0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      if (frames < 4) {
+        ok = ok && pixels.every(v => v === 0);
+      } else {
+        ok = ok && pixels[0] === 255 && pixels[3] === 255;
+      }
+      frames++;
+      if (frames === 4) {
+        gl.drawBuffers([gl.BACK]);
+      }
+      if (frames < 8) {
         requestAnimationFrame(frame);
         return;
       }
-      const pixels = new Uint8Array(8 * 8 * 4);
-      gl.readPixels(0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      window.drawBufferResult = pixels.every(v => v === 0);
+      window.drawBufferResult = ok;
       canvas.remove();
     };
     requestAnimationFrame(frame);

@@ -114,8 +114,8 @@ pub struct GLState {
     pixel_pack_buffer: Option<gl::NativeBuffer>,
     /// The read and draw buffers that WebGL 2 set on the default framebuffer,
     /// as `BACK` or `NONE`. GL keeps them per framebuffer object, and each
-    /// swap or resize gives the default framebuffer a new one, so they are
-    /// set on it again then.
+    /// swap gives the default framebuffer another, so they are set on it
+    /// again then.
     default_read_buffer: u32,
     default_draw_buffer: u32,
 }
@@ -882,6 +882,20 @@ impl WebGLThread {
                 FramebufferRebindingInfo::detect(&data.device, &data.ctx, &data.gl);
             debug_assert_eq!(unsafe { data.gl.get_error() }, gl::NO_ERROR);
 
+            // Back buffers are reused, and keep the read and draw buffers set
+            // on them. Put the outgoing one back to the defaults, so that
+            // every back buffer starts with them, and so can be cleared or
+            // have the preserved frame copied onto it as it is swapped in;
+            // the page's are set on it after that.
+            let reset = |buffer| (buffer != gl::BACK).then_some(gl::BACK);
+            WebGLImpl::set_default_framebuffer_buffers(
+                &data.device,
+                &data.ctx,
+                &data.gl,
+                reset(data.state.default_read_buffer),
+                reset(data.state.default_draw_buffer),
+            );
+
             debug!("Getting swap chain for {:?}", context_id);
             let swap_chain = self
                 .webrender_swap_chains
@@ -918,11 +932,14 @@ impl WebGLThread {
             // Rebind framebuffers as appropriate.
             debug!("Rebinding {:?}", context_id);
             framebuffer_rebinding_info.apply(&data.device, &data.ctx, &data.gl);
-            WebGLImpl::restore_default_framebuffer_buffers(
+            // Set the page's read and draw buffers on the new back buffer.
+            let changed = |buffer| (buffer != gl::BACK).then_some(buffer);
+            WebGLImpl::set_default_framebuffer_buffers(
                 &data.device,
                 &data.ctx,
                 &data.gl,
-                &data.state,
+                changed(data.state.default_read_buffer),
+                changed(data.state.default_draw_buffer),
             );
             debug_assert_eq!(unsafe { data.gl.get_error() }, gl::NO_ERROR);
 
@@ -3119,19 +3136,17 @@ impl WebGLImpl {
         }
     }
 
-    /// Maps a WebGL default framebuffer color buffer to its GL name: when the surface is backed
-    /// by a framebuffer object, GL rejects `BACK` and uses `COLOR_ATTACHMENT0` for the color
-    /// buffer.
-    /// Set the read and draw buffers that WebGL 2 set on the default
-    /// framebuffer on the current one, which may be a new framebuffer object
-    /// after a swap, leaving the framebuffer bindings as they were.
-    fn restore_default_framebuffer_buffers(
+    /// Set `read` and `draw`, where given, as the read and draw buffers of
+    /// the default framebuffer's current framebuffer object, leaving the
+    /// framebuffer bindings as they were.
+    fn set_default_framebuffer_buffers(
         device: &Device,
         ctx: &Context,
         gl: &Gl,
-        state: &GLState,
+        read: Option<u32>,
+        draw: Option<u32>,
     ) {
-        if state.default_read_buffer == gl::BACK && state.default_draw_buffer == gl::BACK {
+        if read.is_none() && draw.is_none() {
             return;
         }
         let Some(surface_framebuffer) = device
@@ -3143,29 +3158,24 @@ impl WebGLImpl {
             return;
         };
         unsafe {
-            if state.default_read_buffer != gl::BACK {
+            if let Some(read) = read {
                 let bound = gl.get_parameter_framebuffer(gl::READ_FRAMEBUFFER_BINDING);
                 gl.bind_framebuffer(gl::READ_FRAMEBUFFER, surface_framebuffer);
-                gl.read_buffer(Self::default_framebuffer_color_buffer(
-                    state.default_read_buffer,
-                    ctx,
-                    device,
-                ));
+                gl.read_buffer(Self::default_framebuffer_color_buffer(read, ctx, device));
                 gl.bind_framebuffer(gl::READ_FRAMEBUFFER, bound);
             }
-            if state.default_draw_buffer != gl::BACK {
+            if let Some(draw) = draw {
                 let bound = gl.get_parameter_framebuffer(gl::DRAW_FRAMEBUFFER_BINDING);
                 gl.bind_framebuffer(gl::DRAW_FRAMEBUFFER, surface_framebuffer);
-                gl.draw_buffers(&[Self::default_framebuffer_color_buffer(
-                    state.default_draw_buffer,
-                    ctx,
-                    device,
-                )]);
+                gl.draw_buffers(&[Self::default_framebuffer_color_buffer(draw, ctx, device)]);
                 gl.bind_framebuffer(gl::DRAW_FRAMEBUFFER, bound);
             }
         }
     }
 
+    /// Maps a WebGL default framebuffer color buffer to its GL name: when the surface is backed
+    /// by a framebuffer object, GL rejects `BACK` and uses `COLOR_ATTACHMENT0` for the color
+    /// buffer.
     fn default_framebuffer_color_buffer(buffer: u32, ctx: &Context, device: &Device) -> u32 {
         if buffer != gl::BACK {
             return buffer;
