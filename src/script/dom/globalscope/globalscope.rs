@@ -2320,15 +2320,13 @@ impl GlobalScope {
         derive: impl FnOnce() -> (u64, bool),
     ) -> (u64, bool) {
         match self.fingerprinting_key.get() {
-            (cached_secret, key, true) if cached_secret == secret => (key, true),
+            (cached_secret, key, site_known) if cached_secret == secret => (key, site_known),
             _ => {
-                // Only a known site is cached. A document's ancestor origins
-                // are set before its script runs, so a site unknown here stays
-                // unknown; looking it up again costs little.
+                // A document's ancestor origins are set before its script
+                // runs, so a site unknown here stays unknown, and caching that
+                // spares measuring text from looking it up on every call.
                 let (key, site_known) = derive();
-                if site_known {
-                    self.fingerprinting_key.set((secret, key, site_known));
-                }
+                self.fingerprinting_key.set((secret, key, site_known));
                 (key, site_known)
             },
         }
