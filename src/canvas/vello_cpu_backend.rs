@@ -314,10 +314,10 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         })
     }
 
-    fn draw_surface_with_shadow(
-        &self,
-        _surface: Self::SourceSurface,
-        _dest: &Point2D<f32>,
+    fn draw_shadow(
+        &mut self,
+        _rect: &Rect<f32>,
+        _transform: Transform2D<f64>,
         _shadow_options: ShadowOptions,
         _composition_options: CompositionOptions,
     ) {
@@ -529,15 +529,6 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
             },
             self.pixmap().to_vec(),
         )
-    }
-
-    fn surface(&mut self) -> Self::SourceSurface {
-        self.pixmap(); // sync pixmap
-        Arc::new(vello_cpu::Pixmap::from_parts(
-            self.pixmap.clone().take(),
-            self.pixmap.width(),
-            self.pixmap.height(),
-        ))
     }
 
     fn create_source_surface_from_data(&self, data: Snapshot) -> Option<Self::SourceSurface> {

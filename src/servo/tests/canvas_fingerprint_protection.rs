@@ -531,8 +531,17 @@ window.fp = {
     ctx.shadowOffsetX = 0;
     ctx.shadowBlur = 1e9;
     ctx.fillRect(-70000, 0, 140000, 1);
+    // An image drawn with a shadow is drawn too.
+    const image = document.createElement("canvas");
+    image.width = 10;
+    image.height = 10;
+    const imageCtx = image.getContext("2d");
+    imageCtx.fillStyle = "#ff0";
+    imageCtx.fillRect(0, 0, 10, 10);
+    ctx.shadowBlur = 4;
+    ctx.drawImage(image, 30, 60);
     const at = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 4)).join(",");
-    return [at(10, 10), at(60, 75), at(99, 97)].join(";");
+    return [at(10, 10), at(60, 75), at(99, 97), at(35, 65)].join(";");
   },
   // A pattern that does not repeat is drawn where its own transform puts
   // it.
@@ -990,7 +999,7 @@ fn test_canvas_fingerprint_protection() {
     );
     assert_eq!(
         eval_a("fp.shadowedRectsDraw()"),
-        JSValue::String("0,255,0,255;0,0,255,255;255,0,255,255".into())
+        JSValue::String("0,255,0,255;0,0,255,255;255,0,255,255;255,255,0,255".into())
     );
     assert_eq!(
         eval_a("fp.scaledAndRotatedPatterns()"),

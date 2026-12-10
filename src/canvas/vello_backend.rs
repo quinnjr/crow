@@ -390,10 +390,10 @@ impl GenericDrawTarget for VelloDrawTarget {
         })
     }
 
-    fn draw_surface_with_shadow(
-        &self,
-        _surface: Vec<u8>,
-        _dest: &Point2D<f32>,
+    fn draw_shadow(
+        &mut self,
+        _rect: &Rect<f32>,
+        _transform: Transform2D<f64>,
         _shadow_options: ShadowOptions,
         _composition_options: CompositionOptions,
     ) {
@@ -666,10 +666,6 @@ impl GenericDrawTarget for VelloDrawTarget {
                 data,
             )
         })
-    }
-
-    fn surface(&mut self) -> Vec<u8> {
-        self.snapshot().as_raw_bytes().to_vec()
     }
 
     fn create_source_surface_from_data(&self, mut data: Snapshot) -> Option<Vec<u8>> {

@@ -48,10 +48,12 @@ pub(crate) trait GenericDrawTarget {
         composition_options: CompositionOptions,
         transform: Transform2D<f64>,
     );
-    fn draw_surface_with_shadow(
-        &self,
-        surface: Self::SourceSurface,
-        dest: &Point2D<f32>,
+    /// Draw the shadow of a shape whose bounds are `rect` under `transform`,
+    /// before the shape itself is drawn.
+    fn draw_shadow(
+        &mut self,
+        rect: &Rect<f32>,
+        transform: Transform2D<f64>,
         shadow_options: ShadowOptions,
         composition_options: CompositionOptions,
     );
@@ -109,7 +111,6 @@ pub(crate) trait GenericDrawTarget {
         composition_options: CompositionOptions,
         transform: Transform2D<f64>,
     );
-    fn surface(&mut self) -> Self::SourceSurface;
     fn image_descriptor_and_serializable_data(
         &mut self,
     ) -> (ImageDescriptor, SerializableImageData);
