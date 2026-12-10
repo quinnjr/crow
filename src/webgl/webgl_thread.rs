@@ -2865,6 +2865,8 @@ impl WebGLImpl {
             !state.drawing_to_default_framebuffer &&
             state.gl_version.major >= 3)
             .then(|| unsafe {
+                // As many as the color attachments WebGL offers: see
+                // `GLLimits::detect`.
                 let count = gl
                     .get_parameter_i32(gl::MAX_DRAW_BUFFERS)
                     .min(gl.get_parameter_i32(gl::MAX_COLOR_ATTACHMENTS))

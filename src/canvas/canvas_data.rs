@@ -393,8 +393,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         );
     }
 
-    /// Push a clip to the draw target to respect the non-repeating bound (either x, y, or both)
-    /// of the given pattern.
     /// Draw a shape with `style`, clipped to the pattern's extent along the
     /// axes along which a pattern style does not repeat, as the pattern's
     /// own transform and then `transform` place it. Shapes are not clipped
@@ -421,22 +419,38 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
             draw_shape(self, style);
             return;
         }
-        // Far enough past any canvas, even through a scaling transform, to
-        // stand for no bound, and small enough to transform exactly.
-        const UNBOUNDED: f64 = 1e9;
-        let extent = |repeats: bool, size: u32| match repeats {
-            true => (-UNBOUNDED, 2. * UNBOUNDED),
+        // The clip is the pattern's rectangle in pattern space, which the
+        // pattern's transform and then `transform` place on the canvas, as a
+        // path, so that it stays exact when they rotate or skew it. Along a
+        // repeating axis it reaches as far as the canvas does in pattern
+        // space, and no further, so that it stays a modest size.
+        let to_canvas = pattern.transform.cast::<f64>().then(&transform);
+        let Some(to_pattern) = to_canvas.inverse() else {
+            // A pattern squashed flat, or a shape that is, paints nothing.
+            return;
+        };
+        let canvas_size = self.draw_target.get_size().cast::<f64>();
+        let canvas_in_pattern = to_pattern
+            .outer_transformed_rect(&Rect::from_size(canvas_size))
+            .inflate(1., 1.);
+        let extent = |repeats: bool, size: u32, canvas: (f64, f64)| match repeats {
+            true => canvas,
             false => (0., size as f64),
         };
-        let (x, width) = extent(pattern.repeat_x, pattern.surface_size.width);
-        let (y, height) = extent(pattern.repeat_y, pattern.surface_size.height);
-        let rect = Rect::new(Point2D::new(x, y), Size2D::new(width, height));
-        let rect = pattern
-            .transform
-            .cast::<f64>()
-            .then(&transform)
-            .outer_transformed_rect(&rect);
-        self.draw_target.push_clip_rect(&rect.cast());
+        let (x, width) = extent(
+            pattern.repeat_x,
+            pattern.surface_size.width,
+            (canvas_in_pattern.min_x(), canvas_in_pattern.width()),
+        );
+        let (y, height) = extent(
+            pattern.repeat_y,
+            pattern.surface_size.height,
+            (canvas_in_pattern.min_y(), canvas_in_pattern.height()),
+        );
+        let mut clip = Path::new();
+        clip.rect(x, y, width, height);
+        self.draw_target
+            .push_clip(&clip, FillRule::Nonzero, to_canvas);
         draw_shape(self, style);
         self.draw_target.pop_clip();
     }

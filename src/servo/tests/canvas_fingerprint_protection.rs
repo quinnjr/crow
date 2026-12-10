@@ -400,6 +400,34 @@ window.fp = {
     ctx.strokeRect(20, 20, 100, 100);
     return ctx.getImageData(12, 60, 1, 1).data[0] === 255;
   },
+  // A pattern that repeats along x, drawn under a scale and rotated: drawn
+  // along its strip only.
+  scaledAndRotatedPatterns() {
+    const source = document.createElement("canvas");
+    source.width = 10;
+    source.height = 20;
+    const sourceCtx = source.getContext("2d");
+    sourceCtx.fillStyle = "#f00";
+    sourceCtx.fillRect(0, 0, 10, 20);
+    const canvas = document.createElement("canvas");
+    canvas.width = 100;
+    canvas.height = 100;
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.scale(2, 2);
+    ctx.fillStyle = ctx.createPattern(source, "repeat-x");
+    ctx.fillRect(0, 0, 10, 10);
+    ctx.restore();
+    const scaled = ctx.getImageData(15, 15, 1, 1).data[0] === 255;
+    ctx.clearRect(0, 0, 100, 100);
+    const pattern = ctx.createPattern(source, "repeat-x");
+    pattern.setTransform(new DOMMatrix().translate(50, 50).rotate(30));
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, 100, 100);
+    const inStrip = ctx.getImageData(45, 58, 1, 1).data[0] === 255;
+    const outsideStrip = ctx.getImageData(10, 90, 1, 1).data[3] === 0;
+    return [scaled, inStrip, outsideStrip].join(",");
+  },
   // A pattern that does not repeat is drawn where its own transform puts
   // it.
   transformedPatternShows() {
@@ -824,6 +852,10 @@ fn test_canvas_fingerprint_protection() {
     assert_eq!(
         eval_a("fp.transformedPatternShows()"),
         JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.scaledAndRotatedPatterns()"),
+        JSValue::String("true,true,true".into())
     );
     assert_eq!(
         eval_a("fp.firstDrawKeepsDrawnAttachment()"),

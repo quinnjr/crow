@@ -80,7 +80,6 @@ pub(crate) trait GenericDrawTarget {
     fn get_size(&self) -> Size2D<i32>;
     fn pop_clip(&mut self);
     fn push_clip(&mut self, path: &Path, fill_rule: FillRule, transform: Transform2D<f64>);
-    fn push_clip_rect(&mut self, rect: &Rect<i32>);
     fn stroke(
         &mut self,
         path: &Path,

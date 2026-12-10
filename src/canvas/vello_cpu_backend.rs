@@ -393,18 +393,6 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.ctx.set_fill_rule(peniko::Fill::NonZero);
     }
 
-    fn push_clip_rect(&mut self, rect: &Rect<i32>) {
-        let mut path = Path::new();
-        let rect = rect.cast();
-        path.rect(
-            rect.origin.x,
-            rect.origin.y,
-            rect.size.width,
-            rect.size.height,
-        );
-        self.push_clip(&path, FillRule::Nonzero, Transform2D::identity());
-    }
-
     fn stroke(
         &mut self,
         path: &Path,
