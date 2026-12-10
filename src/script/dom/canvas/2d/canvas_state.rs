@@ -1826,6 +1826,18 @@ impl CanvasState {
         let alphabetic_baseline = scale_first_font(10, baseline.alphabetic_baseline as f64);
         let ideographic_baseline = scale_first_font(11, baseline.ideographic_baseline as f64);
 
+        // The em square, split at the baseline as the font's ascent and
+        // descent are, and scaled so that it is the font size high. It comes
+        // from the ascent and descent as protected, so tells a page no more
+        // than they do.
+        let em_size = font.descriptor.pt_size.to_f64_px();
+        let (em_ascent, em_descent) = if ascent + descent > 0.0 {
+            let em_ascent = em_size * ascent / (ascent + descent);
+            (em_ascent, em_size - em_ascent)
+        } else {
+            (em_size, 0.0)
+        };
+
         let state = self.state.borrow();
         let anchor_x = match state.text_align {
             CanvasTextAlign::End => total_advance,
@@ -1854,9 +1866,8 @@ impl CanvasState {
             descent + anchor_y,
             max_y - anchor_y,
             anchor_y - min_y,
-            // The em height values equal the font bounding box ones here.
-            ascent - anchor_y,
-            descent + anchor_y,
+            em_ascent - anchor_y,
+            em_descent + anchor_y,
             hanging_baseline - anchor_y,
             alphabetic_baseline - anchor_y,
             ideographic_baseline - anchor_y,

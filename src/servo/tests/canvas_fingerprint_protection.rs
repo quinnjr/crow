@@ -107,7 +107,10 @@ window.fp = {
     return x.fontBoundingBoxAscent === tall.fontBoundingBoxAscent &&
       x.fontBoundingBoxDescent === tall.fontBoundingBoxDescent &&
       x.actualBoundingBoxAscent < tall.actualBoundingBoxAscent &&
-      x.actualBoundingBoxAscent < x.fontBoundingBoxAscent;
+      x.actualBoundingBoxAscent < x.fontBoundingBoxAscent &&
+      // The em square is the font size high.
+      Math.abs(x.emHeightAscent + x.emHeightDescent - 48) < 1e-9 &&
+      x.emHeightAscent < x.fontBoundingBoxAscent;
   },
   // One face's font ascent at many sizes, as a page would measure it to
   // average the noise away.

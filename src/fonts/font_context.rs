@@ -834,6 +834,14 @@ fn finish_pending_local_fonts((mut state, pending): PendingLocalFonts) {
     }
 }
 
+/// Mark a web font load as ended, just before the count of loading fonts or
+/// its initiator hears of it: a panic before that still counts as unreported.
+fn mark_load_ended(load_ended: &Option<Arc<AtomicBool>>) {
+    if let Some(load_ended) = load_ended {
+        load_ended.store(true, Ordering::SeqCst);
+    }
+}
+
 /// Wrap `initiator` so that the returned function reports a failed load to
 /// it, as `WebFontDownloadState::handle_web_font_load_failure` does, unless
 /// `load_ended` says that the load has already ended, successfully or not.
@@ -904,9 +912,9 @@ pub(crate) struct WebFontDownloadState {
     pub(crate) font_context: Arc<FontContext>,
     initiator: WebFontLoadInitiator,
     document_context: WebFontDocumentContext,
-    /// Set as the load ends, successfully or not, before the count of loading
-    /// fonts or the initiator hears of it, if something watches for loads
-    /// that end without being reported.
+    /// Set as the load ends, successfully or not, just before the count of
+    /// loading fonts or the initiator hears of it, if something watches for
+    /// loads that end without being reported.
     #[ignore_malloc_size_of = "Arc<AtomicBool>"]
     load_ended: Option<Arc<AtomicBool>>,
 }
@@ -933,19 +941,14 @@ impl WebFontDownloadState {
         }
     }
 
-    fn mark_load_ended(&self) {
-        if let Some(load_ended) = &self.load_ended {
-            load_ended.store(true, Ordering::SeqCst);
-        }
-    }
-
     pub(crate) fn handle_web_font_load_success(self, new_template: FontTemplate) {
-        self.mark_load_ended();
+        let load_ended = self.load_ended.clone();
         let family_name = self.css_font_face_descriptors.family_name.clone();
         match self.initiator {
             WebFontLoadInitiator::Stylesheet(initiator) => {
                 if !self.font_context.is_font_active(&initiator.font_face_rule) {
                     // This font load was cancelled.
+                    mark_load_ended(&load_ended);
                     if self
                         .font_context
                         .number_of_loading_web_fonts
@@ -969,9 +972,11 @@ impl WebFontDownloadState {
                 // Note: We intentionally do not call decrement_count_of_loading_fonts_by_one here.
                 // That is handled in the callback, which avoids document.fonts.ready being resolved
                 // prematurely.
+                mark_load_ended(&load_ended);
                 (initiator.callback)(WebFontLoadEvent::LoadedSuccessfully);
             },
             WebFontLoadInitiator::Script(callback) => {
+                mark_load_ended(&load_ended);
                 self.font_context.decrement_count_of_loading_fonts_by_one();
                 callback(family_name, Some(new_template));
             },
@@ -980,10 +985,11 @@ impl WebFontDownloadState {
 
     /// Called when we've tried all available sources and none were usable.
     pub(crate) fn handle_web_font_load_failure(self) {
-        self.mark_load_ended();
+        let load_ended = self.load_ended.clone();
         let family_name = self.css_font_face_descriptors.family_name.clone();
         match self.initiator {
             WebFontLoadInitiator::Stylesheet(initiator) => {
+                mark_load_ended(&load_ended);
                 if self
                     .font_context
                     .number_of_loading_web_fonts
@@ -996,6 +1002,7 @@ impl WebFontDownloadState {
                 }
             },
             WebFontLoadInitiator::Script(callback) => {
+                mark_load_ended(&load_ended);
                 self.font_context.decrement_count_of_loading_fonts_by_one();
                 callback(family_name, None);
             },
