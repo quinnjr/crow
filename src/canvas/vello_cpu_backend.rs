@@ -50,6 +50,8 @@ pub(crate) struct VelloCPUDrawTarget {
     resources: vello_cpu::Resources,
     pixmap: vello_cpu::Pixmap,
     clips: Vec<(Path, kurbo::Affine)>,
+    /// What drawing commands draw is clipped to, before it is composited.
+    source_clip: Option<(Path, kurbo::Affine)>,
     state: State,
 }
 
@@ -70,15 +72,35 @@ impl VelloCPUDrawTarget {
         composition_operation: CompositionOrBlending,
         f: impl FnOnce(&mut Self),
     ) {
+        let source_over = composition_operation ==
+            CompositionOrBlending::Composition(CompositionStyle::SourceOver);
         // Fast-path for default and most common composition operation
-        if composition_operation == CompositionOrBlending::Composition(CompositionStyle::SourceOver)
-        {
+        if source_over && self.source_clip.is_none() {
             f(self);
             return;
         }
-        self.ctx.push_blend_layer(composition_operation.convert());
+        if !source_over {
+            self.ctx.push_blend_layer(composition_operation.convert());
+        }
+        // The source clip goes inside the blend layer, so that the operation
+        // composites what is outside it as transparent.
+        let source_clip = self.source_clip.clone();
+        if let Some((path, affine)) = &source_clip {
+            let transform = *self.ctx.transform();
+            let fill_rule = *self.ctx.fill_rule();
+            self.ctx.set_transform(*affine);
+            self.ctx.set_fill_rule(peniko::Fill::NonZero);
+            self.ctx.push_clip_layer(&path.0);
+            self.ctx.set_transform(transform);
+            self.ctx.set_fill_rule(fill_rule);
+        }
         f(self);
-        self.ctx.pop_layer();
+        if source_clip.is_some() {
+            self.ctx.pop_layer();
+        }
+        if !source_over {
+            self.ctx.pop_layer();
+        }
     }
 
     fn ignore_clips(&mut self, f: impl FnOnce(&mut Self)) {
@@ -183,6 +205,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
             resources: vello_cpu::Resources::new(),
             pixmap: vello_cpu::Pixmap::new(size.width, size.height),
             clips: Vec::new(),
+            source_clip: None,
             state: State::Rendered,
         }
     }
@@ -390,6 +413,10 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         if self.clips.pop().is_some() {
             self.ctx.pop_layer();
         }
+    }
+
+    fn set_source_clip(&mut self, clip: Option<(Path, Transform2D<f64>)>) {
+        self.source_clip = clip.map(|(path, transform)| (path, transform.cast().into()));
     }
 
     fn push_clip(&mut self, path: &Path, fill_rule: FillRule, transform: Transform2D<f64>) {

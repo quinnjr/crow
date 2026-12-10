@@ -165,10 +165,9 @@ fn read_pixels_noise_layout(
 ) -> NoiseLayout {
     // `accepted_read_pixels_format_types` lets through 8-bit, integer, and
     // `UNSIGNED_INT_2_10_10_10_REV` reads, whose lowest bit is the lowest bit of
-    // red, and floating-point reads, whose infinities must not become NaN.
+    // red, and `FLOAT` reads, whose infinities must not become NaN.
     let special_mask = match pixel_type {
         constants::FLOAT => 0x7F80_0000,
-        constants::HALF_FLOAT => 0x7C00,
         _ => 0,
     };
     NoiseLayout {

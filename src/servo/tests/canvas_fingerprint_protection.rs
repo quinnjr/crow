@@ -469,6 +469,45 @@ window.fp = {
     result.push(at(5, 5), at(80, 80));
     return result.join(";");
   },
+  // Under "copy", a pixel half covered by a pattern's edge holds half the
+  // pattern and none of the old canvas, and a translucent pattern replaces
+  // the canvas where it is drawn and clears the rest, inside its rectangle
+  // too.
+  copyPatternEdgesAndInside() {
+    const source = (size, colour) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = colour;
+      ctx.fillRect(0, 0, size, size);
+      return canvas;
+    };
+    const canvas = document.createElement("canvas");
+    canvas.width = 100;
+    canvas.height = 100;
+    const ctx = canvas.getContext("2d");
+    const at = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 4));
+    ctx.fillStyle = "#f00";
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.globalCompositeOperation = "copy";
+    const moved = ctx.createPattern(source(20, "#0f0"), "no-repeat");
+    moved.setTransform(new DOMMatrix().translate(10.5, 10.5));
+    ctx.fillStyle = moved;
+    ctx.fillRect(0, 0, 100, 100);
+    const edge = at(10, 20);
+    const edgeOk = edge[0] < 20 && edge[3] > 100 && edge[3] < 160;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#f00";
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.globalCompositeOperation = "copy";
+    ctx.fillStyle = ctx.createPattern(source(100, "rgba(0, 255, 0, 0.5)"), "no-repeat");
+    ctx.fillRect(10, 10, 5, 5);
+    const drawn = at(12, 12);
+    const drawnOk = drawn[0] === 0 && drawn[1] === 255 && Math.abs(drawn[3] - 128) <= 1;
+    const insideOk = at(50, 50)[3] === 0;
+    return [edgeOk, drawnOk, insideOk].join(",");
+  },
   // A pattern that does not repeat is drawn where its own transform puts
   // it.
   transformedPatternShows() {
@@ -918,6 +957,10 @@ fn test_canvas_fingerprint_protection() {
     assert_eq!(
         eval_a("fp.copyPatternClearsOutside()"),
         JSValue::String("0,255,0,255;0,0,0,0;0,0,0,0;0,0,0,0;0,0,0,0".into())
+    );
+    assert_eq!(
+        eval_a("fp.copyPatternEdgesAndInside()"),
+        JSValue::String("true,true,true".into())
     );
     assert_eq!(
         eval_a("fp.scaledAndRotatedPatterns()"),

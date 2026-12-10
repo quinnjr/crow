@@ -80,6 +80,11 @@ pub(crate) trait GenericDrawTarget {
     fn get_size(&self) -> Size2D<i32>;
     fn pop_clip(&mut self);
     fn push_clip(&mut self, path: &Path, fill_rule: FillRule, transform: Transform2D<f64>);
+    /// Clip what the following drawing commands draw to `clip`, a path and
+    /// its transform, before it is composited, so that the composition
+    /// operation treats what is outside the clip as transparent, rather than
+    /// leave the canvas there as it was; `None` to stop.
+    fn set_source_clip(&mut self, clip: Option<(Path, Transform2D<f64>)>);
     fn stroke(
         &mut self,
         path: &Path,

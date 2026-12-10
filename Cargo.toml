@@ -214,7 +214,7 @@ servo_arc = { git = "https://github.com/servo/stylo", rev = "d040a61bf8c96651724
 sha1 = "0.11"
 sha2 = "0.11"
 sha3 = "0.12"
-siphasher = "1.0"
+siphasher = "1.0.5"
 skrifa = "0.49.0"
 # skia-rs SVG web-content support is not on crates.io yet; pin the merge of
 # quinnjr/skia-rs#33 until a release includes it.

@@ -52,6 +52,8 @@ pub(crate) struct VelloDrawTarget {
     scene: vello::Scene,
     size: Size2D<u32>,
     clips: Vec<Path>,
+    /// What drawing commands draw is clipped to, before it is composited.
+    source_clip: Option<(Path, kurbo::Affine)>,
     state: State,
     render_texture: Texture,
     render_texture_view: TextureView,
@@ -123,6 +125,7 @@ impl VelloDrawTarget {
             scene: vello::Scene::new(),
             size,
             clips: Vec::new(),
+            source_clip: None,
             state: State::RenderedToBuffer,
             render_texture,
             render_texture_view,
@@ -137,21 +140,36 @@ impl VelloDrawTarget {
         composition_operation: CompositionOrBlending,
         f: F,
     ) {
+        let source_over = composition_operation ==
+            CompositionOrBlending::Composition(CompositionStyle::SourceOver);
         // Fast-path for default and most common composition operation
-        if composition_operation == CompositionOrBlending::Composition(CompositionStyle::SourceOver)
-        {
+        if source_over && self.source_clip.is_none() {
             f(self);
             return;
         }
-        self.scene.push_layer(
-            peniko::Fill::NonZero,
-            composition_operation.convert(),
-            1.0,
-            kurbo::Affine::IDENTITY,
-            &kurbo::Rect::ZERO.with_size(self.size.cast()),
-        );
+        if !source_over {
+            self.scene.push_layer(
+                peniko::Fill::NonZero,
+                composition_operation.convert(),
+                1.0,
+                kurbo::Affine::IDENTITY,
+                &kurbo::Rect::ZERO.with_size(self.size.cast()),
+            );
+        }
+        // The source clip goes inside the blend layer, so that the operation
+        // composites what is outside it as transparent.
+        let source_clip = self.source_clip.clone();
+        if let Some((path, affine)) = &source_clip {
+            self.scene
+                .push_clip_layer(peniko::Fill::NonZero, *affine, &path.0);
+        }
         f(self);
-        self.scene.pop_layer();
+        if source_clip.is_some() {
+            self.scene.pop_layer();
+        }
+        if !source_over {
+            self.scene.pop_layer();
+        }
     }
 
     fn ignore_clips(&mut self, f: impl FnOnce(&mut Self)) {
@@ -491,6 +509,10 @@ impl GenericDrawTarget for VelloDrawTarget {
         if self.clips.pop().is_some() {
             self.scene.pop_layer();
         }
+    }
+
+    fn set_source_clip(&mut self, clip: Option<(Path, Transform2D<f64>)>) {
+        self.source_clip = clip.map(|(path, transform)| (path, transform.cast().into()));
     }
 
     fn push_clip(&mut self, path: &Path, _fill_rule: FillRule, transform: Transform2D<f64>) {

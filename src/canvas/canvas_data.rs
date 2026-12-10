@@ -9,7 +9,6 @@ use pixels::Snapshot;
 use profile_traits::mem::Report;
 use servo_base::Epoch;
 use servo_canvas_traits::canvas::*;
-use style::color::AbsoluteColor;
 use webrender_api::ImageKey;
 
 use crate::backend::GenericDrawTarget;
@@ -427,15 +426,13 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         // space, and no further, so that it stays a modest size.
         let to_canvas = pattern.transform.cast::<f64>().then(&transform);
         let Some(to_pattern) = to_canvas.inverse() else {
-            // A pattern squashed flat, or a shape that is, paints nothing:
-            // it is transparent everywhere, which some operations leave the
+            // A pattern squashed flat, or a shape that is, paints nothing: it
+            // is transparent everywhere, which some operations leave the
             // whole canvas.
-            if reaches_past_source(composition_options) {
-                let mut canvas = Path::new();
-                let size = self.draw_target.get_size().cast::<f64>();
-                canvas.rect(0., 0., size.width, size.height);
-                self.clear_path(&canvas);
-            }
+            self.draw_target
+                .set_source_clip(Some((Path::new(), Transform2D::identity())));
+            draw_shape(self, style);
+            self.draw_target.set_source_clip(None);
             return;
         };
         let canvas_size = self.draw_target.get_size().cast::<f64>();
@@ -458,48 +455,9 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         );
         let mut clip = Path::new();
         clip.rect(x, y, width, height);
-        self.draw_target
-            .push_clip(&clip, FillRule::Nonzero, to_canvas);
+        self.draw_target.set_source_clip(Some((clip, to_canvas)));
         draw_shape(self, style);
-        self.draw_target.pop_clip();
-
-        // Outside the pattern, where it is transparent, the operations that
-        // affect the canvas outside what they draw leave it transparent too:
-        // clear it there, which the clip kept them from doing.
-        if reaches_past_source(composition_options) {
-            let corners = [
-                (x, y),
-                (x + width, y),
-                (x + width, y + height),
-                (x, y + height),
-            ]
-            .map(|(x, y)| to_canvas.transform_point(Point2D::new(x, y)));
-            let mut outside = Path::new();
-            outside.rect(0., 0., canvas_size.width, canvas_size.height);
-            outside.move_to(corners[0].x, corners[0].y);
-            for corner in &corners[1..] {
-                outside.line_to(corner.x, corner.y);
-            }
-            outside.close_path();
-            self.clear_path(&outside);
-        }
-    }
-
-    /// Clear the canvas inside `path`, in canvas space, by its even-odd
-    /// rule, within the current clip.
-    fn clear_path(&mut self, path: &Path) {
-        self.draw_target.fill(
-            path,
-            FillRule::Evenodd,
-            FillOrStrokeStyle::Color(AbsoluteColor::BLACK),
-            CompositionOptions {
-                alpha: 1.,
-                composition_operation: CompositionOrBlending::Composition(
-                    CompositionStyle::DestinationOut,
-                ),
-            },
-            Transform2D::identity(),
-        );
+        self.draw_target.set_source_clip(None);
     }
 
     /// It reads image data from the canvas
@@ -595,19 +553,4 @@ impl RectToi32 for Rect<f64> {
             Size2D::new(self.size.width.ceil(), self.size.height.ceil()),
         )
     }
-}
-
-/// Whether drawing with `composition_options` changes the canvas where what
-/// is drawn is transparent: it then leaves it transparent there.
-fn reaches_past_source(composition_options: CompositionOptions) -> bool {
-    matches!(
-        composition_options.composition_operation,
-        CompositionOrBlending::Composition(
-            CompositionStyle::Copy |
-                CompositionStyle::SourceIn |
-                CompositionStyle::SourceOut |
-                CompositionStyle::DestinationIn |
-                CompositionStyle::DestinationAtop
-        )
-    )
 }
