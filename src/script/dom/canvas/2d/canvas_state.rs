@@ -2746,8 +2746,11 @@ impl CanvasState {
                 glyph_and_position.point += Vector2D::new(start.x as f32, start.y as f32);
             }
             // Its bounds too, so that they are where it is drawn, for its
-            // shadow.
-            text_run.bounds = text_run.bounds.translate(start.to_vector().cast_unit());
+            // shadow. They grow upwards from the baseline, and the canvas
+            // grows downwards, so flip them first.
+            let bounds = text_run.bounds;
+            text_run.bounds = Rect::new(Point2D::new(bounds.min_x(), -bounds.max_y()), bounds.size)
+                .translate(start.to_vector().cast_unit());
         }
 
         Some(shaped_runs)

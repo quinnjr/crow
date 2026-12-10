@@ -240,8 +240,16 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         }
 
         if shadow_options.need_to_draw_shadow() {
+            // As far as the stroke reaches: half the line width, and at a
+            // miter join as far as the miter limit lets it.
+            let reach = line_options.width / 2. *
+                match line_options.join_style {
+                    LineJoinStyle::Miter => line_options.miter_limit.max(1.),
+                    LineJoinStyle::Round | LineJoinStyle::Bevel => 1.,
+                };
+            let stroked = rect.inflate(reach as f32, reach as f32);
             self.draw_target
-                .draw_shadow(rect, transform, shadow_options, composition_options);
+                .draw_shadow(&stroked, transform, shadow_options, composition_options);
         }
         // Then the shape itself, over its shadow.
         self.maybe_bound_shape_with_pattern(

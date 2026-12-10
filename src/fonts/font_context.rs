@@ -1681,11 +1681,13 @@ impl RemoteWebFontDownloader {
         let webview_id = state.webview_id;
         let document_context = state.document_context.clone();
         // The fetch, or another for the same URL, reports how the load ends
-        // from here on.
-        mark_load_ended(&state.load_ended);
+        // once it is queued behind that one or its own fetch has started:
+        // until then, a panic is reported as the load failing.
+        let load_ended = state.load_ended.clone();
         if !font_context.handle_web_font_request_started(url.clone().into(), state) {
             // This URL is already being fetched for another font, and we will be
             // notified when that request completes.
+            mark_load_ended(&load_ended);
             return;
         }
 
@@ -1728,7 +1730,8 @@ impl RemoteWebFontDownloader {
                     },
                 }
             }),
-        )
+        );
+        mark_load_ended(&load_ended);
     }
 
     /// After a download finishes, try to process the downloaded data, returning true if
