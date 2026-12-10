@@ -481,9 +481,11 @@ pub struct Preferences {
     /// replaces it with the key in use, or with a random value if there is none
     /// yet, so results change on every start. An embedder can
     /// set a stored value instead to keep them stable across restarts, and change
-    /// it to rotate them. Web content can neither read nor set it, not even
+    /// it to rotate them. Page script can neither read nor set it, not even
     /// through `ServoInternals`, which can, however, change other preferences,
-    /// including turning protection off, where an embedder exposes it.
+    /// including turning protection off, where an embedder exposes it. Content
+    /// processes receive it with the other preferences, to derive each site's
+    /// key, so a compromised content process could read it.
     pub privacy_fingerprinting_key: u64,
     /// Restrict the system fonts pages can name, against font fingerprinting.
     /// When on, a font family named in CSS, or the family of a face named in

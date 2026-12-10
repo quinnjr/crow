@@ -5574,7 +5574,9 @@ impl Document {
         } else if let Some(top_level_document) = self.window().top_level_document_if_local() {
             Some(top_level_document.origin().immutable().clone())
         } else if let Some(origin) = self.parent_top_level_origin.borrow().clone() {
-            // Given by the parent, rather than taken from the internal
+            // Given by the parent, trusted as its origin and ancestor origins
+            // given with it are: the constellation records no origins to
+            // check it against. Taken from the parent rather than from the internal
             // ancestor origin objects list, whose last entry is a new opaque
             // origin for each frame whose container or ancestors set a
             // `no-referrer` policy, which would give two such frames of one

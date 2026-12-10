@@ -151,6 +151,15 @@ mod tests {
 
     #[test]
     fn the_parsed_allowlist_is_reused_until_the_preferences_change() {
+        // Preferences are global: put them back however the test ends, so
+        // that tests run after it in this process still see system fonts.
+        struct RestorePreferences(Preferences);
+        impl Drop for RestorePreferences {
+            fn drop(&mut self) {
+                prefs::set(self.0.clone());
+            }
+        }
+        let _restore = RestorePreferences(prefs::get().clone());
         let mut preferences = prefs::get().clone();
         preferences.privacy_font_allowlist_enabled = true;
         preferences.privacy_font_allowlist = "Arial".into();
