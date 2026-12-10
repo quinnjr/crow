@@ -1839,8 +1839,11 @@ impl CanvasState {
         };
 
         let state = self.state.borrow();
+        // Start and end follow the direction, as when drawing the text.
+        let is_rtl = matches!(state.direction, CanvasDirection::Rtl);
         let anchor_x = match state.text_align {
-            CanvasTextAlign::End => total_advance,
+            CanvasTextAlign::Start if is_rtl => total_advance,
+            CanvasTextAlign::End if !is_rtl => total_advance,
             CanvasTextAlign::Center => total_advance / 2.,
             CanvasTextAlign::Right => total_advance,
             _ => 0.,

@@ -112,6 +112,29 @@ window.fp = {
       Math.abs(x.emHeightAscent + x.emHeightDescent - 48) < 1e-9 &&
       x.emHeightAscent < x.fontBoundingBoxAscent;
   },
+  // With right-to-left text, "start" is the right edge, as when drawing.
+  rtlStartIsRight() {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = "48px sans-serif";
+    ctx.direction = "rtl";
+    ctx.textAlign = "start";
+    const m = ctx.measureText("abc");
+    return m.actualBoundingBoxLeft > m.width / 2 && m.actualBoundingBoxRight < m.width / 2;
+  },
+  // A default framebuffer draw buffer of NONE still applies after a resize.
+  drawBufferNoneSurvivesResize() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 8;
+    canvas.height = 8;
+    const gl = canvas.getContext("webgl2");
+    gl.drawBuffers([gl.NONE]);
+    canvas.width = 16;
+    gl.clearColor(1, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const pixels = new Uint8Array(16 * 8 * 4);
+    gl.readPixels(0, 0, 16, 8, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return pixels.every(v => v === 0);
+  },
   // One face's font ascent at many sizes, as a page would measure it to
   // average the noise away.
   ascents() {
@@ -510,6 +533,11 @@ fn test_canvas_fingerprint_protection() {
     let clean_anchor_ratios = eval_a("fp.anchorRatios()");
     let clean_ascents = eval_a("fp.ascents()");
     assert_eq!(eval_a("fp.fontBoxIgnoresText()"), JSValue::Boolean(true));
+    assert_eq!(eval_a("fp.rtlStartIsRight()"), JSValue::Boolean(true));
+    assert_eq!(
+        eval_a("fp.drawBufferNoneSurvivesResize()"),
+        JSValue::Boolean(true)
+    );
     let clean_webgl = eval_a("fp.readPixelsHash('webgl')");
     let clean_webgl2 = eval_a("fp.readPixelsHash('webgl2')");
     assert_eq!(eval_a("fp.imageHash()"), clean_image);

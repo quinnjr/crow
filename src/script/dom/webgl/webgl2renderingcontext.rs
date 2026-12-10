@@ -129,7 +129,6 @@ pub(crate) struct WebGL2RenderingContext {
     texture_pack_skip_pixels: Cell<usize>,
     texture_pack_skip_rows: Cell<usize>,
     enable_rasterizer_discard: Cell<bool>,
-    default_fb_drawbuffer: Cell<u32>,
 }
 
 struct ReadPixelsAllowedFormats<'a> {
@@ -229,7 +228,6 @@ impl WebGL2RenderingContext {
             texture_pack_skip_pixels: Cell::new(0),
             texture_pack_skip_rows: Cell::new(0),
             enable_rasterizer_discard: Cell::new(false),
-            default_fb_drawbuffer: Cell::new(constants::BACK),
         }
     }
 
@@ -983,7 +981,7 @@ impl WebGL2RenderingContext {
             Some(framebuffer) => framebuffer
                 .attachment_effective_format(framebuffer.draw_buffer_i(draw_buffer as usize))?
                 .component_type(),
-            None if draw_buffer == 0 && self.default_fb_drawbuffer.get() == constants::BACK => {
+            None if draw_buffer == 0 && self.base.default_fb_drawbuffer() == constants::BACK => {
                 Some(TexComponentType::UnsignedNormalized)
             },
             None => None,
@@ -1410,7 +1408,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                         fb.draw_buffer_i(idx as usize)
                     },
                     None if parameter == constants::DRAW_BUFFER0 => {
-                        self.default_fb_drawbuffer.get()
+                        self.base.default_fb_drawbuffer()
                     },
                     None => constants::NONE,
                 };
@@ -5642,7 +5640,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 _ => return self.base.webgl_error(InvalidOperation),
             }
 
-            self.default_fb_drawbuffer.set(buffers[0]);
+            self.base.set_default_fb_drawbuffer(buffers[0]);
             self.base.send_command(WebGLCommand::DrawBuffers(buffers));
         }
     }

@@ -192,6 +192,8 @@ pub(crate) struct WebGLRenderingContext {
     texture_packing_alignment: Cell<u8>,
     /// The read buffer of the default framebuffer, which WebGL 2 can set.
     default_fb_readbuffer: Cell<u32>,
+    /// The draw buffer of the default framebuffer, which WebGL 2 can set.
+    default_fb_drawbuffer: Cell<u32>,
     texture_unpacking_settings: Cell<TextureUnpacking>,
     // TODO(nox): Should be Cell<u8>.
     texture_unpacking_alignment: Cell<u32>,
@@ -262,6 +264,7 @@ impl WebGLRenderingContext {
                 last_error: Cell::new(None),
                 texture_packing_alignment: Cell::new(4),
                 default_fb_readbuffer: Cell::new(constants::BACK),
+                default_fb_drawbuffer: Cell::new(constants::BACK),
                 texture_unpacking_settings: Cell::new(TextureUnpacking::CONVERT_COLORSPACE),
                 texture_unpacking_alignment: Cell::new(4),
                 texture_unpack_layout: Cell::default(),
@@ -642,6 +645,14 @@ impl WebGLRenderingContext {
 
     pub(crate) fn set_default_fb_readbuffer(&self, buffer: u32) {
         self.default_fb_readbuffer.set(buffer);
+    }
+
+    pub(crate) fn default_fb_drawbuffer(&self) -> u32 {
+        self.default_fb_drawbuffer.get()
+    }
+
+    pub(crate) fn set_default_fb_drawbuffer(&self, buffer: u32) {
+        self.default_fb_drawbuffer.set(buffer);
     }
 
     /// The layout `layout` of pixels read back with `alpha_mode`, marked
@@ -2326,6 +2337,19 @@ impl CanvasContext for WebGLRenderingContext {
                 constants::TEXTURE_2D,
                 Some(texture.id()),
             ));
+        }
+
+        // The default framebuffer's read and draw buffers must not change
+        // either, but GL keeps them per framebuffer object, so a new one
+        // starts with the defaults. Set them while it is still bound, before
+        // the page's framebuffers are bound again below.
+        if self.default_fb_readbuffer.get() != constants::BACK {
+            self.send_command(WebGLCommand::ReadBuffer(self.default_fb_readbuffer.get()));
+        }
+        if self.default_fb_drawbuffer.get() != constants::BACK {
+            self.send_command(WebGLCommand::DrawBuffers(vec![
+                self.default_fb_drawbuffer.get(),
+            ]));
         }
 
         // Bound framebuffer must not change when the canvas is resized.
