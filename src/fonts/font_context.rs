@@ -773,7 +773,7 @@ static LOCAL_FONT_LOOKUP: LazyLock<Option<mpsc::Sender<PendingLocalFonts>>> = La
         .spawn(move || {
             for pending_local_fonts in receiver {
                 // Keep serving the fonts queued behind one whose loading
-                // panics.
+                // panics past its lookups.
                 let _ = panic::catch_unwind(AssertUnwindSafe(|| {
                     finish_pending_local_fonts(pending_local_fonts)
                 }));
@@ -788,10 +788,17 @@ static LOCAL_FONT_LOOKUP: LazyLock<Option<mpsc::Sender<PendingLocalFonts>>> = La
 fn finish_pending_local_fonts((mut state, pending): PendingLocalFonts) {
     let font_context = state.font_context.clone();
     for face_name in pending {
-        let face = font_context
-            .system_font_service_proxy
-            .find_local_font_face(&face_name, true)
-            .flatten();
+        // A lookup that panics, as when the font service has exited, finds
+        // nothing, so that the load still goes on to its other sources and
+        // finishes, rather than leave the page waiting for its fonts.
+        let face = panic::catch_unwind(AssertUnwindSafe(|| {
+            font_context
+                .system_font_service_proxy
+                .find_local_font_face(&face_name, true)
+                .flatten()
+        }))
+        .ok()
+        .flatten();
         state
             .local_fonts
             .insert(face_name, visible_local_face(face));

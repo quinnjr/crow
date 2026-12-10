@@ -131,9 +131,10 @@ pub(crate) fn is_family_visible(name: &str) -> bool {
     }
     let mut allowlist = ALLOWLIST.write();
     if !matches!(&*allowlist, Some((cached, _)) if *cached == signature) {
-        // Take the signature and the list from the same preferences.
-        let prefs = prefs::get();
-        *allowlist = Some((signature_of(&prefs), allowed_families(&prefs)));
+        // The preferences are read after `signature`, so the list is never
+        // older than it; if they changed in between, the observer has marked
+        // the signature stale, and the next call parses the list again.
+        *allowlist = Some((signature, allowed_families(&prefs::get())));
     }
     allowlist
         .as_ref()
@@ -142,9 +143,35 @@ pub(crate) fn is_family_visible(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use servo_config::prefs::Preferences;
+    use servo_config::prefs::{self, Preferences};
 
-    use super::{DEFAULT_ALLOWLIST, allowed_families, parse};
+    use super::{
+        ALLOWLIST, DEFAULT_ALLOWLIST, allowed_families, is_family_visible, parse, signature,
+    };
+
+    #[test]
+    fn the_parsed_allowlist_is_reused_until_the_preferences_change() {
+        let mut preferences = prefs::get().clone();
+        preferences.privacy_font_allowlist_enabled = true;
+        preferences.privacy_font_allowlist = "Arial".into();
+        prefs::set(preferences.clone());
+
+        assert!(is_family_visible("Arial"));
+        assert!(!is_family_visible("Comic Sans MS"));
+        let first = signature();
+        assert_ne!(first, 0);
+        assert!(matches!(&*ALLOWLIST.read(), Some((cached, _)) if *cached == first));
+        // Looking up again neither changes the signature nor parses again.
+        assert!(is_family_visible("arial"));
+        assert_eq!(signature(), first);
+        assert!(matches!(&*ALLOWLIST.read(), Some((cached, _)) if *cached == first));
+
+        preferences.privacy_font_allowlist = "Comic Sans MS".into();
+        prefs::set(preferences);
+        assert!(!is_family_visible("Arial"));
+        assert!(is_family_visible("Comic Sans MS"));
+        assert_ne!(signature(), first);
+    }
 
     #[test]
     fn parse_trims_lowercases_and_skips_empty_entries() {
