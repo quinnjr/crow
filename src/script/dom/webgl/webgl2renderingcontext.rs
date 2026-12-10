@@ -2250,9 +2250,11 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
         // As GL does, only from the current transform feedback object, as
         // from the current vertex array object.
-        for binding in self.current_transform_feedback().indexed_buffer_bindings() {
+        let transform_feedback = self.current_transform_feedback();
+        for binding in transform_feedback.indexed_buffer_bindings() {
             self.unbind_from(&binding.buffer, buffer);
         }
+        transform_feedback.note_indexed_buffers();
 
         buffer.mark_for_deletion(Operation::Infallible);
     }
@@ -5085,6 +5087,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             Some(slot) => slot,
             None => return self.base.webgl_error(InvalidValue),
         };
+        // The bindings of an object capturing transform feedback are fixed.
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER && transform_feedback.is_active() {
+            return self.base.webgl_error(InvalidOperation);
+        }
 
         if let Some(buffer) = buffer {
             if let Err(error) = self.base.validate_ownership(buffer) {
@@ -5124,6 +5130,9 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
         indexed_binding.start.set(0);
         indexed_binding.size.set(0);
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+            transform_feedback.note_indexed_buffers();
+        }
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.16>
@@ -5151,6 +5160,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             Some(slot) => slot,
             None => return self.base.webgl_error(InvalidValue),
         };
+        // The bindings of an object capturing transform feedback are fixed.
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER && transform_feedback.is_active() {
+            return self.base.webgl_error(InvalidOperation);
+        }
 
         if offset < 0 || size < 0 {
             return self.base.webgl_error(InvalidValue);
@@ -5217,6 +5230,9 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
         indexed_binding.start.set(offset);
         indexed_binding.size.set(size);
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+            transform_feedback.note_indexed_buffers();
+        }
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.16>

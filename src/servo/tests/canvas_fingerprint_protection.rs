@@ -538,7 +538,27 @@ window.fp = {
     const onOther = gl.getIndexedParameter(gl.TRANSFORM_FEEDBACK_BUFFER_BINDING, 0);
     gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
     const onDefault = gl.getIndexedParameter(gl.TRANSFORM_FEEDBACK_BUFFER_BINDING, 0);
-    return [onOther === null, onDefault === buffer, gl.getError() === gl.NO_ERROR].join(",");
+    const noError = gl.getError() === gl.NO_ERROR;
+    // Not while it captures.
+    const program = gl.createProgram();
+    const shader = (type, source) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    };
+    shader(gl.VERTEX_SHADER, "#version 300 es\nout float v; void main() { v = 1.0; gl_Position = vec4(0.0); }");
+    shader(gl.FRAGMENT_SHADER, "#version 300 es\nprecision mediump float; out vec4 c; void main() { c = vec4(1.0); }");
+    gl.transformFeedbackVaryings(program, ["v"], gl.SEPARATE_ATTRIBS);
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, buffer);
+    gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, 64, gl.STATIC_DRAW);
+    gl.beginTransformFeedback(gl.POINTS);
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, gl.createBuffer());
+    const rejected = gl.getError() === gl.INVALID_OPERATION;
+    gl.endTransformFeedback();
+    return [onOther === null, onDefault === buffer, noError, rejected].join(",");
   },
   // Rectangles drawn with a shadow are drawn themselves.
   shadowedRectsDraw() {
@@ -1045,7 +1065,7 @@ fn test_canvas_fingerprint_protection() {
     }
     assert_eq!(
         eval_a("fp.transformFeedbackBindingsPerObject()"),
-        JSValue::String("true,true,true".into())
+        JSValue::String("true,true,true,true".into())
     );
     assert_eq!(
         eval_a("fp.shadowedRectsDraw()"),

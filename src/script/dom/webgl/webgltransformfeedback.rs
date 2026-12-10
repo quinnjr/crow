@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 use dom_struct::dom_struct;
 use js::context::JSContext;
@@ -22,6 +22,10 @@ struct DroppableWebGLTransformFeedback {
     context: WeakRef<WebGLRenderingContext>,
     id: u32,
     marked_for_deletion: Cell<bool>,
+    /// The buffers bound to the object, parallel to its indexed bindings, to
+    /// release them when it is deleted or dropped, as vertex array objects
+    /// do theirs.
+    indexed_buffers: RefCell<Box<[Option<WeakRef<WebGLBuffer>>]>>,
 }
 
 impl DroppableWebGLTransformFeedback {
@@ -41,6 +45,12 @@ impl DroppableWebGLTransformFeedback {
                 WebGLCommand::DeleteTransformFeedback(self.id()),
                 operation_fallibility,
             );
+            // Deleting the object detaches the buffers bound to it.
+            for buffer in self.indexed_buffers.borrow_mut().iter_mut() {
+                if let Some(buffer) = buffer.take().as_ref().and_then(WeakRef::root) {
+                    buffer.decrement_attached_counter(operation_fallibility);
+                }
+            }
         }
     }
 
@@ -104,6 +114,11 @@ impl WebGLTransformFeedback {
                 context: WeakRef::new(context),
                 id,
                 marked_for_deletion: Cell::new(false),
+                indexed_buffers: RefCell::new(
+                    (0..context.limits().max_transform_feedback_separate_attribs)
+                        .map(|_| None)
+                        .collect(),
+                ),
             },
         }
     }
@@ -204,13 +219,19 @@ impl WebGLTransformFeedback {
     }
 
     pub(crate) fn delete(&self, operation_fallibility: Operation) {
+        // This releases the buffers bound to the object.
         self.droppable.delete(operation_fallibility);
-        // Deleting the object detaches the buffers bound to it.
         for binding in self.indexed_buffer_bindings.iter() {
-            if let Some(buffer) = binding.buffer.get() {
-                buffer.decrement_attached_counter(operation_fallibility);
-            }
             binding.buffer.set(None);
+        }
+    }
+
+    /// Record the buffers now in the indexed bindings for releasing when
+    /// the object is deleted or dropped. Call after changing them.
+    pub(crate) fn note_indexed_buffers(&self) {
+        let mut buffers = self.droppable.indexed_buffers.borrow_mut();
+        for (binding, buffer) in self.indexed_buffer_bindings.iter().zip(buffers.iter_mut()) {
+            *buffer = binding.buffer.get().as_deref().map(WeakRef::new);
         }
     }
 
