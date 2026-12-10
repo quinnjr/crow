@@ -1639,9 +1639,14 @@ impl RemoteWebFontDownloader {
         state: WebFontDownloadState,
     ) {
         // https://drafts.csswg.org/css-fonts/#font-fetching-requirements
+        // A URL that does not resolve is skipped, as a failed load is;
+        // returning without reporting would leave the load pending for good.
         let url = match url_source.url.url() {
             Some(url) => url.clone(),
-            None => return,
+            None => {
+                font_context.process_next_web_font_source(state);
+                return;
+            },
         };
 
         let webview_id = state.webview_id;

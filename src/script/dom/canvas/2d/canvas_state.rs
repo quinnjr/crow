@@ -1840,7 +1840,7 @@ impl CanvasState {
         // from the ascent and descent as protected, so tells a page no more
         // than they do.
         let (em_ascent, em_descent) =
-            em_square(font.descriptor.pt_size.to_f64_px(), ascent, descent);
+            em_square(font.metrics().em_size.to_f64_px(), ascent, descent);
 
         let state = self.state.borrow();
         // Start and end follow the direction, as when drawing the text.

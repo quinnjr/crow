@@ -26,10 +26,11 @@ use crate::dom::bindings::reflector::DomGlobal;
 #[cfg(feature = "webxr")]
 use crate::dom::bindings::root::MutNullableDom;
 use crate::dom::bindings::root::{Dom, DomRoot};
+use crate::dom::webgl::validations::types::TexImageTarget;
 use crate::dom::webgl::webglobject::WebGLObject;
 use crate::dom::webgl::webglrenderbuffer::WebGLRenderbuffer;
 use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
-use crate::dom::webgl::webgltexture::WebGLTexture;
+use crate::dom::webgl::webgltexture::{ImageInfo, WebGLTexture};
 #[cfg(feature = "webxr")]
 use crate::dom::xrsession::XRSession;
 
@@ -369,8 +370,9 @@ impl WebGLFramebuffer {
             Some(WebGLFramebufferAttachment::Texture {
                 texture: att_tex,
                 level,
+                target,
                 ..
-            }) => match att_tex.image_info_at_face(0, *level as u32) {
+            }) => match attached_image_info(att_tex, *level, *target) {
                 Some(info) => (
                     Some(info.internal_format().as_gl_constant()),
                     Some((info.width() as i32, info.height() as i32)),
@@ -864,8 +866,13 @@ impl WebGLFramebuffer {
             WebGLFramebufferAttachment::Renderbuffer(rb) => {
                 TexFormat::from_gl_constant(rb.internal_format())
             },
-            WebGLFramebufferAttachment::Texture { texture, level, .. } => {
-                let info = texture.image_info_at_face(0, *level as u32)?;
+            WebGLFramebufferAttachment::Texture {
+                texture,
+                level,
+                target,
+                ..
+            } => {
+                let info = attached_image_info(texture, *level, *target)?;
                 Some(match info.data_type() {
                     Some(data_type) => info.internal_format().effective_internal_format(data_type),
                     None => info.internal_format(),
@@ -1239,3 +1246,12 @@ static INTERESTING_ATTACHMENT_POINTS: &[u32] = &[
     constants::STENCIL_ATTACHMENT,
     constants::DEPTH_STENCIL_ATTACHMENT,
 ];
+
+/// The image that is attached at `level` of `texture` for `target`: for a cube
+/// map, the face that `target` names, which is not always the first.
+fn attached_image_info(texture: &WebGLTexture, level: i32, target: u32) -> Option<ImageInfo> {
+    match TexImageTarget::from_gl_constant(target) {
+        Some(target) => texture.image_info_for_target(&target, level as u32),
+        None => texture.image_info_at_face(0, level as u32),
+    }
+}

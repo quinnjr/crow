@@ -343,6 +343,20 @@ window.fp = {
     ctx.font = `32px ${family}`;
     return ctx.measureText("mmmmmmmmmmlli WWW 0123456789").width;
   },
+  // The alpha that readPixels gives for the -Z face of an RGB cube map,
+  // whose +X face has no image.
+  cubeFaceReadAlpha() {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const cube = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
+    gl.texImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, 0, gl.RGB8, 4, 4, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
+    const framebuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, cube, 0);
+    const pixels = new Uint8Array(4 * 4 * 4);
+    gl.readPixels(0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return pixels[3];
+  },
   // Declares a face for `family` from the installed font `source`, which
   // loads once text uses it.
   addLocalFace(family, source) {
@@ -802,6 +816,8 @@ fn test_canvas_fingerprint_protection() {
     // Block: pixels read back are transparent black.
     set_mode(&servo_test, "block");
     assert_eq!(eval_a("fp.imageAllZero()"), JSValue::Boolean(true));
+    // An opaque surface reads back opaque black, also from a cube map face.
+    assert_eq!(eval_a("fp.cubeFaceReadAlpha()"), JSValue::Number(255.0));
     assert_eq!(eval_a("fp.dataUrl()"), eval_a("fp.blankDataUrl()"));
     assert_eq!(
         eval_a("fp.readPixelsAllZero('webgl')"),
