@@ -2745,6 +2745,9 @@ impl CanvasState {
             for glyph_and_position in text_run.glyphs_and_positions.iter_mut() {
                 glyph_and_position.point += Vector2D::new(start.x as f32, start.y as f32);
             }
+            // Its bounds too, so that they are where it is drawn, for its
+            // shadow.
+            text_run.bounds = text_run.bounds.translate(start.to_vector().cast_unit());
         }
 
         Some(shaped_runs)

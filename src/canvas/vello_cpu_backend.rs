@@ -122,6 +122,8 @@ impl VelloCPUDrawTarget {
             State::Rendered => {
                 self.ignore_clips(|self_| {
                     self_.ctx.set_transform(kurbo::Affine::IDENTITY);
+                    // Not the transform of a pattern painted before.
+                    self_.ctx.reset_paint_transform();
                     self_.ctx.set_paint(vello_cpu::Image {
                         image: vello_cpu::ImageSource::Pixmap(Arc::new(self_.pixmap.clone())),
                         sampler: peniko::ImageSampler {
