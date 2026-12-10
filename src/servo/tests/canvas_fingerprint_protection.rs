@@ -343,6 +343,33 @@ window.fp = {
     ctx.font = `32px ${family}`;
     return ctx.measureText("mmmmmmmmmmlli WWW 0123456789").width;
   },
+  // Declares a face for `family` from the installed font `source`, which
+  // loads once text uses it.
+  addLocalFace(family, source) {
+    const style = document.createElement("style");
+    style.id = "local-face";
+    style.textContent =
+      `@font-face { font-family: "${family}"; src: local("${source}"); }`;
+    document.head.appendChild(style);
+    return true;
+  },
+  removeLocalFace() {
+    document.getElementById("local-face").remove();
+    return true;
+  },
+  // Text metrics of the default baseline, then with `top` and `bottom`.
+  emHeightsAtEdges() {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = "40px sans-serif";
+    ctx.textBaseline = "top";
+    const top = ctx.measureText("A");
+    ctx.textBaseline = "bottom";
+    const bottom = ctx.measureText("A");
+    return Math.abs(top.emHeightAscent) < 1e-9 &&
+      Math.abs(bottom.emHeightDescent) < 1e-9 &&
+      Math.abs(top.emHeightDescent - 40) < 1e-9 &&
+      Math.abs(bottom.emHeightAscent - 40) < 1e-9;
+  },
   async webgpuReadback() {
     if (!navigator.gpu) return "no navigator.gpu";
     const adapter = await navigator.gpu.requestAdapter();
@@ -633,6 +660,7 @@ fn test_canvas_fingerprint_protection() {
     let clean_ascents = eval_a("fp.ascents()");
     assert_eq!(eval_a("fp.fontBoxIgnoresText()"), JSValue::Boolean(true));
     assert_eq!(eval_a("fp.rtlStartIsRight()"), JSValue::Boolean(true));
+    assert_eq!(eval_a("fp.emHeightsAtEdges()"), JSValue::Boolean(true));
     assert_eq!(
         eval_a("fp.inheritedRtlStartIsRight()"),
         JSValue::Boolean(true)
@@ -822,8 +850,9 @@ fn test_canvas_fingerprint_protection() {
     ]
     .into_iter()
     .map(|name| (name, format!("\"{name}\", monospace")))
-    .find(|(_, family)| width_in(family) != fallback_width);
-    match installed {
+    .filter(|(_, family)| width_in(family) != fallback_width)
+    .collect::<Vec<_>>();
+    match installed.first().cloned() {
         Some((name, family)) => {
             let installed_width = width_in(&family);
             let set_allowlist = |enabled: bool, list: &str| {
@@ -847,6 +876,33 @@ fn test_canvas_fingerprint_protection() {
             // Off: visible.
             set_allowlist(false, "Some Other Font");
             assert_eq!(width_in(&family), installed_width);
+
+            // A face for this family from another installed font through
+            // `local()`, loaded while the allowlist is off: once the
+            // allowlist hides its source, the family is the system font
+            // again, rather than no font.
+            if let Some((source, _)) = installed
+                .iter()
+                .skip(1)
+                .find(|(_, other)| width_in(other) != installed_width)
+            {
+                assert_eq!(
+                    eval_a(&format!("fp.addLocalFace({name:?}, {source:?})")),
+                    JSValue::Boolean(true)
+                );
+                let loaded = (0..10_000).any(|_| width_in(&family) != installed_width);
+                assert!(loaded, "the face from local({source}) should load");
+                set_allowlist(true, name);
+                assert_eq!(
+                    width_in(&family),
+                    installed_width,
+                    "{name} should fall back to the system font"
+                );
+                set_allowlist(false, "");
+                assert_eq!(eval_a("fp.removeLocalFace()"), JSValue::Boolean(true));
+            } else {
+                eprintln!("Skipping the local() allowlist check: one candidate font is installed");
+            }
         },
         None => eprintln!("Skipping the font allowlist checks: no candidate font is installed"),
     }

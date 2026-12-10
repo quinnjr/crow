@@ -451,9 +451,10 @@ impl FontContext {
             .read()
             .families
             .get(&family_name.name.clone().into())
-            .map(|templates| {
+            .and_then(|templates| {
                 let mut matching_templates =
                     templates.find_for_descriptor(Some(descriptor_to_match));
+                let matched = matching_templates.len();
                 // A `local()` source was checked against the font allowlist when
                 // it loaded; check it again, in case the allowlist has changed.
                 matching_templates.retain(|template| {
@@ -464,13 +465,18 @@ impl FontContext {
                             .iter()
                             .any(|family| font_visibility::is_family_visible(family))
                 });
+                // If the allowlist hid every face that matched, look for a
+                // system font, as when a hidden `local()` face fails to load.
+                if matching_templates.is_empty() && matched > 0 {
+                    return None;
+                }
                 matching_templates.sort_unstable_by_key(|template| {
                     template
                         .font_face_rule()
                         .map(|rule| rule.cascade_index.load(Ordering::SeqCst))
                         .unwrap_or(usize::MAX)
                 });
-                matching_templates
+                Some(matching_templates)
             })
     }
 

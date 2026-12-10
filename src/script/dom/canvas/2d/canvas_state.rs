@@ -1839,13 +1839,8 @@ impl CanvasState {
         // descent are, and scaled so that it is the font size high. It comes
         // from the ascent and descent as protected, so tells a page no more
         // than they do.
-        let em_size = font.descriptor.pt_size.to_f64_px();
-        let (em_ascent, em_descent) = if ascent + descent > 0.0 {
-            let em_ascent = em_size * ascent / (ascent + descent);
-            (em_ascent, em_size - em_ascent)
-        } else {
-            (em_size, 0.0)
-        };
+        let (em_ascent, em_descent) =
+            em_square(font.descriptor.pt_size.to_f64_px(), ascent, descent);
 
         let state = self.state.borrow();
         // Start and end follow the direction, as when drawing the text.
@@ -1857,13 +1852,14 @@ impl CanvasState {
             CanvasTextAlign::Right => total_advance,
             _ => 0.,
         };
+        // Top, middle and bottom are on the em square, as when drawing.
         let anchor_y = match state.text_baseline {
-            CanvasTextBaseline::Top => ascent,
+            CanvasTextBaseline::Top => em_ascent,
             CanvasTextBaseline::Hanging => hanging_baseline,
             CanvasTextBaseline::Ideographic => ideographic_baseline,
-            CanvasTextBaseline::Middle => (ascent - descent) / 2.,
+            CanvasTextBaseline::Middle => (em_ascent - em_descent) / 2.,
             CanvasTextBaseline::Alphabetic => alphabetic_baseline,
-            CanvasTextBaseline::Bottom => -descent,
+            CanvasTextBaseline::Bottom => -em_descent,
         };
 
         TextMetrics::new(
@@ -2843,16 +2839,30 @@ impl CanvasState {
 
         let ascent = metrics.ascent.to_f64_px();
         let descent = metrics.descent.to_f64_px();
+        let (em_ascent, em_descent) = em_square(metrics.em_size.to_f64_px(), ascent, descent);
         let anchor_y = match self.text_baseline() {
-            CanvasTextBaseline::Top => ascent,
+            CanvasTextBaseline::Top => em_ascent,
             CanvasTextBaseline::Hanging => ascent * HANGING_BASELINE_DEFAULT,
             CanvasTextBaseline::Ideographic => -descent * IDEOGRAPHIC_BASELINE_DEFAULT,
-            CanvasTextBaseline::Middle => (ascent - descent) / 2.,
+            CanvasTextBaseline::Middle => (em_ascent - em_descent) / 2.,
             CanvasTextBaseline::Alphabetic => 0.,
-            CanvasTextBaseline::Bottom => -descent,
+            CanvasTextBaseline::Bottom => -em_descent,
         };
 
         origin + Vector2D::new(anchor_x, anchor_y)
+    }
+}
+
+/// The em square's extent above and below the baseline: `em_size` high, and
+/// split at the baseline as the font's `ascent` and `descent` are. The `top`,
+/// `middle` and `bottom` text baselines are on it.
+/// <https://html.spec.whatwg.org/multipage/#dom-context-2d-textbaseline-top>
+fn em_square(em_size: f64, ascent: f64, descent: f64) -> (f64, f64) {
+    if ascent + descent > 0.0 {
+        let em_ascent = em_size * ascent / (ascent + descent);
+        (em_ascent, em_size - em_ascent)
+    } else {
+        (em_size, 0.0)
     }
 }
 

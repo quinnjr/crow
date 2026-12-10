@@ -474,9 +474,10 @@ pub struct Preferences {
     /// rounded to a sixteenth of the font size, at least a whole pixel, or to
     /// six significant bits, whichever is coarser: no key there is both
     /// stable and unshared.
-    /// WebGL `readPixels` of integer formats, 8-bit ones included, and of
-    /// formats wider than 8 bits per channel are treated as in `block` in both
-    /// modes. A WebGL buffer ever bound for transform
+    /// WebGL `readPixels` of integer formats, 8-bit ones included, of
+    /// floating-point and other formats wider than 8 bits per channel, of
+    /// packed 16-bit types such as `UNSIGNED_SHORT_5_6_5`, and of
+    /// two-channel formats are treated as in `block` in both modes. A WebGL buffer ever bound for transform
     /// feedback reads back as zeroes for good; one that an unprotected
     /// `readPixels` or a copy filled does so until `bufferData` replaces its
     /// data.
