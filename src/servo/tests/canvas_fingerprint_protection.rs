@@ -390,6 +390,32 @@ window.fp = {
       plainUnchanged: plain.every((v, i) => v === original[i]),
     };
   },
+  // A default framebuffer draw buffer of NONE still applies after frames
+  // are presented, each of which swaps in a new back buffer.
+  startDrawBufferAcrossFrames() {
+    window.drawBufferResult = undefined;
+    const canvas = document.createElement("canvas");
+    canvas.width = 8;
+    canvas.height = 8;
+    document.body.appendChild(canvas);
+    const gl = canvas.getContext("webgl2");
+    gl.drawBuffers([gl.NONE]);
+    gl.clearColor(1, 0, 0, 1);
+    let frames = 0;
+    const frame = () => {
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (++frames < 4) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      const pixels = new Uint8Array(8 * 8 * 4);
+      gl.readPixels(0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      window.drawBufferResult = pixels.every(v => v === 0);
+      canvas.remove();
+    };
+    requestAnimationFrame(frame);
+    return true;
+  },
   startWebgpuReadback() {
     window.webgpuResult = undefined;
     fp.webgpuReadback().then(
@@ -533,6 +559,25 @@ fn webgpu_readback(servo_test: &ServoTest, webview: &WebView) -> JSValue {
     panic!("WebGPU readback did not finish");
 }
 
+/// Runs `fp.startDrawBufferAcrossFrames()` and waits for its result.
+fn draw_buffer_across_frames(servo_test: &ServoTest, webview: &WebView) -> JSValue {
+    assert_eq!(
+        eval(servo_test, webview, "fp.startDrawBufferAcrossFrames()"),
+        JSValue::Boolean(true)
+    );
+    for _ in 0..10_000 {
+        let result = eval(
+            servo_test,
+            webview,
+            "window.drawBufferResult === undefined ? null : window.drawBufferResult",
+        );
+        if result != JSValue::Null {
+            return result;
+        }
+    }
+    panic!("The frames did not run");
+}
+
 fn object_field(value: &JSValue, field: &str) -> JSValue {
     let JSValue::Object(fields) = value else {
         panic!("expected an object, got {value:?}");
@@ -586,6 +631,10 @@ fn test_canvas_fingerprint_protection() {
     );
     assert_eq!(
         eval_a("fp.drawBufferNoneSurvivesResize()"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(
+        draw_buffer_across_frames(&servo_test, &site_a),
         JSValue::Boolean(true)
     );
     let clean_webgl = eval_a("fp.readPixelsHash('webgl')");
