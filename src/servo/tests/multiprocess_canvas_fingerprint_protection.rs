@@ -48,6 +48,16 @@ const IMAGE_HASH: &str = r##"
 })()
 "##;
 
+const PAGE: &str = r#"<!DOCTYPE html><title>fp</title>
+<script>
+  window.frameHash = null;
+  addEventListener("message", event => { window.frameHash = event.data; });
+  const frame = document.createElement("iframe");
+  frame.referrerPolicy = "no-referrer";
+  frame.src = `http://b.localhost:${location.port}/frame`;
+  document.documentElement.appendChild(frame);
+</script>"#;
+
 fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
     let servo_test = ServoTest::new_with_builder(|builder| {
         let mut opts = opts::Opts::default();
@@ -56,15 +66,28 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
     });
 
     // An HTTP page, so the top-level site is known and noise mode adds noise:
-    // a `data:` page has an opaque origin, which blocks instead.
-    replace_host_table(HashMap::from([(
-        "a.localhost".to_owned(),
-        "127.0.0.1".parse().unwrap(),
-    )]));
-    let handler = |_: HyperRequest<Incoming>,
-                   response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
-        *response.body_mut() = make_body(b"<!DOCTYPE html><title>fp</title>".to_vec());
-    };
+    // a `data:` page has an opaque origin, which blocks instead. It embeds a
+    // frame from another site, with a `no-referrer` policy, which hides the
+    // page's origin from the frame's ancestor origins: the frame must still
+    // use the page's key.
+    replace_host_table(HashMap::from([
+        ("a.localhost".to_owned(), "127.0.0.1".parse().unwrap()),
+        ("b.localhost".to_owned(), "127.0.0.1".parse().unwrap()),
+    ]));
+    let frame = format!(
+        "<!DOCTYPE html><script>addEventListener('message', () => \
+         parent.postMessage({IMAGE_HASH}, '*'));</script>"
+    );
+    let handler =
+        move |request: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            let body = if request.uri().path() == "/frame" {
+                frame.clone().into_bytes()
+            } else {
+                PAGE.as_bytes().to_vec()
+            };
+            *response.body_mut() = make_body(body);
+        };
     let (_server, url) = make_server(handler);
     let port = url.port().unwrap();
 
@@ -75,9 +98,27 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
         .build();
     servo_test.spin(|| webview.load_status() != LoadStatus::Complete);
     let image_hash = || evaluate_javascript(&servo_test, webview.clone(), IMAGE_HASH);
+    // The same drawing's hash, read in the cross-site frame.
+    let frame_image_hash = || {
+        evaluate_javascript(
+            &servo_test,
+            webview.clone(),
+            "window.frameHash = null; frames[0].postMessage('hash', '*');",
+        )
+        .unwrap();
+        for _ in 0..10_000 {
+            let hash = evaluate_javascript(&servo_test, webview.clone(), "window.frameHash");
+            if matches!(hash, Ok(JSValue::Number(_))) {
+                return hash;
+            }
+            servo_test.servo().spin_event_loop();
+        }
+        panic!("The frame did not answer");
+    };
 
     let clean = image_hash();
     assert!(matches!(clean, Ok(JSValue::Number(_))), "{clean:?}");
+    assert_eq!(frame_image_hash(), clean);
 
     // No reload: the page already running in the content process must see the
     // new mode.
@@ -88,6 +129,9 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
     let noised = image_hash();
     assert_ne!(noised, clean);
     assert_eq!(image_hash(), noised);
+    // Keyed by the page's site, as the page itself is, not blocked as for an
+    // unknown site.
+    assert_eq!(frame_image_hash(), noised);
 
     // Noise, not block: blocked pixels hash differently.
     servo_test.servo().set_preference(
