@@ -1725,14 +1725,18 @@ impl CanvasState {
             let run_sizes = run_fonts.iter().fold(0, |key, font| {
                 stable_fingerprint_hash(key, &font.descriptor.stable_bytes())
             });
-            // The first font's factors, for the ascent, descent and
-            // baselines, are keyed by its whole descriptor too, so that the
-            // same face at another weight, variation or synthesis does not
-            // share them, letting a page divide one result by the other.
-            let first_font = system_font_hash(&font).map_or(0, |hash| {
-                stable_fingerprint_hash(hash, &font.descriptor.stable_bytes())
-            });
-            (text_fonts, first_font, run_sizes)
+            // The first font sets the ascent, descent and baselines. Its
+            // identity alone sets the bias of their factors, which must stay
+            // the same at every weight and size, or a page could average it
+            // away over many; its whole descriptor keys the rest, so that the
+            // same face at two weights or variations does not share them and
+            // let a page divide one result by the other.
+            (
+                text_fonts,
+                system_font_hash(&font).unwrap_or(0),
+                stable_fingerprint_hash(0, &font.descriptor.stable_bytes()),
+                run_sizes,
+            )
         });
 
         // Protection scales what system fonts draw: the advance and the
@@ -1844,10 +1848,12 @@ impl CanvasState {
             total_advance,
             anchor_x - min_x,
             max_x - anchor_x,
-            max_y - anchor_y,
-            anchor_y - min_y,
+            // The font bounding box comes before the actual one, in the order
+            // `TextMetrics::new` takes them.
             ascent - anchor_y,
             descent + anchor_y,
+            max_y - anchor_y,
+            anchor_y - min_y,
             // The em height values equal the font bounding box ones here.
             ascent - anchor_y,
             descent + anchor_y,

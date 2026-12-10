@@ -97,6 +97,29 @@ window.fp = {
     return a.every((v, i) => v === b[i]);
   },
   textWidth() { return fp.draw().measureText("Crow fingerprinting").width; },
+  // The font bounding box is the font's, whatever the text; the actual one
+  // is the text's ink.
+  fontBoxIgnoresText() {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = "48px sans-serif";
+    const x = ctx.measureText("x");
+    const tall = ctx.measureText("Hd");
+    return x.fontBoundingBoxAscent === tall.fontBoundingBoxAscent &&
+      x.fontBoundingBoxDescent === tall.fontBoundingBoxDescent &&
+      x.actualBoundingBoxAscent < tall.actualBoundingBoxAscent &&
+      x.actualBoundingBoxAscent < x.fontBoundingBoxAscent;
+  },
+  // One face's font ascent at many sizes, as a page would measure it to
+  // average the noise away.
+  ascents() {
+    const ctx = document.createElement("canvas").getContext("2d");
+    const ascents = [];
+    for (let size = 48; size <= 120; size += 4) {
+      ctx.font = `${size}px sans-serif`;
+      ascents.push(ctx.measureText("x").fontBoundingBoxAscent);
+    }
+    return ascents.join(" ");
+  },
   // Ratios of one string's metrics measured against two anchors: dividing
   // them would cancel a factor applied after the anchor.
   anchorRatios() {
@@ -482,6 +505,8 @@ fn test_canvas_fingerprint_protection() {
     let clean_image = eval_a("fp.imageHash()");
     let clean_width = eval_a("fp.textWidth()");
     let clean_anchor_ratios = eval_a("fp.anchorRatios()");
+    let clean_ascents = eval_a("fp.ascents()");
+    assert_eq!(eval_a("fp.fontBoxIgnoresText()"), JSValue::Boolean(true));
     let clean_webgl = eval_a("fp.readPixelsHash('webgl')");
     let clean_webgl2 = eval_a("fp.readPixelsHash('webgl2')");
     assert_eq!(eval_a("fp.imageHash()"), clean_image);
@@ -535,6 +560,29 @@ fn test_canvas_fingerprint_protection() {
     assert_ne!(noised_width, clean_width);
     assert_eq!(eval_a("fp.textWidth()"), noised_width);
     assert_ne!(eval_a("fp.anchorRatios()"), clean_anchor_ratios);
+    // The bias of the ascent's factor is the same at every size, so
+    // averaging over sizes does not take it away: every size is off the true
+    // ascent in the same direction.
+    let ascents = |value: JSValue| -> Vec<f64> {
+        let JSValue::String(value) = value else {
+            panic!("{value:?}");
+        };
+        value.split(' ').map(|v| v.parse().unwrap()).collect()
+    };
+    let differences: Vec<f64> = ascents(eval_a("fp.ascents()"))
+        .iter()
+        .zip(ascents(clean_ascents))
+        .map(|(noised, clean)| noised - clean)
+        .collect();
+    assert!(
+        differences.iter().all(|&difference| difference != 0.0),
+        "{differences:?}"
+    );
+    let signs: Vec<f64> = differences
+        .iter()
+        .map(|difference| difference.signum())
+        .collect();
+    assert!(signs.iter().all(|&sign| sign == signs[0]), "{signs:?}");
     let noised_webgl = eval_a("fp.readPixelsHash('webgl')");
     assert_ne!(noised_webgl, clean_webgl);
     assert_eq!(eval_a("fp.readPixelsHash('webgl')"), noised_webgl);
