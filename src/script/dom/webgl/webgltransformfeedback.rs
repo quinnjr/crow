@@ -91,7 +91,10 @@ impl WebGLTransformFeedback {
     ) -> Option<DomRoot<Self>> {
         let (sender, receiver) = webgl_channel().unwrap();
         context.send_command(WebGLCommand::CreateTransformFeedback(sender));
-        let id = receiver.recv().unwrap();
+        // The WebGL thread may be gone.
+        let Ok(id) = receiver.recv() else {
+            return None;
+        };
         if id == 0 {
             return None;
         }
