@@ -27,7 +27,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   reads of the same content give the same bytes. `noise` stops scripts that
   hash what they read back; a script written to undo it, by reading back
   colours it drew itself or by averaging, can remove much of it, so use
-  `block` where that matters. Frames whose top-level site is not known get
+  `block` where that matters. Text is drawn at its exact width, so in
+  `noise` mode a script can also find a text's exact width from where it
+  draws, as with `textAlign` or `fillText`'s `maxWidth`, rather than from
+  `measureText`. Frames whose top-level site is not known get
   `block` for pixels and text metrics rounded to a sixteenth of the font size,
   at least a whole pixel, or to six significant bits, whichever is coarser,
   and WebGL `readPixels` of

@@ -79,28 +79,10 @@ use crate::dom::webgl::webglshader::WebGLShader;
 use crate::dom::webgl::webglshaderprecisionformat::WebGLShaderPrecisionFormat;
 use crate::dom::webgl::webglsync::WebGLSync;
 use crate::dom::webgl::webgltexture::WebGLTexture;
-use crate::dom::webgl::webgltransformfeedback::WebGLTransformFeedback;
+use crate::dom::webgl::webgltransformfeedback::{IndexedBinding, WebGLTransformFeedback};
 use crate::dom::webgl::webgluniformlocation::WebGLUniformLocation;
 use crate::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
 use crate::dom::window::Window;
-
-#[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
-#[derive(JSTraceable, MallocSizeOf)]
-struct IndexedBinding {
-    buffer: MutNullableDom<WebGLBuffer>,
-    start: Cell<i64>,
-    size: Cell<i64>,
-}
-
-impl IndexedBinding {
-    fn new() -> IndexedBinding {
-        IndexedBinding {
-            buffer: MutNullableDom::new(None),
-            start: Cell::new(0),
-            size: Cell::new(0),
-        }
-    }
-}
 
 #[dom_struct] // no need to report size here as it is reported as part of WebGLRenderingContext
 pub(crate) struct WebGL2RenderingContext {
@@ -116,7 +98,6 @@ pub(crate) struct WebGL2RenderingContext {
     bound_transform_feedback_buffer: MutNullableDom<WebGLBuffer>,
     bound_uniform_buffer: MutNullableDom<WebGLBuffer>,
     indexed_uniform_buffer_bindings: Box<[IndexedBinding]>,
-    indexed_transform_feedback_buffer_bindings: Box<[IndexedBinding]>,
     /// The bound transform feedback object, or `default_transform_feedback`.
     current_transform_feedback: MutNullableDom<WebGLTransformFeedback>,
     default_transform_feedback: Dom<WebGLTransformFeedback>,
@@ -143,6 +124,13 @@ struct ReadPixelsSizes {
 }
 
 impl WebGL2RenderingContext {
+    /// The transform feedback object bound now: the default one if no other is.
+    fn current_transform_feedback(&self) -> DomRoot<WebGLTransformFeedback> {
+        self.current_transform_feedback
+            .get()
+            .unwrap_or_else(|| DomRoot::from_ref(&*self.default_transform_feedback))
+    }
+
     /// The size of the framebuffer `readPixels` reads from.
     fn read_framebuffer_size(&self) -> Option<(i32, i32)> {
         match self.base.get_read_framebuffer_slot().get() {
@@ -201,11 +189,6 @@ impl WebGL2RenderingContext {
             .map(|_| IndexedBinding::new())
             .collect::<Vec<_>>()
             .into();
-        let indexed_transform_feedback_buffer_bindings =
-            (0..base.limits().max_transform_feedback_separate_attribs)
-                .map(|_| IndexedBinding::new())
-                .collect::<Vec<_>>()
-                .into();
 
         WebGL2RenderingContext {
             reflector_: Reflector::new(),
@@ -220,7 +203,6 @@ impl WebGL2RenderingContext {
             bound_transform_feedback_buffer: MutNullableDom::new(None),
             bound_uniform_buffer: MutNullableDom::new(None),
             indexed_uniform_buffer_bindings,
-            indexed_transform_feedback_buffer_bindings,
             current_transform_feedback: MutNullableDom::new(Some(default_transform_feedback)),
             default_transform_feedback: Dom::from_ref(default_transform_feedback),
             active_transform_feedbacks: Default::default(),
@@ -2266,7 +2248,9 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         for binding in self.indexed_uniform_buffer_bindings.iter() {
             self.unbind_from(&binding.buffer, buffer);
         }
-        for binding in self.indexed_transform_feedback_buffer_bindings.iter() {
+        // As GL does, only from the current transform feedback object, as
+        // from the current vertex array object.
+        for binding in self.current_transform_feedback().indexed_buffer_bindings() {
             self.unbind_from(&binding.buffer, buffer);
         }
 
@@ -2437,15 +2421,18 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         index: u32,
         mut retval: MutableHandleValue,
     ) {
+        // Transform feedback buffer bindings belong to the current transform
+        // feedback object.
+        let transform_feedback = self.current_transform_feedback();
         let bindings = match target {
             constants::TRANSFORM_FEEDBACK_BUFFER_BINDING |
             constants::TRANSFORM_FEEDBACK_BUFFER_SIZE |
             constants::TRANSFORM_FEEDBACK_BUFFER_START => {
-                &self.indexed_transform_feedback_buffer_bindings
+                transform_feedback.indexed_buffer_bindings()
             },
             constants::UNIFORM_BUFFER_BINDING |
             constants::UNIFORM_BUFFER_SIZE |
-            constants::UNIFORM_BUFFER_START => &self.indexed_uniform_buffer_bindings,
+            constants::UNIFORM_BUFFER_START => &*self.indexed_uniform_buffer_bindings,
             _ => {
                 self.base.webgl_error(InvalidEnum);
                 return retval.set(NullValue());
@@ -5082,14 +5069,15 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.16>
     fn BindBufferBase(&self, target: u32, index: u32, buffer: Option<&WebGLBuffer>) {
+        let transform_feedback = self.current_transform_feedback();
         let (generic_slot, indexed_bindings) = match target {
             constants::TRANSFORM_FEEDBACK_BUFFER => (
                 &self.bound_transform_feedback_buffer,
-                &self.indexed_transform_feedback_buffer_bindings,
+                transform_feedback.indexed_buffer_bindings(),
             ),
             constants::UNIFORM_BUFFER => (
                 &self.bound_uniform_buffer,
-                &self.indexed_uniform_buffer_bindings,
+                &*self.indexed_uniform_buffer_bindings,
             ),
             _ => return self.base.webgl_error(InvalidEnum),
         };
@@ -5147,14 +5135,15 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         offset: i64,
         size: i64,
     ) {
+        let transform_feedback = self.current_transform_feedback();
         let (generic_slot, indexed_bindings) = match target {
             constants::TRANSFORM_FEEDBACK_BUFFER => (
                 &self.bound_transform_feedback_buffer,
-                &self.indexed_transform_feedback_buffer_bindings,
+                transform_feedback.indexed_buffer_bindings(),
             ),
             constants::UNIFORM_BUFFER => (
                 &self.bound_uniform_buffer,
-                &self.indexed_uniform_buffer_bindings,
+                &*self.indexed_uniform_buffer_bindings,
             ),
             _ => return self.base.webgl_error(InvalidEnum),
         };

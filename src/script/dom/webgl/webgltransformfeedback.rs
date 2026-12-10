@@ -11,7 +11,8 @@ use script_bindings::weakref::WeakRef;
 use servo_canvas_traits::webgl::{WebGLCommand, webgl_channel};
 
 use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
+use crate::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::dom::webgl::webglbuffer::WebGLBuffer;
 use crate::dom::webgl::webglobject::WebGLObject;
 use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
 use crate::dom::webglrenderingcontext::capture_webgl_backtrace;
@@ -58,12 +59,34 @@ impl Drop for DroppableWebGLTransformFeedback {
     }
 }
 
+/// A buffer bound at an index of a binding point, and the range of it bound.
+#[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
+#[derive(JSTraceable, MallocSizeOf)]
+pub(crate) struct IndexedBinding {
+    pub(crate) buffer: MutNullableDom<WebGLBuffer>,
+    pub(crate) start: Cell<i64>,
+    pub(crate) size: Cell<i64>,
+}
+
+impl IndexedBinding {
+    pub(crate) fn new() -> IndexedBinding {
+        IndexedBinding {
+            buffer: MutNullableDom::new(None),
+            start: Cell::new(0),
+            size: Cell::new(0),
+        }
+    }
+}
+
 #[dom_struct]
 pub(crate) struct WebGLTransformFeedback {
     webgl_object: WebGLObject,
     has_been_bound: Cell<bool>,
     is_active: Cell<bool>,
     is_paused: Cell<bool>,
+    /// The buffers bound at each `TRANSFORM_FEEDBACK_BUFFER` index, which GL
+    /// keeps for each transform feedback object.
+    indexed_buffer_bindings: Box<[IndexedBinding]>,
     droppable: DroppableWebGLTransformFeedback,
 }
 
@@ -74,6 +97,9 @@ impl WebGLTransformFeedback {
             has_been_bound: Cell::new(false),
             is_active: Cell::new(false),
             is_paused: Cell::new(false),
+            indexed_buffer_bindings: (0..context.limits().max_transform_feedback_separate_attribs)
+                .map(|_| IndexedBinding::new())
+                .collect(),
             droppable: DroppableWebGLTransformFeedback {
                 context: WeakRef::new(context),
                 id,
@@ -179,6 +205,17 @@ impl WebGLTransformFeedback {
 
     pub(crate) fn delete(&self, operation_fallibility: Operation) {
         self.droppable.delete(operation_fallibility);
+        // Deleting the object detaches the buffers bound to it.
+        for binding in self.indexed_buffer_bindings.iter() {
+            if let Some(buffer) = binding.buffer.get() {
+                buffer.decrement_attached_counter(operation_fallibility);
+            }
+            binding.buffer.set(None);
+        }
+    }
+
+    pub(crate) fn indexed_buffer_bindings(&self) -> &[IndexedBinding] {
+        &self.indexed_buffer_bindings
     }
 
     pub(crate) fn set_active(&self, value: bool) {

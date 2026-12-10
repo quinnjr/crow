@@ -527,6 +527,19 @@ window.fp = {
     ctx.fillRect(0, 0, 100, 100);
     return Array.from(ctx.getImageData(50, 50, 1, 1).data).join(",");
   },
+  // Transform feedback buffer bindings belong to each transform feedback
+  // object, so binding another shows its own.
+  transformFeedbackBindingsPerObject() {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const buffer = gl.createBuffer();
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, buffer);
+    const other = gl.createTransformFeedback();
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, other);
+    const onOther = gl.getIndexedParameter(gl.TRANSFORM_FEEDBACK_BUFFER_BINDING, 0);
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+    const onDefault = gl.getIndexedParameter(gl.TRANSFORM_FEEDBACK_BUFFER_BINDING, 0);
+    return [onOther === null, onDefault === buffer, gl.getError() === gl.NO_ERROR].join(",");
+  },
   // Rectangles drawn with a shadow are drawn themselves.
   shadowedRectsDraw() {
     const canvas = document.createElement("canvas");
@@ -1030,6 +1043,10 @@ fn test_canvas_fingerprint_protection() {
             JSValue::String("0,0,0,0".into())
         );
     }
+    assert_eq!(
+        eval_a("fp.transformFeedbackBindingsPerObject()"),
+        JSValue::String("true,true,true".into())
+    );
     assert_eq!(
         eval_a("fp.shadowedRectsDraw()"),
         JSValue::String("0,255,0,255;0,0,255,255;255,0,255,255;255,255,0,255".into())
