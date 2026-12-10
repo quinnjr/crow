@@ -124,17 +124,21 @@ impl TextMetricsProtection {
 
 /// How to protect the quantities `measureText` measures for `text` in a font
 /// of `size` app units: by factors, one per quantity, unless the top-level
-/// site is not known. `fonts` gives stable hashes, without sizes, of the
-/// system fonts that draw the text, of the first font, which alone sets the
-/// quantities that do not depend on the text, and of the sizes of the fonts
-/// that draw each run; it is only called when protection is on. See `pixels::text_metrics_noise_scale`. Each quantity has
-/// its own factor, so that dividing one by another does not cancel the noise.
+/// site is not known. `fonts` gives three stable hashes, and is only called
+/// when protection is on: of the system fonts that draw the text, without
+/// their sizes; of the first font, which alone sets the quantities that do not
+/// depend on the text, with its whole descriptor, size included; and of the
+/// whole descriptors, sizes included, of the fonts that draw each run. See
+/// `pixels::text_metrics_noise_scale`. Each quantity has its own factor, so
+/// that dividing one by another does not cancel the noise.
 ///
-/// The fonts are hashed without their sizes, so that the per-font part of
-/// each factor, a bias, stays the same however many sizes a page averages
-/// over; the per-string part is keyed by the sizes, so that dividing
-/// measurements at two sizes, or with and without synthesized small caps,
-/// does not cancel it either.
+/// The fonts that draw the text are hashed without their sizes, so that the
+/// per-font part of their factors, a bias, stays the same however many sizes a
+/// page averages over; the per-string part is keyed by the run descriptors, so
+/// that dividing measurements at two sizes, or with and without synthesized
+/// small caps, does not cancel it either. The first font's factors are keyed
+/// by its descriptor and the size alone, as they do not depend on the text,
+/// so that measurements at two sizes or weights do not share them.
 ///
 /// The quantities that come from the first font alone get factors that do not
 /// depend on the text: varying from string to string, they would show that
