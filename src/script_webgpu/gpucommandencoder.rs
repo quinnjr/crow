@@ -320,9 +320,16 @@ where
         destination_offset: GPUSize64,
         size: GPUSize64,
     ) {
-        self.buffer_copies
-            .borrow_mut()
-            .push(BufferCopy::new(source, destination));
+        // Each pair once, however many copies between them an encoder
+        // records, so that its list stays as short as its distinct pairs.
+        let mut buffer_copies = self.buffer_copies.borrow_mut();
+        if !buffer_copies
+            .iter()
+            .any(|copy| copy.is_between(source, destination))
+        {
+            buffer_copies.push(BufferCopy::new(source, destination));
+        }
+        drop(buffer_copies);
         self.send_command(CommandEncoderCommand::CopyBufferToBuffer {
             source: source.id().0,
             source_offset,

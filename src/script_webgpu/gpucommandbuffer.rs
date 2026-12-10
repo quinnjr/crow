@@ -60,6 +60,11 @@ impl<D: DomTypes> BufferCopy<D> {
             destination: Dom::from_ref(destination),
         }
     }
+
+    /// Whether this is a copy from `source` to `destination`.
+    pub(crate) fn is_between(&self, source: &D::GPUBuffer, destination: &D::GPUBuffer) -> bool {
+        std::ptr::eq(&*self.source, source) && std::ptr::eq(&*self.destination, destination)
+    }
 }
 
 #[dom_struct]

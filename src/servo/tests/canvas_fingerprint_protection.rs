@@ -437,6 +437,27 @@ window.fp = {
     const outsideStrip = ctx.getImageData(10, 90, 1, 1).data[3] === 0;
     return [scaled, inStrip, outsideStrip].join(",");
   },
+  // Filling with a pattern that does not repeat under "copy" clears the
+  // canvas outside the pattern, where it is transparent.
+  copyPatternClearsOutside() {
+    const source = document.createElement("canvas");
+    source.width = 10;
+    source.height = 10;
+    const sourceCtx = source.getContext("2d");
+    sourceCtx.fillStyle = "#0f0";
+    sourceCtx.fillRect(0, 0, 10, 10);
+    const canvas = document.createElement("canvas");
+    canvas.width = 100;
+    canvas.height = 100;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#f00";
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.globalCompositeOperation = "copy";
+    ctx.fillStyle = ctx.createPattern(source, "no-repeat");
+    ctx.fillRect(0, 0, 50, 50);
+    const at = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 4)).join(",");
+    return [at(5, 5), at(30, 30), at(80, 80)].join(";");
+  },
   // A pattern that does not repeat is drawn where its own transform puts
   // it.
   transformedPatternShows() {
@@ -868,6 +889,10 @@ fn test_canvas_fingerprint_protection() {
     assert_eq!(
         eval_a("fp.transformedPatternShows()"),
         JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.copyPatternClearsOutside()"),
+        JSValue::String("0,255,0,255;0,0,0,0;0,0,0,0".into())
     );
     assert_eq!(
         eval_a("fp.scaledAndRotatedPatterns()"),

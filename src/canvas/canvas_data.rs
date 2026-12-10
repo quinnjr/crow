@@ -9,6 +9,7 @@ use pixels::Snapshot;
 use profile_traits::mem::Report;
 use servo_base::Epoch;
 use servo_canvas_traits::canvas::*;
+use style::color::AbsoluteColor;
 use webrender_api::ImageKey;
 
 use crate::backend::GenericDrawTarget;
@@ -453,6 +454,47 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
             .push_clip(&clip, FillRule::Nonzero, to_canvas);
         draw_shape(self, style);
         self.draw_target.pop_clip();
+
+        // Outside the pattern, where it is transparent, the operations that
+        // affect the canvas outside what they draw leave it transparent too:
+        // clear it there, which the clip kept them from doing.
+        if matches!(
+            composition_options.composition_operation,
+            CompositionOrBlending::Composition(
+                CompositionStyle::Copy |
+                    CompositionStyle::SourceIn |
+                    CompositionStyle::SourceOut |
+                    CompositionStyle::DestinationIn |
+                    CompositionStyle::DestinationAtop
+            )
+        ) {
+            let corners = [
+                (x, y),
+                (x + width, y),
+                (x + width, y + height),
+                (x, y + height),
+            ]
+            .map(|(x, y)| to_canvas.transform_point(Point2D::new(x, y)));
+            let mut outside = Path::new();
+            outside.rect(0., 0., canvas_size.width, canvas_size.height);
+            outside.move_to(corners[0].x, corners[0].y);
+            for corner in &corners[1..] {
+                outside.line_to(corner.x, corner.y);
+            }
+            outside.close_path();
+            self.draw_target.fill(
+                &outside,
+                FillRule::Evenodd,
+                FillOrStrokeStyle::Color(AbsoluteColor::BLACK),
+                CompositionOptions {
+                    alpha: 1.,
+                    composition_operation: CompositionOrBlending::Composition(
+                        CompositionStyle::DestinationOut,
+                    ),
+                },
+                Transform2D::identity(),
+            );
+        }
     }
 
     /// It reads image data from the canvas
