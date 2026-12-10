@@ -167,14 +167,15 @@ pub struct SystemFontService {
     /// Where to send `local()` lookups: the thread that indexes the installed
     /// faces by name and answers them. Indexing reads every face, and on some
     /// platforms every font file, so it runs on its own thread, not holding up
-    /// other requests here, and starts on the first `local()` lookup after the
-    /// font list is read, so that a browser whose pages use none does not pay
-    /// for it; a lookup made while it runs need not be kept waiting.
-    /// `Some(None)` once that thread has ended without answering, as when
-    /// reading a face panicked; it is not started again, as it would fail the
-    /// same way, and `local()` then finds nothing.
+    /// other requests here, and starts when the font list is read, so that the
+    /// index is usually ready before a page asks, and covers the same fonts as
+    /// that list; one that asks sooner need not be kept waiting. It is not left
+    /// until the first `local()` lookup: that page would wait for every face
+    /// before trying its next source. `None` once that thread has ended
+    /// without answering, as when reading a face panicked; it is not started
+    /// again, as it would fail the same way, and `local()` then finds nothing.
     #[ignore_malloc_size_of = "A channel and an index of the installed faces"]
-    local_font_faces: Option<Option<(mpsc::Sender<LocalFontFaceRequest>, Arc<LocalFontFaceIndex>)>>,
+    local_font_faces: Option<(mpsc::Sender<LocalFontFaceRequest>, Arc<LocalFontFaceIndex>)>,
 }
 
 impl SystemFontService {
@@ -337,10 +338,7 @@ impl SystemFontService {
             face: None,
             complete: true,
         };
-        let Some((waiting_sender, index)) = self
-            .local_font_faces
-            .get_or_insert_with(spawn_local_font_face_index)
-        else {
+        let Some((waiting_sender, index)) = &self.local_font_faces else {
             let _ = result_sender.send(none);
             return;
         };
@@ -352,7 +350,7 @@ impl SystemFontService {
         if let Err(mpsc::SendError((_, result_sender))) = waiting_sender.send((name, result_sender))
         {
             // The indexing thread is gone, so no face can be found.
-            self.local_font_faces = Some(None);
+            self.local_font_faces = None;
             let _ = result_sender.send(none);
         }
     }
@@ -360,8 +358,8 @@ impl SystemFontService {
     #[servo_tracing::instrument(skip_all)]
     fn refresh_local_families(&mut self) {
         self.local_families.clear();
-        // Index the faces again on the next `local()` lookup.
-        self.local_font_faces = None;
+        // If indexing cannot start, `local()` finds nothing.
+        self.local_font_faces = spawn_local_font_face_index();
         for_each_available_family(|family_name| {
             self.local_families
                 .families
