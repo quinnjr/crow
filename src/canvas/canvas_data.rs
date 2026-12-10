@@ -354,20 +354,24 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         if matches!(
             composition_options.composition_operation,
             CompositionOrBlending::Composition(CompositionStyle::Clear)
-        ) || (pattern.repeat_x && pattern.repeat_y)
-        {
+        ) {
             draw_shape(self, style);
             return;
         }
-        // The clip is the pattern's rectangle in pattern space, which the
-        // pattern's transform and then `transform` place on the canvas, as a
-        // path, so that it stays exact when they rotate or skew it. Along a
-        // repeating axis it reaches as far as the canvas does in pattern
-        // space, and no further, so that it stays a modest size.
+        // The clip is where the pattern's rectangle, which the pattern's
+        // transform and then `transform` place on the canvas, covers the
+        // canvas, along the axes along which it does not repeat: the canvas,
+        // a pixel larger, cut by the lines the rectangle's edges lie on. Being
+        // within the canvas, it stays finite however extreme the transforms
+        // are, and the lines keep it exact when they rotate or skew it.
         let to_canvas = pattern.transform.cast::<f64>().then(&transform);
-        let Some(to_pattern) = to_canvas.inverse() else {
-            // A pattern squashed flat, or a shape that is, paints nothing: it
-            // is transparent everywhere, which some operations leave the
+        let Some(to_pattern) = to_canvas
+            .inverse()
+            .filter(|to_pattern| to_pattern.to_array().iter().all(|value| value.is_finite()))
+        else {
+            // A pattern squashed flat, or a shape that is, or one whose
+            // transform overflows, paints nothing, whether it repeats or not:
+            // it is transparent everywhere, which some operations leave the
             // whole canvas.
             self.draw_target
                 .set_source_clip(Some((Path::new(), Transform2D::identity())));
@@ -375,27 +379,53 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
             self.draw_target.set_source_clip(None);
             return;
         };
-        let canvas_size = self.draw_target.get_size().cast::<f64>();
-        let canvas_in_pattern = to_pattern
-            .outer_transformed_rect(&Rect::from_size(canvas_size))
-            .inflate(1., 1.);
-        let extent = |repeats: bool, size: u32, canvas: (f64, f64)| match repeats {
-            true => canvas,
-            false => (0., size as f64),
-        };
-        let (x, width) = extent(
-            pattern.repeat_x,
-            pattern.surface_size.width,
-            (canvas_in_pattern.min_x(), canvas_in_pattern.width()),
-        );
-        let (y, height) = extent(
-            pattern.repeat_y,
-            pattern.surface_size.height,
-            (canvas_in_pattern.min_y(), canvas_in_pattern.height()),
-        );
+        if pattern.repeat_x && pattern.repeat_y {
+            draw_shape(self, style);
+            return;
+        }
+        let canvas = Rect::from_size(self.draw_target.get_size().cast::<f64>()).inflate(1., 1.);
+        let mut polygon = vec![
+            Point2D::new(canvas.min_x(), canvas.min_y()),
+            Point2D::new(canvas.max_x(), canvas.min_y()),
+            Point2D::new(canvas.max_x(), canvas.max_y()),
+            Point2D::new(canvas.min_x(), canvas.max_y()),
+        ];
+        // Each axis's pattern coordinate is `a * x + b * y + c` at canvas
+        // point (x, y), and the pattern spans 0 to `size` along it.
+        let axes = [
+            (
+                pattern.repeat_x,
+                (to_pattern.m11, to_pattern.m21, to_pattern.m31),
+                pattern.surface_size.width,
+            ),
+            (
+                pattern.repeat_y,
+                (to_pattern.m12, to_pattern.m22, to_pattern.m32),
+                pattern.surface_size.height,
+            ),
+        ];
+        for (repeats, (a, b, c), size) in axes {
+            if repeats {
+                continue;
+            }
+            // Scaled so that no coefficient is larger than 1, for the values
+            // at the canvas's corners to stay finite.
+            let scale = a.abs().max(b.abs()).max(1.);
+            let (a, b, c, size) = (a / scale, b / scale, c / scale, f64::from(size) / scale);
+            let coordinate = move |point: Point2D<f64>| a * point.x + b * point.y + c;
+            polygon = clip_to_half_plane(&polygon, coordinate);
+            polygon = clip_to_half_plane(&polygon, |point| size - coordinate(point));
+        }
         let mut clip = Path::new();
-        clip.rect(x, y, width, height);
-        self.draw_target.set_source_clip(Some((clip, to_canvas)));
+        if let Some((first, rest)) = polygon.split_first() {
+            clip.move_to(first.x, first.y);
+            for point in rest {
+                clip.line_to(point.x, point.y);
+            }
+            clip.close_path();
+        }
+        self.draw_target
+            .set_source_clip(Some((clip, Transform2D::identity())));
         draw_shape(self, style);
         self.draw_target.set_source_clip(None);
     }
@@ -493,4 +523,24 @@ impl RectToi32 for Rect<f64> {
             Size2D::new(self.size.width.ceil(), self.size.height.ceil()),
         )
     }
+}
+
+/// The part of the convex `polygon` where `inside` is at least 0, `inside`
+/// being linear: the Sutherland-Hodgman algorithm, for one edge.
+fn clip_to_half_plane(
+    polygon: &[Point2D<f64>],
+    inside: impl Fn(Point2D<f64>) -> f64,
+) -> Vec<Point2D<f64>> {
+    let mut clipped = Vec::with_capacity(polygon.len() + 1);
+    for (index, &from) in polygon.iter().enumerate() {
+        let to = polygon[(index + 1) % polygon.len()];
+        let (from_inside, to_inside) = (inside(from), inside(to));
+        if from_inside >= 0. {
+            clipped.push(from);
+        }
+        if (from_inside >= 0.) != (to_inside >= 0.) {
+            clipped.push(from.lerp(to, from_inside / (from_inside - to_inside)));
+        }
+    }
+    clipped
 }

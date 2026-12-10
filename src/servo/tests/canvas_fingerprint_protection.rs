@@ -508,6 +508,25 @@ window.fp = {
     const insideOk = at(50, 50)[3] === 0;
     return [edgeOk, drawnOk, insideOk].join(",");
   },
+  // A pattern with the transform that scales x by 1 / `scale` and y by
+  // `scale`, filling the canvas.
+  extremePatternTransform(repetition, scale) {
+    const source = document.createElement("canvas");
+    source.width = 10;
+    source.height = 10;
+    const sourceCtx = source.getContext("2d");
+    sourceCtx.fillStyle = "#0f0";
+    sourceCtx.fillRect(0, 0, 10, 10);
+    const canvas = document.createElement("canvas");
+    canvas.width = 100;
+    canvas.height = 100;
+    const ctx = canvas.getContext("2d");
+    const pattern = ctx.createPattern(source, repetition);
+    pattern.setTransform({ a: 1 / scale, d: scale });
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, 100, 100);
+    return Array.from(ctx.getImageData(50, 50, 1, 1).data).join(",");
+  },
   // Rectangles drawn with a shadow are drawn themselves.
   shadowedRectsDraw() {
     const canvas = document.createElement("canvas");
@@ -997,6 +1016,20 @@ fn test_canvas_fingerprint_protection() {
         eval_a("fp.copyPatternEdgesAndInside()"),
         JSValue::String("true,true,true".into())
     );
+    assert_eq!(
+        eval_a("fp.extremePatternTransform('repeat-x', 1e3)"),
+        JSValue::String("0,255,0,255".into())
+    );
+    // Pattern transforms are kept as `f32`, so this one overflows: it paints
+    // nothing, whether it repeats along both axes or not.
+    for repetition in ["repeat-x", "repeat"] {
+        assert_eq!(
+            eval_a(&format!(
+                "fp.extremePatternTransform('{repetition}', 1e305)"
+            )),
+            JSValue::String("0,0,0,0".into())
+        );
+    }
     assert_eq!(
         eval_a("fp.shadowedRectsDraw()"),
         JSValue::String("0,255,0,255;0,0,255,255;255,0,255,255;255,255,0,255".into())
