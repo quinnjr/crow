@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::collections::HashMap;
 use std::marker::PhantomData;
 
 use dom_struct::dom_struct;
@@ -61,9 +62,12 @@ impl<D: DomTypes> BufferCopy<D> {
         }
     }
 
-    /// Whether this is a copy from `source` to `destination`.
-    pub(crate) fn is_between(&self, source: &D::GPUBuffer, destination: &D::GPUBuffer) -> bool {
-        std::ptr::eq(&*self.source, source) && std::ptr::eq(&*self.destination, destination)
+    /// The buffers this copies between, by address, to tell pairs apart.
+    pub(crate) fn key(source: &D::GPUBuffer, destination: &D::GPUBuffer) -> (usize, usize) {
+        (
+            source as *const D::GPUBuffer as usize,
+            destination as *const D::GPUBuffer as usize,
+        )
     }
 }
 
@@ -137,19 +141,29 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
     /// copies run.
     pub(crate) fn propagate_gpu_output_marks(&self) {
         // The copies are recorded once per pair of buffers, not in the order
-        // they run, so go over them until no mark spreads further: a buffer
-        // is marked if GPU output could reach it through any chain of them.
+        // they run, so a buffer is marked if GPU output could reach it
+        // through any chain of them: follow the copies from each marked
+        // buffer, once per buffer marked.
         let buffer_copies = self.buffer_copies.borrow();
-        loop {
-            let mut spread = false;
-            for copy in buffer_copies.iter() {
-                if copy.source.may_hold_gpu_output() && !copy.destination.may_hold_gpu_output() {
-                    copy.destination.mark_may_hold_gpu_output();
-                    spread = true;
+        let address = |buffer: &D::GPUBuffer| buffer as *const D::GPUBuffer as usize;
+        let mut copies_from: HashMap<usize, Vec<&D::GPUBuffer>> = HashMap::new();
+        for copy in buffer_copies.iter() {
+            copies_from
+                .entry(address(&copy.source))
+                .or_default()
+                .push(&copy.destination);
+        }
+        let mut to_follow: Vec<&D::GPUBuffer> = buffer_copies
+            .iter()
+            .map(|copy| &*copy.source)
+            .filter(|source| source.may_hold_gpu_output())
+            .collect();
+        while let Some(buffer) = to_follow.pop() {
+            for &destination in copies_from.get(&address(buffer)).into_iter().flatten() {
+                if !destination.may_hold_gpu_output() {
+                    destination.mark_may_hold_gpu_output();
+                    to_follow.push(destination);
                 }
-            }
-            if !spread {
-                break;
             }
         }
     }

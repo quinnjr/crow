@@ -2167,7 +2167,11 @@ impl CanvasState {
                 sender,
             ));
 
-            let mut snapshot = receiver.recv().unwrap().to_owned();
+            // The canvas thread may be gone: read back nothing, then.
+            let Ok(snapshot) = receiver.recv() else {
+                return ImageData::new(cx, global, size.width, size.height, None);
+            };
+            let mut snapshot = snapshot.to_owned();
             // Protect before converting, while the snapshot still says whether
             // the canvas is opaque.
             protect_readback(global, &mut snapshot);

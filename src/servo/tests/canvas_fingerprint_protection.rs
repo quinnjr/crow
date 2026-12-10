@@ -524,6 +524,13 @@ window.fp = {
     // One far larger than the canvas, or than a draw target can be.
     ctx.fillStyle = "#f0f";
     ctx.fillRect(0, 95, 70000, 5);
+    // Ones off the canvas whose shadow an offset brings onto it, and a
+    // blur far wider than any canvas.
+    ctx.shadowOffsetX = 100;
+    ctx.fillRect(-100, 10, 100, 10);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowBlur = 1e9;
+    ctx.fillRect(-70000, 0, 140000, 1);
     const at = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 4)).join(",");
     return [at(10, 10), at(60, 75), at(99, 97)].join(";");
   },

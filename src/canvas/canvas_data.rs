@@ -376,12 +376,27 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
     ) where
         F: FnOnce(&mut DrawTarget, Transform2D<f64>),
     {
-        // Only as much as is on the canvas, so that a large shape does not
-        // make a scratch target larger than the draw target can be.
-        let canvas_rect = Rect::from_size(self.draw_target.get_size().cast());
+        // Only as much of the shape as its shadow can reach the canvas from:
+        // the canvas moved back by the shadow's offset, and grown by how far
+        // the blur spreads, three standard deviations, so that a large shape
+        // does not make a scratch target larger than a draw target can be.
+        // The blur's spread is capped at half the canvas on each axis, and so
+        // that the target is no larger than the largest canvas.
+        let canvas_size: Size2D<f64> = self.draw_target.get_size().cast();
+        let spread = |side: f64| {
+            (1.5 * shadow_options.blur)
+                .max(0.)
+                .min(side / 2.)
+                .min((f64::from(u16::MAX) - side).max(0.) / 2.)
+        };
+        let reach = Rect::new(
+            Point2D::new(-shadow_options.offset_x, -shadow_options.offset_y),
+            canvas_size,
+        )
+        .inflate(spread(canvas_size.width), spread(canvas_size.height));
         let Some(shadow_src_rect) = transform
             .outer_transformed_rect(&rect.cast())
-            .intersection(&canvas_rect)
+            .intersection(&reach)
             .filter(|rect| !rect.is_empty())
         else {
             return;

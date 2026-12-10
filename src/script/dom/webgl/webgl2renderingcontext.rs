@@ -674,7 +674,9 @@ impl WebGL2RenderingContext {
         self.base.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
         ));
-        let (src, alpha_mode) = receiver.recv().unwrap();
+        let Ok((src, alpha_mode)) = receiver.recv() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         let src = fingerprint_protection(&self.global()).protect_pixels(
             &src,
             self.base.read_pixels_layout(

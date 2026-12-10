@@ -2459,7 +2459,8 @@ impl CanvasContext for WebGLRenderingContext {
                 WebGLFramebufferBindingRequest::Explicit(framebuffer.id()),
             ));
         }
-        let (data, alpha_mode) = receiver.recv().unwrap();
+        // The WebGL thread may be gone.
+        let (data, alpha_mode) = receiver.recv().ok()?;
         Some(Snapshot::from_vec(
             size.cast(),
             SnapshotPixelFormat::RGBA,
@@ -4468,7 +4469,9 @@ impl WebGLRenderingContextMethods<crate::DomTypeHolder> for WebGLRenderingContex
         self.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
         ));
-        let (src, alpha_mode) = receiver.recv().unwrap();
+        let Ok((src, alpha_mode)) = receiver.recv() else {
+            return self.webgl_error(InvalidOperation);
+        };
         let src = fingerprint_protection(&self.global()).protect_pixels(
             &src,
             self.read_pixels_layout(NoiseLayout::RGBA8, alpha_mode),

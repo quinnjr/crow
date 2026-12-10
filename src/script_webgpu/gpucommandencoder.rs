@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::collections::HashSet;
+
 use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
 use log::warn;
@@ -56,6 +58,9 @@ pub struct GPUCommandEncoder<D: DomTypes> {
     /// output depends on its source when the copy runs, which is when the
     /// command buffer is submitted, not when the copy is encoded.
     buffer_copies: DomRefCell<Vec<BufferCopy<D>>>,
+    /// The pairs of buffers in `buffer_copies`, to find one without a pass
+    /// over them.
+    buffer_copy_pairs: DomRefCell<HashSet<(usize, usize)>>,
 }
 
 impl Drop for DroppableGPUCommandEncoder {
@@ -83,6 +88,7 @@ impl<D: Equivalence> GPUCommandEncoder<D> {
             label: DomRefCell::new(label),
             device: Dom::from_ref(device),
             buffer_copies: Default::default(),
+            buffer_copy_pairs: Default::default(),
         }
     }
 
@@ -324,14 +330,15 @@ where
         // records, so that its list stays as short as its distinct pairs;
         // the marks are spread over them until they settle, whatever the
         // order the copies ran in.
-        let mut buffer_copies = self.buffer_copies.borrow_mut();
-        if !buffer_copies
-            .iter()
-            .any(|copy| copy.is_between(source, destination))
+        if self
+            .buffer_copy_pairs
+            .borrow_mut()
+            .insert(BufferCopy::<D>::key(source, destination))
         {
-            buffer_copies.push(BufferCopy::new(source, destination));
+            self.buffer_copies
+                .borrow_mut()
+                .push(BufferCopy::new(source, destination));
         }
-        drop(buffer_copies);
         self.send_command(CommandEncoderCommand::CopyBufferToBuffer {
             source: source.id().0,
             source_offset,
@@ -426,6 +433,7 @@ where
         // Move the copies straight from one traced cell to the other, with no
         // allocation (and so no GC) while they are held anywhere else.
         command_buffer.take_buffer_copies_from(&self.buffer_copies);
+        self.buffer_copy_pairs.borrow_mut().clear();
         command_buffer
     }
 
