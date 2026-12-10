@@ -118,14 +118,42 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         writer(&mut self.draw_target, transform);
     }
 
+    /// Draw the shadow of text drawn as `text_runs`, as rectangles do theirs.
+    fn draw_text_shadow(
+        &mut self,
+        text_runs: &[TextRun],
+        shadow_options: ShadowOptions,
+        composition_options: CompositionOptions,
+        transform: Transform2D<f64>,
+    ) {
+        if !shadow_options.need_to_draw_shadow() {
+            return;
+        }
+        let Some(bounds) = text_runs
+            .iter()
+            .map(|run| run.bounds)
+            .reduce(|bounds, run_bounds| bounds.union(&run_bounds))
+        else {
+            return;
+        };
+        self.draw_target.draw_shadow(
+            &bounds.cast(),
+            transform,
+            shadow_options,
+            composition_options,
+        );
+    }
+
     pub(crate) fn fill_text(
         &mut self,
         text_runs: Vec<TextRun>,
         fill_or_stroke_style: FillOrStrokeStyle,
-        _shadow_options: ShadowOptions,
+        shadow_options: ShadowOptions,
         composition_options: CompositionOptions,
         transform: Transform2D<f64>,
     ) {
+        self.draw_text_shadow(&text_runs, shadow_options, composition_options, transform);
+        // Then the text itself, over its shadow.
         self.maybe_bound_shape_with_pattern(
             fill_or_stroke_style,
             composition_options,
@@ -143,10 +171,12 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         text_runs: Vec<TextRun>,
         fill_or_stroke_style: FillOrStrokeStyle,
         line_options: LineOptions,
-        _shadow_options: ShadowOptions,
+        shadow_options: ShadowOptions,
         composition_options: CompositionOptions,
         transform: Transform2D<f64>,
     ) {
+        self.draw_text_shadow(&text_runs, shadow_options, composition_options, transform);
+        // Then the text itself, over its shadow.
         self.maybe_bound_shape_with_pattern(
             fill_or_stroke_style,
             composition_options,

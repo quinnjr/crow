@@ -4868,15 +4868,11 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                     return false;
                 }
 
-                // Return true if the passed WebGLTransformFeedback is valid and false otherwise.
-                if let Err(error) = self.base.validate_ownership(tf) {
-                    self.base.webgl_error(error);
-                    return false;
-                }
                 let (sender, receiver) = webgl_channel().unwrap();
                 self.base
                     .send_command(WebGLCommand::IsTransformFeedback(tf.id(), sender));
-                receiver.recv().unwrap()
+                // The WebGL thread may be gone.
+                receiver.recv().unwrap_or(false)
             },
             // Returns false if `transformFeedback` is null.
             None => false,
