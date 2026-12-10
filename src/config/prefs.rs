@@ -864,6 +864,15 @@ mod tests {
                 }
             }
         }
+        // Preferences are global: put them back however the test ends. The
+        // observers cannot be removed, and do nothing after this test.
+        struct RestorePreferences(super::Preferences);
+        impl Drop for RestorePreferences {
+            fn drop(&mut self) {
+                set(self.0.clone());
+            }
+        }
+        let _restore = RestorePreferences(get().clone());
         add_observer(Box::new(AddsAnother));
         let mut preferences = get().clone();
         preferences.layout_threads += 1;

@@ -68,6 +68,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Changed
 
+- WebGL 2 reports `MAX_COLOR_ATTACHMENTS` as no more than `MAX_DRAW_BUFFERS`,
+  with or without fingerprinting protection, so that every color attachment
+  can be cleared before its first use. On drivers that offer more color
+  attachments than draw buffers, the extra attachments are no longer
+  available.
 - The project is now called Crow. The embedding crate `servo` is renamed to
   `crow`, so embedders write `use crow::{...}`. The internal `servo-*` crates,
   the `Servo` and `ServoBuilder` types, and the C API symbols keep their names.

@@ -2006,18 +2006,6 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         }
 
         let dst_end = dst_byte_offset + copy_bytes;
-        // Canvas fingerprinting protection: transform feedback output, and
-        // copies of it, read back as zeroes.
-        if bound_buffer.may_hold_gpu_output() && !fingerprint_protection(&self.global()).is_off() {
-            let Some(dst) = dst_buffer
-                .as_mut_slice_safe(cx.no_gc())
-                .and_then(|dst_buffer| dst_buffer.get_mut(dst_byte_offset..dst_end))
-            else {
-                return self.base.webgl_error(InvalidOperation);
-            };
-            dst.fill(0);
-            return;
-        }
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.base.send_command(WebGLCommand::GetBufferSubData(
             target,
@@ -2036,6 +2024,13 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         else {
             return self.base.webgl_error(InvalidOperation);
         };
+        // Canvas fingerprinting protection: transform feedback output, and
+        // copies of it, read back as zeroes. They are read from GL all the
+        // same, so that a read fails as it would without protection.
+        if bound_buffer.may_hold_gpu_output() && !fingerprint_protection(&self.global()).is_off() {
+            dst.fill(0);
+            return;
+        }
         dst.copy_from_slice(&data);
     }
 
