@@ -1686,13 +1686,14 @@ impl CanvasState {
                 if !matches!(*font.identifier(), FontIdentifier::Local(_)) {
                     return None;
                 }
-                // The PostScript name is stable across builds and font paths,
-                // so an embedder that stores the fingerprinting key keeps its
-                // results.
+                // The PostScript name, or failing that the family name, is
+                // stable across builds and font paths, so an embedder that
+                // stores the fingerprinting key keeps its results.
                 Some(font.fingerprint_hash(|font| {
                     let identity = font
                         .postscript_name()
-                        .unwrap_or_else(|| format!("{:?}", *font.identifier()));
+                        .or_else(|| font.family_name().map(|name| name.to_string()))
+                        .unwrap_or_default();
                     stable_fingerprint_hash(0, identity.as_bytes())
                 }))
             };
@@ -1722,7 +1723,7 @@ impl CanvasState {
             // another point of its variation axes, has the same PostScript
             // name but other metrics, and would otherwise share the factor.
             let run_sizes = run_fonts.iter().fold(0, |key, font| {
-                stable_fingerprint_hash(key, format!("{:?}", font.descriptor).as_bytes())
+                stable_fingerprint_hash(key, &font.descriptor.stable_bytes())
             });
             (text_fonts, system_font_hash(&font).unwrap_or(0), run_sizes)
         });

@@ -55,6 +55,7 @@ pub fn set(mut preferences: Preferences) {
     //
     // First, return under a read lock if nothing would change, so that a
     // caller still holding a `get()` guard does not deadlock on a no-op.
+    let key_requested = preferences.privacy_fingerprinting_key;
     {
         let current = PREFERENCES.read().unwrap();
         // As below, a key already chosen is kept.
@@ -68,6 +69,9 @@ pub fn set(mut preferences: Preferences) {
     // Holding the write lock from here until the preferences are stored means
     // two threads setting preferences at once cannot each choose a key.
     let mut current = PREFERENCES.write().unwrap();
+    // The key copied under the read lock may be stale by now, as when another
+    // thread rotated it in between, so copy it again.
+    preferences.privacy_fingerprinting_key = key_requested;
     if preferences.privacy_fingerprinting_key == 0 {
         preferences.privacy_fingerprinting_key = match current.privacy_fingerprinting_key {
             0 => random_fingerprinting_key(),

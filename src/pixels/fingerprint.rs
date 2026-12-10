@@ -346,6 +346,19 @@ fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
     } else {
         up_bit
     };
+    // A premultiplied colour moves as a whole or not at all: if moving it up
+    // would take any element that moves above alpha, it stays put, rather
+    // than move only the others, which would mark the pixel as noised.
+    if up &&
+        layout.premultiplied &&
+        let Some(alpha) = alpha &&
+        colours.iter().any(|&index| {
+            let old = pixel[index];
+            old == alpha && old < 255 && (old != 0 || max_colour == 0)
+        })
+    {
+        return;
+    }
     for &index in colours {
         let old = pixel[index];
         // A colour element at 0 stays there unless the whole colour is black,
@@ -362,13 +375,6 @@ fn noise_8bit_pixel(pixel: &mut [u8], layout: NoiseLayout, bits: u64) {
         let Some(new) = new else {
             continue;
         };
-        if let Some(alpha) = alpha &&
-            layout.premultiplied &&
-            old <= alpha &&
-            new > alpha
-        {
-            continue;
-        }
         pixel[index] = new;
     }
 }
@@ -766,8 +772,18 @@ mod test {
         };
         add_fingerprint_noise(&mut noised, layout, 23);
         assert_ne!(original, noised);
-        for pixel in noised.chunks_exact(4) {
+        for (before, pixel) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
             assert!(pixel[..3].iter().all(|&c| c <= pixel[3]), "{pixel:?}");
+            // Colour moves as a whole: every element moves by the same step,
+            // except one at 0 that stays there.
+            let steps: Vec<i16> = (0..3)
+                .filter(|&index| before[index] != 0)
+                .map(|index| i16::from(pixel[index]) - i16::from(before[index]))
+                .collect();
+            assert!(
+                steps.iter().all(|&step| step == steps[0]),
+                "{before:?} {pixel:?}"
+            );
         }
     }
 

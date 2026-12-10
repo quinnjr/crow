@@ -38,6 +38,34 @@ pub struct FontDescriptor {
 
 impl Eq for FontDescriptor {}
 
+impl FontDescriptor {
+    /// The descriptor's fields as bytes in a fixed form, for hashing into
+    /// values that must stay the same in later builds, as `Debug` output need
+    /// not: the size in app units, the weight, width and oblique angle as
+    /// `f32` bits (italic as NaN), the caps variant, the synthesis and
+    /// optical sizing flags, and each variation's tag and value.
+    pub fn stable_bytes(&self) -> Vec<u8> {
+        let mut bytes = Vec::with_capacity(24 + 8 * self.variation_settings.len());
+        bytes.extend_from_slice(&self.pt_size.0.to_le_bytes());
+        bytes.extend_from_slice(&self.weight.value().to_bits().to_le_bytes());
+        bytes.extend_from_slice(&self.width.to_percentage().0.to_bits().to_le_bytes());
+        let style = if self.style == FontStyle::ITALIC {
+            f32::NAN
+        } else {
+            self.style.oblique_degrees()
+        };
+        bytes.extend_from_slice(&style.to_bits().to_le_bytes());
+        bytes.push(self.variant as u8);
+        bytes.push(matches!(self.synthesis_weight, FontSynthesis::Auto) as u8);
+        bytes.push((self.optical_sizing == FontOpticalSizing::Auto) as u8);
+        for variation in &self.variation_settings {
+            bytes.extend_from_slice(&variation.tag.to_le_bytes());
+            bytes.extend_from_slice(&variation.value.to_bits().to_le_bytes());
+        }
+        bytes
+    }
+}
+
 impl<'a> From<&'a FontStyleStruct> for FontDescriptor {
     fn from(style: &'a FontStyleStruct) -> Self {
         let variation_settings = &style.font_variation_settings.0;
