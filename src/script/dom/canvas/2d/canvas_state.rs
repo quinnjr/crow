@@ -1562,7 +1562,7 @@ impl CanvasState {
         }
         let size = self.font_style().font_size.computed_size().px() as f64;
 
-        let Some((bounds, text_run)) = self.text_with_size(
+        let Some(text_run) = self.text_with_size(
             global_scope,
             &text.str(),
             Point2D::new(x, y),
@@ -1573,7 +1573,6 @@ impl CanvasState {
             return;
         };
         self.send_canvas_command(CanvasCommand::FillText(
-            bounds,
             text_run,
             self.state.borrow().fill_style.to_fill_or_stroke_style(),
             self.state.borrow().shadow_options(),
@@ -1612,7 +1611,7 @@ impl CanvasState {
         }
         let size = self.font_style().font_size.computed_size().px() as f64;
 
-        let Some((bounds, text_run)) = self.text_with_size(
+        let Some(text_run) = self.text_with_size(
             global_scope,
             &text.str(),
             Point2D::new(x, y),
@@ -1623,7 +1622,6 @@ impl CanvasState {
             return;
         };
         self.send_canvas_command(CanvasCommand::StrokeText(
-            bounds,
             text_run,
             self.state.borrow().stroke_style.to_fill_or_stroke_style(),
             self.state.borrow().line_options(),
@@ -2665,7 +2663,7 @@ impl CanvasState {
         size: f64,
         max_width: Option<f64>,
         is_rtl: bool,
-    ) -> Option<(Rect<f64>, Vec<TextRun>)> {
+    ) -> Option<Vec<TextRun>> {
         let font_context = &global_scope.font_context();
 
         // Step 1: If maxWidth was provided but is less than or equal to zero or equal to NaN, then return an empty array.
@@ -2736,19 +2734,13 @@ impl CanvasState {
         // > from left to right (if any), adding to the array, for each glyph, the shape of the glyph
         // > as it is in the inline box, positioned on a coordinate space using CSS pixels with its
         // > origin is at the anchor point.
-        let mut bounds: Option<Rect<f64>> = None;
         for text_run in shaped_runs.iter_mut() {
             for glyph_and_position in text_run.glyphs_and_positions.iter_mut() {
                 glyph_and_position.point += Vector2D::new(start.x as f32, start.y as f32);
             }
-            bounds = Some(bounds.map_or(text_run.bounds, |bounds| bounds.union(&text_run.bounds)));
         }
 
-        // The runs' bounds have y growing upwards from the baseline; flip
-        // them into canvas space, where it grows downwards.
-        let bounds = bounds.unwrap_or_default();
-        let bounds = Rect::new(Point2D::new(bounds.min_x(), -bounds.max_y()), bounds.size);
-        Some((bounds.translate(start.to_vector().cast_unit()), shaped_runs))
+        Some(shaped_runs)
     }
 
     fn build_unshaped_text_runs<'text>(

@@ -2554,10 +2554,10 @@ impl WebGLImpl {
                 gl.uniform_block_binding(program_id.glow(), block_idx, block_binding)
             },
             WebGLCommand::InitializeFramebuffer {
-                color,
+                colors,
                 depth,
                 stencil,
-            } => Self::initialize_framebuffer(gl, state, color, depth, stencil),
+            } => Self::initialize_framebuffer(gl, state, colors, depth, stencil),
             WebGLCommand::BeginQuery(target, query_id) => {
                 unsafe { gl.begin_query(target, query_id.glow()) };
             },
@@ -2843,7 +2843,11 @@ impl WebGLImpl {
         }
     }
 
-    fn initialize_framebuffer(gl: &Gl, state: &GLState, color: bool, depth: bool, stencil: bool) {
+    /// Clear the bound draw framebuffer's color attachments in `colors`, bit
+    /// `i` for `COLOR_ATTACHMENTi`, and its depth and stencil buffers if
+    /// asked, to the initial values.
+    fn initialize_framebuffer(gl: &Gl, state: &GLState, colors: u32, depth: bool, stencil: bool) {
+        let color = colors != 0;
         let bits = [
             (color, gl::COLOR_BUFFER_BIT),
             (depth, gl::DEPTH_BUFFER_BIT),
@@ -2854,9 +2858,9 @@ impl WebGLImpl {
             bits | if enabled { bit } else { 0 }
         });
 
-        // A framebuffer object's draw buffers may leave out some of its color
-        // attachments, which the clear would then miss: draw to all of them
-        // for it, and put the page's draw buffers back after.
+        // A framebuffer object's draw buffers may leave out color attachments
+        // to clear, and include ones that already hold content: draw to just
+        // those to clear, and put the page's draw buffers back after.
         let draw_buffers = (color &&
             !state.drawing_to_default_framebuffer &&
             state.gl_version.major >= 3)
@@ -2868,10 +2872,16 @@ impl WebGLImpl {
                 let previous: Vec<u32> = (0..count)
                     .map(|index| gl.get_parameter_i32(gl::DRAW_BUFFER0 + index) as u32)
                     .collect();
-                let all: Vec<u32> = (0..count)
-                    .map(|index| gl::COLOR_ATTACHMENT0 + index)
+                let to_clear: Vec<u32> = (0..count)
+                    .map(|index| {
+                        if colors & (1 << index) != 0 {
+                            gl::COLOR_ATTACHMENT0 + index
+                        } else {
+                            gl::NONE
+                        }
+                    })
                     .collect();
-                gl.draw_buffers(&all);
+                gl.draw_buffers(&to_clear);
                 previous
             });
 

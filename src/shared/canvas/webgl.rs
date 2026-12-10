@@ -568,7 +568,8 @@ pub enum WebGLCommand {
     GetActiveUniformBlockParameter(WebGLProgramId, u32, u32, GenericSender<Vec<i32>>),
     UniformBlockBinding(WebGLProgramId, u32, u32),
     InitializeFramebuffer {
-        color: bool,
+        /// The color attachments to clear, bit `i` for `COLOR_ATTACHMENTi`.
+        colors: u32,
         depth: bool,
         stencil: bool,
     },

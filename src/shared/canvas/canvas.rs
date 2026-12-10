@@ -660,7 +660,6 @@ pub enum CanvasCommand {
         Transform2D<f64>,
     ),
     FillText(
-        Rect<f64>,
         Vec<TextRun>,
         FillOrStrokeStyle,
         ShadowOptions,
@@ -668,7 +667,6 @@ pub enum CanvasCommand {
         Transform2D<f64>,
     ),
     StrokeText(
-        Rect<f64>,
         Vec<TextRun>,
         FillOrStrokeStyle,
         LineOptions,
@@ -818,32 +816,6 @@ impl FillOrStrokeStyle {
                 (pattern.x0, pattern.y0) == (pattern.x1, pattern.y1) || pattern.stops.is_empty()
             },
             Self::Color(..) | Self::Surface(..) => false,
-        }
-    }
-
-    pub fn x_bound(&self) -> Option<u32> {
-        match self {
-            Self::Surface(pattern) => {
-                if pattern.repeat_x {
-                    None
-                } else {
-                    Some(pattern.surface_size.width)
-                }
-            },
-            Self::Color(..) | Self::LinearGradient(..) | Self::RadialGradient(..) => None,
-        }
-    }
-
-    pub fn y_bound(&self) -> Option<u32> {
-        match self {
-            Self::Surface(pattern) => {
-                if pattern.repeat_y {
-                    None
-                } else {
-                    Some(pattern.surface_size.height)
-                }
-            },
-            Self::Color(..) | Self::LinearGradient(..) | Self::RadialGradient(..) => None,
         }
     }
 }

@@ -637,27 +637,37 @@ impl WebGLFramebuffer {
                     constants::DEPTH_BUFFER_BIT | constants::STENCIL_BUFFER_BIT,
                 ),
             ];
-            let colors = self
-                .colors
-                .iter()
-                .map(|attachment| (attachment, constants::COLOR_BUFFER_BIT));
             // Collect every bit before marking: in WebGL 2 one image can fill two slots.
+            // Only the color attachments that need it are cleared, so as not
+            // to erase content already drawn to the others.
             let mut clear_bits = 0;
-            for (attachment, bits) in attachments.into_iter().chain(colors.clone()) {
+            for (attachment, bits) in attachments {
                 if let Some(ref att) = *attachment.borrow() &&
                     att.needs_initialization()
                 {
                     clear_bits |= bits;
                 }
             }
-            for (attachment, _) in attachments.into_iter().chain(colors) {
+            let mut colors = 0;
+            for (index, attachment) in self.colors.iter().enumerate() {
+                if let Some(ref att) = *attachment.borrow() &&
+                    att.needs_initialization()
+                {
+                    colors |= 1 << index;
+                }
+            }
+            for attachment in attachments
+                .iter()
+                .map(|(attachment, _)| *attachment)
+                .chain(self.colors.iter())
+            {
                 if let Some(ref att) = *attachment.borrow() {
                     att.mark_initialized();
                 }
             }
 
             if let Some(context) = self.upcast().context() {
-                context.initialize_framebuffer(clear_bits);
+                context.initialize_framebuffer(colors, clear_bits);
             }
 
             self.is_initialized.set(true);

@@ -126,7 +126,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
 
     pub(crate) fn fill_text(
         &mut self,
-        text_bounds: Rect<f64>,
         text_runs: Vec<TextRun>,
         fill_or_stroke_style: FillOrStrokeStyle,
         _shadow_options: ShadowOptions,
@@ -136,7 +135,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         self.maybe_bound_shape_with_pattern(
             fill_or_stroke_style,
             composition_options,
-            &text_bounds,
             transform,
             |self_, style| {
                 self_
@@ -148,7 +146,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
 
     pub(crate) fn stroke_text(
         &mut self,
-        text_bounds: Rect<f64>,
         text_runs: Vec<TextRun>,
         fill_or_stroke_style: FillOrStrokeStyle,
         line_options: LineOptions,
@@ -159,7 +156,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         self.maybe_bound_shape_with_pattern(
             fill_or_stroke_style,
             composition_options,
-            &text_bounds,
             transform,
             |self_, style| {
                 self_.draw_target.stroke_text(
@@ -199,7 +195,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
             self.maybe_bound_shape_with_pattern(
                 style,
                 composition_options,
-                &rect.cast(),
                 transform,
                 |self_, style| {
                     self_
@@ -247,7 +242,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
             self.maybe_bound_shape_with_pattern(
                 style,
                 composition_options,
-                &rect.cast(),
                 transform,
                 |self_, style| {
                     self_.draw_target.stroke_rect(
@@ -278,7 +272,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         self.maybe_bound_shape_with_pattern(
             style,
             composition_options,
-            &path.bounding_box(),
             transform,
             |self_, style| {
                 self_
@@ -304,7 +297,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         self.maybe_bound_shape_with_pattern(
             style,
             composition_options,
-            &path.bounding_box(),
             transform,
             |self_, style| {
                 self_
@@ -403,45 +395,47 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
 
     /// Push a clip to the draw target to respect the non-repeating bound (either x, y, or both)
     /// of the given pattern.
+    /// Draw a shape with `style`, clipped to the pattern's extent along the
+    /// axes along which a pattern style does not repeat, as the pattern's
+    /// own transform and then `transform` place it. Shapes are not clipped
+    /// along the axes along which it repeats.
     fn maybe_bound_shape_with_pattern<F>(
         &mut self,
         style: FillOrStrokeStyle,
         composition_options: CompositionOptions,
-        path_bound_box: &Rect<f64>,
         transform: Transform2D<f64>,
         draw_shape: F,
     ) where
         F: FnOnce(&mut Self, FillOrStrokeStyle),
     {
-        let x_bound = style.x_bound();
-        let y_bound = style.y_bound();
+        let FillOrStrokeStyle::Surface(ref pattern) = style else {
+            draw_shape(self, style);
+            return;
+        };
         // Clear operations are also unbounded.
         if matches!(
             composition_options.composition_operation,
             CompositionOrBlending::Composition(CompositionStyle::Clear)
-        ) || (x_bound.is_none() && y_bound.is_none())
+        ) || (pattern.repeat_x && pattern.repeat_y)
         {
             draw_shape(self, style);
             return;
         }
-        // The pattern's own extent where it does not repeat; where it
-        // does, the shape's, from the shape's edge rather than the origin.
-        let (x, width) = match x_bound {
-            Some(width) => (0., width as f64),
-            None => (
-                path_bound_box.min_x().floor(),
-                path_bound_box.width().ceil() + 1.,
-            ),
+        // Far enough past any canvas, even through a scaling transform, to
+        // stand for no bound, and small enough to transform exactly.
+        const UNBOUNDED: f64 = 1e9;
+        let extent = |repeats: bool, size: u32| match repeats {
+            true => (-UNBOUNDED, 2. * UNBOUNDED),
+            false => (0., size as f64),
         };
-        let (y, height) = match y_bound {
-            Some(height) => (0., height as f64),
-            None => (
-                path_bound_box.min_y().floor(),
-                path_bound_box.height().ceil() + 1.,
-            ),
-        };
+        let (x, width) = extent(pattern.repeat_x, pattern.surface_size.width);
+        let (y, height) = extent(pattern.repeat_y, pattern.surface_size.height);
         let rect = Rect::new(Point2D::new(x, y), Size2D::new(width, height));
-        let rect = transform.outer_transformed_rect(&rect);
+        let rect = pattern
+            .transform
+            .cast::<f64>()
+            .then(&transform)
+            .outer_transformed_rect(&rect);
         self.draw_target.push_clip_rect(&rect.cast());
         draw_shape(self, style);
         self.draw_target.pop_clip();

@@ -382,6 +382,73 @@ window.fp = {
     }
     return false;
   },
+  // A stroke with a pattern that repeats along x only draws the outer half
+  // of its left edge, outside the rectangle it strokes.
+  patternStrokeOuterEdge() {
+    const source = document.createElement("canvas");
+    source.width = 8;
+    source.height = 200;
+    const sourceCtx = source.getContext("2d");
+    sourceCtx.fillStyle = "#f00";
+    sourceCtx.fillRect(0, 0, 8, 200);
+    const canvas = document.createElement("canvas");
+    canvas.width = 150;
+    canvas.height = 150;
+    const ctx = canvas.getContext("2d");
+    ctx.strokeStyle = ctx.createPattern(source, "repeat-x");
+    ctx.lineWidth = 20;
+    ctx.strokeRect(20, 20, 100, 100);
+    return ctx.getImageData(12, 60, 1, 1).data[0] === 255;
+  },
+  // A pattern that does not repeat is drawn where its own transform puts
+  // it.
+  transformedPatternShows() {
+    const source = document.createElement("canvas");
+    source.width = 50;
+    source.height = 50;
+    const sourceCtx = source.getContext("2d");
+    sourceCtx.fillStyle = "#f00";
+    sourceCtx.fillRect(0, 0, 50, 50);
+    const canvas = document.createElement("canvas");
+    canvas.width = 200;
+    canvas.height = 200;
+    const ctx = canvas.getContext("2d");
+    const pattern = ctx.createPattern(source, "no-repeat");
+    pattern.setTransform(new DOMMatrix().translate(100, 100));
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, 200, 200);
+    return ctx.getImageData(120, 120, 1, 1).data[0] === 255 &&
+      ctx.getImageData(20, 20, 1, 1).data[3] === 0;
+  },
+  // Starting to draw to a framebuffer object clears only its attachments
+  // that hold no content yet, not one drawn to through another.
+  firstDrawKeepsDrawnAttachment() {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    // Renderbuffers, which start uninitialized, unlike textures.
+    const renderbuffer = () => {
+      const r = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, r);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 4, 4);
+      return r;
+    };
+    const drawn = renderbuffer();
+    const first = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, first);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, drawn);
+    gl.clearColor(1, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const second = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, second);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, renderbuffer());
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.RENDERBUFFER, drawn);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+    gl.clearColor(0, 1, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, first);
+    const pixels = new Uint8Array(4 * 4 * 4);
+    gl.readPixels(0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return pixels[0] === 255 && pixels[1] === 0 && pixels[3] === 255;
+  },
   // Reading a framebuffer object whose draw buffers leave out the read
   // attachment, after its storage was replaced, reads zeroes.
   uninitializedReadAttachmentIsZero() {
@@ -728,6 +795,18 @@ fn test_canvas_fingerprint_protection() {
     );
     assert_eq!(
         eval_a("fp.uninitializedReadAttachmentIsZero()"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.patternStrokeOuterEdge()"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.transformedPatternShows()"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.firstDrawKeepsDrawnAttachment()"),
         JSValue::Boolean(true)
     );
     assert_eq!(

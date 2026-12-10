@@ -1591,12 +1591,15 @@ impl WebGLRenderingContext {
         }
     }
 
-    pub(crate) fn initialize_framebuffer(&self, clear_bits: u32) {
-        if clear_bits == 0 {
+    /// Clear the bound draw framebuffer's color attachments in `colors`, bit
+    /// `i` for `COLOR_ATTACHMENTi`, and its depth and stencil buffers as
+    /// `clear_bits` says.
+    pub(crate) fn initialize_framebuffer(&self, colors: u32, clear_bits: u32) {
+        if colors == 0 && clear_bits == 0 {
             return;
         }
         self.send_command(WebGLCommand::InitializeFramebuffer {
-            color: clear_bits & constants::COLOR_BUFFER_BIT != 0,
+            colors,
             depth: clear_bits & constants::DEPTH_BUFFER_BIT != 0,
             stencil: clear_bits & constants::STENCIL_BUFFER_BIT != 0,
         });
