@@ -2023,7 +2023,10 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
             copy_bytes,
             sender,
         ));
-        let data = receiver.recv().unwrap();
+        // The WebGL thread may have gone away.
+        let Ok(data) = receiver.recv() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         let Some(dst) = dst_buffer
             .as_mut_slice_safe(cx.no_gc())
             .and_then(|dst_buffer| dst_buffer.get_mut(dst_byte_offset..dst_end))
@@ -2620,14 +2623,15 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
         pixel_type: u32,
         dst_byte_offset: i64,
     ) {
-        if let Err(error) = self.base.validate_read_framebuffer() {
-            return self.base.webgl_error(error);
-        }
-
+        // Checked first: validating the read framebuffer sends GL commands.
         let dst = match self.bound_pixel_pack_buffer.get() {
             Some(buffer) => buffer,
             None => return self.base.webgl_error(InvalidOperation),
         };
+
+        if let Err(error) = self.base.validate_read_framebuffer() {
+            return self.base.webgl_error(error);
+        }
         let accepted = match self.accepted_read_pixels_format_types() {
             Ok(accepted) => accepted,
             Err(error) => return self.base.webgl_error(error),

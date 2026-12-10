@@ -132,6 +132,15 @@ window.fp = {
     const m = ctx.measureText("abc");
     return m.actualBoundingBoxLeft > m.width / 2 && m.actualBoundingBoxRight < m.width / 2;
   },
+  // readPixels into a pack buffer offset with none bound is an
+  // INVALID_OPERATION, whatever the read framebuffer.
+  readPixelsOffsetWithoutPackBuffer() {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+    gl.getError();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    return gl.getError() === gl.INVALID_OPERATION;
+  },
   // Copying from a framebuffer whose read buffer is NONE is an error.
   copyFromReadBufferNoneFails() {
     const gl = document.createElement("canvas").getContext("webgl2");
@@ -867,6 +876,10 @@ fn test_canvas_fingerprint_protection() {
     );
     assert_eq!(
         eval_a("fp.copyFromReadBufferNoneFails()"),
+        JSValue::Boolean(true)
+    );
+    assert_eq!(
+        eval_a("fp.readPixelsOffsetWithoutPackBuffer()"),
         JSValue::Boolean(true)
     );
     assert_eq!(
