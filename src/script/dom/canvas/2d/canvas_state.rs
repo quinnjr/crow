@@ -1766,12 +1766,13 @@ impl CanvasState {
                 }
             };
             let bounds = text_run.bounds;
-            // Left, right, top and bottom: y grows downwards.
+            // Left, right, bottom and top: y grows upwards, as the ascent
+            // below is the top edge less the anchor.
             let run_edges = [
                 total_advance + scale(1, bounds.min_x() - start),
                 total_advance + scale(2, bounds.max_x() - start),
-                scale(4, bounds.min_y()),
-                scale(3, bounds.max_y()),
+                scale(3, bounds.min_y()),
+                scale(4, bounds.max_y()),
             ];
             total_advance += scale(0, text_run.advance as f64);
             // A run with no ink, such as one of only spaces, has an empty

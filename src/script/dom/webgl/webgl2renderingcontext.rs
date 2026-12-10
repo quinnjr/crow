@@ -156,9 +156,10 @@ impl WebGL2RenderingContext {
     }
 }
 
-/// How the pixels that `readPixels` returns for `pixel_type` are laid out, for
-/// canvas fingerprinting protection.
+/// How the pixels that `readPixels` returns for `format` and `pixel_type` are
+/// laid out, for canvas fingerprinting protection.
 fn read_pixels_noise_layout(
+    format: u32,
     pixel_type: u32,
     bytes_per_element: usize,
     elements_per_pixel: usize,
@@ -178,6 +179,13 @@ fn read_pixels_noise_layout(
         special_mask,
         // `read_pixels_layout` says whether they are premultiplied.
         premultiplied: false,
+        integer: matches!(
+            format,
+            constants::RED_INTEGER |
+                constants::RG_INTEGER |
+                constants::RGB_INTEGER |
+                constants::RGBA_INTEGER
+        ),
     }
 }
 
@@ -672,6 +680,7 @@ impl WebGL2RenderingContext {
             &src,
             self.base.read_pixels_layout(
                 read_pixels_noise_layout(
+                    format,
                     pixel_type,
                     dst_array_type.byte_size().unwrap_or(1),
                     elements_per_pixel,
@@ -708,11 +717,17 @@ impl WebGL2RenderingContext {
     ) {
         // The WebGL thread reads into memory, with the pack buffer unbound and
         // the pack row length and skips cleared for the read.
-        let (sender, receiver) = generic_channel::channel().unwrap();
+        let Some((sender, receiver)) = generic_channel::channel() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         self.base.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
         ));
-        let (src, alpha_mode) = receiver.recv().unwrap();
+        // The WebGL thread may have gone away: report an error rather than
+        // let the page crash the script thread.
+        let Ok((src, alpha_mode)) = receiver.recv() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         let mut src = src.to_vec();
         let opaque = self.base.reads_opaque_pixels(alpha_mode);
         let layout = self.base.read_pixels_layout(layout, alpha_mode);
@@ -729,14 +744,19 @@ impl WebGL2RenderingContext {
         let region = if row_stride == src_row_bytes {
             src
         } else {
-            let (sender, receiver) = generic_channel::channel().unwrap();
+            let Some((sender, receiver)) = generic_channel::channel() else {
+                return self.base.webgl_error(InvalidOperation);
+            };
             self.base.send_command(WebGLCommand::GetBufferSubData(
                 constants::PIXEL_PACK_BUFFER,
                 dst_byte_offset,
                 region_len,
                 sender,
             ));
-            let mut region = receiver.recv().unwrap().to_vec();
+            let Ok(region) = receiver.recv() else {
+                return self.base.webgl_error(InvalidOperation);
+            };
+            let mut region = region.to_vec();
             if region.len() != region_len {
                 return self.base.webgl_error(InvalidOperation);
             }
@@ -746,13 +766,17 @@ impl WebGL2RenderingContext {
             }
             region
         };
-        let (sender, receiver) = generic_channel::channel().unwrap();
+        let Some((sender, receiver)) = generic_channel::channel() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         self.base.send_command(WebGLCommand::BufferSubData(
             constants::PIXEL_PACK_BUFFER,
             dst_byte_offset as isize,
             receiver,
         ));
-        sender.send(GenericSharedMemory::from_vec(region)).unwrap();
+        if sender.send(GenericSharedMemory::from_vec(region)).is_err() {
+            self.base.webgl_error(InvalidOperation);
+        }
     }
 
     fn uniform_vec_section_uint(
@@ -2683,6 +2707,7 @@ impl WebGL2RenderingContextMethods<crate::DomTypeHolder> for WebGL2RenderingCont
                 0i32.saturating_sub(x).clamp(0, width) as usize * bytes_per_pixel +
                 0i32.saturating_sub(y).clamp(0, height) as usize * row_stride;
             let layout = read_pixels_noise_layout(
+                format,
                 pixel_type,
                 array_types[0]
                     .byte_size()

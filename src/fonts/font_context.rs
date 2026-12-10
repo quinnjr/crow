@@ -803,7 +803,81 @@ fn finish_pending_local_fonts((mut state, pending): PendingLocalFonts) {
             .local_fonts
             .insert(face_name, visible_local_face(face));
     }
-    font_context.process_next_web_font_source(state);
+    // If going on to load the font panics before its initiator hears how the
+    // load ended, report it as failed, so that the page does not wait for it
+    // for ever: `fonts.ready` and a `FontFace`'s promise both count on it.
+    let (initiator, report_failure) = watch_for_unreported_load(
+        std::mem::replace(
+            &mut state.initiator,
+            WebFontLoadInitiator::Script(Box::new(|_, _| {})),
+        ),
+        state.css_font_face_descriptors.family_name.clone(),
+        {
+            let font_context = font_context.clone();
+            Box::new(move || {
+                font_context
+                    .number_of_loading_web_fonts
+                    .fetch_sub(1, Ordering::SeqCst)
+            })
+        },
+    );
+    state.initiator = initiator;
+    if panic::catch_unwind(AssertUnwindSafe(|| {
+        font_context.process_next_web_font_source(state)
+    }))
+    .is_err()
+    {
+        report_failure();
+    }
+}
+
+/// Wrap `initiator` so that the returned function reports a failed load to
+/// it, as `WebFontDownloadState::handle_web_font_load_failure` does, unless
+/// the wrapped initiator has already been told how the load ended.
+/// `decrement_loading_count` takes one from the count of loading web fonts and
+/// returns the count before.
+fn watch_for_unreported_load(
+    initiator: WebFontLoadInitiator,
+    family_name: LowercaseFontFamilyName,
+    decrement_loading_count: Box<dyn FnOnce() -> usize + Send>,
+) -> (WebFontLoadInitiator, Box<dyn FnOnce() + Send>) {
+    match initiator {
+        WebFontLoadInitiator::Stylesheet(mut initiator) => {
+            let reported = Arc::new(AtomicBool::new(false));
+            let callback = initiator.callback.clone();
+            let reported_by_callback = reported.clone();
+            initiator.callback = Arc::new(move |event| {
+                reported_by_callback.store(true, Ordering::SeqCst);
+                callback(event)
+            });
+            let callback = initiator.callback.clone();
+            let report_failure = Box::new(move || {
+                if !reported.load(Ordering::SeqCst) && decrement_loading_count() == 1 {
+                    callback(WebFontLoadEvent::UnblockedFontReadyPromise);
+                }
+            });
+            (WebFontLoadInitiator::Stylesheet(initiator), report_failure)
+        },
+        WebFontLoadInitiator::Script(callback) => {
+            let callback = Arc::new(Mutex::new(Some(callback)));
+            let take_callback = |callback: &Mutex<Option<ScriptWebFontLoadFinishedCallback>>| {
+                callback.lock().take()
+            };
+            let wrapped = callback.clone();
+            let initiator = WebFontLoadInitiator::Script(Box::new(move |family_name, template| {
+                if let Some(callback) = take_callback(&wrapped) {
+                    callback(family_name, template);
+                }
+            }));
+            let report_failure = Box::new(move || {
+                if let Some(callback) = take_callback(&callback) {
+                    decrement_loading_count();
+                    callback(family_name, None);
+                }
+            });
+            (initiator, report_failure)
+        },
+    }
 }
 
 /// The face a `local()` source found, if the font allowlist allows any of the
@@ -1901,4 +1975,61 @@ fn font_face_rules_conflict(
         first_rule.font_style == second_rule.font_style &&
         first_rule.font_weight == second_rule.font_weight &&
         first_rule.unicode_range == second_rule.unicode_range
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use parking_lot::Mutex;
+
+    use super::{LowercaseFontFamilyName, WebFontLoadInitiator, watch_for_unreported_load};
+
+    /// A `FontFace` load watched for an unreported end, with the count of
+    /// loading fonts at 1, and what its callback heard.
+    fn watched_script_load() -> (
+        WebFontLoadInitiator,
+        Box<dyn FnOnce() + Send>,
+        Arc<AtomicUsize>,
+        Arc<Mutex<Vec<bool>>>,
+    ) {
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let callback_heard = heard.clone();
+        let count = Arc::new(AtomicUsize::new(1));
+        let decremented = count.clone();
+        let (initiator, report_failure) = watch_for_unreported_load(
+            WebFontLoadInitiator::Script(Box::new(move |_, template| {
+                callback_heard.lock().push(template.is_some())
+            })),
+            LowercaseFontFamilyName::from("test"),
+            Box::new(move || decremented.fetch_sub(1, Ordering::SeqCst)),
+        );
+        (initiator, report_failure, count, heard)
+    }
+
+    #[test]
+    fn an_unreported_load_is_reported_as_failed() {
+        let (initiator, report_failure, count, heard) = watched_script_load();
+        // Loading panicked with the initiator still unused.
+        drop(initiator);
+        report_failure();
+        assert_eq!(*heard.lock(), [false]);
+        assert_eq!(count.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_reported_load_is_not_reported_again() {
+        let (initiator, report_failure, count, heard) = watched_script_load();
+        let WebFontLoadInitiator::Script(callback) = initiator else {
+            unreachable!();
+        };
+        // The load failed as usual, which decrements the count itself.
+        count.fetch_sub(1, Ordering::SeqCst);
+        callback(LowercaseFontFamilyName::from("test"), None);
+        // Then something after it panicked.
+        report_failure();
+        assert_eq!(*heard.lock(), [false]);
+        assert_eq!(count.load(Ordering::SeqCst), 0);
+    }
 }

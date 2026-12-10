@@ -139,6 +139,10 @@ pub struct NoiseLayout {
     /// only be noise. Unpremultiplied colour, and output a shader laid out as
     /// it liked, can exceed alpha, and moves as a whole.
     pub premultiplied: bool,
+    /// Whether the elements are unnormalized integers, as `readPixels` with
+    /// an `*_INTEGER` format returns, rather than normalized values. 8-bit
+    /// integers may be signed, which noise would wrap from 127 to -128.
+    pub integer: bool,
 }
 
 impl NoiseLayout {
@@ -171,6 +175,7 @@ impl NoiseLayout {
         swap_red_blue: false,
         special_mask: 0,
         premultiplied: false,
+        integer: false,
     };
 
     /// Four 8-bit elements in BGRA order.
@@ -477,14 +482,14 @@ impl FingerprintProtection {
     /// from a surface without alpha, which `Block` then fills with opaque black
     /// where the layout has 8-bit alpha.
     ///
-    /// `Noise` noises only 8-bit layouts. Wider, integer, and floating-point
+    /// `Noise` noises only normalized 8-bit layouts. Wider, integer, and floating-point
     /// pixels come from shaders that can lay a result out as they like, such
     /// as copying it into every channel, which small perturbations of one
     /// element cannot hide, so they are blocked as GPU buffers are.
     pub fn apply_to_pixels(&self, bytes: &mut [u8], layout: NoiseLayout, opaque: bool) {
         match *self {
             Self::Off => {},
-            Self::Noise { key } if layout.bytes_per_element == 1 => {
+            Self::Noise { key } if layout.bytes_per_element == 1 && !layout.integer => {
                 add_fingerprint_noise(bytes, layout, key)
             },
             Self::Noise { .. } | Self::Block { .. } => {
@@ -821,6 +826,7 @@ mod test {
             swap_red_blue: false,
             special_mask: 0x7F80_0000,
             premultiplied: false,
+            integer: false,
         };
         FingerprintProtection::Block { key: 1 }.apply_to_pixels(&mut bytes, layout, true);
         for pixel in bytes.chunks_exact(16) {
@@ -842,6 +848,19 @@ mod test {
             swap_red_blue: false,
             special_mask: 0,
             premultiplied: false,
+            integer: false,
+        };
+        FingerprintProtection::Noise { key: 3 }.apply_to_pixels(&mut bytes, layout, false);
+        assert!(bytes.iter().all(|&byte| byte == 0));
+    }
+
+    #[test]
+    fn noise_mode_blocks_8_bit_integer_elements() {
+        // Signed 8-bit integers would wrap from 127 to -128.
+        let mut bytes = vec![127u8; 4096];
+        let layout = NoiseLayout {
+            integer: true,
+            ..NoiseLayout::RGBA8
         };
         FingerprintProtection::Noise { key: 3 }.apply_to_pixels(&mut bytes, layout, false);
         assert!(bytes.iter().all(|&byte| byte == 0));
@@ -886,6 +905,7 @@ mod test {
             swap_red_blue: false,
             special_mask: 0x7F80_0000,
             premultiplied: false,
+            integer: false,
         };
         add_fingerprint_noise(&mut bytes, layout, 29);
         for (before, after) in floats.iter().zip(bytes.chunks_exact(4)) {
@@ -909,6 +929,7 @@ mod test {
             swap_red_blue: false,
             special_mask: 0,
             premultiplied: false,
+            integer: false,
         };
         add_fingerprint_noise(&mut noised, layout, 17);
         let changed = changed_pixels(&original, &noised, 16);
@@ -961,6 +982,7 @@ mod test {
             swap_red_blue: false,
             special_mask: 0x7C0,
             premultiplied: false,
+            integer: false,
         };
         let mut noised = original.clone();
         add_fingerprint_noise(&mut noised, layout, 23);
@@ -981,6 +1003,7 @@ mod test {
             swap_red_blue: false,
             special_mask: 0,
             premultiplied: false,
+            integer: false,
         };
         let mut noised = original.clone();
         add_fingerprint_noise(&mut noised, layout, 37);
@@ -999,6 +1022,7 @@ mod test {
             swap_red_blue: false,
             special_mask: 0,
             premultiplied: false,
+            integer: false,
         };
         add_fingerprint_noise(&mut noised, layout, 19);
         assert_ne!(original, noised);
