@@ -121,19 +121,33 @@ window.fp = {
     const m = ctx.measureText("abc");
     return m.actualBoundingBoxLeft > m.width / 2 && m.actualBoundingBoxRight < m.width / 2;
   },
-  // A default framebuffer draw buffer of NONE still applies after a resize.
+  // A default framebuffer draw buffer of NONE still applies after a resize,
+  // and only to the default framebuffer, even with one of the page's bound
+  // during the resize.
   drawBufferNoneSurvivesResize() {
     const canvas = document.createElement("canvas");
     canvas.width = 8;
     canvas.height = 8;
     const gl = canvas.getContext("webgl2");
     gl.drawBuffers([gl.NONE]);
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const framebuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
     canvas.width = 16;
     gl.clearColor(1, 0, 0, 1);
+    // The page's framebuffer still draws.
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const own = new Uint8Array(4 * 4 * 4);
+    gl.readPixels(0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, own);
+    // The default one still does not.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.clear(gl.COLOR_BUFFER_BIT);
     const pixels = new Uint8Array(16 * 8 * 4);
     gl.readPixels(0, 0, 16, 8, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    return pixels.every(v => v === 0);
+    return own[0] === 255 && pixels.every(v => v === 0);
   },
   // One face's font ascent at many sizes, as a page would measure it to
   // average the noise away.

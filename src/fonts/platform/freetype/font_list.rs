@@ -13,11 +13,11 @@ use fontconfig_sys::constants::{
     FC_WIDTH_ULTRACONDENSED, FC_WIDTH_ULTRAEXPANDED,
 };
 use fontconfig_sys::{
-    FcChar8, FcConfigDestroy, FcConfigGetCurrent, FcConfigGetFonts, FcConfigSubstitute,
-    FcDefaultSubstitute, FcFontList, FcFontMatch, FcFontSetDestroy, FcFontSetList,
-    FcInitLoadConfigAndFonts, FcMatchPattern, FcNameParse, FcObjectSetAdd, FcObjectSetCreate,
-    FcObjectSetDestroy, FcPattern, FcPatternAddString, FcPatternCreate, FcPatternDestroy,
-    FcPatternGetInteger, FcPatternGetString, FcResultMatch, FcSetSystem,
+    FcChar8, FcConfigGetCurrent, FcConfigGetFonts, FcConfigSubstitute, FcDefaultSubstitute,
+    FcFontList, FcFontMatch, FcFontSet, FcFontSetDestroy, FcFontSetList, FcMatchPattern,
+    FcNameParse, FcObjectSetAdd, FcObjectSetCreate, FcObjectSetDestroy, FcPattern,
+    FcPatternAddString, FcPatternCreate, FcPatternDestroy, FcPatternGetInteger, FcPatternGetString,
+    FcResultMatch, FcSetSystem,
 };
 use fonts_traits::{FontTemplate, FontTemplateDescriptor, LocalFontIdentifier};
 use icu_locale_core::subtags::language;
@@ -188,24 +188,29 @@ unsafe fn template_from_pattern(font: *mut FcPattern) -> Option<FontTemplate> {
     }
 }
 
-/// Calls `callback` with the full font names and PostScript names of each
-/// installed face, its template, and the names of its family, for matching
-/// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
-pub(crate) fn for_each_local_font_face<F>(mut callback: F)
-where
-    F: FnMut(Vec<String>, FontTemplate, Vec<String>),
-{
-    unsafe {
-        // This runs on its own thread, alongside fontconfig calls on others,
-        // any of which may replace and free the current configuration, so
-        // load a configuration of its own, which nothing else can free, and
-        // walk a copy of its font list. Passing a configuration also keeps
-        // fontconfig from bringing the current one up to date, which would
-        // replace it while the font service thread walks its font set.
-        let config = FcInitLoadConfigAndFonts();
-        if config.is_null() {
-            return;
+/// The installed faces, as `for_each_local_font_face` walks them: a copy of the
+/// current fontconfig configuration's font list, which the copy owns, so that
+/// another thread can walk it while fontconfig replaces the configuration.
+pub(crate) struct LocalFontFaces(*mut FcFontSet);
+
+// SAFETY: The font set is a copy that nothing else refers to, and only its
+// owner reads or frees it.
+unsafe impl Send for LocalFontFaces {}
+
+impl Drop for LocalFontFaces {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { FcFontSetDestroy(self.0) };
         }
+    }
+}
+
+/// Take the installed faces from the current fontconfig configuration, which
+/// family matching uses too, so that both see the same fonts, including any
+/// an embedder added to it. Call this on the font service thread, which walks
+/// that configuration for family matching, rather than alongside it.
+pub(crate) fn local_font_faces() -> LocalFontFaces {
+    unsafe {
         let pattern = FcPatternCreate();
         let object_set = FcObjectSetCreate();
         for object in [
@@ -221,13 +226,27 @@ where
         ] {
             FcObjectSetAdd(object_set, object.as_ptr() as *mut c_char);
         }
-        let font_set = FcFontList(config, pattern, object_set);
+        // Passing the configuration keeps fontconfig from bringing it up to
+        // date first, which could replace it.
+        let font_set = FcFontList(FcConfigGetCurrent(), pattern, object_set);
         FcObjectSetDestroy(object_set);
         FcPatternDestroy(pattern);
-        FcConfigDestroy(config);
-        if font_set.is_null() {
-            return;
-        }
+        LocalFontFaces(font_set)
+    }
+}
+
+/// Calls `callback` with the full font names and PostScript names of each
+/// face of `faces`, its template, and the names of its family, for matching
+/// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
+pub(crate) fn for_each_local_font_face<F>(faces: LocalFontFaces, mut callback: F)
+where
+    F: FnMut(Vec<String>, FontTemplate, Vec<String>),
+{
+    let font_set = faces.0;
+    if font_set.is_null() {
+        return;
+    }
+    unsafe {
         for index in 0..((*font_set).nfont as isize) {
             let font = *(*font_set).fonts.offset(index);
             // FreeType cannot load bitmap fonts.
@@ -248,7 +267,6 @@ where
                 callback(names, template, family_names);
             }
         }
-        FcFontSetDestroy(font_set);
     }
 }
 
@@ -469,13 +487,15 @@ mod tests {
     };
     use libc::c_char;
 
-    use super::{for_each_local_font_face, pattern_has_string, template_from_pattern};
+    use super::{
+        for_each_local_font_face, local_font_faces, pattern_has_string, template_from_pattern,
+    };
 
     /// The family names of the face named `name`, ignoring ASCII case, as the
     /// system font service's index finds it.
     fn find_local_font_face(name: &str) -> Option<Vec<String>> {
         let mut found = None;
-        for_each_local_font_face(|names, _, family_names| {
+        for_each_local_font_face(local_font_faces(), |names, _, family_names| {
             if found.is_none() && names.iter().any(|face| face.eq_ignore_ascii_case(name)) {
                 found = Some(family_names);
             }

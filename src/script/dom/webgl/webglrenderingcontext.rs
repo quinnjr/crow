@@ -2341,12 +2341,21 @@ impl CanvasContext for WebGLRenderingContext {
 
         // The default framebuffer's read and draw buffers must not change
         // either, but GL keeps them per framebuffer object, so a new one
-        // starts with the defaults. Set them while it is still bound, before
-        // the page's framebuffers are bound again below.
+        // starts with the defaults. Bind it to set them, as a framebuffer of
+        // the page's may be bound instead; the page's framebuffers are bound
+        // again below.
         if self.default_fb_readbuffer.get() != constants::BACK {
+            self.send_command(WebGLCommand::BindFramebuffer(
+                WebGL2RenderingContextConstants::READ_FRAMEBUFFER,
+                WebGLFramebufferBindingRequest::Default,
+            ));
             self.send_command(WebGLCommand::ReadBuffer(self.default_fb_readbuffer.get()));
         }
         if self.default_fb_drawbuffer.get() != constants::BACK {
+            self.send_command(WebGLCommand::BindFramebuffer(
+                WebGL2RenderingContextConstants::DRAW_FRAMEBUFFER,
+                WebGLFramebufferBindingRequest::Default,
+            ));
             self.send_command(WebGLCommand::DrawBuffers(vec![
                 self.default_fb_drawbuffer.get(),
             ]));

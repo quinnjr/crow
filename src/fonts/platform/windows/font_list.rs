@@ -28,10 +28,19 @@ where
     }
 }
 
+/// The installed faces, as `for_each_local_font_face` walks them. Nothing to
+/// take ahead here: it lists them as it walks them.
+pub(crate) struct LocalFontFaces;
+
+/// Take the installed faces for `for_each_local_font_face`.
+pub(crate) fn local_font_faces() -> LocalFontFaces {
+    LocalFontFaces
+}
+
 /// Calls `callback` with the full font names and PostScript names of each
 /// installed face, its template, and the names of its family, for matching
 /// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
-pub(crate) fn for_each_local_font_face<F>(mut callback: F)
+pub(crate) fn for_each_local_font_face<F>(_faces: LocalFontFaces, mut callback: F)
 where
     F: FnMut(Vec<String>, FontTemplate, Vec<String>),
 {

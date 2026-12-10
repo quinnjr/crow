@@ -35,7 +35,7 @@ use webrender_api::{
 use crate::font_store::FontStore;
 use crate::platform::font_list::{
     default_system_generic_font_family, for_each_available_family, for_each_local_font_face,
-    for_each_variation,
+    for_each_variation, local_font_faces,
 };
 
 /// A `local()` name, and where to send the face it names once that is final.
@@ -78,12 +78,14 @@ fn spawn_local_font_face_index()
     let (sender, receiver) = mpsc::channel::<LocalFontFaceRequest>();
     let index = Arc::new(LocalFontFaceIndex::default());
     let thread_index = index.clone();
+    // Taken here, on the font service thread, which also matches families.
+    let faces = local_font_faces();
     thread::Builder::new()
         .name("LocalFontFaces".to_owned())
         .spawn(move || {
             let index = thread_index;
             let mut waiting: Vec<LocalFontFaceRequest> = Vec::new();
-            for_each_local_font_face(|names, template, family_names| {
+            for_each_local_font_face(faces, |names, template, family_names| {
                 {
                     let mut faces = index.faces.write();
                     for name in names {
