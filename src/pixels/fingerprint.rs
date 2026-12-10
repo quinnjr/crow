@@ -148,9 +148,10 @@ pub struct NoiseLayout {
 impl NoiseLayout {
     /// The native-endian bytes of an opaque alpha element, as GL reads it back
     /// from a surface without alpha: 255 for 8-bit normalized elements, 1.0 for
-    /// floating-point ones, and 1 for other integers.
+    /// floating-point ones, and 1 for integers, 8-bit ones included.
     fn opaque_alpha(&self) -> [u8; 4] {
         match (self.bytes_per_element, self.special_mask) {
+            (1, _) if self.integer => [1, 0, 0, 0],
             (1, _) => [255, 0, 0, 0],
             (2, 0) => {
                 let [a, b] = 1u16.to_ne_bytes();
@@ -842,6 +843,40 @@ mod test {
                 .map(|value| f32::from_ne_bytes(value.try_into().unwrap()))
                 .collect();
             assert_eq!(values, [0.0, 0.0, 0.0, 1.0]);
+        }
+    }
+
+    #[test]
+    fn block_mode_reads_opaque_8_bit_integers_with_alpha_1() {
+        let mut bytes = vec![0x55u8; 4 * 8];
+        let layout = NoiseLayout {
+            integer: true,
+            ..NoiseLayout::RGBA8
+        };
+        FingerprintProtection::Block { key: 1 }.apply_to_pixels(&mut bytes, layout, true);
+        assert_eq!(bytes, [0, 0, 0, 1].repeat(8));
+    }
+
+    #[test]
+    fn block_mode_reads_opaque_half_floats_as_opaque_black() {
+        let mut bytes = vec![0x55u8; 8 * 8];
+        let layout = NoiseLayout {
+            bytes_per_element: 2,
+            elements_per_pixel: 4,
+            flip_bit: 0,
+            swap_red_blue: false,
+            special_mask: 0x7C00,
+            premultiplied: false,
+            integer: false,
+        };
+        FingerprintProtection::Block { key: 1 }.apply_to_pixels(&mut bytes, layout, true);
+        for pixel in bytes.chunks_exact(8) {
+            let values: Vec<u16> = pixel
+                .chunks_exact(2)
+                .map(|value| u16::from_ne_bytes(value.try_into().unwrap()))
+                .collect();
+            // 1.0 as a half-precision float.
+            assert_eq!(values, [0, 0, 0, 0x3C00]);
         }
     }
 
