@@ -14,10 +14,10 @@ use fontconfig_sys::constants::{
 };
 use fontconfig_sys::{
     FcChar8, FcConfigGetCurrent, FcConfigGetFonts, FcConfigSubstitute, FcDefaultSubstitute,
-    FcFontList, FcFontMatch, FcFontSet, FcFontSetDestroy, FcFontSetList, FcMatchPattern,
-    FcNameParse, FcObjectSetAdd, FcObjectSetCreate, FcObjectSetDestroy, FcPattern,
-    FcPatternAddString, FcPatternCreate, FcPatternDestroy, FcPatternGetInteger, FcPatternGetString,
-    FcResultMatch, FcSetSystem,
+    FcFontMatch, FcFontSet, FcFontSetDestroy, FcFontSetList, FcMatchPattern, FcNameParse,
+    FcObjectSetAdd, FcObjectSetCreate, FcObjectSetDestroy, FcPattern, FcPatternAddString,
+    FcPatternCreate, FcPatternDestroy, FcPatternGetInteger, FcPatternGetString, FcResultMatch,
+    FcSetSystem,
 };
 use fonts_traits::{FontTemplate, FontTemplateDescriptor, LocalFontIdentifier};
 use icu_locale_core::subtags::language;
@@ -205,10 +205,10 @@ impl Drop for LocalFontFaces {
     }
 }
 
-/// Take the installed faces from the current fontconfig configuration, which
-/// family matching uses too, so that both see the same fonts, including any
-/// an embedder added to it. Call this on the font service thread, which walks
-/// that configuration for family matching, rather than alongside it.
+/// Take the installed faces from the current fontconfig configuration's system
+/// fonts, which family matching walks too, so that both see the same fonts.
+/// Call this on the font service thread, which walks them for family
+/// matching, rather than alongside it.
 pub(crate) fn local_font_faces() -> LocalFontFaces {
     unsafe {
         let pattern = FcPatternCreate();
@@ -226,9 +226,16 @@ pub(crate) fn local_font_faces() -> LocalFontFaces {
         ] {
             FcObjectSetAdd(object_set, object.as_ptr() as *mut c_char);
         }
-        // Passing the configuration keeps fontconfig from bringing it up to
-        // date first, which could replace it.
-        let font_set = FcFontList(FcConfigGetCurrent(), pattern, object_set);
+        // The system fonts only, which family matching walks too, not the
+        // application fonts. Passing the configuration keeps fontconfig from
+        // bringing it up to date first, which could replace it.
+        let config = FcConfigGetCurrent();
+        let mut system_fonts = FcConfigGetFonts(config, FcSetSystem);
+        let font_set = if system_fonts.is_null() {
+            ptr::null_mut()
+        } else {
+            FcFontSetList(config, &mut system_fonts, 1, pattern, object_set)
+        };
         FcObjectSetDestroy(object_set);
         FcPatternDestroy(pattern);
         LocalFontFaces(font_set)

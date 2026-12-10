@@ -482,14 +482,21 @@ impl FingerprintProtection {
     /// from a surface without alpha, which `Block` then fills with opaque black
     /// where the layout has 8-bit alpha.
     ///
-    /// `Noise` noises only normalized 8-bit layouts. Wider, integer, and floating-point
+    /// `Noise` noises only normalized 8-bit layouts of one, three or four
+    /// elements; two elements may be red and green or luminance and alpha,
+    /// which noise cannot tell apart, so it would leave one of them exact.
+    /// Wider, integer, and floating-point
     /// pixels come from shaders that can lay a result out as they like, such
     /// as copying it into every channel, which small perturbations of one
     /// element cannot hide, so they are blocked as GPU buffers are.
     pub fn apply_to_pixels(&self, bytes: &mut [u8], layout: NoiseLayout, opaque: bool) {
         match *self {
             Self::Off => {},
-            Self::Noise { key } if layout.bytes_per_element == 1 && !layout.integer => {
+            Self::Noise { key }
+                if layout.bytes_per_element == 1 &&
+                    !layout.integer &&
+                    layout.elements_per_pixel != 2 =>
+            {
                 add_fingerprint_noise(bytes, layout, key)
             },
             Self::Noise { .. } | Self::Block { .. } => {
@@ -849,6 +856,17 @@ mod test {
             special_mask: 0,
             premultiplied: false,
             integer: false,
+        };
+        FingerprintProtection::Noise { key: 3 }.apply_to_pixels(&mut bytes, layout, false);
+        assert!(bytes.iter().all(|&byte| byte == 0));
+    }
+
+    #[test]
+    fn noise_mode_blocks_two_element_layouts() {
+        let mut bytes: Vec<u8> = (0..4096u32).map(|v| (v % 251) as u8 + 1).collect();
+        let layout = NoiseLayout {
+            elements_per_pixel: 2,
+            ..NoiseLayout::RGBA8
         };
         FingerprintProtection::Noise { key: 3 }.apply_to_pixels(&mut bytes, layout, false);
         assert!(bytes.iter().all(|&byte| byte == 0));
