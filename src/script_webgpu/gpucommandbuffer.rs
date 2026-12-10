@@ -136,9 +136,20 @@ impl<D: Equivalence> GPUCommandBuffer<D> {
     /// on submission, in submission order: that is the order in which the
     /// copies run.
     pub(crate) fn propagate_gpu_output_marks(&self) {
-        for copy in self.buffer_copies.borrow().iter() {
-            if copy.source.may_hold_gpu_output() {
-                copy.destination.mark_may_hold_gpu_output();
+        // The copies are recorded once per pair of buffers, not in the order
+        // they run, so go over them until no mark spreads further: a buffer
+        // is marked if GPU output could reach it through any chain of them.
+        let buffer_copies = self.buffer_copies.borrow();
+        loop {
+            let mut spread = false;
+            for copy in buffer_copies.iter() {
+                if copy.source.may_hold_gpu_output() && !copy.destination.may_hold_gpu_output() {
+                    copy.destination.mark_may_hold_gpu_output();
+                    spread = true;
+                }
+            }
+            if !spread {
+                break;
             }
         }
     }

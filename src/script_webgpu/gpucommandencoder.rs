@@ -321,7 +321,9 @@ where
         size: GPUSize64,
     ) {
         // Each pair once, however many copies between them an encoder
-        // records, so that its list stays as short as its distinct pairs.
+        // records, so that its list stays as short as its distinct pairs;
+        // the marks are spread over them until they settle, whatever the
+        // order the copies ran in.
         let mut buffer_copies = self.buffer_copies.borrow_mut();
         if !buffer_copies
             .iter()

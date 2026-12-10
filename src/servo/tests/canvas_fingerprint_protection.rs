@@ -456,7 +456,18 @@ window.fp = {
     ctx.fillStyle = ctx.createPattern(source, "no-repeat");
     ctx.fillRect(0, 0, 50, 50);
     const at = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 4)).join(",");
-    return [at(5, 5), at(30, 30), at(80, 80)].join(";");
+    const result = [at(5, 5), at(30, 30), at(80, 80)];
+    // A pattern squashed flat is transparent everywhere.
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#f00";
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.globalCompositeOperation = "copy";
+    const flat = ctx.createPattern(source, "no-repeat");
+    flat.setTransform({ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0 });
+    ctx.fillStyle = flat;
+    ctx.fillRect(0, 0, 50, 50);
+    result.push(at(5, 5), at(80, 80));
+    return result.join(";");
   },
   // A pattern that does not repeat is drawn where its own transform puts
   // it.
@@ -616,6 +627,18 @@ window.fp = {
     await late.mapAsync(GPUMapMode.READ);
     const reordered = new Uint8Array(late.getMappedRange().slice(0));
     late.unmap();
+    // One encoder copying between the same pair of buffers before and after
+    // the first of them receives shader-writable data.
+    const hop = device.createBuffer({ size, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    const end = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const repeat = device.createCommandEncoder();
+    repeat.copyBufferToBuffer(hop, 0, end, 0, size);
+    repeat.copyBufferToBuffer(storageSource, 0, hop, 0, size);
+    repeat.copyBufferToBuffer(hop, 0, end, 0, size);
+    device.queue.submit([repeat.finish()]);
+    await end.mapAsync(GPUMapMode.READ);
+    const repeated = new Uint8Array(end.getMappedRange().slice(0));
+    end.unmap();
     const original = new Uint8Array(data.buffer);
     return {
       vendor: adapter.info.vendor,
@@ -623,6 +646,8 @@ window.fp = {
       storageUnchanged: storage.every((v, i) => v === original[i]),
       reorderedUnchanged: reordered.every((v, i) => v === original[i]),
       reorderedAllZero: reordered.every(v => v === 0),
+      repeatedUnchanged: repeated.every((v, i) => v === original[i]),
+      repeatedAllZero: repeated.every(v => v === 0),
       plainUnchanged: plain.every((v, i) => v === original[i]),
     };
   },
@@ -892,7 +917,7 @@ fn test_canvas_fingerprint_protection() {
     );
     assert_eq!(
         eval_a("fp.copyPatternClearsOutside()"),
-        JSValue::String("0,255,0,255;0,0,0,0;0,0,0,0".into())
+        JSValue::String("0,255,0,255;0,0,0,0;0,0,0,0;0,0,0,0;0,0,0,0".into())
     );
     assert_eq!(
         eval_a("fp.scaledAndRotatedPatterns()"),
@@ -949,6 +974,10 @@ fn test_canvas_fingerprint_protection() {
         );
         assert_eq!(
             object_field(&clean_gpu, "reorderedUnchanged"),
+            JSValue::Boolean(true)
+        );
+        assert_eq!(
+            object_field(&clean_gpu, "repeatedUnchanged"),
             JSValue::Boolean(true)
         );
     } else {
@@ -1028,6 +1057,10 @@ fn test_canvas_fingerprint_protection() {
         assert_eq!(object_field(&noised_gpu, "allZero"), JSValue::Boolean(true));
         assert_eq!(
             object_field(&noised_gpu, "reorderedAllZero"),
+            JSValue::Boolean(true)
+        );
+        assert_eq!(
+            object_field(&noised_gpu, "repeatedAllZero"),
             JSValue::Boolean(true)
         );
         assert_eq!(

@@ -427,7 +427,15 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         // space, and no further, so that it stays a modest size.
         let to_canvas = pattern.transform.cast::<f64>().then(&transform);
         let Some(to_pattern) = to_canvas.inverse() else {
-            // A pattern squashed flat, or a shape that is, paints nothing.
+            // A pattern squashed flat, or a shape that is, paints nothing:
+            // it is transparent everywhere, which some operations leave the
+            // whole canvas.
+            if reaches_past_source(composition_options) {
+                let mut canvas = Path::new();
+                let size = self.draw_target.get_size().cast::<f64>();
+                canvas.rect(0., 0., size.width, size.height);
+                self.clear_path(&canvas);
+            }
             return;
         };
         let canvas_size = self.draw_target.get_size().cast::<f64>();
@@ -458,16 +466,7 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         // Outside the pattern, where it is transparent, the operations that
         // affect the canvas outside what they draw leave it transparent too:
         // clear it there, which the clip kept them from doing.
-        if matches!(
-            composition_options.composition_operation,
-            CompositionOrBlending::Composition(
-                CompositionStyle::Copy |
-                    CompositionStyle::SourceIn |
-                    CompositionStyle::SourceOut |
-                    CompositionStyle::DestinationIn |
-                    CompositionStyle::DestinationAtop
-            )
-        ) {
+        if reaches_past_source(composition_options) {
             let corners = [
                 (x, y),
                 (x + width, y),
@@ -482,19 +481,25 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
                 outside.line_to(corner.x, corner.y);
             }
             outside.close_path();
-            self.draw_target.fill(
-                &outside,
-                FillRule::Evenodd,
-                FillOrStrokeStyle::Color(AbsoluteColor::BLACK),
-                CompositionOptions {
-                    alpha: 1.,
-                    composition_operation: CompositionOrBlending::Composition(
-                        CompositionStyle::DestinationOut,
-                    ),
-                },
-                Transform2D::identity(),
-            );
+            self.clear_path(&outside);
         }
+    }
+
+    /// Clear the canvas inside `path`, in canvas space, by its even-odd
+    /// rule, within the current clip.
+    fn clear_path(&mut self, path: &Path) {
+        self.draw_target.fill(
+            path,
+            FillRule::Evenodd,
+            FillOrStrokeStyle::Color(AbsoluteColor::BLACK),
+            CompositionOptions {
+                alpha: 1.,
+                composition_operation: CompositionOrBlending::Composition(
+                    CompositionStyle::DestinationOut,
+                ),
+            },
+            Transform2D::identity(),
+        );
     }
 
     /// It reads image data from the canvas
@@ -590,4 +595,19 @@ impl RectToi32 for Rect<f64> {
             Size2D::new(self.size.width.ceil(), self.size.height.ceil()),
         )
     }
+}
+
+/// Whether drawing with `composition_options` changes the canvas where what
+/// is drawn is transparent: it then leaves it transparent there.
+fn reaches_past_source(composition_options: CompositionOptions) -> bool {
+    matches!(
+        composition_options.composition_operation,
+        CompositionOrBlending::Composition(
+            CompositionStyle::Copy |
+                CompositionStyle::SourceIn |
+                CompositionStyle::SourceOut |
+                CompositionStyle::DestinationIn |
+                CompositionStyle::DestinationAtop
+        )
+    )
 }
