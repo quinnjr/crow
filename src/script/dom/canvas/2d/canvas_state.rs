@@ -1931,13 +1931,22 @@ impl CanvasState {
         )
     }
 
-    /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-textalign>
-    /// Whether text is laid out right to left: as `direction` says, or for
-    /// `inherit`, as the canvas element's directionality is. A canvas without
-    /// an element, such as an `OffscreenCanvas`, is left to right.
+    /// Whether text is laid out right to left, for placing text aligned to its
+    /// start or end: as `direction` says, or for `inherit`, as the canvas
+    /// element's directionality is. A canvas without an element, such as an
+    /// `OffscreenCanvas`, is left to right. Other alignments do not depend on
+    /// it, so it is not looked up for them: finding an element's
+    /// directionality can walk its ancestors.
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-direction>
     fn is_rtl(&self, canvas: Option<&HTMLCanvasElement>) -> bool {
-        match self.state.borrow().direction {
+        let state = self.state.borrow();
+        if !matches!(
+            state.text_align,
+            CanvasTextAlign::Start | CanvasTextAlign::End
+        ) {
+            return false;
+        }
+        match state.direction {
             CanvasDirection::Ltr => false,
             CanvasDirection::Rtl => true,
             CanvasDirection::Inherit => {
@@ -1946,6 +1955,7 @@ impl CanvasState {
         }
     }
 
+    /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-textalign>
     pub(super) fn text_align(&self) -> CanvasTextAlign {
         self.state.borrow().text_align
     }
