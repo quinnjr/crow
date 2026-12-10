@@ -555,6 +555,12 @@ impl Snapshot {
             },
         };
         self.transform(unpremultiplied, format);
+        // A snapshot that was already opaque is left as it is, alpha too.
+        if unpremultiplied == SnapshotAlphaMode::Opaque {
+            for pixel in self.as_raw_bytes_mut().as_chunks_mut::<4>().0 {
+                pixel[3] = 255;
+            }
+        }
         let layout = match format {
             SnapshotPixelFormat::RGBA => NoiseLayout::RGBA8,
             SnapshotPixelFormat::BGRA => NoiseLayout::BGRA8,
@@ -882,6 +888,28 @@ mod test {
         };
         FingerprintProtection::Noise { key: 3 }.apply_to_pixels(&mut bytes, layout, false);
         assert!(bytes.iter().all(|&byte| byte == 0));
+    }
+
+    #[test]
+    fn noise_reads_opaque_snapshots_with_alpha_255() {
+        // Alpha that an opaque snapshot ignores must not vary its noise.
+        let size = Size2D::new(64, 64);
+        let pixels = |alpha: u8| {
+            let data: Vec<u8> = (0..4096u32)
+                .flat_map(|v| [(v % 251) as u8, (v / 16) as u8, 7, alpha])
+                .collect();
+            let mut snapshot = Snapshot::from_vec(
+                size,
+                SnapshotPixelFormat::RGBA,
+                SnapshotAlphaMode::Opaque,
+                data,
+            );
+            snapshot.add_fingerprint_noise(5);
+            snapshot.as_raw_bytes().to_vec()
+        };
+        let opaque = pixels(255);
+        assert_eq!(pixels(9), opaque);
+        assert!(opaque.chunks_exact(4).all(|pixel| pixel[3] == 255));
     }
 
     #[test]
