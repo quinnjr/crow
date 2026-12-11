@@ -1066,39 +1066,31 @@ impl Node {
     }
 
     /// <https://dom.spec.whatwg.org/#concept-tree-inclusive-ancestor>
-    pub(crate) fn is_inclusive_ancestor_of(&self, child: &Node) -> bool {
+    pub(crate) fn is_inclusive_ancestor_of(&self, no_gc: &NoGC, child: &Node) -> bool {
         // > An inclusive ancestor is an object or one of its ancestors.
-        self == child || self.is_ancestor_of(child)
+        self == child || self.is_ancestor_of(no_gc, child)
     }
 
     /// <https://dom.spec.whatwg.org/#concept-tree-ancestor>
-    pub(crate) fn is_ancestor_of(&self, possible_descendant: &Node) -> bool {
+    pub(crate) fn is_ancestor_of(&self, no_gc: &NoGC, possible_descendant: &Node) -> bool {
         // > An object A is called an ancestor of an object B if and only if B is a descendant of A.
-        let mut current = &possible_descendant.parent_node;
-        let mut done = false;
-
-        while let Some(node) = current.if_is_some(|node| {
-            done = node == self;
-            &node.parent_node
-        }) {
-            if done {
-                break;
-            }
-            current = node
-        }
-        done
+        possible_descendant
+            .ancestors_unrooted(no_gc)
+            .any(|ancestor| ancestor == *self)
     }
 
     /// <https://dom.spec.whatwg.org/#concept-tree-host-including-inclusive-ancestor>
-    fn is_host_including_inclusive_ancestor(&self, child: &Node) -> bool {
+    fn is_host_including_inclusive_ancestor(&self, no_gc: &NoGC, child: &Node) -> bool {
         // An object A is a host-including inclusive ancestor of an object B, if either A is an inclusive ancestor of B,
         // or if B’s root has a non-null host and A is a host-including inclusive ancestor of B’s root’s host.
-        self.is_inclusive_ancestor_of(child) ||
+        self.is_inclusive_ancestor_of(no_gc, child) ||
             child
                 .GetRootNode(&GetRootNodeOptions::empty())
                 .downcast::<DocumentFragment>()
                 .and_then(|fragment| fragment.host())
-                .is_some_and(|host| self.is_host_including_inclusive_ancestor(host.upcast()))
+                .is_some_and(|host| {
+                    self.is_host_including_inclusive_ancestor(no_gc, host.upcast())
+                })
     }
 
     /// <https://dom.spec.whatwg.org/#concept-shadow-including-inclusive-ancestor>
@@ -1437,7 +1429,7 @@ impl Node {
 
         // Step 2. If node is a host-including inclusive ancestor of newParent, then throw a
         // "HierarchyRequestError" DOMException.
-        if node.is_host_including_inclusive_ancestor(new_parent) {
+        if node.is_host_including_inclusive_ancestor(cx.no_gc(), new_parent) {
             return Err(Error::HierarchyRequest(Some(
                 "`node` node cannot be the inclusive ancestor of the `newParent` node".into(),
             )));
@@ -1962,7 +1954,7 @@ impl Node {
         let element = self.downcast::<Element>();
         let display = element
             .map(|elem| window.GetComputedStyle(cx, elem, None))
-            .map(|style| style.Display(cx.no_gc()).into());
+            .map(|style| style.Display(cx).into());
 
         // It is not entirely clear when this should be set to false.
         // Firefox considers nodes with "display: contents" to be displayed.
@@ -2466,7 +2458,7 @@ impl Node {
         };
 
         // Step 5. If node has a form owner:
-        if button.form_owner().is_some() {
+        if button.form_owner_unrooted(cx.no_gc()).is_some() {
             // Step 5.1. If element is a submit button, then return null.
             if button.is_submit_button() {
                 return None;
@@ -2732,7 +2724,7 @@ impl Node {
         }
 
         // Step 2. If node is a host-including inclusive ancestor of parent, then throw a "HierarchyRequestError" DOMException.
-        if node.is_host_including_inclusive_ancestor(parent) {
+        if node.is_host_including_inclusive_ancestor(no_gc, parent) {
             return Err(Error::HierarchyRequest(Some(
                 "Node is a host-including inclusive ancestor of parent".to_owned(),
             )));
@@ -3436,6 +3428,7 @@ impl Node {
                     None,
                     // https://github.com/whatwg/dom/issues/378
                     document.origin().clone(),
+                    None,
                     is_html_doc,
                     None,
                     None,
@@ -3913,6 +3906,29 @@ impl Node {
                     .any(|sibling| sibling == my_ancestors[i])
             );
             Ordering::Less
+        }
+    }
+
+    /// <https://dom.spec.whatwg.org/#dom-node-getrootnode>
+    ///
+    /// > The getRootNode(options) method steps are to return
+    /// > this’s shadow-including root if options["composed"] is true;
+    /// > otherwise this’s root.
+    ///
+    /// Since options["composed"] is by default false, this assumes that
+    /// no GetRootNodeOptions are passed from JS. Therefore, only use this
+    /// method internally when you know it does not need to be composed.
+    pub(crate) fn root_node_unrooted<'a>(&self, no_gc: &'a NoGC) -> UnrootedDom<'a, Node> {
+        if let Some(shadow_root) = self.containing_shadow_root_unrooted(no_gc) {
+            return UnrootedDom::upcast::<Node>(shadow_root);
+        }
+
+        if self.is_connected() {
+            UnrootedDom::upcast::<Node>(self.owner_document_unrooted(no_gc))
+        } else {
+            self.inclusive_ancestors_unrooted(no_gc, ShadowIncluding::Yes)
+                .last()
+                .unwrap()
         }
     }
 }
@@ -4519,9 +4535,8 @@ impl NodeMethods<crate::script::DomTypeHolder> for Node {
         // DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC, and either
         // DOCUMENT_POSITION_PRECEDING or DOCUMENT_POSITION_FOLLOWING, with the constraint
         // that this is to be consistent, together.
-        let options = GetRootNodeOptions { composed: false };
-        let node1_root = node1.map(|node| node.GetRootNode(&options));
-        let node2_root = node2.map(|node| node.GetRootNode(&options));
+        let node1_root = node1.map(|node| node.root_node_unrooted(no_gc));
+        let node2_root = node2.map(|node| node.root_node_unrooted(no_gc));
         if node1_root.is_none() || node2_root.is_none() || node1_root != node2_root {
             // Auto-deref and compare the addresses of GC-owned `&Node`s,
             // more stable than addresses of SmallVec-owned `&Root<Dom<Node>>`
@@ -4576,10 +4591,10 @@ impl NodeMethods<crate::script::DomTypeHolder> for Node {
     }
 
     /// <https://dom.spec.whatwg.org/#dom-node-contains>
-    fn Contains(&self, maybe_other: Option<&Node>) -> bool {
+    fn Contains(&self, no_gc: &NoGC, maybe_other: Option<&Node>) -> bool {
         match maybe_other {
             None => false,
-            Some(other) => self.is_inclusive_ancestor_of(other),
+            Some(other) => self.is_inclusive_ancestor_of(no_gc, other),
         }
     }
 
@@ -4654,6 +4669,11 @@ pub(crate) trait NodeTraits {
     fn owner_global(&self) -> DomRoot<GlobalScope>;
     /// If this [`Node`] is contained in a [`ShadowRoot`] return it, otherwise `None`.
     fn containing_shadow_root(&self) -> Option<DomRoot<ShadowRoot>>;
+    /// If this [`Node`] is contained in a [`ShadowRoot`] return it, otherwise `None`.
+    fn containing_shadow_root_unrooted<'no_gc>(
+        &self,
+        no_gc: &'no_gc NoGC,
+    ) -> Option<UnrootedDom<'no_gc, ShadowRoot>>;
     /// Get the stylesheet owner for this node: either the [`Document`] or the [`ShadowRoot`]
     /// of the node.
     fn stylesheet_list_owner(&self) -> StyleSheetListOwner;
@@ -4685,6 +4705,13 @@ impl<T: DerivedFrom<Node> + DomObject> NodeTraits for T {
 
     fn containing_shadow_root(&self) -> Option<DomRoot<ShadowRoot>> {
         Node::containing_shadow_root(self.upcast())
+    }
+
+    fn containing_shadow_root_unrooted<'no_gc>(
+        &self,
+        no_gc: &'no_gc NoGC,
+    ) -> Option<UnrootedDom<'no_gc, ShadowRoot>> {
+        Node::containing_shadow_root_unrooted(self.upcast(), no_gc)
     }
 
     fn stylesheet_list_owner(&self) -> StyleSheetListOwner {

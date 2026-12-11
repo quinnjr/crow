@@ -84,6 +84,7 @@ use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
 use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::cell::{DomRefCell, Ref};
 use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::dom::UnrootedDom;
 use crate::script_bindings::domstring::{TracedDOMString, parse_floating_point_number};
 use crate::script_bindings::traits::DomEventTrait;
 
@@ -861,7 +862,7 @@ impl HTMLInputElement {
 
     /// <https://html.spec.whatwg.org/multipage/#suffering-from-bad-input>
     fn suffers_from_bad_input(&self, value: &DOMString) -> bool {
-        if value.is_empty() {
+        if self.original_user_input().is_empty() {
             return false;
         }
 
@@ -1057,9 +1058,10 @@ impl HTMLInputElement {
                     // is different from oldValue, and the element has a text entry cursor position,
                     // move the text entry cursor position to the end of the text control,
                     // unselecting any selected text and resetting the selection direction to "none".
-                    if old_value != value {
-                        let mut text_input = self.text_input.safe_borrow_mut(cx.no_gc());
-                        text_input.set_content(value);
+                    let is_different = old_value != value;
+                    let mut text_input = self.text_input.safe_borrow_mut(cx.no_gc());
+                    text_input.set_content(value);
+                    if is_different {
                         text_input.clear_selection_to_end();
                     }
                 }
@@ -1105,20 +1107,32 @@ impl HTMLInputElement {
     pub(crate) fn internal_value(&self) -> TracedDOMString {
         self.internal_value.borrow().clone()
     }
+
+    pub(crate) fn original_user_input(&self) -> DOMString {
+        self.text_input.borrow().get_content()
+    }
 }
 
 impl<'dom> LayoutDom<'dom, HTMLInputElement> {
-    /// Textual input, specifically text entry and domain specific input has
-    /// a default preferred size.
+    /// If the input type supports the `size` attribute, returns its value
+    /// parsed as a non-negative integer greater than zero, falling back
+    /// to `DEFAULT_INPUT_SIZE` if necessary. This is used during layout
+    /// to determine the intrinsic inline size of the input.
+    ///
+    /// If the input type doesn't support `size`, this returns None.
     ///
     /// <https://html.spec.whatwg.org/multipage/#the-input-element-as-a-text-entry-widget>
     /// <https://html.spec.whatwg.org/multipage/#the-input-element-as-domain-specific-widgets>
     // FIXME(stevennovaryo): Implement the calculation of default preferred size
     //                       for domain specific input widgets correctly.
-    // FIXME(#4378): Implement the calculation of average character width for
-    //               textual input correctly.
-    pub(crate) fn size_for_layout(self) -> u32 {
-        self.unsafe_get().size.get()
+    pub(crate) fn size_for_layout(self) -> Option<u32> {
+        let element = self.unsafe_get();
+        if !element.is_textual_or_password.get() {
+            return None;
+        }
+        let size = element.size.get();
+        debug_assert!(size > 0, "Size should be positive");
+        Some(size)
     }
 
     pub(crate) fn selection_for_layout(self) -> Option<RangeAny<Utf32CodeUnits>> {
@@ -1126,8 +1140,16 @@ impl<'dom> LayoutDom<'dom, HTMLInputElement> {
         if !element.is_textual_or_password.get() {
             return None;
         }
-        let text_input = element.text_input.borrow_mut();
-        text_input.selection_for_layout
+
+        let selection = element.text_input.borrow().selection_for_layout;
+        selection.map(|selection| {
+            let state = self.upcast::<Element>().get_state_for_layout();
+            if state.contains(ElementState::PLACEHOLDER_SHOWN) {
+                RangeAny::collapsed_at(Utf32CodeUnits(0))
+            } else {
+                selection
+            }
+        })
     }
 
     pub(crate) fn width(self) -> LengthOrPercentageOrAuto {
@@ -1201,7 +1223,7 @@ impl TextControlElement for HTMLInputElement {
     // Types omitted which could theoretically be included if they were
     // rendered as a text control: file
     fn has_selectable_text(&self) -> bool {
-        self.is_textual_or_password() && !self.text_input.borrow().get_content().is_empty()
+        self.is_textual_or_password() && !self.original_user_input().is_empty()
     }
 
     fn has_uncollapsed_selection(&self) -> bool {
@@ -1262,7 +1284,7 @@ impl TextControlElement for HTMLInputElement {
     }
 
     fn value_text(&self) -> DOMString {
-        self.Value()
+        self.original_user_input()
     }
 
     fn is_read_only_or_disabled(&self) -> bool {
@@ -1270,8 +1292,9 @@ impl TextControlElement for HTMLInputElement {
     }
 
     fn handle_text_content_changed(&self, cx: &mut JSContext) {
-        *self.internal_value.safe_borrow_mut(cx.no_gc()) =
-            self.text_input.borrow().get_content().traced();
+        let mut value = self.original_user_input();
+        self.sanitize_value(&mut value);
+        self.update_related_validity_states(cx);
         self.update_placeholder_shown_state(cx.no_gc());
         self.upcast::<Node>()
             .dirty(cx.no_gc(), NodeDamage::ContentOrHeritage);
@@ -1486,6 +1509,9 @@ impl HTMLInputElementMethods<crate::script::DomTypeHolder> for HTMLInputElement 
     /// <https://html.spec.whatwg.org/multipage/#dom-input-valueasdate>
     #[expect(unsafe_code)]
     fn GetValueAsDate(&self, cx: &mut JSContext, mut return_value: MutableHandleObject) {
+        if !self.does_value_as_date_apply() {
+            return;
+        }
         if let Some(date_time) = self
             .input_type()
             .as_specific()
@@ -2133,7 +2159,7 @@ impl HTMLInputElement {
 
     /// This updates the default state via the form owner in order to determine if this is the default button.
     fn update_default_state_indirectly(&self, no_gc: &NoGC) {
-        match self.form_owner() {
+        match self.form_owner_unrooted(no_gc) {
             Some(form) => form.invalidate_default_button(no_gc),
             None => self.update_default_state(false, no_gc),
         }
@@ -2593,8 +2619,16 @@ impl VirtualMethods for HTMLInputElement {
                     .perform_validation_and_update(cx, ValidationFlags::all());
             },
             local_name!("size") => {
-                let size = mutation.new_value(attr).map(|value| value.as_uint());
-                self.size.set(size.unwrap_or(DEFAULT_INPUT_SIZE));
+                let new_size = mutation
+                    .new_value(attr)
+                    .map(|value| value.as_uint())
+                    .unwrap_or(DEFAULT_INPUT_SIZE);
+                let old_size = self.size.replace(new_size);
+                if old_size != new_size && self.is_textual_or_password.get() {
+                    // We need to recalculate the intrinsic inline size.
+                    self.upcast::<Node>()
+                        .dirty(cx.no_gc(), NodeDamage::ContentOrHeritage);
+                }
             },
             local_name!("type") => {
                 let element = self.upcast::<Element>();
@@ -2930,6 +2964,10 @@ impl FormControl for HTMLInputElement {
         self.form_owner.get()
     }
 
+    fn form_owner_unrooted<'a>(&self, no_gc: &'a NoGC) -> Option<UnrootedDom<'a, HTMLFormElement>> {
+        self.form_owner.get_unrooted(no_gc)
+    }
+
     fn set_form_owner(&self, cx: &mut JSContext, form: Option<&HTMLFormElement>) {
         self.form_owner.set(form);
         self.input_type().as_specific().form_owner_changed(cx, self);
@@ -3115,7 +3153,9 @@ impl Activatable for HTMLInputElement {
 
         // Step 3. If element has a form owner and element's type attribute
         // is not in the Button state, then return.
-        if self.form_owner().is_some() && !matches!(*self.input_type(), InputType::Button(_)) {
+        if self.form_owner_unrooted(cx.no_gc()).is_some() &&
+            !matches!(*self.input_type(), InputType::Button(_))
+        {
             return;
         }
 

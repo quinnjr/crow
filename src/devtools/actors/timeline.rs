@@ -17,7 +17,7 @@ use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
 use crate::base::id::PipelineId;
 use crate::devtools::StreamId;
-use crate::devtools::actor::{Actor, ActorError, ActorRegistry};
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, ActorScope, MemoryCategory};
 use crate::devtools::actors::framerate::FramerateActor;
 use crate::devtools::actors::memory::{MemoryActor, TimelineMemoryReply};
 use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
@@ -192,6 +192,14 @@ impl Actor for TimelineActor {
         &self.name
     }
 
+    fn scope(&self) -> ActorScope {
+        ActorScope::Pipeline(self.pipeline_id)
+    }
+
+    fn memory_category(&self) -> MemoryCategory {
+        MemoryCategory::Target
+    }
+
     fn handle_message(
         &self,
         request: ClientRequest,
@@ -217,7 +225,8 @@ impl Actor for TimelineActor {
                 if let Some(with_memory) = msg.get("withMemory") &&
                     let Some(true) = with_memory.as_bool()
                 {
-                    *self.memory_actor.borrow_mut() = Some(MemoryActor::create(registry));
+                    *self.memory_actor.borrow_mut() =
+                        Some(MemoryActor::create(registry, self.scope()));
                 }
 
                 // init framerate actor

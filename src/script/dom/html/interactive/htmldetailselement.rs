@@ -17,13 +17,12 @@ use style::selector_parser::PseudoElement;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLDetailsElementBinding::HTMLDetailsElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::HTMLSlotElement_Binding::HTMLSlotElementMethods;
-use crate::script::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::ElementOrText;
 use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::refcounted::Trusted;
 use crate::script::dom::bindings::reflector::DomGlobal;
-use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::root::{Dom, DomRoot, UnrootedDom};
 use crate::script::dom::document::Document;
 use crate::script::dom::element::attributes::storage::AttrRef;
 use crate::script::dom::element::{AttributeMutation, Element};
@@ -318,17 +317,18 @@ impl HTMLDetailsElement {
         } else {
             // This is the slow case, which is hopefully not too common.
             self.upcast::<Node>()
-                .GetRootNode(&GetRootNodeOptions::empty())
-                .traverse_preorder(ShadowIncluding::No)
-                .flat_map(DomRoot::downcast::<HTMLDetailsElement>)
+                .root_node_unrooted(cx.no_gc())
+                .traverse_preorder_unrooted(cx.no_gc(), ShadowIncluding::No)
+                .flat_map(UnrootedDom::downcast::<HTMLDetailsElement>)
                 .filter(|details_element| {
                     details_element
                         .upcast::<Element>()
-                        .get_string_attribute(&local_name!("name")) ==
-                        name
+                        .get_attribute_string_ref(&local_name!("name"))
+                        .is_some_and(|attr_name| name == attr_name.value().as_ref())
                 })
-                .filter(|group_member| &**group_member != self)
+                .filter(|group_member| **group_member != self)
                 .find(|group_member| group_member.Open())
+                .map(|group_member| group_member.as_rooted())
         };
 
         if let Some(other_open_member) = other_open_member {

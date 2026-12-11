@@ -32,6 +32,7 @@ use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
 use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
 use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::dom::UnrootedDom;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
@@ -131,6 +132,13 @@ impl ElementInternals {
 
     pub(crate) fn form_owner(&self) -> Option<DomRoot<HTMLFormElement>> {
         self.form_owner.get()
+    }
+
+    pub(crate) fn form_owner_unrooted<'a>(
+        &self,
+        no_gc: &'a NoGC,
+    ) -> Option<UnrootedDom<'a, HTMLFormElement>> {
+        self.form_owner.get_unrooted(no_gc)
     }
 
     pub(crate) fn set_attached(&self) {

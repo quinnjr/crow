@@ -13,10 +13,12 @@ use itertools::Itertools;
 use once_cell::race::OnceBox;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
+use style::computed_values::baseline_source::T as BaselineSource;
 use style::computed_values::border_collapse::T as BorderCollapse;
 use style::computed_values::overflow_x::T as ComputedOverflow;
 use style::logical_geometry::WritingMode;
 use style::properties::ComputedValues;
+use style::values::computed::OutlineStyle;
 
 use super::{BaseFragment, BaseFragmentInfo, CollapsedBlockMargins, Fragment, FragmentFlags};
 use crate::base::id::{AtomicOptionScrollTreeNodeId, ScrollTreeNodeId};
@@ -28,7 +30,7 @@ use crate::layout::formatting_contexts::Baselines;
 use crate::layout::fragment_tree::debug::{PrintableRect, PrintableSides};
 use crate::layout::fragment_tree::{CumulativeContentRectCalculation, FragmentChildren};
 use crate::layout::geom::{
-    AuOrAuto, LogicalSides, LogicalVec2, PhysicalPoint, PhysicalRect, PhysicalSides,
+    AuOrAuto, LogicalSides, LogicalVec2, PhysicalPoint, PhysicalRect, PhysicalSides, PhysicalSize,
     SyncPhysicalRectAu,
 };
 use crate::layout::style_ext::{ComputedValuesExt, PaddingBorderMargin};
@@ -221,7 +223,7 @@ impl BoxFragment {
         base_fragment_info: BaseFragmentInfo,
         style: ServoArc<ComputedValues>,
         children: FragmentChildren,
-        content_rect: PhysicalRect<Au>,
+        content_size: PhysicalSize<Au>,
         sides: PhysicalBoxSides,
         specific_layout_info: Option<SpecificLayoutInfo>,
     ) -> Self {
@@ -230,7 +232,7 @@ impl BoxFragment {
             base_fragment_info,
             style,
             children,
-            content_rect,
+            content_size,
             sides,
             specific_layout_info,
             writing_mode,
@@ -241,7 +243,7 @@ impl BoxFragment {
         base_fragment_info: BaseFragmentInfo,
         style: ServoArc<ComputedValues>,
         children: FragmentChildren,
-        content_rect: PhysicalRect<Au>,
+        content_size: PhysicalSize<Au>,
         sides: PhysicalBoxSides,
         specific_layout_info: Option<SpecificLayoutInfo>,
         writing_mode: WritingMode,
@@ -249,11 +251,11 @@ impl BoxFragment {
         let rare_data = BoxFragmentRareData::new(specific_layout_info);
         let children = children.into_physical_fragments(
             writing_mode,
-            LogicalVec2::from_physical_size(&content_rect.size, writing_mode),
+            LogicalVec2::from_physical_size(&content_size, writing_mode),
         );
 
         Self {
-            base: BaseFragment::new(base_fragment_info, content_rect),
+            base: BaseFragment::new(base_fragment_info, content_size),
             style: style.into(),
             children,
             cumulative_parent_content_rect: Default::default(),
@@ -297,7 +299,7 @@ impl BoxFragment {
             Baselines::default()
         };
 
-        // From the https://drafts.csswg.org/css-align-3/#baseline-export section on "block containers":
+        // From the <https://drafts.csswg.org/css-align-3/#baseline-export> section on "block containers":
         // > However, for legacy reasons if its baseline-source is auto (the initial
         // > value) a block-level or inline-level block container that is a scroll container
         // > always has a last baseline set, whose baselines all correspond to its block-end
@@ -305,15 +307,31 @@ impl BoxFragment {
         //
         // This applies even if there is no baseline set, so we unconditionally set the value here
         // and ignore anything that is set via [`Self::with_baselines`].
+        //
+        // Also from <https://drafts.csswg.org/css-align-3/#baseline-export>:
+        // > if the position of a scroll container’s first/last baseline is outside its border edge,
+        // > that baseline’s position is clamped to the border edge.
+        //
+        // TODO(#50726): For now we clamp the first baseline here, but e.g. flex layout doesn't use this
+        // method, so it remains unclamped.
         if style.establishes_scroll_container(self.base.flags) {
             let content_rect_size =
                 LogicalVec2::from_physical_size(&self.content_rect().size, writing_mode);
             let padding = LogicalSides::from_physical(&self.sides.padding, writing_mode);
             let border = LogicalSides::from_physical(&self.sides.border, writing_mode);
             let margin = LogicalSides::from_physical(&self.sides.margin, writing_mode);
-            baselines.last = Some(
-                content_rect_size.block + padding.block_end + border.block_end + margin.block_end,
-            )
+            let block_start_border_edge = -padding.block_start - border.block_start;
+            let block_end_border_edge =
+                content_rect_size.block + padding.block_end + border.block_end;
+            if let Some(ref mut baseline) = baselines.first {
+                *baseline = (*baseline).clamp(block_start_border_edge, block_end_border_edge);
+            }
+            if *style.get_baseline_source() == BaselineSource::Auto {
+                let block_end_margin_edge = block_end_border_edge + margin.block_end;
+                baselines.last = Some(block_end_margin_edge);
+            } else if let Some(ref mut baseline) = baselines.last {
+                *baseline = (*baseline).clamp(block_start_border_edge, block_end_border_edge);
+            }
         }
         baselines
     }
@@ -572,9 +590,8 @@ impl BoxFragment {
             })
             .unwrap_or_else(|| {
                 // Get the padding box of this fragment relative to the content box.
-                let mut padding_rect = self.padding_rect();
-                padding_rect.origin -= self.content_rect().origin.to_vector();
-                padding_rect
+                PhysicalRect::new(PhysicalPoint::origin(), self.content_rect().size)
+                    .outer_rect(self.sides.padding)
             })
     }
 
@@ -847,6 +864,8 @@ impl<'a> BoxFragmentWithStyle<'a> {
     pub(crate) fn has_outline(&self) -> bool {
         let style = self.style();
         let outline = style.get_outline();
-        !outline.outline_style.none_or_hidden() && !outline.outline_width.0.is_zero()
+        !outline.outline_style.none_or_hidden() &&
+            (matches!(outline.outline_style, OutlineStyle::Auto) ||
+                !outline.outline_width.0.is_zero())
     }
 }

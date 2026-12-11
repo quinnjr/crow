@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use style::values::computed::font::SingleFontFamily;
 use webrender_api::units::Au;
 use webrender_api::{
-    FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
+    FontInstanceKey, FontInstanceOptions, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
 use crate::base::generic_channel::GenericSender;
@@ -27,7 +27,7 @@ pub enum SystemFontServiceMessage {
         PainterId,
         FontIdentifier,
         Au,
-        FontInstanceFlags,
+        FontInstanceOptions,
         FontInstancePlatformOptions,
         Vec<FontVariation>,
         GenericSender<FontInstanceKey>,

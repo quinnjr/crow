@@ -198,8 +198,8 @@ impl GlobalScope {
         };
         let typescript = options.contains(ScriptOptions::TypeScript);
         // The JavaScript beautifier does not understand TypeScript's type syntax.
-        if !typescript && let Some(unminified_js_dir) = self.unminified_js_dir() {
-            unminify_js(&mut script_source, unminified_js_dir);
+        if !typescript && self.unminify_javascript() {
+            unminify_js(&mut script_source);
         }
 
         // When Spacey is the engine, the script is parsed when it is run. A TypeScript script

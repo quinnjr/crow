@@ -9,7 +9,7 @@ use crow_macros::MallocSizeOf;
 
 use crate::base::generic_channel::GenericSender;
 use crate::base::id::PipelineId;
-use crate::devtools::actor::{Actor, ActorRegistry, new_actor_name};
+use crate::devtools::actor::{Actor, ActorRegistry, ActorScope, MemoryCategory, new_actor_name};
 use crate::devtools::actors::timeline::HighResolutionStamp;
 use crate::devtools_traits::DevtoolScriptControlMsg;
 
@@ -25,6 +25,14 @@ pub(crate) struct FramerateActor {
 impl Actor for FramerateActor {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn scope(&self) -> ActorScope {
+        ActorScope::Pipeline(self.pipeline_id)
+    }
+
+    fn memory_category(&self) -> MemoryCategory {
+        MemoryCategory::Target
     }
 }
 

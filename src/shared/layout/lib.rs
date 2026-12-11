@@ -73,9 +73,11 @@ use webrender_api::{ExternalScrollId, ImageKey};
 
 use crate::background_hang_monitor_api::BackgroundHangMonitorRegister;
 use crate::base::Epoch;
+use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::base::generic_channel::GenericSender;
 use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::base::text::{RangeAny, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
+use crate::constellation_traits::SharedWorkerManagerSenders;
 use crate::embedder_traits::{
     Cursor, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails,
 };
@@ -235,6 +237,7 @@ pub struct MediaFrame {
     pub image_key: webrender_api::ImageKey,
     pub width: i32,
     pub height: i32,
+    pub load_time: Option<CrossProcessInstant>,
 }
 
 pub struct MediaMetadata {
@@ -477,6 +480,13 @@ pub enum SegmentGranularity {
 /// and also `LayoutFactory` from this crate. If it was in `script_traits` there would be a
 /// circular dependency.
 pub trait ScriptThreadFactory {
+    /// <https://html.spec.whatwg.org/multipage/#shared-worker-manager>
+    fn create_shared_worker_manager(
+        senders: SharedWorkerManagerSenders,
+        origin: ImmutableOrigin,
+        image_cache_factory: Arc<dyn ImageCacheFactory>,
+    ) -> JoinHandle<()>;
+
     /// Create a `ScriptThread`.
     fn create(
         state: InitialScriptState,

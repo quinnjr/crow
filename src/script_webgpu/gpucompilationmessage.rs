@@ -16,8 +16,9 @@ use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap}
 use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::gpuconvert::WebGPUConvert as _;
 use crate::script_webgpu::traits::Equivalence;
-use crate::webgpu_traits::ShaderCompilationInfo;
+use crate::webgpu_traits::{CompilationMessage, Utf16SourceLocation};
 
 #[dom_struct]
 pub struct GPUCompilationMessage<D: DomTypes> {
@@ -77,17 +78,23 @@ impl<D: Equivalence> GPUCompilationMessage<D> {
     pub(crate) fn from(
         cx: &mut JSContext,
         global: &D::GlobalScope,
-        info: ShaderCompilationInfo,
+        info: CompilationMessage,
     ) -> DomRoot<Self> {
+        let location = info.location.unwrap_or(Utf16SourceLocation {
+            line_number: 0,
+            offset: 0,
+            length: 0,
+            line_position: 0,
+        });
         GPUCompilationMessage::new(
             cx,
             global,
             info.message.into(),
-            GPUCompilationMessageType::Error,
-            info.line_number,
-            info.line_pos,
-            info.offset,
-            info.length,
+            info.message_type.convert(),
+            location.line_number as u64,
+            location.line_position as u64,
+            location.offset as u64,
+            location.length as u64,
         )
     }
 }

@@ -8,7 +8,7 @@ use js::context::JSContext;
 
 use crate::canvas_traits::webgl::{WebGLContextId, WebGLProgramId};
 use crate::script::dom::bindings::root::DomRoot;
-use crate::script::dom::window::Window;
+use crate::script::dom::globalscope::GlobalScope;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
@@ -47,7 +47,7 @@ impl WebGLUniformLocation {
     #[expect(clippy::too_many_arguments)]
     pub(crate) fn new(
         cx: &mut JSContext,
-        window: &Window,
+        global: &GlobalScope,
         id: i32,
         context_id: WebGLContextId,
         program_id: WebGLProgramId,
@@ -65,7 +65,7 @@ impl WebGLUniformLocation {
                 size,
                 type_,
             )),
-            window,
+            global,
         )
     }
 

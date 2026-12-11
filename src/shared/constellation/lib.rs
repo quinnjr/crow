@@ -9,6 +9,7 @@
 //! on other parts of Servo.
 
 mod from_script_message;
+mod sharedworker;
 mod structured_data;
 
 use std::collections::VecDeque;
@@ -19,6 +20,7 @@ use crow_macros::MallocSizeOf;
 pub use from_script_message::*;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
+pub use sharedworker::*;
 pub use structured_data::*;
 use strum::IntoStaticStr;
 use webrender_api::units::LayoutVector2D;

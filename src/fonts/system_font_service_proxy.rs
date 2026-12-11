@@ -12,7 +12,7 @@ use parking_lot::{Mutex, RwLock};
 use style::values::computed::font::SingleFontFamily;
 use webrender_api::units::Au;
 use webrender_api::{
-    FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
+    FontInstanceKey, FontInstanceOptions, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
 use crate::base::generic_channel::{self, GenericSender};
@@ -103,8 +103,8 @@ impl SystemFontServiceProxy {
         &self,
         identifier: FontIdentifier,
         size: Au,
-        flags: FontInstanceFlags,
-        options: FontInstancePlatformOptions,
+        font_instance_options: FontInstanceOptions,
+        font_instance_platform_options: FontInstancePlatformOptions,
         variations: Vec<FontVariation>,
         painter_id: PainterId,
     ) -> FontInstanceKey {
@@ -115,8 +115,8 @@ impl SystemFontServiceProxy {
                 painter_id,
                 identifier,
                 size,
-                flags,
-                options,
+                font_instance_options,
+                font_instance_platform_options,
                 variations,
                 response_chan,
             ))

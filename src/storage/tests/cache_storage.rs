@@ -8,8 +8,7 @@ use crow::storage_traits::cache_storage::{CacheStorageThreadHandle, CacheStorage
 
 #[test]
 fn test_exit() {
-    let handle: CacheStorageThreadHandle = CacheStorageThreadFactory::new(None, false);
-
+    let handle: CacheStorageThreadHandle = CacheStorageThreadFactory::new();
     let (sender, receiver) = generic_channel::channel().unwrap();
     handle
         .send(CacheStorageThreadMessage::Exit(sender))

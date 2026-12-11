@@ -175,6 +175,7 @@ impl DOMImplementationMethods<crate::script::DomTypeHolder> for DOMImplementatio
             None,
             // Step 8. doc’s origin is this’s associated document’s origin.
             self.document.origin().clone(),
+            None,
             IsHTMLDocument::HTMLDocument,
             None,
             None,

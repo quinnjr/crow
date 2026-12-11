@@ -10,11 +10,8 @@ use wgpu_thread::WGPU;
 use crate::base::generic_channel::{self, GenericReceiver};
 use crate::webgpu_traits::{WebGPU, WebGPUMsg};
 
-mod encoders;
 mod poll_thread;
 mod wgpu_thread;
-
-use std::borrow::Cow;
 
 use crate::config::pref;
 use crate::paint_api::{CrossProcessPaintApi, WebRenderExternalImageIdManager};

@@ -16,7 +16,9 @@ use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry};
+use crate::devtools::actor::{
+    Actor, ActorEncode, ActorError, ActorRegistry, ActorScope, MemoryCategory,
+};
 use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::device::DeviceActor;
 use crate::devtools::actors::performance::PerformanceActor;
@@ -174,6 +176,14 @@ pub(crate) struct RootActor {
 impl Actor for RootActor {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn scope(&self) -> ActorScope {
+        ActorScope::Server
+    }
+
+    fn memory_category(&self) -> MemoryCategory {
+        MemoryCategory::Server
     }
 
     fn handle_message(

@@ -13,13 +13,16 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::devtools::StreamId;
-use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actor::{
+    Actor, ActorError, ActorRegistry, ActorScope, MemoryCategory, new_actor_name,
+};
 use crate::devtools::protocol::ClientRequest;
 use crate::devtools_traits::CssDatabaseProperty;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct CssPropertiesActor {
     name: String,
+    scope: ActorScope,
     properties: HashMap<String, CssDatabaseProperty>,
 }
 
@@ -32,6 +35,14 @@ struct GetCssDatabaseReply<'a> {
 impl Actor for CssPropertiesActor {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn scope(&self) -> ActorScope {
+        self.scope
+    }
+
+    fn memory_category(&self) -> MemoryCategory {
+        MemoryCategory::Inspector
     }
 
     /// The css properties actor can handle the following messages:
@@ -60,10 +71,15 @@ impl Actor for CssPropertiesActor {
 impl CssPropertiesActor {
     pub fn register(
         registry: &ActorRegistry,
+        scope: ActorScope,
         properties: HashMap<String, CssDatabaseProperty>,
     ) -> Arc<Self> {
         let name = new_actor_name::<Self>();
-        let actor = Self { name, properties };
+        let actor = Self {
+            name,
+            scope,
+            properties,
+        };
         registry.register::<Self>(actor)
     }
 }

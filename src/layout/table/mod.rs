@@ -82,10 +82,9 @@ use style::properties::ComputedValues;
 use style::properties::style_structs::Font;
 use style::selector_parser::PseudoElement;
 
-use super::flow::BlockFormattingContext;
 use crate::layout::cell::{ArcRefCell, WeakRefCell};
 use crate::layout::dom::WeakLayoutBox;
-use crate::layout::flow::BlockContainer;
+use crate::layout::flow::{BlockContainer, BlockFormattingContext, BlockFormattingContextKind};
 use crate::layout::formatting_contexts::{
     IndependentFormattingContext, IndependentFormattingContextContents,
 };
@@ -266,8 +265,7 @@ impl TableSlotCell {
         let contents = IndependentFormattingContextContents::Flow(BlockFormattingContext {
             contents: BlockContainer::BlockLevelBoxes(Vec::new()),
             contains_floats: false,
-            is_table_cell: true,
-            textarea_size: None,
+            kind: BlockFormattingContextKind::table_cell(),
         });
         let propagated_data =
             PropagatedBoxTreeData::default().disallowing_percentage_table_columns();

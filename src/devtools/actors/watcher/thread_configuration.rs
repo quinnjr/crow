@@ -11,19 +11,30 @@ use std::sync::Arc;
 use crow_macros::MallocSizeOf;
 use serde_json::{Map, Value};
 
-use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actor::{
+    Actor, ActorEncode, ActorError, ActorRegistry, ActorScope, MemoryCategory, new_actor_name,
+};
 use crate::devtools::protocol::ClientRequest;
 use crate::devtools::{ActorMsg, EmptyReplyMsg, StreamId};
 
 #[derive(MallocSizeOf)]
 pub(crate) struct ThreadConfigurationActor {
     name: String,
+    scope: ActorScope,
     _configuration: HashMap<&'static str, bool>,
 }
 
 impl Actor for ThreadConfigurationActor {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn scope(&self) -> ActorScope {
+        self.scope
+    }
+
+    fn memory_category(&self) -> MemoryCategory {
+        MemoryCategory::Debugger
     }
 
     /// The thread configuration actor can handle the following messages:
@@ -52,10 +63,11 @@ impl Actor for ThreadConfigurationActor {
 }
 
 impl ThreadConfigurationActor {
-    pub fn register(registry: &ActorRegistry) -> Arc<Self> {
+    pub fn register(registry: &ActorRegistry, scope: ActorScope) -> Arc<Self> {
         let name = new_actor_name::<Self>();
         let actor = Self {
             name,
+            scope,
             _configuration: HashMap::new(),
         };
         registry.register::<Self>(actor)

@@ -99,6 +99,7 @@ use crate::script::css::stylesheet_loader::StylesheetContextId;
 use crate::script::css::stylesheet_set::StylesheetSetRef;
 use crate::script::dom::animationtimeline::AnimationTimeline;
 use crate::script::dom::attr::Attr;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
 use crate::script::dom::beforeunloadevent::BeforeUnloadEvent;
 use crate::script::dom::bindings::callback::{ExceptionHandling, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::AnimationFrameProviderBinding::FrameRequestCallback;
@@ -178,7 +179,6 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::hashchangeevent::HashChangeEvent;
 use crate::script::dom::history::History;
 use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::script::dom::html::htmlareaelement::HTMLAreaElement;
 use crate::script::dom::html::htmlbaseelement::HTMLBaseElement;
 use crate::script::dom::html::htmlcollection::{CollectionFilter, HTMLCollection};
 use crate::script::dom::html::htmlelement::HTMLElement;
@@ -492,6 +492,7 @@ pub(crate) struct Document {
     scripts: MutNullableDom<HTMLCollection>,
     anchors: MutNullableDom<HTMLCollection>,
     applets: MutNullableDom<HTMLCollection>,
+    children: MutNullableDom<HTMLCollection>,
     /// Information about the `<iframes>` in this [`Document`].
     iframes: IFrameCollection,
     /// Shared locks used for style attributes, author-origin stylesheets, and user and
@@ -555,6 +556,9 @@ pub(crate) struct Document {
     /// The document's origin.
     #[no_trace]
     origin: DomRefCell<MutableOrigin>,
+    /// The URL used for cookie access when this is `about:blank` or `about:srcdoc`.
+    #[no_trace]
+    inherited_cookie_url: Option<ServoUrl>,
     /// <https://html.spec.whatwg.org/multipage/#dom-document-referrer>
     referrer: Option<String>,
     /// <https://html.spec.whatwg.org/multipage/#target-element>
@@ -754,6 +758,10 @@ pub(crate) struct Document {
     /// Active media elements that are kept alive while playing or eligible for autoplay.
     active_media_elements: DomRefCell<FxHashSet<Dom<HTMLMediaElement>>>,
 
+    /// <https://webaudio.github.io/web-audio-api/#unloading-a-document>
+    /// Audio contexts that need to be closed when the document unloads.
+    audio_contexts: DomRefCell<FxHashSet<Dom<BaseAudioContext>>>,
+
     /// <https://html.spec.whatwg.org/multipage/#details-name-group>
     details_name_groups: DomRefCell<Option<DetailsNameGroups>>,
 
@@ -884,6 +892,7 @@ impl Document {
         }
 
         self.clean_up_media_elements(cx.no_gc());
+        self.clean_up_audio_contexts(cx);
 
         // Step 3. For each WebTransport object transport whose relevant global object is window, run the context cleanup steps given transport.
         // TODO
@@ -943,6 +952,31 @@ impl Document {
         self.active_media_elements.borrow_mut().clear();
         for element in &media_elements {
             element.clean_up_on_document_unload(self, no_gc);
+        }
+    }
+
+    pub(crate) fn register_audio_context(&self, context: &BaseAudioContext) {
+        self.audio_contexts
+            .borrow_mut()
+            .insert(Dom::from_ref(context));
+    }
+
+    pub(crate) fn unregister_audio_context(&self, context: &BaseAudioContext) {
+        self.audio_contexts
+            .borrow_mut()
+            .remove(&Dom::from_ref(context));
+    }
+
+    /// <https://webaudio.github.io/web-audio-api/#unloading-a-document>
+    fn clean_up_audio_contexts(&self, cx: &mut JSContext) {
+        let audio_contexts: Vec<DomRoot<BaseAudioContext>> = self
+            .audio_contexts
+            .borrow_mut()
+            .drain()
+            .map(|ctx| DomRoot::from_ref(&*ctx))
+            .collect();
+        for context in audio_contexts {
+            context.close_from_document_unload(cx);
         }
     }
 
@@ -1286,6 +1320,18 @@ impl Document {
 
     pub(crate) fn set_about_base_url(&self, about_base_url: Option<ServoUrl>) {
         *self.about_base_url.borrow_mut() = about_base_url;
+    }
+
+    /// The URL used for accessing cookies via the documents `CookieStore`. An `about:blank` or
+    /// `about:srcdoc` document inherits its origin from the creator.
+    pub(crate) fn cookie_url(&self) -> ServoUrl {
+        let url = self.window.as_global_scope().creation_url();
+        if (url.matches_about_blank() || url.matches_about_srcdoc()) &&
+            let Some(inherited_cookie_url) = self.inherited_cookie_url.clone()
+        {
+            return inherited_cookie_url;
+        }
+        url
     }
 
     /// <https://html.spec.whatwg.org/multipage/#fallback-base-url>
@@ -2546,7 +2592,7 @@ impl Document {
     }
 
     /// <https://html.spec.whatwg.org/multipage/#completely-finish-loading>
-    fn completely_finish_loading(&self) {
+    pub(crate) fn completely_finish_loading(&self) {
         // Step 1. Assert: document's browsing context is non-null.
         // TODO: Adding this assert fails a lot of tests
 
@@ -2722,6 +2768,12 @@ impl Document {
             self.current_the_end_loading_phase
                 .set(TheEndLoadingPhase::ProcessingDeferredScripts);
         }
+    }
+
+    /// <https://html.spec.whatwg.org/multipage/#ready-for-post-load-tasks>
+    pub(crate) fn mark_ready_for_post_load_tasks(&self) {
+        self.current_the_end_loading_phase
+            .set(TheEndLoadingPhase::Done);
     }
 
     /// <https://html.spec.whatwg.org/multipage/#pending-parsing-blocking-script>
@@ -4363,6 +4415,7 @@ impl Document {
         url: Option<ServoUrl>,
         about_base_url: Option<ServoUrl>,
         origin: MutableOrigin,
+        inherited_cookie_url: Option<ServoUrl>,
         is_html_document: IsHTMLDocument,
         content_type: Option<Mime>,
         last_modified: Option<String>,
@@ -4452,6 +4505,7 @@ impl Document {
             scripts: Default::default(),
             anchors: Default::default(),
             applets: Default::default(),
+            children: Default::default(),
             iframes: IFrameCollection::new(),
             shared_style_locks,
             stylesheets: DomRefCell::new(DocumentStylesheetSet::new()),
@@ -4481,6 +4535,7 @@ impl Document {
             pending_restyles: DomRefCell::new(FxHashMap::default()),
             needs_restyle: Cell::new(RestyleReason::DOMChanged),
             origin: DomRefCell::new(origin),
+            inherited_cookie_url,
             referrer,
             target_element: MutNullableDom::new(None),
             policy_container: DomRefCell::new(StdArc::new(PolicyContainer::default())),
@@ -4544,6 +4599,7 @@ impl Document {
             ever_had_favicon_link: Cell::new(false),
             websockets: DOMTracker::new(),
             active_media_elements: Default::default(),
+            audio_contexts: Default::default(),
             details_name_groups: Default::default(),
             protocol_handler_automation_mode: Default::default(),
             layout_animations_test_enabled: pref!(layout_animations_test_enabled),
@@ -4698,6 +4754,7 @@ impl Document {
         url: Option<ServoUrl>,
         about_base_url: Option<ServoUrl>,
         origin: MutableOrigin,
+        inherited_cookie_url: Option<ServoUrl>,
         doctype: IsHTMLDocument,
         content_type: Option<Mime>,
         last_modified: Option<String>,
@@ -4722,6 +4779,7 @@ impl Document {
             url,
             about_base_url,
             origin,
+            inherited_cookie_url,
             doctype,
             content_type,
             last_modified,
@@ -4749,6 +4807,7 @@ impl Document {
         url: Option<ServoUrl>,
         about_base_url: Option<ServoUrl>,
         origin: MutableOrigin,
+        inherited_cookie_url: Option<ServoUrl>,
         doctype: IsHTMLDocument,
         content_type: Option<Mime>,
         last_modified: Option<String>,
@@ -4774,6 +4833,7 @@ impl Document {
                 url,
                 about_base_url,
                 origin,
+                inherited_cookie_url,
                 doctype,
                 content_type,
                 last_modified,
@@ -4967,6 +5027,7 @@ impl Document {
                     None,
                     // https://github.com/whatwg/html/issues/2109
                     MutableOrigin::new(ImmutableOrigin::new_opaque()),
+                    None,
                     doctype,
                     None,
                     None,
@@ -5863,6 +5924,7 @@ impl DocumentMethods<crate::script::DomTypeHolder> for Document {
             None,
             None,
             doc.origin().clone(),
+            None,
             IsHTMLDocument::NonHTMLDocument,
             None,
             None,
@@ -5914,6 +5976,7 @@ impl DocumentMethods<crate::script::DomTypeHolder> for Document {
             Some(ServoUrl::parse("about:blank").unwrap()),
             None,
             doc.origin().clone(),
+            None,
             IsHTMLDocument::HTMLDocument,
             Some(content_type),
             None,
@@ -5967,6 +6030,7 @@ impl DocumentMethods<crate::script::DomTypeHolder> for Document {
             Some(ServoUrl::parse("about:blank").unwrap()),
             None,
             doc.origin().clone(),
+            None,
             IsHTMLDocument::HTMLDocument,
             Some(content_type),
             None,
@@ -6867,7 +6931,7 @@ impl DocumentMethods<crate::script::DomTypeHolder> for Document {
     fn Links(&self, cx: &mut JSContext) -> DomRoot<HTMLCollection> {
         self.links.or_init(|| {
             HTMLCollection::new_with_filter_fn(cx, &self.window, self.upcast(), |element, _| {
-                (element.is::<HTMLAnchorElement>() || element.is::<HTMLAreaElement>()) &&
+                (element.as_maybe_hyperlink().is_some()) &&
                     element.has_attribute(&local_name!("href"))
             })
         })
@@ -6917,7 +6981,8 @@ impl DocumentMethods<crate::script::DomTypeHolder> for Document {
 
     /// <https://dom.spec.whatwg.org/#dom-parentnode-children>
     fn Children(&self, cx: &mut JSContext) -> DomRoot<HTMLCollection> {
-        HTMLCollection::children(cx, &self.window, self.upcast())
+        self.children
+            .or_init(|| HTMLCollection::children(cx, &self.window, self.upcast()))
     }
 
     /// <https://dom.spec.whatwg.org/#dom-parentnode-firstelementchild>

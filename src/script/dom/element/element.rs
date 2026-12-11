@@ -67,7 +67,7 @@ use xml5ever::serialize::TraversalScope::{
 use crate::embedder_traits::EmbedderMsg;
 use crate::layout_api::{
     ACCESSKIT_ROLE_TO_ARIA_ROLE, AccessibilityDamage, LayoutDamage, QueryMsg,
-    ScrollContainerQueryFlags, StyleData, TextAreaSize, with_layout_state,
+    ScrollContainerQueryFlags, StyleData, with_layout_state,
 };
 use crate::net_traits::ReferrerPolicy;
 use crate::net_traits::request::{CorsSettings, CredentialsMode};
@@ -112,12 +112,14 @@ use crate::script::dom::bindings::domname::{
 };
 use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
 use crate::script::dom::bindings::inheritance::{
-    Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId,
+    Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId, SVGElementTypeId,
+    SVGGraphicsElementTypeId,
 };
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
 use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom, ToLayout};
 use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::weakref::WeakRef;
 use crate::script::dom::csp::{CspReporting, InlineCheckType, SourcePosition};
 use crate::script::dom::customelementregistry::{
     CallbackReaction, CustomElementDefinition, CustomElementReaction, CustomElementRegistry,
@@ -176,6 +178,7 @@ use crate::script::dom::intersectionobserver::{
     IntersectionObserver, IntersectionObserverRegistration,
 };
 use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElement;
 use crate::script::dom::mathmlelement::MathMLElement;
 use crate::script::dom::mutationobserver::{Mutation, MutationObserver};
 use crate::script::dom::namednodemap::NamedNodeMap;
@@ -190,6 +193,7 @@ use crate::script::dom::raredata::ElementRareData;
 use crate::script::dom::sanitizer::Sanitizer;
 use crate::script::dom::servoparser::ServoParser;
 use crate::script::dom::shadowroot::shadowroot::{IsUserAgentWidget, ShadowRoot};
+use crate::script::dom::svg::svgaelement::SVGAElement;
 use crate::script::dom::svg::svgelement::SVGElement;
 use crate::script::dom::text::Text;
 use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
@@ -209,6 +213,7 @@ use crate::script_bindings::codegen::GenericBindings::KeyframeEffectBinding::Key
 use crate::script_bindings::dom::UnrootedDom;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::reflector::DomObject;
+use crate::url::ServoUrl;
 
 // TODO: Update focus state when the top-level browsing context gains or loses system focus,
 // and when the element enters or leaves a browsing context container.
@@ -232,6 +237,7 @@ pub struct Element {
     style_attribute: DomRefCell<Option<ServoArc<Locked<PropertyDeclarationBlock>>>>,
     attr_list: MutNullableDom<NamedNodeMap>,
     class_list: MutNullableDom<DOMTokenList>,
+    children: MutNullableDom<HTMLCollection>,
     #[no_trace]
     state: Cell<ElementState>,
     /// These flags are set by the style system to indicate the that certain
@@ -350,6 +356,7 @@ impl Element {
             style_attribute: DomRefCell::new(None),
             attr_list: Default::default(),
             class_list: Default::default(),
+            children: Default::default(),
             state: Cell::new(state),
             selector_flags: Default::default(),
             rare_data: Default::default(),
@@ -1434,36 +1441,6 @@ impl<'dom> LayoutDom<'dom, Element> {
             ));
         }
 
-        // Textual input, specifically text entry and domain specific input has
-        // a default preferred size.
-        //
-        // <https://html.spec.whatwg.org/multipage/#the-input-element-as-a-text-entry-widget>
-        // <https://html.spec.whatwg.org/multipage/#the-input-element-as-domain-specific-widgets>
-        let size = self
-            .downcast::<HTMLInputElement>()
-            .and_then(|input_element| {
-                // FIXME(pcwalton): More use of atoms, please!
-                match self.get_attr_val_for_layout(&ns!(), &local_name!("type")) {
-                    Some("hidden") | Some("range") | Some("color") | Some("checkbox") |
-                    Some("radio") | Some("file") | Some("submit") | Some("image") |
-                    Some("reset") | Some("button") => None,
-                    // Others
-                    _ => match input_element.size_for_layout() {
-                        0 => None,
-                        s => Some(s as i32),
-                    },
-                }
-            });
-
-        if let Some(size) = size {
-            let value = specified::NoCalcLength::from_servo_character_width(size);
-            push(PropertyDeclaration::Width(
-                specified::Size::LengthPercentage(NonNegative(
-                    specified::LengthPercentage::Length(value),
-                )),
-            ));
-        }
-
         let width = if let Some(this) = self.downcast::<HTMLEmbedElement>() {
             this.width()
         } else if let Some(this) = self.downcast::<HTMLIFrameElement>() {
@@ -1695,14 +1672,6 @@ impl<'dom> LayoutDom<'dom, Element> {
         // Don't panic since `display` can cause this to be called on arbitrary elements.
         self.downcast::<HTMLTableCellElement>()
             .and_then(|element| element.get_rowspan())
-    }
-
-    pub(crate) fn get_textarea_size(self) -> Option<TextAreaSize> {
-        self.downcast::<HTMLTextAreaElement>()
-            .map(|element| TextAreaSize {
-                rows: element.get_rows(),
-                columns: element.get_cols(),
-            })
     }
 
     #[inline]
@@ -3207,7 +3176,7 @@ impl Element {
             .as_ref()?
             .explicitly_set_attr_elements
             .get(attr)
-            .map(|element| element.as_rooted())
+            .and_then(WeakRef::root)
     }
 
     /// <https://html.spec.whatwg.org/multipage/#attr-associated-element>
@@ -3233,7 +3202,9 @@ impl Element {
                 .upcast::<Node>()
                 .inclusive_ancestors(ShadowIncluding::Yes)
                 .skip(1)
-                .any(|ancestor| ancestor.is_ancestor_of(explicitly_set_attr_element_node))
+                .any(|ancestor| {
+                    ancestor.is_ancestor_of(cx.no_gc(), explicitly_set_attr_element_node)
+                })
             {
                 return Some(explicitly_set_attr_element);
             }
@@ -3289,11 +3260,9 @@ impl Element {
         self.set_string_attribute(cx, attr, DOMString::new());
 
         // Step 3. Set this's explicitly set attr-element to a weak reference to the given value.
-        //
-        // FIXME: weak reference
         self.ensure_rare_data(cx.no_gc())
             .explicitly_set_attr_elements
-            .insert(attr.clone(), Dom::from_ref(value));
+            .insert(attr.clone(), WeakRef::new(value));
     }
 }
 
@@ -4281,8 +4250,10 @@ impl ElementMethods<crate::script::DomTypeHolder> for Element {
 
     /// <https://dom.spec.whatwg.org/#dom-parentnode-children>
     fn Children(&self, cx: &mut JSContext) -> DomRoot<HTMLCollection> {
-        let window = self.owner_window();
-        HTMLCollection::children(cx, &window, self.upcast())
+        self.children.or_init(|| {
+            let window = self.owner_window();
+            HTMLCollection::children(cx, &window, self.upcast())
+        })
     }
 
     /// <https://dom.spec.whatwg.org/#dom-parentnode-firstelementchild>
@@ -5384,6 +5355,8 @@ impl VirtualMethods for Element {
                         },
                     }
                 }
+
+                node.add_pending_accessibility_damage(cx.no_gc(), AccessibilityDamage::Node);
             },
             local_name!("name") => {
                 // Keep the name in rare data for fast access
@@ -5428,7 +5401,7 @@ impl VirtualMethods for Element {
                 }
                 slottable.assign_a_slot(cx);
             },
-            local_name!("role") => {
+            local_name!("role") | local_name!("aria-label") => {
                 self.upcast::<Node>()
                     .add_pending_accessibility_damage(cx.no_gc(), AccessibilityDamage::Node);
             },
@@ -5715,9 +5688,48 @@ impl Element {
                 let element = self.downcast::<HTMLElement>().unwrap();
                 Some(element as &dyn Activatable)
             },
+            NodeTypeId::Element(ElementTypeId::SVGElement(
+                SVGElementTypeId::SVGGraphicsElement(SVGGraphicsElementTypeId::SVGAElement),
+            )) => {
+                let element = self.downcast::<SVGAElement>().unwrap();
+                Some(element as &dyn Activatable)
+            },
             _ => None,
         };
         element.filter(|elem| elem.is_instance_activatable())
+    }
+
+    /// Get the full URL of the `href` attribute of this hyperlink element, returning
+    /// `None` if the URL could not be parsed against the `Document`'s base URL.
+    pub(crate) fn full_href_url_for_user_interface(&self) -> Option<ServoUrl> {
+        debug_assert!(self.as_maybe_hyperlink().is_some());
+        let href = self.get_attribute_string_ref(&local_name!("href"))?;
+        self.owner_document()
+            .base_url()
+            .join(href.value().as_ref())
+            .ok()
+    }
+
+    pub(crate) fn as_maybe_hyperlink(&self) -> Option<&dyn HyperlinkElement> {
+        match self.upcast::<Node>().type_id() {
+            NodeTypeId::Element(ElementTypeId::HTMLElement(
+                HTMLElementTypeId::HTMLAnchorElement,
+            )) => {
+                let element = self.downcast::<HTMLAnchorElement>().unwrap();
+                Some(element as &dyn HyperlinkElement)
+            },
+            NodeTypeId::Element(ElementTypeId::HTMLElement(HTMLElementTypeId::HTMLAreaElement)) => {
+                let element = self.downcast::<HTMLAreaElement>().unwrap();
+                Some(element as &dyn HyperlinkElement)
+            },
+            NodeTypeId::Element(ElementTypeId::SVGElement(
+                SVGElementTypeId::SVGGraphicsElement(SVGGraphicsElementTypeId::SVGAElement),
+            )) => {
+                let element = self.downcast::<SVGAElement>().unwrap();
+                Some(element as &dyn HyperlinkElement)
+            },
+            _ => None,
+        }
     }
 
     pub(crate) fn as_stylesheet_owner(&self) -> Option<&dyn StylesheetOwner> {
@@ -5938,32 +5950,32 @@ impl Element {
 
         // Step 2. Let nodes be removedNode’s shadow-including inclusive descendants that have
         // their fullscreen flag set, in shadow-including tree order.
-        let nodes: Vec<DomRoot<Element>> = self
+        rooted_vec!(let nodes <- self
             .upcast::<Node>()
-            .traverse_preorder(ShadowIncluding::Yes)
-            .filter_map(DomRoot::downcast::<Element>)
+            .traverse_preorder_unrooted(cx.no_gc(), ShadowIncluding::Yes)
+            .filter_map(UnrootedDom::downcast::<Element>)
             .filter(|element| element.fullscreen_flag())
-            .collect();
+            .map(|element| (*element).clone()));
 
         // Step 3. For each node in nodes:
-        for node in nodes {
+        for node in nodes.iter() {
             // Step 3.1. If node is document’s fullscreen element, exit fullscreen document.
-            if document.overlay_handler().fullscreen_element().as_deref() == Some(&*node) {
+            if document.overlay_handler().fullscreen_element().as_deref() == Some(node) {
                 let _ = document.overlay_handler().exit_fullscreen(cx);
             }
             // Step 3.2. Otherwise, unfullscreen node.
             else {
                 document
                     .overlay_handler()
-                    .unfullscreen_an_element(cx.no_gc(), &node);
+                    .unfullscreen_an_element(cx.no_gc(), node);
             }
 
             // Step 3.3. If document’s top layer contains node, remove from the top layer
             // immediately given node.
-            if document.overlay_handler().top_layer_contains(&node) {
+            if document.overlay_handler().top_layer_contains(node) {
                 document
                     .overlay_handler()
-                    .remove_an_element_from_the_top_layer_immediately(&node, cx.no_gc());
+                    .remove_an_element_from_the_top_layer_immediately(node, cx.no_gc());
             }
         }
     }
@@ -6075,12 +6087,30 @@ impl Element {
         !document.is_fully_active() || (!self.is::<HTMLAnchorElement>() && !self.is_connected())
     }
 
-    pub(crate) fn get_computed_role(&self, cx: &mut JSContext) -> Option<DOMString> {
-        let accesskit_node = self
+    pub(crate) fn get_computed_label(&self, cx: &mut JSContext) -> String {
+        let Some(accesskit_node) = self
             .owner_window()
-            .accesskit_node_query(cx, self.upcast::<Node>().to_trusted_node_address())?;
-        let aria_role = ACCESSKIT_ROLE_TO_ARIA_ROLE.get(&accesskit_node.role())?;
-        Some(TracedDOMString::from(aria_role.clone()).root())
+            .accesskit_node_query(cx, self.upcast::<Node>().to_trusted_node_address())
+        else {
+            warn!("No accesskit node found for {self:?}");
+            return String::default();
+        };
+
+        accesskit_node.label().map(String::from).unwrap_or_default()
+    }
+
+    pub(crate) fn get_computed_role(&self, cx: &mut JSContext) -> Option<String> {
+        let Some(accesskit_node) = self
+            .owner_window()
+            .accesskit_node_query(cx, self.upcast::<Node>().to_trusted_node_address())
+        else {
+            warn!("No accesskit node found for {self:?}");
+            return None;
+        };
+
+        ACCESSKIT_ROLE_TO_ARIA_ROLE
+            .get(&accesskit_node.role())
+            .map(|atom| atom.to_string())
     }
 }
 

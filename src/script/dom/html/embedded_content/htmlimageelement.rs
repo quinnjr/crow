@@ -79,6 +79,7 @@ use crate::script::fetch::network_listener::{self, FetchResponseListener, Resour
 use crate::script::realms::enter_auto_realm;
 use crate::script::runtime::job_queue::MicrotaskRunnable;
 use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::dom::UnrootedDom;
 use crate::url::ServoUrl;
 use crate::url::origin::MutableOrigin;
 
@@ -2040,6 +2041,10 @@ impl VirtualMethods for HTMLImageElement {
 impl FormControl for HTMLImageElement {
     fn form_owner(&self) -> Option<DomRoot<HTMLFormElement>> {
         self.form_owner.get()
+    }
+
+    fn form_owner_unrooted<'a>(&self, no_gc: &'a NoGC) -> Option<UnrootedDom<'a, HTMLFormElement>> {
+        self.form_owner.get_unrooted(no_gc)
     }
 
     fn set_form_owner(&self, _cx: &mut JSContext, form: Option<&HTMLFormElement>) {

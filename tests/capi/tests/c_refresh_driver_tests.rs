@@ -4,5 +4,5 @@
 
 #[test]
 fn c_refresh_driver_tests() {
-    crow_capi_tests::c_refresh_driver_tests();
+    crow_capi_tests::c_api_test(crow_capi_tests::run_c_refresh_driver_tests);
 }

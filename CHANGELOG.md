@@ -13,6 +13,14 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Added
 
+- From upstream Servo: vertical writing modes in layout (vertical font
+  metrics and baselines, painting and selecting vertical text), synthetic
+  oblique fonts, `FontFaceSet.check()`, `CSSPositionTryRule`,
+  `CacheStorage.keys()`, `<a>` in SVG, `SVGElement.ownerSVGElement`, the Cookie
+  Store API in service workers, WebGL 2 in workers, WebGL canvases as a
+  `drawImage` source, a stub of the Speech Synthesis API, a shared worker
+  manager in the constellation, and C API functions to evaluate JavaScript, send
+  input events and serve custom URL schemes.
 - A `webdriver` feature of `crow`, off by default, that builds the WebDriver
   server (`crow::webdriver_server`, formerly the servo-webdriver-server package).
 - Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
@@ -111,6 +119,22 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Changed
 
+- Merged upstream Servo `main` up to commit `8866150d6dc` (dated 2026-12-11).
+  Embedders will notice:
+  - `Opts::config_dir` and `Opts::temporary_storage` are replaced by
+    `Opts::storage_directory` (local storage, cookies, HSTS and HTTP
+    authentication) and `Opts::cache_directory` (the HTTP disk cache). When
+    either is `None`, a temporary directory is used for the session.
+  - `Opts::local_script_source` is now `Opts::local_script_source_override`,
+    and unminified sources go to the new `Opts::unminification_output_directory`
+    (a temporary directory when unset).
+  - The encrypted cookie jar is kept in the storage directory, and only when
+    that directory is persistent. Cookies of a session with a temporary
+    directory are not written to disk.
+  - Stylo, selectors and servo_arc come from a git revision of
+    `servo/stylo` until its next crates.io release.
+  - New modules: `crow::speech_traits`, `crow::vedro`, `crow::vedro_types` and
+    `crow::webrtc`.
 - The engine is one crate, `crow`. Each of these packages is a module of it,
   named after its crate without the `servo_` prefix (`crow::url`,
   `crow::script`, ...), and is no longer published or built on its own:
@@ -252,6 +276,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Removed
 
+- The `vello` feature and the vello canvas backend, which upstream Servo
+  removed. Canvas uses vello_cpu.
 - The servo-media-gstreamer-render-android package. Nothing used it: the
   GStreamer backend isn't built on Android.
 - `./mach` and all Python build tooling: the `python/` directory, the `uv`

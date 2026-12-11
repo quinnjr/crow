@@ -24,6 +24,7 @@ use crate::script::dom::nodelist::NodeList;
 use crate::script::dom::validation::Validatable;
 use crate::script::dom::validitystate::ValidityState;
 use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::dom::UnrootedDom;
 use crate::script_bindings::domstring::TracedDOMString;
 
 #[dom_struct]
@@ -180,6 +181,10 @@ impl VirtualMethods for HTMLOutputElement {
 impl FormControl for HTMLOutputElement {
     fn form_owner(&self) -> Option<DomRoot<HTMLFormElement>> {
         self.form_owner.get()
+    }
+
+    fn form_owner_unrooted<'a>(&self, no_gc: &'a NoGC) -> Option<UnrootedDom<'a, HTMLFormElement>> {
+        self.form_owner.get_unrooted(no_gc)
     }
 
     fn set_form_owner(&self, _cx: &mut JSContext, form: Option<&HTMLFormElement>) {

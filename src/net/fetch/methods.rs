@@ -21,8 +21,9 @@ use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use rustls_pki_types::CertificateDer;
 use serde::{Deserialize, Serialize};
-use tokio::sync::Mutex as TokioMutex;
+use tokio::sync::futures::OwnedNotified;
 use tokio::sync::mpsc::{UnboundedReceiver as TokioReceiver, UnboundedSender as TokioSender};
+use tokio::sync::{Mutex as TokioMutex, Notify, watch};
 
 use crate::base::generic_channel::CallbackSetter;
 use crate::base::id::PipelineId;
@@ -38,7 +39,7 @@ use crate::net::fetch::fetch_params::{
 };
 use crate::net::filemanager_thread::FileManager;
 use crate::net::http_loader::{
-    HttpState, determine_requests_referrer, http_fetch, set_default_accept,
+    BackpressureGuard, HttpState, determine_requests_referrer, http_fetch, set_default_accept,
 };
 use crate::net::protocols::{ProtocolRegistry, is_url_potentially_trustworthy};
 use crate::net::request_interceptor::{RequestInterceptor, apply_extensions};
@@ -64,9 +65,9 @@ use crate::url::{Host, ImmutableOrigin, ServoUrl};
 
 pub type Target<'a> = &'a mut (dyn FetchTaskTarget + Send);
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone)]
 pub enum Data {
-    Payload(bytes::Bytes),
+    Payload(bytes::Bytes, Option<BackpressureGuard>),
     ContentLength(usize),
     Done,
     Cancelled,
@@ -109,6 +110,7 @@ pub struct FetchContext {
     pub file_token: FileTokenCheck,
     pub request_interceptor: Arc<TokioMutex<RequestInterceptor>>,
     pub cancellation_listener: Arc<CancellationListener>,
+    pub backpressure_listener: Option<BackpressureListener>,
     pub protocols: Arc<ProtocolRegistry>,
     pub websocket_chan: Option<Arc<Mutex<WebSocketChannel>>>,
     pub ca_certificates: CACertificates<'static>,
@@ -117,9 +119,12 @@ pub struct FetchContext {
     pub in_flight_keep_alive_records: SharedInflightKeepAliveRecords,
 }
 
+pub type BackpressureListener = watch::Receiver<u64>;
+
 #[derive(Default)]
 pub struct CancellationListener {
     cancelled: AtomicBool,
+    notify: Arc<Notify>,
 }
 
 impl CancellationListener {
@@ -127,8 +132,22 @@ impl CancellationListener {
         self.cancelled.load(Ordering::Relaxed)
     }
 
-    pub(crate) fn cancel(&self) {
-        self.cancelled.store(true, Ordering::Relaxed)
+    /// Returns a Tokio OwnedNotified which completes after cancellation.
+    /// The OwnedNotified is guaranteed to complete immediately if this listener
+    /// has already been cancelled.
+    pub(crate) fn cancellation_notified(self: Arc<Self>) -> OwnedNotified {
+        let future = self.notify.clone().notified_owned();
+        // If this CancellationListener is already cancelled, immediately notify the
+        // newly created OwnedNotified
+        if self.cancelled() {
+            self.notify.notify_waiters();
+        }
+        future
+    }
+
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Relaxed);
+        self.notify.notify_waiters();
     }
 }
 
@@ -933,7 +952,12 @@ async fn wait_for_response(
                 Some(Data::ContentLength(length)) => {
                     target.process_response_length_hint(request, length);
                 },
-                Some(Data::Payload(bytes)) => {
+                Some(Data::Payload(bytes, backpressure_guard)) => {
+                    if let Some(guard) = backpressure_guard &&
+                        target.accept_backpressure()
+                    {
+                        guard.disarm();
+                    }
                     #[cfg(feature = "devtools")]
                     if let Some(body) = devtools_body.as_mut() {
                         body.append_chunk(&bytes);

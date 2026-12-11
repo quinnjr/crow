@@ -108,6 +108,7 @@ use crate::script::runtime::script_runtime::{IntroductionType, Runtime, get_repo
 use crate::script::scripting::fetching_options::ScriptFetchOptions;
 use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
 use crate::script::scripting::script_module::{ModuleRequest, ModuleStatus};
+use crate::script::sharedworker_host::{SharedWorkerContext, SharedWorkerThreadControl};
 use crate::script::tasks::task::TaskCanceller;
 use crate::script::tasks::task_manager::TaskManager;
 use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
@@ -122,7 +123,7 @@ use crate::script_bindings::reflector::DomObject;
 use crate::script_bindings::root::rooted_heap_handle;
 use crate::script_bindings::trace::CustomTraceable;
 use crate::timers::TimerScheduler;
-use crate::url::{MutableOrigin, ServoUrl};
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 #[cfg(feature = "devtools")]
 pub(crate) type WorkerDevtoolsControlMsg = DevtoolScriptControlMsg;
@@ -137,6 +138,8 @@ pub(crate) type WorkerDebuggerGlobalScope = ();
 /// <https://html.spec.whatwg.org/multipage/#animation-frames>
 pub(crate) fn prepare_workerscope_init(
     global: &GlobalScope,
+    caller_is_secure_context: bool,
+    origin: ImmutableOrigin,
     #[cfg(feature = "devtools")] devtools_sender: Option<GenericSender<DevtoolScriptControlMsg>>,
     worker_id: Option<WorkerId>,
     #[cfg(feature = "webgl")] webgl_chan: Option<WebGLChan>,
@@ -167,12 +170,12 @@ pub(crate) fn prepare_workerscope_init(
         worker_id: worker_id.unwrap_or_else(|| WorkerId(Uuid::new_v4())),
         animation_frame_provider_supported,
         pipeline_id: global.pipeline_id(),
-        origin: global.origin().immutable().clone(),
-        inherited_secure_context: Some(global.is_secure_context()),
+        origin,
+        inherited_secure_context: Some(caller_is_secure_context),
         inherited_upgrade_insecure_navigations_set: global
             .upgrade_insecure_navigations_set()
             .clone(),
-        unminify_js: global.unminify_js(),
+        unminify_js: global.unminify_javascript(),
         #[cfg(feature = "webgl")]
         webgl_chan,
         online: global.online(),
@@ -330,6 +333,13 @@ pub(crate) struct WorkerGlobalScope {
 
     #[no_trace]
     worker_id: WorkerId,
+    /// A handle for communicating messages to the WebGL thread, if available.
+    #[no_trace]
+    #[cfg(feature = "webgl")]
+    webgl_chan: Option<WebGLChan>,
+    #[no_trace]
+    #[ignore_malloc_size_of = "Shared worker execution control"]
+    shared_worker_control: DomRefCell<Option<SharedWorkerContext>>,
     #[no_trace]
     worker_url: DomRefCell<ServoUrl>,
     /// The site of the top-level document of the document that created this worker.
@@ -464,6 +474,9 @@ impl WorkerGlobalScope {
             ),
             caches: Default::default(),
             worker_id: init.worker_id,
+            #[cfg(feature = "webgl")]
+            webgl_chan: init.webgl_chan,
+            shared_worker_control: Default::default(),
             worker_name: worker_name.traced(),
             worker_type,
             worker_url: DomRefCell::new(worker_url),
@@ -507,6 +520,11 @@ impl WorkerGlobalScope {
         self.online.get()
     }
 
+    #[cfg(feature = "webgl")]
+    pub(crate) fn webgl_chan(&self) -> Option<WebGLChan> {
+        self.webgl_chan.clone()
+    }
+
     pub(crate) fn module_map(
         &self,
     ) -> &DomRefCell<HashMapTracedValues<ModuleRequest, ModuleStatus>> {
@@ -541,12 +559,50 @@ impl WorkerGlobalScope {
 
     /// Clear various items when the worker event-loop shuts-down.
     pub(crate) fn clear_js_runtime(&self) {
+        self.shared_worker_control.borrow_mut().take();
         self.upcast::<GlobalScope>()
             .remove_web_messaging_and_dedicated_workers_infra();
 
         // Drop the runtime.
         let runtime = self.runtime.borrow_mut().take();
         drop(runtime);
+    }
+
+    pub(crate) fn set_shared_worker_control(&self, control: Arc<SharedWorkerThreadControl>) {
+        let runtime = self.runtime.borrow();
+        let context = runtime
+            .as_ref()
+            .expect("worker runtime exists")
+            .thread_safe_js_context();
+        *self.shared_worker_control.borrow_mut() =
+            Some(control.register_context(self.worker_id, context));
+    }
+
+    pub(crate) fn shared_worker_control(&self) -> Option<Arc<SharedWorkerThreadControl>> {
+        self.shared_worker_control
+            .borrow()
+            .as_ref()
+            .map(|context| context.control.clone())
+    }
+
+    pub(crate) fn lifetime_wake_receiver(&self) -> crossbeam_channel::Receiver<()> {
+        self.shared_worker_control
+            .borrow()
+            .as_ref()
+            .map(|context| context.wakeups.clone())
+            .unwrap_or_else(crossbeam_channel::never)
+    }
+
+    /// <https://html.spec.whatwg.org/multipage/#run-a-worker>
+    pub(crate) fn wait_until_resumed(&self) -> bool {
+        let Some(control) = self.shared_worker_control() else {
+            return !self.is_closing();
+        };
+        if !control.wait_until_resumed(&self.closing, self.timers.get()) {
+            self.close();
+            return false;
+        }
+        true
     }
 
     pub(crate) fn runtime_handle(&self) -> ParentRuntime {
@@ -728,6 +784,7 @@ impl WorkerGlobalScope {
                     dedicated.forward_simple_error_at_worker();
                 } else if let Some(shared) = self.downcast::<SharedWorkerGlobalScope>() {
                     shared.forward_simple_error_at_worker();
+                    self.close();
                 }
 
                 // TODO Step 1.2. Run the environment discarding steps for inside settings.
@@ -741,7 +798,7 @@ impl WorkerGlobalScope {
             js::rust::wrappers2::JS_AddInterruptCallback(cx, Some(interrupt_callback));
         }
 
-        if self.is_closing() {
+        if !self.wait_until_resumed() {
             return;
         }
 
@@ -770,9 +827,8 @@ impl WorkerGlobalScope {
             } else if let Some(shared) = self.downcast::<SharedWorkerGlobalScope>() {
                 // Step 11. Enable outside port's port message queue.
                 shared.enable_outside_port_message_queue();
-                // Step 13. If the initial Connect arrived before execution-ready,
-                // queue the global task to fire its connect event now.
-                shared.fire_pending_connect(cx);
+                // Step 13. If is shared is true, then queue a global task on the DOM manipulation task source given worker global scope to fire an event named connect at worker global scope, using MessageEvent, with the data attribute initialized to the empty string, the ports attribute initialized to a new frozen array containing inside port, and the source attribute initialized to inside port.
+                shared.queue_pending_connect_events();
             }
         }
     }
@@ -1203,7 +1259,7 @@ impl WorkerGlobalScope {
     /// in the queue for this worker event-loop.
     /// Returns a boolean indicating whether further events should be processed.
     pub(crate) fn process_event(&self, msg: CommonScriptMsg, cx: &mut JSContext) -> bool {
-        if self.is_closing() {
+        if !self.wait_until_resumed() {
             return false;
         }
 
@@ -1239,7 +1295,14 @@ impl WorkerGlobalScope {
 
         // Step 2. Set workerGlobal's closing flag to true. (This prevents any
         // further tasks from being queued.)
-        self.closing.store(true, Ordering::SeqCst);
+        if !self.closing.swap(true, Ordering::SeqCst) &&
+            let Some(shared) = self.downcast::<SharedWorkerGlobalScope>()
+        {
+            shared.notify_closing();
+        }
+        if let Some(control) = self.shared_worker_control() {
+            control.wake_waiters();
+        }
         self.upcast::<GlobalScope>()
             .task_manager()
             .cancel_all_tasks_and_ignore_future_tasks();
@@ -1315,7 +1378,7 @@ unsafe extern "C" fn interrupt_callback(cx: *mut RawJSContext) -> bool {
     };
 
     // A false response causes the script to terminate.
-    !worker.is_closing()
+    worker.wait_until_resumed()
 }
 
 struct WorkerCspProcessor {

@@ -56,8 +56,7 @@ Sessionx.vim
 # NeoVim
 .nvim.lua
 
-/unminified-js
-/unminified-css
+/unminified
 
 # Layout debugger trace files
 layout_trace*

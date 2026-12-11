@@ -17,7 +17,7 @@ use style::properties::{
 };
 use style::selector_parser::PseudoElement;
 use style::shared_lock::Locked;
-use style::stylesheets::{CssRuleType, Origin, StylesheetInDocument, UrlExtraData};
+use style::stylesheets::{CssRuleType, CssRuleTypes, Origin, StylesheetInDocument, UrlExtraData};
 use style_traits::ParsingMode;
 
 use super::cssrule::CSSRule;
@@ -269,32 +269,32 @@ impl CSSStyleDeclaration {
         }
     }
 
-    fn get_computed_style(&self, no_gc: &NoGC, property: PropertyId) -> DOMString {
+    fn get_computed_style(&self, cx: &mut JSContext, property: PropertyId) -> DOMString {
         match self.owner {
             CSSStyleOwner::CSSRule(..) => {
                 panic!("get_computed_style called on CSSStyleDeclaration with a CSSRule owner")
             },
             CSSStyleOwner::Element(ref element) => {
-                if self.is_empty(no_gc) {
+                if self.is_empty(cx.no_gc()) {
                     return DOMString::new();
                 }
                 let node = element.upcast::<Node>();
                 let addr = node.to_trusted_node_address();
                 node.owner_window()
-                    .resolved_style_query(addr, self.pseudo, property)
+                    .resolved_style_query(cx, addr, self.pseudo, property)
             },
             CSSStyleOwner::Null => DOMString::new(),
         }
     }
 
-    pub(crate) fn get_property_value(&self, no_gc: &NoGC, id: PropertyId) -> DOMString {
+    pub(crate) fn get_property_value(&self, cx: &mut JSContext, id: PropertyId) -> DOMString {
         if matches!(self.owner, CSSStyleOwner::Null) {
             return DOMString::new();
         }
 
         if self.readonly {
             // Readonly style declarations are used for getComputedStyle.
-            return self.get_computed_style(no_gc, id);
+            return self.get_computed_style(cx, id);
         }
 
         let mut string = String::new();
@@ -315,6 +315,19 @@ impl CSSStyleDeclaration {
         priority: DOMString,
     ) -> ErrorResult {
         self.set_property_inner(cx, PotentiallyParsedPropertyId::Parsed(id), value, priority)
+    }
+
+    fn rule_type(&self) -> CssRuleType {
+        match &self.owner {
+            CSSStyleOwner::CSSRule(rule, _)
+                if CssRuleTypes::from(rule.rule_type()).allows_declarations() =>
+            {
+                rule.rule_type()
+            },
+            CSSStyleOwner::CSSRule(_, _) | CSSStyleOwner::Element(_) | CSSStyleOwner::Null => {
+                CssRuleType::Style
+            },
+        }
     }
 
     /// <https://drafts.csswg.org/cssom/#dom-cssstyledeclaration-setproperty>
@@ -350,6 +363,12 @@ impl CSSStyleDeclaration {
                 }
             },
         };
+
+        // Ignore properties that are not allowed in the specific rule type
+        if !id.allowed_in_rule(self.rule_type().into()) {
+            return Ok(());
+        }
+
         let base_url = UrlExtraData(self.owner.base_url().get_arc());
         self.owner.mutate_associated_block(cx, |pdb, changed| {
             // Step 3. If value is the empty string, invoke removeProperty()
@@ -383,7 +402,7 @@ impl CSSStyleDeclaration {
                 Some(window.css_error_reporter()),
                 ParsingMode::DEFAULT,
                 quirks_mode,
-                CssRuleType::Style,
+                self.rule_type(),
             );
 
             // Step 6
@@ -465,14 +484,14 @@ impl CSSStyleDeclarationMethods<crate::script::DomTypeHolder> for CSSStyleDeclar
     }
 
     /// <https://dev.w3.org/csswg/cssom/#dom-cssstyledeclaration-getpropertyvalue>
-    fn GetPropertyValue(&self, no_gc: &NoGC, property: DOMString) -> DOMString {
+    fn GetPropertyValue(&self, cx: &mut JSContext, property: DOMString) -> DOMString {
         if let Some(css_font_face_descriptors) = self.downcast::<CSSFontFaceDescriptors>() {
             css_font_face_descriptors.get_property_value(&property.str())
         } else {
             let Ok(id) = PropertyId::parse_enabled_for_all_content(&property.str()) else {
                 return DOMString::new();
             };
-            self.get_property_value(no_gc, id)
+            self.get_property_value(cx, id)
         }
     }
 
@@ -601,7 +620,7 @@ impl CSSStyleDeclarationMethods<crate::script::DomTypeHolder> for CSSStyleDeclar
                 &base_url,
                 Some(window.css_error_reporter()),
                 quirks_mode,
-                CssRuleType::Style,
+                self.rule_type(),
             );
         });
 

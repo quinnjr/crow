@@ -21,7 +21,6 @@ use style::servo::selector_parser::PseudoElement;
 use style::values::computed::{AlignmentBaseline, BaselineShift};
 use style::values::generics::box_::BaselineShiftKeyword;
 use style::values::specified::align::AlignFlags;
-use style::values::specified::length::compute_unitless_value_as_servo_character_width;
 use style::values::specified::{Display, TextAlignKeyword};
 
 use crate::layout::cell::ArcRefCell;
@@ -30,6 +29,7 @@ use crate::layout::containing_block::{
 };
 use crate::layout::context::LayoutContext;
 use crate::layout::dom::WeakLayoutBox;
+use crate::layout::dom_traversal::NodeAndStyleInfo;
 use crate::layout::flow::float::{
     Clear, FloatBox, FloatSide, PlacementAmongFloats, SequentialLayoutState,
 };
@@ -42,9 +42,7 @@ use crate::layout::fragment_tree::{
     Fragment, FragmentAndLogicalRect, FragmentChildren, FragmentFlags, PhysicalBoxSides,
     PositioningFragment, WithLogicalRect,
 };
-use crate::layout::geom::{
-    AuOrAuto, LogicalRect, LogicalSides, LogicalSides1D, LogicalVec2, PhysicalPoint, PhysicalRect,
-};
+use crate::layout::geom::{AuOrAuto, LogicalRect, LogicalSides, LogicalSides1D, LogicalVec2};
 use crate::layout::layout_box_base::{IndependentFormattingContextLayoutResult, LayoutBoxBase};
 use crate::layout::positioned::{
     AbsolutelyPositionedBox, PositioningContext, PositioningContextLength, StaticPositionRect,
@@ -71,11 +69,59 @@ pub(crate) use root::BoxTree;
 pub(crate) struct BlockFormattingContext {
     pub contents: BlockContainer,
     pub contains_floats: bool,
-    pub is_table_cell: bool,
-    /// This currently drives layouts for textareas as they require sizing based
-    /// on their number of rows. This is only Some for <textarea>s, otherwise it
-    /// is always None.
-    pub textarea_size: Option<TextAreaSize>,
+    pub kind: BlockFormattingContextKind,
+}
+
+// This enum is private in order to require using the `BlockFormattingContextKind`
+// methods. This ensures the right variant gets chosen.
+#[derive(Debug, MallocSizeOf)]
+enum BlockFormattingContextKindInner {
+    /// Block formatting context without special behavior.
+    Normal,
+    /// Block formatting context established by a table cell element
+    /// (`display: table-cell`, not necessarily `<td>` or `<th>`).
+    /// Note the used `display` value for widgets like `<textarea>` and `<input>`
+    /// can't be `table-cell`, so there is no overlap with the other options.
+    TableCell,
+    /// Block formatting context established by a `<textarea>` HTML element.
+    TextArea(TextAreaSize),
+    /// Block formatting context established by an `<input>` HTML element
+    /// with a `type` that suports the `size` attribute.
+    /// The argument is the size determined from that attribute.
+    SizableInput(u32),
+}
+
+#[derive(Debug, MallocSizeOf)]
+pub(crate) struct BlockFormattingContextKind(BlockFormattingContextKindInner);
+
+impl BlockFormattingContextKind {
+    /// Determines the correct kind from the provided info.
+    /// Do not use this for table cells, use [`Self::table_cell()`] instead.
+    #[inline]
+    pub(crate) fn new(info: &NodeAndStyleInfo) -> Self {
+        if let Some(input_size) = info.node.input_size() {
+            Self(BlockFormattingContextKindInner::SizableInput(input_size))
+        } else if let Some(textarea_size) = info.node.textarea_size() {
+            Self(BlockFormattingContextKindInner::TextArea(textarea_size))
+        } else {
+            Self(BlockFormattingContextKindInner::Normal)
+        }
+    }
+
+    /// The block formatting context of a table cell.
+    #[inline]
+    pub(crate) fn table_cell() -> Self {
+        Self(BlockFormattingContextKindInner::TableCell)
+    }
+
+    /// The root formatting context of the document, into which the root element
+    /// participates as a block-level.
+    #[inline]
+    pub(crate) fn root() -> Self {
+        // We don't have any special behavior for the root, so just pick Normal.
+        // However, this method should only be used for the root.
+        Self(BlockFormattingContextKindInner::Normal)
+    }
 }
 
 #[derive(Debug, MallocSizeOf)]
@@ -392,13 +438,13 @@ impl OutsideMarker {
             &LazySize::intrinsic(),
         );
 
-        let max_inline_size = match &layout.fragments {
-            FragmentChildren::Logical(fragments) => fragments
-                .iter()
-                .map(|fragment| fragment.logical_rect.max_inline_position())
-                .max(),
-        }
-        .unwrap_or_default();
+        let max_inline_size = layout
+            .fragments
+            .0
+            .iter()
+            .map(|fragment| fragment.logical_rect.max_inline_position())
+            .max()
+            .unwrap_or_default();
 
         // Position the marker beyond the inline start of the border box list item. This needs to
         // take into account the border and padding of the item.
@@ -411,6 +457,10 @@ impl OutsideMarker {
         // they are the same, but this could change in the future.
         let pbm_of_list_item =
             LayoutStyle::Default(&self.list_item_style).padding_border_margin(containing_block);
+        let content_size = LogicalVec2 {
+            inline: max_inline_size,
+            block: layout.content_block_size,
+        };
         let content_rect = LogicalRect {
             start_corner: LogicalVec2 {
                 inline: -max_inline_size -
@@ -418,10 +468,7 @@ impl OutsideMarker {
                         pbm_of_list_item.padding.inline_start),
                 block: Zero::zero(),
             },
-            size: LogicalVec2 {
-                inline: max_inline_size,
-                block: layout.content_block_size,
-            },
+            size: content_size,
         };
 
         let mut base_fragment_info = BaseFragmentInfo::anonymous();
@@ -432,7 +479,7 @@ impl OutsideMarker {
                 base_fragment_info,
                 style.clone(),
                 layout.fragments,
-                content_rect.as_physical_deprecated(containing_block),
+                content_size.to_physical_size(containing_block.style.writing_mode),
                 PhysicalBoxSides::zero(),
                 layout.specific_layout_info,
             )
@@ -447,7 +494,9 @@ impl OutsideMarker {
         node: &ServoLayoutNode,
         new_style: &ServoArc<ComputedValues>,
     ) {
-        self.list_item_style = node.parent_style(context);
+        self.list_item_style = node
+            .parent_style(context)
+            .expect("::marker must have an originatign element");
         self.context.repair_style(context, node, new_style);
     }
 }
@@ -530,10 +579,8 @@ impl BlockFormattingContext {
             flow_layout.collapsible_margins_in_children.end.solve() +
             clearance.unwrap_or_default();
 
-        let intrinsic_block_size = self
-            .textarea_size
-            .as_ref()
-            .and_then(|textarea_size| {
+        let intrinsic_block_size = (|| match &self.kind.0 {
+            BlockFormattingContextKindInner::TextArea(textarea_size) => {
                 // Use the "textarea effective height" as the intrinsic block size.
                 //
                 // <https://html.spec.whatwg.org/multipage/#textarea-effective-height>
@@ -547,18 +594,20 @@ impl BlockFormattingContext {
                     get_font_for_first_font_for_style(style, &layout_context.font_context)?;
                 let line_height = line_height(
                     style,
-                    font_ref.metrics(),
+                    font_ref.horizontal_metrics(),
                     &InlineContainerStateFlags::empty(),
                 );
                 let rows = i32::try_from(textarea_size.rows).unwrap_or(i32::MAX);
                 Some(line_height * rows)
-            })
-            .unwrap_or(content_block_size);
+            },
+            _ => None,
+        })()
+        .unwrap_or(content_block_size);
 
         let mut apply_align_content = || {
             // Don't handle `align-content` for table cells, since at this point we still
             // don't know how tall they will be. It's instead handled during table layout.
-            if self.is_table_cell {
+            if self.is_table_cell() {
                 return;
             }
             // Also no need to do anything for the initial containing block.
@@ -591,15 +640,16 @@ impl BlockFormattingContext {
 
             // Create an `AnonymousFragment` that contains the fragments of the contents,
             // and place it as desired.
+            let align_fragment_size = LogicalVec2 {
+                inline: containing_block.inline_size(),
+                block: content_block_size,
+            };
             let align_fragment_rect = LogicalRect {
                 start_corner: LogicalVec2 {
                     inline: Au::zero(),
                     block: align_offset,
                 },
-                size: LogicalVec2 {
-                    inline: containing_block.inline_size(),
-                    block: content_block_size,
-                },
+                size: align_fragment_size,
             };
             positioning_context.adjust_static_position_of_hoisted_fragments(
                 &align_fragment_rect,
@@ -608,11 +658,12 @@ impl BlockFormattingContext {
             );
             let align_fragment = PositioningFragment::new_anonymous(
                 base.style.clone(),
-                align_fragment_rect.as_physical_deprecated(containing_block),
+                align_fragment_size,
                 std::mem::take(&mut flow_layout.fragments),
                 false, /* is_line_box */
             );
-            flow_layout.fragments = FragmentChildren::Logical(vec![WithLogicalRect::new(
+            flow_layout.baselines = flow_layout.baselines.offset(align_offset);
+            flow_layout.fragments = FragmentChildren(vec![WithLogicalRect::new(
                 Fragment::Positioning(align_fragment),
                 align_fragment_rect,
             )]);
@@ -646,7 +697,7 @@ impl BlockFormattingContext {
             // - On buttons, it behaves as `safe center`.
             //   See <https://github.com/w3c/csswg-drafts/issues/14190>.
             // - Otherwise behaves as `start`.
-            AlignFlags::NORMAL if self.is_table_cell => match base.style.get_baseline_shift() {
+            AlignFlags::NORMAL if self.is_table_cell() => match base.style.get_baseline_shift() {
                 BaselineShift::Keyword(BaselineShiftKeyword::Top) => ContentAlignment::Start,
                 BaselineShift::Keyword(BaselineShiftKeyword::Bottom) => ContentAlignment::SafeEnd,
                 _ => match base.style.get_alignment_baseline() {
@@ -710,6 +761,11 @@ impl BlockFormattingContext {
     pub(crate) fn inline_formatting_context(&self) -> Option<&InlineFormattingContext> {
         self.contents.inline_formatting_context()
     }
+
+    #[inline]
+    pub(crate) fn is_table_cell(&self) -> bool {
+        matches!(self.kind.0, BlockFormattingContextKindInner::TableCell)
+    }
 }
 
 impl ComputeInlineContentSizes for BlockFormattingContext {
@@ -718,23 +774,34 @@ impl ComputeInlineContentSizes for BlockFormattingContext {
         layout_context: &LayoutContext,
         constraint_space: &ConstraintSpace,
     ) -> InlineContentSizesResult {
-        if let Some(textarea_size) = &self.textarea_size {
+        let from_input_size = |size: u32| {
+            // This applies the *converting a character width to pixels* algorithm
+            // as specified in HTML5 § 14.5.4.
+            // FIXME(#4378): Implement the calculation of average character width for
+            //               textual input correctly.
+            let reference_font_size = constraint_space.style.get_font().font_size.computed_size();
+            let average_advance = reference_font_size * 0.5;
+            let max_advance = reference_font_size;
+            let intrinsic_size = (average_advance * (size as f32 - 1.0) + max_advance).finite();
+            InlineContentSizesResult {
+                sizes: Au::from(intrinsic_size).into(),
+                depends_on_block_constraints: false,
+            }
+        };
+        match self.kind.0 {
+            BlockFormattingContextKindInner::SizableInput(size) => from_input_size(size),
             // TODO(mttr) ServoCharacterWidth uses the size math for <input type="text">, but
             // the math for <textarea> is a little different since we need to take
             // scrollbar size into consideration (but we don't have a scrollbar yet!)
             //
             // <https://html.spec.whatwg.org/multipage/#textarea-effective-width>
-            let effective_width = compute_unitless_value_as_servo_character_width(
-                textarea_size.columns as f32,
-                constraint_space.style.get_font().font_size.computed_size(),
-            );
-            return InlineContentSizesResult {
-                sizes: Au::from(effective_width).into(),
-                depends_on_block_constraints: false,
-            };
+            BlockFormattingContextKindInner::TextArea(ref textarea_size) => {
+                from_input_size(textarea_size.columns)
+            },
+            _ => self
+                .contents
+                .compute_inline_content_sizes(layout_context, constraint_space),
         }
-        self.contents
-            .compute_inline_content_sizes(layout_context, constraint_space)
     }
 }
 
@@ -1033,8 +1100,8 @@ fn layout_block_level_children(
         ),
     };
 
-    let depends_on_block_constraints = fragments.fragments().any(|fragment| {
-        fragment.base().is_some_and(|base| {
+    let depends_on_block_constraints = fragments.0.iter().any(|fragment| {
+        fragment.fragment.base().is_some_and(|base| {
             base.flags.contains(
                 FragmentFlags::SIZE_DEPENDS_ON_BLOCK_CONSTRAINTS_AND_CAN_BE_CHILD_OF_FLEX_ITEM,
             )
@@ -1104,7 +1171,7 @@ fn layout_block_level_children_maybe_in_parallel(
             fragment
         })
         .collect();
-    FragmentChildren::Logical(fragments)
+    FragmentChildren(fragments)
 }
 
 fn layout_block_level_children_sequentially(
@@ -1132,7 +1199,7 @@ fn layout_block_level_children_sequentially(
             )
         })
         .collect();
-    FragmentChildren::Logical(fragments)
+    FragmentChildren(fragments)
 }
 
 fn layout_block_level_child(
@@ -1357,6 +1424,10 @@ impl IndependentFormattingContext {
             effective_margin_inline_start,
         } = solve_margins(containing_block, &pbm, inline_size, justify_self);
 
+        let content_size = LogicalVec2 {
+            block: block_size,
+            inline: inline_size,
+        };
         let content_rect = LogicalRect {
             start_corner: LogicalVec2 {
                 block: pbm.padding.block_start + pbm.border.block_start,
@@ -1364,10 +1435,7 @@ impl IndependentFormattingContext {
                     pbm.border.inline_start +
                     effective_margin_inline_start,
             },
-            size: LogicalVec2 {
-                block: block_size,
-                inline: inline_size,
-            },
+            size: content_size,
         };
 
         let block_margins_collapsed_with_children = CollapsedBlockMargins::from_margin(&margin);
@@ -1383,7 +1451,7 @@ impl IndependentFormattingContext {
             base_fragment_info,
             self.base.style.clone(),
             layout.fragments,
-            content_rect.as_physical_deprecated(containing_block),
+            content_size.to_physical_size(containing_block_writing_mode),
             PhysicalBoxSides::from_pbm(&pbm, margin, containing_block_writing_mode),
             layout.specific_layout_info,
         )
@@ -1764,7 +1832,7 @@ impl IndependentFormattingContext {
             base_fragment_info,
             style.clone(),
             layout.fragments,
-            content_rect.as_physical_deprecated(containing_block),
+            content_size.to_physical_size(containing_block_writing_mode),
             PhysicalBoxSides::from_pbm(&pbm, margin, containing_block_writing_mode),
             layout.specific_layout_info,
         )
@@ -2359,9 +2427,6 @@ impl<'container> PlacementState<'container> {
                     block: self.current_margin.solve() + self.current_block_direction_position,
                 };
                 fragment.logical_rect.start_corner += offset;
-                box_fragment.base.translate_rect(
-                    offset.to_physical_size(self.containing_block.style.writing_mode),
-                );
 
                 if fragment_block_margins.collapsed_through {
                     // `fragment_block_size` is typically zero when collapsing through,
@@ -2396,6 +2461,7 @@ impl<'container> PlacementState<'container> {
                     self.current_block_direction_position + self.current_margin.solve();
                 fragment.logical_rect = sequential_layout_state.place_float_fragment(
                     box_fragment,
+                    &fragment.logical_rect,
                     self.containing_block,
                     self.start_margin,
                     block_offset_from_containing_block_top,
@@ -2558,7 +2624,6 @@ impl IndependentFormattingContext {
             size: logical_content_size,
         };
         let content_size = logical_content_size.to_physical_size(container_writing_mode);
-        let physical_content_rect = PhysicalRect::new(PhysicalPoint::zero(), content_size);
 
         let mut base_fragment_info = self.base_fragment_info();
         if content_box_sizes_and_pbm.depends_on_block_constraints {
@@ -2574,7 +2639,7 @@ impl IndependentFormattingContext {
             base_fragment_info,
             style.clone(),
             fragments,
-            physical_content_rect,
+            content_size,
             PhysicalBoxSides::from_pbm(pbm, margin, container_writing_mode),
             specific_layout_info,
         );
