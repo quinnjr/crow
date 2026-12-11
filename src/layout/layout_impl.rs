@@ -1659,7 +1659,16 @@ impl LayoutThread {
         let mut paint_timing_handler = self.paint_timing_handler.borrow_mut();
         // This ensures that we only create the PaintTimingHandler once per layout thread.
         let paint_timing_handler = match paint_timing_handler.as_mut() {
-            Some(paint_timing_handler) => paint_timing_handler,
+            Some(paint_timing_handler) => {
+                // The viewport may have been resized since the last display list.
+                paint_timing_handler.set_viewport_size(
+                    stacking_context_tree
+                        .paint_info
+                        .viewport_details
+                        .layout_size(),
+                );
+                paint_timing_handler
+            },
             None => {
                 *paint_timing_handler = Some(PaintTimingHandler::new(
                     stacking_context_tree

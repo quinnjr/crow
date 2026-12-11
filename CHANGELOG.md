@@ -286,6 +286,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   after a click or scroll halted it reported the last candidate again, and a
   frame that painted nothing larger dropped the current candidate, so a smaller
   element painted later was reported as the largest.
+- Largest Contentful Paint measures paints against the current viewport, not
+  the size it had at the first paint, so content a resize brings into view is
+  reported. A document that is not eligible for paint timing, such as a
+  cross-origin iframe, no longer keeps a record of every visible image and text
+  element from every frame it renders.
 - The incremental WebVTT parser (`parse` in chunks; track loading uses
   `parse_sync` on the whole file and was not affected) gives the same cues as
   parsing at once. A CRLF split between two chunks no longer ends the cue

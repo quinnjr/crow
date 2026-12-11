@@ -211,6 +211,11 @@ impl PaintTimingHandler {
         }
     }
 
+    /// Sets the size of the viewport that paints are measured against.
+    pub(crate) fn set_viewport_size(&mut self, viewport_size: LayoutSize) {
+        self.viewport_rect = LayoutRect::from_size(viewport_size);
+    }
+
     /// Marks the current display list as containing a paintable item.
     pub(crate) fn mark_document_is_paintable(&mut self) {
         self.is_document_paintable = true;
@@ -732,7 +737,11 @@ impl PaintTimingHandler {
 
         // Step 1. If the document's browsing context is not paint-timing
         // eligible, return.
+        // Note: Every display list build records the visible images and text
+        // again, so drop this build's records instead of letting them pile up.
         if !paint_timing_eligible {
+            self.images_pending_rendering.clear();
+            self.elements_with_pending_rendered_text.clear();
             return PaintTimingReport::default();
         }
 
@@ -817,5 +826,41 @@ impl PaintTimingHandler {
     /// Takes the new candidate, so that script stores each candidate once.
     pub(crate) fn take_new_largest_contentful_paint_candidate(&mut self) -> Option<LCPCandidate> {
         self.new_lcp_candidate.take()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use webrender_api::units::{LayoutRect, LayoutSize, LayoutVector2D};
+
+    use super::PaintTimingHandler;
+    use crate::geometry::FastLayoutTransform;
+
+    fn append_visible_image(handler: &mut PaintTimingHandler) {
+        let rect = LayoutRect::from_size(LayoutSize::new(50., 50.));
+        handler.append_image_record(
+            None,
+            rect,
+            rect,
+            FastLayoutTransform::Offset(LayoutVector2D::zero()),
+            None,
+            None,
+            None,
+            None,
+        );
+    }
+
+    /// Every display list build records each visible image again, so a document that is
+    /// not eligible for paint timing must not keep them: an animating cross-origin
+    /// iframe would otherwise grow the list every frame for its whole lifetime.
+    #[test]
+    fn frames_not_eligible_for_paint_timing_keep_no_pending_records() {
+        let mut handler = PaintTimingHandler::new(LayoutSize::new(500., 500.));
+        for _ in 0..3 {
+            append_visible_image(&mut handler);
+            handler.mark_paint_timing(false, false);
+        }
+        assert!(handler.images_pending_rendering.is_empty());
+        assert!(handler.elements_with_pending_rendered_text.is_empty());
     }
 }
