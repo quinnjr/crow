@@ -4,21 +4,21 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
 use js::typedarray::{Float32, HeapFloat32Array};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::trace::RootedTraceableBox;
-use webxr_api::{ApiSpace, View};
 
-use crate::dom::bindings::buffer_source::HeapBufferSource;
-use crate::dom::bindings::codegen::Bindings::XRViewBinding::{XREye, XRViewMethods};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
-use crate::dom::xrrigidtransform::XRRigidTransform;
-use crate::dom::xrsession::{BaseSpace, BaseTransform, XRSession, cast_transform};
+use crate::script::dom::bindings::buffer_source::HeapBufferSource;
+use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::{XREye, XRViewMethods};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::xrsession::{BaseSpace, BaseTransform, XRSession, cast_transform};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::webxr_api::{ApiSpace, View};
 
 #[dom_struct]
 pub(crate) struct XRView {
@@ -88,7 +88,7 @@ impl XRView {
     }
 }
 
-impl XRViewMethods<crate::DomTypeHolder> for XRView {
+impl XRViewMethods<crate::script::DomTypeHolder> for XRView {
     /// <https://immersive-web.github.io/webxr/#dom-xrview-eye>
     fn Eye(&self) -> XREye {
         self.eye

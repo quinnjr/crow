@@ -4,20 +4,20 @@
 
 use std::fmt;
 
-use dom_struct::dom_struct;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
+use crow_macros::dom_struct;
 
-use crate::dom::bindings::codegen::Bindings::TrustedScriptURLBinding::TrustedScriptURLMethods;
-use crate::dom::bindings::codegen::UnionTypes::TrustedScriptURLOrUSVString;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::trustedtypes::trustedtypepolicy::TrustedType;
-use crate::dom::trustedtypes::trustedtypepolicyfactory::{
+use crate::script::dom::bindings::codegen::Bindings::TrustedScriptURLBinding::TrustedScriptURLMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptURLOrUSVString;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::trustedtypes::trustedtypepolicy::TrustedType;
+use crate::script::dom::trustedtypes::trustedtypepolicyfactory::{
     DEFAULT_SCRIPT_SINK_GROUP, TrustedTypePolicyFactory,
 };
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub struct TrustedScriptURL {
@@ -77,7 +77,7 @@ impl fmt::Display for TrustedScriptURL {
     }
 }
 
-impl TrustedScriptURLMethods<crate::DomTypeHolder> for TrustedScriptURL {
+impl TrustedScriptURLMethods<crate::script::DomTypeHolder> for TrustedScriptURL {
     /// <https://www.w3.org/TR/trusted-types/#trustedscripturl-stringification-behavior>
     fn Stringifier(&self) -> DOMString {
         self.data.clone().root()

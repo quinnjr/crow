@@ -4,33 +4,35 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::generic_channel::{GenericSend, GenericSender};
-use storage_traits::indexeddb::{AsyncSchemaOperation, IndexedDBThreadMsg, KeyPath, SyncOperation};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
-use crate::dom::bindings::codegen::Bindings::IDBDatabaseBinding::{
+use crate::base::generic_channel::{GenericSend, GenericSender};
+use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::{
     IDBDatabaseMethods, IDBObjectStoreParameters, IDBTransactionOptions,
 };
-use crate::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
-use crate::dom::bindings::codegen::UnionTypes::StringOrStringSequence;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::domstringlist::DOMStringList;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::idbobjectstore::{IDBObjectStore, IDBObjectStoreAbortState};
-use crate::dom::indexeddb::idbtransaction::IDBTransaction;
-use crate::dom::indexeddb::idbversionchangeevent::IDBVersionChangeEvent;
-use crate::dom::indexeddb::key::is_valid_key_path;
+use crate::script::dom::bindings::codegen::Bindings::IDBTransactionBinding::IDBTransactionMode;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrStringSequence;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::domstringlist::DOMStringList;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::idbobjectstore::{IDBObjectStore, IDBObjectStoreAbortState};
+use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
+use crate::script::dom::indexeddb::idbversionchangeevent::IDBVersionChangeEvent;
+use crate::script::dom::indexeddb::key::is_valid_key_path;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::storage_traits::indexeddb::{
+    AsyncSchemaOperation, IndexedDBThreadMsg, KeyPath, SyncOperation,
+};
 
 #[dom_struct]
 pub struct IDBDatabase {
@@ -212,7 +214,7 @@ impl IDBDatabase {
     }
 }
 
-impl IDBDatabaseMethods<crate::DomTypeHolder> for IDBDatabase {
+impl IDBDatabaseMethods<crate::script::DomTypeHolder> for IDBDatabase {
     /// <https://w3c.github.io/IndexedDB/#dom-idbdatabase-transaction>
     fn Transaction(
         &self,

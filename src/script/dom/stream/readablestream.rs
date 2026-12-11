@@ -9,7 +9,7 @@ use std::collections::VecDeque;
 use std::ptr::{self};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{Heap, JSObject};
@@ -21,57 +21,57 @@ use js::rust::{
 };
 use js::typedarray::{ArrayBufferViewU8, Uint8};
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::id::{MessagePortId, MessagePortIndex};
-use servo_constellation_traits::MessagePortImpl;
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::id::{MessagePortId, MessagePortIndex};
+use crate::constellation_traits::MessagePortImpl;
 
-use crate::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategy;
-use crate::dom::bindings::codegen::Bindings::ReadableStreamBinding::{
+use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategy;
+use crate::script::dom::bindings::codegen::Bindings::ReadableStreamBinding::{
     ReadableStreamGetReaderOptions, ReadableStreamMethods, ReadableStreamReaderMode,
     ReadableWritablePair, StreamPipeOptions,
 };
-use script_bindings::str::DOMString;
-use crate::dom::domexception::{DOMErrorName, DOMException};
-use crate::dom::encoding::textdecoderstream::TextDecoderStream;
-use script_bindings::codegen::GenericBindings::TextDecoderStreamBinding::TextDecoderStreamMethods;
-use script_bindings::conversions::{is_array_like, StringificationBehavior};
-use crate::dom::bindings::callback::RootedCallback;
-use crate::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategySize;
-use crate::dom::abortsignal::{AbortAlgorithm, AbortSignal};
-use crate::dom::bindings::codegen::Bindings::ReadableStreamDefaultReaderBinding::ReadableStreamDefaultReaderMethods;
-use crate::dom::bindings::codegen::Bindings::ReadableStreamDefaultControllerBinding::ReadableStreamDefaultController_Binding::ReadableStreamDefaultControllerMethods;
-use crate::dom::bindings::codegen::Bindings::UnderlyingSourceBinding::UnderlyingSource as JsUnderlyingSource;
-use crate::dom::bindings::conversions::{ConversionBehavior, ConversionResult, get_property, get_property_jsval};
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible};
-use crate::dom::bindings::codegen::GenericBindings::WritableStreamDefaultWriterBinding::WritableStreamDefaultWriter_Binding::WritableStreamDefaultWriterMethods;
-use crate::dom::stream::writablestream::WritableStream;
-use crate::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultReaderOrReadableStreamBYOBReader as ReadableStreamReader;
-use crate::dom::bindings::reflector::DomGlobal;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use crate::dom::bindings::root::{DomRoot, MutNullableDom, Dom};
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::stream::byteteeunderlyingsource::{ByteTeeCancelAlgorithm, ByteTeePullAlgorithm, ByteTeeUnderlyingSource};
-use crate::dom::stream::countqueuingstrategy::{extract_high_water_mark, extract_size_algorithm};
-use crate::dom::stream::readablestreamgenericreader::ReadableStreamGenericReader;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{wait_for_all_promise, Promise, RootedPromise, TracedPromise};
-use crate::dom::stream::readablebytestreamcontroller::ReadableByteStreamController;
-use crate::dom::stream::readablestreambyobreader::ReadableStreamBYOBReader;
-use crate::dom::stream::readablestreamdefaultcontroller::ReadableStreamDefaultController;
-use crate::dom::stream::readablestreamdefaultreader::{ReadRequest, ReadableStreamDefaultReader};
-use crate::dom::stream::defaultteeunderlyingsource::DefaultTeeCancelAlgorithm;
-use crate::dom::types::DefaultTeeUnderlyingSource;
-use crate::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
-use crate::dom::stream::writablestreamdefaultwriter::WritableStreamDefaultWriter;
-use script_bindings::codegen::GenericBindings::MessagePortBinding::MessagePortMethods;
-use crate::dom::messageport::MessagePort;
-use crate::realms::{enter_auto_realm};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::bindings::transferable::Transferable;
-use script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::str::DOMString;
+use crate::script::dom::domexception::{DOMErrorName, DOMException};
+use crate::script::dom::encoding::textdecoderstream::TextDecoderStream;
+use crate::script_bindings::codegen::GenericBindings::TextDecoderStreamBinding::TextDecoderStreamMethods;
+use crate::script_bindings::conversions::{is_array_like, StringificationBehavior};
+use crate::script::dom::bindings::callback::RootedCallback;
+use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategySize;
+use crate::script::dom::abortsignal::{AbortAlgorithm, AbortSignal};
+use crate::script::dom::bindings::codegen::Bindings::ReadableStreamDefaultReaderBinding::ReadableStreamDefaultReaderMethods;
+use crate::script::dom::bindings::codegen::Bindings::ReadableStreamDefaultControllerBinding::ReadableStreamDefaultController_Binding::ReadableStreamDefaultControllerMethods;
+use crate::script::dom::bindings::codegen::Bindings::UnderlyingSourceBinding::UnderlyingSource as JsUnderlyingSource;
+use crate::script::dom::bindings::conversions::{ConversionBehavior, ConversionResult, get_property, get_property_jsval};
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::codegen::GenericBindings::WritableStreamDefaultWriterBinding::WritableStreamDefaultWriter_Binding::WritableStreamDefaultWriterMethods;
+use crate::script::dom::stream::writablestream::WritableStream;
+use crate::script::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultReaderOrReadableStreamBYOBReader as ReadableStreamReader;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom, Dom};
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::stream::byteteeunderlyingsource::{ByteTeeCancelAlgorithm, ByteTeePullAlgorithm, ByteTeeUnderlyingSource};
+use crate::script::dom::stream::countqueuingstrategy::{extract_high_water_mark, extract_size_algorithm};
+use crate::script::dom::stream::readablestreamgenericreader::ReadableStreamGenericReader;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{wait_for_all_promise, Promise, RootedPromise, TracedPromise};
+use crate::script::dom::stream::readablebytestreamcontroller::ReadableByteStreamController;
+use crate::script::dom::stream::readablestreambyobreader::ReadableStreamBYOBReader;
+use crate::script::dom::stream::readablestreamdefaultcontroller::ReadableStreamDefaultController;
+use crate::script::dom::stream::readablestreamdefaultreader::{ReadRequest, ReadableStreamDefaultReader};
+use crate::script::dom::stream::defaultteeunderlyingsource::DefaultTeeCancelAlgorithm;
+use crate::script::dom::types::DefaultTeeUnderlyingSource;
+use crate::script::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
+use crate::script::dom::stream::writablestreamdefaultwriter::WritableStreamDefaultWriter;
+use crate::script_bindings::codegen::GenericBindings::MessagePortBinding::MessagePortMethods;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::realms::{enter_auto_realm};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 use super::readablestreambyobreader::ReadIntoRequest;
-use crate::dom::bindings::buffer_source::{HeapBufferSource, create_buffer_source};
+use crate::script::dom::bindings::buffer_source::{HeapBufferSource, create_buffer_source};
 
 /// State Machine for `PipeTo`.
 #[derive(Clone, Debug, Default, MallocSizeOf, PartialEq)]
@@ -333,7 +333,7 @@ impl Callback for PipeTo {
                     if !result.is_object() {
                         false
                     } else {
-                        is_array_like::<crate::DomTypeHolder>(cx, result)
+                        is_array_like::<crate::script::DomTypeHolder>(cx, result)
                     }
                 };
 
@@ -2119,7 +2119,7 @@ impl ReadableStream {
     }
 }
 
-impl ReadableStreamMethods<crate::DomTypeHolder> for ReadableStream {
+impl ReadableStreamMethods<crate::script::DomTypeHolder> for ReadableStream {
     /// <https://streams.spec.whatwg.org/#rs-constructor>
     fn Constructor(
         cx: &mut JSContext,

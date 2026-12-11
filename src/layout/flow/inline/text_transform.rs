@@ -11,23 +11,23 @@
 //! IFC text and vice-versa.
 
 use arrayvec::ArrayVec;
+use crow_macros::MallocSizeOf;
 use icu_casemap::CaseMapper;
 use icu_casemap::options::TitlecaseOptions;
 use icu_locale_core::LanguageIdentifier;
 use icu_properties::props::{EnumeratedProperty, GeneralCategory, GeneralCategoryGroup};
 use icu_segmenter::WordSegmenter;
 use icu_segmenter::options::WordBreakInvariantOptions;
-use malloc_size_of_derive::MallocSizeOf;
-#[cfg(test)]
-use servo_base::text::AssumeUnder4GB;
-use servo_base::text::Utf32CodeUnits;
 use style::computed_values::_webkit_text_security::T as WebKitTextSecurity;
 use style::computed_values::white_space_collapse::T as WhiteSpaceCollapse;
 use style::properties::ComputedValues;
 use style::values::specified::text::{TextTransform, TextTransformCase};
 use writeable::Writeable;
 
-use crate::flow::inline::construct::InlineFormattingContextBuilder;
+#[cfg(test)]
+use crate::base::text::AssumeUnder4GB;
+use crate::base::text::Utf32CodeUnits;
+use crate::layout::flow::inline::construct::InlineFormattingContextBuilder;
 
 /// <https://github.com/rust-lang/rust/blob/1.97.1/library/core/src/char/mod.rs#L523>
 ///

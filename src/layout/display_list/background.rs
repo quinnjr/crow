@@ -17,8 +17,8 @@ use style::values::specified::background::{
 use webrender_api::{self as wr, units};
 use wr::ClipChainId;
 
-use crate::display_list::{DisplayListBuilder, TraversalState};
-use crate::replaced::NaturalSizes;
+use crate::layout::display_list::{DisplayListBuilder, TraversalState};
+use crate::layout::replaced::NaturalSizes;
 
 pub(super) struct BackgroundLayer {
     pub common: wr::CommonItemProperties,

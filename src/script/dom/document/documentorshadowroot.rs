@@ -6,34 +6,34 @@ use std::collections::HashSet;
 use std::ffi::c_void;
 use std::fmt;
 
-use embedder_traits::UntrustedNodeAddress;
 use js::context::JSContext;
-use layout_api::HitTestFlags;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::error::{Error, ErrorResult};
 use servo_arc::Arc;
-use servo_config::pref;
 use style::media_queries::MediaList;
 use style::shared_lock::{SharedRwLock as StyleSharedRwLock, SharedRwLockReadGuard};
 use style::stylesheets::scope_rule::ImplicitScopeRoot;
 use style::stylesheets::{Stylesheet, StylesheetContents};
 use webrender_api::units::LayoutPoint;
 
-use crate::css::stylesheet_set::StylesheetSetRef;
-use crate::dom::Document;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::css::stylesheetlist::StyleSheetListOwner;
-use crate::dom::customelementregistry::CustomElementRegistry;
-use crate::dom::element::Element;
-use crate::dom::node::{self, Node};
-use crate::dom::types::{CSSStyleSheet, EventTarget, ShadowRoot};
-use crate::dom::window::Window;
+use crate::config::pref;
+use crate::embedder_traits::UntrustedNodeAddress;
+use crate::layout_api::HitTestFlags;
+use crate::script::css::stylesheet_set::StylesheetSetRef;
+use crate::script::dom::Document;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::css::stylesheetlist::StyleSheetListOwner;
+use crate::script::dom::customelementregistry::CustomElementRegistry;
+use crate::script::dom::element::Element;
+use crate::script::dom::node::{self, Node};
+use crate::script::dom::types::{CSSStyleSheet, EventTarget, ShadowRoot};
+use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::error::{Error, ErrorResult};
 
 /// Stylesheet could be constructed by a CSSOM object CSSStylesheet or parsed
 /// from HTML element such as `<style>` or `<link>`.
@@ -80,7 +80,7 @@ pub(crate) struct ServoStylesheetInDocument {
 // Stylo's version of MallocSizeOf.
 impl stylo_malloc_size_of::MallocSizeOf for ServoStylesheetInDocument {
     fn size_of(&self, ops: &mut stylo_malloc_size_of::MallocSizeOfOps) -> usize {
-        <ServoStylesheetInDocument as malloc_size_of::MallocSizeOf>::size_of(self, ops)
+        <ServoStylesheetInDocument as crate::malloc_size_of::MallocSizeOf>::size_of(self, ops)
     }
 }
 

@@ -3,21 +3,21 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::CharacterDataBinding::CharacterDataMethods;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::Node;
-use crate::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::execcommand::commands::insertparagraph::execute_insert_paragraph_command;
-use crate::dom::execcommand::contenteditable::selection::SelectionDeletionStripWrappers;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::Node;
+use crate::script::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::execcommand::commands::insertparagraph::execute_insert_paragraph_command;
+use crate::script::dom::execcommand::contenteditable::selection::SelectionDeletionStripWrappers;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-inserttext-command>
 pub(crate) fn execute_insert_text_command(

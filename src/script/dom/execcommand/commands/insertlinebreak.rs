@@ -3,24 +3,24 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::str::DOMString;
 use style::values::specified::WhiteSpaceCollapse;
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::execcommand::contenteditable::node::{
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::contenteditable::node::{
     NodeOrString, is_allowed_child, move_preserving_ranges,
 };
-use crate::dom::execcommand::contenteditable::selection::SelectionDeletionStripWrappers;
-use crate::dom::html::htmlpreelement::HTMLPreElement;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::execcommand::contenteditable::selection::SelectionDeletionStripWrappers;
+use crate::script::dom::html::htmlpreelement::HTMLPreElement;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::str::DOMString;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-insertlinebreak-command>
 pub(crate) fn execute_insert_line_break_command(

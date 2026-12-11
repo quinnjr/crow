@@ -2,27 +2,27 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::TextTrackListBinding::TextTrackListMethods;
-use crate::dom::bindings::codegen::UnionTypes::VideoTrackOrAudioTrackOrTextTrack;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, UnrootedDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlmediaelement::HTMLMediaElement;
-use crate::dom::html::htmltrackelement::HTMLTrackElement;
-use crate::dom::node::node::Node;
-use crate::dom::texttrack::TextTrack;
-use crate::dom::texttrackcue::TextTrackCue;
-use crate::dom::trackevent::TrackEvent;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::TextTrackListBinding::TextTrackListMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::VideoTrackOrAudioTrackOrTextTrack;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, UnrootedDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
+use crate::script::dom::html::htmltrackelement::HTMLTrackElement;
+use crate::script::dom::node::node::Node;
+use crate::script::dom::texttrack::TextTrack;
+use crate::script::dom::texttrackcue::TextTrackCue;
+use crate::script::dom::trackevent::TrackEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct TextTrackList {
@@ -159,7 +159,7 @@ impl TextTrackList {
     }
 }
 
-impl TextTrackListMethods<crate::DomTypeHolder> for TextTrackList {
+impl TextTrackListMethods<crate::script::DomTypeHolder> for TextTrackList {
     /// <https://html.spec.whatwg.org/multipage/#dom-texttracklist-length>
     fn Length(&self, no_gc: &NoGC) -> u32 {
         // > The length attribute of a TextTrackList object must return

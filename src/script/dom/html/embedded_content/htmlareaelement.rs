@@ -7,33 +7,33 @@ use std::default::Default;
 use std::rc::Rc;
 use std::{f32, str};
 
+use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
-use dom_struct::dom_struct;
 use euclid::default::Point2D;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use script_bindings::cell::DomRefCell;
 use style::attr::AttrValue;
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::HTMLAreaElementBinding::HTMLAreaElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::document::Document;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element, reflect_referrer_policy_attribute};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::links::htmlhyperlinkelementutils::{
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::script::dom::bindings::codegen::Bindings::HTMLAreaElementBinding::HTMLAreaElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::document::Document;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element, reflect_referrer_policy_attribute};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::links::htmlhyperlinkelementutils::{
     HyperlinkElement, HyperlinkElementTraits,
 };
-use crate::dom::html::links::relations::LinkRelations;
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::html::links::relations::LinkRelations;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script_bindings::cell::DomRefCell;
 
 #[derive(Debug, PartialEq)]
 pub enum Area {
@@ -378,7 +378,7 @@ impl VirtualMethods for HTMLAreaElement {
     }
 }
 
-impl HTMLAreaElementMethods<crate::DomTypeHolder> for HTMLAreaElement {
+impl HTMLAreaElementMethods<crate::script::DomTypeHolder> for HTMLAreaElement {
     // https://html.spec.whatwg.org/multipage/#attr-hyperlink-target
     make_getter!(Target, "target");
 

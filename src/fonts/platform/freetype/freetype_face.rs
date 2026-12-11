@@ -8,7 +8,6 @@ use std::ptr;
 use std::sync::Arc;
 
 use app_units::Au;
-use fonts_traits::FontData;
 use freetype_sys::{
     FT_Done_Face, FT_Done_MM_Var, FT_F26Dot6, FT_FACE_FLAG_COLOR, FT_FACE_FLAG_FIXED_SIZES,
     FT_FACE_FLAG_SCALABLE, FT_Face, FT_FaceRec, FT_Fixed, FT_Get_MM_Var, FT_HAS_MULTIPLE_MASTERS,
@@ -19,7 +18,8 @@ use freetype_sys::{
 use memmap2::Mmap;
 use webrender_api::{FontHinting, FontVariation};
 
-use crate::platform::freetype::library_handle::FreeTypeLibraryHandle;
+use crate::fonts::platform::freetype::library_handle::FreeTypeLibraryHandle;
+use crate::fonts_traits::FontData;
 
 /// The fallback hinting style to use when there is no user-specified default
 /// hinting style.
@@ -216,7 +216,7 @@ impl FreeTypeFace {
     ) -> Result<Vec<FontVariation>, &'static str> {
         if !unsafe { FT_HAS_MULTIPLE_MASTERS(self.as_ptr()) } ||
             variations.is_empty() ||
-            !servo_config::pref!(layout_css_font_variations_enabled)
+            !crate::config::pref!(layout_css_font_variations_enabled)
         {
             // Nothing to do
             return Ok(vec![]);

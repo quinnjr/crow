@@ -4,23 +4,23 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::root::DomRoot;
 
-use crate::dom::abortsignal::AbortAlgorithm;
-use crate::dom::bindings::codegen::Bindings::CloseWatcherBinding::{
+use crate::script::dom::abortsignal::AbortAlgorithm;
+use crate::script::dom::bindings::codegen::Bindings::CloseWatcherBinding::{
     CloseWatcherMethods, CloseWatcherOptions,
 };
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::internalclosewatcher::{InternalCloseWatcher, InternalCloseWatcherOwner};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::internalclosewatcher::{InternalCloseWatcher, InternalCloseWatcherOwner};
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::root::DomRoot;
 
 #[dom_struct]
 pub(crate) struct CloseWatcher {

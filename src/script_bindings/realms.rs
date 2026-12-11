@@ -7,8 +7,8 @@ use std::ptr::NonNull;
 use js::context::JSContext;
 use js::realm::AutoRealm;
 
-use crate::DomTypes;
-use crate::reflector::DomObject;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::reflector::DomObject;
 
 pub fn enter_auto_realm<'cx, D: DomTypes>(
     cx: &'cx mut JSContext,

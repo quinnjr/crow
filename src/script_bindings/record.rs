@@ -19,11 +19,11 @@ use js::jsval::{ObjectValue, UndefinedValue};
 use js::rust::wrappers2::{JS_DefineUCProperty2, JS_NewPlainObject};
 use js::rust::{HandleId, HandleValue, IdVector, MutableHandleValue};
 
-use crate::conversions::jsid_to_string;
-use crate::js::{
+use crate::script_bindings::conversions::jsid_to_string;
+use crate::script_bindings::js::{
     GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetPropertyById, JS_IdToValue,
 };
-use crate::str::{ByteString, DOMString, USVString};
+use crate::script_bindings::str::{ByteString, DOMString, USVString};
 
 pub trait RecordKey: Eq + Hash + Sized {
     fn to_utf16_vec(&self) -> Vec<u16>;

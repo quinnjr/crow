@@ -4,18 +4,18 @@
 
 use std::fmt::Debug;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::DebuggerFrameEventBinding::DebuggerFrameEventMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::event::Event;
-use crate::dom::types::{GlobalScope, PipelineId};
+use crate::script::dom::bindings::codegen::Bindings::DebuggerFrameEventBinding::DebuggerFrameEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::event::Event;
+use crate::script::dom::types::{GlobalScope, PipelineId};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope`].
 pub(crate) struct DebuggerFrameEvent {
     event: Event,
     pipeline_id: Dom<PipelineId>,
@@ -44,11 +44,12 @@ impl DebuggerFrameEvent {
     }
 }
 
-impl DebuggerFrameEventMethods<crate::DomTypeHolder> for DebuggerFrameEvent {
+impl DebuggerFrameEventMethods<crate::script::DomTypeHolder> for DebuggerFrameEvent {
     // check-tidy: no specs after this line
     fn PipelineId(
         &self,
-    ) -> DomRoot<<crate::DomTypeHolder as script_bindings::DomTypes>::PipelineId> {
+    ) -> DomRoot<<crate::script::DomTypeHolder as crate::script_bindings::DomTypes>::PipelineId>
+    {
         DomRoot::from_ref(&self.pipeline_id)
     }
 

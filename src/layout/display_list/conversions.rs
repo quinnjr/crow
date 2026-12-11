@@ -14,7 +14,7 @@ use webrender_api::{
     FilterOp, ImageRendering, LineStyle, MixBlendMode, RepeatMode, Shadow, TransformStyle, units,
 };
 
-use crate::geom::{PhysicalPoint, PhysicalRect, PhysicalSides, PhysicalSize};
+use crate::layout::geom::{PhysicalPoint, PhysicalRect, PhysicalSides, PhysicalSize};
 
 pub trait ToWebRender {
     type Type;

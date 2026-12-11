@@ -4,16 +4,16 @@
 
 use std::sync::Arc;
 
-use devtools_traits::DevtoolScriptControlMsg;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Deserialize;
 use serde_json::Map;
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::thread::ThreadActor;
-use crate::protocol::ClientRequest;
-use crate::{ActorMsg, EmptyReplyMsg};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::thread::ThreadActor;
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{ActorMsg, EmptyReplyMsg};
+use crate::devtools_traits::DevtoolScriptControlMsg;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -43,10 +43,10 @@ impl Actor for BreakpointListActor {
     fn handle_message(
         &self,
         request: ClientRequest,
-        registry: &crate::actor::ActorRegistry,
+        registry: &crate::devtools::actor::ActorRegistry,
         msg_type: &str,
         msg: &Map<String, serde_json::Value>,
-        _stream_id: crate::StreamId,
+        _stream_id: crate::devtools::StreamId,
     ) -> Result<(), ActorError> {
         match msg_type {
             // Client wants to set a breakpoint.

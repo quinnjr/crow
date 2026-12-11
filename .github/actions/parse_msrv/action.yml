@@ -17,5 +17,9 @@ runs:
           echo "Failed to determine MSRV of servo"
           exit 1
         fi
+        # rustup reads "1.100" as the newest 1.100.x; the minimum is 1.100.0.
+        if [[ "${msrv}" =~ ^[0-9]+\.[0-9]+$ ]]; then
+          msrv="${msrv}.0"
+        fi
         echo "servo has a minimum supported Rust version of ${msrv}."
         echo "LIBSERVO_RUST_VERSION=${msrv}" >> "$GITHUB_OUTPUT"

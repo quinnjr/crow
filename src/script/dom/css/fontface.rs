@@ -4,16 +4,10 @@
 
 use std::cell::{Cell, Ref, RefCell};
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
-use fonts::{
-    FontContext, FontContextWebFontMethods, FontFaceRuleInfo, FontTemplate, LowercaseFontFamilyName,
-};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use servo_arc::Arc as ServoArc;
 use style::error_reporting::ParseErrorReporter;
 use style::font_face::SourceList;
@@ -21,24 +15,32 @@ use style::properties::font_face::Descriptors;
 use style::stylesheets::{CssRuleType, FontFaceRule, UrlExtraData};
 use style_traits::{ParsingMode, ToCss};
 
-use crate::css::css::{parser_context_for_document_with_reporter, parser_context_for_worker};
-use crate::dom::bindings::buffer_source::get_buffer_source_copy;
-use crate::dom::bindings::codegen::Bindings::FontFaceBinding::{
+use crate::fonts::{
+    FontContext, FontContextWebFontMethods, FontFaceRuleInfo, FontTemplate, LowercaseFontFamilyName,
+};
+use crate::script::css::css::{
+    parser_context_for_document_with_reporter, parser_context_for_worker,
+};
+use crate::script::dom::bindings::buffer_source::get_buffer_source_copy;
+use crate::script::dom::bindings::codegen::Bindings::FontFaceBinding::{
     FontFaceDescriptors as FontFaceInputDescriptors, FontFaceLoadStatus, FontFaceMethods,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes;
-use crate::dom::bindings::codegen::UnionTypes::StringOrArrayBufferViewOrArrayBuffer;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::fontfaceset::FontFaceSet;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrArrayBufferViewOrArrayBuffer;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::fontfaceset::FontFaceSet;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://drafts.csswg.org/css-font-loading/#fontface-interface>
 #[dom_struct]
@@ -514,7 +516,7 @@ impl FontFace {
     }
 }
 
-impl FontFaceMethods<crate::DomTypeHolder> for FontFace {
+impl FontFaceMethods<crate::script::DomTypeHolder> for FontFace {
     /// <https://drafts.csswg.org/css-font-loading/#dom-fontface-family>
     fn Family(&self) -> DOMString {
         self.family_name.borrow().clone().root()

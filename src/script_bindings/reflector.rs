@@ -7,18 +7,18 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crow_macros::MallocSizeOf;
 use js::context::JSContext;
 use js::jsapi::{AddAssociatedMemory, Heap, JSObject, MemoryUse, RemoveAssociatedMemory};
 use js::rust::HandleObject;
-use malloc_size_of_derive::MallocSizeOf;
 
-use crate::codegen::PrototypeList;
-use crate::conversions::DerivedFrom;
-use crate::interfaces::GlobalScopeHelpers;
-use crate::iterable::{Iterable, IterableIterator};
-use crate::realms::enter_auto_realm;
-use crate::root::{Dom, DomRoot, Root};
-use crate::{DomTypes, JSTraceable};
+use crate::script_bindings::codegen::PrototypeList;
+use crate::script_bindings::conversions::DerivedFrom;
+use crate::script_bindings::interfaces::GlobalScopeHelpers;
+use crate::script_bindings::iterable::{Iterable, IterableIterator};
+use crate::script_bindings::realms::enter_auto_realm;
+use crate::script_bindings::root::{Dom, DomRoot, Root};
+use crate::script_bindings::{DomTypes, JSTraceable};
 
 pub trait AssociatedMemorySize: Default {
     fn size(&self) -> usize;

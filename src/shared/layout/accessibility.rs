@@ -20,7 +20,7 @@ bitflags! {
         const Layout = 1 << 2;
     }
 }
-malloc_size_of::malloc_size_of_is_0!(AccessibilityDamage);
+crate::malloc_size_of::malloc_size_of_is_0!(AccessibilityDamage);
 
 /// A safe-list of ARIA role attribute values which we map to AccessKit roles.
 ///

@@ -7,9 +7,9 @@ use std::ffi::CString;
 use js::context::JSContext;
 use js::error::throw_type_error;
 
-use crate::codegen::PrototypeList::proto_id_to_name;
-use crate::js::JS_IsExceptionPending;
-use crate::num::Finite;
+use crate::script_bindings::codegen::PrototypeList::proto_id_to_name;
+use crate::script_bindings::js::JS_IsExceptionPending;
+use crate::script_bindings::num::Finite;
 
 /// DOM exceptions that can be thrown by a native DOM method.
 /// <https://webidl.spec.whatwg.org/#dfn-error-names-table>
@@ -115,6 +115,7 @@ pub fn throw_constructor_without_new(cx: &mut JSContext, name: &str) {
     throw_type_error(cx, &error);
 }
 
+#[doc(hidden)]
 #[macro_export]
 /// Creates a `CString` using interpolation of runtime expressions.
 /// Basically a `format!` that produces a `CString`.

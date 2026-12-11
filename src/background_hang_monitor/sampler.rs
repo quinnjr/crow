@@ -5,7 +5,7 @@
 use std::marker::PhantomData;
 use std::ptr;
 
-use background_hang_monitor_api::{HangProfile, HangProfileSymbol};
+use crate::background_hang_monitor_api::{HangProfile, HangProfileSymbol};
 
 const MAX_NATIVE_FRAMES: usize = 1024;
 
@@ -22,6 +22,25 @@ impl Sampler for DummySampler {
     }
 }
 
+// Where lib.rs uses the DummySampler, nothing fills in or reads a stack. These
+// are `allow`, not `expect`: the platforms can't all be checked in one build.
+#[cfg_attr(
+    any(
+        not(feature = "sampler"),
+        all(
+            target_os = "linux",
+            any(
+                target_arch = "arm",
+                target_arch = "aarch64",
+                target_env = "ohos",
+                target_env = "musl"
+            )
+        ),
+        all(target_os = "windows", target_arch = "aarch64"),
+        target_os = "freebsd"
+    ),
+    allow(dead_code)
+)]
 pub struct NativeStack {
     instruction_ptrs: [*mut std::ffi::c_void; MAX_NATIVE_FRAMES],
     stack_ptrs: [*mut std::ffi::c_void; MAX_NATIVE_FRAMES],
@@ -39,13 +58,23 @@ impl Default for NativeStack {
 }
 
 impl NativeStack {
+    // The Windows sampler fills in the stack itself.
     #[cfg_attr(
         any(
+            not(feature = "sampler"),
             target_os = "windows",
-            target_env = "ohos",
-            all(target_os = "linux", target_arch = "aarch64")
+            all(
+                target_os = "linux",
+                any(
+                    target_arch = "arm",
+                    target_arch = "aarch64",
+                    target_env = "ohos",
+                    target_env = "musl"
+                )
+            ),
+            target_os = "freebsd"
         ),
-        expect(dead_code)
+        allow(dead_code)
     )]
     pub fn process_register(
         &mut self,

@@ -5,13 +5,13 @@
 use std::cmp::PartialEq;
 use std::fmt;
 
-use embedder_traits::ViewportDetails;
 use log::debug;
-use servo_base::id::{BrowsingContextId, HistoryStateId, PipelineId, WebViewId};
-use servo_constellation_traits::LoadData;
-use servo_url::ServoUrl;
 
-use crate::browsingcontext::NewBrowsingContextInfo;
+use crate::base::id::{BrowsingContextId, HistoryStateId, PipelineId, WebViewId};
+use crate::constellation::browsingcontext::NewBrowsingContextInfo;
+use crate::constellation_traits::LoadData;
+use crate::embedder_traits::ViewportDetails;
+use crate::url::ServoUrl;
 
 /// Represents the joint session history
 /// <https://html.spec.whatwg.org/multipage/#joint-session-history>

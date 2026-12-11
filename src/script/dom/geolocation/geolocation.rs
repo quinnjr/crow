@@ -4,43 +4,45 @@
 use std::cell::Cell;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use dom_struct::dom_struct;
-use embedder_traits::{
+use crow_macros::dom_struct;
+use js::context::JSContext;
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use crate::base::generic_channel::GenericCallback;
+use crate::embedder_traits::{
     AllowOrDeny, EmbedderMsg, GeolocationError, GeolocationRequestOptions, GeolocationResult,
     GeolocationWatchId,
 };
-use js::context::JSContext;
-use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::callback::{ExceptionHandling, OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::DocumentBinding::{
-    DocumentMethods, DocumentVisibilityState,
-};
-use script_bindings::codegen::GenericBindings::GeolocationBinding::Geolocation_Binding::GeolocationMethods;
-use script_bindings::codegen::GenericBindings::GeolocationBinding::{
-    PositionCallback, PositionErrorCallback, PositionOptions,
-};
-use script_bindings::codegen::GenericBindings::PermissionStatusBinding::{
-    PermissionName, PermissionState,
-};
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::domstring::DOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::DomRoot;
-use servo_base::generic_channel::GenericCallback;
-
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::geolocationposition::GeolocationPosition;
-use crate::dom::geolocationpositionerror::GeolocationPositionError;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::permissions::{
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::geolocationposition::GeolocationPosition;
+use crate::script::dom::geolocationpositionerror::GeolocationPositionError;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::permissions::{
     AsyncPermissionRequest, descriptor_permission_state, record_permission_request_result,
     request_permission_to_use_async,
 };
-use crate::event_loop::timers::{OneshotTimerCallback, OneshotTimerHandle};
+use crate::script::event_loop::timers::{OneshotTimerCallback, OneshotTimerHandle};
+use crate::script_bindings::callback::{
+    ExceptionHandling, OwnerWindow, RootedCallback, TracedCallback,
+};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::{
+    DocumentMethods, DocumentVisibilityState,
+};
+use crate::script_bindings::codegen::GenericBindings::GeolocationBinding::Geolocation_Binding::GeolocationMethods;
+use crate::script_bindings::codegen::GenericBindings::GeolocationBinding::{
+    PositionCallback, PositionErrorCallback, PositionOptions,
+};
+use crate::script_bindings::codegen::GenericBindings::PermissionStatusBinding::{
+    PermissionName, PermissionState,
+};
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::DomRoot;
 
 /// Identifies one in-flight *request a position* algorithm.
 type RequestId = u32;
@@ -808,7 +810,7 @@ impl GeolocationMethods<DomTypeHolder> for Geolocation {
     }
 }
 
-impl OwnerWindow<crate::DomTypeHolder> for Geolocation {}
+impl OwnerWindow<crate::script::DomTypeHolder> for Geolocation {}
 
 /// Fires when `PositionOptions.timeout` elapses before a position has been acquired.
 #[derive(JSTraceable, MallocSizeOf)]

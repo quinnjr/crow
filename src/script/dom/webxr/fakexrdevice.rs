@@ -4,38 +4,38 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Point2D, Point3D, Rect, RigidTransform3D, Rotation3D, Size2D, Transform3D, Vector3D};
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel::GenericSender;
-use webxr_api::{
-    EntityType, Handedness, InputId, InputSource, MockDeviceMsg, MockInputInit, MockRegion,
-    MockViewInit, MockViewsInit, MockWorld, TargetRayMode, Triangle, Visibility,
-};
 
-use crate::conversions::Convert;
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
-use crate::dom::bindings::codegen::Bindings::FakeXRDeviceBinding::{
+use crate::base::generic_channel::GenericSender;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::script::conversions::Convert;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
+use crate::script::dom::bindings::codegen::Bindings::FakeXRDeviceBinding::{
     FakeXRBoundsPoint, FakeXRDeviceMethods, FakeXRRegionType, FakeXRRigidTransformInit,
     FakeXRViewInit, FakeXRWorldInit,
 };
-use crate::dom::bindings::codegen::Bindings::FakeXRInputControllerBinding::FakeXRInputSourceInit;
-use crate::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
+use crate::script::dom::bindings::codegen::Bindings::FakeXRInputControllerBinding::FakeXRInputSourceInit;
+use crate::script::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
     XRHandedness, XRTargetRayMode,
 };
-use crate::dom::bindings::codegen::Bindings::XRSessionBinding::XRVisibilityState;
-use crate::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::fakexrinputcontroller::{FakeXRInputController, init_to_mock_buttons};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
+use crate::script::dom::bindings::codegen::Bindings::XRSessionBinding::XRVisibilityState;
+use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::fakexrinputcontroller::{FakeXRInputController, init_to_mock_buttons};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{
+    EntityType, Handedness, InputId, InputSource, MockDeviceMsg, MockInputInit, MockRegion,
+    MockViewInit, MockViewsInit, MockWorld, TargetRayMode, Triangle, Visibility,
+};
 
 #[dom_struct]
 pub(crate) struct FakeXRDevice {
@@ -185,7 +185,7 @@ impl Convert<EntityType> for FakeXRRegionType {
     }
 }
 
-impl FakeXRDeviceMethods<crate::DomTypeHolder> for FakeXRDevice {
+impl FakeXRDeviceMethods<crate::script::DomTypeHolder> for FakeXRDevice {
     /// <https://github.com/immersive-web/webxr-test-api/blob/master/explainer.md>
     fn SetViews(
         &self,

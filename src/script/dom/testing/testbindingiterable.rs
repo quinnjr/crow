@@ -4,18 +4,18 @@
 
 // check-tidy: no specs after this line
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::TestBindingIterableBinding::TestBindingIterableMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::TestBindingIterableBinding::TestBindingIterableMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct TestBindingIterable {
@@ -41,7 +41,7 @@ impl TestBindingIterable {
     }
 }
 
-impl TestBindingIterableMethods<crate::DomTypeHolder> for TestBindingIterable {
+impl TestBindingIterableMethods<crate::script::DomTypeHolder> for TestBindingIterable {
     fn Constructor(
         cx: &mut JSContext,
         global: &GlobalScope,

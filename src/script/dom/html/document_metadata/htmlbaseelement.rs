@@ -4,26 +4,26 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use servo_url::ServoUrl;
 
-use crate::dom::MoveContext;
-use crate::dom::bindings::codegen::Bindings::HTMLBaseElementBinding::HTMLBaseElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
-use crate::dom::security::csp::CspReporting;
+use crate::script::dom::MoveContext;
+use crate::script::dom::bindings::codegen::Bindings::HTMLBaseElementBinding::HTMLBaseElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
+use crate::script::dom::security::csp::CspReporting;
+use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct HTMLBaseElement {
@@ -113,7 +113,7 @@ impl HTMLBaseElement {
     }
 }
 
-impl HTMLBaseElementMethods<crate::DomTypeHolder> for HTMLBaseElement {
+impl HTMLBaseElementMethods<crate::script::DomTypeHolder> for HTMLBaseElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-base-href>
     fn Href(&self) -> DOMString {
         // Step 1. Let document be element's node document.

@@ -6,40 +6,40 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::ReferrerPolicy;
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::Dom;
 use servo_arc::Arc;
 use style::media_queries::MediaList as StyleMediaList;
 use style::stylesheets::{Stylesheet, StylesheetInDocument, UrlExtraData};
 use stylo_atoms::Atom;
 
-use crate::css::stylesheet_loader::StylesheetOwner;
-use crate::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenList_Binding::DOMTokenListMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLStyleElementBinding::HTMLStyleElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::csp::{CspReporting, InlineCheckType};
-use crate::dom::css::cssstylesheet::CSSStyleSheet;
-use crate::dom::css::stylesheet::StyleSheet as DOMStyleSheet;
-use crate::dom::css::stylesheetcontentscache::{
+use crate::net_traits::ReferrerPolicy;
+use crate::script::css::stylesheet_loader::StylesheetOwner;
+use crate::script::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenList_Binding::DOMTokenListMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLStyleElementBinding::HTMLStyleElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::csp::{CspReporting, InlineCheckType};
+use crate::script::dom::css::cssstylesheet::CSSStyleSheet;
+use crate::script::dom::css::stylesheet::StyleSheet as DOMStyleSheet;
+use crate::script::dom::css::stylesheetcontentscache::{
     StylesheetContentsCache, StylesheetContentsCacheKey,
 };
-use crate::dom::document::Document;
-use crate::dom::documentorshadowroot::StylesheetSource;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element, ElementCreator};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::medialist::MediaList;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, ChildrenMutation, Node, NodeTraits, UnbindContext};
+use crate::script::dom::document::Document;
+use crate::script::dom::documentorshadowroot::StylesheetSource;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element, ElementCreator};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, ChildrenMutation, Node, NodeTraits, UnbindContext};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::Dom;
 
 #[dom_struct]
 pub(crate) struct HTMLStyleElement {
@@ -459,7 +459,7 @@ impl StylesheetOwner for HTMLStyleElement {
     }
 }
 
-impl HTMLStyleElementMethods<crate::DomTypeHolder> for HTMLStyleElement {
+impl HTMLStyleElementMethods<crate::script::DomTypeHolder> for HTMLStyleElement {
     /// <https://drafts.csswg.org/cssom/#dom-linkstyle-sheet>
     fn GetSheet(&self, cx: &mut JSContext) -> Option<DomRoot<DOMStyleSheet>> {
         self.get_cssom_stylesheet(cx).map(DomRoot::upcast)

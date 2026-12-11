@@ -3,13 +3,13 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::sync::Arc;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
-use crate::protocol::ClientRequest;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::protocol::ClientRequest;
 
 const INITIAL_LENGTH: usize = 500;
 

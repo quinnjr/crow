@@ -2,18 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#![cfg_attr(crown, feature(register_tool))]
 // Register the linter `crown`, which is the Servo-specific linter for the script crate.
-#![cfg_attr(crown, register_tool(crown))]
-
-#[macro_use]
-extern crate js as mozjs;
-#[macro_use]
-extern crate jstraceable_derive;
-#[macro_use]
-extern crate log;
-#[macro_use]
-extern crate malloc_size_of_derive;
 
 pub mod assert;
 pub mod buffer_source;
@@ -23,6 +12,8 @@ mod constant;
 mod constructor;
 pub mod conversions;
 pub mod dom;
+// `match_domstring_ascii!` is used by bare name in other modules of the crate.
+#[macro_use]
 pub mod domstring;
 pub mod error;
 mod finalize;
@@ -54,6 +45,8 @@ pub mod serializable;
 pub mod settings_stack;
 pub mod str;
 pub mod structuredclone;
+// `task!` is used by bare name in other modules of the crate.
+#[macro_use]
 pub mod tasks;
 pub mod trace;
 pub mod traits;
@@ -64,18 +57,21 @@ pub mod wrap;
 #[allow(non_snake_case, unsafe_op_in_unsafe_fn)]
 pub mod codegen {
     pub mod Globals {
-        include!(concat!(env!("OUT_DIR"), "/Globals.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script_bindings/Globals.rs"));
     }
     #[allow(unused_imports, clippy::enum_variant_names)]
     pub mod InheritTypes {
-        include!(concat!(env!("OUT_DIR"), "/InheritTypes.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script_bindings/InheritTypes.rs"));
     }
     #[allow(clippy::upper_case_acronyms)]
     pub mod PrototypeList {
-        include!(concat!(env!("OUT_DIR"), "/PrototypeList.rs"));
+        include!(concat!(
+            env!("OUT_DIR"),
+            "/script_bindings/PrototypeList.rs"
+        ));
     }
     pub(crate) mod DomTypes {
-        include!(concat!(env!("OUT_DIR"), "/DomTypes.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script_bindings/DomTypes.rs"));
     }
     #[allow(
         clippy::extra_unused_type_parameters,
@@ -83,7 +79,7 @@ pub mod codegen {
         clippy::result_unit_err
     )]
     pub mod GenericBindings {
-        include!(concat!(env!("OUT_DIR"), "/Bindings/mod.rs"));
+        include!(concat!(env!("OUT_DIR"), "/script_bindings/Bindings/mod.rs"));
     }
     #[allow(
         non_camel_case_types,
@@ -94,10 +90,16 @@ pub mod codegen {
         clippy::enum_variant_names
     )]
     pub mod GenericUnionTypes {
-        include!(concat!(env!("OUT_DIR"), "/GenericUnionTypes.rs"));
+        include!(concat!(
+            env!("OUT_DIR"),
+            "/script_bindings/GenericUnionTypes.rs"
+        ));
     }
     pub mod RegisterBindings {
-        include!(concat!(env!("OUT_DIR"), "/RegisterBindings.rs"));
+        include!(concat!(
+            env!("OUT_DIR"),
+            "/script_bindings/RegisterBindings.rs"
+        ));
     }
 }
 
@@ -106,6 +108,9 @@ pub mod codegen {
 // it is useful that they are accessible at the root of the crate.
 pub(crate) use ::js::gc::Traceable as JSTraceable;
 
-pub use crate::codegen::DomTypes::DomTypes;
-pub(crate) use crate::reflector::{DomObject, MutDomObject, Reflector};
-pub(crate) use crate::trace::CustomTraceable;
+pub use crate::script_bindings::codegen::DomTypes::DomTypes;
+pub(crate) use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
+pub(crate) use crate::script_bindings::trace::CustomTraceable;
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::{cformat, match_domstring_ascii, match_domstring_ascii_inner, task};

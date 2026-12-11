@@ -5,7 +5,7 @@
 use euclid::Transform3D;
 use serde::{Deserialize, Serialize};
 
-use crate::{FrameUpdateEvent, HitTestId, HitTestSource};
+use crate::webxr_api::{FrameUpdateEvent, HitTestId, HitTestSource};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct ClipPlanes {

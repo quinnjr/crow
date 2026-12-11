@@ -4,7 +4,7 @@
 
 use std::fs::File;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
 use std::{env, fmt};
@@ -12,26 +12,34 @@ use std::{env, fmt};
 use phf_shared::{self, FmtConst};
 use serde_json::{self, Value};
 
-fn main() {
+/// Runs the WebIDL bindings generator in `source_dir` (this directory), writing
+/// the generated code to `out_dir`.
+pub(crate) fn generate(source_dir: &Path, out_dir: &Path) {
     let start = Instant::now();
 
     let style_out_dir = PathBuf::from(env::var_os("DEP_SERVO_STYLE_CRATE_OUT_DIR").unwrap());
     let css_properties_json = style_out_dir.join("css-properties.json");
-    let out_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
 
-    println!("cargo:out_dir={}", out_dir.display());
-
-    println!("cargo::rerun-if-changed=webidls");
-    println!("cargo::rerun-if-changed=codegen");
+    for path in [
+        "webidls",
+        "codegen",
+        "third_party/WebIDL/parser/WebIDL.py",
+        "third_party/ply",
+    ] {
+        println!(
+            "cargo::rerun-if-changed={}",
+            source_dir.join(path).display()
+        );
+    }
     println!("cargo::rerun-if-changed={}", css_properties_json.display());
-    println!("cargo::rerun-if-changed=third_party/WebIDL/parser/WebIDL.py");
-    println!("cargo::rerun-if-changed=third_party/ply");
     println!("cargo::rerun-if-env-changed=PYTHON3");
 
+    std::fs::create_dir_all(out_dir).unwrap();
     let status = find_python()
+        .current_dir(source_dir)
         .arg("codegen/run.py")
         .arg(&css_properties_json)
-        .arg(&out_dir)
+        .arg(out_dir)
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .status()
         .unwrap();
@@ -55,7 +63,7 @@ fn main() {
             ),
         );
     }
-    let phf = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("InterfaceObjectMapPhf.rs");
+    let phf = out_dir.join("InterfaceObjectMapPhf.rs");
     let mut phf = File::create(phf).unwrap();
     writeln!(
         &mut phf,

@@ -9,35 +9,11 @@ use std::sync::Arc;
 
 use crossbeam_channel::Sender;
 use dpi::PhysicalSize;
-use embedder_traits::{
-    InputEvent, InputEventAndId, InputEventId, InputEventResult, PaintHitTestResult,
-    ScreenshotCaptureError, Scroll, ViewportDetails, WebViewPoint, WebViewRect,
-};
 use euclid::{Point2D, Rect, Scale, Size2D};
 use gleam::gl::RENDERER;
 use image::RgbaImage;
 use log::{debug, error, info, warn};
-use media::WindowGLContext;
-use paint_api::display_list::{
-    PaintDisplayListInfo, PaintTimingInfo, PaintTimingReport, ScrollType,
-};
-use paint_api::rendering_context::RenderingContext;
-use paint_api::viewport_description::ViewportDescription;
-use paint_api::{
-    ImageUpdate, PipelineExitSource, SendableFrameTree, SerializableDisplayListPayload,
-    SerializableImageData, WebRenderExternalImageHandlers, WebRenderImageHandlerType, WebViewTrait,
-};
-use profile_traits::time::{ProfilerCategory, ProfilerChan};
-use profile_traits::time_profile;
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::Epoch;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::{GenericReceiver, GenericSharedMemory};
-use servo_base::id::{PainterId, PipelineId, WebViewId};
-use servo_base::threadboost::{BoostAffinity, ThreadPriority};
-use servo_config::{opts, pref};
-use servo_constellation_traits::{EmbedderToConstellationMessage, PaintMetricEvent};
-use servo_geometry::DeviceIndependentPixel;
 use smallvec::SmallVec;
 use style_traits::CSSPixel;
 use webrender::{
@@ -57,15 +33,43 @@ use webrender_api::{
 };
 use wr_malloc_size_of::MallocSizeOfOps;
 
-use crate::Paint;
-use crate::paint::{RepaintReason, WebRenderDebugOption};
-use crate::refresh_driver::{AnimationRefreshDriverObserver, BaseRefreshDriver};
-use crate::render_notifier::RenderNotifier;
-use crate::screenshot::ScreenshotTaker;
-use crate::web_content_animation::WebContentAnimator;
+use crate::base::Epoch;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::{GenericReceiver, GenericSharedMemory};
+use crate::base::id::{PainterId, PipelineId, WebViewId};
+use crate::base::threadboost::{BoostAffinity, ThreadPriority};
+use crate::config::{opts, pref};
+use crate::constellation_traits::{EmbedderToConstellationMessage, PaintMetricEvent};
+use crate::embedder_traits::{
+    InputEvent, InputEventAndId, InputEventId, InputEventResult, PaintHitTestResult,
+    ScreenshotCaptureError, Scroll, ViewportDetails, WebViewPoint, WebViewRect,
+};
+use crate::geometry::DeviceIndependentPixel;
+use crate::media_thread::WindowGLContext;
+use crate::paint::Paint;
+use crate::paint::paint::{RepaintReason, WebRenderDebugOption};
+use crate::paint::refresh_driver::{AnimationRefreshDriverObserver, BaseRefreshDriver};
+use crate::paint::render_notifier::RenderNotifier;
+use crate::paint::screenshot::ScreenshotTaker;
+use crate::paint::web_content_animation::WebContentAnimator;
 #[cfg(feature = "webgl")]
-use crate::webrender_external_images::WebGLExternalImages;
-use crate::webview_renderer::{PinchZoomResult, ScrollResult, UnknownWebView, WebViewRenderer};
+use crate::paint::webrender_external_images::WebGLExternalImages;
+use crate::paint::webview_renderer::{
+    PinchZoomResult, ScrollResult, UnknownWebView, WebViewRenderer,
+};
+#[cfg(any(feature = "webgl", feature = "webgpu", feature = "webxr"))]
+use crate::paint_api::WebRenderImageHandlerType;
+use crate::paint_api::display_list::{
+    PaintDisplayListInfo, PaintTimingInfo, PaintTimingReport, ScrollType,
+};
+use crate::paint_api::rendering_context::RenderingContext;
+use crate::paint_api::viewport_description::ViewportDescription;
+use crate::paint_api::{
+    ImageUpdate, PipelineExitSource, SendableFrameTree, SerializableDisplayListPayload,
+    SerializableImageData, WebRenderExternalImageHandlers, WebViewTrait,
+};
+use crate::profile_traits::time::{ProfilerCategory, ProfilerChan};
+use crate::profile_traits::time_profile;
 
 /// A [`Painter`] is responsible for all of the painting to a particular [`RenderingContext`].
 /// This holds all of the WebRender specific data structures and state necessary for painting
@@ -179,7 +183,9 @@ impl Painter {
 
         #[cfg(feature = "webgpu")]
         external_image_handlers.set_handler(
-            Box::new(webgpu::WebGpuExternalImages::new(paint.webgpu_image_map())),
+            Box::new(crate::webgpu::WebGpuExternalImages::new(
+                paint.webgpu_image_map(),
+            )),
             WebRenderImageHandlerType::WebGpu,
         );
 
@@ -197,7 +203,7 @@ impl Painter {
         ));
 
         rendering_context.prepare_for_rendering();
-        let clear_color = servo_config::pref!(shell_background_color_rgba);
+        let clear_color = crate::config::pref!(shell_background_color_rgba);
         let clear_color = ColorF::new(
             clear_color[0] as f32,
             clear_color[1] as f32,
@@ -221,7 +227,7 @@ impl Painter {
                 .num_threads(worker_threads)
                 .thread_name(|idx| format!("WRWorker#{}", idx))
                 .start_handler(|_| {
-                    servo_base::threadboost::boost_thread(
+                    crate::base::threadboost::boost_thread(
                         ThreadPriority::Elevated,
                         BoostAffinity::Boost,
                     )
@@ -254,7 +260,7 @@ impl Painter {
                 clear_color,
                 upload_method,
                 workers,
-                size_of_op: Some(servo_allocator::usable_size),
+                size_of_op: Some(crate::allocator::usable_size),
                 // This ensures that we can use the `PainterId` as the `IdNamespace`, which allows mapping
                 // from `FontKey`, `FontInstanceKey`, and `ImageKey` back to `PainterId`.
                 namespace_alloc_by_client: true,
@@ -408,7 +414,7 @@ impl Painter {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn render(&mut self, time_profiler_channel: &ProfilerChan) {
         let refresh_driver = self.refresh_driver.clone();
         let notified_refresh_driver_observers = refresh_driver.notify_will_paint(self);
@@ -457,7 +463,7 @@ impl Painter {
         // Always clear the entire RenderingContext, regardless of how many WebViews there are
         // or where they are positioned. This is so WebView actually clears even before the
         // first WebView is ready.
-        let color = servo_config::pref!(shell_background_color_rgba);
+        let color = crate::config::pref!(shell_background_color_rgba);
         self.webrender_gl.clear_color(
             color[0] as f32,
             color[1] as f32,
@@ -842,14 +848,14 @@ impl Painter {
 
     pub(crate) fn report_memory(&self) -> MemoryReport {
         self.webrender_api
-            .report_memory(MallocSizeOfOps::new(servo_allocator::usable_size, None))
+            .report_memory(MallocSizeOfOps::new(crate::allocator::usable_size, None))
     }
 
     pub(crate) fn change_running_animations_state(
         &mut self,
         webview_id: WebViewId,
         pipeline_id: PipelineId,
-        animation_state: embedder_traits::AnimationState,
+        animation_state: crate::embedder_traits::AnimationState,
     ) {
         let Some(webview_renderer) = self.webview_renderers.get_mut(&webview_id) else {
             return;
@@ -1024,7 +1030,7 @@ impl Painter {
             .display_list_epoch = Some(Epoch(epoch.0));
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn handle_new_display_list(
         &mut self,
         webview_id: WebViewId,
@@ -1049,7 +1055,7 @@ impl Painter {
             },
             display_list_descriptor,
         );
-        let _span = profile_traits::trace_span!("PaintMessage::SendDisplayList").entered();
+        let _span = crate::profile_traits::trace_span!("PaintMessage::SendDisplayList").entered();
         let Some(webview_renderer) = self.webview_renderers.get_mut(&webview_id) else {
             return warn!("Could not find WebView for incoming display list");
         };
@@ -1582,7 +1588,7 @@ impl Painter {
 
     pub(crate) fn scroll_trees_memory_usage(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> usize {
         self.webview_renderers
             .values()
@@ -1690,13 +1696,13 @@ struct BoostWebRenderThread;
 
 impl RenderBackendHooks for BoostWebRenderThread {
     fn init_thread(&self) {
-        servo_base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
+        crate::base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
     }
 }
 
 impl SceneBuilderHooks for BoostWebRenderThread {
     fn register(&self) {
-        servo_base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
+        crate::base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
     }
 
     fn pre_scene_build(&self) {}

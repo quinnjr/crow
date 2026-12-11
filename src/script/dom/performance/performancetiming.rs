@@ -5,19 +5,19 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::DomRoot;
-use servo_base::cross_process_instant::CrossProcessInstant;
 
-use crate::dom::bindings::codegen::Bindings::PerformanceTimingBinding::PerformanceTimingMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::document::document::NavigationTiming;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceTimingBinding::PerformanceTimingMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::document::document::NavigationTiming;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::DomRoot;
 
 #[dom_struct]
 pub(crate) struct PerformanceTiming {
@@ -83,7 +83,7 @@ impl PerformanceTiming {
     }
 }
 
-impl PerformanceTimingMethods<crate::DomTypeHolder> for PerformanceTiming {
+impl PerformanceTimingMethods<crate::script::DomTypeHolder> for PerformanceTiming {
     /// <https://w3c.github.io/navigation-timing/#dom-performancetiming-navigationstart>
     fn NavigationStart(&self) -> u64 {
         Self::instant_to_millis(

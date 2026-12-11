@@ -4,18 +4,18 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::HTMLDataListElementBinding::HTMLDataListElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::document::Document;
-use crate::dom::html::htmlcollection::HTMLCollection;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmloptionelement::HTMLOptionElement;
-use crate::dom::node::{Node, NodeTraits};
+use crate::script::dom::bindings::codegen::Bindings::HTMLDataListElementBinding::HTMLDataListElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlcollection::HTMLCollection;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmloptionelement::HTMLOptionElement;
+use crate::script::dom::node::{Node, NodeTraits};
 
 #[dom_struct]
 pub(crate) struct HTMLDataListElement {
@@ -51,7 +51,7 @@ impl HTMLDataListElement {
     }
 }
 
-impl HTMLDataListElementMethods<crate::DomTypeHolder> for HTMLDataListElement {
+impl HTMLDataListElementMethods<crate::script::DomTypeHolder> for HTMLDataListElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-datalist-options>
     fn Options(&self, cx: &mut js::context::JSContext) -> DomRoot<HTMLCollection> {
         HTMLCollection::new_with_filter_fn(cx, &self.owner_window(), self.upcast(), |element, _| {

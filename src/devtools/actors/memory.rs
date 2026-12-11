@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 
-use crate::actor::{Actor, ActorRegistry, new_actor_name};
+use crate::devtools::actor::{Actor, ActorRegistry, new_actor_name};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

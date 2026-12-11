@@ -33,24 +33,26 @@ use js::rust::{
     HandleId, HandleObject, HandleValue, MutableHandleValue, Runtime, get_object_class,
 };
 use js::{JS_CALLEE, rooted};
-use malloc_size_of::MallocSizeOfOps;
 
-use crate::DomTypes;
-use crate::codegen::Globals::Globals;
-use crate::codegen::InheritTypes::TopTypeId;
-use crate::codegen::PrototypeList::{self, MAX_PROTO_CHAIN_LENGTH, PROTO_OR_IFACE_LENGTH};
-use crate::conversions::{PrototypeCheck, private_from_proto_check};
-use crate::error::throw_invalid_this;
-use crate::interfaces::DomHelpers;
-use crate::js::{
+use crate::malloc_size_of::MallocSizeOfOps;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::Globals::Globals;
+use crate::script_bindings::codegen::InheritTypes::TopTypeId;
+use crate::script_bindings::codegen::PrototypeList::{
+    self, MAX_PROTO_CHAIN_LENGTH, PROTO_OR_IFACE_LENGTH,
+};
+use crate::script_bindings::conversions::{PrototypeCheck, private_from_proto_check};
+use crate::script_bindings::error::throw_invalid_this;
+use crate::script_bindings::interfaces::DomHelpers;
+use crate::script_bindings::js::{
     JS_DefineProperty, JS_GetProperty, JS_GetPrototype, JS_IsExceptionPending,
     JS_SetPendingException, PropertyFlags,
 };
-use crate::proxyhandler::{
+use crate::script_bindings::proxyhandler::{
     is_cross_origin_object, is_platform_object_same_origin, report_cross_origin_denial,
 };
-use crate::str::DOMString;
-use crate::trace::trace_object;
+use crate::script_bindings::str::DOMString;
+use crate::script_bindings::trace::trace_object;
 
 /// The struct that holds inheritance information for DOM object reflectors.
 #[derive(Clone, Copy)]

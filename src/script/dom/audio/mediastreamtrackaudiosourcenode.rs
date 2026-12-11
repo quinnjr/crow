@@ -2,25 +2,25 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_media::audio::audio_node::AudioNodeInit;
-use servo_media::audio::graph::NodeId;
 
-use crate::dom::audio::audiocontext::AudioContext;
-use crate::dom::audio::audionode::AudioNode;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::MediaStreamTrackAudioSourceNodeBinding::{
+use crate::media::audio::audio_node::AudioNodeInit;
+use crate::media::audio::graph::NodeId;
+use crate::script::dom::audio::audiocontext::AudioContext;
+use crate::script::dom::audio::audionode::AudioNode;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::MediaStreamTrackAudioSourceNodeBinding::{
     MediaStreamTrackAudioSourceNodeMethods, MediaStreamTrackAudioSourceOptions,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::mediastreamtrack::MediaStreamTrack;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::mediastreamtrack::MediaStreamTrack;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct MediaStreamTrackAudioSourceNode {
@@ -48,7 +48,7 @@ impl MediaStreamTrackAudioSourceNode {
     }
 }
 
-impl MediaStreamTrackAudioSourceNodeMethods<crate::DomTypeHolder>
+impl MediaStreamTrackAudioSourceNodeMethods<crate::script::DomTypeHolder>
     for MediaStreamTrackAudioSourceNode
 {
     /// <https://webaudio.github.io/web-audio-api/#dom-mediastreamtrackaudiosourcenode-mediastreamtrackaudiosourcenode>

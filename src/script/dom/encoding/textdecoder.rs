@@ -5,22 +5,22 @@
 use std::borrow::ToOwned;
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::TextDecoderBinding;
-use crate::dom::bindings::codegen::Bindings::TextDecoderBinding::{
+use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding;
+use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding::{
     TextDecodeOptions, TextDecoderMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::encoding::textdecodercommon::TextDecoderCommon;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::encoding::textdecodercommon::TextDecoderCommon;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://encoding.spec.whatwg.org/#textdecoder>
 #[dom_struct]
@@ -67,7 +67,7 @@ impl TextDecoder {
     }
 }
 
-impl TextDecoderMethods<crate::DomTypeHolder> for TextDecoder {
+impl TextDecoderMethods<crate::script::DomTypeHolder> for TextDecoder {
     /// <https://encoding.spec.whatwg.org/#dom-textdecoder>
     fn Constructor(
         cx: &mut JSContext,

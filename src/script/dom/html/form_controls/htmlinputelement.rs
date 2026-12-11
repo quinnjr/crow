@@ -7,10 +7,7 @@ use std::ptr;
 use std::rc::Rc;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use dom_struct::dom_struct;
-use embedder_traits::{
-    EmbedderControlRequest, InputMethodRequest, InputMethodType, RgbColor, SelectedFile,
-};
+use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
@@ -22,12 +19,6 @@ use js::rust::wrappers2::{
 };
 use js::rust::{HandleObject, MutableHandleObject, MutableHandleValue};
 use num_traits::ToPrimitive;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::domstring::{TracedDOMString, parse_floating_point_number};
-use script_bindings::traits::DomEventTrait;
-use servo_base::generic_channel::GenericSender;
-use servo_base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use style::str::split_commas;
 use stylo_atoms::Atom;
@@ -37,53 +28,64 @@ use unicode_bidi::{BidiClass, bidi_class};
 use webdriver::error::ErrorStatus;
 use xml5ever::ns;
 
-use crate::dom::MoveContext;
-use crate::dom::activation::Activatable;
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::FileListBinding::FileListMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLFormElementBinding::SelectionMode;
-use crate::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::{GetRootNodeOptions, NodeMethods};
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::document::Document;
-use crate::dom::document_embedder_controls::ControlElement;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::Event;
-use crate::dom::event::event::{EventBubbles, EventCancelable, EventComposed};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::filelist::FileList;
-use crate::dom::filesystementry::FileSystemEntry;
-use crate::dom::html::form_controls::input_type::radio_input_type::perform_radio_group_validation;
-use crate::dom::html::form_controls::input_type::{
+use crate::base::generic_channel::GenericSender;
+use crate::base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
+use crate::embedder_traits::{
+    EmbedderControlRequest, InputMethodRequest, InputMethodType, RgbColor, SelectedFile,
+};
+use crate::script::dom::MoveContext;
+use crate::script::dom::activation::Activatable;
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::FileListBinding::FileListMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLFormElementBinding::SelectionMode;
+use crate::script::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
+    GetRootNodeOptions, NodeMethods,
+};
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::document::Document;
+use crate::script::dom::document_embedder_controls::ControlElement;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::Event;
+use crate::script::dom::event::event::{EventBubbles, EventCancelable, EventComposed};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::filelist::FileList;
+use crate::script::dom::filesystementry::FileSystemEntry;
+use crate::script::dom::html::form_controls::input_type::radio_input_type::perform_radio_group_validation;
+use crate::script::dom::html::form_controls::input_type::{
     InputActivationType, InputType, ValueChangeEvents,
 };
-use crate::dom::html::form_controls::text_control::TextControlElement;
-use crate::dom::html::form_controls::text_input::{KeyReaction, Lines, TextInput};
-use crate::dom::html::htmldatalistelement::HTMLDataListElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{
+use crate::script::dom::html::form_controls::text_control::TextControlElement;
+use crate::script::dom::html::form_controls::text_input::{KeyReaction, Lines, TextInput};
+use crate::script::dom::html::htmldatalistelement::HTMLDataListElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{
     FormControl, FormDatum, FormDatumValue, FormSubmitterElement, HTMLFormElement, SubmittedFrom,
 };
-use crate::dom::input_type::radio_input_type::radio_group_iter_unrooted;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{
+use crate::script::dom::input_type::radio_input_type::radio_group_iter_unrooted;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
     BindContext, CloneChildrenFlag, Node, NodeDamage, NodeTraits, UnbindContext,
 };
-use crate::dom::nodelist::NodeList;
-use crate::dom::text_input::EmbedderClipboardProvider;
-use crate::dom::types::{FocusEvent, InputEvent};
-use crate::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
-use crate::dom::validitystate::{ValidationFlags, ValidityState};
-use crate::realms::enter_auto_realm;
+use crate::script::dom::nodelist::NodeList;
+use crate::script::dom::text_input::EmbedderClipboardProvider;
+use crate::script::dom::types::{FocusEvent, InputEvent};
+use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
+use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::domstring::{TracedDOMString, parse_floating_point_number};
+use crate::script_bindings::traits::DomEventTrait;
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum ValueMode {
@@ -1299,7 +1301,7 @@ impl TextControlElement for HTMLInputElement {
     }
 }
 
-impl HTMLInputElementMethods<crate::DomTypeHolder> for HTMLInputElement {
+impl HTMLInputElementMethods<crate::script::DomTypeHolder> for HTMLInputElement {
     // https://html.spec.whatwg.org/multipage/#dom-input-accept
     make_getter!(Accept, "accept");
 

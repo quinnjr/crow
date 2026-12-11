@@ -6,22 +6,22 @@
 
 use std::sync::OnceLock;
 
-use layout_api::LayoutNode;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use style::selector_parser::PseudoElement;
 
-use crate::PropagatedBoxTreeData;
-use crate::context::LayoutContext;
-use crate::dom::{BoxSlot, LayoutBox, NodeExt};
-use crate::dom_traversal::{BoxTreeString, Contents, NodeAndStyleInfo, TraversalHandler};
-use crate::flow::inline::SharedInlineStyles;
-use crate::flow::inline::construct::InlineFormattingContextBuilder;
-use crate::flow::{BlockContainer, BlockFormattingContext};
-use crate::formatting_contexts::{
+use crate::layout::PropagatedBoxTreeData;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{BoxSlot, LayoutBox, NodeExt};
+use crate::layout::dom_traversal::{BoxTreeString, Contents, NodeAndStyleInfo, TraversalHandler};
+use crate::layout::flow::inline::SharedInlineStyles;
+use crate::layout::flow::inline::construct::InlineFormattingContextBuilder;
+use crate::layout::flow::{BlockContainer, BlockFormattingContext};
+use crate::layout::formatting_contexts::{
     IndependentFormattingContext, IndependentFormattingContextContents,
 };
-use crate::layout_box_base::LayoutBoxBase;
-use crate::style_ext::{ComputedValuesExt, DisplayGeneratingBox};
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::style_ext::{ComputedValuesExt, DisplayGeneratingBox};
+use crate::layout_api::LayoutNode;
 
 /// A builder used for both flex and grid containers.
 pub(crate) struct ModernContainerBuilder<'a, 'dom> {

@@ -7,48 +7,48 @@ use std::default::Default;
 use std::rc::Rc;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use dom_struct::dom_struct;
-use embedder_traits::{EmbedderControlRequest, InputMethodRequest, InputMethodType};
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::domstring::TracedDOMString;
-use servo_base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 use style::attr::AttrValue;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::HTMLFormElementBinding::SelectionMode;
-use crate::dom::bindings::codegen::Bindings::HTMLTextAreaElementBinding::HTMLTextAreaElementMethods;
-use crate::dom::bindings::error::ErrorResult;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::document_embedder_controls::ControlElement;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::Event;
-use crate::dom::event::event::{EventBubbles, EventCancelable, EventComposed};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::text_input_widget::TextInputWidget;
-use crate::dom::html::form_controls::text_control::TextControlElement;
-use crate::dom::html::form_controls::text_input::{KeyReaction, Lines, TextInput};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{FormControl, HTMLFormElement};
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{
+use crate::base::text::{RangeAny, Utf16CodeUnits, Utf32CodeUnits};
+use crate::embedder_traits::{EmbedderControlRequest, InputMethodRequest, InputMethodType};
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::HTMLFormElementBinding::SelectionMode;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTextAreaElementBinding::HTMLTextAreaElementMethods;
+use crate::script::dom::bindings::error::ErrorResult;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::document_embedder_controls::ControlElement;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::Event;
+use crate::script::dom::event::event::{EventBubbles, EventCancelable, EventComposed};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::html::form_controls::text_control::TextControlElement;
+use crate::script::dom::html::form_controls::text_input::{KeyReaction, Lines, TextInput};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{FormControl, HTMLFormElement};
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
     BindContext, ChildrenMutation, CloneChildrenFlag, Node, NodeDamage, NodeTraits, UnbindContext,
 };
-use crate::dom::nodelist::NodeList;
-use crate::dom::text_input::EmbedderClipboardProvider;
-use crate::dom::types::FocusEvent;
-use crate::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
-use crate::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script::dom::nodelist::NodeList;
+use crate::script::dom::text_input::EmbedderClipboardProvider;
+use crate::script::dom::types::FocusEvent;
+use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
+use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::domstring::TracedDOMString;
 
 #[dom_struct]
 pub(crate) struct HTMLTextAreaElement {
@@ -385,7 +385,7 @@ impl TextControlElement for HTMLTextAreaElement {
     }
 }
 
-impl HTMLTextAreaElementMethods<crate::DomTypeHolder> for HTMLTextAreaElement {
+impl HTMLTextAreaElementMethods<crate::script::DomTypeHolder> for HTMLTextAreaElement {
     // TODO A few of these attributes have default values and additional
     // constraints
 

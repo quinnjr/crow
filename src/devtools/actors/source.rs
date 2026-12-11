@@ -7,18 +7,20 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::DevtoolScriptControlMsg;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use servo_base::generic_channel::{GenericSender, channel};
-use servo_base::id::PipelineId;
-use servo_url::ServoUrl;
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorError, ActorRegistry, DowncastableActorArc, new_actor_name};
-use crate::actors::breakpoint::BreakpointRequestLocation;
-use crate::protocol::ClientRequest;
+use crate::base::generic_channel::{GenericSender, channel};
+use crate::base::id::PipelineId;
+use crate::devtools::StreamId;
+use crate::devtools::actor::{
+    Actor, ActorError, ActorRegistry, DowncastableActorArc, new_actor_name,
+};
+use crate::devtools::actors::breakpoint::BreakpointRequestLocation;
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::url::ServoUrl;
 
 /// A `sourceForm` as used in responses to thread `sources` requests.
 ///

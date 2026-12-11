@@ -4,27 +4,27 @@
 
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::Trace;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::num::Finite;
-use script_bindings::reflector::Reflector;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_url::ServoUrl;
 use strum::VariantArray;
 use time::Duration;
 
 use super::performance::ToDOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformanceEntryBinding::PerformanceEntryMethods;
-use crate::dom::bindings::codegen::Bindings::PerformanceNavigationTimingBinding::PerformanceNavigationTimingMethods;
-use crate::dom::bindings::codegen::Bindings::PerformanceResourceTimingBinding::PerformanceResourceTimingMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::performance::performancenavigationtiming::PerformanceNavigationTiming;
-use crate::dom::performance::performanceresourcetiming::PerformanceResourceTiming;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceEntryBinding::PerformanceEntryMethods;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceNavigationTimingBinding::PerformanceNavigationTimingMethods;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceResourceTimingBinding::PerformanceResourceTimingMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::performance::performancenavigationtiming::PerformanceNavigationTiming;
+use crate::script::dom::performance::performanceresourcetiming::PerformanceResourceTiming;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::Reflector;
+use crate::url::ServoUrl;
 
 /// All supported entry types, in alphabetical order.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq, VariantArray)]
@@ -160,7 +160,7 @@ impl PerformanceEntry {
     }
 }
 
-impl PerformanceEntryMethods<crate::DomTypeHolder> for PerformanceEntry {
+impl PerformanceEntryMethods<crate::script::DomTypeHolder> for PerformanceEntry {
     /// <https://w3c.github.io/performance-timeline/#dom-performanceentry-name>
     fn Name(&self) -> DOMString {
         {

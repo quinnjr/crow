@@ -6,36 +6,35 @@ use std::cell::Cell;
 use std::default::Default;
 use std::f64::consts::PI;
 
-use dom_struct::dom_struct;
-use embedder_traits::MouseButton;
+use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_traits::{ConstellationInputEvent, MouseButtons};
 use style::Atom;
 use style_traits::CSSPixel;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::MouseEventBinding;
-use crate::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
-use crate::dom::bindings::codegen::Bindings::UIEventBinding::UIEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::FireMouseEventType;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::node::Node;
-use crate::dom::pointerevent::{PointerEvent, PointerId};
-use crate::dom::uievent::UIEvent;
-use crate::dom::window::Window;
+use crate::embedder_traits::MouseButton;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::MouseEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::UIEventBinding::UIEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::FireMouseEventType;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::node::Node;
+use crate::script::dom::pointerevent::{PointerEvent, PointerId};
+use crate::script::dom::uievent::UIEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_traits::{ConstellationInputEvent, MouseButtons};
 
 /// <https://w3c.github.io/uievents/#interface-mouseevent>
 #[dom_struct]
@@ -281,7 +280,7 @@ impl MouseEvent {
     pub(crate) fn for_platform_button_event(
         cx: &mut JSContext,
         event_type: Atom,
-        event: embedder_traits::MouseButtonEvent,
+        event: crate::embedder_traits::MouseButtonEvent,
         pressed_mouse_buttons: MouseButtons,
         window: &Window,
         hit_test_result: &HitTestResult,
@@ -324,7 +323,7 @@ impl MouseEvent {
         &self,
         cx: &mut JSContext,
         event_type: Atom,
-    ) -> DomRoot<crate::dom::pointerevent::PointerEvent> {
+    ) -> DomRoot<crate::script::dom::pointerevent::PointerEvent> {
         // TODO: This function should almost certainly accept an enumn for the event type.
         let is_pointer_down = &*event_type == "pointerdown";
         let is_pointer_move = &*event_type == "pointermove";
@@ -395,7 +394,7 @@ impl MouseEvent {
         &self,
         cx: &mut JSContext,
         event_type: &str,
-    ) -> DomRoot<crate::dom::pointerevent::PointerEvent> {
+    ) -> DomRoot<crate::script::dom::pointerevent::PointerEvent> {
         // Determine bubbles and cancelable based on event type
         // pointerover/pointerout bubble and are cancelable
         // pointerenter/pointerleave do not bubble and are not cancelable
@@ -469,7 +468,7 @@ impl MouseEvent {
     }
 }
 
-impl MouseEventMethods<crate::DomTypeHolder> for MouseEvent {
+impl MouseEventMethods<crate::script::DomTypeHolder> for MouseEvent {
     /// <https://w3c.github.io/pointerevents/#dom-mouseevent-constructor>
     fn Constructor(
         cx: &mut JSContext,

@@ -4,9 +4,8 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::Reflector;
 use style::shared_lock::{SharedRwLock, SharedRwLockReadGuard};
 use style::stylesheets::{CssRule as StyleCssRule, CssRuleType};
 
@@ -24,12 +23,13 @@ use super::csspropertyrule::CSSPropertyRule;
 use super::cssstylerule::CSSStyleRule;
 use super::cssstylesheet::CSSStyleSheet;
 use super::csssupportsrule::CSSSupportsRule;
-use crate::dom::bindings::codegen::Bindings::CSSRuleBinding::CSSRuleMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::cssgroupingrule::CSSGroupingRule;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSRuleBinding::CSSRuleMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::cssgroupingrule::CSSGroupingRule;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::Reflector;
 
 #[dom_struct]
 pub(crate) struct CSSRule {
@@ -299,7 +299,7 @@ impl CSSRule {
     }
 }
 
-impl CSSRuleMethods<crate::DomTypeHolder> for CSSRule {
+impl CSSRuleMethods<crate::script::DomTypeHolder> for CSSRule {
     /// <https://drafts.csswg.org/cssom/#dom-cssrule-type>
     fn Type(&self) -> u16 {
         let rule_type = self.as_specific().ty() as u16;

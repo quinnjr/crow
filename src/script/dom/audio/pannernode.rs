@@ -4,36 +4,36 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::panner_node::{
+
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::panner_node::{
     DistanceModel, PannerNodeMessage, PannerNodeOptions, PanningModel,
 };
-use servo_media::audio::param::{ParamDir, ParamType};
-
-use crate::conversions::Convert;
-use crate::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
-use crate::dom::audio::audioparam::AudioParam;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::AudioNodeBinding::{
+use crate::media::audio::param::{ParamDir, ParamType};
+use crate::script::conversions::Convert;
+use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
+use crate::script::dom::audio::audioparam::AudioParam;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::AudioNodeBinding::{
     ChannelCountMode, ChannelInterpretation,
 };
-use crate::dom::bindings::codegen::Bindings::AudioParamBinding::{
+use crate::script::dom::bindings::codegen::Bindings::AudioParamBinding::{
     AudioParamMethods, AutomationRate,
 };
-use crate::dom::bindings::codegen::Bindings::PannerNodeBinding::{
+use crate::script::dom::bindings::codegen::Bindings::PannerNodeBinding::{
     DistanceModelType, PannerNodeMethods, PannerOptions, PanningModelType,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct PannerNode {
@@ -90,7 +90,7 @@ impl PannerNode {
     }
 }
 
-impl PannerNodeMethods<crate::DomTypeHolder> for PannerNode {
+impl PannerNodeMethods<crate::script::DomTypeHolder> for PannerNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-pannernode-pannernode>
     fn Constructor(
         cx: &mut JSContext,

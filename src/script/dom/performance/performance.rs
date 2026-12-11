@@ -6,18 +6,9 @@ use std::cell::Cell;
 use std::cmp::Ordering;
 use std::collections::VecDeque;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::NullValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMarkOptions;
-use script_bindings::codegen::GenericBindings::PerformanceEntryBinding::PerformanceEntryMethods;
-use script_bindings::codegen::GenericBindings::PerformanceMarkBinding::PerformanceMarkMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::codegen::GenericUnionTypes::StringOrPerformanceMeasureOptions;
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
@@ -25,23 +16,32 @@ use super::performancemark::PerformanceMark;
 use super::performancemeasure::PerformanceMeasure;
 use super::performancenavigation::PerformanceNavigation;
 use super::performanceobserver::PerformanceObserver as DOMPerformanceObserver;
-use crate::dom::PERFORMANCE_TIMING_ATTRIBUTES;
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::script::dom::PERFORMANCE_TIMING_ATTRIBUTES;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::{
     DOMHighResTimeStamp, PerformanceMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::StringOrDouble;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performancetiming::PerformanceTiming;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrDouble;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performancetiming::PerformanceTiming;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMarkOptions;
+use crate::script_bindings::codegen::GenericBindings::PerformanceEntryBinding::PerformanceEntryMethods;
+use crate::script_bindings::codegen::GenericBindings::PerformanceMarkBinding::PerformanceMarkMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::codegen::GenericUnionTypes::StringOrPerformanceMeasureOptions;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// Implementation of a list of PerformanceEntry items shared by the
 /// Performance and PerformanceObserverEntryList interfaces implementations.
@@ -606,7 +606,7 @@ impl Performance {
     }
 }
 
-impl PerformanceMethods<crate::DomTypeHolder> for Performance {
+impl PerformanceMethods<crate::script::DomTypeHolder> for Performance {
     /// <https://w3c.github.io/navigation-timing/#dom-performance-timing>
     fn Timing(&self) -> DomRoot<PerformanceTiming> {
         DomRoot::from_ref(&*self.timing)

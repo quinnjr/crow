@@ -4,26 +4,26 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
-use embedder_traits::{EmbedderMsg, LoadStatus};
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use style::attr::AttrValue;
 use style::color::AbsoluteColor;
 
-use crate::dom::bindings::codegen::Bindings::HTMLBodyElementBinding::HTMLBodyElementMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, LayoutDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, Node, NodeTraits};
+use crate::embedder_traits::{EmbedderMsg, LoadStatus};
+use crate::script::dom::bindings::codegen::Bindings::HTMLBodyElementBinding::HTMLBodyElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, Node, NodeTraits};
 
 #[dom_struct]
 pub(crate) struct HTMLBodyElement {
@@ -57,7 +57,7 @@ impl HTMLBodyElement {
     }
 }
 
-impl HTMLBodyElementMethods<crate::DomTypeHolder> for HTMLBodyElement {
+impl HTMLBodyElementMethods<crate::script::DomTypeHolder> for HTMLBodyElement {
     // https://html.spec.whatwg.org/multipage/#dom-body-bgcolor
     make_getter!(BgColor, "bgcolor");
 

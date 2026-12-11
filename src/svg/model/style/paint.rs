@@ -3,8 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use super::paint_servers::PaintServer;
-use crate::model::document::{DefRef, MarkerDef};
-use crate::model::units::{Length, Opacity};
+use crate::svg::model::document::{DefRef, MarkerDef};
+use crate::svg::model::units::{Length, Opacity};
 
 // Fill properties.
 pub struct FillParams {

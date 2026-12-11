@@ -6,25 +6,24 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUFeatureName, GPUSupportedFeaturesMethods, GPUSupportedFeaturesWrap,
 };
-use script_bindings::like::Setlike;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto_and_wrap};
-use webgpu_traits::Features;
-
-use crate::JSTraceable;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::traits::Equivalence;
+use crate::script_bindings::like::Setlike;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto_and_wrap};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::DOMString;
+use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::Features;
 
 #[dom_struct]
 pub struct GPUSupportedFeatures<D: DomTypes> {

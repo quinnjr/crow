@@ -4,20 +4,20 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::DOMRectInit;
-use crate::dom::bindings::codegen::Bindings::IntersectionObserverEntryBinding::{
+use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::DOMRectInit;
+use crate::script::dom::bindings::codegen::Bindings::IntersectionObserverEntryBinding::{
     IntersectionObserverEntryInit, IntersectionObserverEntryMethods,
 };
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::domrectreadonly::DOMRectReadOnly;
-use crate::dom::element::Element;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::domrectreadonly::DOMRectReadOnly;
+use crate::script::dom::element::Element;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 /// An individual IntersectionObserver entry.
 ///
 /// <https://w3c.github.io/IntersectionObserver/#intersection-observer-entry>
@@ -117,7 +117,7 @@ impl IntersectionObserverEntry {
     }
 }
 
-impl IntersectionObserverEntryMethods<crate::DomTypeHolder> for IntersectionObserverEntry {
+impl IntersectionObserverEntryMethods<crate::script::DomTypeHolder> for IntersectionObserverEntry {
     /// > The attribute must return a DOMHighResTimeStamp that corresponds to the time the
     /// > intersection was recorded, relative to the time origin of the global object
     /// > associated with the IntersectionObserver instance that generated the notification.

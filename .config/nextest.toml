@@ -22,17 +22,21 @@ test-group = 'ohos-device'
 # This should be shrunk over-time, by fixing the tests, e.g. by prefering include_bytes.
 default-filter = '''
 not (
-    (package(servo-fonts) & (
-        binary(=font_context) |
-        binary(=font_template)
+    (package(crow) & (
+        binary(=fonts_font_context) |
+        binary(=fonts_font_template) |
+        binary(=net_traits_mime_classifier)
     )) |
-    (package(servo-net-traits) & binary(=mime_classifier)
-    ) |
-    (package(servo-net) & (
+    (package(crow) & binary(=net_main) & (
         test(=fetch::test_file) |
         test(=file_loader::load_htm) |
         test(=filemanager_thread::test_filemanager)
     )) |
-    (package(servo-url) & test(=test_file_urls_are_potentially_trustworthy))
+    (package(crow) & binary(=url_main) & test(=test_file_urls_are_potentially_trustworthy))
 )
 '''
+
+# SPIKE: a real LLM generation on the CPU takes longer than the default timeout.
+[[profile.default.overrides]]
+filter = 'package(crow) & binary(=llm_process)'
+slow-timeout = { period = "30s", terminate-after = 10 }

@@ -4,28 +4,28 @@
 
 use std::cell::{Cell, RefCell};
 
-use dom_struct::dom_struct;
-use embedder_traits::{GamepadSupportedHapticEffects, GamepadUpdateType};
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use super::gamepadbutton::GamepadButton;
 use super::gamepadhapticactuator::GamepadHapticActuator;
 use super::gamepadpose::GamepadPose;
-use crate::dom::bindings::codegen::Bindings::GamepadBinding::{
+use crate::embedder_traits::{GamepadSupportedHapticEffects, GamepadUpdateType};
+use crate::script::dom::bindings::codegen::Bindings::GamepadBinding::{
     GamepadHand, GamepadMappingType, GamepadMethods,
 };
-use crate::dom::bindings::frozenarray::CachedFrozenArray;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, DomSlice};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::gamepadevent::{GamepadEvent, GamepadEventType};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::frozenarray::CachedFrozenArray;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, DomSlice};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::gamepadevent::{GamepadEvent, GamepadEventType};
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 // This value is for determining when to consider a gamepad as having a user gesture
 // from an axis tilt. This matches the threshold in Chromium.
@@ -145,7 +145,7 @@ impl Gamepad {
     }
 }
 
-impl GamepadMethods<crate::DomTypeHolder> for Gamepad {
+impl GamepadMethods<crate::script::DomTypeHolder> for Gamepad {
     /// <https://w3c.github.io/gamepad/#dom-gamepad-id>
     fn Id(&self) -> DOMString {
         DOMString::from(self.id.clone())

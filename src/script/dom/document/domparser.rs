@@ -2,26 +2,26 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::rust::HandleObject;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_traits::DocumentActivity;
 
-use crate::dom::bindings::codegen::Bindings::DOMParserBinding;
-use crate::dom::bindings::codegen::Bindings::DOMParserBinding::DOMParserMethods;
-use crate::dom::bindings::codegen::Bindings::DOMParserBinding::SupportedType::{
+use crate::script::dom::bindings::codegen::Bindings::DOMParserBinding;
+use crate::script::dom::bindings::codegen::Bindings::DOMParserBinding::DOMParserMethods;
+use crate::script::dom::bindings::codegen::Bindings::DOMParserBinding::SupportedType::{
     Application_xhtml_xml, Application_xml, Image_svg_xml, Text_html, Text_xml,
 };
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentReadyState;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
-use crate::dom::servoparser::ServoParser;
-use crate::dom::trustedtypes::trustedhtml::TrustedHTML;
-use crate::dom::window::Window;
-use crate::event_loop::document_loader::DocumentLoader;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentReadyState;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
+use crate::script::dom::servoparser::ServoParser;
+use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
+use crate::script::dom::window::Window;
+use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_traits::DocumentActivity;
 
 #[dom_struct]
 pub(crate) struct DOMParser {
@@ -51,7 +51,7 @@ impl DOMParser {
     }
 }
 
-impl DOMParserMethods<crate::DomTypeHolder> for DOMParser {
+impl DOMParserMethods<crate::script::DomTypeHolder> for DOMParser {
     /// <https://html.spec.whatwg.org/multipage/#dom-domparser-constructor>
     fn Constructor(
         cx: &mut js::context::JSContext,

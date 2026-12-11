@@ -89,20 +89,16 @@ use app_units::{Au, MAX_AU};
 use atomic_refcell::AtomicRef;
 use bitflags::bitflags;
 use construct::InlineFormattingContextBuilder;
-use fonts::{FontMetrics, FontRef, ShapedTextSlice};
+use crow_macros::MallocSizeOf;
 use icu_locale_core::LanguageIdentifier;
 use icu_properties::props::{EnumeratedProperty, LineBreak as ICULineBreak};
 use icu_segmenter::options::{LineBreakOptions, LineBreakStrictness, LineBreakWordOption};
 use inline_box::{InlineBox, InlineBoxContainerState, InlineBoxIdentifier, InlineBoxes};
-use layout_api::LayoutNode;
 use line::{
     AbsolutelyPositionedLineItem, AtomicLineItem, FloatLineItem, LineItem, LineItemLayout,
     TextRunLineItem,
 };
-use malloc_size_of_derive::MallocSizeOf;
-use script::layout_dom::ServoLayoutNode;
 use servo_arc::Arc as ServoArc;
-use servo_base::text::{Utf8CodeUnits, Utf32CodeUnits};
 use style::Zero;
 use style::computed_values::line_break::T as LineBreak;
 use style::computed_values::text_wrap_mode::T as TextWrapMode;
@@ -121,32 +117,38 @@ use unicode_bidi::{BidiInfo, Level};
 
 use super::float::{Clear, PlacementAmongFloats};
 use super::{IndependentFloatOrAtomicLayoutResult, IndependentFormattingContextLayoutResult};
-use crate::SharedStyle;
-use crate::cell::{ArcRefCell, WeakRefCell};
-use crate::containing_block::{ConstraintSpace, ContainingBlock, IndefiniteContainingBlock};
-use crate::context::LayoutContext;
-use crate::dom::WeakLayoutBox;
-use crate::dom_traversal::NodeAndStyleInfo;
-use crate::flow::float::{FloatBox, SequentialLayoutState};
-use crate::flow::inline::shaping_queue::ShapingQueue;
-use crate::flow::inline::text_run::{
+use crate::base::text::{Utf8CodeUnits, Utf32CodeUnits};
+use crate::fonts::{FontMetrics, FontRef, ShapedTextSlice};
+use crate::layout::SharedStyle;
+use crate::layout::cell::{ArcRefCell, WeakRefCell};
+use crate::layout::containing_block::{
+    ConstraintSpace, ContainingBlock, IndefiniteContainingBlock,
+};
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::WeakLayoutBox;
+use crate::layout::dom_traversal::NodeAndStyleInfo;
+use crate::layout::flow::float::{FloatBox, SequentialLayoutState};
+use crate::layout::flow::inline::shaping_queue::ShapingQueue;
+use crate::layout::flow::inline::text_run::{
     CaretPlaceholder, FontAndScriptInfo, TextRunItem, TextRunSegment,
 };
-use crate::flow::{
+use crate::layout::flow::{
     BlockLevelBox, CollapsibleWithParentStartMargin, FloatSide, PlacementState,
     compute_inline_content_sizes_for_block_level_boxes, layout_block_level_child,
     skippable_for_block_percentage_quirk,
 };
-use crate::formatting_contexts::{Baselines, IndependentFormattingContext};
-use crate::fragment_tree::{
+use crate::layout::formatting_contexts::{Baselines, IndependentFormattingContext};
+use crate::layout::fragment_tree::{
     CollapsedMargin, Fragment, FragmentChildren, FragmentFlags, PositioningFragment,
     WithLogicalRect,
 };
-use crate::geom::{LogicalRect, LogicalSides1D, LogicalVec2};
-use crate::layout_box_base::LayoutBoxBase;
-use crate::positioned::{AbsolutelyPositionedBox, PositioningContext};
-use crate::sizing::{ComputeInlineContentSizes, ContentSizes, InlineContentSizesResult};
-use crate::style_ext::{ComputedValuesExt, PaddingBorderMargin};
+use crate::layout::geom::{LogicalRect, LogicalSides1D, LogicalVec2};
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::positioned::{AbsolutelyPositionedBox, PositioningContext};
+use crate::layout::sizing::{ComputeInlineContentSizes, ContentSizes, InlineContentSizesResult};
+use crate::layout::style_ext::{ComputedValuesExt, PaddingBorderMargin};
+use crate::layout_api::LayoutNode;
+use crate::script::layout_dom::ServoLayoutNode;
 
 // From gfxFontConstants.h in Firefox.
 static FONT_SUBSCRIPT_OFFSET_RATIO: f32 = 0.20;
@@ -2142,7 +2144,7 @@ bitflags! {
 }
 
 impl InlineFormattingContext {
-    #[servo_tracing::instrument(name = "InlineFormattingContext::new_with_builder", skip_all)]
+    #[crow_macros::instrument(name = "InlineFormattingContext::new_with_builder", skip_all)]
     fn new_with_builder(
         mut builder: InlineFormattingContextBuilder,
         layout_context: &LayoutContext,

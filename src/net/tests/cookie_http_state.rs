@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use net::cookie::ServoCookie;
-use net::cookie_storage::CookieStorage;
-use net_traits::CookieSource;
-use servo_url::ServoUrl;
+use crow::net::cookie::ServoCookie;
+use crow::net::cookie_storage::CookieStorage;
+use crow::net_traits::CookieSource;
+use crow::url::ServoUrl;
 
 fn run(set_location: &str, set_cookies: &[&str], final_location: &str) -> String {
     let mut storage = CookieStorage::new(150);
@@ -21,9 +21,7 @@ fn run(set_location: &str, set_cookies: &[&str], final_location: &str) -> String
 
     // Get cookies for the test location
     let url = ServoUrl::parse(final_location).unwrap();
-    storage
-        .cookies_for_url(&url, source)
-        .unwrap_or(String::new())
+    storage.cookies_for_url(&url, source).unwrap_or_default()
 }
 
 // Following are all tests extracted from https://github.com/abarth/http-state.git

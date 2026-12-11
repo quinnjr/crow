@@ -4,8 +4,8 @@
 
 use style::Atom;
 
-use crate::DomTypes;
-use crate::str::DOMString;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::str::DOMString;
 
 /// Trait for subcrates to use DOM events.
 pub trait DomEventTrait<D: DomTypes> {

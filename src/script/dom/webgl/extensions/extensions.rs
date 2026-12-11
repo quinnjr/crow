@@ -6,32 +6,33 @@ use std::collections::HashMap;
 use std::iter::FromIterator;
 
 use js::context::JSContext;
-use malloc_size_of::MallocSizeOf;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::str::DOMString;
-use servo_canvas_traits::webgl::{GlType, TexFormat, WebGLSLVersion, WebGLVersion};
+
+use crate::canvas_traits::webgl::{GlType, TexFormat, WebGLSLVersion, WebGLVersion};
+use crate::malloc_size_of::MallocSizeOf;
+use crate::script_bindings::str::DOMString;
 type GLenum = u32;
 
 use js::rust::MutableHandleObject;
-use script_bindings::cell::DomRefCell;
 
 use super::wrapper::{TypedWebGLExtensionWrapper, WebGLExtensionWrapper};
 use super::{WebGLExtension, WebGLExtensionSpec, ext};
-use crate::dom::bindings::codegen::Bindings::ANGLEInstancedArraysBinding::ANGLEInstancedArraysConstants;
-use crate::dom::bindings::codegen::Bindings::EXTTextureFilterAnisotropicBinding::EXTTextureFilterAnisotropicConstants;
-use crate::dom::bindings::codegen::Bindings::OESStandardDerivativesBinding::OESStandardDerivativesConstants;
-use crate::dom::bindings::codegen::Bindings::OESTextureHalfFloatBinding::OESTextureHalfFloatConstants;
-use crate::dom::bindings::codegen::Bindings::OESVertexArrayObjectBinding::OESVertexArrayObjectConstants;
-use crate::dom::bindings::codegen::Bindings::WEBGLDebugRendererInfoBinding::WEBGLDebugRendererInfoConstants;
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants as constants;
-use crate::dom::bindings::trace::JSTraceable;
-use crate::dom::webgl::extensions::extcolorbufferfloat::EXTColorBufferFloat;
-use crate::dom::webgl::extensions::extcolorbufferhalffloat::EXTColorBufferHalfFloat;
-use crate::dom::webgl::extensions::oestexturefloat::OESTextureFloat;
-use crate::dom::webgl::extensions::oestexturehalffloat::OESTextureHalfFloat;
-use crate::dom::webgl::extensions::webglcolorbufferfloat::WEBGLColorBufferFloat;
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
-use crate::dom::webgl::webgltexture::TexCompression;
+use crate::script::dom::bindings::codegen::Bindings::ANGLEInstancedArraysBinding::ANGLEInstancedArraysConstants;
+use crate::script::dom::bindings::codegen::Bindings::EXTTextureFilterAnisotropicBinding::EXTTextureFilterAnisotropicConstants;
+use crate::script::dom::bindings::codegen::Bindings::OESStandardDerivativesBinding::OESStandardDerivativesConstants;
+use crate::script::dom::bindings::codegen::Bindings::OESTextureHalfFloatBinding::OESTextureHalfFloatConstants;
+use crate::script::dom::bindings::codegen::Bindings::OESVertexArrayObjectBinding::OESVertexArrayObjectConstants;
+use crate::script::dom::bindings::codegen::Bindings::WEBGLDebugRendererInfoBinding::WEBGLDebugRendererInfoConstants;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants as constants;
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script::dom::webgl::extensions::extcolorbufferfloat::EXTColorBufferFloat;
+use crate::script::dom::webgl::extensions::extcolorbufferhalffloat::EXTColorBufferHalfFloat;
+use crate::script::dom::webgl::extensions::oestexturefloat::OESTextureFloat;
+use crate::script::dom::webgl::extensions::oestexturehalffloat::OESTextureHalfFloat;
+use crate::script::dom::webgl::extensions::webglcolorbufferfloat::WEBGLColorBufferFloat;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::webgl::webgltexture::TexCompression;
+use crate::script_bindings::cell::DomRefCell;
 
 // Data types that are implemented for texImage2D and texSubImage2D in a WebGL 1.0 context
 // but must trigger a InvalidValue error until the related WebGL Extensions are enabled.

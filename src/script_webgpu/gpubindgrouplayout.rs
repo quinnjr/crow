@@ -5,25 +5,27 @@
 use std::borrow::Cow;
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
-use jstraceable_derive::JSTraceable;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUBindGroupLayoutDescriptor, GPUBindGroupLayoutMethods, GPUBindGroupLayoutWrap,
 };
-use script_bindings::interfaces::PromiseHelpers;
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use webgpu_traits::{BindGroupLayoutDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPURequest};
-
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::gpuconvert::{WebGPUConvert, convert_bind_group_layout_entry};
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpuconvert::{WebGPUConvert, convert_bind_group_layout_entry};
+use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{
+    BindGroupLayoutDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPURequest,
+};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUBindGroupLayout {

@@ -2,20 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use profile_traits::generic_channel;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel::GenericSender;
-use servo_bluetooth_traits::BluetoothRequest;
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::TestRunnerBinding::TestRunnerMethods;
-use crate::dom::bindings::error::ErrorResult;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::base::generic_channel::GenericSender;
+use crate::bluetooth_traits::BluetoothRequest;
+use crate::profile_traits::generic_channel;
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::TestRunnerBinding::TestRunnerMethods;
+use crate::script::dom::bindings::error::ErrorResult;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 // https://webbluetoothcg.github.io/web-bluetooth/tests#test-runner
 #[dom_struct]
@@ -39,7 +39,7 @@ impl TestRunner {
     }
 }
 
-impl TestRunnerMethods<crate::DomTypeHolder> for TestRunner {
+impl TestRunnerMethods<crate::script::DomTypeHolder> for TestRunner {
     // https://webbluetoothcg.github.io/web-bluetooth/tests#setBluetoothMockDataSet
     #[expect(non_snake_case)]
     fn SetBluetoothMockDataSet(&self, dataSetName: DOMString) -> ErrorResult {

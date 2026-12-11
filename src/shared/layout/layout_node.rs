@@ -8,24 +8,24 @@
 use std::fmt::Debug;
 
 use atomic_refcell::AtomicRef;
-use net_traits::image_cache::Image;
-use pixels::ImageMetadata;
 use servo_arc::Arc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_base::text::{RangeAny, Utf32CodeUnits};
-use servo_url::ServoUrl;
 use style::context::SharedStyleContext;
 use style::dom::{NodeInfo, OpaqueNode, TNode};
 use style::properties::ComputedValues;
 use style::selector_parser::PseudoElement;
 
-use crate::layout_dom::{DangerousStyleNodeOf, LayoutElementOf, LayoutNodeOf};
-use crate::pseudo_element_chain::PseudoElementChain;
-use crate::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::base::text::{RangeAny, Utf32CodeUnits};
+use crate::layout_api::layout_dom::{DangerousStyleNodeOf, LayoutElementOf, LayoutNodeOf};
+use crate::layout_api::pseudo_element_chain::PseudoElementChain;
+use crate::layout_api::{
     GenericLayoutData, HTMLCanvasData, HTMLMediaData, LayoutDataTrait, LayoutDomTypeBundle,
     LayoutNodeType, SVGElementData, TextAreaSize,
 };
+use crate::net_traits::image_cache::Image;
+use crate::pixels::ImageMetadata;
+use crate::url::ServoUrl;
 
 /// A trait that exposes a DOM nodes to layout. Implementors of this trait must abide by certain
 /// safety requirements. Layout will only ever access and mutate each node from a single thread

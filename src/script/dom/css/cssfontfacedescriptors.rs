@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 use style::font_face::DescriptorId;
 
-use crate::dom::GlobalScope;
-use crate::dom::bindings::codegen::Bindings::CSSFontFaceDescriptorsBinding::CSSFontFaceDescriptorsMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssfontfacerule::CSSFontFaceRule;
-use crate::dom::css::cssstyledeclaration::CSSStyleDeclaration;
-use crate::dom::cssstyledeclaration::{CSSModificationAccess, CSSStyleOwner};
+use crate::script::dom::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::CSSFontFaceDescriptorsBinding::CSSFontFaceDescriptorsMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssfontfacerule::CSSFontFaceRule;
+use crate::script::dom::css::cssstyledeclaration::CSSStyleDeclaration;
+use crate::script::dom::cssstyledeclaration::{CSSModificationAccess, CSSStyleOwner};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct CSSFontFaceDescriptors {
@@ -55,7 +55,7 @@ impl CSSFontFaceDescriptors {
     }
 }
 
-impl CSSFontFaceDescriptorsMethods<crate::DomTypeHolder> for CSSFontFaceDescriptors {
+impl CSSFontFaceDescriptorsMethods<crate::script::DomTypeHolder> for CSSFontFaceDescriptors {
     /// <https://drafts.csswg.org/css-fonts/#dom-cssfontfacedescriptors-src>
     fn Src(&self) -> DOMString {
         self.font_face_rule.get_descriptor(DescriptorId::Src)

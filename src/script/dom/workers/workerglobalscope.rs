@@ -14,11 +14,8 @@ use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
 use content_security_policy::CspList;
-#[cfg(feature = "devtools")]
-use devtools_traits::DevtoolScriptControlMsg;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::UTF_8;
-use fonts::FontContext;
 use headers::{HeaderMapExt, ReferrerPolicy as ReferrerPolicyHeader};
 use js::context::JSContext;
 #[cfg(feature = "devtools")]
@@ -27,97 +24,107 @@ use js::jsapi::{Heap, JSContext as RawJSContext, Value};
 use js::realm::CurrentRealm;
 use js::rust::{HandleValue, MutableHandleValue, ParentRuntime};
 use mime::Mime;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::pub_domains::Site;
-use net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, RequestBuilder, RequestId,
-};
-use net_traits::{FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
-use profile_traits::mem::{ProcessReports, perform_memory_report};
-use script_bindings::callback::RootedCallback;
-use script_bindings::cell::{DomRefCell, Ref};
-#[cfg(feature = "devtools")]
-use script_bindings::conversions::root_from_handlevalue;
-use script_bindings::domstring::TracedDOMString;
-#[cfg(feature = "devtools")]
-use script_bindings::reflector::DomObject;
-#[cfg(feature = "devtools")]
-use script_bindings::root::rooted_heap_handle;
-use script_bindings::trace::CustomTraceable;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::{GenericSend, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineId, PipelineNamespace, WorkerId};
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLChan;
-use servo_constellation_traits::WorkerGlobalScopeInit;
-use servo_url::{MutableOrigin, ServoUrl};
 use style::Atom;
-use timers::TimerScheduler;
 use uuid::Uuid;
 
-use crate::dom::Window;
-use crate::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericSender;
+use crate::base::generic_channel::{GenericSend, RoutedReceiver};
+use crate::base::id::{PipelineId, PipelineNamespace, WorkerId};
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::WebGLChan;
+use crate::constellation_traits::WorkerGlobalScopeInit;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::fonts::FontContext;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::pub_domains::Site;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, NetworkPartitionKey, ParserMetadata,
+    RequestBuilder, RequestId,
+};
+use crate::net_traits::{
+    FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
+use crate::profile_traits::mem::{ProcessReports, perform_memory_report};
+use crate::script::dom::Window;
+use crate::script::dom::bindings::codegen::Bindings::ImageBitmapBinding::{
     ImageBitmapOptions, ImageBitmapSource,
 };
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
-use crate::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
-use crate::dom::bindings::codegen::Bindings::RequestBinding::RequestInit;
-use crate::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
-use crate::dom::bindings::codegen::Bindings::WorkerGlobalScopeBinding::WorkerGlobalScopeMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
+use crate::script::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
+use crate::script::dom::bindings::codegen::Bindings::RequestBinding::RequestInit;
+use crate::script::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
+use crate::script::dom::bindings::codegen::Bindings::WorkerGlobalScopeBinding::WorkerGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     RequestOrUSVString, TrustedScriptOrString, TrustedScriptOrStringOrFunction,
     TrustedScriptURLOrUSVString,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::bindings::utils::define_all_exposed_interfaces;
-use crate::dom::canvas::fingerprint_protection::top_level_site;
-use crate::dom::crypto::Crypto;
-use crate::dom::csp::{GlobalCspReporting, Violation, parse_csp_list_from_metadata};
-use crate::dom::css::fontfaceset::FontFaceSet;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::script::dom::canvas::fingerprint_protection::top_level_site;
+use crate::script::dom::crypto::Crypto;
+use crate::script::dom::csp::{GlobalCspReporting, Violation, parse_csp_list_from_metadata};
+use crate::script::dom::css::fontfaceset::FontFaceSet;
 #[cfg(feature = "devtools")]
-use crate::dom::debugger::debuggerglobalscope::DebuggerGlobalScope;
-use crate::dom::dedicatedworkerglobalscope::DedicatedWorkerGlobalScope;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::htmlscriptelement::{SCRIPT_JS_MIMES, Script};
-use crate::dom::idbfactory::IDBFactory;
-use crate::dom::performance::performance::Performance;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::promise::RootedPromise;
-use crate::dom::reporting::reportingendpoint::{ReportingEndpoint, SendReportsToEndpoints};
-use crate::dom::reporting::reportingobserver::ReportingObserver;
-use crate::dom::serviceworker::cachestorage::CacheStorage;
-use crate::dom::sharedworkerglobalscope::SharedWorkerGlobalScope;
-use crate::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
-use crate::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
-use crate::dom::types::{EventTarget, ImageBitmap};
+use crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope;
+use crate::script::dom::dedicatedworkerglobalscope::DedicatedWorkerGlobalScope;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::htmlscriptelement::{SCRIPT_JS_MIMES, Script};
+use crate::script::dom::idbfactory::IDBFactory;
+use crate::script::dom::performance::performance::Performance;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::promise::RootedPromise;
+use crate::script::dom::reporting::reportingendpoint::{ReportingEndpoint, SendReportsToEndpoints};
+use crate::script::dom::reporting::reportingobserver::ReportingObserver;
+use crate::script::dom::serviceworker::cachestorage::CacheStorage;
+use crate::script::dom::sharedworkerglobalscope::SharedWorkerGlobalScope;
+use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
+use crate::script::dom::types::{EventTarget, ImageBitmap};
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::window::{base64_atob, base64_btoa};
-use crate::dom::workerlocation::WorkerLocation;
-use crate::dom::workernavigator::WorkerNavigator;
-use crate::event_loop::timers::{IsInterval, OneshotTimers, TimerCallback};
-use crate::fetch::fetch::{
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::window::{base64_atob, base64_btoa};
+use crate::script::dom::workerlocation::WorkerLocation;
+use crate::script::dom::workernavigator::WorkerNavigator;
+use crate::script::event_loop::timers::{IsInterval, OneshotTimers, TimerCallback};
+use crate::script::fetch::fetch::{
     CspViolationsProcessor, Fetch, RequestWithGlobalScope, load_whole_resource,
 };
-use crate::fetch::network_listener::{
+use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::{MicrotaskRunnable, UserMicrotask, job_queue_microtask_checkpoint};
-use crate::runtime::script_runtime::{IntroductionType, Runtime, get_reports};
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::script_execution::{RethrowErrors, ScriptOptions};
-use crate::scripting::script_module::{ModuleRequest, ModuleStatus};
-use crate::tasks::task::TaskCanceller;
-use crate::tasks::task_manager::TaskManager;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::{
+    MicrotaskRunnable, UserMicrotask, job_queue_microtask_checkpoint,
+};
+use crate::script::runtime::script_runtime::{IntroductionType, Runtime, get_reports};
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
+use crate::script::scripting::script_module::{ModuleRequest, ModuleStatus};
+use crate::script::tasks::task::TaskCanceller;
+use crate::script::tasks::task_manager::TaskManager;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+#[cfg(feature = "devtools")]
+use crate::script_bindings::conversions::root_from_handlevalue;
+use crate::script_bindings::domstring::TracedDOMString;
+#[cfg(feature = "devtools")]
+use crate::script_bindings::reflector::DomObject;
+#[cfg(feature = "devtools")]
+use crate::script_bindings::root::rooted_heap_handle;
+use crate::script_bindings::trace::CustomTraceable;
+use crate::timers::TimerScheduler;
+use crate::url::{MutableOrigin, ServoUrl};
 
 #[cfg(feature = "devtools")]
 pub(crate) type WorkerDevtoolsControlMsg = DevtoolScriptControlMsg;
@@ -334,6 +341,9 @@ pub(crate) struct WorkerGlobalScope {
     top_level_site: Option<Site>,
     #[no_trace]
     worker_url: DomRefCell<ServoUrl>,
+    /// The site of the top-level document of the document that created this worker.
+    #[no_trace]
+    network_partition_key: DomRefCell<NetworkPartitionKey>,
     #[conditional_malloc_size_of]
     closing: Arc<AtomicBool>,
     execution_ready: AtomicBool,
@@ -428,7 +438,9 @@ impl WorkerGlobalScope {
         worker_type: WorkerType,
         worker_url: ServoUrl,
         runtime: Runtime,
-        devtools_receiver: Option<RoutedReceiver<WorkerDevtoolsControlMsg>>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] devtools_receiver: Option<
+            RoutedReceiver<WorkerDevtoolsControlMsg>,
+        >,
         closing: Arc<AtomicBool>,
         #[cfg(feature = "webgpu")] gpu_id_hub: Arc<IdentityHub>,
         insecure_requests_policy: InsecureRequestsPolicy,
@@ -465,6 +477,7 @@ impl WorkerGlobalScope {
             worker_name: worker_name.traced(),
             worker_type,
             worker_url: DomRefCell::new(worker_url),
+            network_partition_key: Default::default(),
             closing: closing.clone(),
             execution_ready: AtomicBool::new(false),
             runtime: DomRefCell::new(Some(runtime)),
@@ -520,7 +533,7 @@ impl WorkerGlobalScope {
     }
 
     pub(crate) fn enqueue_microtask(&self, cx: &JSContext, job: Box<dyn MicrotaskRunnable>) {
-        crate::runtime::job_queue::enqueue(cx, job);
+        crate::script::runtime::job_queue::enqueue(cx, job);
     }
 
     /// Perform a microtask checkpoint.
@@ -569,6 +582,14 @@ impl WorkerGlobalScope {
 
     pub(crate) fn get_url(&self) -> Ref<'_, ServoUrl> {
         self.worker_url.borrow()
+    }
+
+    pub(crate) fn network_partition_key(&self) -> NetworkPartitionKey {
+        self.network_partition_key.borrow().clone()
+    }
+
+    pub(crate) fn set_network_partition_key(&self, network_partition_key: NetworkPartitionKey) {
+        *self.network_partition_key.borrow_mut() = network_partition_key;
     }
 
     pub(crate) fn set_url(&self, url: ServoUrl) {
@@ -814,7 +835,7 @@ impl WorkerGlobalScope {
     }
 }
 
-impl WorkerGlobalScopeMethods<crate::DomTypeHolder> for WorkerGlobalScope {
+impl WorkerGlobalScopeMethods<crate::script::DomTypeHolder> for WorkerGlobalScope {
     /// <https://html.spec.whatwg.org/multipage/#dom-workerglobalscope-self>
     fn Self_(&self) -> DomRoot<WorkerGlobalScope> {
         DomRoot::from_ref(self)

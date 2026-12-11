@@ -2,11 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use servo_media_streams::MediaSocket;
-
-use crate::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
-use crate::block::Chunk;
-use crate::sink::AudioSink;
+use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
+use crate::media_audio::block::Chunk;
+use crate::media_audio::sink::AudioSink;
+use crate::media_streams::MediaSocket;
 
 #[derive(AudioNodeCommon)]
 pub(crate) struct MediaStreamDestinationNode {

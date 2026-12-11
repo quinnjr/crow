@@ -4,10 +4,10 @@
 
 use js::context::NoGC;
 
-use crate::dom::Node;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::element::Element;
+use crate::script::dom::Node;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::element::Element;
 
 pub(crate) enum ChildrenMutation<'a> {
     Append {

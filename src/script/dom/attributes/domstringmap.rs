@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, ns};
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::DOMStringMapBinding::DOMStringMapMethods;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::xmlname::matches_name_production;
-use crate::dom::element::Element;
-use crate::dom::node::NodeTraits;
+use crate::script::dom::bindings::codegen::Bindings::DOMStringMapBinding::DOMStringMapMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::xmlname::matches_name_production;
+use crate::script::dom::element::Element;
+use crate::script::dom::node::NodeTraits;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct DOMStringMap {
@@ -134,7 +134,7 @@ impl DOMStringMap {
 }
 
 // https://html.spec.whatwg.org/multipage/#domstringmap
-impl DOMStringMapMethods<crate::DomTypeHolder> for DOMStringMap {
+impl DOMStringMapMethods<crate::script::DomTypeHolder> for DOMStringMap {
     /// <https://html.spec.whatwg.org/multipage/#dom-domstringmap-removeitem>
     fn NamedDeleter(&self, cx: &mut JSContext, name: DOMString) {
         // Step 1. For each ASCII upper alpha in name, insert a U+002D HYPHEN-MINUS character (-) before the character

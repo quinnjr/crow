@@ -7,15 +7,15 @@ use std::cell::{Cell, RefCell};
 use bitflags::bitflags;
 use cookie::Cookie;
 use log::warn;
-use net_traits::pub_domains::registered_domain_name;
-use net_traits::{CookieOperationId, ResourceThreads, SiteDescriptor};
 use rustc_hash::FxHashMap;
-use servo_url::ServoUrl;
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::{OriginDescriptor, WebStorageType};
 use url::Url;
 
 use crate::CookieSource;
+use crate::net_traits::pub_domains::registered_domain_name;
+use crate::net_traits::{CookieOperationId, ResourceThreads, SiteDescriptor};
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::webstorage_thread::{OriginDescriptor, WebStorageType};
+use crate::url::ServoUrl;
 
 bitflags! {
     /// Identifies categories of site data associated with a site.

@@ -11,54 +11,54 @@ use cssparser::{
     AtRuleParser, CowRcStr, DeclarationParser, Delimiter, ParseError, Parser, ParserState,
     QualifiedRuleParser, RuleBodyItemParser, RuleBodyParser, parse_important,
 };
-use devtools_traits::{
-    AncestorData, AttrModification, AutoMargins, ComputedNodeLayout, CssDatabaseProperty,
-    EventListenerInfo, GetHTMLType, MatchedRule, NodeInfo, NodeStyle, RuleModification,
-    StyleSheetInfo, TimelineMarker, TimelineMarkerType,
-};
 use html5ever::local_name;
 use js::context::JSContext;
 use markup5ever::{LocalName, ns};
 use rustc_hash::FxHashMap;
-use script_bindings::codegen::GenericBindings::CSSRuleBinding::CSSRuleMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::root::Dom;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::PipelineId;
-use servo_config::pref;
 use style::properties::{NonCustomPropertyId, PropertyId};
 use style::stylesheets::Origin;
 use style_traits::CssType;
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::CSSGroupingRuleBinding::CSSGroupingRuleMethods;
-use crate::dom::bindings::codegen::Bindings::CSSLayerBlockRuleBinding::CSSLayerBlockRuleMethods;
-use crate::dom::bindings::codegen::Bindings::CSSRuleListBinding::CSSRuleListMethods;
-use crate::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
-use crate::dom::bindings::codegen::Bindings::CSSStylePropertiesBinding::CSSStylePropertiesMethods;
-use crate::dom::bindings::codegen::Bindings::CSSStyleRuleBinding::CSSStyleRuleMethods;
-use crate::dom::bindings::codegen::Bindings::CSSStyleSheetBinding::CSSStyleSheetMethods;
-use crate::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeConstants;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::NoTrace;
-use crate::dom::css::cssstyledeclaration::CSSStyleDeclaration;
-use crate::dom::css::cssstylerule::CSSStyleRule;
-use crate::dom::document::AnimationFrameCallback;
-use crate::dom::element::Element;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::types::{
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::PipelineId;
+use crate::config::pref;
+use crate::devtools_traits::{
+    AncestorData, AttrModification, AutoMargins, ComputedNodeLayout, CssDatabaseProperty,
+    EventListenerInfo, GetHTMLType, MatchedRule, NodeInfo, NodeStyle, RuleModification,
+    StyleSheetInfo, TimelineMarker, TimelineMarkerType,
+};
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::CSSGroupingRuleBinding::CSSGroupingRuleMethods;
+use crate::script::dom::bindings::codegen::Bindings::CSSLayerBlockRuleBinding::CSSLayerBlockRuleMethods;
+use crate::script::dom::bindings::codegen::Bindings::CSSRuleListBinding::CSSRuleListMethods;
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
+use crate::script::dom::bindings::codegen::Bindings::CSSStylePropertiesBinding::CSSStylePropertiesMethods;
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleRuleBinding::CSSStyleRuleMethods;
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleSheetBinding::CSSStyleSheetMethods;
+use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeConstants;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::NoTrace;
+use crate::script::dom::css::cssstyledeclaration::CSSStyleDeclaration;
+use crate::script::dom::css::cssstylerule::CSSStyleRule;
+use crate::script::dom::document::AnimationFrameCallback;
+use crate::script::dom::element::Element;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::types::{
     CSSGroupingRule, CSSLayerBlockRule, EventTarget, HTMLElement, TrustedHTML,
 };
-use crate::event_loop::document_collection::DocumentCollection;
-use crate::realms::enter_auto_realm;
+use crate::script::event_loop::document_collection::DocumentCollection;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::codegen::GenericBindings::CSSRuleBinding::CSSRuleMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::root::Dom;
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable)]
@@ -491,7 +491,7 @@ pub(crate) fn handle_get_attribute_style(
 
 fn build_rule_map(
     cx: &mut JSContext,
-    list: &crate::dom::css::cssrulelist::CSSRuleList,
+    list: &crate::script::dom::css::cssrulelist::CSSRuleList,
     stylesheet_index: usize,
     ancestors: &[AncestorData],
     map: &mut HashMap<usize, MatchedRule>,
@@ -533,7 +533,7 @@ fn build_rule_map(
 
 fn find_rule_by_block_id(
     cx: &mut JSContext,
-    list: &crate::dom::css::cssrulelist::CSSRuleList,
+    list: &crate::script::dom::css::cssrulelist::CSSRuleList,
     target_block_id: usize,
 ) -> Option<DomRoot<CSSStyleRule>> {
     for i in 0..list.Length() {

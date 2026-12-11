@@ -13,7 +13,7 @@ use style::stylesheets::{CssRuleType, Origin, UrlExtraData};
 use style_traits::ParsingMode;
 use url::Url;
 
-use crate::dom::document::Document;
+use crate::script::dom::document::Document;
 
 pub(crate) static ANONYMOUS_CONTENT_URL_DATA: LazyLock<UrlExtraData> =
     LazyLock::new(|| Url::parse("about:blank").unwrap().into());

@@ -2,15 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use webgpu_traits::id::{
+use wgpu_core::command::{EncoderStateError, PassStateError};
+use wgpu_core::global::Global;
+
+use crate::webgpu_traits::id::{
     CommandEncoderId, ComputePassEncoderId, RenderBundleEncoderId, RenderPassEncoderId,
 };
-use webgpu_traits::{
+use crate::webgpu_traits::{
     BindingCommand, CommandEncoderCommand, ComputePassEncoderCommand, DebugCommand,
     RenderBundleEncoderCommand, RenderCommand, RenderPassEncoderCommand,
 };
-use wgpu_core::command::{EncoderStateError, PassStateError};
-use wgpu_core::global::Global;
 
 pub(crate) fn handle_render_pass_command(
     global: &Global,

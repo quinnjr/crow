@@ -162,10 +162,10 @@
 //! which provides both downcast and upcasts.
 //!
 //! ```ignore
-//! # use script::dom::bindings::inheritance::Castable;
-//! # use script::dom::element::Element;
-//! # use script::dom::node::Node;
-//! # use script::dom::htmlelement::HTMLElement;
+//! # use crow::script::dom::bindings::inheritance::Castable;
+//! # use crow::script::dom::element::Element;
+//! # use crow::script::dom::node::Node;
+//! # use crow::script::dom::htmlelement::HTMLElement;
 //! fn f(element: &Element) {
 //!     let base = element.upcast::<Node>();
 //!     let derived = element.downcast::<HTMLElement>().unwrap();
@@ -205,9 +205,9 @@
 #[macro_use]
 pub(crate) mod macros;
 
-#[expect(unused)]
+#[allow(unused)]
 pub(crate) mod types {
-    include!(concat!(env!("OUT_DIR"), "/InterfaceTypes.rs"));
+    include!(concat!(env!("OUT_DIR"), "/script/InterfaceTypes.rs"));
 }
 
 pub(crate) mod abort;

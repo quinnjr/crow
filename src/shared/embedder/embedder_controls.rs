@@ -9,14 +9,14 @@ use std::time::SystemTime;
 
 use bitflags::bitflags;
 use serde::{Deserialize, Serialize};
-use servo_base::Epoch;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_url::ImmutableOrigin;
 use url::Url;
 use uuid::Uuid;
 
-use crate::{InputMethodType, RgbColor};
+use crate::base::Epoch;
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::{PipelineId, WebViewId};
+use crate::embedder_traits::{InputMethodType, RgbColor};
+use crate::url::ImmutableOrigin;
 
 /// The id of a user interface control that the engine requests that the
 /// embedder show.

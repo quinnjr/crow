@@ -12,12 +12,12 @@ use gstreamer;
 use gstreamer::prelude::*;
 use gstreamer_app::{AppSrc, AppSrcCallbacks};
 use gstreamer_audio;
-use servo_media_audio::block::{Chunk, FRAMES_PER_BLOCK};
-use servo_media_audio::render_thread::AudioRenderThreadMsg;
-use servo_media_audio::sink::{AudioSink, AudioSinkError};
-use servo_media_streams::MediaSocket;
 
-use crate::media_stream::GstreamerMediaSocket;
+use crate::media_audio::block::{Chunk, FRAMES_PER_BLOCK};
+use crate::media_audio::render_thread::AudioRenderThreadMsg;
+use crate::media_audio::sink::{AudioSink, AudioSinkError};
+use crate::media_gstreamer::media_stream::GstreamerMediaSocket;
+use crate::media_streams::MediaSocket;
 
 const DEFAULT_SAMPLE_RATE: f32 = 44100.;
 

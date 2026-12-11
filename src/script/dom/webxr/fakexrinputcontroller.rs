@@ -2,28 +2,28 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel::GenericSender;
-use webxr_api::{
+
+use crate::base::generic_channel::GenericSender;
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::FakeXRDeviceBinding::FakeXRRigidTransformInit;
+use crate::script::dom::bindings::codegen::Bindings::FakeXRInputControllerBinding::{
+    FakeXRButtonStateInit, FakeXRButtonType, FakeXRInputControllerMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
+    XRHandedness, XRTargetRayMode,
+};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::fakexrdevice::get_origin;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{
     Handedness, InputId, MockButton, MockButtonType, MockDeviceMsg, MockInputMsg, SelectEvent,
     SelectKind, TargetRayMode,
 };
-
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::FakeXRDeviceBinding::FakeXRRigidTransformInit;
-use crate::dom::bindings::codegen::Bindings::FakeXRInputControllerBinding::{
-    FakeXRButtonStateInit, FakeXRButtonType, FakeXRInputControllerMethods,
-};
-use crate::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
-    XRHandedness, XRTargetRayMode,
-};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::fakexrdevice::get_origin;
-use crate::dom::globalscope::GlobalScope;
 
 #[dom_struct]
 pub(crate) struct FakeXRInputController {
@@ -66,7 +66,7 @@ impl FakeXRInputController {
     }
 }
 
-impl FakeXRInputControllerMethods<crate::DomTypeHolder> for FakeXRInputController {
+impl FakeXRInputControllerMethods<crate::script::DomTypeHolder> for FakeXRInputController {
     /// <https://immersive-web.github.io/webxr-test-api/#dom-fakexrinputcontroller-setpointerorigin>
     fn SetPointerOrigin(&self, origin: &FakeXRRigidTransformInit, _emulated: bool) -> Fallible<()> {
         self.send_message(MockInputMsg::SetPointerOrigin(Some(get_origin(origin)?)));

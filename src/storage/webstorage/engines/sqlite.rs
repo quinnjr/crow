@@ -7,11 +7,13 @@ use std::sync::Arc;
 
 use log::error;
 use rusqlite::Connection;
-use servo_base::threadpool::ThreadPool;
 
-use crate::shared::{DB_IN_MEMORY_INIT_PRAGMAS, DB_IN_MEMORY_PRAGMAS, DB_INIT_PRAGMAS, DB_PRAGMAS};
-use crate::webstorage::OriginEntry;
-use crate::webstorage::engines::WebStorageEngine;
+use crate::base::threadpool::ThreadPool;
+use crate::storage::shared::{
+    DB_IN_MEMORY_INIT_PRAGMAS, DB_IN_MEMORY_PRAGMAS, DB_INIT_PRAGMAS, DB_PRAGMAS,
+};
+use crate::storage::webstorage::OriginEntry;
+use crate::storage::webstorage::engines::WebStorageEngine;
 
 pub struct SqliteEngine {
     connection: Connection,

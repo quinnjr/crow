@@ -6,9 +6,9 @@ use std::cell::{Cell, Ref, RefMut};
 use std::rc::Rc;
 
 use js::context::NoGC;
-use script_bindings::cell::DomRefCell;
 
-use crate::dom::internalclosewatcher::InternalCloseWatcher;
+use crate::script::dom::internalclosewatcher::InternalCloseWatcher;
+use crate::script_bindings::cell::DomRefCell;
 
 /// <https://html.spec.whatwg.org/multipage/#close-watcher-manager>
 #[derive(JSTraceable, MallocSizeOf)]

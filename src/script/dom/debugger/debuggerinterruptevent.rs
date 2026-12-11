@@ -4,18 +4,18 @@
 
 use std::fmt::Debug;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::DebuggerInterruptEventBinding::DebuggerInterruptEventMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::event::Event;
-use crate::dom::types::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerInterruptEventBinding::DebuggerInterruptEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::event::Event;
+use crate::script::dom::types::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope`].
 pub(crate) struct DebuggerInterruptEvent {
     event: Event,
 }
@@ -32,7 +32,7 @@ impl DebuggerInterruptEvent {
     }
 }
 
-impl DebuggerInterruptEventMethods<crate::DomTypeHolder> for DebuggerInterruptEvent {
+impl DebuggerInterruptEventMethods<crate::script::DomTypeHolder> for DebuggerInterruptEvent {
     // check-tidy: no specs after this line
     fn IsTrusted(&self) -> bool {
         self.event.IsTrusted()

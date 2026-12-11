@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
-use crate::actor::{Actor, ActorRegistry, new_actor_name};
+use crate::devtools::actor::{Actor, ActorRegistry, new_actor_name};
 
 #[derive(MallocSizeOf)]
 pub(crate) struct AccessibleWalkerActor {

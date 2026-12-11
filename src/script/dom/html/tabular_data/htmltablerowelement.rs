@@ -4,31 +4,31 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use style::color::AbsoluteColor;
 
-use crate::dom::bindings::codegen::Bindings::HTMLTableElementBinding::HTMLTableElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLTableRowElementBinding::HTMLTableRowElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLTableSectionElementBinding::HTMLTableSectionElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::error::{ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{CustomElementCreationMode, Element, ElementCreator};
-use crate::dom::html::htmlcollection::HTMLCollection;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmltablecellelement::HTMLTableCellElement;
-use crate::dom::html::htmltableelement::HTMLTableElement;
-use crate::dom::html::htmltablesectionelement::HTMLTableSectionElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeTraits};
+use crate::script::dom::bindings::codegen::Bindings::HTMLTableElementBinding::HTMLTableElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTableRowElementBinding::HTMLTableRowElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTableSectionElementBinding::HTMLTableSectionElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::error::{ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{CustomElementCreationMode, Element, ElementCreator};
+use crate::script::dom::html::htmlcollection::HTMLCollection;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmltablecellelement::HTMLTableCellElement;
+use crate::script::dom::html::htmltableelement::HTMLTableElement;
+use crate::script::dom::html::htmltablesectionelement::HTMLTableSectionElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{Node, NodeTraits};
 
 #[dom_struct]
 pub(crate) struct HTMLTableRowElement {
@@ -78,7 +78,7 @@ impl HTMLTableRowElement {
     }
 }
 
-impl HTMLTableRowElementMethods<crate::DomTypeHolder> for HTMLTableRowElement {
+impl HTMLTableRowElementMethods<crate::script::DomTypeHolder> for HTMLTableRowElement {
     // https://html.spec.whatwg.org/multipage/#dom-tr-bgcolor
     make_getter!(BgColor, "bgcolor");
 

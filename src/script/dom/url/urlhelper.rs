@@ -4,10 +4,10 @@
 
 use std::borrow::ToOwned;
 
-use servo_url::ServoUrl;
 use url::quirks;
 
-use crate::dom::bindings::str::USVString;
+use crate::script::dom::bindings::str::USVString;
+use crate::url::ServoUrl;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct UrlHelper;

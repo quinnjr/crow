@@ -10,8 +10,6 @@ use std::sync::{Arc, OnceLock};
 use atomic_refcell::AtomicRefCell;
 use icu_properties::CodePointMapData;
 use icu_properties::props::BidiClass;
-use layout_api::LayoutNode;
-use servo_base::text::{AssumeUnder4GB, RangeAny, Utf8CodeUnits, Utf32CodeUnits};
 use style::computed_values::direction::T as Direction;
 use style::computed_values::white_space_collapse::T as WhiteSpaceCollapse;
 use style::dom::NodeInfo;
@@ -24,17 +22,19 @@ use super::{
     InlineBox, InlineBoxIdentifier, InlineBoxes, InlineFormattingContext, InlineItem,
     SharedInlineStyles,
 };
-use crate::cell::ArcRefCell;
-use crate::context::LayoutContext;
-use crate::dom::{LayoutBox, NodeExt};
-use crate::dom_traversal::{BoxTreeString, NodeAndStyleInfo};
-use crate::flow::BlockLevelBox;
-use crate::flow::float::FloatBox;
-use crate::flow::inline::text_run::SharedTextRunData;
-use crate::flow::inline::text_transform::{OffsetMap, TextTransformationIterator};
-use crate::formatting_contexts::IndependentFormattingContext;
-use crate::positioned::AbsolutelyPositionedBox;
-use crate::style_ext::ComputedValuesExt;
+use crate::base::text::{AssumeUnder4GB, RangeAny, Utf8CodeUnits, Utf32CodeUnits};
+use crate::layout::cell::ArcRefCell;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{LayoutBox, NodeExt};
+use crate::layout::dom_traversal::{BoxTreeString, NodeAndStyleInfo};
+use crate::layout::flow::BlockLevelBox;
+use crate::layout::flow::float::FloatBox;
+use crate::layout::flow::inline::text_run::SharedTextRunData;
+use crate::layout::flow::inline::text_transform::{OffsetMap, TextTransformationIterator};
+use crate::layout::formatting_contexts::IndependentFormattingContext;
+use crate::layout::positioned::AbsolutelyPositionedBox;
+use crate::layout::style_ext::ComputedValuesExt;
+use crate::layout_api::LayoutNode;
 
 #[derive(Default)]
 pub(crate) struct InlineFormattingContextBuilder {

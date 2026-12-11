@@ -4,29 +4,29 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
-use embedder_traits::MouseButton;
+use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_traits::MouseButtons;
 use style::Atom;
 use style_traits::CSSPixel;
 
-use crate::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
-use crate::dom::bindings::codegen::Bindings::WheelEventBinding;
-use crate::dom::bindings::codegen::Bindings::WheelEventBinding::WheelEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::mouseevent::MouseEvent;
-use crate::dom::window::Window;
+use crate::embedder_traits::MouseButton;
+use crate::script::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::WheelEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::WheelEventBinding::WheelEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::mouseevent::MouseEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_traits::MouseButtons;
 
 #[dom_struct]
 pub(crate) struct WheelEvent {
@@ -196,7 +196,7 @@ impl WheelEvent {
     }
 }
 
-impl WheelEventMethods<crate::DomTypeHolder> for WheelEvent {
+impl WheelEventMethods<crate::script::DomTypeHolder> for WheelEvent {
     /// <https://w3c.github.io/uievents/#dom-wheelevent-wheelevent>
     fn Constructor(
         cx: &mut JSContext,

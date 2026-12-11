@@ -12,18 +12,24 @@ Guidance for AI coding agents working in the Crow repository.
 
 Crow is a web browser engine written in Rust, forked from
 [Servo](https://github.com/servo/servo). This fork builds it as a
-library only (the `crow` crate in `src/servo`). Only that crate and the
-user-visible branding are renamed: the internal `servo-*` crates and the `Servo`
-Rust types keep their upstream names. **servoshell, the
-browser application, has been removed**, so there is no binary to run and no
-way to run the Web Platform Tests. Most documentation lives in the
+library only: the whole engine is one crate, `crow` in `src/servo`. Each crate
+that upstream splits the engine into is a module of it, named after the crate
+without its `servo_` prefix (`crow::script`, `crow::net`, `crow::url`, ...) and
+mounted with `#[path]` from its directory under `src/`. The procedural macros
+are a package of their own, `crow-macros` in `src/macros`, because a proc macro
+must be a crate of its own, and so are the browser extension support in
+`src/extensions` (`crow-extensions`) and the C API in `ffi/capi` (`crow-capi`). The `Servo` Rust types keep their upstream names.
+**servoshell, the
+browser application, has been removed**, so there is no way to run the Web
+Platform Tests. `crow-chrome` in `chrome/` is an experimental egui browser
+window for Windows, macOS and Linux. Most documentation lives in the
 [Servo Book](https://book.servo.org); the files in `docs/` mostly redirect there.
 
 ## Repository layout
 
 | Path | Contents |
 |------|----------|
-| `src/` | The engine crates (one crate per directory). Upstream Servo calls this directory `components/`. |
+| `src/` | The engine's modules, one directory per crate of upstream Servo, all compiled into the `crow` crate. Upstream Servo calls this directory `components/`. |
 | `src/script/` | DOM implementation, JS integration, event loop (`dom/` holds the DOM interfaces) |
 | `src/script_bindings/` | WebIDL bindings, codegen, and `webidls/*.webidl` |
 | `src/layout/` | Layout engine |
@@ -31,12 +37,15 @@ way to run the Web Platform Tests. Most documentation lives in the
 | `src/net/` | Networking, fetch, caching, cookies |
 | `src/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
 | `src/shared/` | Shared types and traits used across components |
-| `src/servo/` | The `crow` crate: the embedding API (upstream `libservo`) |
-| `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-servo-js` crate. Make changes in the Spacey repository, not here. |
+| `src/servo/` | The `crow` crate: its `lib.rs` mounts every engine module, and holds the embedding API (upstream `libservo`) |
+| `src/macros/` | `crow-macros`: the procedural macros (`#[dom_struct]`, `#[derive(JSTraceable)]`, `#[derive(MallocSizeOf)]`, the tracing attributes, ...) |
+| `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-crow-js` crate. Make changes in the Spacey repository, not here. |
+| `chrome/` | `crow-chrome`, an experimental egui browser window around the `crow` crate. Build it with `scripts/build.sh -p crow-chrome` |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
-| `support/` | Platform packaging, `crown` (custom lint plugin) |
+| `support/` | Platform packaging, `crown` (custom lint plugin), `git-hooks` (installs `.cargo-husky/hooks` with cargo-husky) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
 | `tests/unit/` | Rust unit tests for some components |
+| `fuzz/` | cargo-fuzz targets for parsers of web content, with dictionaries and seeds. A workspace of its own, built with nightly |
 | `resources/` | Runtime resources (prefs, UA stylesheets, etc.) |
 
 ## Building and running
@@ -50,6 +59,7 @@ scripts/bootstrap.sh           # install system dependencies (first time)
 scripts/build.sh --dev         # debug build of the `crow` library (-d)
 scripts/build.sh --release     # optimized build (-r)
 scripts/check.sh               # fast type check without producing build artifacts
+scripts/bench.sh               # Criterion benchmarks of the `crow` crate
 ```
 
 Other build profiles: `--profile checked-release`, `production`, `profiling`.
@@ -68,8 +78,9 @@ There is no Python tooling, but the build still needs Python 3.10 or newer on `P
 WebIDL bindings generator in `src/script_bindings/codegen` and Stylo's
 build script both run it.
 
-There is no script to run a browser, package one, or run the Web Platform
-Tests. Don't try to launch a browser to check a change. Verify with
+There is no script to package a browser or run the Web Platform Tests.
+`crow-chrome` opens a window, so it can't be used to check a change here. Don't
+try to launch it. Verify with
 `scripts/check.sh`, unit tests, and the embedding tests in
 `src/servo/tests`.
 
@@ -81,7 +92,15 @@ scripts/test-unit.sh -p <crate>        # unit tests for one crate
 scripts/lint.sh                        # lint (rustfmt, taplo, clippy)
 bash scripts/tests/run.sh              # tests for the bash scripts
 pwsh scripts/tests/run.ps1             # tests for the PowerShell scripts
+scripts/fuzz.sh smoke                  # fuzz every target for 60 seconds
 ```
+
+- Fuzzing needs a nightly toolchain and cargo-fuzz. See `fuzz/README.md` for
+  the targets, the defaults, and how to add a target. A change to a fuzzed
+  parser (`src/url`, `src/webvtt`, `src/xpath`) should pass
+  `scripts/fuzz.sh smoke <target>`, unless it fails on a known bug that the
+  change does not touch. When fuzzing finds a bug, fix it with a regression
+  test, and add the minimized input to `fuzz/seeds/<target>/`.
 
 - The Web Platform Tests and their expectations are still in `tests/wpt/`, but
   nothing in this fork can run them, because that needs a browser binary. The
@@ -90,6 +109,16 @@ pwsh scripts/tests/run.ps1             # tests for the PowerShell scripts
 - **Do not edit files in `tests/wpt/tests/`**. They are synced from upstream
   WPT. Add Servo-only tests under `tests/wpt/mozilla/tests/`. Changes to the
   upstream tests should go to the WPT repository.
+
+### Benchmarks
+
+The `crow` crate has [Criterion](https://docs.rs/criterion) benchmarks in
+`src/servo/benches` that drive the whole engine headless: `page_load`,
+`javascript`, `layout`, and `paint`. Run them with `scripts/bench.sh`. See
+`docs/benchmarking.md` for baselines and filters. To check that they still
+compile, run `scripts/check.sh --benches`. Servo can start only once per
+process, so each benchmark binary makes one `BenchHarness` in `main` and passes
+it to every benchmark. Don't make a new `Servo` per benchmark.
 
 ## Code style and linting
 
@@ -102,6 +131,12 @@ scripts/lint.sh     # checks formatting, then runs clippy
 
 `scripts/lint.sh` runs `cargo fmt --check`, `taplo fmt --check`, and
 `scripts/clippy.sh`. Clippy runs with `-D warnings`, so a warning fails it.
+
+The git hooks in `.cargo-husky/hooks` check formatting on commit, the commit
+message (sign-off and commitlint) and `scripts/check.sh` on push. They are
+installed by `cargo test -p crow-git-hooks` in the main checkout (see
+CONTRIBUTING.md, "Git hooks"). Don't bypass a failing hook with `--no-verify`;
+fix what it reports.
 
 - Every source file needs the MPL 2.0 license header.
   - **New files** use the fork header, which adds a copyright line for
@@ -154,8 +189,11 @@ exclusively. Do not use any other branching model.
 
 Pull requests for `feature/*` and `bugfix/*` branches target `develop` on
 `quinnjr/crow`. Only `release/*` and `hotfix/*` branches merge into `main`.
-To sync with `servo/servo`, fetch `upstream` and merge or rebase it into
-`develop` on a feature branch. Never push it straight to `main`.
+To sync with `servo/servo`, fetch `upstream` and port its changes into
+`develop` on a feature branch. They no longer merge on their own: upstream's
+crates are modules of `crow` here, so their paths (`servo_url::ServoUrl`,
+`crate::dom::...`) become `crate::url::ServoUrl` and
+`crate::script::dom::...`. Never push it straight to `main`.
 
 ## Worktrees: always
 
@@ -207,8 +245,15 @@ uncommitted changes with yours.
   `upstream` points to `servo/servo` and is **fetch-only**: you may fetch or
   rebase from it, but never `git push upstream`. Its push URL is set to
   `DISABLED` on purpose. Do not change it.
-- Commit subject: `component: Short imperative summary`, for example
-  `script: Fix custom element name validation` or `layout: ...`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/),
+  checked by commitlint (`commitlint.config.mjs`) on every pull request:
+  `type(scope): short imperative summary`, for example
+  `fix(script): validate custom element names` or `feat(layout): ...`. The
+  type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
+  `build`, `ci`, `chore` or `revert`; the scope is the component (`script`,
+  `layout`, `net`, ...). Keep the summary lowercase, with no trailing period,
+  and the whole header within 100 characters. Mark a breaking change with `!`
+  after the scope and a `BREAKING CHANGE:` footer.
 - The PR description becomes the commit message. Use the format in
   `PULL_REQUEST_TEMPLATE.md`. It needs a description, a `Testing:` line
   (which tests cover the change, or why it needs none), and an optional

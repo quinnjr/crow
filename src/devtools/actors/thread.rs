@@ -6,20 +6,20 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::{DevtoolScriptControlMsg, PauseReason};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use servo_base::generic_channel::GenericSender;
 
 use super::source::{SourceManager, SourcesReply};
-use crate::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::frame::{FrameActor, FrameActorMsg};
-use crate::actors::pause::PauseActor;
-use crate::generic_channel::channel;
-use crate::protocol::{ClientRequest, JsonPacketStream};
-use crate::{EmptyReplyMsg, StreamId};
+use crate::base::generic_channel::GenericSender;
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::frame::{FrameActor, FrameActorMsg};
+use crate::devtools::actors::pause::PauseActor;
+use crate::devtools::generic_channel::channel;
+use crate::devtools::protocol::{ClientRequest, JsonPacketStream};
+use crate::devtools::{EmptyReplyMsg, StreamId};
+use crate::devtools_traits::{DevtoolScriptControlMsg, PauseReason};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

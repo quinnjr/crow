@@ -8,37 +8,37 @@ use std::sync::Arc;
 use bytes::{Bytes, BytesMut};
 use cssparser::match_ignore_ascii_case;
 use http::header::HeaderMap;
-use hyper_serde::Serde;
 use mime::Mime;
-use net_traits::fetch::headers::get_decode_and_split_header_name;
-use net_traits::mime_classifier::{MediaType, MimeClassifier};
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
+pub use nom_rfc8288::complete::LinkDataOwned as LinkHeader;
+use nom_rfc8288::complete::link_lenient as parse_link_header;
+use strum::IntoStaticStr;
+
+use crate::base::id::WebViewId;
+use crate::hyper_serde::Serde;
+use crate::net_traits::fetch::headers::get_decode_and_split_header_name;
+use crate::net_traits::mime_classifier::{MediaType, MimeClassifier};
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
     CorsSettings, Destination, Initiator, PreloadId, PreloadKey, Referrer, RequestBuilder,
     RequestClient, RequestId,
 };
-use net_traits::{FetchMetadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
-pub use nom_rfc8288::complete::LinkDataOwned as LinkHeader;
-use nom_rfc8288::complete::link_lenient as parse_link_header;
-use servo_base::id::WebViewId;
-use servo_url::{ImmutableOrigin, ServoUrl};
-use strum::IntoStaticStr;
-
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::Document;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::medialist::MediaList;
-use crate::dom::node::NodeTraits;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::srcset::SourceSet;
-use crate::dom::types::HTMLLinkElement;
-use crate::fetch::fetch::create_a_potential_cors_request_with_claim;
-use crate::fetch::network_listener::{
+use crate::net_traits::{FetchMetadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::srcset::SourceSet;
+use crate::script::dom::types::HTMLLinkElement;
+use crate::script::fetch::fetch::create_a_potential_cors_request_with_claim;
+use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
-use crate::scripting::fetching_options::ScriptFetchPriority;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::scripting::fetching_options::ScriptFetchPriority;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 trait ValueForKeyInLinkHeader {
     fn has_key_in_link_header(&self, key: &str) -> bool;

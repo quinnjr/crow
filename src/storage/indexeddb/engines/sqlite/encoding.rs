@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use storage_traits::indexeddb::IndexedDBKeyType;
+use crate::storage_traits::indexeddb::IndexedDBKeyType;
 
 // Implementation is a port of:
 // https://searchfox.org/firefox-main/rev/55ec080e4a37b7ae1f89267063eccd361cdd232d/dom/indexedDB/Key.cpp#109-187
@@ -235,9 +235,8 @@ pub fn deserialize(data: &[u8]) -> Option<IndexedDBKeyType> {
 
 #[cfg(test)]
 mod tests {
-    use storage_traits::indexeddb::IndexedDBKeyType;
-
     use super::{deserialize, deserialize_number, serialize, serialize_number};
+    use crate::storage_traits::indexeddb::IndexedDBKeyType;
 
     #[test]
     fn test_number_roundtrip() {
@@ -281,7 +280,7 @@ mod tests {
         for key in &keys {
             let serialized = serialize(key);
             let deserialized = deserialize(&serialized)
-                .expect(format!("Failed to deserialize key: {:?}", key).as_str());
+                .unwrap_or_else(|| panic!("Failed to deserialize key: {:?}", key));
             assert_eq!(key, &deserialized);
         }
     }

@@ -8,62 +8,62 @@ use std::sync::Arc;
 
 use euclid::default::Size2D;
 use js::context::NoGC;
-use pixels::Snapshot;
-use script_bindings::DomTypes;
-use script_bindings::callback::{CallbackContainer, HasCallbackHolder, RootedCallback};
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::{DomGlobalGeneric, DomObject};
-use script_bindings::tasks::TaskOnce;
 use serde_core::Serialize;
-use servo_base::generic_channel::GenericCallback;
-use servo_url::MutableOrigin;
-use webgpu_traits::{
+
+use crate::base::generic_channel::GenericCallback;
+use crate::pixels::Snapshot;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::callback::{CallbackContainer, HasCallbackHolder, RootedCallback};
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::{DomGlobalGeneric, DomObject};
+use crate::script_bindings::tasks::TaskOnce;
+use crate::script_webgpu::gpu::GPU;
+use crate::script_webgpu::gpuadapter::GPUAdapter;
+use crate::script_webgpu::gpuadapterinfo::GPUAdapterInfo;
+use crate::script_webgpu::gpubindgroup::GPUBindGroup;
+use crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout;
+use crate::script_webgpu::gpubuffer::GPUBuffer;
+use crate::script_webgpu::gpubufferusage::GPUBufferUsage;
+use crate::script_webgpu::gpucolorwrite::GPUColorWrite;
+use crate::script_webgpu::gpucommandbuffer::GPUCommandBuffer;
+use crate::script_webgpu::gpucommandencoder::GPUCommandEncoder;
+use crate::script_webgpu::gpucompilationinfo::GPUCompilationInfo;
+use crate::script_webgpu::gpucompilationmessage::GPUCompilationMessage;
+use crate::script_webgpu::gpucomputepassencoder::GPUComputePassEncoder;
+use crate::script_webgpu::gpucomputepipeline::GPUComputePipeline;
+use crate::script_webgpu::gpudevice::GPUDevice;
+use crate::script_webgpu::gpudevicelostinfo::GPUDeviceLostInfo;
+use crate::script_webgpu::gpuerror::GPUError;
+use crate::script_webgpu::gpuexternaltexture::GPUExternalTexture;
+use crate::script_webgpu::gpuinternalerror::GPUInternalError;
+use crate::script_webgpu::gpumapmode::GPUMapMode;
+use crate::script_webgpu::gpuoutofmemoryerror::GPUOutOfMemoryError;
+use crate::script_webgpu::gpupipelineerror::GPUPipelineError;
+use crate::script_webgpu::gpupipelinelayout::GPUPipelineLayout;
+use crate::script_webgpu::gpuqueryset::GPUQuerySet;
+use crate::script_webgpu::gpuqueue::GPUQueue;
+use crate::script_webgpu::gpurenderbundle::GPURenderBundle;
+use crate::script_webgpu::gpurenderbundleencoder::GPURenderBundleEncoder;
+use crate::script_webgpu::gpurenderpassencoder::GPURenderPassEncoder;
+use crate::script_webgpu::gpurenderpipeline::GPURenderPipeline;
+use crate::script_webgpu::gpusampler::GPUSampler;
+use crate::script_webgpu::gpushadermodule::GPUShaderModule;
+use crate::script_webgpu::gpushaderstage::GPUShaderStage;
+use crate::script_webgpu::gpusupportedfeatures::GPUSupportedFeatures;
+use crate::script_webgpu::gpusupportedlimits::GPUSupportedLimits;
+use crate::script_webgpu::gputexture::GPUTexture;
+use crate::script_webgpu::gputextureusage::GPUTextureUsage;
+use crate::script_webgpu::gputextureview::GPUTextureView;
+use crate::script_webgpu::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
+use crate::script_webgpu::gpuvalidationerror::GPUValidationError;
+use crate::script_webgpu::identityhub::IdentityHub;
+use crate::script_webgpu::wgsllanguagefeatures::WGSLLanguageFeatures;
+use crate::url::MutableOrigin;
+use crate::webgpu_traits::{
     BufferAccessError, Mapping, ShaderCompilationInfo, WebGPUAdapterResponse,
     WebGPUComputePipelineResponse, WebGPUDeviceResponse, WebGPUPoppedErrorScopeResponse,
     WebGPURenderPipelineResponse,
 };
-
-use crate::gpu::GPU;
-use crate::gpuadapter::GPUAdapter;
-use crate::gpuadapterinfo::GPUAdapterInfo;
-use crate::gpubindgroup::GPUBindGroup;
-use crate::gpubindgrouplayout::GPUBindGroupLayout;
-use crate::gpubuffer::GPUBuffer;
-use crate::gpubufferusage::GPUBufferUsage;
-use crate::gpucolorwrite::GPUColorWrite;
-use crate::gpucommandbuffer::GPUCommandBuffer;
-use crate::gpucommandencoder::GPUCommandEncoder;
-use crate::gpucompilationinfo::GPUCompilationInfo;
-use crate::gpucompilationmessage::GPUCompilationMessage;
-use crate::gpucomputepassencoder::GPUComputePassEncoder;
-use crate::gpucomputepipeline::GPUComputePipeline;
-use crate::gpudevice::GPUDevice;
-use crate::gpudevicelostinfo::GPUDeviceLostInfo;
-use crate::gpuerror::GPUError;
-use crate::gpuexternaltexture::GPUExternalTexture;
-use crate::gpuinternalerror::GPUInternalError;
-use crate::gpumapmode::GPUMapMode;
-use crate::gpuoutofmemoryerror::GPUOutOfMemoryError;
-use crate::gpupipelineerror::GPUPipelineError;
-use crate::gpupipelinelayout::GPUPipelineLayout;
-use crate::gpuqueryset::GPUQuerySet;
-use crate::gpuqueue::GPUQueue;
-use crate::gpurenderbundle::GPURenderBundle;
-use crate::gpurenderbundleencoder::GPURenderBundleEncoder;
-use crate::gpurenderpassencoder::GPURenderPassEncoder;
-use crate::gpurenderpipeline::GPURenderPipeline;
-use crate::gpusampler::GPUSampler;
-use crate::gpushadermodule::GPUShaderModule;
-use crate::gpushaderstage::GPUShaderStage;
-use crate::gpusupportedfeatures::GPUSupportedFeatures;
-use crate::gpusupportedlimits::GPUSupportedLimits;
-use crate::gputexture::GPUTexture;
-use crate::gputextureusage::GPUTextureUsage;
-use crate::gputextureview::GPUTextureView;
-use crate::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
-use crate::gpuvalidationerror::GPUValidationError;
-use crate::identityhub::IdentityHub;
-use crate::wgsllanguagefeatures::WGSLLanguageFeatures;
 
 // This trait enforces the equivalence of all local types with the types in DomTypes.
 trait_set::trait_set! {
@@ -147,7 +147,7 @@ pub trait WebGPUGlobalTrait<D: DomTypes>: Sized + DomObject {
     fn add_webgpu_device(&self, device: &GPUDevice<D>);
     /// The canvas fingerprinting protection that applies to GPU buffer contents
     /// this global reads back.
-    fn fingerprint_protection(&self) -> pixels::FingerprintProtection;
+    fn fingerprint_protection(&self) -> crate::pixels::FingerprintProtection;
 }
 
 #[expect(clippy::type_complexity)]
@@ -157,7 +157,7 @@ pub trait WebGPUHTMLVideoTrait<D: DomTypes>: OriginIsCleanTrait {
         device: &GPUDevice<D>,
     ) -> Fallible<(
         Size2D<u32>,
-        Option<Rc<crate::gpuexternaltexture::PlanarTexture<D>>>,
+        Option<Rc<crate::script_webgpu::gpuexternaltexture::PlanarTexture<D>>>,
     )>;
     fn is_usable(&self) -> bool;
     fn get_current_frame_data(&self) -> Option<Snapshot>;

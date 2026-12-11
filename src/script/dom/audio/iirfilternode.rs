@@ -4,31 +4,31 @@
 
 use std::sync::Arc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;
 use js::rust::HandleObject;
 use js::typedarray::Float32Array;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_media::audio::audio_node::AudioNodeInit;
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::iir_filter_node::{IIRFilterNode as IIRFilter, IIRFilterNodeOptions};
 
-use crate::conversions::Convert;
-use crate::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::AudioNodeBinding::{
+use crate::media::audio::audio_node::AudioNodeInit;
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::iir_filter_node::{IIRFilterNode as IIRFilter, IIRFilterNodeOptions};
+use crate::script::conversions::Convert;
+use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::AudioNodeBinding::{
     ChannelCountMode, ChannelInterpretation,
 };
-use crate::dom::bindings::codegen::Bindings::IIRFilterNodeBinding::{
+use crate::script::dom::bindings::codegen::Bindings::IIRFilterNodeBinding::{
     IIRFilterNodeMethods, IIRFilterOptions,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct IIRFilterNode {
@@ -59,7 +59,7 @@ impl IIRFilterNode {
     }
 }
 
-impl IIRFilterNodeMethods<crate::DomTypeHolder> for IIRFilterNode {
+impl IIRFilterNodeMethods<crate::script::DomTypeHolder> for IIRFilterNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-iirfilternode-iirfilternode>
     fn Constructor(
         cx: &mut JSContext,

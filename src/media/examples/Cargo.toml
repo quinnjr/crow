@@ -1,5 +1,5 @@
 [package]
-name = "servo-media-examples"
+name = "crow-media-examples"
 version.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -14,9 +14,7 @@ euclid = { workspace = true }
 rand = { workspace = true }
 serde = { workspace = true }
 freetype-sys = { workspace = true, features = ["bundled"] } # used only to force bundled to make it standalone for CI
-servo-media = { workspace = true }
-servo-media-auto = { workspace = true }
-servo-media-dummy = { workspace = true }
+crow = { workspace = true, features = ["harfrust", "media-gstreamer"] }
 
 [lints]
 workspace = true

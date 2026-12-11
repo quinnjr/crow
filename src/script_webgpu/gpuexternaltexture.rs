@@ -6,32 +6,35 @@ use std::cell::Cell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use euclid::default::Size2D;
 use js::context::JSContext;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use pixels::Snapshot;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::pixels::Snapshot;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUDeviceMethods, GPUExternalTextureDescriptor, GPUExternalTextureMethods,
     GPUExternalTextureWrap,
 };
-use script_bindings::error::{Error, Fallible};
-use script_bindings::interfaces::PromiseHelpers;
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use script_bindings::{DomTypes, task};
-use webgpu_traits::{
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::refcounted::Trusted;
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpudevice::GPUDevice;
+use crate::script_webgpu::traits::{
+    Equivalence, WebGPUGlobalTrait, WebGPUHTMLVideoTrait, WebGPUPromise,
+};
+use crate::webgpu_traits::{
     Features, WebGPU, WebGPUDevice, WebGPUExternalTexture, WebGPUQueue, WebGPURequest,
     WebGPUTexture, WebGPUTextureView,
 };
-
-use crate::JSTraceable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::gpudevice::GPUDevice;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUHTMLVideoTrait, WebGPUPromise};
 
 /// Backing of GPUExternalTexture
 #[derive(JSTraceable, MallocSizeOf)]

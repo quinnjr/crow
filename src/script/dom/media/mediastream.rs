@@ -2,22 +2,22 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::rust::HandleObject;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::registry::MediaStreamId;
 
-use crate::dom::bindings::codegen::Bindings::MediaStreamBinding::MediaStreamMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::media::mediastreamtrack::MediaStreamTrack;
-use crate::dom::window::Window;
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::registry::MediaStreamId;
+use crate::script::dom::bindings::codegen::Bindings::MediaStreamBinding::MediaStreamMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::media::mediastreamtrack::MediaStreamTrack;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct MediaStream {
@@ -69,7 +69,7 @@ impl MediaStream {
     }
 }
 
-impl MediaStreamMethods<crate::DomTypeHolder> for MediaStream {
+impl MediaStreamMethods<crate::script::DomTypeHolder> for MediaStream {
     /// <https://w3c.github.io/mediacapture-main/#dom-mediastream-constructor>
     fn Constructor(
         cx: &mut js::context::JSContext,

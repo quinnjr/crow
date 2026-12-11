@@ -29,29 +29,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime};
 
-use background_hang_monitor_api::{
-    BackgroundHangMonitor, BackgroundHangMonitorExitSignal, BackgroundHangMonitorRegister,
-    HangAnnotation, MonitoredComponentId, MonitoredComponentType,
-};
 use bytes::Bytes;
 use crossbeam_channel::unbounded;
 use data_url::mime::Mime;
-#[cfg(feature = "devtools")]
-use devtools_traits::{
-    CSSError, DevtoolScriptControlMsg, DevtoolsPageInfo, NavigationState,
-    ScriptToDevtoolsControlMsg,
-};
-use embedder_traits::user_contents::{UserContentManagerId, UserContents, UserScript};
-use embedder_traits::{
-    EmbedderControlId, EmbedderControlResponse, EmbedderMsg, FocusSequenceNumber,
-    InputEventOutcome, JavaScriptEvaluationError, JavaScriptEvaluationId, MediaSessionActionType,
-    ViewportDetails, WebDriverScriptCommand,
-};
 use encoding_rs::Encoding;
-use fonts::{FontContext, SystemFontServiceProxy, WebFontLoadEvent};
 use headers::{HeaderMapExt, LastModified, ReferrerPolicy as ReferrerPolicyHeader};
 use http::header::REFRESH;
-use hyper_serde::Serde;
 use jiff::ZonedDateTime;
 use js::context::{JSContext, NoGC};
 use js::glue::GetWindowProxyClass;
@@ -60,59 +43,12 @@ use js::jsval::UndefinedValue;
 use js::rust::ParentRuntime;
 use js::rust::wrappers2::{JS_AddInterruptCallback, JS_GC, SetWindowProxyClass};
 use js::spacey::{RealmId, discard_realm};
-use layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
-use media::WindowGLContext;
-use metrics::MAX_TASK_NS;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::image_cache::{ImageCache, ImageCacheFactory, ImageCacheResponseMessage};
-use net_traits::pub_domains::is_same_site;
-use net_traits::request::{Referrer, RequestId, UpgradeInsecureNavigations};
-use net_traits::response::ResponseInit;
-use net_traits::{
-    FetchMetadata, FetchResponseMsg, Metadata, NetworkError, ResourceFetchTiming, ResourceThreads,
-    ResourceTimingType,
-};
-use paint_api::{CrossProcessPaintApi, PinchZoomInfos, PipelineExitSource};
 use percent_encoding::percent_decode;
-use profile_traits::mem::{ProcessReports, ReportsChan, perform_memory_report};
-use profile_traits::time::ProfilerCategory;
-use profile_traits::time_profile;
 use rand::TryRng;
 use rand::rngs::SysRng;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::cell::DomRefCell;
-use script_traits::{
-    ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, InitialScriptState,
-    NewPipelineInfo, Painter, ScriptThreadMessage, UpdatePipelineIdReason, WebViewState,
-};
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::{
-    BrowsingContextId, HistoryStateId, PipelineId, PipelineNamespace, ScriptEventLoopId,
-    ServiceWorkerId, WebViewId, WorkerId,
-};
-use servo_base::threadboost::{BoostAffinity, ThreadPriority};
-use servo_base::{Epoch, generic_channel};
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLPipeline;
-use servo_config::opts::{self, DiagnosticsLoggingOption};
-use servo_config::{pref, prefs};
-use servo_constellation_traits::{
-    DocumentOriginDetails, LoadData, LoadOrigin, NavigationHistoryBehavior, PaintMetricEvent,
-    RemoteFocusOperation, ScreenshotReadinessResponse, ScriptToConstellationChan,
-    ScriptToConstellationMessage, ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData,
-    TargetSnapshotParams, WindowSizeType,
-};
-#[cfg(feature = "devtools")]
-use servo_constellation_traits::{
-    HistoryTraversalSource, SessionHistoryTraversalRequest, TraversalDirection,
-};
-use servo_url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
 use smallvec::SmallVec;
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::WebStorageType;
 use style::context::QuirksMode;
 use style::error_reporting::RustLogReporter;
 use style::media_queries::MediaList;
@@ -120,63 +56,136 @@ use style::shared_lock::SharedRwLock;
 use style::stylesheets::{AllowImportRules, DocumentStyleSheet, Origin, Stylesheet};
 use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
-use timers::{TimerEventRequest, TimerId, TimerScheduler};
 use url::Position;
-#[cfg(feature = "webgpu")]
-use webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::conversions::{
+use crate::background_hang_monitor_api::{
+    BackgroundHangMonitor, BackgroundHangMonitorExitSignal, BackgroundHangMonitorRegister,
+    HangAnnotation, MonitoredComponentId, MonitoredComponentType,
+};
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSender;
+#[cfg(feature = "devtools")]
+use crate::base::id::WorkerId;
+use crate::base::id::{
+    BrowsingContextId, HistoryStateId, PipelineId, PipelineNamespace, ScriptEventLoopId,
+    ServiceWorkerId, WebViewId,
+};
+use crate::base::threadboost::{BoostAffinity, ThreadPriority};
+use crate::base::{Epoch, generic_channel};
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::WebGLPipeline;
+use crate::config::opts::{self, DiagnosticsLoggingOption};
+use crate::config::{pref, prefs};
+use crate::constellation_traits::{
+    DocumentOriginDetails, LoadData, LoadOrigin, NavigationHistoryBehavior, PaintMetricEvent,
+    RemoteFocusOperation, ScreenshotReadinessResponse, ScriptToConstellationChan,
+    ScriptToConstellationMessage, ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData,
+    TargetSnapshotParams, WindowSizeType,
+};
+#[cfg(feature = "devtools")]
+use crate::constellation_traits::{
+    HistoryTraversalSource, SessionHistoryTraversalRequest, TraversalDirection,
+};
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{
+    CSSError, DevtoolScriptControlMsg, DevtoolsPageInfo, NavigationState,
+    ScriptToDevtoolsControlMsg,
+};
+use crate::embedder_traits::user_contents::{UserContentManagerId, UserContents, UserScript};
+use crate::embedder_traits::{
+    EmbedderControlId, EmbedderControlResponse, EmbedderMsg, FocusSequenceNumber,
+    InputEventOutcome, JavaScriptEvaluationError, JavaScriptEvaluationId, MediaSessionActionType,
+    ViewportDetails, WebDriverScriptCommand,
+};
+use crate::fonts::{FontContext, SystemFontServiceProxy, WebFontLoadEvent};
+use crate::hyper_serde::Serde;
+use crate::layout_api::{LayoutConfig, LayoutFactory, RestyleReason, ScriptThreadFactory};
+use crate::media_thread::WindowGLContext;
+use crate::metrics::MAX_TASK_NS;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::image_cache::{ImageCache, ImageCacheFactory, ImageCacheResponseMessage};
+use crate::net_traits::pub_domains::is_same_site;
+use crate::net_traits::request::{Referrer, RequestId, UpgradeInsecureNavigations};
+use crate::net_traits::response::ResponseInit;
+use crate::net_traits::{
+    FetchMetadata, FetchResponseMsg, Metadata, NetworkError, ResourceFetchTiming, ResourceThreads,
+    ResourceTimingType,
+};
+use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos, PipelineExitSource};
+use crate::profile_traits::mem::{ProcessReports, ReportsChan, perform_memory_report};
+use crate::profile_traits::time::ProfilerCategory;
+use crate::profile_traits::time_profile;
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::conversions::{
     ConversionResult, FromJSValConvertible, StringificationBehavior,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{LivePromiseReferences, Trusted};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::csp::{CspReporting, GlobalCspReporting, Violation};
-use crate::dom::customelementregistry::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{LivePromiseReferences, Trusted};
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::root::Dom;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::csp::{CspReporting, GlobalCspReporting, Violation};
+use crate::script::dom::customelementregistry::{
     CallbackReaction, CustomElementDefinition, CustomElementReactionStack,
 };
-use crate::dom::document::focus::FocusableArea;
-use crate::dom::document::{AbortReason, Document, HasBrowsingContext, IsHTMLDocument};
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmliframeelement::{HTMLIFrameElement, IframeContext, ProcessingMode};
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::servoparser::{ParserContext, ServoParser};
+use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::document::{AbortReason, Document, HasBrowsingContext, IsHTMLDocument};
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmliframeelement::{
+    HTMLIFrameElement, IframeContext, ProcessingMode,
+};
 #[cfg(feature = "devtools")]
-use crate::dom::types::DebuggerGlobalScope;
-use crate::dom::types::SharedWorker;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::servoparser::{ParserContext, ServoParser};
+#[cfg(feature = "devtools")]
+use crate::script::dom::types::DebuggerGlobalScope;
+use crate::script::dom::types::SharedWorker;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::window::Window;
-use crate::dom::windowproxy::{CreatorBrowsingContextInfo, WindowProxy};
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::window::Window;
+use crate::script::dom::windowproxy::{CreatorBrowsingContextInfo, WindowProxy};
 #[cfg(feature = "devtools")]
-use crate::event_loop::devtools::{self, DevtoolsState};
-use crate::event_loop::document_collection::DocumentCollection;
-use crate::event_loop::document_loader::DocumentLoader;
-use crate::event_loop::script_mutation_observers::ScriptMutationObservers;
-use crate::event_loop::script_window_proxies::ScriptWindowProxies;
-use crate::event_loop::svg_font::SvgFontResolver;
-use crate::event_loop::webdriver_handlers::{self, jsval_to_webdriver};
-use crate::fetch::network_listener::submit_timing;
-use crate::messaging::{
+use crate::script::event_loop::devtools::{self, DevtoolsState};
+use crate::script::event_loop::document_collection::DocumentCollection;
+use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script::event_loop::script_mutation_observers::ScriptMutationObservers;
+use crate::script::event_loop::script_window_proxies::ScriptWindowProxies;
+use crate::script::event_loop::svg_font::SvgFontResolver;
+use crate::script::event_loop::webdriver_handlers::{self, jsval_to_webdriver};
+use crate::script::fetch::network_listener::submit_timing;
+use crate::script::messaging::{
     CommonScriptMsg, MainThreadScriptMsg, MixedMessage, ScriptEventLoopSender,
     ScriptThreadReceivers, ScriptThreadSenders,
 };
-use crate::mime::{APPLICATION, CHARSET, MimeExt, TEXT, XML};
-use crate::navigation::{InProgressLoad, NavigationListener};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::{MicrotaskRunnable, job_queue_microtask_checkpoint};
-use crate::runtime::script_runtime::{
+use crate::script::mime::{APPLICATION, CHARSET, MimeExt, TEXT, XML};
+use crate::script::navigation::{InProgressLoad, NavigationListener};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::{MicrotaskRunnable, job_queue_microtask_checkpoint};
+use crate::script::runtime::script_runtime::{
     IntroductionType, Runtime, ScriptThreadEventCategory, ThreadSafeJSContext, get_reports,
 };
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::script_execution::{RethrowErrors, ScriptOptions};
-use crate::tasks::task_queue::TaskQueue;
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
+use crate::script::tasks::task_queue::TaskQueue;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_traits::{
+    ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, InitialScriptState,
+    NewPipelineInfo, Painter, ScriptThreadMessage, UpdatePipelineIdReason, WebViewState,
+};
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::webstorage_thread::WebStorageType;
+use crate::timers::{TimerEventRequest, TimerId, TimerScheduler};
+use crate::url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
+#[cfg(feature = "webgpu")]
+use crate::webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
 struct RealmPrerequisites {
     user_scripts: Rc<Vec<UserScript>>,
@@ -363,7 +372,7 @@ pub struct ScriptThread {
     /// The WebXR device registry
     #[no_trace]
     #[cfg(feature = "webxr")]
-    webxr_registry: Option<webxr_api::Registry>,
+    webxr_registry: Option<crate::webxr_api::Registry>,
 
     /// <https://html.spec.whatwg.org/multipage/#custom-element-reactions-stack>
     custom_element_reaction_stack: Rc<CustomElementReactionStack>,
@@ -510,7 +519,7 @@ impl ScriptThreadFactory for ScriptThread {
             .name(format!("Script#{script_thread_id}"))
             .stack_size(8 * 1024 * 1024) // 8 MiB stack to be consistent with other browsers.
             .spawn(move || {
-                profile_traits::debug_event!(
+                crate::profile_traits::debug_event!(
                     "ScriptThread::spawned",
                     script_thread_id = script_thread_id.to_string()
                 );
@@ -528,7 +537,7 @@ impl ScriptThreadFactory for ScriptThread {
                 SCRIPT_THREAD_ROOT.with(|root| {
                     root.set(Some(Rc::as_ptr(&script_thread)));
                 });
-                servo_base::threadboost::boost_thread(
+                crate::base::threadboost::boost_thread(
                     ThreadPriority::Critical,
                     BoostAffinity::Boost,
                 );
@@ -548,7 +557,7 @@ impl ScriptThreadFactory for ScriptThread {
     }
 }
 
-#[servo_tracing::instrument_all(skip_all)]
+#[crow_macros::instrument_all(skip_all)]
 impl ScriptThread {
     /// Convert the provided [`WebViewState`] into a version shared with all
     /// [`Window`]s that have the same `WebView` in this [`ScriptThread`], creating
@@ -620,7 +629,7 @@ impl ScriptThread {
 
     /// <https://html.spec.whatwg.org/multipage/#await-a-stable-state>
     pub(crate) fn await_stable_state(cx: &JSContext, task: Box<dyn MicrotaskRunnable>) {
-        crate::runtime::job_queue::enqueue(cx, task);
+        crate::script::runtime::job_queue::enqueue(cx, task);
     }
 
     /// Check that two origins are "similar enough",
@@ -859,7 +868,7 @@ impl ScriptThread {
     }
 
     /// Creates a new script thread.
-    #[servo_tracing::instrument(name = "ScripThread::new", level = "debug", skip_all)]
+    #[crow_macros::instrument(name = "ScripThread::new", level = "debug", skip_all)]
     pub(crate) fn new(
         state: InitialScriptState,
         layout_factory: Arc<dyn LayoutFactory>,
@@ -872,6 +881,7 @@ impl ScriptThread {
 
         // SAFETY: We ensure that only one JSContext exists in this thread.
         // This is the first one and the only one
+        #[cfg_attr(not(feature = "devtools"), expect(unused_mut))]
         let mut cx = unsafe { runtime.cx() };
 
         unsafe {
@@ -3403,6 +3413,7 @@ impl ScriptThread {
     }
 
     /// Handles animation tick requested during testing.
+    #[cfg(feature = "testbinding")]
     pub(crate) fn handle_tick_all_animations_for_testing(no_gc: &NoGC, id: PipelineId) {
         with_script_thread(|script_thread| {
             let Some(document) = script_thread.documents.borrow().find_document(id) else {
@@ -3725,6 +3736,7 @@ impl ScriptThread {
         //   navigation start time set to navigationParams's response's timing
         //   info's start time.
         document.set_navigation_start(incomplete.navigation_start);
+        document.set_navigable_network_partition_key(incomplete.network_partition_key.clone());
 
         let referrer_policy = metadata
             .headers
@@ -4098,7 +4110,7 @@ impl ScriptThread {
 
     /// Instructs the constellation to fetch the document that will be loaded. Stores the InProgressLoad
     /// argument until a notification is received that the fetch is complete.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn pre_page_load(&self, cx: &mut JSContext, mut incomplete: InProgressLoad) {
         let origin_from_snapshot = || -> Option<MutableOrigin> {
             match incomplete.load_data.load_origin {
@@ -4565,7 +4577,7 @@ impl ScriptThread {
     }
 
     pub(crate) fn enqueue_microtask(cx: &js::context::JSContext, job: Box<dyn MicrotaskRunnable>) {
-        crate::runtime::job_queue::enqueue(cx, job);
+        crate::script::runtime::job_queue::enqueue(cx, job);
     }
 
     pub(crate) fn perform_a_microtask_checkpoint(&self, cx: &mut JSContext) {

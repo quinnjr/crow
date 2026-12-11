@@ -2,21 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-extern crate servo_media_auto;
-
 use std::sync::Arc;
 use std::{thread, time};
 
-use servo_media::audio::audio_node::{
+use crow::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use servo_media::audio::biquad_filter_node::{
+use crow::media::audio::biquad_filter_node::{
     BiquadFilterNodeMessage, BiquadFilterNodeOptions, FilterType,
 };
-use servo_media::audio::oscillator_node::OscillatorNodeOptions;
-use servo_media::audio::param::{ParamType, RampKind, UserAutomationEvent};
-use servo_media::{ClientContextId, ServoMedia};
+use crow::media::audio::oscillator_node::OscillatorNodeOptions;
+use crow::media::audio::param::{ParamType, RampKind, UserAutomationEvent};
+use crow::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context = servo_media
@@ -24,8 +21,10 @@ fn run_example(servo_media: Arc<ServoMedia>) {
         .unwrap();
     let context = context.lock().unwrap();
     let dest = context.dest_node();
-    let mut options = OscillatorNodeOptions::default();
-    options.freq = 100.;
+    let mut options = OscillatorNodeOptions {
+        freq: 100.,
+        ..Default::default()
+    };
     let osc1 = context
         .create_node(
             AudioNodeInit::OscillatorNode(options.clone()),
@@ -39,9 +38,11 @@ fn run_example(servo_media: Arc<ServoMedia>) {
             Default::default(),
         )
         .expect("Failed to create oscillator node");
-    let mut options = BiquadFilterNodeOptions::default();
-    options.frequency = 50.;
-    options.filter = FilterType::LowPass;
+    let options = BiquadFilterNodeOptions {
+        frequency: 50.,
+        filter: FilterType::LowPass,
+        ..Default::default()
+    };
     let biquad = context
         .create_node(AudioNodeInit::BiquadFilterNode(options), Default::default())
         .expect("Failed to create biquad filter node");
@@ -77,7 +78,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<servo_media_auto::Backend>();
+    ServoMedia::init::<crow::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

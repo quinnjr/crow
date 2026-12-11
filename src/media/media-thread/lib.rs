@@ -5,23 +5,25 @@
 #![deny(unsafe_code)]
 #![allow(clippy::type_complexity)]
 
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 mod media_thread;
 
 use std::sync::Mutex;
 
+use crow_macros::MallocSizeOf;
 use euclid::default::Size2D;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use paint_api::{
+use serde::{Deserialize, Serialize};
+
+use crate::base::generic_channel::{self, GenericCallback, GenericReceiver, GenericSender};
+use crate::config::pref;
+pub use crate::media::player::context::{GlApi, GlContext, NativeDisplay, PlayerGLContext};
+use crate::media_thread::media_thread::GLPlayerThread;
+use crate::paint_api::{
     ExternalImageSource, WebRenderExternalImageApi, WebRenderExternalImageHandlers,
     WebRenderImageHandlerType,
 };
-use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{self, GenericCallback, GenericReceiver, GenericSender};
-use servo_config::pref;
-pub use servo_media::player::context::{GlApi, GlContext, NativeDisplay, PlayerGLContext};
-
-use crate::media_thread::GLPlayerThread;
 
 /// A global version of the [`WindowGLContext`] to be shared between the embedder and the
 /// constellation. This is only okay to do because OpenGL contexts cannot be used across processes

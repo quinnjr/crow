@@ -4,18 +4,18 @@
 
 use std::path::PathBuf;
 
-use rusqlite::Connection;
-use servo_base::generic_channel;
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::{
+use crow::base::generic_channel;
+use crow::base::generic_channel::GenericCallback;
+use crow::base::id::{
     BrowsingContextId, PIPELINE_NAMESPACE, PipelineNamespace, PipelineNamespaceId, WebViewId,
 };
-use servo_url::ServoUrl;
-use storage::ClientStorageThreadFactory;
-use storage_traits::client_storage::{
+use crow::storage::ClientStorageThreadFactory;
+use crow::storage_traits::client_storage::{
     ClientStorageThreadHandle, ClientStorageThreadMessage, StorageIdentifier, StorageProxyMap,
     StorageType,
 };
+use crow::url::ServoUrl;
+use rusqlite::Connection;
 
 fn install_test_namespace() {
     if PIPELINE_NAMESPACE.get().is_none() {
@@ -40,7 +40,7 @@ fn obtain_bottle_map(
     storage_type: StorageType,
     webview: Option<WebViewId>,
     storage_identifier: StorageIdentifier,
-    origin: servo_url::ImmutableOrigin,
+    origin: crow::url::ImmutableOrigin,
 ) -> StorageProxyMap {
     handle
         .obtain_a_storage_bottle_map(storage_type, webview, storage_identifier, origin)
@@ -77,7 +77,7 @@ fn test_workflow() {
     let storage_proxy_map = handle
         .obtain_a_storage_bottle_map(
             StorageType::Local,
-            Some(WebViewId::new(servo_base::id::TEST_PAINTER_ID)),
+            Some(WebViewId::new(crow::base::id::TEST_PAINTER_ID)),
             StorageIdentifier::IndexedDB,
             url.origin(),
         )
@@ -115,7 +115,7 @@ fn test_workflow() {
     let second_proxy_map = handle
         .obtain_a_storage_bottle_map(
             StorageType::Local,
-            Some(WebViewId::new(servo_base::id::TEST_PAINTER_ID)),
+            Some(WebViewId::new(crow::base::id::TEST_PAINTER_ID)),
             StorageIdentifier::IndexedDB,
             url.origin(),
         )
@@ -139,7 +139,7 @@ fn test_repeated_local_obtain_reuses_same_logical_rows() {
         ClientStorageThreadFactory::new(Some(tmp_dir.path().to_path_buf()), false);
 
     let origin = ServoUrl::parse("https://example.com").unwrap().origin();
-    let webview = Some(WebViewId::new(servo_base::id::TEST_PAINTER_ID));
+    let webview = Some(WebViewId::new(crow::base::id::TEST_PAINTER_ID));
 
     let first = obtain_bottle_map(
         &handle,
@@ -194,20 +194,20 @@ fn test_repeated_session_obtain_reuses_same_logical_rows() {
         ClientStorageThreadFactory::new(Some(tmp_dir.path().to_path_buf()), false);
 
     let origin = ServoUrl::parse("https://example.com").unwrap().origin();
-    let webview = Some(WebViewId::new(servo_base::id::TEST_PAINTER_ID));
-    let browsing_context = Into::<BrowsingContextId>::into(webview.clone().unwrap()).to_string();
+    let webview = WebViewId::new(crow::base::id::TEST_PAINTER_ID);
+    let browsing_context = Into::<BrowsingContextId>::into(webview).to_string();
 
     let first = obtain_bottle_map(
         &handle,
         StorageType::Session,
-        webview,
+        Some(webview),
         StorageIdentifier::SessionStorage,
         origin.clone(),
     );
     let second = obtain_bottle_map(
         &handle,
         StorageType::Session,
-        webview,
+        Some(webview),
         StorageIdentifier::SessionStorage,
         origin.clone(),
     );
@@ -250,7 +250,7 @@ fn test_local_persistence_and_estimate() {
         ClientStorageThreadFactory::new(Some(tmp_dir.path().to_path_buf()), false);
 
     let origin = ServoUrl::parse("https://example.com").unwrap().origin();
-    let webview = WebViewId::new(servo_base::id::TEST_PAINTER_ID);
+    let webview = WebViewId::new(crow::base::id::TEST_PAINTER_ID);
     let storage_proxy_map = obtain_bottle_map(
         &handle,
         StorageType::Local,

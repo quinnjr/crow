@@ -5,37 +5,37 @@
 use std::cell::Cell;
 use std::default::Default;
 
-use embedder_traits::EmbedderMsg;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
-use layout_api::RestyleReason;
-use script_bindings::cell::DomRefCell;
-use script_bindings::dom::UnrootedDom;
 use style::Atom;
 use style::dom::OpaqueNode;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::document::document::{Document, LocalDescendantNavigablesIterator};
-use crate::dom::element::element::Element;
-use crate::dom::event::event::{EventBubbles, EventCancelable, EventComposed};
-use crate::dom::event::eventtarget::EventTarget;
-use crate::dom::html::embedded_content::htmliframeelement::HTMLIFrameElement;
-use crate::dom::html::htmlelement::{HTMLElement, PopoverState};
-use crate::dom::html::interactive::htmldialogelement::HTMLDialogElement;
-use crate::dom::node::NodeTraits;
-use crate::dom::promise::Promise;
-use crate::dom::{Node, RootedPromise};
+use crate::embedder_traits::EmbedderMsg;
+use crate::layout_api::RestyleReason;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::document::document::{Document, LocalDescendantNavigablesIterator};
+use crate::script::dom::element::element::Element;
+use crate::script::dom::event::event::{EventBubbles, EventCancelable, EventComposed};
+use crate::script::dom::event::eventtarget::EventTarget;
+use crate::script::dom::html::embedded_content::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::html::htmlelement::{HTMLElement, PopoverState};
+use crate::script::dom::html::interactive::htmldialogelement::HTMLDialogElement;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::{Node, RootedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::dom::UnrootedDom;
 
 /// The [`DocumentOverlayHandler`] is a structure responsible for overlays for
-/// the [`crate::Document`] and storing data related to overlays. It exists to
-/// decrease the size of the [`crate::Document`] structure.
+/// the [`crate::script::dom::document::Document`] and storing data related to overlays. It exists to
+/// decrease the size of the [`crate::script::dom::document::Document`] structure.
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 pub(crate) struct DocumentOverlayHandler {

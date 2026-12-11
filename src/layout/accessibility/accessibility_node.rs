@@ -10,27 +10,27 @@ use accesskit::{Action, Affine, NodeId, Role};
 use app_units::Au;
 use bitflags::bitflags;
 use euclid::Rect;
-use layout_api::{
-    ARIA_ROLE_TO_ACCESSKIT_ROLE, AccessibilityDamage, BoxAreaType, LayoutElement, LayoutNode,
-    LayoutNodeType, SUPPORTED_ARIA_ROLES,
-};
 use log::trace;
 use num_traits::ToPrimitive;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script::layout_dom::{ServoLayoutElement, ServoLayoutNode};
-use servo_base::print_tree::PrintTree;
-use servo_base::text::RangeAny;
-use servo_config::pref;
 use style::dom::{NodeInfo, OpaqueNode};
 use style_traits::CSSPixel;
 use web_atoms::{LocalName, local_name, ns};
 use webrender_api::units::LayoutVector2D;
 
 use super::accessibility_tree::{AccessibilityTree, AccessibilityUpdate, TreeChange};
-use crate::ArcRefCell;
-use crate::accessibility::AccessibilityContext;
-use crate::cell::WeakRefCell;
-use crate::query::{BoxAreaInclusion, process_box_area_request};
+use crate::base::print_tree::PrintTree;
+use crate::base::text::RangeAny;
+use crate::config::pref;
+use crate::layout::ArcRefCell;
+use crate::layout::accessibility::AccessibilityContext;
+use crate::layout::cell::WeakRefCell;
+use crate::layout::query::{BoxAreaInclusion, process_box_area_request};
+use crate::layout_api::{
+    ARIA_ROLE_TO_ACCESSKIT_ROLE, AccessibilityDamage, BoxAreaType, LayoutElement, LayoutNode,
+    LayoutNodeType, SUPPORTED_ARIA_ROLES,
+};
+use crate::script::layout_dom::{ServoLayoutElement, ServoLayoutNode};
 
 /// Convert a rectangle as layout reports it into the one [`accesskit`] wants.
 fn au_rect_to_accesskit_rect(rect: Rect<Au, CSSPixel>) -> accesskit::Rect {

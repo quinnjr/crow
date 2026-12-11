@@ -4,26 +4,26 @@
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
-use script_bindings::inheritance::Castable;
 use style::computed_values::white_space_collapse::T as WhiteSpaceCollapse;
 use style::properties::{LonghandId, PropertyDeclarationId, ShorthandId};
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::SelectionBinding::SelectionMethods;
-use crate::dom::bindings::inheritance::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::element::Element;
-use crate::dom::execcommand::basecommand::{CommandName, CssPropertyName};
-use crate::dom::execcommand::contenteditable::node::move_preserving_ranges;
-use crate::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlfontelement::HTMLFontElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::node::{Node, NodeTraits};
-use crate::dom::text::Text;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::SelectionBinding::SelectionMethods;
+use crate::script::dom::bindings::inheritance::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::basecommand::{CommandName, CssPropertyName};
+use crate::script::dom::execcommand::contenteditable::node::move_preserving_ranges;
+use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlfontelement::HTMLFontElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::node::{Node, NodeTraits};
+use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::GenericBindings::RangeBinding::RangeMethods;
+use crate::script_bindings::inheritance::Castable;
 
 impl HTMLElement {
     pub(crate) fn local_name(&self) -> &str {

@@ -3,15 +3,15 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
-use paint_api::SerializableImageData;
-use pixels::Snapshot;
-use profile_traits::mem::ReportKind;
-use servo_canvas_traits::canvas::{
-    CompositionOptions, FillOrStrokeStyle, FillRule, LineOptions, Path, ShadowOptions, TextRun,
-};
 use webrender_api::ImageDescriptor;
 
-use crate::canvas_data::Filter;
+use crate::canvas::canvas_data::Filter;
+use crate::canvas_traits::canvas::{
+    CompositionOptions, FillOrStrokeStyle, FillRule, LineOptions, Path, ShadowOptions, TextRun,
+};
+use crate::paint_api::SerializableImageData;
+use crate::pixels::Snapshot;
+use crate::profile_traits::mem::ReportKind;
 
 pub(crate) struct CanvasStoreSizesPerType {
     pub name: &'static str,
@@ -28,7 +28,7 @@ pub(crate) trait GenericDrawTarget {
     fn create_similar_draw_target(&self, size: &Size2D<i32>) -> Self;
     fn canvas_store_sizes(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> Option<Vec<CanvasStoreSizesPerType>>;
 
     fn clear_rect(&mut self, rect: &Rect<f32>, transform: Transform2D<f64>);

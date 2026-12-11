@@ -23,11 +23,6 @@ use headers::{
 use http::HeaderMap;
 use http::header::{self, HeaderName, HeaderValue};
 use log::{debug, trace, warn};
-use net_traits::request::{RequestBuilder, RequestMode};
-use net_traits::{CookieSource, MessageData, WebSocketDomAction, WebSocketNetworkEvent};
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use servo_base::generic_channel::CallbackSetter;
-use servo_url::ServoUrl;
 use tokio::net::TcpStream;
 use tokio::select;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -37,11 +32,16 @@ use tungstenite::handshake::client::Response;
 use tungstenite::protocol::CloseFrame;
 use tungstenite::{ClientRequestBuilder, Message};
 
-use crate::async_runtime::spawn_task;
-use crate::connector::TlsConfig;
-use crate::cookie::ServoCookie;
-use crate::hosts::replace_host;
-use crate::http_loader::HttpState;
+use crate::base::generic_channel::CallbackSetter;
+use crate::net::async_runtime::spawn_task;
+use crate::net::connector::TlsConfig;
+use crate::net::cookie::ServoCookie;
+use crate::net::hosts::replace_host;
+use crate::net::http_loader::{HttpState, should_block_third_party_cookies};
+use crate::net_traits::request::{RequestBuilder, RequestMode};
+use crate::net_traits::{CookieSource, MessageData, WebSocketDomAction, WebSocketNetworkEvent};
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::url::ServoUrl;
 
 /// Create a Request object for the initial HTTP request.
 /// This request contains `Origin`, `Sec-WebSocket-Protocol`, `Authorization`,
@@ -51,7 +51,7 @@ use crate::http_loader::HttpState;
 pub fn create_handshake_request(
     request: RequestBuilder,
     http_state: Arc<HttpState>,
-) -> Result<net_traits::request::Request, Error> {
+) -> Result<crate::net_traits::request::Request, Error> {
     let origin = request.url.origin();
 
     let mut headers = HeaderMap::new();
@@ -101,10 +101,14 @@ pub fn create_handshake_request(
         headers.insert("Sec-WebSocket-Protocol", HeaderValue::from_str(&protocols)?);
     }
 
-    let mut cookie_jar = http_state.cookie_jar.write();
-    cookie_jar.remove_expired_cookies_for_url(&request.url);
-    if let Some(cookie_list) = cookie_jar.cookies_for_url(&request.url, CookieSource::HTTP) {
-        headers.insert("Cookie", HeaderValue::from_str(&cookie_list)?);
+    // Crow: The URL's scheme is already http or https here, so it compares with the
+    // top-level site.
+    if !should_block_third_party_cookies(request.client.as_ref(), &request.url) {
+        let mut cookie_jar = http_state.cookie_jar.write();
+        cookie_jar.remove_expired_cookies_for_url(&request.url);
+        if let Some(cookie_list) = cookie_jar.cookies_for_url(&request.url, CookieSource::HTTP) {
+            headers.insert("Cookie", HeaderValue::from_str(&cookie_list)?);
+        }
     }
 
     if request.url.password().is_some() || request.url.username() != "" {
@@ -125,6 +129,7 @@ fn process_ws_response(
     response: &Response,
     resource_url: &ServoUrl,
     protocols: &[String],
+    block_cookies: bool,
 ) -> Result<Option<String>, Error> {
     trace!("processing websocket http response for {}", resource_url);
     let mut protocol_in_use = None;
@@ -138,18 +143,21 @@ fn process_ws_response(
         protocol_in_use = Some(protocol_name.to_string());
     }
 
-    let mut jar = http_state.cookie_jar.write();
-    // TODO(eijebong): Replace thise once typed headers settled on a cookie impl
-    for cookie in response.headers().get_all(header::SET_COOKIE) {
-        let cookie_bytes = cookie.as_bytes();
-        if !ServoCookie::is_valid_name_or_value(cookie_bytes) {
-            continue;
-        }
-        if let Ok(s) = std::str::from_utf8(cookie_bytes) &&
-            let Some(cookie) =
-                ServoCookie::from_cookie_string(s, resource_url, CookieSource::HTTP)
-        {
-            jar.push(cookie, resource_url, CookieSource::HTTP);
+    // Crow: Don't store third-party cookies when they are blocked.
+    if !block_cookies {
+        let mut jar = http_state.cookie_jar.write();
+        // TODO(eijebong): Replace thise once typed headers settled on a cookie impl
+        for cookie in response.headers().get_all(header::SET_COOKIE) {
+            let cookie_bytes = cookie.as_bytes();
+            if !ServoCookie::is_valid_name_or_value(cookie_bytes) {
+                continue;
+            }
+            if let Ok(s) = std::str::from_utf8(cookie_bytes) &&
+                let Some(cookie) =
+                    ServoCookie::from_cookie_string(s, resource_url, CookieSource::HTTP)
+            {
+                jar.push(cookie, resource_url, CookieSource::HTTP);
+            }
         }
     }
 
@@ -312,7 +320,7 @@ pub(crate) async fn start_websocket(
     http_state: Arc<HttpState>,
     resource_event_sender: ProfileGenericCallback<WebSocketNetworkEvent>,
     protocols: &[String],
-    client: &net_traits::request::Request,
+    client: &crate::net_traits::request::Request,
     tls_config: TlsConfig,
     dom_action_receiver: CallbackSetter<WebSocketDomAction>,
 ) -> Result<Response, Error> {
@@ -368,7 +376,9 @@ pub(crate) async fn start_websocket(
         result = connection => result?,
     };
 
-    let protocol_in_use = process_ws_response(&http_state, &response, &url, protocols)?;
+    let block_cookies = should_block_third_party_cookies(client.client.as_ref(), &url);
+    let protocol_in_use =
+        process_ws_response(&http_state, &response, &url, protocols, block_cookies)?;
 
     if !initiated_close.load(Ordering::SeqCst) {
         if resource_event_sender

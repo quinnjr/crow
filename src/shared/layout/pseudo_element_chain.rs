@@ -4,7 +4,7 @@
 
 use std::fmt::Debug;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use style::selector_parser::PseudoElement;
 
 /// A chain of pseudo-elements up to two levels deep. This is used to represent cases

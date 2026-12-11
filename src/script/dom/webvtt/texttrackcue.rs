@@ -5,18 +5,18 @@
 use std::cell::Cell;
 use std::cmp::Ordering;
 
-use dom_struct::dom_struct;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
+use crow_macros::dom_struct;
 
-use crate::dom::bindings::codegen::Bindings::TextTrackCueBinding::TextTrackCueMethods;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::node::Node;
-use crate::dom::texttrack::TextTrack;
-use crate::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
+use crate::script::dom::bindings::codegen::Bindings::TextTrackCueBinding::TextTrackCueMethods;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::node::Node;
+use crate::script::dom::texttrack::TextTrack;
+use crate::script::dom::webvtt::rules_for_rendering::RulesForUpdatingTheTextTrackRendering;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
 
 #[dom_struct]
 pub(crate) struct TextTrackCue {
@@ -118,7 +118,7 @@ impl TextTrackCue {
     }
 }
 
-impl TextTrackCueMethods<crate::DomTypeHolder> for TextTrackCue {
+impl TextTrackCueMethods<crate::script::DomTypeHolder> for TextTrackCue {
     /// <https://html.spec.whatwg.org/multipage/#dom-texttrackcue-id>
     fn Id(&self) -> DOMString {
         self.id()

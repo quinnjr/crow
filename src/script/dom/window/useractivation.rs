@@ -4,19 +4,19 @@
 
 use std::ops::Add;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::UserActivationBinding::UserActivationMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::document::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::document::{
     Document, LocalAncestorNavigablesIterator, LocalDescendantNavigablesIterator,
 };
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::UserActivationBinding::UserActivationMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#the-useractivation-interface>
 #[dom_struct]
@@ -82,7 +82,7 @@ impl UserActivation {
     }
 }
 
-impl UserActivationMethods<crate::DomTypeHolder> for UserActivation {
+impl UserActivationMethods<crate::script::DomTypeHolder> for UserActivation {
     /// <https://html.spec.whatwg.org/multipage/#dom-useractivation-hasbeenactive>
     fn HasBeenActive(&self) -> bool {
         // > The hasBeenActive getter steps are to return true if this's relevant global object has sticky activation, and false otherwise.

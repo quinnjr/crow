@@ -4,14 +4,14 @@
 
 use std::sync::Arc;
 
-use devtools_traits::{BlackboxCoverage, DevtoolScriptControlMsg};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Deserialize;
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::thread::ThreadActor;
-use crate::{ActorMsg, EmptyReplyMsg};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::thread::ThreadActor;
+use crate::devtools::{ActorMsg, EmptyReplyMsg};
+use crate::devtools_traits::{BlackboxCoverage, DevtoolScriptControlMsg};
 
 /// Used for both 'blackbox' and 'unblackbox' requests
 #[derive(Deserialize)]
@@ -45,12 +45,12 @@ impl Actor for BlackboxingActor {
 
     fn handle_message(
         &self,
-        request: crate::protocol::ClientRequest,
+        request: crate::devtools::protocol::ClientRequest,
         registry: &ActorRegistry,
         msg_type: &str,
         msg: &serde_json::Map<String, serde_json::Value>,
-        _: crate::StreamId,
-    ) -> Result<(), crate::actor::ActorError> {
+        _: crate::devtools::StreamId,
+    ) -> Result<(), crate::devtools::actor::ActorError> {
         if msg_type != "blackbox" && msg_type != "unblackbox" {
             return Err(ActorError::UnrecognizedPacketType);
         }

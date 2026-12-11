@@ -16,12 +16,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
+use crow::config::opts;
+use crow::net::test_util::{make_body, make_server, replace_host_table};
 use crow::{JSValue, LoadStatus, PrefValue, WebViewBuilder, run_content_process};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::test_util::{make_body, make_server, replace_host_table};
-use servo_config::opts;
 use url::Url;
 
 const IMAGE_HASH: &str = r##"

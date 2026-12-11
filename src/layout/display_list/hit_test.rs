@@ -5,14 +5,9 @@
 use std::sync::Arc;
 
 use app_units::Au;
-use embedder_traits::Cursor;
 use euclid::{Box2D, Point2D, Vector2D};
 use kurbo::{Ellipse, Shape};
-use layout_api::{HitTestFlags, HitTestResult, HitTestResultItem};
 use rustc_hash::FxHashMap;
-use servo_base::id::ScrollTreeNodeId;
-use servo_base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
-use servo_geometry::FastLayoutTransform;
 use style::computed_values::backface_visibility::T as BackfaceVisibility;
 use style::computed_values::pointer_events::T as PointerEvents;
 use style::computed_values::visibility::T as Visibility;
@@ -24,11 +19,18 @@ use style_traits::CSSPixel;
 use webrender_api::BorderRadius;
 use webrender_api::units::{LayoutPoint, LayoutRect, LayoutSize, RectExt};
 
-use crate::display_list::clip::{Clip, ClipId};
-use crate::display_list::paint_traversal::{PaintTraversal, PaintTraversalHandler};
-use crate::display_list::{StackingContext, StackingContextTree, ToWebRender, TraversalState};
-use crate::fragment_tree::{BoxFragmentWithStyle, Fragment, FragmentFlags, TextFragment};
-use crate::geom::PhysicalRect;
+use crate::base::id::ScrollTreeNodeId;
+use crate::base::text::{Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
+use crate::embedder_traits::Cursor;
+use crate::geometry::FastLayoutTransform;
+use crate::layout::display_list::clip::{Clip, ClipId};
+use crate::layout::display_list::paint_traversal::{PaintTraversal, PaintTraversalHandler};
+use crate::layout::display_list::{
+    StackingContext, StackingContextTree, ToWebRender, TraversalState,
+};
+use crate::layout::fragment_tree::{BoxFragmentWithStyle, Fragment, FragmentFlags, TextFragment};
+use crate::layout::geom::PhysicalRect;
+use crate::layout_api::{HitTestFlags, HitTestResult, HitTestResultItem};
 
 struct DomPositionCandidate {
     fragment: Fragment,

@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_message_handler(
     (
@@ -9,15 +10,16 @@ macro_rules! make_message_handler(
             $node:ident: $handler:ident
          ),+
     ) => (
-        fn message_specific(&mut self, msg: $crate::audio_node::AudioNodeMessage, sample_rate: f32) {
+        fn message_specific(&mut self, msg: $crate::media_audio::audio_node::AudioNodeMessage, sample_rate: f32) {
             match msg {
-                $($crate::audio_node::AudioNodeMessage::$node(m) => self.$handler(m, sample_rate)),+,
+                $($crate::media_audio::audio_node::AudioNodeMessage::$node(m) => self.$handler(m, sample_rate)),+,
                 _ => (),
             }
         }
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_state_change(
     ($fn_name:ident, $state:ident, $render_msg:ident) => (
@@ -31,6 +33,7 @@ macro_rules! make_state_change(
     );
 );
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! make_render_thread_state_change(
     ($fn_name:ident, $state:ident, $sink_method:ident) => (

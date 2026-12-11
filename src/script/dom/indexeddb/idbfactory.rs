@@ -3,39 +3,39 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::collections::HashSet;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
 use js::rust::HandleValue;
-use profile_traits::generic_callback::GenericCallback;
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel::GenericSend;
-use servo_url::origin::ImmutableOrigin;
-use storage_traits::client_storage::{StorageIdentifier, StorageProxyMap, StorageType};
-use storage_traits::indexeddb::{
-    BackendResult, ConnectionMsg, DatabaseInfo, IndexedDBThreadMsg, SyncOperation,
-};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::IDBFactoryBinding::{
+use crate::base::generic_channel::GenericSend;
+use crate::profile_traits::generic_callback::GenericCallback;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::IDBFactoryBinding::{
     IDBDatabaseInfo, IDBFactoryMethods,
 };
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible};
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::idbopendbrequest::IDBOpenDBRequest;
-use crate::dom::indexeddb::key::{convert_value_to_key, map_backend_error_to_dom_error};
-use crate::dom::promise::Promise;
-use crate::dom::types::IDBTransaction;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::idbopendbrequest::IDBOpenDBRequest;
+use crate::script::dom::indexeddb::key::{convert_value_to_key, map_backend_error_to_dom_error};
+use crate::script::dom::promise::Promise;
+use crate::script::dom::types::IDBTransaction;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::storage_traits::client_storage::{StorageIdentifier, StorageProxyMap, StorageType};
+use crate::storage_traits::indexeddb::{
+    BackendResult, ConnectionMsg, DatabaseInfo, IndexedDBThreadMsg, SyncOperation,
+};
+use crate::url::origin::ImmutableOrigin;
 
 /// A non-jstraceable string wrapper for use in `HashMapTracedValues`.
 #[derive(Clone, Debug, Eq, Hash, MallocSizeOf, PartialEq)]
@@ -556,7 +556,7 @@ impl IDBFactory {
     }
 }
 
-impl IDBFactoryMethods<crate::DomTypeHolder> for IDBFactory {
+impl IDBFactoryMethods<crate::script::DomTypeHolder> for IDBFactory {
     /// <https://w3c.github.io/IndexedDB/#dom-idbfactory-open>
     fn Open(
         &self,

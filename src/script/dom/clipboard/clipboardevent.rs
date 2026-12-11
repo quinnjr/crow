@@ -2,24 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::str::DOMString;
 use style::Atom;
 
-use crate::dom::bindings::codegen::Bindings::ClipboardEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::ClipboardEventBinding::{
     ClipboardEventInit, ClipboardEventMethods,
 };
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::datatransfer::DataTransfer;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::window::Window;
-use crate::drag::drag_data_store::Kind;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::datatransfer::DataTransfer;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::window::Window;
+use crate::script::drag::drag_data_store::Kind;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::str::DOMString;
 
 /// The types of clipboard events in the Clipboard APIs specification:
 /// <https://www.w3.org/TR/clipboard-apis/#clipboard-actions>.
@@ -130,7 +129,7 @@ impl ClipboardEvent {
     }
 }
 
-impl ClipboardEventMethods<crate::DomTypeHolder> for ClipboardEvent {
+impl ClipboardEventMethods<crate::script::DomTypeHolder> for ClipboardEvent {
     /// <https://www.w3.org/TR/clipboard-apis/#dom-clipboardevent-clipboardevent>
     fn Constructor(
         cx: &mut JSContext,

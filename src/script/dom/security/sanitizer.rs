@@ -6,43 +6,43 @@ use std::cell::LazyCell;
 use std::cmp::Ordering;
 use std::collections::HashSet;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use style::attr::AttrValue;
 use url::Url;
 
-use crate::dom::Node;
-use crate::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::SanitizerBinding::{
+use crate::script::dom::Node;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::SanitizerBinding::{
     SanitizerAttribute, SanitizerAttributeNamespace, SanitizerConfig, SanitizerElement,
     SanitizerElementNamespace, SanitizerElementNamespaceWithAttributes,
     SanitizerElementWithAttributes, SanitizerMethods, SanitizerPI, SanitizerPresets,
     SanitizerProcessingInstruction, SetHTMLOptions, SetHTMLUnsafeOptions,
 };
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
     SanitizerConfigOrSanitizerPresets, SanitizerOrSanitizerConfigOrSanitizerPresets,
 };
-use crate::dom::bindings::domname::is_custom_data_attribute;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::{Castable, CharacterDataTypeId, NodeTypeId};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::console::Console;
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::element::Element;
-use crate::dom::eventtarget::CONTENT_EVENT_HANDLER_NAMES;
-use crate::dom::html::htmltemplateelement::HTMLTemplateElement;
-use crate::dom::node::node::NodeTraits;
-use crate::dom::processinginstruction::ProcessingInstruction;
-use crate::dom::servoparser::ServoParser;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::domname::is_custom_data_attribute;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::{Castable, CharacterDataTypeId, NodeTypeId};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::console::Console;
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::element::Element;
+use crate::script::dom::eventtarget::CONTENT_EVENT_HANDLER_NAMES;
+use crate::script::dom::html::htmltemplateelement::HTMLTemplateElement;
+use crate::script::dom::node::node::NodeTraits;
+use crate::script::dom::processinginstruction::ProcessingInstruction;
+use crate::script::dom::servoparser::ServoParser;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct Sanitizer {
@@ -584,7 +584,7 @@ fn contains_javascript_url(attribute_value: &AttrValue) -> bool {
     url.scheme() == "javascript"
 }
 
-impl SanitizerMethods<crate::DomTypeHolder> for Sanitizer {
+impl SanitizerMethods<crate::script::DomTypeHolder> for Sanitizer {
     /// <https://html.spec.whatwg.org/multipage/#dom-sanitizer-constructor>
     fn Constructor(
         cx: &mut JSContext,
@@ -2418,7 +2418,7 @@ trait NameMember: Sized {
         }
     }
 
-    /// Wrapper of [`script::dom::bindings::domname::is_custom_data_attribute`] for
+    /// Wrapper of [`crate::script::dom::bindings::domname::is_custom_data_attribute`] for
     /// ['SanitizerAttribute']. For other types such as ['SanitizerElementWithAttributes'] and
     /// [`SanitizerElement`], return false by default.
     fn is_custom_data_attribute(&self) -> bool {
@@ -2585,7 +2585,7 @@ impl NameMember for SanitizerAttribute {
         }
     }
 
-    /// Wrapper of [`script::dom::bindings::domname::is_custom_data_attribute`] for
+    /// Wrapper of [`crate::script::dom::bindings::domname::is_custom_data_attribute`] for
     /// ['SanitizerAttribute'].
     fn is_custom_data_attribute(&self) -> bool {
         is_custom_data_attribute(

@@ -1,0 +1,55 @@
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Fuzz targets for Crow. Build and run them with scripts/fuzz.sh; see
+# fuzz/README.md. This crate is a workspace of its own, because cargo-fuzz
+# needs a nightly toolchain and sanitizer flags that the engine is not built
+# with.
+
+[package]
+name = "crow-fuzz"
+version = "0.0.0"
+authors = ["The Crow Developers"]
+license = "MPL-2.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+crow = { path = "../src/servo", default-features = false, features = ["harfrust", "js_jit"] }
+libfuzzer-sys = "0.4.13"
+
+# Line tables give readable stack traces in crash reports without slowing the
+# fuzzer down. Debug assertions and overflow checks are turned on by
+# scripts/fuzz.sh, which passes --debug-assertions to cargo-fuzz.
+[profile.release]
+debug = "line-tables-only"
+
+[[bin]]
+name = "url_parse"
+path = "fuzz_targets/url_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "webvtt_parse"
+path = "fuzz_targets/webvtt_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xpath_parse"
+path = "fuzz_targets/xpath_parse.rs"
+test = false
+doc = false
+bench = false

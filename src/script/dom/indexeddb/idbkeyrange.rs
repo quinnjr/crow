@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::MutableHandleValue;
 use js::rust::HandleValue;
-use script_bindings::codegen::GenericBindings::IDBKeyRangeBinding::IDBKeyRangeMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::DomRoot;
-use storage_traits::indexeddb::IndexedDBKeyRange;
 
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::indexeddb::key::{convert_value_to_key, key_type_to_jsval};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::indexeddb::key::{convert_value_to_key, key_type_to_jsval};
+use crate::script_bindings::codegen::GenericBindings::IDBKeyRangeBinding::IDBKeyRangeMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::DomRoot;
+use crate::storage_traits::indexeddb::IndexedDBKeyRange;
 
 #[dom_struct]
 pub struct IDBKeyRange {
@@ -43,7 +43,7 @@ impl IDBKeyRange {
     }
 }
 
-impl IDBKeyRangeMethods<crate::DomTypeHolder> for IDBKeyRange {
+impl IDBKeyRangeMethods<crate::script::DomTypeHolder> for IDBKeyRange {
     /// <https://www.w3.org/TR/IndexedDB-3/#dom-idbkeyrange-lower>
     fn Lower(&self, cx: &mut JSContext, answer: MutableHandleValue) {
         if let Some(lower) = self.inner.lower.as_ref() {

@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::ResizeObserverEntryBinding::ResizeObserverEntryMethods;
-use crate::dom::bindings::frozenarray::CachedFrozenArray;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::domrectreadonly::DOMRectReadOnly;
-use crate::dom::element::Element;
-use crate::dom::resizeobserversize::ResizeObserverSize;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::ResizeObserverEntryBinding::ResizeObserverEntryMethods;
+use crate::script::dom::bindings::frozenarray::CachedFrozenArray;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::domrectreadonly::DOMRectReadOnly;
+use crate::script::dom::element::Element;
+use crate::script::dom::resizeobserversize::ResizeObserverSize;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://drafts.csswg.org/resize-observer/#resize-observer-entry-interface>
 #[dom_struct]
@@ -87,7 +87,7 @@ impl ResizeObserverEntry {
     }
 }
 
-impl ResizeObserverEntryMethods<crate::DomTypeHolder> for ResizeObserverEntry {
+impl ResizeObserverEntryMethods<crate::script::DomTypeHolder> for ResizeObserverEntry {
     /// <https://drafts.csswg.org/resize-observer/#dom-resizeobserverentry-target>
     fn Target(&self) -> DomRoot<Element> {
         DomRoot::from_ref(&*self.target)

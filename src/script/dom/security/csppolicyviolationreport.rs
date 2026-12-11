@@ -3,21 +3,21 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use serde::Serialize;
-use servo_url::ServoUrl;
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventInit;
-use crate::dom::bindings::codegen::Bindings::ReportingObserverBinding::ReportBody;
-use crate::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventInit;
+use crate::script::dom::bindings::codegen::Bindings::ReportingObserverBinding::ReportBody;
+use crate::script::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::{
     SecurityPolicyViolationEventDisposition, SecurityPolicyViolationEventInit,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::reporting::reportingobserver::ReportingObserver;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::reporting::reportingobserver::ReportingObserver;
+use crate::script::dom::window::Window;
+use crate::url::ServoUrl;
 
 #[derive(Clone)]
 pub(crate) struct SecurityPolicyViolationReport {

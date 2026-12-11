@@ -6,7 +6,7 @@ use std::fmt;
 
 use app_units::Au;
 
-use crate::geom::{PhysicalRect, PhysicalSides};
+use crate::layout::geom::{PhysicalRect, PhysicalSides};
 
 pub(crate) struct PrintableRect(pub PhysicalRect<Au>);
 

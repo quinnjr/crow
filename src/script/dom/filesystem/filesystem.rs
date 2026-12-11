@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::FileSystemBinding::FileSystemMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::FileSystemBinding::FileSystemMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct FileSystem {
@@ -42,7 +42,7 @@ impl FileSystem {
     }
 }
 
-impl FileSystemMethods<crate::DomTypeHolder> for FileSystem {
+impl FileSystemMethods<crate::script::DomTypeHolder> for FileSystem {
     /// <https://wicg.github.io/entries-api/#dom-filesystem-name>
     fn Name(&self) -> USVString {
         self.name.clone()

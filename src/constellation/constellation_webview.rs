@@ -6,22 +6,24 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
-use embedder_traits::user_contents::UserContentManagerId;
-use embedder_traits::{InputEvent, MouseLeftViewportEvent, Theme, ViewportDetails};
 use euclid::Size2D;
 use log::{debug, warn};
-use paint_api::{PaintMessage, PaintProxy};
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_traits::{ConstellationInputEvent, ScriptThreadMessage, WebViewState};
-use servo_base::Epoch;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_constellation_traits::{ScreenshotReadinessResponse, SessionHistoryTraversalRequest};
 
-use crate::browsingcontext::{BrowsingContext, FullyActiveBrowsingContextsIterator};
-use crate::constellation::BrowsingContextGroup;
-use crate::pipeline::Pipeline;
-use crate::screenshot_readiness_request::{ScreenshotReadinessRequest, ScreenshotRequestState};
-use crate::session_history::{JointSessionHistory, SessionHistoryChange};
+use crate::base::Epoch;
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
+use crate::constellation::browsingcontext::{BrowsingContext, FullyActiveBrowsingContextsIterator};
+use crate::constellation::constellation::BrowsingContextGroup;
+use crate::constellation::pipeline::Pipeline;
+use crate::constellation::screenshot_readiness_request::{
+    ScreenshotReadinessRequest, ScreenshotRequestState,
+};
+use crate::constellation::session_history::{JointSessionHistory, SessionHistoryChange};
+use crate::constellation_traits::{ScreenshotReadinessResponse, SessionHistoryTraversalRequest};
+use crate::embedder_traits::user_contents::UserContentManagerId;
+use crate::embedder_traits::{InputEvent, MouseLeftViewportEvent, Theme, ViewportDetails};
+use crate::paint_api::{PaintMessage, PaintProxy};
+use crate::script_traits::{ConstellationInputEvent, ScriptThreadMessage, WebViewState};
 
 /// The `Constellation`'s view of a `WebView` in the embedding layer. This tracks all of the
 /// `Constellation` state for this `WebView`.
@@ -93,10 +95,10 @@ pub(crate) struct ConstellationWebView {
 
     /// Whether accessibility is active for this webview.
     ///
-    /// Set by [`crate::Constellation::set_accessibility_active()`], and forwarded to the
+    /// Set by [`crate::constellation::Constellation::set_accessibility_active()`], and forwarded to the
     /// webview’s *active* pipelines (of those that represent documents) at any given moment
     /// via [`ScriptThreadMessage::SetAccessibilityActive`] in `set_accessibility_active()`
-    /// and [`crate::Constellation::set_frame_tree_for_webview()`].
+    /// and [`crate::constellation::Constellation::set_frame_tree_for_webview()`].
     pub accessibility_active: bool,
 
     /// Pending screenshot readiness requests. These are collected until the screenshot is
@@ -364,7 +366,7 @@ impl ConstellationWebView {
             .collect()
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn handle_screenshot_readiness_request(
         &mut self,
         browsing_contexts: &FxHashMap<BrowsingContextId, BrowsingContext>,
@@ -424,7 +426,7 @@ impl ConstellationWebView {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn handle_screenshot_readiness_response(
         &mut self,
         updated_pipeline_id: PipelineId,

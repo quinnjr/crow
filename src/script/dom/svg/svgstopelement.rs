@@ -4,17 +4,17 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::rust::HandleObject;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::document::Document;
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::svg::svgelement::SVGElement;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::document::Document;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::svg::svgelement::SVGElement;
 
 #[dom_struct]
 pub(crate) struct SVGStopElement {

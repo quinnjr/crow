@@ -2,23 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::root::DomRoot;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
-use crate::dom::bindings::codegen::Bindings::RadioNodeListBinding::RadioNodeListMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::InputType;
-use crate::dom::html::htmlformelement::HTMLFormElement;
-use crate::dom::node::Node;
-use crate::dom::nodelist::{NodeList, NodeListType, RadioList, RadioListMode};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
+use crate::script::dom::bindings::codegen::Bindings::RadioNodeListBinding::RadioNodeListMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::InputType;
+use crate::script::dom::html::htmlformelement::HTMLFormElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::nodelist::{NodeList, NodeListType, RadioList, RadioListMode};
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::root::DomRoot;
 
 #[dom_struct]
 pub(crate) struct RadioNodeList {
@@ -77,7 +77,7 @@ impl RadioNodeList {
     }
 }
 
-impl RadioNodeListMethods<crate::DomTypeHolder> for RadioNodeList {
+impl RadioNodeListMethods<crate::script::DomTypeHolder> for RadioNodeList {
     // https://dom.spec.whatwg.org/#dom-nodelist-length
     /// <https://github.com/servo/servo/issues/5875>
     fn Length(&self, cx: &JSContext) -> u32 {

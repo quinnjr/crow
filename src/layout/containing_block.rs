@@ -3,14 +3,14 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use num_traits::Zero;
 use servo_arc::Arc as ServoArc;
 use style::properties::ComputedValues;
 
-use crate::geom::LogicalVec2;
-use crate::sizing::SizeConstraint;
-use crate::style_ext::AspectRatio;
+use crate::layout::geom::LogicalVec2;
+use crate::layout::sizing::SizeConstraint;
+use crate::layout::style_ext::AspectRatio;
 
 /// Whether the block size of a containing block was affected by the percentage quirk.
 /// If true, it means the actual block size is indefinite, but it has been overriden

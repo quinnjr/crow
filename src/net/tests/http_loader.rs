@@ -11,12 +11,34 @@ use std::time::{Duration, Instant};
 use content_security_policy as csp;
 use cookie::Cookie as CookiePair;
 use crossbeam_channel::{Receiver, unbounded};
-use devtools_traits::{
+use crow::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use crow::devtools_traits::{
     ChromeToDevtoolsControlMsg, DevtoolsControlMsg, HttpRequest as DevtoolsHttpRequest,
     HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
     NetworkEvent,
 };
-use embedder_traits::AuthenticationResponse;
+use crow::embedder_traits::AuthenticationResponse;
+use crow::net::cookie::ServoCookie;
+use crow::net::cookie_storage::CookieStorage;
+use crow::net::fetch::methods::{self};
+use crow::net::http_loader::{
+    determine_requests_referrer, is_third_party_cookie_request, serialize_origin,
+};
+use crow::net::resource_thread::AuthCacheEntry;
+use crow::net::test::DECODER_BUFFER_SIZE;
+use crow::net_traits::blob_url_store::UrlWithBlobClaim;
+use crow::net_traits::http_status::HttpStatus;
+use crow::net_traits::pub_domains::Site;
+use crow::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, Referrer, Request,
+    RequestBuilder, RequestClient, RequestMode, TraversableForUserPrompts,
+    create_request_body_with_content,
+};
+use crow::net_traits::response::{Response, ResponseBody};
+use crow::net_traits::{
+    CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale,
+};
+use crow::url::{ImmutableOrigin, ServoUrl};
 use flate2::Compression;
 use flate2::write::{GzEncoder, ZlibEncoder};
 use headers::authorization::Basic;
@@ -29,23 +51,7 @@ use http::{HeaderName, Method, StatusCode};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Body, Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::cookie::ServoCookie;
-use net::cookie_storage::CookieStorage;
-use net::fetch::methods::{self};
-use net::http_loader::{determine_requests_referrer, serialize_origin};
-use net::resource_thread::AuthCacheEntry;
-use net::test::DECODER_BUFFER_SIZE;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::{
-    CredentialsMode, Destination, Referrer, Request, RequestBuilder, RequestMode,
-    TraversableForUserPrompts, create_request_body_with_content,
-};
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale};
 use parking_lot::{Mutex, RwLock};
-use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use url::Url;
 
 use crate::{
@@ -60,9 +66,9 @@ fn assert_cookie_for_domain(
     cookie: Option<&str>,
 ) {
     let mut cookie_jar = cookie_jar.write();
-    let url = ServoUrl::parse(&*domain).unwrap();
+    let url = ServoUrl::parse(domain).unwrap();
     let cookies = cookie_jar.cookies_for_url(&url, CookieSource::HTTP);
-    assert_eq!(cookies.as_ref().map(|c| &**c), cookie);
+    assert_eq!(cookies.as_deref(), cookie);
 }
 
 fn recv_http_request(devtools_port: &Receiver<DevtoolsControlMsg>) -> DevtoolsHttpRequest {
@@ -166,10 +172,10 @@ pub fn devtools_response_with_body(
         expect_devtools_http_response(devtools_port),
         expect_devtools_http_response(devtools_port),
     ];
-    return devhttpresponses
+    devhttpresponses
         .into_iter()
         .find(|resp| resp.body.is_some())
-        .expect("One of the responses should have a body");
+        .expect("One of the responses should have a body")
 }
 
 #[test]
@@ -244,7 +250,7 @@ fn test_check_default_headers_loaded_in_every_request() {
 
     // Testing for method.POST
     let mut post_headers = headers.clone();
-    post_headers.typed_insert(ContentLength(0 as u64));
+    post_headers.typed_insert(ContentLength(0_u64));
     let url_str = url.as_str();
     // request gets header "Origin: http://example.com" but expected_headers has
     // "Origin: http://example.com/" which do not match for equality so strip trailing '/'
@@ -271,7 +277,7 @@ fn test_check_default_headers_loaded_in_every_request() {
             .is_success()
     );
 
-    let _ = server.close();
+    server.close();
 }
 
 #[test]
@@ -305,7 +311,7 @@ fn test_load_when_request_is_not_get_or_head_and_there_is_no_body_content_length
             .is_success()
     );
 
-    let _ = server.close();
+    server.close();
 }
 
 #[test]
@@ -343,7 +349,7 @@ fn test_request_and_response_data_with_network_messages() {
             .is_success()
     );
 
-    let _ = server.close();
+    server.close();
 
     // notification received from devtools
     let devhttprequests = expect_devtools_http_request(&devtools_port);
@@ -383,7 +389,7 @@ fn test_request_and_response_data_with_network_messages() {
     let httprequest = DevtoolsHttpRequest {
         url: url.url(),
         method: Method::GET,
-        headers: headers,
+        headers,
         body: Some(vec![].into()),
         pipeline_id: TEST_PIPELINE_ID,
         started_date_time: devhttprequests.1.started_date_time,
@@ -405,8 +411,7 @@ fn test_request_and_response_data_with_network_messages() {
             .as_ref()
             .unwrap()
             .typed_get::<Date>()
-            .unwrap()
-            .clone(),
+            .unwrap(),
     );
 
     let httpresponse = DevtoolsHttpResponse {
@@ -429,7 +434,7 @@ fn test_request_and_response_data_with_network_messages() {
 #[test]
 fn test_devtools_response_body_truncated_over_default_limit() {
     let limit =
-        servo_config::prefs::Preferences::default().devtools_network_response_body_limit as usize;
+        crow::config::prefs::Preferences::default().devtools_network_response_body_limit as usize;
     let content: Vec<u8> = (0..limit + 100).map(|i| (i % 251) as u8).collect();
 
     let content_for_handler = content.clone();
@@ -459,7 +464,7 @@ fn test_devtools_response_body_truncated_over_default_limit() {
             .code()
             .is_success()
     );
-    let _ = server.close();
+    server.close();
 
     let _ = expect_devtools_http_request(&devtools_port);
     let devhttpresponse = devtools_response_with_body(&devtools_port);
@@ -503,7 +508,7 @@ fn test_request_and_response_message_from_devtool_without_pipeline_id() {
     let response = fetch(request, Some(devtools_chan));
     assert!(response.actual_response().status.code().is_success());
 
-    let _ = server.close();
+    server.close();
 
     // notification received from devtools
     assert!(devtools_port.try_recv().is_err());
@@ -543,8 +548,8 @@ fn test_redirected_request_to_devtools() {
     let (devtools_chan, devtools_port) = unbounded();
     fetch(request, Some(devtools_chan));
 
-    let _ = pre_server.close();
-    let _ = post_server.close();
+    pre_server.close();
+    post_server.close();
 
     let mut events = recv_all_network_events(devtools_port);
     let first_request = expect_request(&mut events);
@@ -604,8 +609,8 @@ fn test_load_when_redirecting_from_a_post_should_rewrite_next_request_as_get() {
 
     let response = fetch(request, None);
 
-    let _ = pre_server.close();
-    let _ = post_server.close();
+    pre_server.close();
+    post_server.close();
 
     assert!(response.to_actual().status.code().is_success());
 }
@@ -621,7 +626,7 @@ fn test_load_should_decode_the_response_as_deflate_when_response_headers_have_co
                 HeaderValue::from_static("deflate"),
             );
             let mut e = ZlibEncoder::new(Vec::new(), Compression::default());
-            e.write(b"Yay!").unwrap();
+            e.write_all(b"Yay!").unwrap();
             let encoded_content = e.finish().unwrap();
             *response.body_mut() = make_body(encoded_content);
         };
@@ -638,7 +643,7 @@ fn test_load_should_decode_the_response_as_deflate_when_response_headers_have_co
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     let internal_response = response.internal_response.unwrap();
     assert!(internal_response.status.clone().code().is_success());
@@ -657,7 +662,7 @@ fn test_load_should_decode_the_response_as_gzip_when_response_headers_have_conte
                 .headers_mut()
                 .insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
             let mut e = GzEncoder::new(Vec::new(), Compression::default());
-            e.write(b"Yay!").unwrap();
+            e.write_all(b"Yay!").unwrap();
             let encoded_content = e.finish().unwrap();
             *response.body_mut() = make_body(encoded_content);
         };
@@ -674,7 +679,7 @@ fn test_load_should_decode_the_response_as_gzip_when_response_headers_have_conte
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     let internal_response = response.internal_response.unwrap();
     assert!(internal_response.status.clone().code().is_success());
@@ -722,8 +727,8 @@ fn test_load_doesnt_send_request_body_on_any_redirect() {
 
     let response = fetch(request, None);
 
-    let _ = pre_server.close();
-    let _ = post_server.close();
+    pre_server.close();
+    post_server.close();
 
     assert!(response.to_actual().status.code().is_success());
 }
@@ -754,7 +759,7 @@ fn test_load_doesnt_add_host_to_hsts_list_when_url_is_http_even_if_hsts_headers_
     let mut context = new_fetch_context(None, None);
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -764,13 +769,12 @@ fn test_load_doesnt_add_host_to_hsts_list_when_url_is_http_even_if_hsts_headers_
             .code()
             .is_success()
     );
-    assert_eq!(
-        context
+    assert!(
+        !context
             .state
             .hsts_list
             .read()
-            .is_host_secure(url.host_str().unwrap()),
-        false
+            .is_host_secure(url.host_str().unwrap())
     );
 }
 
@@ -803,7 +807,7 @@ fn test_load_sets_cookies_in_the_resource_manager_when_it_get_set_cookie_header_
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -859,7 +863,7 @@ fn test_load_sets_requests_cookies_header_for_url_by_getting_cookies_from_the_re
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -909,7 +913,7 @@ fn test_load_sends_cookie_if_nonhttp() {
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -950,7 +954,7 @@ fn test_cookie_set_with_httponly_should_not_be_available_using_getcookiesforurl(
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -1003,7 +1007,7 @@ fn test_when_cookie_received_marked_secure_is_ignored_for_http() {
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(response.actual_response().status.code().is_success());
 
@@ -1039,7 +1043,7 @@ fn test_load_sets_content_length_to_length_of_request_body() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -1082,7 +1086,7 @@ fn test_load_uses_explicit_accept_from_headers_in_load_data() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -1122,7 +1126,7 @@ fn test_load_sets_default_accept_to_html_xhtml_xml_and_then_anything_else() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -1165,7 +1169,7 @@ fn test_load_uses_explicit_accept_encoding_from_load_data_headers() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -1205,7 +1209,7 @@ fn test_load_sets_default_accept_encoding_to_gzip_and_deflate() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -1257,8 +1261,8 @@ fn test_load_errors_when_there_a_redirect_loop() {
 
     let response = fetch(request, None);
 
-    let _ = server_a.close();
-    let _ = server_b.close();
+    server_a.close();
+    server_b.close();
 
     assert_eq!(
         response.get_network_error(),
@@ -1311,8 +1315,8 @@ fn test_load_succeeds_with_a_redirect_loop() {
 
     let response = fetch(request, None);
 
-    let _ = server_a.close();
-    let _ = server_b.close();
+    server_a.close();
+    server_b.close();
 
     let response = response.to_actual();
     assert_eq!(response.url_list, [url_a.url(), url_b.url(), url_a.url()]);
@@ -1355,8 +1359,8 @@ fn test_load_follows_a_redirect() {
 
     let response = fetch(request, None);
 
-    let _ = pre_server.close();
-    let _ = post_server.close();
+    pre_server.close();
+    post_server.close();
 
     let internal_response = response.internal_response.unwrap();
     assert!(internal_response.status.clone().code().is_success());
@@ -1446,7 +1450,7 @@ fn test_redirect_from_x_to_y_provides_y_cookies_from_y() {
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     let internal_response = response.internal_response.unwrap();
     assert!(internal_response.status.clone().code().is_success());
@@ -1502,7 +1506,7 @@ fn test_redirect_from_x_to_x_provides_x_with_cookie_from_first_response() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     let internal_response = response.internal_response.unwrap();
     assert!(internal_response.status.clone().code().is_success());
@@ -1550,7 +1554,7 @@ fn test_if_auth_creds_not_in_url_but_in_cache_it_sets_it() {
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -1584,7 +1588,7 @@ fn test_auth_ui_needs_www_auth() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     assert_eq!(
         response.internal_response.unwrap().status,
@@ -1674,14 +1678,13 @@ fn test_fetch_compressed_response_update_count() {
         update_count: 0,
     };
     let response_update_count = spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &mut new_fetch_context(None, None)).await;
+        methods::fetch(request, &mut target, &new_fetch_context(None, None)).await;
         receiver.await.unwrap()
     });
 
     server.close();
 
-    const EXPECTED_UPDATE_COUNT: usize =
-        (DATA_DECOMPRESSED_LEN + DECODER_BUFFER_SIZE - 1) / DECODER_BUFFER_SIZE;
+    const EXPECTED_UPDATE_COUNT: usize = DATA_DECOMPRESSED_LEN.div_ceil(DECODER_BUFFER_SIZE);
     assert_eq!(response_update_count, EXPECTED_UPDATE_COUNT);
 }
 
@@ -1751,7 +1754,7 @@ fn test_user_credentials_prompt_when_proxy_authentication_is_required() {
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -1850,12 +1853,12 @@ fn test_dont_prompt_credentials_when_unauthorized_response_contains_no_www_authe
                 return;
             };
             match msg {
-                net::embedder::NetToEmbedderMsg::RequestAuthentication(..) => {
+                crow::net::embedder::NetToEmbedderMsg::RequestAuthentication(..) => {
                     panic!(
                         "Should not have requested authentication as there's no www-authenticate header"
                     );
                 },
-                net::embedder::NetToEmbedderMsg::WebResourceRequested(..) => {},
+                crow::net::embedder::NetToEmbedderMsg::WebResourceRequested(..) => {},
                 _ => unreachable!(),
             }
         }
@@ -2210,5 +2213,185 @@ fn test_stale_while_revalidate_serves_cached_and_revalidates_in_background() {
         "exactly one background revalidation should have hit the server"
     );
 
-    let _ = server.close();
+    server.close();
+}
+
+fn request_with_client(
+    url: &ServoUrl,
+    origin: &ServoUrl,
+    is_nested_browsing_context: bool,
+    top_level: Option<&ServoUrl>,
+) -> Request {
+    let client = RequestClient {
+        preloaded_resources: Default::default(),
+        policy_container: Default::default(),
+        origin: Origin::Origin(origin.origin()),
+        is_nested_browsing_context,
+        insecure_requests_policy: InsecureRequestsPolicy::DoNotUpgrade,
+        upgrade_insecure_navigations_set: Default::default(),
+        has_trustworthy_ancestor_origin: false,
+        network_partition_key: top_level.map(|url| Site::from_origin(&url.origin())),
+    };
+    RequestBuilder::new(
+        None,
+        UrlWithBlobClaim::from_url_without_having_claimed_blob(url.clone()),
+        Referrer::NoReferrer,
+    )
+    .client(client)
+    .build()
+}
+
+#[test]
+fn test_third_party_cookie_request_uses_top_level_site() {
+    let news = ServoUrl::parse("https://www.news.example/article").unwrap();
+    let news_cdn = ServoUrl::parse("https://cdn.news.example/app.js").unwrap();
+    let tracker = ServoUrl::parse("https://pixel.tracker.example/tr?id=1").unwrap();
+
+    // A subresource on the same site as the page is first-party, even on another host.
+    let request = request_with_client(&news_cdn, &news, false, Some(&news));
+    assert!(!is_third_party_cookie_request(
+        request.client.as_ref(),
+        &news_cdn
+    ));
+
+    // A tracking pixel embedded in the page is third-party.
+    let request = request_with_client(&tracker, &news, false, Some(&news));
+    assert!(is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+
+    // The tracker's own frame loading its own script is still third-party: what matters is
+    // the top-level site, not the origin of the frame that made the request.
+    let request = request_with_client(&tracker, &tracker, true, Some(&news));
+    assert!(is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+}
+
+#[test]
+fn test_third_party_cookie_request_for_navigations() {
+    let news = ServoUrl::parse("https://www.news.example/").unwrap();
+    let tracker = ServoUrl::parse("https://www.tracker.example/plugins/like").unwrap();
+
+    // Navigating the top-level page to the tracker's site is first-party.
+    let request = request_with_client(&tracker, &news, false, None);
+    assert!(!is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+
+    // Loading the tracker in an iframe of the news page is third-party, and so is the
+    // tracker's frame loading a nested frame of its own: the constellation gives every
+    // nested navigation the top-level site.
+    let request = request_with_client(&tracker, &news, true, Some(&news));
+    assert!(is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+    let request = request_with_client(&tracker, &tracker, true, Some(&news));
+    assert!(is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+
+    // A request without a client is never blocked.
+    let request = RequestBuilder::new(
+        None,
+        UrlWithBlobClaim::from_url_without_having_claimed_blob(tracker.clone()),
+        Referrer::NoReferrer,
+    )
+    .build();
+    assert!(!is_third_party_cookie_request(
+        request.client.as_ref(),
+        &tracker
+    ));
+}
+
+/// Fetches `url`, which has the cookie `mozillaIs=theBest` and responds with
+/// `Set-Cookie: tracker=1`, for a page whose top-level site is `top_level`, with
+/// third-party cookie blocking on. Returns whether the request carried a `Cookie` header,
+/// and the cookies stored for `url` afterwards.
+fn fetch_with_third_party_cookies_blocked(top_level: &str) -> (bool, Option<String>) {
+    crow::config::prefs::set(crow::config::prefs::Preferences {
+        network_cookies_block_third_party: true,
+        ..Default::default()
+    });
+
+    let sent_cookie = Arc::new(AtomicBool::new(false));
+    let sent_cookie_in_handler = sent_cookie.clone();
+    let handler =
+        move |request: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            sent_cookie_in_handler.store(
+                request.headers().contains_key(header::COOKIE),
+                Ordering::SeqCst,
+            );
+            response
+                .headers_mut()
+                .insert(header::SET_COOKIE, HeaderValue::from_static("tracker=1"));
+            *response.body_mut() = make_body(b"Yay!".to_vec());
+        };
+    let (server, url) = make_server(handler);
+
+    let mut context = new_fetch_context(None, None);
+    {
+        let mut cookie_jar = context.state.cookie_jar.write();
+        let cookie = ServoCookie::new_wrapped(
+            CookiePair::new("mozillaIs".to_owned(), "theBest".to_owned()),
+            &url,
+            CookieSource::HTTP,
+        )
+        .unwrap();
+        cookie_jar.push(cookie, &url, CookieSource::HTTP);
+    }
+
+    let top_level = ServoUrl::parse(top_level).unwrap();
+    let client = request_with_client(&url, &top_level, false, Some(&top_level))
+        .client
+        .unwrap();
+    let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
+        .method(Method::GET)
+        .destination(Destination::Script)
+        .origin(top_level.origin())
+        .pipeline_id(Some(TEST_PIPELINE_ID))
+        .credentials_mode(CredentialsMode::Include)
+        .policy_container(Default::default())
+        .client(client)
+        .build();
+
+    let response = fetch_with_context(request, &mut context);
+    server.close();
+    assert!(
+        response
+            .internal_response
+            .unwrap()
+            .status
+            .code()
+            .is_success()
+    );
+
+    let cookies = context
+        .state
+        .cookie_jar
+        .write()
+        .cookies_for_url(&url, CookieSource::HTTP);
+    (sent_cookie.load(Ordering::SeqCst), cookies)
+}
+
+#[test]
+fn test_third_party_cookies_are_neither_sent_nor_stored_when_blocked() {
+    let (sent_cookie, cookies) = fetch_with_third_party_cookies_blocked("https://news.example/");
+    assert!(!sent_cookie, "a third-party request must not carry cookies");
+    assert_eq!(cookies.as_deref(), Some("mozillaIs=theBest"));
+}
+
+#[test]
+fn test_first_party_cookies_are_unaffected_by_third_party_blocking() {
+    // The test server's URL is http://localhost:<port>, which is same-site with this.
+    let (sent_cookie, cookies) = fetch_with_third_party_cookies_blocked("http://localhost/");
+    assert!(sent_cookie, "a first-party request must carry cookies");
+    let cookies = cookies.unwrap();
+    assert!(cookies.contains("mozillaIs=theBest") && cookies.contains("tracker=1"));
 }

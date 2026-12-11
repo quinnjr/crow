@@ -2,21 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use xpath::{Expression, evaluate_parsed_xpath};
 
-use crate::dom::bindings::codegen::Bindings::XPathExpressionBinding::XPathExpressionMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::node::Node;
-use crate::dom::window::Window;
-use crate::dom::xpathresult::{XPathResult, XPathResultType};
-use crate::xpath::{Value, XPathImplementation};
+use crate::script::dom::bindings::codegen::Bindings::XPathExpressionBinding::XPathExpressionMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
+use crate::script::dom::xpathresult::{XPathResult, XPathResultType};
+use crate::script::xpath::{Value, XPathImplementation};
+use crate::script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::xpath::{Expression, evaluate_parsed_xpath};
 
 #[dom_struct]
 pub(crate) struct XPathExpression {
@@ -121,7 +121,7 @@ impl XPathExpression {
     }
 }
 
-impl XPathExpressionMethods<crate::DomTypeHolder> for XPathExpression {
+impl XPathExpressionMethods<crate::script::DomTypeHolder> for XPathExpression {
     /// <https://dom.spec.whatwg.org/#dom-xpathexpression-evaluate>
     fn Evaluate(
         &self,

@@ -5,36 +5,36 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::jsapi::{ExceptionStackBehavior, Heap};
 use js::jsval::{JSVal, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue, MutableHandleValue};
-use script_bindings::callback::TracedCallback;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::js::JS_SetPendingException;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
-use script_bindings::weakref::WeakRef;
 
-use crate::dom::bindings::codegen::Bindings::AbortSignalBinding::AbortSignalMethods;
-use crate::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;
-use crate::dom::bindings::codegen::Bindings::EventTargetBinding::EventListenerOptions;
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible};
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::internalclosewatcher::InternalCloseWatcher;
-use crate::dom::readablestream::PipeTo;
-use crate::dom::request::Request;
-use crate::fetch::fetch::DeferredFetchRecordId;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::AbortSignalBinding::AbortSignalMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;
+use crate::script::dom::bindings::codegen::Bindings::EventTargetBinding::EventListenerOptions;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::internalclosewatcher::InternalCloseWatcher;
+use crate::script::dom::readablestream::PipeTo;
+use crate::script::dom::request::Request;
+use crate::script::fetch::fetch::DeferredFetchRecordId;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::callback::TracedCallback;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::js::JS_SetPendingException;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
+use crate::script_bindings::weakref::WeakRef;
 
 impl js::gc::Rootable for AbortAlgorithm {}
 
@@ -331,7 +331,7 @@ impl AbortSignal {
     }
 }
 
-impl AbortSignalMethods<crate::DomTypeHolder> for AbortSignal {
+impl AbortSignalMethods<crate::script::DomTypeHolder> for AbortSignal {
     /// <https://dom.spec.whatwg.org/#dom-abortsignal-aborted>
     fn Aborted(&self) -> bool {
         // The aborted getter steps are to return true if this is aborted; otherwise false.

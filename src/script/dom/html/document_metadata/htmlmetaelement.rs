@@ -6,30 +6,30 @@ use std::rc::Rc;
 use std::str::FromStr;
 
 use content_security_policy::{Policy, PolicyDisposition, PolicySource};
-use dom_struct::dom_struct;
-use embedder_traits::Theme;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::ReferrerPolicy;
-use paint_api::viewport_description::ViewportDescription;
-use script_bindings::dom::UnrootedDom;
-use servo_config::pref;
 use style::str::HTML_SPACE_CHARACTERS;
 
-use crate::dom::bindings::codegen::Bindings::HTMLMetaElementBinding::HTMLMetaElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlheadelement::HTMLHeadElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
+use crate::config::pref;
+use crate::embedder_traits::Theme;
+use crate::net_traits::ReferrerPolicy;
+use crate::paint_api::viewport_description::ViewportDescription;
+use crate::script::dom::bindings::codegen::Bindings::HTMLMetaElementBinding::HTMLMetaElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlheadelement::HTMLHeadElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
+use crate::script_bindings::dom::UnrootedDom;
 
 #[dom_struct]
 pub(crate) struct HTMLMetaElement {
@@ -289,7 +289,7 @@ impl HTMLMetaElement {
     }
 }
 
-impl HTMLMetaElementMethods<crate::DomTypeHolder> for HTMLMetaElement {
+impl HTMLMetaElementMethods<crate::script::DomTypeHolder> for HTMLMetaElement {
     // https://html.spec.whatwg.org/multipage/#dom-meta-name
     make_getter!(Name, "name");
 

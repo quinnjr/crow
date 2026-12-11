@@ -8,53 +8,53 @@ use std::rc::Rc;
 use content_security_policy::sandboxing_directive::{
     SandboxingFlagSet, parse_a_sandboxing_directive,
 };
-use dom_struct::dom_struct;
-use embedder_traits::ViewportDetails;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use net_traits::ReferrerPolicy;
-use net_traits::request::Destination;
-use profile_traits::generic_channel::channel;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_traits::{NewPipelineInfo, UpdatePipelineIdReason};
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_constellation_traits::{
-    IFrameLoadInfo, IFrameLoadInfoWithData, LoadData, LoadOrigin, NavigationHistoryBehavior,
-    ScriptToConstellationMessage, TargetSnapshotParams,
-};
-use servo_url::ServoUrl;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::document::Document;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element, reflect_referrer_policy_attribute};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, Node, NodeDamage, NodeTraits, UnbindContext};
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::trustedtypes::trustedhtml::TrustedHTML;
-use crate::dom::windowproxy::WindowProxy;
-use crate::event_loop::document_loader::{LoadBlocker, LoadType};
-use crate::event_loop::script_thread::{ScriptThread, with_script_thread};
-use crate::event_loop::script_window_proxies::ScriptWindowProxies;
-use crate::fetch::network_listener::ResourceTimingListener;
-use crate::navigation::{
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
+use crate::constellation_traits::{
+    IFrameLoadInfo, IFrameLoadInfoWithData, LoadData, LoadOrigin, NavigationHistoryBehavior,
+    ScriptToConstellationMessage, TargetSnapshotParams,
+};
+use crate::embedder_traits::ViewportDetails;
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::request::Destination;
+use crate::profile_traits::generic_channel::channel;
+use crate::script::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::document::Document;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element, reflect_referrer_policy_attribute};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, Node, NodeDamage, NodeTraits, UnbindContext};
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
+use crate::script::dom::windowproxy::WindowProxy;
+use crate::script::event_loop::document_loader::{LoadBlocker, LoadType};
+use crate::script::event_loop::script_thread::{ScriptThread, with_script_thread};
+use crate::script::event_loop::script_window_proxies::ScriptWindowProxies;
+use crate::script::fetch::network_listener::ResourceTimingListener;
+use crate::script::navigation::{
     determine_creation_sandboxing_flags, determine_iframe_element_referrer_policy,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_traits::{NewPipelineInfo, UpdatePipelineIdReason};
+use crate::url::ServoUrl;
 
 #[derive(PartialEq)]
 enum PipelineType {
@@ -358,6 +358,7 @@ impl HTMLIFrameElement {
                     user_content_manager_id: None,
                     target_snapshot_params,
                     frame_name: self.frame_name(),
+                    network_partition_key: window.Document().determine_the_network_partition_key(),
                 };
 
                 self.pipeline_id.set(Some(new_pipeline_id));
@@ -986,7 +987,7 @@ impl LayoutDom<'_, HTMLIFrameElement> {
     }
 }
 
-impl HTMLIFrameElementMethods<crate::DomTypeHolder> for HTMLIFrameElement {
+impl HTMLIFrameElementMethods<crate::script::DomTypeHolder> for HTMLIFrameElement {
     // https://html.spec.whatwg.org/multipage/#dom-iframe-src
     make_url_getter!(Src, "src");
 

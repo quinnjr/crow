@@ -4,30 +4,32 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::JSContext;
 use js::jsapi::HandleObject;
 use js::realm::CurrentRealm;
-use jstraceable_derive::JSTraceable;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUMethods, GPUPowerPreference, GPURequestAdapterOptions, GPUTextureFormat, GPUWrap,
-};
-use script_bindings::dom::MutNullableDom;
-use script_bindings::interfaces::{GlobalScopeHelpers, PromiseHelpers};
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use script_bindings::root::DomRoot;
-use script_bindings::routed_promise::RoutedPromiseListener;
-use script_bindings::str::DOMString;
-use servo_constellation_traits::ScriptToConstellationMessage;
-use webgpu_traits::{PowerPreference, RequestAdapterOptions, WebGPUAdapterResponse};
 
 use super::wgsllanguagefeatures::WGSLLanguageFeatures;
-use crate::dom::bindings::error::Error;
-use crate::gpuadapter::GPUAdapter;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait};
+use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
+    GPUMethods, GPUPowerPreference, GPURequestAdapterOptions, GPUTextureFormat, GPUWrap,
+};
+use crate::script_bindings::dom::MutNullableDom;
+use crate::script_bindings::interfaces::{GlobalScopeHelpers, PromiseHelpers};
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::routed_promise::RoutedPromiseListener;
+use crate::script_bindings::str::DOMString;
+use crate::script_webgpu::dom::bindings::error::Error;
+use crate::script_webgpu::gpuadapter::GPUAdapter;
+use crate::script_webgpu::traits::{
+    Equivalence, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
+};
+use crate::webgpu_traits::{PowerPreference, RequestAdapterOptions, WebGPUAdapterResponse};
 
 #[dom_struct]
 pub struct GPU<D: DomTypes> {

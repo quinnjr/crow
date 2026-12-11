@@ -10,22 +10,22 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 
+use crow_macros::MallocSizeOf;
 use euclid::default::Transform3D;
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::filemanager_thread::RelativePos;
-use pixels::SharedSnapshot;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::id::{
-    BlobId, CryptoKeyId, DomExceptionId, DomMatrixId, DomPointId, DomQuadId, DomRectId, FileId,
-    FileListId, ImageBitmapId, ImageDataId, QuotaExceededErrorId,
-};
-use servo_url::ImmutableOrigin;
 use strum::EnumIter;
 use uuid::Uuid;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::StructuredSerializedData;
+use crate::base::id::{
+    BlobId, CryptoKeyId, DomExceptionId, DomMatrixId, DomPointId, DomQuadId, DomRectId, FileId,
+    FileListId, ImageBitmapId, ImageDataId, QuotaExceededErrorId,
+};
+use crate::net_traits::filemanager_thread::RelativePos;
+use crate::pixels::SharedSnapshot;
+use crate::url::ImmutableOrigin;
 
 pub(crate) trait BroadcastClone
 where

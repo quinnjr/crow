@@ -14,18 +14,18 @@ mod font_context {
     use std::thread;
 
     use app_units::Au;
-    use fonts::{
+    use crow::base::generic_channel::{self, GenericReceiver};
+    use crow::fonts::{
         FallbackFontSelectionOptions, FontContext, FontDescriptor, FontFamilyDescriptor,
         FontIdentifier, FontSearchScope, FontTemplate, FontTemplateDescriptor, FontTemplates,
         LocalFontFaceLookup, LocalFontIdentifier, SkrifaFont, SystemFontServiceMessage,
         SystemFontServiceProxy, SystemFontServiceProxySender, fallback_font_families,
     };
+    use crow::net_traits::ResourceThreads;
+    use crow::paint_api::CrossProcessPaintApi;
     use icu_locale_core::subtags::Language;
-    use net_traits::ResourceThreads;
-    use paint_api::CrossProcessPaintApi;
     use parking_lot::Mutex;
     use servo_arc::Arc as ServoArc;
-    use servo_base::generic_channel::{self, GenericReceiver};
     use skrifa::font::Blob;
     use style::ArcSlice;
     use style::computed_values::font_optical_sizing::T as FontOpticalSizing;
@@ -183,9 +183,14 @@ mod font_context {
         }
 
         fn add_face(&self, family: &mut FontTemplates, name: &str) {
-            let mut path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "support", "CSSTest"]
-                .iter()
-                .collect();
+            let mut path: PathBuf = [
+                concat!(env!("CARGO_MANIFEST_DIR"), "/../fonts"),
+                "tests",
+                "support",
+                "CSSTest",
+            ]
+            .iter()
+            .collect();
             path.push(format!("{name}.ttf"));
 
             let local_font_identifier = LocalFontIdentifier {
@@ -248,7 +253,7 @@ mod font_context {
 
         assert!(
             !std::ptr::eq(
-                &*context.context.font_group(ServoArc::new(style1.clone())),
+                &*context.context.font_group(ServoArc::new(style1)),
                 &*context.context.font_group(ServoArc::new(style2.clone())),
             ),
             "different font groups should be returned for two styles with different hashes"
@@ -257,7 +262,7 @@ mod font_context {
 
     #[test]
     fn test_font_group_find_by_codepoint() {
-        let mut context = TestContext::new();
+        let context = TestContext::new();
 
         let mut style = style();
         style.set_font_family(font_family(vec!["CSSTest ASCII", "CSSTest Basic"]));
@@ -265,7 +270,7 @@ mod font_context {
         let group = context.context.font_group(ServoArc::new(style));
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'a', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'a', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(&font_face_name(&font.identifier()), "csstest-ascii");
         assert_eq!(
@@ -278,7 +283,7 @@ mod font_context {
         );
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'a', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'a', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(&font_face_name(&font.identifier()), "csstest-ascii");
         assert_eq!(
@@ -291,7 +296,7 @@ mod font_context {
         );
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'á', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'á', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(&font_face_name(&font.identifier()), "csstest-basic-regular");
         assert_eq!(
@@ -306,7 +311,7 @@ mod font_context {
 
     #[test]
     fn test_font_fallback() {
-        let mut context = TestContext::new();
+        let context = TestContext::new();
 
         let mut style = style();
         style.set_font_family(font_family(vec!["CSSTest ASCII"]));
@@ -314,7 +319,7 @@ mod font_context {
         let group = context.context.font_group(ServoArc::new(style));
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'a', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'a', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(
             &font_face_name(&font.identifier()),
@@ -323,7 +328,7 @@ mod font_context {
         );
 
         let font = group
-            .find_by_codepoint(&mut context.context, 'á', None, Language::UNKNOWN)
+            .find_by_codepoint(&context.context, 'á', None, Language::UNKNOWN)
             .unwrap();
         assert_eq!(
             &font_face_name(&font.identifier()),
@@ -379,7 +384,7 @@ mod font_context {
         font_descriptor.pt_size = Au(20);
         let font2 = context
             .context
-            .font(font_template.clone(), &font_descriptor)
+            .font(font_template, &font_descriptor)
             .unwrap();
 
         assert_ne!(

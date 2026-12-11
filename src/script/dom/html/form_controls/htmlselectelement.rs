@@ -8,59 +8,59 @@ use std::cell::Cell;
 use std::default::Default;
 use std::iter;
 
-use dom_struct::dom_struct;
-use embedder_traits::{EmbedderControlRequest, MouseButton, SelectElementRequest};
-use embedder_traits::{SelectElementOption, SelectElementOptionOrOptgroup};
+use crow_macros::dom_struct;
+use crate::embedder_traits::{EmbedderControlRequest, MouseButton, SelectElementRequest};
+use crate::embedder_traits::{SelectElementOption, SelectElementOptionOrOptgroup};
 use html5ever::{local_name, LocalName, Prefix};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::dom::UnrootedDom;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::dom::UnrootedDom;
 use style::attr::AttrValue;
 use stylo_dom::ElementState;
 
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOptionElementBinding::HTMLOptionElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOptionsCollectionBinding::HTMLOptionsCollectionMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLSelectElementBinding::HTMLSelectElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::GenericBindings::CharacterDataBinding::CharacterData_Binding::CharacterDataMethods;
-use crate::dom::bindings::codegen::GenericBindings::HTMLOptGroupElementBinding::HTMLOptGroupElement_Binding::HTMLOptGroupElementMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOptionElementBinding::HTMLOptionElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOptionsCollectionBinding::HTMLOptionsCollectionMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLSelectElementBinding::HTMLSelectElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::GenericBindings::CharacterDataBinding::CharacterData_Binding::CharacterDataMethods;
+use crate::script::dom::bindings::codegen::GenericBindings::HTMLOptGroupElementBinding::HTMLOptGroupElement_Binding::HTMLOptGroupElementMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     HTMLElementOrLong, HTMLOptionElementOrHTMLOptGroupElement,
 };
-use crate::dom::bindings::error::ErrorResult;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::document_embedder_controls::ControlElement;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::Event;
-use crate::dom::event::{EventBubbles, EventCancelable, EventComposed};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlcollection::{CollectionFilter, CollectionSource, HTMLCollection};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{FormControl, FormDatum, FormDatumValue, HTMLFormElement};
-use crate::dom::html::htmloptgroupelement::HTMLOptGroupElement;
-use crate::dom::html::htmloptionelement::HTMLOptionElement;
-use crate::dom::html::htmlhrelement::HTMLHRElement;
-use crate::dom::html::htmloptionscollection::HTMLOptionsCollection;
-use crate::dom::node::{ChildrenMutation, Node, NodeTraits,  UnbindContext};
-use crate::dom::nodelist::NodeList;
-use crate::dom::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{CreateUAShadowRootForSelf, UAShadowRoot};
-use crate::dom::text::Text;
-use crate::dom::types::{FocusEvent, HTMLDataListElement, MouseEvent};
-use crate::dom::validation::{is_barred_by_datalist_ancestor, Validatable};
-use crate::dom::validitystate::{ValidationFlags, ValidityState};
-use crate::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::bindings::error::ErrorResult;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::document_embedder_controls::ControlElement;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::Event;
+use crate::script::dom::event::{EventBubbles, EventCancelable, EventComposed};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlcollection::{CollectionFilter, CollectionSource, HTMLCollection};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{FormControl, FormDatum, FormDatumValue, HTMLFormElement};
+use crate::script::dom::html::htmloptgroupelement::HTMLOptGroupElement;
+use crate::script::dom::html::htmloptionelement::HTMLOptionElement;
+use crate::script::dom::html::htmlhrelement::HTMLHRElement;
+use crate::script::dom::html::htmloptionscollection::HTMLOptionsCollection;
+use crate::script::dom::node::{ChildrenMutation, Node, NodeTraits,  UnbindContext};
+use crate::script::dom::nodelist::NodeList;
+use crate::script::dom::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{CreateUAShadowRootForSelf, UAShadowRoot};
+use crate::script::dom::text::Text;
+use crate::script::dom::types::{FocusEvent, HTMLDataListElement, MouseEvent};
+use crate::script::dom::validation::{is_barred_by_datalist_ancestor, Validatable};
+use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script::dom::node::virtualmethods::VirtualMethods;
 
 const DEFAULT_SELECT_SIZE: u32 = 0;
 
@@ -716,7 +716,7 @@ impl HTMLSelectElement {
     }
 }
 
-impl HTMLSelectElementMethods<crate::DomTypeHolder> for HTMLSelectElement {
+impl HTMLSelectElementMethods<crate::script::DomTypeHolder> for HTMLSelectElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-select-add>
     fn Add(
         &self,

@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use webxr_api::HitTestResult;
 
-use crate::dom::bindings::codegen::Bindings::XRHitTestResultBinding::XRHitTestResultMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
-use crate::dom::xrframe::XRFrame;
-use crate::dom::xrpose::XRPose;
-use crate::dom::xrspace::XRSpace;
+use crate::script::dom::bindings::codegen::Bindings::XRHitTestResultBinding::XRHitTestResultMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script::dom::xrframe::XRFrame;
+use crate::script::dom::xrpose::XRPose;
+use crate::script::dom::xrspace::XRSpace;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::HitTestResult;
 
 #[dom_struct]
 pub(crate) struct XRHitTestResult {
@@ -46,7 +46,7 @@ impl XRHitTestResult {
     }
 }
 
-impl XRHitTestResultMethods<crate::DomTypeHolder> for XRHitTestResult {
+impl XRHitTestResultMethods<crate::script::DomTypeHolder> for XRHitTestResult {
     /// <https://immersive-web.github.io/hit-test/#dom-xrhittestresult-getpose>
     fn GetPose(&self, cx: &mut JSContext, base: &XRSpace) -> Option<DomRoot<XRPose>> {
         let base = self.frame.get_pose(base)?;

@@ -27,24 +27,26 @@ use js::rust::wrappers2::{
 use js::rust::{
     CompileOptionsWrapper, HandleValue, MutableHandleValue, transform_str_to_source_text,
 };
-use js::spacey::{Completion, RealmId, evaluate_in_realm};
-use script_bindings::cformat;
-use script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
-use script_bindings::settings_stack::run_a_script;
-use script_bindings::trace::RootedTraceableBox;
-use servo_config::pref;
-use servo_url::ServoUrl;
+use js::spacey::{Completion, RealmId, evaluate_in_realm, evaluate_typescript_in_realm};
 
-use crate::DomTypeHolder;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, ErrorInfo, ErrorResult, report_pending_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
-use crate::scripting::fetching_options::{BaseScript, ScriptFetchOptions};
-use crate::scripting::script_module::{ModuleTree, RethrowError};
-use crate::unminify::{ScriptSource, unminify_js};
+use crate::config::pref;
+use crate::script::DomTypeHolder;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{
+    Error, ErrorInfo, ErrorResult, report_pending_exception,
+};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script::scripting::fetching_options::{BaseScript, ScriptFetchOptions};
+use crate::script::scripting::script_module::{ModuleTree, RethrowError};
+use crate::script::unminify::{ScriptSource, unminify_js};
+use crate::script_bindings::cformat;
+use crate::script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
+use crate::script_bindings::settings_stack::run_a_script;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::url::ServoUrl;
 
 /// Options that were used when creating a script.
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf)]
@@ -58,6 +60,9 @@ bitflags! {
         const ReturnsAValue = 1 << 1;
         /// Whether or not this script was external.
         const External = 1 << 2;
+        /// Whether this script is TypeScript, which only the Spacey engine runs: its types
+        /// are erased while parsing and it is not type-checked.
+        const TypeScript = 1 << 3;
     }
 }
 
@@ -191,12 +196,16 @@ impl GlobalScope {
             external: options.contains(ScriptOptions::External),
             url: &url,
         };
-        if let Some(unminified_js_dir) = self.unminified_js_dir() {
+        let typescript = options.contains(ScriptOptions::TypeScript);
+        // The JavaScript beautifier does not understand TypeScript's type syntax.
+        if !typescript && let Some(unminified_js_dir) = self.unminified_js_dir() {
             unminify_js(&mut script_source, unminified_js_dir);
         }
 
-        // When Spacey is the engine, the script is parsed when it is run.
-        if pref!(js_spacey_enabled) {
+        // When Spacey is the engine, the script is parsed when it is run. A TypeScript script
+        // goes to Spacey even if the preference was turned off after its element was prepared:
+        // SpiderMonkey can not erase its types.
+        if pref!(js_spacey_enabled) || typescript {
             return RootedTraceableBox::new(ClassicScript {
                 record: None,
                 error_to_rethrow: None,
@@ -391,7 +400,12 @@ impl GlobalScope {
         let realm = RealmId(self.pipeline_id().into());
 
         // Step 7. Otherwise, set evaluationStatus to ScriptEvaluation(script's record).
-        let error = match evaluate_in_realm(realm, &script.source) {
+        let evaluation = if options.contains(ScriptOptions::TypeScript) {
+            evaluate_typescript_in_realm(realm, &script.source)
+        } else {
+            evaluate_in_realm(realm, &script.source)
+        };
+        let error = match evaluation {
             Ok(completion) => {
                 if let Some(mut return_value) = return_value {
                     match completion {

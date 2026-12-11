@@ -9,11 +9,11 @@ use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::sync::{Arc, Mutex};
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Value, json};
 
-use crate::actor::ActorError;
+use crate::devtools::actor::ActorError;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -123,7 +123,7 @@ impl JsonPacketStream for DevtoolsConnection {
 /// Wrapper around a client stream that guarantees request/reply invariants.
 ///
 /// Client messages, which are always requests, are dispatched to Actor instances one at a time via
-/// [`crate::Actor::handle_message`]. In most cases, each request must be paired with exactly one
+/// [`crate::devtools::Actor::handle_message`]. In most cases, each request must be paired with exactly one
 /// reply from the same actor the request was sent to, where a reply is a message with no type. (If
 /// a message from the server has a type, it’s a notification, not a reply).
 ///
@@ -131,7 +131,7 @@ impl JsonPacketStream for DevtoolsConnection {
 /// always permanently break that actor, because either the client gets stuck waiting for a reply,
 /// or the client receives the reply for a subsequent request as if it was the reply for the current
 /// request. If an actor fails to reply to a request, we want the dispatcher
-/// ([`crate::ActorRegistry::handle_message`]) to send an error of type `unrecognizedPacketType`,
+/// ([`crate::devtools::ActorRegistry::handle_message`]) to send an error of type `unrecognizedPacketType`,
 /// to keep the conversation for that actor in sync.
 ///
 /// Since replies come in all shapes and sizes, we want to allow Actor types to send replies without

@@ -2,22 +2,22 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
-use script_bindings::codegen::GenericBindings::PeriodicWaveBinding::PeriodicWaveMethods;
-use script_bindings::num::Finite;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use servo_media::audio::periodic_wave::{
+
+use crate::media::audio::periodic_wave::{
     PeriodicWave as ServoMediaPeriodicWave, PeriodicWaveOptions as ServoMediaPeriodicWaveOptions,
 };
-
-use crate::conversions::Convert;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::bindings::codegen::Bindings::PeriodicWaveBinding::PeriodicWaveOptions;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
+use crate::script::conversions::Convert;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::bindings::codegen::Bindings::PeriodicWaveBinding::PeriodicWaveOptions;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::PeriodicWaveBinding::PeriodicWaveMethods;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct PeriodicWave {
@@ -31,7 +31,7 @@ pub(crate) struct PeriodicWave {
     normalize: bool,
 }
 
-impl PeriodicWaveMethods<crate::DomTypeHolder> for PeriodicWave {
+impl PeriodicWaveMethods<crate::script::DomTypeHolder> for PeriodicWave {
     /// <https://webaudio.github.io/web-audio-api/#dom-periodicwave-periodicwave>
     fn Constructor(
         cx: &mut JSContext,

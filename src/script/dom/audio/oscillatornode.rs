@@ -4,37 +4,37 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::BaseAudioContextBinding::BaseAudioContextMethods;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::oscillator_node::{
+
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::oscillator_node::{
     OscillatorNodeMessage, OscillatorNodeOptions as ServoMediaOscillatorOptions,
     OscillatorType as ServoMediaOscillatorType,
 };
-use servo_media::audio::param::ParamType;
-use servo_media::audio::periodic_wave::PeriodicWave as ServoMediaPeriodicWave;
-
-use crate::conversions::Convert;
-use crate::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
-use crate::dom::audio::audioparam::AudioParam;
-use crate::dom::audio::audioscheduledsourcenode::AudioScheduledSourceNode;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::AudioNodeBinding::{
+use crate::media::audio::param::ParamType;
+use crate::media::audio::periodic_wave::PeriodicWave as ServoMediaPeriodicWave;
+use crate::script::conversions::Convert;
+use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
+use crate::script::dom::audio::audioparam::AudioParam;
+use crate::script::dom::audio::audioscheduledsourcenode::AudioScheduledSourceNode;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::AudioNodeBinding::{
     ChannelCountMode, ChannelInterpretation,
 };
-use crate::dom::bindings::codegen::Bindings::AudioParamBinding::AutomationRate;
-use crate::dom::bindings::codegen::Bindings::OscillatorNodeBinding::{
+use crate::script::dom::bindings::codegen::Bindings::AudioParamBinding::AutomationRate;
+use crate::script::dom::bindings::codegen::Bindings::OscillatorNodeBinding::{
     OscillatorNodeMethods, OscillatorOptions, OscillatorType,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::types::PeriodicWave;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::types::PeriodicWave;
+use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::BaseAudioContextBinding::BaseAudioContextMethods;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct OscillatorNode {
@@ -68,7 +68,7 @@ impl OscillatorNode {
     }
 }
 
-impl OscillatorNodeMethods<crate::DomTypeHolder> for OscillatorNode {
+impl OscillatorNodeMethods<crate::script::DomTypeHolder> for OscillatorNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-oscillatornode-oscillatornode>
     fn Constructor(
         cx: &mut JSContext,

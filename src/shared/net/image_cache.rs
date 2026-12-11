@@ -4,22 +4,22 @@
 
 use std::sync::Arc;
 
+use crow_macros::MallocSizeOf;
 use log::debug;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
-use paint_api::CrossProcessPaintApi;
-use pixels::{CorsStatus, ImageMetadata, RasterImage};
-use profile_traits::mem::Report;
 use serde::{Deserialize, Serialize};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use uuid::Uuid;
 use webrender_api::ImageKey;
 use webrender_api::units::DeviceIntSize;
 
-use crate::FetchResponseMsg;
-use crate::request::CorsSettings;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{PipelineId, WebViewId};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::net_traits::FetchResponseMsg;
+use crate::net_traits::request::CorsSettings;
+use crate::paint_api::CrossProcessPaintApi;
+use crate::pixels::{CorsStatus, ImageMetadata, RasterImage};
+use crate::profile_traits::mem::Report;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 // ======================================================================
 // Aux structs and enums.

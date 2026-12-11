@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper, MAX_CHANNEL_COUNT};
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::bindings::codegen::Bindings::AudioDestinationNodeBinding::AudioDestinationNodeMethods;
-use crate::dom::bindings::codegen::Bindings::AudioNodeBinding::{
+use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper, MAX_CHANNEL_COUNT};
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::bindings::codegen::Bindings::AudioDestinationNodeBinding::AudioDestinationNodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::AudioNodeBinding::{
     AudioNodeOptions, ChannelCountMode, ChannelInterpretation,
 };
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct AudioDestinationNode {
@@ -50,7 +50,7 @@ impl AudioDestinationNode {
     }
 }
 
-impl AudioDestinationNodeMethods<crate::DomTypeHolder> for AudioDestinationNode {
+impl AudioDestinationNodeMethods<crate::script::DomTypeHolder> for AudioDestinationNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-audiodestinationnode-maxchannelcount>
     fn MaxChannelCount(&self) -> u32 {
         MAX_CHANNEL_COUNT

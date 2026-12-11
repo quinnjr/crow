@@ -9,10 +9,10 @@ pub use std::cell::{Ref, RefCell, RefMut};
 
 use js::context::NoGC;
 use js::jsapi::JSTracer;
-use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOfOps};
 
-use crate::CustomTraceable;
-use crate::assert::{assert_in_layout, assert_in_script};
+use crate::malloc_size_of::{MallocConditionalSizeOf, MallocSizeOfOps};
+use crate::script_bindings::CustomTraceable;
+use crate::script_bindings::assert::{assert_in_layout, assert_in_script};
 
 /// A mutable field in the DOM.
 ///
@@ -107,7 +107,7 @@ impl<T> DomRefCell<T> {
     ///
     /// ```
     /// use js::context::{JSContext, NoGC};
-    /// use script_bindings::cell::DomRefCell;
+    /// use crow::script_bindings::cell::DomRefCell;
     /// fn DomMethod(no_gc: &NoGC, cell: &DomRefCell<usize>) {
     ///     let mut mutably_borrowed = cell.safe_borrow_mut(no_gc);
     /// }
@@ -120,7 +120,7 @@ impl<T> DomRefCell<T> {
     ///
     /// ```
     /// use js::context::{JSContext, NoGC};
-    /// use script_bindings::cell::DomRefCell;
+    /// use crow::script_bindings::cell::DomRefCell;
     /// fn GC(cx: &mut JSContext) {}
     ///
     /// fn DomMethod(cell: &DomRefCell<usize>, cx: &mut JSContext) {
@@ -135,9 +135,9 @@ impl<T> DomRefCell<T> {
     /// }
     /// ```
     ///
-    /// ```compile_fail
+    /// ```compile_fail,E0502
     /// use js::context::{JSContext, NoGC};
-    /// use script_bindings::cell::DomRefCell;
+    /// use crow::script_bindings::cell::DomRefCell;
     /// fn GC(cx: &mut JSContext) {}
     ///
     /// fn DomMethod(cell: &DomRefCell<usize>, cx: &mut JSContext) {

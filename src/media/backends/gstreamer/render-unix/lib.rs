@@ -12,12 +12,13 @@
 
 use std::sync::{Arc, Mutex};
 
+use crow_macros::MallocSizeOf;
 use gstreamer_gl::prelude::*;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_media_gstreamer_render::Render;
-use servo_media_player::PlayerError;
-use servo_media_player::context::{GlApi, GlContext, NativeDisplay, PlayerGLContext};
-use servo_media_player::video::{Buffer, VideoFrame, VideoFrameData};
+
+use crate::media_gstreamer_render::Render;
+use crate::media_player::PlayerError;
+use crate::media_player::context::{GlApi, GlContext, NativeDisplay, PlayerGLContext};
+use crate::media_player::video::{Buffer, VideoFrame, VideoFrameData};
 
 #[derive(MallocSizeOf)]
 struct GStreamerBuffer {

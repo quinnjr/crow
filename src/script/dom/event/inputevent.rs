@@ -3,27 +3,27 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use bitflags::bitflags;
-use dom_struct::dom_struct;
-use embedder_traits::Cursor;
+use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use style::Atom;
 use style_traits::CSSPixel;
 
-use crate::dom::bindings::codegen::Bindings::InputEventBinding::{self, InputEventMethods};
-use crate::dom::bindings::codegen::Bindings::UIEventBinding::UIEvent_Binding::UIEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::datatransfer::DataTransfer;
-use crate::dom::node::Node;
-use crate::dom::selection_range::RootedSelectionBoundary;
-use crate::dom::staticrange::StaticRange;
-use crate::dom::uievent::UIEvent;
-use crate::dom::window::Window;
+use crate::embedder_traits::Cursor;
+use crate::script::dom::bindings::codegen::Bindings::InputEventBinding::{self, InputEventMethods};
+use crate::script::dom::bindings::codegen::Bindings::UIEventBinding::UIEvent_Binding::UIEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::datatransfer::DataTransfer;
+use crate::script::dom::node::Node;
+use crate::script::dom::selection_range::RootedSelectionBoundary;
+use crate::script::dom::staticrange::StaticRange;
+use crate::script::dom::uievent::UIEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct InputEvent {
@@ -68,7 +68,7 @@ impl InputEvent {
     }
 }
 
-impl InputEventMethods<crate::DomTypeHolder> for InputEvent {
+impl InputEventMethods<crate::script::DomTypeHolder> for InputEvent {
     /// <https://w3c.github.io/uievents/#dom-inputevent-inputevent>
     fn Constructor(
         cx: &mut JSContext,

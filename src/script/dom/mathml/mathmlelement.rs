@@ -4,13 +4,10 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
-use script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
-use script_bindings::str::DOMString;
 use style::parser::ParserContext;
 use style::properties::{PropertyDeclaration, longhands};
 use style::stylesheets::{CssRuleType, Origin, UrlExtraData};
@@ -18,19 +15,22 @@ use style::values::specified::FontSize;
 use style_traits::ParsingMode;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
-use crate::dom::bindings::codegen::Bindings::MathMLElementBinding::MathMLElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::document::Document;
-use crate::dom::document::focus::FocusableArea;
-use crate::dom::domstringmap::DOMStringMap;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::window::scrolling_box::{ScrollAxisState, ScrollRequirement};
+use crate::script::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
+use crate::script::dom::bindings::codegen::Bindings::MathMLElementBinding::MathMLElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::document::Document;
+use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::domstringmap::DOMStringMap;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::window::scrolling_box::{ScrollAxisState, ScrollRequirement};
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
 pub(crate) struct MathMLElement {
@@ -239,7 +239,7 @@ impl<'dom> LayoutDom<'dom, MathMLElement> {
     }
 }
 
-impl MathMLElementMethods<crate::DomTypeHolder> for MathMLElement {
+impl MathMLElementMethods<crate::script::DomTypeHolder> for MathMLElement {
     global_event_handlers!();
 
     /// <https://html.spec.whatwg.org/multipage/#dom-dataset>

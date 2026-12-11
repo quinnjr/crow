@@ -2,22 +2,22 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::num::Finite;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::ProgressEventBinding;
-use crate::dom::bindings::codegen::Bindings::ProgressEventBinding::ProgressEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::ProgressEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::ProgressEventBinding::ProgressEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct ProgressEvent {
@@ -95,7 +95,7 @@ impl ProgressEvent {
     }
 }
 
-impl ProgressEventMethods<crate::DomTypeHolder> for ProgressEvent {
+impl ProgressEventMethods<crate::script::DomTypeHolder> for ProgressEvent {
     /// <https://xhr.spec.whatwg.org/#dom-progressevent-progressevent>
     fn Constructor(
         cx: &mut JSContext,

@@ -10,22 +10,7 @@ use std::sync::{Arc, Mutex};
 use arrayvec::ArrayVec;
 use euclid::default::Size2D;
 use log::warn;
-use paint_api::{
-    CrossProcessPaintApi, ExternalImageSource, SerializableImageData, WebRenderExternalImageApi,
-};
-use pixels::{SharedSnapshot, Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::generic_channel::GenericSender;
-use webgpu_traits::id::{
-    self, BufferId, CommandBufferId, CommandEncoderId, DeviceId, QueueId, TextureId,
-};
-use webgpu_traits::{
-    BufferDescriptor, BufferUsages, CommandBufferDescriptor, CommandEncoderDescriptor,
-    ContextConfiguration, Extent3d, HostMap, Origin3d, PRESENTATION_BUFFER_COUNT, PendingTexture,
-    TexelCopyBufferInfo, TexelCopyBufferLayout, TexelCopyTextureInfo, TextureAspect,
-    WebGPUContextId, WebGPUMsg,
-};
 use webrender_api::units::DeviceIntSize;
 use webrender_api::{
     ExternalImageData, ExternalImageId, ExternalImageType, ImageDescriptor, ImageDescriptorFlags,
@@ -34,6 +19,22 @@ use webrender_api::{
 use wgpu_core::global::Global;
 use wgpu_core::resource::{BufferAccessError, BufferMapOperation, CreateBufferError};
 use wgpu_types::COPY_BYTES_PER_ROW_ALIGNMENT;
+
+use crate::base::Epoch;
+use crate::base::generic_channel::GenericSender;
+use crate::paint_api::{
+    CrossProcessPaintApi, ExternalImageSource, SerializableImageData, WebRenderExternalImageApi,
+};
+use crate::pixels::{SharedSnapshot, Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
+use crate::webgpu_traits::id::{
+    self, BufferId, CommandBufferId, CommandEncoderId, DeviceId, QueueId, TextureId,
+};
+use crate::webgpu_traits::{
+    BufferDescriptor, BufferUsages, CommandBufferDescriptor, CommandEncoderDescriptor,
+    ContextConfiguration, Extent3d, HostMap, Origin3d, PRESENTATION_BUFFER_COUNT, PendingTexture,
+    TexelCopyBufferInfo, TexelCopyBufferLayout, TexelCopyTextureInfo, TextureAspect,
+    WebGPUContextId, WebGPUMsg,
+};
 
 pub type WebGpuExternalImageMap = Arc<Mutex<FxHashMap<WebGPUContextId, ContextData>>>;
 
@@ -520,7 +521,7 @@ impl ContextData {
     }
 }
 
-impl crate::WGPU {
+impl crate::webgpu::WGPU {
     pub(crate) fn create_context(
         &self,
         context_id: WebGPUContextId,

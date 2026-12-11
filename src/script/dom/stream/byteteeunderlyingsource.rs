@@ -5,27 +5,27 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{Heap, Value};
 use js::jsval::UndefinedValue;
 use js::rust::HandleValue as SafeHandleValue;
 use js::typedarray::ArrayBufferViewU8;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use super::byteteereadintorequest::ByteTeeReadIntoRequest;
 use super::readablestream::ReaderType;
 use super::readablestreambyobreader::ReadIntoRequest;
-use crate::dom::bindings::buffer_source::HeapBufferSource;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::stream::byteteereadrequest::ByteTeeReadRequest;
-use crate::dom::stream::readablestreamdefaultreader::ReadRequest;
-use crate::dom::types::ReadableStream;
+use crate::script::dom::bindings::buffer_source::HeapBufferSource;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::stream::byteteereadrequest::ByteTeeReadRequest;
+use crate::script::dom::stream::readablestreamdefaultreader::ReadRequest;
+use crate::script::dom::types::ReadableStream;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 pub(crate) enum ByteTeeCancelAlgorithm {

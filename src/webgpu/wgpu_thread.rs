@@ -10,21 +10,7 @@ use std::slice;
 use std::sync::{Arc, Mutex};
 
 use log::{info, warn};
-use paint_api::{CrossProcessPaintApi, WebRenderExternalImageIdManager, WebRenderImageHandlerType};
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::{GenericReceiver, GenericSender, GenericSharedMemory};
-use servo_base::id::PipelineId;
-use servo_config::pref;
-use webgpu_traits::id::DeviceId;
-use webgpu_traits::{
-    Adapter, BufferAddress, BufferUpdate, ComputePassDescriptor, DeviceDescriptor,
-    DeviceLostReason, Error, ErrorScope, ExperimentalFeatures, Extent3d, HostMap, Mapping,
-    MemoryHints, Origin3d, Pipeline, PopError, RenderPassDescriptor, ShaderCompilationInfo,
-    ShaderModuleDescriptor, TexelCopyBufferLayout, TexelCopyTextureInfo, TextureAspect,
-    TextureDescriptor, TextureDimension, TextureFormat, TextureUsages, TextureViewDescriptor,
-    WebGPU, WebGPUAdapter, WebGPUContextId, WebGPUDevice, WebGPUMsg, WebGPUQueue, WebGPURequest,
-    id,
-};
 use webrender_api::ExternalImageId;
 use wgpu_core::resource::{BufferAccessResult, BufferMapOperation};
 use wgpu_types::error::WebGpuError;
@@ -33,12 +19,28 @@ use wgpu_types::{
     InstanceDescriptor,
 };
 
-use crate::canvas_context::WebGpuExternalImageMap;
-use crate::encoders::{
+use crate::base::generic_channel::{GenericReceiver, GenericSender, GenericSharedMemory};
+use crate::base::id::PipelineId;
+use crate::config::pref;
+use crate::paint_api::{
+    CrossProcessPaintApi, WebRenderExternalImageIdManager, WebRenderImageHandlerType,
+};
+use crate::webgpu::canvas_context::WebGpuExternalImageMap;
+use crate::webgpu::encoders::{
     handle_command_encoder_command, handle_compute_pass_command, handle_render_bundle_command,
     handle_render_pass_command,
 };
-use crate::poll_thread::Poller;
+use crate::webgpu::poll_thread::Poller;
+use crate::webgpu_traits::id::DeviceId;
+use crate::webgpu_traits::{
+    Adapter, BufferAddress, BufferUpdate, ComputePassDescriptor, DeviceDescriptor,
+    DeviceLostReason, Error, ErrorScope, ExperimentalFeatures, Extent3d, HostMap, Mapping,
+    MemoryHints, Origin3d, Pipeline, PopError, RenderPassDescriptor, ShaderCompilationInfo,
+    ShaderModuleDescriptor, TexelCopyBufferLayout, TexelCopyTextureInfo, TextureAspect,
+    TextureDescriptor, TextureDimension, TextureFormat, TextureUsages, TextureViewDescriptor,
+    WebGPU, WebGPUAdapter, WebGPUContextId, WebGPUDevice, WebGPUMsg, WebGPUQueue, WebGPURequest,
+    id,
+};
 
 #[derive(Eq, Hash, PartialEq)]
 pub(crate) struct DeviceScope {
@@ -572,7 +574,7 @@ impl WGPU {
                         pipeline_id,
                     } => {
                         let mut desc = DeviceDescriptor {
-                            label: descriptor.label.as_ref().map(crate::Cow::from),
+                            label: descriptor.label.as_ref().map(crate::webgpu::Cow::from),
                             required_features: descriptor.required_features,
                             required_limits: descriptor.required_limits.clone(),
                             memory_hints: MemoryHints::MemoryUsage,
@@ -1099,8 +1101,12 @@ impl WGPU {
                                 sample_count: 1,
                                 dimension: TextureDimension::D2,
                                 format: match format {
-                                    pixels::SnapshotPixelFormat::RGBA => TextureFormat::Rgba8Unorm,
-                                    pixels::SnapshotPixelFormat::BGRA => TextureFormat::Bgra8Unorm,
+                                    crate::pixels::SnapshotPixelFormat::RGBA => {
+                                        TextureFormat::Rgba8Unorm
+                                    },
+                                    crate::pixels::SnapshotPixelFormat::BGRA => {
+                                        TextureFormat::Bgra8Unorm
+                                    },
                                 },
                                 usage: TextureUsages::COPY_DST | TextureUsages::TEXTURE_BINDING,
                                 view_formats: Vec::new(),

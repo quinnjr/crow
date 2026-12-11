@@ -12,7 +12,7 @@
 //! - `noise`: pixels read back by script get sparse keyed noise, and
 //!   `measureText` results are scaled by small keyed factors. GPU buffer
 //!   contents that may hold GPU output read back as zeroes. See
-//!   `pixels::FingerprintProtection`.
+//!   `crate::pixels::FingerprintProtection`.
 //! - `block`: pixels read back are black: transparent, or opaque for a surface
 //!   without alpha. Text metrics get the same keyed scaling as in `noise`.
 //!
@@ -27,16 +27,17 @@
 
 use std::sync::LazyLock;
 
-use net_traits::pub_domains::Site;
-use pixels::{FingerprintProtection, Snapshot, keyed_fingerprint_hash, stable_fingerprint_hash};
-use servo_config::prefs;
-
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::WorkerGlobalScope;
+use crate::config::prefs;
+use crate::net_traits::pub_domains::Site;
+use crate::pixels::{
+    FingerprintProtection, Snapshot, keyed_fingerprint_hash, stable_fingerprint_hash,
+};
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
 
 /// The protection that applies to data read back by `global`.
 pub(crate) fn fingerprint_protection(global: &GlobalScope) -> FingerprintProtection {
@@ -130,7 +131,7 @@ impl TextMetricsProtection {
 /// depend on the text, also without its size; of the first font's whole
 /// descriptor, size included; and of the whole descriptors, sizes included,
 /// of the fonts that draw each run. See
-/// `pixels::text_metrics_noise_scale`. Each quantity has its own factor, so
+/// `crate::pixels::text_metrics_noise_scale`. Each quantity has its own factor, so
 /// that dividing one by another does not cancel the noise.
 ///
 /// The fonts that draw the text are hashed without their sizes, so that the
@@ -211,10 +212,7 @@ pub(crate) fn top_level_site(global: &GlobalScope) -> Option<Site> {
     // is not known here.
     // Not the top-level creation URL: Servo sets it to a frame's own URL.
     if let Some(window) = global.downcast::<Window>() {
-        return window
-            .Document()
-            .top_level_origin()
-            .map(|origin| Site::from_origin(&origin));
+        return window.Document().top_level_site();
     }
     if let Some(worker) = global.downcast::<WorkerGlobalScope>() {
         if worker.is::<ServiceWorkerGlobalScope>() {

@@ -5,34 +5,34 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
 use rustc_hash::FxHashMap;
-use script_bindings::callback::RootedCallback;
-use script_bindings::js::JS_NewObject;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object;
-use script_bindings::structuredclone::StructuredData;
-use servo_base::id::{MessagePortId, MessagePortIndex};
-use servo_constellation_traits::{MessagePortImpl, PortMessageTask};
 
-use crate::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull;
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::{
+use crate::base::id::{MessagePortId, MessagePortIndex};
+use crate::constellation_traits::{MessagePortImpl, PortMessageTask};
+use crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull;
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::{
     MessagePortMethods, StructuredSerializeOptions,
 };
-use crate::dom::bindings::conversions::root_from_object;
-use crate::dom::bindings::error::{Error, ErrorResult, ErrorToJsval, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::transferable::Transferable;
-use crate::dom::bindings::utils::set_dictionary_property;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::conversions::root_from_object;
+use crate::script::dom::bindings::error::{Error, ErrorResult, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script::dom::bindings::utils::set_dictionary_property;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::js::JS_NewObject;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 /// The MessagePort used in the DOM.
@@ -292,7 +292,7 @@ impl Transferable for MessagePort {
     }
 }
 
-impl MessagePortMethods<crate::DomTypeHolder> for MessagePort {
+impl MessagePortMethods<crate::script::DomTypeHolder> for MessagePort {
     /// <https://html.spec.whatwg.org/multipage/#dom-messageport-postmessage>
     fn PostMessage(
         &self,

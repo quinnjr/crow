@@ -4,21 +4,21 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::context::JSContext;
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::HTMLMapElementBinding::HTMLMapElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::html::htmlareaelement::HTMLAreaElement;
-use crate::dom::html::htmlcollection::HTMLCollection;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::{Node, NodeTraits};
+use crate::script::dom::bindings::codegen::Bindings::HTMLMapElementBinding::HTMLMapElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlareaelement::HTMLAreaElement;
+use crate::script::dom::html::htmlcollection::HTMLCollection;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::{Node, NodeTraits};
 
 #[dom_struct]
 pub(crate) struct HTMLMapElement {
@@ -62,7 +62,7 @@ impl HTMLMapElement {
     }
 }
 
-impl HTMLMapElementMethods<crate::DomTypeHolder> for HTMLMapElement {
+impl HTMLMapElementMethods<crate::script::DomTypeHolder> for HTMLMapElement {
     // <https://html.spec.whatwg.org/multipage/#dom-map-name>
     make_getter!(Name, "name");
 

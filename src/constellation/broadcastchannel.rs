@@ -6,10 +6,11 @@ use std::collections::HashMap;
 
 use log::warn;
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::BroadcastChannelRouterId;
-use servo_constellation_traits::BroadcastChannelMsg;
-use servo_url::ImmutableOrigin;
+
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::BroadcastChannelRouterId;
+use crate::constellation_traits::BroadcastChannelMsg;
+use crate::url::ImmutableOrigin;
 
 #[derive(Default)]
 pub(crate) struct BroadcastChannels {
@@ -22,7 +23,7 @@ pub(crate) struct BroadcastChannels {
 
 impl BroadcastChannels {
     /// Add a new broadcast router.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn new_broadcast_channel_router(
         &mut self,
         router_id: BroadcastChannelRouterId,
@@ -34,7 +35,7 @@ impl BroadcastChannels {
     }
 
     /// Remove a broadcast router.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn remove_broadcast_channel_router(&mut self, router_id: BroadcastChannelRouterId) {
         if self.routers.remove(&router_id).is_none() {
             warn!("Attempt to remove unknown BroadcastChannel router.");
@@ -48,7 +49,7 @@ impl BroadcastChannels {
     }
 
     /// Note a new channel-name relevant to a given broadcast router.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn new_broadcast_channel_name_in_router(
         &mut self,
         router_id: BroadcastChannelRouterId,
@@ -61,7 +62,7 @@ impl BroadcastChannels {
     }
 
     /// Remove a channel-name for a given broadcast router.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn remove_broadcast_channel_name_in_router(
         &mut self,
         router_id: BroadcastChannelRouterId,
@@ -90,7 +91,7 @@ impl BroadcastChannels {
     }
 
     /// Broadcast a message via routers in various event-loops.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn schedule_broadcast(
         &self,
         router_id: BroadcastChannelRouterId,

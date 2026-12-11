@@ -6,13 +6,13 @@ use std::cmp;
 use std::f32::consts::PI;
 use std::sync::{Arc, OnceLock};
 
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::generic_channel::GenericCallback;
+use crow_macros::MallocSizeOf;
 
-use crate::audio_node::{
+use crate::base::generic_channel::GenericCallback;
+use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo, ChannelInterpretation,
 };
-use crate::block::{Block, Chunk, FRAMES_PER_BLOCK_USIZE};
+use crate::media_audio::block::{Block, Chunk, FRAMES_PER_BLOCK_USIZE};
 
 #[derive(AudioNodeCommon)]
 pub(crate) struct AnalyserNode {

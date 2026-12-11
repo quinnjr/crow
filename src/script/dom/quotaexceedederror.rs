@@ -2,24 +2,24 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::gc::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::codegen::GenericBindings::QuotaExceededErrorBinding::{
+
+use crate::base::id::{QuotaExceededErrorId, QuotaExceededErrorIndex};
+use crate::constellation_traits::SerializableQuotaExceededError;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::types::{DOMException, GlobalScope};
+use crate::script_bindings::codegen::GenericBindings::QuotaExceededErrorBinding::{
     QuotaExceededErrorMethods, QuotaExceededErrorOptions,
 };
-use script_bindings::num::Finite;
-use script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
-use script_bindings::root::DomRoot;
-use script_bindings::serializable::Serializable;
-use script_bindings::str::DOMString;
-use script_bindings::structuredclone::StructuredData;
-use servo_base::id::{QuotaExceededErrorId, QuotaExceededErrorIndex};
-use servo_constellation_traits::SerializableQuotaExceededError;
-
-use crate::dom::bindings::error::Error;
-use crate::dom::types::{DOMException, GlobalScope};
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::str::DOMString;
+use crate::script_bindings::structuredclone::StructuredData;
 
 /// <https://webidl.spec.whatwg.org/#quotaexceedederror>
 #[dom_struct]
@@ -63,7 +63,7 @@ impl QuotaExceededError {
     }
 }
 
-impl QuotaExceededErrorMethods<crate::DomTypeHolder> for QuotaExceededError {
+impl QuotaExceededErrorMethods<crate::script::DomTypeHolder> for QuotaExceededError {
     /// <https://webidl.spec.whatwg.org/#dom-quotaexceedederror-quotaexceedederror>
     fn Constructor(
         cx: &mut JSContext,
@@ -122,7 +122,7 @@ impl QuotaExceededErrorMethods<crate::DomTypeHolder> for QuotaExceededError {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for QuotaExceededError {
+impl Serializable<crate::script::DomTypeHolder> for QuotaExceededError {
     type Index = QuotaExceededErrorIndex;
     type Data = SerializableQuotaExceededError;
 

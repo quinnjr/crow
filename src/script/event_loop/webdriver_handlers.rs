@@ -7,12 +7,7 @@ use std::ffi::CString;
 use std::ptr::NonNull;
 
 use cookie::Cookie;
-use embedder_traits::{
-    CustomHandlersAutomationMode, JSValue, JavaScriptEvaluationError,
-    JavaScriptEvaluationResultSerializationError, WebDriverFrameId, WebDriverJSResult,
-};
 use euclid::default::{Point2D, Rect, Size2D};
-use hyper_serde::Serde;
 use js::context::JSContext;
 use js::conversions::{FromJSValConvertible, jsstr_to_string};
 use js::gc::RootedVec;
@@ -23,91 +18,98 @@ use js::rust::wrappers2::{
     IsArgumentsObject, JS_CallFunctionName, JS_HasOwnProperty, JS_TypeOfValue,
 };
 use js::rust::{HandleObject, HandleValue, IdVector};
-use net_traits::CookieSource::{HTTP, NonHTTP};
-use net_traits::CoreResourceMsg::{DeleteCookie, DeleteCookies, GetCookiesForUrl, SetCookieForUrl};
-use script_bindings::codegen::GenericBindings::PermissionStatusBinding::{
-    PermissionName, PermissionState,
-};
-use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
-use script_bindings::conversions::is_array_like;
-use script_bindings::js::{
-    GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetProperty, JS_GetPropertyById,
-    JS_IsExceptionPending,
-};
-use script_bindings::num::Finite;
-use script_bindings::reflector::DomObject;
-use script_bindings::settings_stack::run_a_script;
-use servo_base::Epoch;
-use servo_base::generic_channel::{self, GenericOneshotSender, GenericSend, GenericSender};
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_config::pref;
 use webdriver::command::SetPermissionState;
 use webdriver::error::ErrorStatus;
 
-use crate::DomTypeHolder;
-use crate::dom::Promise;
-use crate::dom::attr::is_boolean_attribute;
-use crate::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
-use crate::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::{
+use crate::base::Epoch;
+use crate::base::generic_channel::{self, GenericOneshotSender, GenericSend, GenericSender};
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::config::pref;
+use crate::embedder_traits::{
+    CustomHandlersAutomationMode, JSValue, JavaScriptEvaluationError,
+    JavaScriptEvaluationResultSerializationError, WebDriverFrameId, WebDriverJSResult,
+};
+use crate::hyper_serde::Serde;
+use crate::net_traits::CookieSource::{HTTP, NonHTTP};
+use crate::net_traits::CoreResourceMsg::{
+    DeleteCookie, DeleteCookies, GetCookiesForUrl, SetCookieForUrl,
+};
+use crate::script::DomTypeHolder;
+use crate::script::dom::Promise;
+use crate::script::dom::attr::is_boolean_attribute;
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
+use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::{
     ElementMethods, ScrollIntoViewOptions, ScrollLogicalPosition,
 };
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOptionElementBinding::HTMLOptionElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
-use crate::dom::bindings::codegen::Bindings::HTMLSelectElementBinding::HTMLSelectElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLTextAreaElementBinding::HTMLTextAreaElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOptionElementBinding::HTMLOptionElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
+use crate::script::dom::bindings::codegen::Bindings::HTMLSelectElementBinding::HTMLSelectElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTextAreaElementBinding::HTMLTextAreaElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::{
     ScrollBehavior, ScrollOptions, WindowMethods,
 };
-use crate::dom::bindings::codegen::Bindings::XMLSerializerBinding::XMLSerializerMethods;
-use crate::dom::bindings::codegen::Bindings::XPathResultBinding::{
+use crate::script::dom::bindings::codegen::Bindings::XMLSerializerBinding::XMLSerializerMethods;
+use crate::script::dom::bindings::codegen::Bindings::XPathResultBinding::{
     XPathResultConstants, XPathResultMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::BooleanOrScrollIntoViewOptions;
-use crate::dom::bindings::conversions::{
+use crate::script::dom::bindings::codegen::UnionTypes::BooleanOrScrollIntoViewOptions;
+use crate::script::dom::bindings::conversions::{
     ConversionBehavior, ConversionResult, get_property, get_property_jsval, jsid_to_string,
     root_from_object,
 };
-use crate::dom::bindings::error::{
+use crate::script::dom::bindings::error::{
     Error, ErrorInfo, javascript_error_info_from_error_info, report_pending_exception,
     throw_dom_exception,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssstyledeclaration::CSSStyleDeclaration;
-use crate::dom::document::Document;
-use crate::dom::domrect::DOMRect;
-use crate::dom::element::Element;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::InputType;
-use crate::dom::html::htmlbodyelement::HTMLBodyElement;
-use crate::dom::html::htmldatalistelement::HTMLDataListElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::FormControl;
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::html::htmloptgroupelement::HTMLOptGroupElement;
-use crate::dom::html::htmloptionelement::HTMLOptionElement;
-use crate::dom::html::htmlselectelement::HTMLSelectElement;
-use crate::dom::html::htmltextareaelement::HTMLTextAreaElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::nodelist::NodeList;
-use crate::dom::promisenativehandler::Callback;
-use crate::dom::types::{PromiseNativeHandler, ShadowRoot};
-use crate::dom::validitystate::ValidationFlags;
-use crate::dom::window::Window;
-use crate::dom::xmlserializer::XMLSerializer;
-use crate::event_loop::document_collection::DocumentCollection;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssstyledeclaration::CSSStyleDeclaration;
+use crate::script::dom::document::Document;
+use crate::script::dom::domrect::DOMRect;
+use crate::script::dom::element::Element;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::InputType;
+use crate::script::dom::html::htmlbodyelement::HTMLBodyElement;
+use crate::script::dom::html::htmldatalistelement::HTMLDataListElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::FormControl;
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::html::htmloptgroupelement::HTMLOptGroupElement;
+use crate::script::dom::html::htmloptionelement::HTMLOptionElement;
+use crate::script::dom::html::htmlselectelement::HTMLSelectElement;
+use crate::script::dom::html::htmltextareaelement::HTMLTextAreaElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::nodelist::NodeList;
+use crate::script::dom::promisenativehandler::Callback;
+use crate::script::dom::types::{PromiseNativeHandler, ShadowRoot};
+use crate::script::dom::validitystate::ValidationFlags;
+use crate::script::dom::window::Window;
+use crate::script::dom::xmlserializer::XMLSerializer;
+use crate::script::event_loop::document_collection::DocumentCollection;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::codegen::GenericBindings::PermissionStatusBinding::{
+    PermissionName, PermissionState,
+};
+use crate::script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script_bindings::conversions::is_array_like;
+use crate::script_bindings::js::{
+    GetPropertyKeys, JS_GetOwnPropertyDescriptorById, JS_GetProperty, JS_GetPropertyById,
+    JS_IsExceptionPending,
+};
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::settings_stack::run_a_script;
 
 /// <https://w3c.github.io/webdriver/#dfn-is-stale>
 fn is_stale(element: &Element) -> bool {
@@ -510,7 +512,7 @@ fn clone_an_object(
     // Step 2. Append value to `seen`.
     seen.push(Heap::boxed(val.get()));
 
-    let return_val = if is_array_like::<crate::DomTypeHolder>(cx, val) ||
+    let return_val = if is_array_like::<crate::script::DomTypeHolder>(cx, val) ||
         is_arguments_object(object_handle)
     {
         let mut result: Vec<JSValue> = Vec::new();

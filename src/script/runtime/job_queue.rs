@@ -23,20 +23,20 @@ use js::rust::wrappers2::{
     EnqueueMicroTask, GetJobQueue, HasAnyMicroTasks, JS_DequeueNextMicroTask, JobQueueIsEmpty,
     JobQueueMayNotBeEmpty, MaybeGetHostDefinedDataFromJSMicroTask, RunJSMicroTask, SetJobQueue,
 };
-use malloc_size_of::MallocSizeOf;
-use script_bindings::callback::TracedCallback;
-use script_bindings::reflector::DomObject as _;
-use script_bindings::root::Dom;
-use script_bindings::settings_stack::{run_a_callback, run_a_script};
 
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::notify_about_rejected_promises;
-use crate::{DomTypeHolder, JSTraceable};
+use crate::malloc_size_of::MallocSizeOf;
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::notify_about_rejected_promises;
+use crate::script::{DomTypeHolder, JSTraceable};
+use crate::script_bindings::callback::TracedCallback;
+use crate::script_bindings::reflector::DomObject as _;
+use crate::script_bindings::root::Dom;
+use crate::script_bindings::settings_stack::{run_a_callback, run_a_script};
 
 pub(crate) static JOB_QUEUE_TRAPS: JobQueueTraps = JobQueueTraps {
     getHostDefinedData: Some(get_host_defined_data),
@@ -55,7 +55,7 @@ unsafe impl JSTraceable for JobQueue {
 }
 
 impl MallocSizeOf for JobQueue {
-    fn size_of(&self, _ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, _ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         // TODO: measure size of all enqueued microtasks
         0
     }

@@ -3,28 +3,28 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 #[cfg(feature = "subtlecrypto")]
-use script_webcrypto::traits::WebCryptoGlobalTrait;
-
+use crate::script::dom::GlobalScope;
 #[cfg(feature = "subtlecrypto")]
-use crate::dom::GlobalScope;
+use crate::script::tasks::task::TaskOnce;
 #[cfg(feature = "subtlecrypto")]
-use crate::tasks::task::TaskOnce;
+use crate::script_webcrypto::traits::WebCryptoGlobalTrait;
 
 pub(crate) mod crypto {
-    pub(crate) type Crypto = script_webcrypto::crypto::Crypto<crate::DomTypeHolder>;
+    pub(crate) type Crypto = crate::script_webcrypto::crypto::Crypto<crate::script::DomTypeHolder>;
 }
 #[cfg(feature = "subtlecrypto")]
 pub(crate) mod cryptokey {
-    pub(crate) type CryptoKey = script_webcrypto::cryptokey::CryptoKey<crate::DomTypeHolder>;
+    pub(crate) type CryptoKey =
+        crate::script_webcrypto::cryptokey::CryptoKey<crate::script::DomTypeHolder>;
 }
 #[cfg(feature = "subtlecrypto")]
 pub(crate) mod subtlecrypto {
     pub(crate) type SubtleCrypto =
-        script_webcrypto::subtlecrypto::SubtleCrypto<crate::DomTypeHolder>;
+        crate::script_webcrypto::subtlecrypto::SubtleCrypto<crate::script::DomTypeHolder>;
 }
 
 #[cfg(feature = "subtlecrypto")]
-impl WebCryptoGlobalTrait<crate::DomTypeHolder> for GlobalScope {
+impl WebCryptoGlobalTrait<crate::script::DomTypeHolder> for GlobalScope {
     fn queue_crypto_task_source(&self, task: impl TaskOnce + 'static) {
         self.task_manager().crypto_task_source().queue(task);
     }

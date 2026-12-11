@@ -30,32 +30,34 @@ use super::{
     ArcRefCell, CollapsedBorder, CollapsedBorderLine, SpecificTableGridInfo, Table, TableCaption,
     TableLayoutStyle, TableSlot, TableSlotCell, TableSlotCoordinates, TableTrack, TableTrackGroup,
 };
-use crate::containing_block::{
+use crate::layout::containing_block::{
     ConstraintSpace, ContainingBlock, ContainingBlockSize, IndefiniteContainingBlock,
 };
-use crate::context::LayoutContext;
-use crate::dom::WeakLayoutBox;
-use crate::flow::ContentAlignment;
-use crate::formatting_contexts::Baselines;
-use crate::fragment_tree::{
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::WeakLayoutBox;
+use crate::layout::flow::ContentAlignment;
+use crate::layout::formatting_contexts::Baselines;
+use crate::layout::fragment_tree::{
     BoxFragment, CollapsedBlockMargins, ExtraBackground, Fragment, FragmentAndLogicalRect,
     FragmentChildren, FragmentFlags, PhysicalBoxSides, PositioningFragment, SpecificLayoutInfo,
     WithLogicalRect,
 };
-use crate::geom::{
+use crate::layout::geom::{
     LogicalRect, LogicalSides, LogicalSides1D, LogicalVec2, PhysicalPoint, PhysicalRect,
     PhysicalVec,
 };
-use crate::layout_box_base::IndependentFormattingContextLayoutResult;
-use crate::positioned::{PositioningContext, PositioningContextLength, relative_adjustement};
-use crate::sizing::{
+use crate::layout::layout_box_base::IndependentFormattingContextLayoutResult;
+use crate::layout::positioned::{
+    PositioningContext, PositioningContextLength, relative_adjustement,
+};
+use crate::layout::sizing::{
     ComputeInlineContentSizes, ContentSizes, InlineContentSizesResult, LazySize, Size,
     SizeConstraint,
 };
-use crate::style_ext::{
+use crate::layout::style_ext::{
     BorderStyleColor, Clamp, ComputedValuesExt, LayoutStyle, PaddingBorderMargin,
 };
-use crate::table::WeakTableLevelBox;
+use crate::layout::table::WeakTableLevelBox;
 
 /// A result of a final or speculative layout of a single cell in
 /// the table. Note that this is only done for slots that are not
@@ -1556,7 +1558,7 @@ impl<'a> TableLayout<'a> {
 
     /// Lay out the table (grid and captions) of this [`TableLayout`] into fragments. This should
     /// only be be called after calling [`TableLayout.compute_measures`].
-    #[servo_tracing::instrument(name = "Table::layout", skip_all)]
+    #[crow_macros::instrument(name = "Table::layout", skip_all)]
     fn layout(
         mut self,
         layout_context: &LayoutContext,
@@ -2769,7 +2771,7 @@ impl Table {
 }
 
 impl ComputeInlineContentSizes for Table {
-    #[servo_tracing::instrument(name = "Table::compute_inline_content_sizes", skip_all)]
+    #[crow_macros::instrument(name = "Table::compute_inline_content_sizes", skip_all)]
     fn compute_inline_content_sizes(
         &self,
         layout_context: &LayoutContext,
@@ -3106,7 +3108,7 @@ mod test {
     use app_units::MIN_AU;
 
     use super::*;
-    use crate::sizing::ContentSizes;
+    use crate::layout::sizing::ContentSizes;
 
     #[test]
     fn test_colspan_to_distribute_first_sort_by_span() {

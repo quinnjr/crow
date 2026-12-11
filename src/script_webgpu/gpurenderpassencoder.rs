@@ -2,36 +2,35 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUIndexFormat, GPURenderPassEncoderMethods, GPURenderPassEncoderWrap,
 };
-use script_bindings::codegen::GenericUnionTypes::DoubleSequenceOrGPUColorDict as GPUColor;
-use script_bindings::error::Fallible;
-use script_bindings::interfaces::PromiseHelpers;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
-use script_bindings::root::DomRoot;
-use webgpu_traits::{
+use crate::script_bindings::codegen::GenericUnionTypes::DoubleSequenceOrGPUColorDict as GPUColor;
+use crate::script_bindings::error::Fallible;
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
+use crate::script_bindings::root::DomRoot;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::num::Finite;
+use crate::script_webgpu::dom::bindings::root::Dom;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpubindgroup::GPUBindGroup;
+use crate::script_webgpu::gpubuffer::GPUBuffer;
+use crate::script_webgpu::gpucommandencoder::GPUCommandEncoder;
+use crate::script_webgpu::gpuconvert::WebGPUTryConvert;
+use crate::script_webgpu::gpurenderbundle::GPURenderBundle;
+use crate::script_webgpu::gpurenderpipeline::GPURenderPipeline;
+use crate::script_webgpu::traits::{Equivalence, WebGPUPromise};
+use crate::webgpu_traits::{
     BindingCommand, BufferSize, DebugCommand, IndexFormat, RenderCommand, RenderPassEncoderCommand,
     WebGPU, WebGPURenderPass, WebGPURequest,
 };
-
-use crate::JSTraceable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::Dom;
-use crate::dom::bindings::str::USVString;
-use crate::gpubindgroup::GPUBindGroup;
-use crate::gpubuffer::GPUBuffer;
-use crate::gpucommandencoder::GPUCommandEncoder;
-use crate::gpuconvert::WebGPUTryConvert;
-use crate::gpurenderbundle::GPURenderBundle;
-use crate::gpurenderpipeline::GPURenderPipeline;
-use crate::traits::{Equivalence, WebGPUPromise};
 
 #[derive(MallocSizeOf)]
 struct DroppableGPURenderPassEncoder {

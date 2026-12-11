@@ -7,17 +7,17 @@ use std::cell::Ref;
 use html5ever::{LocalName, QualName, ns};
 use js::context::JSContext;
 
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::{
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::{
     ShadowRootMode, SlotAssignmentMode,
 };
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::document::Document;
-use crate::dom::element::element::Element;
-use crate::dom::element::{CustomElementCreationMode, ElementCreator};
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::shadowroot::shadowroot::{IsUserAgentWidget, ShadowRoot};
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::element::Element;
+use crate::script::dom::element::{CustomElementCreationMode, ElementCreator};
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::shadowroot::shadowroot::{IsUserAgentWidget, ShadowRoot};
 
 pub(crate) trait UAShadowRoot<ShadowTree> {
     fn store_for_shadow_tree(&self, cx: &mut JSContext, shadow_root: DomRoot<ShadowRoot>);
@@ -140,6 +140,6 @@ impl<T: ?Sized + UAShadowRoot<ShadowTree>, ShadowTree> UAShadowRootHelpers<Shado
 
         element
             .upcast::<Node>()
-            .dirty(cx.no_gc(), crate::dom::node::NodeDamage::Other);
+            .dirty(cx.no_gc(), crate::script::dom::node::NodeDamage::Other);
     }
 }

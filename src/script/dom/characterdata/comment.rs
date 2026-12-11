@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::CommentBinding::CommentMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::node::Node;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CommentBinding::CommentMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
 
 /// An HTML comment.
 #[dom_struct]
@@ -43,7 +43,7 @@ impl Comment {
     }
 }
 
-impl CommentMethods<crate::DomTypeHolder> for Comment {
+impl CommentMethods<crate::script::DomTypeHolder> for Comment {
     /// <https://dom.spec.whatwg.org/#dom-comment-comment>
     fn Constructor(
         cx: &mut js::context::JSContext,

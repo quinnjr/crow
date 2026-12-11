@@ -6,8 +6,9 @@ use std::process::Child;
 
 use crossbeam_channel::{Receiver, Select};
 use log::{debug, warn};
-use profile_traits::mem::{ProfilerChan, ProfilerMsg};
-use servo_base::generic_channel::SendError;
+
+use crate::base::generic_channel::SendError;
+use crate::profile_traits::mem::{ProfilerChan, ProfilerMsg};
 
 pub enum Process {
     Unsandboxed(Child),
@@ -66,7 +67,7 @@ impl ProcessManager {
         receiver
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn remove(&mut self, index: usize) {
         let (mut process, _) = self.processes.swap_remove(index);
         debug!("Removing process pid={}", process.pid());

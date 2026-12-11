@@ -2,39 +2,39 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use js::context::JSContext;
-use pixels::Snapshot;
-use script_bindings::reflector::reflect_dom_object;
-use servo_canvas_traits::canvas::CanvasCommand;
 
-use crate::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
+use crate::canvas_traits::canvas::CanvasCommand;
+use crate::pixels::Snapshot;
+use crate::script::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
     CanvasDirection, CanvasFillRule, CanvasImageSource, CanvasLineCap, CanvasLineJoin,
     CanvasRenderingContext2DMethods, CanvasRenderingContext2DSettings, CanvasTextAlign,
     CanvasTextBaseline,
 };
-use crate::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
-use crate::dom::bindings::codegen::Bindings::OffscreenCanvasRenderingContext2DBinding::OffscreenCanvasRenderingContext2DMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
+use crate::script::dom::bindings::codegen::Bindings::OffscreenCanvasRenderingContext2DBinding::OffscreenCanvasRenderingContext2DMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas,
     StringOrCanvasGradientOrCanvasPattern,
     UnrestrictedDoubleOrDOMPointInitOrUnrestrictedDoubleOrDOMPointInitSequence,
 };
-use crate::dom::bindings::error::{ErrorResult, Fallible};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::canvasgradient::CanvasGradient;
-use crate::dom::canvaspattern::CanvasPattern;
-use crate::dom::canvasrenderingcontext2d::CanvasRenderingContext2D;
-use crate::dom::dommatrix::DOMMatrix;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::imagedata::ImageData;
-use crate::dom::offscreencanvas::OffscreenCanvas;
-use crate::dom::path2d::Path2D;
-use crate::dom::textmetrics::TextMetrics;
+use crate::script::dom::bindings::error::{ErrorResult, Fallible};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::canvasgradient::CanvasGradient;
+use crate::script::dom::canvaspattern::CanvasPattern;
+use crate::script::dom::canvasrenderingcontext2d::CanvasRenderingContext2D;
+use crate::script::dom::dommatrix::DOMMatrix;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::imagedata::ImageData;
+use crate::script::dom::offscreencanvas::OffscreenCanvas;
+use crate::script::dom::path2d::Path2D;
+use crate::script::dom::textmetrics::TextMetrics;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct OffscreenCanvasRenderingContext2D {
@@ -109,7 +109,7 @@ impl CanvasContext for OffscreenCanvasRenderingContext2D {
     fn mark_as_dirty(&self) {}
 }
 
-impl OffscreenCanvasRenderingContext2DMethods<crate::DomTypeHolder>
+impl OffscreenCanvasRenderingContext2DMethods<crate::script::DomTypeHolder>
     for OffscreenCanvasRenderingContext2D
 {
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-canvas-getcontextattributes>

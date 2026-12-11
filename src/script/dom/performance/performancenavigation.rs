@@ -2,17 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::PerformanceNavigationBinding::{
+use crate::script::dom::bindings::codegen::Bindings::PerformanceNavigationBinding::{
     PerformanceNavigationConstants, PerformanceNavigationMethods,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct PerformanceNavigation {
@@ -31,7 +31,7 @@ impl PerformanceNavigation {
     }
 }
 
-impl PerformanceNavigationMethods<crate::DomTypeHolder> for PerformanceNavigation {
+impl PerformanceNavigationMethods<crate::script::DomTypeHolder> for PerformanceNavigation {
     /// <https://w3c.github.io/navigation-timing/#dom-performancenavigation-type>
     fn Type(&self) -> u16 {
         PerformanceNavigationConstants::TYPE_NAVIGATE

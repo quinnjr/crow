@@ -4,23 +4,23 @@
 
 use html5ever::{LocalName, local_name, ns};
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
 use style::attr::AttrValue;
 use style::properties::{LonghandId, PropertyDeclaration, PropertyDeclarationId, ShorthandId};
 use style::values::specified::TextDecorationLine;
 use style::values::specified::box_::DisplayOutside;
 
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::inheritance::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::execcommand::basecommand::{CommandName, CssPropertyName};
-use crate::dom::execcommand::commands::fontsize::font_size_to_css_font;
-use crate::dom::execcommand::contenteditable::node::move_preserving_ranges;
-use crate::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::html::htmlfontelement::HTMLFontElement;
-use crate::dom::node::node::{Node, NodeTraits};
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::inheritance::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::basecommand::{CommandName, CssPropertyName};
+use crate::script::dom::execcommand::commands::fontsize::font_size_to_css_font;
+use crate::script::dom::execcommand::contenteditable::node::move_preserving_ranges;
+use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::html::htmlfontelement::HTMLFontElement;
+use crate::script::dom::node::node::{Node, NodeTraits};
+use crate::script_bindings::inheritance::Castable;
 
 impl Element {
     pub(crate) fn resolved_display_value(&self, cx: &mut JSContext) -> Option<DisplayOutside> {

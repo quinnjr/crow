@@ -2,12 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use net_traits::ReferrerPolicy;
-use net_traits::request::{CredentialsMode, ParserMetadata};
-use script_bindings::str::DOMString;
-use servo_url::ServoUrl;
-
-use crate::dom::globalscope::GlobalScope;
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::request::{CredentialsMode, ParserMetadata};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::str::DOMString;
+use crate::url::ServoUrl;
 
 #[derive(Clone, Debug, Default, MallocSizeOf)]
 pub(crate) enum ScriptFetchPriority {

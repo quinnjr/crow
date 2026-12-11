@@ -4,23 +4,23 @@
 
 use std::ptr;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::trace::RootedTraceableBox;
 
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
-use crate::dom::bindings::codegen::Bindings::FileReaderSyncBinding::FileReaderSyncMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::blob::Blob;
-use crate::dom::filereader::FileReaderSharedFunctionality;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
+use crate::script::dom::bindings::codegen::Bindings::FileReaderSyncBinding::FileReaderSyncMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::filereader::FileReaderSharedFunctionality;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 pub(crate) struct FileReaderSync {
@@ -47,7 +47,7 @@ impl FileReaderSync {
     }
 }
 
-impl FileReaderSyncMethods<crate::DomTypeHolder> for FileReaderSync {
+impl FileReaderSyncMethods<crate::script::DomTypeHolder> for FileReaderSync {
     /// <https://w3c.github.io/FileAPI/#filereadersyncConstrctr>
     fn Constructor(
         cx: &mut JSContext,

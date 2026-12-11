@@ -8,7 +8,6 @@ use std::net::TcpListener as StdTcpListener;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use crossbeam_channel::unbounded;
-use embedder_traits::{EmbedderMsg, EmbedderProxy, EventLoopWaker, GenericEmbedderProxy};
 use futures::future::ready;
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Empty, Full};
@@ -17,19 +16,19 @@ use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use hyper_util::rt::tokio::TokioIo;
-use net_traits::AsyncRuntime;
-use net_traits::blob_url_store::UrlWithBlobClaim;
 use rustls_pki_types::pem::PemObject;
 use rustls_pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
-use servo_default_resources as _;
-use servo_url::ServoUrl;
 use tokio::net::{TcpListener, TcpStream};
 use tokio_rustls::{self, TlsAcceptor};
 
-use crate::async_runtime::{
+use crate::embedder_traits::{EmbedderMsg, EmbedderProxy, EventLoopWaker, GenericEmbedderProxy};
+use crate::net::async_runtime::{
     async_runtime_initialized, init_async_runtime, spawn_blocking_task, spawn_task,
 };
-pub use crate::hosts::replace_host_table;
+pub use crate::net::hosts::replace_host_table;
+use crate::net_traits::AsyncRuntime;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::url::ServoUrl;
 
 static CRT_FILE: &[u8] = include_bytes!("tests/self_signed_certificate_for_testing.crt");
 static PEM_FILE: &[u8] = include_bytes!("tests/privatekey_for_testing.key");
@@ -64,7 +63,7 @@ pub fn create_generic_embedder_proxy<T>() -> GenericEmbedderProxy<T> {
     };
 
     GenericEmbedderProxy {
-        sender: sender,
+        sender,
         event_loop_waker: event_loop_waker(),
     }
 }
@@ -108,7 +107,9 @@ where
             let stream = tokio::select! {
                 stream = listener.accept() => stream.unwrap().0,
                 _val = &mut rx => {
-                    let _ = graceful.shutdown();
+                    // `shutdown` is async: it only signals the connections
+                    // when polled, so await it.
+                    graceful.shutdown().await;
                     break;
                 }
             };
@@ -137,7 +138,7 @@ where
         }
     };
 
-    let _ = spawn_task(server);
+    spawn_task(server);
     (
         Server {
             close_channel: tx,
@@ -163,9 +164,9 @@ fn load_private_key_from_file() -> Result<PrivateKeyDer<'static>, Box<dyn std::e
         PrivatePkcs8KeyDer::pem_reader_iter(&mut cursor).collect::<Result<Vec<_>, _>>()?;
 
     match keys.len() {
-        0 => Err(format!("No PKCS8-encoded private key found").into()),
-        1 => Ok(PrivateKeyDer::try_from(keys.remove(0))?),
-        _ => Err(format!("More than one PKCS8-encoded private key found").into()),
+        0 => Err("No PKCS8-encoded private key found".into()),
+        1 => Ok(PrivateKeyDer::from(keys.remove(0))),
+        _ => Err("More than one PKCS8-encoded private key found".into()),
     }
 }
 

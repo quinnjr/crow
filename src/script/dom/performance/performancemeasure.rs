@@ -2,21 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleValue;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
-use crate::dom::bindings::codegen::Bindings::PerformanceMeasureBinding::PerformanceMeasureMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performanceentry::{EntryType, PerformanceEntry};
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceMeasureBinding::PerformanceMeasureMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performanceentry::{EntryType, PerformanceEntry};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct PerformanceMeasure {
@@ -63,7 +63,7 @@ impl PerformanceMeasure {
     }
 }
 
-impl PerformanceMeasureMethods<crate::DomTypeHolder> for PerformanceMeasure {
+impl PerformanceMeasureMethods<crate::script::DomTypeHolder> for PerformanceMeasure {
     /// <https://w3c.github.io/user-timing/#dom-performancemeasure-detail>
     fn Detail(&self, mut retval: MutableHandleValue) {
         retval.set(self.detail.get())

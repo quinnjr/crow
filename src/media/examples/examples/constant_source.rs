@@ -2,19 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-extern crate servo_media_auto;
-
 use std::sync::Arc;
 use std::{thread, time};
 
-use servo_media::audio::audio_node::{
+use crow::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use servo_media::audio::constant_source_node::ConstantSourceNodeOptions;
-use servo_media::audio::gain_node::GainNodeOptions;
-use servo_media::audio::param::{ParamType, RampKind, UserAutomationEvent};
-use servo_media::{ClientContextId, ServoMedia};
+use crow::media::audio::constant_source_node::ConstantSourceNodeOptions;
+use crow::media::audio::gain_node::GainNodeOptions;
+use crow::media::audio::param::{ParamType, RampKind, UserAutomationEvent};
+use crow::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context = servo_media
@@ -30,13 +27,9 @@ fn run_example(servo_media: Arc<ServoMedia>) {
         )
         .expect("Failed to create ConstantSourceNode node");
 
-    let mut gain_options = GainNodeOptions::default();
-    gain_options.gain = 0.1;
+    let gain_options = GainNodeOptions { gain: 0.1 };
     let gain = context
-        .create_node(
-            AudioNodeInit::GainNode(gain_options.clone()),
-            Default::default(),
-        )
+        .create_node(AudioNodeInit::GainNode(gain_options), Default::default())
         .expect("Failed to create gain node");
 
     let osc = context
@@ -103,7 +96,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<servo_media_auto::Backend>();
+    ServoMedia::init::<crow::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

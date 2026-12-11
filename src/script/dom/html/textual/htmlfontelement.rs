@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
+use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
-use dom_struct::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
@@ -17,16 +17,16 @@ use style::values::computed::font::{
 };
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::HTMLFontElementBinding::HTMLFontElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, LayoutDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLFontElementBinding::HTMLFontElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
 
 #[dom_struct]
 pub(crate) struct HTMLFontElement {
@@ -91,7 +91,7 @@ impl HTMLFontElement {
     }
 }
 
-impl HTMLFontElementMethods<crate::DomTypeHolder> for HTMLFontElement {
+impl HTMLFontElementMethods<crate::script::DomTypeHolder> for HTMLFontElement {
     // https://html.spec.whatwg.org/multipage/#dom-font-color
     make_getter!(Color, "color");
 

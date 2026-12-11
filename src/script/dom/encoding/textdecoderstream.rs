@@ -4,24 +4,24 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use js::conversions::{FromJSValConvertible, ToJSValConvertible};
 use js::jsval::UndefinedValue;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::DomTypes;
-use crate::dom::bindings::codegen::Bindings::TextDecoderBinding;
-use crate::dom::bindings::codegen::Bindings::TextDecoderStreamBinding::TextDecoderStreamMethods;
-use crate::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::encoding::textdecodercommon::TextDecoderCommon;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::stream::transformstreamdefaultcontroller::TransformerType;
-use crate::dom::types::{TransformStream, TransformStreamDefaultController};
+use crate::script::DomTypes;
+use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding;
+use crate::script::dom::bindings::codegen::Bindings::TextDecoderStreamBinding::TextDecoderStreamMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::encoding::textdecodercommon::TextDecoderCommon;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::stream::transformstreamdefaultcontroller::TransformerType;
+use crate::script::dom::types::{TransformStream, TransformStreamDefaultController};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://encoding.spec.whatwg.org/#decode-and-enqueue-a-chunk>
 pub(crate) fn decode_and_enqueue_a_chunk(
@@ -139,7 +139,7 @@ impl TextDecoderStream {
     }
 }
 
-impl TextDecoderStreamMethods<crate::DomTypeHolder> for TextDecoderStream {
+impl TextDecoderStreamMethods<crate::script::DomTypeHolder> for TextDecoderStream {
     /// <https://encoding.spec.whatwg.org/#dom-textdecoderstream>
     fn Constructor(
         cx: &mut js::context::JSContext,
@@ -183,12 +183,12 @@ impl TextDecoderStreamMethods<crate::DomTypeHolder> for TextDecoderStream {
     }
 
     /// <https://streams.spec.whatwg.org/#dom-generictransformstream-readable>
-    fn Readable(&self) -> DomRoot<<crate::DomTypeHolder as DomTypes>::ReadableStream> {
+    fn Readable(&self) -> DomRoot<<crate::script::DomTypeHolder as DomTypes>::ReadableStream> {
         self.transform.get_readable()
     }
 
     /// <https://streams.spec.whatwg.org/#dom-generictransformstream-writable>
-    fn Writable(&self) -> DomRoot<<crate::DomTypeHolder as DomTypes>::WritableStream> {
+    fn Writable(&self) -> DomRoot<<crate::script::DomTypeHolder as DomTypes>::WritableStream> {
         self.transform.get_writable()
     }
 }

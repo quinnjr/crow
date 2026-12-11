@@ -145,7 +145,7 @@ pub unsafe extern "C" fn servo_webview_builder_set_url(
 ///   yet been freed nor passed to another API that takes ownership of
 ///   it.
 /// - `delegate` must uphold the safety requirements documented on the
-///    `ServoWebViewDelegate` type.
+///   `ServoWebViewDelegate` type.
 ///
 /// Servo copies the delegate's function pointers — they must remain
 /// valid for the lifetime of the `WebView` (or until a new delegate is set).
@@ -402,12 +402,12 @@ pub unsafe extern "C" fn servo_webview_load(webview: *mut WebView, url: *const c
 ///
 /// The callback receives:
 /// - `data`  : pointer to raw pixel data, or `NULL` on error. Data is in
-///             RGBA format with 4 bytes per pixel.
+///   RGBA format with 4 bytes per pixel.
 /// - `width` : image width in pixels or 0 on error.
 /// - `height`: image height in pixels or 0 on error.
 /// - `error` : error code represented by one of
-///             the `SERVO_SCREENSHOT_CAPTURE_ERROR_*` constants.
-///             Only valid when `data` is `NULL`.
+///   the `SERVO_SCREENSHOT_CAPTURE_ERROR_*` constants.
+///   Only valid when `data` is `NULL`.
 /// - `user_data`: the user data pointer that was passed to`servo_webview_take_screenshot`.
 ///
 /// The `data` pointer is valid only for the duration of the callback.

@@ -2,23 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::{
     SecurityPolicyViolationEventDisposition, SecurityPolicyViolationEventInit,
     SecurityPolicyViolationEventMethods,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::event::{Event, EventBubbles, EventCancelable, EventComposed};
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable, EventComposed};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 // https://w3c.github.io/webappsec-csp/#securitypolicyviolationevent
 #[dom_struct]
@@ -104,7 +104,9 @@ impl SecurityPolicyViolationEvent {
     }
 }
 
-impl SecurityPolicyViolationEventMethods<crate::DomTypeHolder> for SecurityPolicyViolationEvent {
+impl SecurityPolicyViolationEventMethods<crate::script::DomTypeHolder>
+    for SecurityPolicyViolationEvent
+{
     /// <https://w3c.github.io/webappsec-csp/#dom-securitypolicyviolationevent-securitypolicyviolationevent>
     fn Constructor(
         cx: &mut JSContext,

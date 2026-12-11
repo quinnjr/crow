@@ -11,6 +11,8 @@ mod tracing;
 
 mod broadcastchannel;
 mod browsingcontext;
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 mod constellation;
 mod constellation_webview;
 mod embedder;
@@ -25,11 +27,11 @@ mod screenshot_readiness_request;
 mod serviceworker;
 mod session_history;
 
-pub use crate::constellation::{Constellation, InitialConstellationState};
-pub use crate::embedder::ConstellationToEmbedderMsg;
-pub use crate::event_loop::EventLoop;
+pub use crate::constellation::constellation::{Constellation, InitialConstellationState};
+pub use crate::constellation::embedder::ConstellationToEmbedderMsg;
+pub use crate::constellation::event_loop::EventLoop;
 #[cfg(feature = "multiprocess")]
-pub use crate::event_loop::NewScriptEventLoopProcessInfo;
-pub use crate::logging::{FromEmbedderLogger, FromScriptLogger};
+pub use crate::constellation::event_loop::NewScriptEventLoopProcessInfo;
+pub use crate::constellation::logging::{FromEmbedderLogger, FromScriptLogger};
 #[cfg(feature = "multiprocess")]
-pub use crate::sandboxing::{UnprivilegedContent, content_process_sandbox_profile};
+pub use crate::constellation::sandboxing::{UnprivilegedContent, content_process_sandbox_profile};

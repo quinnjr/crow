@@ -19,41 +19,41 @@ use js::rust::HandleValue;
 use js::rust::wrappers2::{JS_ClearPendingException, JS_GetPendingException, JS_ParseJSON};
 use js::typedarray::{ArrayBufferU8, Uint8};
 use mime::{self, Mime};
-use net_traits::request::{
-    BodyChunkRequest, BodyChunkResponse, BodySource as NetBodySource, RequestBody,
-};
-use script_bindings::reflector::DomObject;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_constellation_traits::BlobImpl;
 use url::form_urlencoded;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_copy};
-use crate::dom::bindings::codegen::Bindings::BlobBinding::Blob_Binding::BlobMethods;
-use crate::dom::bindings::codegen::Bindings::FormDataBinding::FormDataMethods;
-use crate::dom::bindings::codegen::Bindings::XMLHttpRequestBinding::BodyInit;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::blob::{Blob, normalize_type_string};
-use crate::dom::encoding::textdecoderstream::TextDecoderStream;
-use crate::dom::file::File;
-use crate::dom::formdata::FormData;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlformelement::{encode_multipart_form_data, generate_boundary};
-use crate::dom::promise::Promise;
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::readablestream::{
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::constellation_traits::BlobImpl;
+use crate::net_traits::request::{
+    BodyChunkRequest, BodyChunkResponse, BodySource as NetBodySource, RequestBody,
+};
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_copy};
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::Blob_Binding::BlobMethods;
+use crate::script::dom::bindings::codegen::Bindings::FormDataBinding::FormDataMethods;
+use crate::script::dom::bindings::codegen::Bindings::XMLHttpRequestBinding::BodyInit;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::blob::{Blob, normalize_type_string};
+use crate::script::dom::encoding::textdecoderstream::TextDecoderStream;
+use crate::script::dom::file::File;
+use crate::script::dom::formdata::FormData;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlformelement::{encode_multipart_form_data, generate_boundary};
+use crate::script::dom::promise::Promise;
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::readablestream::{
     ReadableStream, get_read_promise_bytes, get_read_promise_done, pipe_through,
 };
-use crate::dom::urlsearchparams::URLSearchParams;
-use crate::fetch::mime_multipart::{Node, read_multipart_body};
-use crate::realms::enter_auto_realm;
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::dom::urlsearchparams::URLSearchParams;
+use crate::script::fetch::mime_multipart::{Node, read_multipart_body};
+use crate::script::realms::enter_auto_realm;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::reflector::DomObject;
 
 /// <https://fetch.spec.whatwg.org/#concept-body-clone>
 pub(crate) fn clone_body_stream_for_dom_body(
@@ -331,7 +331,7 @@ impl Callback for TransmitBodyPromiseHandler {
         };
 
         // Step 5.1 and 5.2, transmit chunk.
-        // Send the chunk to the body transmitter in net::http_loader::obtain_response.
+        // Send the chunk to the body transmitter in crate::net::http_loader::obtain_response.
         // TODO: queue a fetch task on request to process request body for request.
         let _ = self
             .bytes_sender

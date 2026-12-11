@@ -8,9 +8,7 @@ use std::sync::Arc;
 
 use app_units::Au;
 use bitflags::bitflags;
-use fonts::{ShapedTextSlice, TrailingWhiteSpace};
 use itertools::Either;
-use servo_base::text::Utf32CodeUnits;
 use style::Zero;
 use style::computed_values::position::T as Position;
 use style::values::computed::BaselineShift;
@@ -21,22 +19,24 @@ use unicode_bidi::{BidiInfo, Level};
 
 use super::inline_box::{InlineBoxContainerState, InlineBoxIdentifier, InlineBoxTreePathToken};
 use super::{InlineFormattingContextLayout, LineBlockSizes, line_height};
-use crate::cell::ArcRefCell;
-use crate::containing_block::ContainingBlock;
-use crate::flow::inline::text_run::{FontAndScriptInfo, SharedTextRunData};
-use crate::fragment_tree::{
+use crate::base::text::Utf32CodeUnits;
+use crate::fonts::{ShapedTextSlice, TrailingWhiteSpace};
+use crate::layout::cell::ArcRefCell;
+use crate::layout::containing_block::ContainingBlock;
+use crate::layout::flow::inline::text_run::{FontAndScriptInfo, SharedTextRunData};
+use crate::layout::fragment_tree::{
     BaseFragment, BaseFragmentInfo, BoxFragment, Fragment, FragmentAndLogicalRect,
     FragmentChildren, FragmentFlags, PhysicalBoxSides, TextFragment, WithLogicalRect,
 };
-use crate::geom::{LogicalRect, LogicalSides, LogicalVec2, PhysicalRect};
-use crate::positioned::{
+use crate::layout::geom::{LogicalRect, LogicalSides, LogicalVec2, PhysicalRect};
+use crate::layout::positioned::{
     AbsolutelyPositionedBox, PositioningContext, PositioningContextLength, StaticPositionRect,
     relative_adjustement,
 };
 
 pub(super) struct LineMetrics {
     /// The block offset of the line start in the containing
-    /// [`crate::flow::InlineFormattingContext`].
+    /// [`crate::layout::flow::InlineFormattingContext`].
     pub block_offset: Au,
 
     /// The block size of this line.

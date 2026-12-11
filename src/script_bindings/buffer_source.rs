@@ -33,9 +33,9 @@ use js::typedarray::{
     TypedArrayElementCreator,
 };
 
-use crate::codegen::GenericUnionTypes::ArrayBufferViewOrArrayBuffer;
-use crate::error::{Error, Fallible};
-use crate::trace::RootedTraceableBox;
+use crate::script_bindings::codegen::GenericUnionTypes::ArrayBufferViewOrArrayBuffer;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 pub(crate) type RootedTypedArray<T> = RootedTraceableBox<TypedArray<T, Box<Heap<*mut JSObject>>>>;
 

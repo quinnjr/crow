@@ -7,8 +7,8 @@
 // option. This file may not be copied, modified, or distributed
 // except according to those terms.
 
+use crow::script::test::area::{Area, Shape};
 use euclid::Point2D;
-use script::test::area::{Area, Shape};
 
 #[test]
 fn garbage_input() {

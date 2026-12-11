@@ -4,16 +4,16 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::VideoTrackBinding::VideoTrackMethods;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::videotracklist::VideoTrackList;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::VideoTrackBinding::VideoTrackMethods;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::videotracklist::VideoTrackList;
+use crate::script::dom::window::Window;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct VideoTrack {
@@ -88,7 +88,7 @@ impl VideoTrack {
     }
 }
 
-impl VideoTrackMethods<crate::DomTypeHolder> for VideoTrack {
+impl VideoTrackMethods<crate::script::DomTypeHolder> for VideoTrack {
     /// <https://html.spec.whatwg.org/multipage/#dom-videotrack-id>
     fn Id(&self) -> DOMString {
         self.id()

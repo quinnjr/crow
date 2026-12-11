@@ -5,7 +5,7 @@
 use std::rc::Rc;
 use std::str::FromStr;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::rust::HandleObject;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
@@ -15,16 +15,16 @@ use style::values::specified::border::BorderSideWidth;
 use style::values::specified::length::Size;
 use style::values::specified::{LengthPercentage, NoCalcLength};
 
-use crate::dom::bindings::codegen::Bindings::HTMLHRElementBinding::HTMLHRElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, LayoutDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLHRElementBinding::HTMLHRElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
 
 #[dom_struct]
 pub(crate) struct HTMLHRElement {
@@ -58,7 +58,7 @@ impl HTMLHRElement {
     }
 }
 
-impl HTMLHRElementMethods<crate::DomTypeHolder> for HTMLHRElement {
+impl HTMLHRElementMethods<crate::script::DomTypeHolder> for HTMLHRElement {
     // https://html.spec.whatwg.org/multipage/#dom-hr-align
     make_getter!(Align, "align");
 

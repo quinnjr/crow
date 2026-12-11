@@ -4,22 +4,22 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::context::JSContext;
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{CloneChildrenFlag, Node, NodeTraits};
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{CloneChildrenFlag, Node, NodeTraits};
 
 #[dom_struct]
 pub(crate) struct HTMLTemplateElement {
@@ -66,7 +66,7 @@ impl HTMLTemplateElement {
     }
 }
 
-impl HTMLTemplateElementMethods<crate::DomTypeHolder> for HTMLTemplateElement {
+impl HTMLTemplateElementMethods<crate::script::DomTypeHolder> for HTMLTemplateElement {
     // https://html.spec.whatwg.org/multipage/#dom-template-shadowrootmode
     make_enumerated_getter!(
         ShadowRootMode,

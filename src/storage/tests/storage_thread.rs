@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use profile::mem as profile_mem;
-use servo_base::generic_channel::{self, GenericSend};
-use storage_traits::StorageThreads;
-use storage_traits::cache_storage::CacheStorageThreadMessage;
-use storage_traits::client_storage::ClientStorageThreadMessage;
-use storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
-use storage_traits::webstorage_thread::WebStorageThreadMsg;
+use crow::base::generic_channel::{self, GenericSend};
+use crow::profile::mem as profile_mem;
+use crow::storage_traits::StorageThreads;
+use crow::storage_traits::cache_storage::CacheStorageThreadMessage;
+use crow::storage_traits::client_storage::ClientStorageThreadMessage;
+use crow::storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
+use crow::storage_traits::webstorage_thread::WebStorageThreadMsg;
 
 fn shutdown_storage_group(threads: &StorageThreads) {
     let (client_sender, client_receiver) = generic_channel::channel().unwrap();
@@ -19,11 +19,8 @@ fn shutdown_storage_group(threads: &StorageThreads) {
         .expect("failed to receive client storage exit ack");
 
     let (cache_sender, cache_receiver) = generic_channel::channel().unwrap();
-    GenericSend::send(
-        threads,
-        CacheStorageThreadMessage::Exit(cache_sender.into()),
-    )
-    .expect("failed to send cache storage exit");
+    GenericSend::send(threads, CacheStorageThreadMessage::Exit(cache_sender))
+        .expect("failed to send cache storage exit");
     cache_receiver
         .recv()
         .expect("failed to receive cache storage exit ack");
@@ -50,7 +47,7 @@ fn shutdown_storage_group(threads: &StorageThreads) {
 fn test_new_storage_threads_create_independent_groups() {
     let mem_profiler_chan = profile_mem::Profiler::create();
     let (private_storage_threads, public_storage_threads) =
-        storage::new_storage_threads(mem_profiler_chan, None, false);
+        crow::storage::new_storage_threads(mem_profiler_chan, None, false);
 
     shutdown_storage_group(&private_storage_threads);
     shutdown_storage_group(&public_storage_threads);

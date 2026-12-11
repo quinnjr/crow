@@ -2,9 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use rustc_hash::FxHashMap;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
+
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 
 #[derive(Debug, Default, MallocSizeOf)]
 pub(crate) struct IdMap {
@@ -90,7 +91,8 @@ mod test {
         use std::thread;
 
         use crossbeam_channel::unbounded;
-        use servo_base::id::{PipelineNamespace, PipelineNamespaceId};
+
+        use crate::base::id::{PipelineNamespace, PipelineNamespaceId};
 
         macro_rules! test_sequential_id_assignment {
             ($id_type:ident, $new_id_function:expr, $map_id_function:expr) => {
@@ -163,17 +165,17 @@ mod test {
 
         test_sequential_id_assignment!(
             DevtoolsBrowserId,
-            || WebViewId::new(servo_base::id::TEST_PAINTER_ID),
+            || WebViewId::new(crate::base::id::TEST_PAINTER_ID),
             |id_map: &mut IdMap, id| id_map.browser_id(id)
         );
         test_sequential_id_assignment!(
             DevtoolsBrowsingContextId,
-            || BrowsingContextId::new(),
+            BrowsingContextId::new,
             |id_map: &mut IdMap, id| id_map.browsing_context_id(id)
         );
         test_sequential_id_assignment!(
             DevtoolsOuterWindowId,
-            || PipelineId::new(),
+            PipelineId::new,
             |id_map: &mut IdMap, id| id_map.outer_window_id(id)
         );
     }

@@ -12,20 +12,20 @@
 use std::collections::HashMap;
 
 use atomic_refcell::AtomicRefCell;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::device::DeviceActor;
-use crate::actors::performance::PerformanceActor;
-use crate::actors::preference::PreferenceActor;
-use crate::actors::process::{ProcessActor, ProcessActorMsg};
-use crate::actors::tab::{TabDescriptorActor, TabDescriptorActorMsg};
-use crate::actors::worker::{WorkerTargetActor, WorkerTargetActorMsg};
-use crate::protocol::{ActorDescription, ClientRequest};
-use crate::{EmptyReplyMsg, StreamId};
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::device::DeviceActor;
+use crate::devtools::actors::performance::PerformanceActor;
+use crate::devtools::actors::preference::PreferenceActor;
+use crate::devtools::actors::process::{ProcessActor, ProcessActorMsg};
+use crate::devtools::actors::tab::{TabDescriptorActor, TabDescriptorActorMsg};
+use crate::devtools::actors::worker::{WorkerTargetActor, WorkerTargetActorMsg};
+use crate::devtools::protocol::{ActorDescription, ClientRequest};
+use crate::devtools::{EmptyReplyMsg, StreamId};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -6,35 +6,35 @@ use std::cell::Cell;
 use std::cmp::min;
 use std::collections::VecDeque;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{Heap, Type};
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue as SafeHandleValue, HandleValue};
 use js::typedarray::{ArrayBufferU8, ArrayBufferViewU8};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use super::readablestreambyobreader::ReadIntoRequest;
 use super::readablestreamdefaultreader::ReadRequest;
 use super::underlyingsourcecontainer::{UnderlyingSourceContainer, UnderlyingSourceType};
-use crate::dom::bindings::buffer_source::{
+use crate::script::dom::bindings::buffer_source::{
     Constructor, HeapBufferSource, byte_size, create_array_buffer_with_size,
     create_buffer_source_with_constructor,
 };
-use crate::dom::bindings::codegen::Bindings::ReadableByteStreamControllerBinding::ReadableByteStreamControllerMethods;
-use crate::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultControllerOrReadableByteStreamController as Controller;
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::dom::stream::readablestreambyobrequest::ReadableStreamBYOBRequest;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::ReadableByteStreamControllerBinding::ReadableByteStreamControllerMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultControllerOrReadableByteStreamController as Controller;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::dom::stream::readablestreambyobrequest::ReadableStreamBYOBRequest;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://streams.spec.whatwg.org/#readable-byte-stream-queue-entry>
 #[derive(JSTraceable, MallocSizeOf)]
@@ -1956,7 +1956,9 @@ impl ReadableByteStreamController {
     }
 }
 
-impl ReadableByteStreamControllerMethods<crate::DomTypeHolder> for ReadableByteStreamController {
+impl ReadableByteStreamControllerMethods<crate::script::DomTypeHolder>
+    for ReadableByteStreamController
+{
     /// <https://streams.spec.whatwg.org/#rbs-controller-byob-request>
     fn GetByobRequest(
         &self,

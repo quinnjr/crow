@@ -14,9 +14,9 @@ use style::shared_lock::SharedRwLock;
 use style::stylesheets::{AllowImportRules, CssRule, Origin, StylesheetContents, UrlExtraData};
 use stylo_atoms::Atom;
 
-use crate::css::stylesheet_loader::ElementStylesheetLoader;
-use crate::dom::node::NodeTraits;
-use crate::dom::types::HTMLElement;
+use crate::script::css::stylesheet_loader::ElementStylesheetLoader;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::types::HTMLElement;
 
 const MAX_LENGTH_OF_TEXT_INSERTED_INTO_TABLE: usize = 1024;
 const UNIQUE_OWNED: usize = 2;
@@ -105,7 +105,7 @@ impl StylesheetContentsCache {
                 },
                 Entry::Vacant(vacant_entry) => {
                     let contents = {
-                        let _span = profile_traits::trace_span!("ParseStylesheet").entered();
+                        let _span = crate::profile_traits::trace_span!("ParseStylesheet").entered();
                         StylesheetContents::from_str(
                             stylesheet_text,
                             url_data,

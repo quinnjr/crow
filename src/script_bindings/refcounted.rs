@@ -37,9 +37,9 @@ thread_local!(pub(super) static LIVE_DOM_REFERENCES: LiveDOMReferences =
     }
 );
 
-use crate::root::DomRoot;
-use crate::trace::trace_reflector;
-use crate::{DomObject, Reflector};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::trace::trace_reflector;
+use crate::script_bindings::{DomObject, Reflector};
 
 /// A pointer to a Rust DOM object that needs to be destroyed.
 #[derive(MallocSizeOf)]
@@ -200,7 +200,7 @@ fn remove_nulls<K: Eq + Hash + Clone, V>(table: &mut FxHashMap<K, Weak<V>>) {
     }
 }
 
-unsafe impl<T: DomObject> crate::JSTraceable for Trusted<T> {
+unsafe impl<T: DomObject> crate::script_bindings::JSTraceable for Trusted<T> {
     #[inline]
     unsafe fn trace(&self, _: *mut JSTracer) {
         // Do nothing

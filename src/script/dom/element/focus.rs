@@ -3,18 +3,18 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::{JSContext, NoGC};
-use script_bindings::codegen::GenericBindings::ElementBinding::ElementMethods;
-use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
-use script_bindings::codegen::InheritTypes::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use script_bindings::inheritance::Castable;
 use style::computed_values::visibility::T as Visibility;
 use style::values::computed::Overflow;
 use xml5ever::local_name;
 
-use crate::dom::Node;
-use crate::dom::bindings::root::UnrootedDom;
-use crate::dom::document::focus::FocusableAreaKind;
-use crate::dom::types::{Element, HTMLElement};
+use crate::script::dom::Node;
+use crate::script::dom::bindings::root::UnrootedDom;
+use crate::script::dom::document::focus::FocusableAreaKind;
+use crate::script::dom::types::{Element, HTMLElement};
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ElementMethods;
+use crate::script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script_bindings::codegen::InheritTypes::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
+use crate::script_bindings::inheritance::Castable;
 
 impl Element {
     /// <https://html.spec.whatwg.org/multipage/#focusable-area>

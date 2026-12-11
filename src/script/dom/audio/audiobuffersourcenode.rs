@@ -4,34 +4,34 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
-use servo_media::audio::buffer_source_node::{
+
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
+use crate::media::audio::buffer_source_node::{
     AudioBufferSourceNodeMessage, AudioBufferSourceNodeOptions,
 };
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::param::ParamType;
-
-use crate::conversions::ConvertWithCx;
-use crate::dom::audio::audiobuffer::AudioBuffer;
-use crate::dom::audio::audionode::AudioNode;
-use crate::dom::audio::audioparam::AudioParam;
-use crate::dom::audio::audioscheduledsourcenode::AudioScheduledSourceNode;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::AudioBufferSourceNodeBinding::{
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::param::ParamType;
+use crate::script::conversions::ConvertWithCx;
+use crate::script::dom::audio::audiobuffer::AudioBuffer;
+use crate::script::dom::audio::audionode::AudioNode;
+use crate::script::dom::audio::audioparam::AudioParam;
+use crate::script::dom::audio::audioscheduledsourcenode::AudioScheduledSourceNode;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::AudioBufferSourceNodeBinding::{
     AudioBufferSourceNodeMethods, AudioBufferSourceOptions,
 };
-use crate::dom::bindings::codegen::Bindings::AudioParamBinding::AutomationRate;
-use crate::dom::bindings::codegen::Bindings::AudioScheduledSourceNodeBinding::AudioScheduledSourceNodeMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::AudioParamBinding::AutomationRate;
+use crate::script::dom::bindings::codegen::Bindings::AudioScheduledSourceNodeBinding::AudioScheduledSourceNodeMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct AudioBufferSourceNode {
@@ -73,7 +73,7 @@ impl AudioBufferSourceNode {
     }
 }
 
-impl AudioBufferSourceNodeMethods<crate::DomTypeHolder> for AudioBufferSourceNode {
+impl AudioBufferSourceNodeMethods<crate::script::DomTypeHolder> for AudioBufferSourceNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-audiobuffersourcenode-audiobuffersourcenode>
     fn Constructor(
         cx: &mut JSContext,

@@ -7,20 +7,20 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use content_security_policy::Violation;
 use js::context::JSContext;
-use net_traits::request::RequestId;
-use net_traits::{
+
+use crate::net_traits::request::RequestId;
+use crate::net_traits::{
     BoxedFetchCallback, FetchMetadata, FetchResponseMsg, Metadata, NetworkError,
     ResourceFetchTiming, ResourceTimingType,
 };
-use servo_url::ServoUrl;
-
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performanceentry::PerformanceEntry;
-use crate::dom::performance::performanceresourcetiming::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performanceentry::PerformanceEntry;
+use crate::script::dom::performance::performanceresourcetiming::{
     InitiatorType, PerformanceResourceTiming,
 };
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::url::ServoUrl;
 
 pub(crate) trait ResourceTimingListener {
     fn resource_timing_information(&self) -> (InitiatorType, ServoUrl);

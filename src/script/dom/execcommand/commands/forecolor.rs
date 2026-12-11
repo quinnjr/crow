@@ -5,10 +5,10 @@
 use js::context::JSContext;
 use style::color::AbsoluteColor;
 
-use crate::dom::bindings::str::{DOMString, FromInputValueString};
-use crate::dom::document::Document;
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::selection::Selection;
+use crate::script::dom::bindings::str::{DOMString, FromInputValueString};
+use crate::script::dom::document::Document;
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::selection::Selection;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-forecolor-command>
 pub(crate) fn execute_forecolor_command(

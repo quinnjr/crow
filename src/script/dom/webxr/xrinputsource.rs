@@ -2,31 +2,31 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-#[cfg(feature = "gamepad")]
-use embedder_traits::GamepadSupportedHapticEffects;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::MutableHandleValue;
-#[cfg(feature = "gamepad")]
-use script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingType;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use webxr_api::{Handedness, InputFrame, InputId, InputSource, TargetRayMode};
 
-use crate::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
+#[cfg(feature = "gamepad")]
+use crate::embedder_traits::GamepadSupportedHapticEffects;
+use crate::script::dom::bindings::codegen::Bindings::XRInputSourceBinding::{
     XRHandedness, XRInputSourceMethods, XRTargetRayMode,
 };
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 #[cfg(feature = "gamepad")]
-use crate::dom::gamepad::Gamepad;
-use crate::dom::window::Window;
-use crate::dom::xrhand::XRHand;
-use crate::dom::xrsession::XRSession;
-use crate::dom::xrspace::XRSpace;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::gamepad::Gamepad;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrhand::XRHand;
+use crate::script::dom::xrsession::XRSession;
+use crate::script::dom::xrspace::XRSpace;
+use crate::script::realms::enter_auto_realm;
+#[cfg(feature = "gamepad")]
+use crate::script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingType;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{Handedness, InputFrame, InputId, InputSource, TargetRayMode};
 
 #[dom_struct]
 pub(crate) struct XRInputSource {
@@ -112,6 +112,7 @@ impl XRInputSource {
         &self.session
     }
 
+    #[cfg_attr(not(feature = "gamepad"), expect(unused_variables))]
     pub(crate) fn update_gamepad_state(&self, frame: InputFrame) {
         #[cfg(feature = "gamepad")]
         {
@@ -134,7 +135,7 @@ impl XRInputSource {
     }
 }
 
-impl XRInputSourceMethods<crate::DomTypeHolder> for XRInputSource {
+impl XRInputSourceMethods<crate::script::DomTypeHolder> for XRInputSource {
     /// <https://immersive-web.github.io/webxr/#dom-xrinputsource-handedness>
     fn Handedness(&self) -> XRHandedness {
         match self.info.handedness {

@@ -19,7 +19,7 @@ use std::rc::{Rc, Weak};
 use std::time::Instant;
 use std::{os, ptr};
 
-use background_hang_monitor_api::ScriptHangAnnotation;
+use crow_macros::MallocSizeOf;
 use js::context::JSContext;
 use js::gc::StackGCVector;
 use js::glue::{
@@ -51,53 +51,53 @@ use js::rust::{
     Handle, HandleObject as RustHandleObject, HandleValue, IntoHandle, ParentRuntime,
     Runtime as RustRuntime, Trace,
 };
-use malloc_size_of::MallocSizeOfOps;
-use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::path;
-use profile_traits::time::ProfilerCategory;
-use script_bindings::reflector::DomObject;
-use script_bindings::script_runtime::{mark_runtime_dead, runtime_is_alive, temp_cx};
-use script_bindings::settings_stack::run_a_script;
-use servo_config::opts::{self, DiagnosticsLoggingOption};
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::thread_state::{self, ThreadState};
 
-use crate::dom::bindings::codegen::Bindings::ResponseBinding::Response_Binding::ResponseMethods;
-use crate::dom::bindings::codegen::Bindings::ResponseBinding::ResponseType as DOMResponseType;
-use crate::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
-use crate::dom::bindings::conversions::{
+use crate::background_hang_monitor_api::ScriptHangAnnotation;
+use crate::config::opts::{self, DiagnosticsLoggingOption};
+use crate::config::pref;
+use crate::malloc_size_of::MallocSizeOfOps;
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::path;
+use crate::profile_traits::time::ProfilerCategory;
+use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::Response_Binding::ResponseMethods;
+use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::ResponseType as DOMResponseType;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
+use crate::script::dom::bindings::conversions::{
     get_dom_class, private_from_object, root_from_handleobject, root_from_object,
 };
-use crate::dom::bindings::error::{Error, report_pending_exception, throw_dom_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{
+use crate::script::dom::bindings::error::{Error, report_pending_exception, throw_dom_exception};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{
     LivePromiseReferences, Trusted, TrustedPromise, trace_refcounted_objects,
 };
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::trace_roots;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::DOM_CALLBACKS;
-use crate::dom::bindings::{principals, settings_stack};
-use crate::dom::console::{Console, stringify_handle_value};
-use crate::dom::csp::CspReporting;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::promiserejectionevent::PromiseRejectionEvent;
-use crate::dom::response::Response;
-use crate::dom::trustedtypes::trustedscript::TrustedScript;
-use crate::dom::window::Window;
-use crate::engine::handle::current_js_engine_handle;
-use crate::fetch::body::BodyMixin;
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::{JobQueue, job_queue_clear};
-use crate::scripting::script_module::EnsureModuleHooksInitialized;
-use crate::tasks::task_source::TaskSourceName;
-use crate::{DomTypeHolder, ScriptThread};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::trace_roots;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::DOM_CALLBACKS;
+use crate::script::dom::bindings::{principals, settings_stack};
+use crate::script::dom::console::{Console, stringify_handle_value};
+use crate::script::dom::csp::CspReporting;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::promiserejectionevent::PromiseRejectionEvent;
+use crate::script::dom::response::Response;
+use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
+use crate::script::dom::window::Window;
+use crate::script::engine::handle::current_js_engine_handle;
+use crate::script::fetch::body::BodyMixin;
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::{JobQueue, job_queue_clear};
+use crate::script::scripting::script_module::EnsureModuleHooksInitialized;
+use crate::script::tasks::task_source::TaskSourceName;
+use crate::script::{DomTypeHolder, ScriptThread};
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::script_runtime::{mark_runtime_dead, runtime_is_alive, temp_cx};
+use crate::script_bindings::settings_stack::run_a_script;
+use crate::url::ServoUrl;
 
 static SECURITY_CALLBACKS: JSSecurityCallbacks = JSSecurityCallbacks {
     contentSecurityPolicyAllows: Some(content_security_policy_allows),
@@ -878,7 +878,7 @@ impl Drop for Runtime {
         job_queue_clear(self.rt.cx_no_gc());
 
         LivePromiseReferences::destruct();
-        script_bindings::refcounted::LiveDOMReferences::destruct();
+        crate::script_bindings::refcounted::LiveDOMReferences::destruct();
         mark_runtime_dead();
     }
 }

@@ -6,9 +6,9 @@
 //!
 //! <https://wicg.github.io/entries-api/#algorithms>
 
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
-use crate::dom::filesystementry::FileSystemEntry;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
+use crate::script::dom::filesystementry::FileSystemEntry;
 
 /// <https://wicg.github.io/entries-api/#names-paths>
 /// A valid path is a sequence of '/' separated path segments,

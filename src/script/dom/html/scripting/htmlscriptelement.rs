@@ -11,71 +11,77 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use bytes::{Bytes, BytesMut};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::offthread::compile_to_stencil_offthread;
 use js::rust::HandleObject;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
-    CorsSettings, Destination, ParserMetadata, Referrer, RequestBuilder, RequestId,
-};
-use net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
-use pixels::CorsStatus;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::{DOMString, TracedDOMString};
-use script_bindings::trace::RootedTraceableBox;
-use servo_base::id::WebViewId;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::attr::AttrValue;
 use style::str::{HTML_SPACE_CHARACTERS, StaticStringVec};
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenListMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLScriptElementBinding::HTMLScriptElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::base::id::WebViewId;
+use crate::config::pref;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{
+    CorsSettings, Destination, ParserMetadata, Referrer, RequestBuilder, RequestId,
+};
+use crate::net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
+use crate::pixels::CorsStatus;
+use crate::script::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenListMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLScriptElementBinding::HTMLScriptElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     TrustedScriptOrString, TrustedScriptURLOrUSVString,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::csp::{CspReporting, GlobalCspReporting, InlineCheckType, Violation};
-use crate::dom::document::Document;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::csp::{CspReporting, GlobalCspReporting, InlineCheckType, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{
     AttributeMutation, Element, ElementCreator, cors_setting_for_element,
     cors_settings_attribute_credential_mode, referrer_policy_for_element,
     reflect_cross_origin_attribute, reflect_referrer_policy_attribute, set_cross_origin_attribute,
 };
-use crate::dom::event::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{ChildrenMutation, CloneChildrenFlag, Node, NodeTraits, UnbindContext};
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::trustedtypes::trustedscript::TrustedScript;
-use crate::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
-use crate::dom::window::Window;
-use crate::event_loop::document_loader::{LoadBlocker, LoadType};
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request_with_claim};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::runtime::script_runtime::IntroductionType;
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::import_map::{ImportMap, parse_an_import_map_string, register_import_map};
-use crate::scripting::script_execution::{
+use crate::script::dom::event::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
+    ChildrenMutation, CloneChildrenFlag, Node, NodeTraits, UnbindContext,
+};
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
+use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script::dom::window::Window;
+use crate::script::event_loop::document_loader::{LoadBlocker, LoadType};
+use crate::script::fetch::fetch::{
+    RequestWithGlobalScope, create_a_potential_cors_request_with_claim,
+};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::runtime::script_runtime::IntroductionType;
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::import_map::{
+    ImportMap, parse_an_import_map_string, register_import_map,
+};
+use crate::script::scripting::script_execution::{
     ClassicScript, RethrowErrors, ScriptOptions, fill_compile_options,
 };
-use crate::scripting::script_module::{
+use crate::script::scripting::script_module::{
     ModuleTree, fetch_an_external_module_script, fetch_inline_module_script,
 };
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct HTMLScriptElement {
@@ -119,6 +125,11 @@ pub(crate) struct HTMLScriptElement {
     /// `prepare`
     marked_as_render_blocking: Cell<bool>,
 
+    /// Whether `prepare` found a TypeScript type (see [`SCRIPT_TS_MIMES`]), so the classic
+    /// script is run by Spacey as TypeScript. It sits next to `marked_as_render_blocking`,
+    /// in what would otherwise be padding, so it doesn't grow the struct.
+    typescript: Cell<bool>,
+
     /// <https://html.spec.whatwg.org/multipage/#concept-script-result>
     result: DomRefCell<Option<TracedScriptResult>>,
 }
@@ -144,6 +155,7 @@ impl HTMLScriptElement {
             blocking: Default::default(),
             marked_as_render_blocking: Default::default(),
             result: DomRefCell::new(None),
+            typescript: Cell::new(false),
         }
     }
 
@@ -260,6 +272,38 @@ pub(crate) static SCRIPT_JS_MIMES: StaticStringVec = &[
     "text/x-ecmascript",
     "text/x-javascript",
 ];
+
+/// Script types that Crow runs as TypeScript classic scripts. They are not JavaScript MIME
+/// types, so they are only recognized when the `js_spacey_enabled` preference is set: only
+/// Spacey can erase the types. `script/typescript` is accepted as an alias.
+///
+/// Known limitation: Fetch still applies the JavaScript MIME checks to an external TypeScript
+/// script's response, so a `src` served as `video/mp2t` (a common `.ts` mapping) or with
+/// `X-Content-Type-Options: nosniff` is blocked.
+pub(crate) static SCRIPT_TS_MIMES: StaticStringVec = &[
+    "application/typescript",
+    "application/x-typescript",
+    "script/typescript",
+    "text/typescript",
+    "text/x-typescript",
+];
+
+/// The result of [`HTMLScriptElement::script_type`] for a script block's type string that is
+/// not "module" or "importmap": a classic script, flagged as TypeScript if it is one of
+/// [`SCRIPT_TS_MIMES`], or no script at all.
+fn classic_script_type(
+    is_a_javascript_mime: bool,
+    type_string: &str,
+) -> Option<(ScriptType, bool)> {
+    if is_a_javascript_mime {
+        return Some((ScriptType::Classic, false));
+    }
+    let is_a_typescript_mime = pref!(js_spacey_enabled) &&
+        SCRIPT_TS_MIMES
+            .iter()
+            .any(|mime| type_string.eq_ignore_ascii_case(mime));
+    is_a_typescript_mime.then_some((ScriptType::Classic, true))
+}
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum ScriptType {
@@ -419,11 +463,16 @@ impl FetchResponseListener for ClassicContext {
             ScriptOptions::MutedErrors,
             self.response_was_cors_cross_origin,
         );
+        script_options.set(ScriptOptions::TypeScript, elem.typescript.get());
 
         let fetch_options = self.fetch_options.clone();
 
         // Spacey does not compile scripts ahead of time, so it has no off-thread compilation.
-        if pref!(dom_script_asynch) && !pref!(js_spacey_enabled) {
+        // A TypeScript script is always run by Spacey, see `create_a_classic_script`.
+        if pref!(dom_script_asynch) &&
+            !pref!(js_spacey_enabled) &&
+            !script_options.contains(ScriptOptions::TypeScript)
+        {
             let options = fill_compile_options(
                 cx,
                 final_url.as_str(),
@@ -506,7 +555,7 @@ impl ResourceTimingListener for ClassicContext {
 }
 
 /// Steps 1-2 of <https://html.spec.whatwg.org/multipage/#fetch-a-classic-script>
-// This function is also used to prefetch a script in `script::dom::servoparser::prefetch`.
+// This function is also used to prefetch a script in `crate::script::dom::servoparser::prefetch`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn script_fetch_request(
     webview_id: WebViewId,
@@ -664,7 +713,7 @@ impl HTMLScriptElement {
             return;
         }
 
-        let Some(script_type) = self.script_type() else {
+        let Some((script_type, typescript)) = self.script_type() else {
             // Step 12. Otherwise, return. (No script is executed, and el's type is left as null.)
             return;
         };
@@ -679,6 +728,8 @@ impl HTMLScriptElement {
 
         // Step 14. Set el's already started to true.
         self.already_started.set(true);
+        // The type is fixed now, like el's type: later attribute changes do not affect it.
+        self.typescript.set(typescript);
 
         // Step 15. Set el's preparation-time document to its node document.
         let doc = self.owner_document();
@@ -908,11 +959,13 @@ impl HTMLScriptElement {
                 ScriptType::Classic => {
                     // Step 32.2.1 Let script be the result of creating a classic script
                     // using source text, settings object, base URL, and options.
+                    let mut script_options = ScriptOptions::empty();
+                    script_options.set(ScriptOptions::TypeScript, self.typescript.get());
                     let script = self.global().create_a_classic_script(
                         cx,
                         text,
                         base_url,
-                        ScriptOptions::empty(),
+                        script_options,
                         script_fetch_options,
                         introduction_type,
                         self.line_number as u32,
@@ -1100,7 +1153,10 @@ impl HTMLScriptElement {
     }
 
     /// <https://html.spec.whatwg.org/multipage/#prepare-a-script> Steps 8-12.
-    fn script_type(&self) -> Option<ScriptType> {
+    ///
+    /// Also returns whether a classic script's type string names TypeScript (see
+    /// [`SCRIPT_TS_MIMES`]), in which case Spacey runs it with its types erased.
+    fn script_type(&self) -> Option<(ScriptType, bool)> {
         let element = self.upcast::<Element>();
 
         let type_attr = element.get_attribute_string_ref(&local_name!("type"));
@@ -1112,9 +1168,11 @@ impl HTMLScriptElement {
             // el has no type attribute but it has a language attribute and that attribute's value
             // is the empty string; or el has neither a type attribute nor a language attribute,
             // then let the script block's type string for this script element be "text/javascript".
-            (Some(type_attribute), _) if type_attribute.is_empty() => Some(ScriptType::Classic),
-            (None, Some(lang)) if lang.is_empty() => Some(ScriptType::Classic),
-            (None, None) => Some(ScriptType::Classic),
+            (Some(type_attribute), _) if type_attribute.is_empty() => {
+                Some((ScriptType::Classic, false))
+            },
+            (None, Some(lang)) if lang.is_empty() => Some((ScriptType::Classic, false)),
+            (None, None) => Some((ScriptType::Classic, false)),
             // Otherwise, el has a non-empty language attribute; let the script block's type string
             // be the concatenation of "text/" and the value of el's language attribute.
             (None, Some(lang)) => {
@@ -1128,7 +1186,7 @@ impl HTMLScriptElement {
                     .iter()
                     .any(|mime| script_block_type_string.eq_ignore_ascii_case(mime));
 
-                is_a_javascript_mime.then_some(ScriptType::Classic)
+                classic_script_type(is_a_javascript_mime, &script_block_type_string)
             },
             // Otherwise, if el has a type attribute, then let the script block's type string be the
             // value of that attribute.
@@ -1136,13 +1194,13 @@ impl HTMLScriptElement {
                 // Step 10. Otherwise, if the script block's type string is an ASCII case-insensitive
                 // match for the string "module", then set el's type to "module".
                 if ty.eq_ignore_ascii_case("module") {
-                    return Some(ScriptType::Module);
+                    return Some((ScriptType::Module, false));
                 }
 
                 // Step 11. Otherwise, if the script block's type string is an ASCII case-insensitive
                 // match for the string "importmap", then set el's type to "importmap".
                 if ty.eq_ignore_ascii_case("importmap") {
-                    return Some(ScriptType::ImportMap);
+                    return Some((ScriptType::ImportMap, false));
                 }
 
                 let type_attr_value = ty.as_attr_ref().value();
@@ -1150,13 +1208,12 @@ impl HTMLScriptElement {
                 // Step 9. If the script block's type string is a JavaScript MIME type essence match,
                 // or el has a type attribute whose value with leading and trailing ASCII whitespace
                 // stripped is a JavaScript MIME type essence match, then set el's type to "classic".
-                let is_a_javascript_mime = SCRIPT_JS_MIMES.iter().any(|mime| {
-                    type_attr_value
-                        .trim_matches(HTML_SPACE_CHARACTERS)
-                        .eq_ignore_ascii_case(mime)
-                });
+                let type_string = type_attr_value.trim_matches(HTML_SPACE_CHARACTERS);
+                let is_a_javascript_mime = SCRIPT_JS_MIMES
+                    .iter()
+                    .any(|mime| type_string.eq_ignore_ascii_case(mime));
 
-                is_a_javascript_mime.then_some(ScriptType::Classic)
+                classic_script_type(is_a_javascript_mime, type_string)
             },
         }
     }
@@ -1268,7 +1325,7 @@ impl VirtualMethods for HTMLScriptElement {
     }
 }
 
-impl HTMLScriptElementMethods<crate::DomTypeHolder> for HTMLScriptElement {
+impl HTMLScriptElementMethods<crate::script::DomTypeHolder> for HTMLScriptElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-script-src>
     fn Src(&self) -> TrustedScriptURLOrUSVString {
         let element = self.upcast::<Element>();

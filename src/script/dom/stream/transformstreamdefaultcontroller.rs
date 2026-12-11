@@ -5,40 +5,42 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{ExceptionStackBehavior, Heap, JSObject};
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::callback::{ExceptionHandling, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::TransformStreamDefaultControllerBinding::TransformStreamDefaultControllerMethods;
-use crate::dom::bindings::codegen::Bindings::TransformerBinding::{
+use crate::script::dom::bindings::callback::{ExceptionHandling, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::TransformStreamDefaultControllerBinding::TransformStreamDefaultControllerMethods;
+use crate::script::dom::bindings::codegen::Bindings::TransformerBinding::{
     Transformer, TransformerCancelCallback, TransformerFlushCallback, TransformerTransformCallback,
 };
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::compressionstream::{
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::compressionstream::{
     CompressionStream, compress_and_enqueue_a_chunk, compress_flush_and_enqueue,
 };
-use crate::dom::decompressionstream::{
+use crate::script::dom::decompressionstream::{
     decompress_and_enqueue_a_chunk, decompress_flush_and_enqueue,
 };
-use crate::dom::encoding::textdecodercommon::TextDecoderCommon;
-use crate::dom::encoding::textdecoderstream::{decode_and_enqueue_a_chunk, flush_and_enqueue};
-use crate::dom::encoding::textencoderstream::{
+use crate::script::dom::encoding::textdecodercommon::TextDecoderCommon;
+use crate::script::dom::encoding::textdecoderstream::{
+    decode_and_enqueue_a_chunk, flush_and_enqueue,
+};
+use crate::script::dom::encoding::textencoderstream::{
     Encoder, encode_and_enqueue_a_chunk, encode_and_flush,
 };
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::types::{DecompressionStream, TransformStream};
-use crate::realms::enter_auto_realm;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::types::{DecompressionStream, TransformStream};
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::js::{JS_IsExceptionPending, JS_SetPendingException};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 impl js::gc::Rootable for TransformTransformPromiseRejection {}
 
@@ -675,7 +677,7 @@ impl TransformStreamDefaultController {
     }
 }
 
-impl TransformStreamDefaultControllerMethods<crate::DomTypeHolder>
+impl TransformStreamDefaultControllerMethods<crate::script::DomTypeHolder>
     for TransformStreamDefaultController
 {
     /// <https://streams.spec.whatwg.org/#ts-default-controller-desired-size>

@@ -4,29 +4,29 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue, MutableHandleValue};
-use script_bindings::interfaces::HasOrigin;
-use servo_base::generic_channel;
-use servo_base::id::PipelineId;
-use servo_constellation_traits::{
+
+use crate::base::generic_channel;
+use crate::base::id::PipelineId;
+use crate::constellation_traits::{
     RemoteFocusOperation, ScriptToConstellationMessage, StructuredSerializedData,
 };
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-
-use crate::dom::bindings::codegen::Bindings::DissimilarOriginWindowBinding;
-use crate::dom::bindings::codegen::Bindings::DissimilarOriginWindowBinding::DissimilarOriginWindowMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowPostMessageOptions;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::USVString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::location::Location;
-use crate::dom::windowproxy::WindowProxy;
+use crate::script::dom::bindings::codegen::Bindings::DissimilarOriginWindowBinding;
+use crate::script::dom::bindings::codegen::Bindings::DissimilarOriginWindowBinding::DissimilarOriginWindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowPostMessageOptions;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::location::Location;
+use crate::script::dom::windowproxy::WindowProxy;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 /// Represents a dissimilar-origin `Window` that exists in another script thread.
 ///
@@ -91,7 +91,7 @@ impl DissimilarOriginWindow {
             pipeline_id: PipelineId::new(),
             origin: opaque_origin.clone(),
         });
-        DissimilarOriginWindowBinding::Wrap::<crate::DomTypeHolder>(cx, &opaque_origin, win)
+        DissimilarOriginWindowBinding::Wrap::<crate::script::DomTypeHolder>(cx, &opaque_origin, win)
     }
 
     pub(crate) fn origin(&self) -> MutableOrigin {
@@ -107,7 +107,7 @@ impl DissimilarOriginWindow {
     }
 }
 
-impl DissimilarOriginWindowMethods<crate::DomTypeHolder> for DissimilarOriginWindow {
+impl DissimilarOriginWindowMethods<crate::script::DomTypeHolder> for DissimilarOriginWindow {
     /// <https://html.spec.whatwg.org/multipage/#dom-window>
     fn Window(&self) -> DomRoot<WindowProxy> {
         self.window_proxy()

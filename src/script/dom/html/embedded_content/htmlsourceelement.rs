@@ -4,27 +4,27 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use style::attr::AttrValue;
 
-use crate::dom::bindings::codegen::Bindings::HTMLSourceElementBinding::HTMLSourceElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot, Root};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::document::Document;
-use crate::dom::element::AttributeMutation;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::htmlmediaelement::HTMLMediaElement;
-use crate::dom::html::htmlpictureelement::HTMLPictureElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, Node, NodeDamage, UnbindContext};
-use crate::dom::{Element, MoveContext};
+use crate::script::dom::bindings::codegen::Bindings::HTMLSourceElementBinding::HTMLSourceElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot, Root};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::AttributeMutation;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
+use crate::script::dom::html::htmlpictureelement::HTMLPictureElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, Node, NodeDamage, UnbindContext};
+use crate::script::dom::{Element, MoveContext};
 
 #[dom_struct]
 pub(crate) struct HTMLSourceElement {
@@ -227,7 +227,7 @@ impl VirtualMethods for HTMLSourceElement {
     }
 }
 
-impl HTMLSourceElementMethods<crate::DomTypeHolder> for HTMLSourceElement {
+impl HTMLSourceElementMethods<crate::script::DomTypeHolder> for HTMLSourceElement {
     // https://html.spec.whatwg.org/multipage/#dom-source-src
     make_url_getter!(Src, "src");
 

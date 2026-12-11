@@ -8,13 +8,13 @@
 use std::hash::Hash;
 
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::DomObject;
-use script_bindings::structuredclone::{MarkedAsTransferableInIdl, StructuredData};
-use servo_base::id::NamespaceIndex;
 
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
+use crate::base::id::NamespaceIndex;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::structuredclone::{MarkedAsTransferableInIdl, StructuredData};
 
 pub(crate) trait Transferable: DomObject + MarkedAsTransferableInIdl
 where

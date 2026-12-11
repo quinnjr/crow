@@ -8,17 +8,7 @@
 use std::fmt;
 
 use atomic_refcell::AtomicRef;
-use layout_api::{
-    GenericLayoutData, HTMLCanvasData, HTMLMediaData, LayoutDataTrait, LayoutElement, LayoutNode,
-    LayoutNodeType, PseudoElementChain, SVGElementData, TextAreaSize, TrustedNodeAddress,
-};
-use net_traits::image_cache::Image;
-use pixels::ImageMetadata;
 use servo_arc::Arc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_base::text::{RangeAny, Utf32CodeUnits};
-use servo_url::ServoUrl;
 use style;
 use style::context::SharedStyleContext;
 use style::dom::{LayoutIterator, NodeInfo};
@@ -26,13 +16,23 @@ use style::properties::ComputedValues;
 use style::selector_parser::PseudoElement;
 
 use super::ServoLayoutElement;
-use crate::dom::bindings::root::LayoutDom;
-use crate::dom::element::Element;
-use crate::dom::layout_dom::NodeTypeIdWrapper;
-use crate::dom::node::{Node, NodeFlags};
-use crate::layout_dom::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::base::text::{RangeAny, Utf32CodeUnits};
+use crate::layout_api::{
+    GenericLayoutData, HTMLCanvasData, HTMLMediaData, LayoutDataTrait, LayoutElement, LayoutNode,
+    LayoutNodeType, PseudoElementChain, SVGElementData, TextAreaSize, TrustedNodeAddress,
+};
+use crate::net_traits::image_cache::Image;
+use crate::pixels::ImageMetadata;
+use crate::script::dom::bindings::root::LayoutDom;
+use crate::script::dom::element::Element;
+use crate::script::dom::layout_dom::NodeTypeIdWrapper;
+use crate::script::dom::node::{Node, NodeFlags};
+use crate::script::layout_dom::{
     ServoDangerousStyleNode, ServoLayoutDomTypeBundle, ServoLayoutNodeChildrenIterator,
 };
+use crate::url::ServoUrl;
 
 impl fmt::Debug for LayoutDom<'_, Node> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {

@@ -4,16 +4,16 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
     PermissionDescriptor, PermissionName, PermissionState, PermissionStatusMethods,
 };
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 // https://w3c.github.io/permissions/#permissionstatus
 #[dom_struct]
@@ -53,7 +53,7 @@ impl PermissionStatus {
     }
 }
 
-impl PermissionStatusMethods<crate::DomTypeHolder> for PermissionStatus {
+impl PermissionStatusMethods<crate::script::DomTypeHolder> for PermissionStatus {
     /// <https://w3c.github.io/permissions/#dom-permissionstatus-state>
     fn State(&self) -> PermissionState {
         self.state.get()

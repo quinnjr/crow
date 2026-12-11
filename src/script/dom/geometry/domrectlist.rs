@@ -1,15 +1,15 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::DOMRectListBinding::DOMRectListMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::domrect::DOMRect;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::DOMRectListBinding::DOMRectListMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::domrect::DOMRect;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct DOMRectList {
@@ -48,7 +48,7 @@ impl DOMRectList {
     }
 }
 
-impl DOMRectListMethods<crate::DomTypeHolder> for DOMRectList {
+impl DOMRectListMethods<crate::script::DomTypeHolder> for DOMRectList {
     /// <https://drafts.csswg.org/geometry/#DOMRectList>
     fn Item(&self, index: u32) -> Option<DomRoot<DOMRect>> {
         self.rects.borrow().get(index as usize).map(Dom::as_rooted)

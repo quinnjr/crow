@@ -6,21 +6,21 @@
 
 use backtrace::Backtrace;
 use js::context::{JSContext, NoGC};
-use layout_api::ReflowPhasesRun;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::domstring::DOMString;
-use script_bindings::root::DomRoot;
-use servo_base::Epoch;
 use time::Duration;
 
-use crate::dom::bindings::codegen::Bindings::ServoTestUtilsBinding::ServoTestUtilsMethods;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::layoutresult::LayoutResult;
-use crate::dom::types::AccessibilityUpdateResult;
+use crate::base::Epoch;
+use crate::layout_api::ReflowPhasesRun;
+use crate::script::dom::bindings::codegen::Bindings::ServoTestUtilsBinding::ServoTestUtilsMethods;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::layoutresult::LayoutResult;
+use crate::script::dom::types::AccessibilityUpdateResult;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::root::DomRoot;
 
 pub(crate) struct ServoTestUtils;
 
-impl ServoTestUtilsMethods<crate::DomTypeHolder> for ServoTestUtils {
+impl ServoTestUtilsMethods<crate::script::DomTypeHolder> for ServoTestUtils {
     fn AdvanceClock(no_gc: &NoGC, global: &GlobalScope, ms: i32) {
         global
             .as_window()

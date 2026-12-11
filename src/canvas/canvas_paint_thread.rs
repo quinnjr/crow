@@ -8,19 +8,19 @@ use std::{f32, thread};
 use crossbeam_channel::{Sender, select, unbounded};
 use euclid::default::{Rect, Size2D, Transform2D};
 use log::warn;
-use paint_api::CrossProcessPaintApi;
-use pixels::Snapshot;
-use profile_traits::mem::{
-    ProcessReports, ProfilerChan, Report, ReportsChan, perform_memory_report,
-};
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::GenericSender;
-use servo_base::{Epoch, generic_channel};
-use servo_canvas_traits::ConstellationCanvasMsg;
-use servo_canvas_traits::canvas::*;
 use webrender_api::ImageKey;
 
-use crate::canvas_data::*;
+use crate::base::generic_channel::GenericSender;
+use crate::base::{Epoch, generic_channel};
+use crate::canvas::canvas_data::*;
+use crate::canvas_traits::ConstellationCanvasMsg;
+use crate::canvas_traits::canvas::*;
+use crate::paint_api::CrossProcessPaintApi;
+use crate::pixels::Snapshot;
+use crate::profile_traits::mem::{
+    ProcessReports, ProfilerChan, Report, ReportsChan, perform_memory_report,
+};
 
 pub struct CanvasPaintThread {
     canvases: FxHashMap<CanvasId, Canvas>,
@@ -101,7 +101,7 @@ impl CanvasPaintThread {
         (create_sender, ipc_sender)
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn create_canvas(&mut self, size: Size2D<u64>) -> Option<CanvasId> {
         let canvas_id = self.next_canvas_id;
         self.next_canvas_id.0 += 1;
@@ -123,7 +123,7 @@ impl CanvasPaintThread {
         });
     }
 
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         skip_all,
         fields(message = message.to_string())
     )]
@@ -332,13 +332,13 @@ impl CanvasPaintThread {
 )]
 enum Canvas {
     #[cfg(feature = "vello")]
-    Vello(CanvasData<crate::vello_backend::VelloDrawTarget>),
-    VelloCPU(CanvasData<crate::vello_cpu_backend::VelloCPUDrawTarget>),
+    Vello(CanvasData<crate::canvas::vello_backend::VelloDrawTarget>),
+    VelloCPU(CanvasData<crate::canvas::vello_cpu_backend::VelloCPUDrawTarget>),
 }
 
 impl Canvas {
     fn new(size: Size2D<u64>, paint_api: CrossProcessPaintApi) -> Option<Self> {
-        match servo_config::pref!(dom_canvas_backend)
+        match crate::config::pref!(dom_canvas_backend)
             .to_lowercase()
             .as_str()
         {
@@ -351,7 +351,7 @@ impl Canvas {
     fn collect_memory_report(
         &self,
         canvas_id: CanvasId,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> Vec<Report> {
         match self {
             #[cfg(feature = "vello")]

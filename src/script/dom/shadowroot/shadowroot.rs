@@ -6,14 +6,14 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::serialize::TraversalScope;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::{DomRefCell, RefMut};
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::error::{ErrorResult, Fallible};
-use script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::cell::{DomRefCell, RefMut};
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::error::{ErrorResult, Fallible};
+use crate::script_bindings::reflector::reflect_dom_object;
 use servo_arc::Arc;
 use style::author_styles::AuthorStyles;
 use style::invalidation::element::restyle_hints::RestyleHint;
@@ -22,45 +22,45 @@ use style::stylesheets::Stylesheet;
 use style::stylist::{CascadeData, Stylist};
 use stylo_atoms::Atom;
 
-use crate::conversions::Convert;
-use crate::css::stylesheet_set::StylesheetSetRef;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::GetHTMLOptions;
-use crate::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::HTMLSlotElement_Binding::HTMLSlotElementMethods;
-use crate::dom::bindings::codegen::Bindings::SanitizerBinding::{
+use crate::script::conversions::Convert;
+use crate::script::css::stylesheet_set::StylesheetSetRef;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::GetHTMLOptions;
+use crate::script::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::HTMLSlotElement_Binding::HTMLSlotElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::SanitizerBinding::{
     SetHTMLOptions, SetHTMLUnsafeOptions,
 };
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::{
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::{
     ShadowRootMode, SlotAssignmentMode,
 };
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
     TrustedHTMLOrNullIsEmptyString, TrustedHTMLOrString,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssstylesheet::CSSStyleSheet;
-use crate::dom::css::stylesheetlist::{StyleSheetList, StyleSheetListOwner};
-use crate::dom::customelementregistry::CustomElementRegistry;
-use crate::dom::document::Document;
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::documentorshadowroot::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssstylesheet::CSSStyleSheet;
+use crate::script::dom::css::stylesheetlist::{StyleSheetList, StyleSheetListOwner};
+use crate::script::dom::customelementregistry::CustomElementRegistry;
+use crate::script::dom::document::Document;
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::documentorshadowroot::{
     DocumentOrShadowRoot, ServoStylesheetInDocument, StylesheetSource,
 };
-use crate::dom::element::Element;
-use crate::dom::html::htmlslotelement::HTMLSlotElement;
-use crate::dom::htmldetailselement::DetailsNameGroups;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::virtualmethods::{VirtualMethods, vtable_for};
-use crate::dom::node::{
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlslotelement::HTMLSlotElement;
+use crate::script::dom::htmldetailselement::DetailsNameGroups;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::virtualmethods::{VirtualMethods, vtable_for};
+use crate::script::dom::node::{
     BindContext, IsShadowTree, Node, NodeDamage, NodeFlags, NodeTraits, UnbindContext,
     VecPreOrderInsertionHelper,
 };
-use crate::dom::sanitizer::Sanitizer;
-use crate::dom::trustedtypes::trustedhtml::TrustedHTML;
-use crate::dom::types::EventTarget;
-use crate::dom::window::Window;
+use crate::script::dom::sanitizer::Sanitizer;
+use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
+use crate::script::dom::types::EventTarget;
+use crate::script::dom::window::Window;
 
 /// Whether a shadow root hosts an User Agent widget.
 #[derive(JSTraceable, MallocSizeOf, PartialEq)]
@@ -380,7 +380,7 @@ impl ShadowRoot {
     }
 }
 
-impl ShadowRootMethods<crate::DomTypeHolder> for ShadowRoot {
+impl ShadowRootMethods<crate::script::DomTypeHolder> for ShadowRoot {
     /// <https://html.spec.whatwg.org/multipage/#dom-document-activeelement>
     fn GetActiveElement(&self) -> Option<DomRoot<Element>> {
         self.document_or_shadow_root.active_element(self.upcast())
@@ -726,11 +726,11 @@ impl<'dom> LayoutDom<'dom, ShadowRoot> {
 }
 
 #[cfg(feature = "devtools")]
-impl Convert<devtools_traits::ShadowRootMode> for ShadowRootMode {
-    fn convert(self) -> devtools_traits::ShadowRootMode {
+impl Convert<crate::devtools_traits::ShadowRootMode> for ShadowRootMode {
+    fn convert(self) -> crate::devtools_traits::ShadowRootMode {
         match self {
-            ShadowRootMode::Open => devtools_traits::ShadowRootMode::Open,
-            ShadowRootMode::Closed => devtools_traits::ShadowRootMode::Closed,
+            ShadowRootMode::Open => crate::devtools_traits::ShadowRootMode::Open,
+            ShadowRootMode::Closed => crate::devtools_traits::ShadowRootMode::Closed,
         }
     }
 }

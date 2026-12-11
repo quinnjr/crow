@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use servo_arc::Arc;
 use style::shared_lock::{Locked, SharedRwLock, SharedRwLockReadGuard};
@@ -14,12 +14,12 @@ use super::cssrule::CSSRule;
 use super::cssrulelist::{CSSRuleList, RulesSource};
 use super::cssstylerule::CSSStyleRule;
 use super::cssstylesheet::CSSStyleSheet;
-use crate::dom::bindings::codegen::Bindings::CSSGroupingRuleBinding::CSSGroupingRuleMethods;
-use crate::dom::bindings::error::{ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::codegen::Bindings::CSSGroupingRuleBinding::CSSGroupingRuleMethods;
+use crate::script::dom::bindings::error::{ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
 
 #[dom_struct]
 pub(crate) struct CSSGroupingRule {
@@ -79,7 +79,7 @@ impl CSSGroupingRule {
     }
 }
 
-impl CSSGroupingRuleMethods<crate::DomTypeHolder> for CSSGroupingRule {
+impl CSSGroupingRuleMethods<crate::script::DomTypeHolder> for CSSGroupingRule {
     /// <https://drafts.csswg.org/cssom/#dom-cssgroupingrule-cssrules>
     fn CssRules(&self, cx: &mut JSContext) -> DomRoot<CSSRuleList> {
         // XXXManishearth check origin clean flag

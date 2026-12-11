@@ -5,15 +5,15 @@
 use js::context::JSContext;
 use js::jsapi::{GCReason, JS_GC};
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::TestUtilsBinding::TestUtilsMethods;
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::TestUtilsBinding::TestUtilsMethods;
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
 
 pub(crate) struct TestUtils;
 
-impl TestUtilsMethods<crate::DomTypeHolder> for TestUtils {
+impl TestUtilsMethods<crate::script::DomTypeHolder> for TestUtils {
     /// <https://testutils.spec.whatwg.org/#dom-testutils-gc>
     #[expect(unsafe_code)]
     fn Gc(cx: &mut JSContext, global: &GlobalScope) -> RootedPromise {

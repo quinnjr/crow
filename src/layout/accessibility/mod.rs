@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use layout_api::AccessibilityDamage;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script::layout_dom::ServoLayoutNode;
 use style::dom::OpaqueNode;
 
-use crate::display_list::StackingContextTree;
-use crate::layout_impl::LayoutThread;
+use crate::layout::display_list::StackingContextTree;
+use crate::layout::layout_impl::LayoutThread;
+use crate::layout_api::AccessibilityDamage;
+use crate::script::layout_dom::ServoLayoutNode;
 
 mod accessibility_node;
 mod accessibility_tree;

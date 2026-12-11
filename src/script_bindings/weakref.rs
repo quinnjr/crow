@@ -17,14 +17,14 @@ use std::{mem, ptr};
 
 use js::context::NoGC;
 use js::jsapi::JSTracer;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
-use crate::JSTraceable;
-use crate::codegen::PrototypeList::proto_id_to_id;
-use crate::conversions::IDLInterface;
-use crate::dom::UnrootedDom;
-use crate::reflector::DomObject;
-use crate::root::DomRoot;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::script_bindings::JSTraceable;
+use crate::script_bindings::codegen::PrototypeList::proto_id_to_id;
+use crate::script_bindings::conversions::IDLInterface;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::root::DomRoot;
 
 /// A weak reference to a JS-managed DOM object.
 #[derive(Clone)]

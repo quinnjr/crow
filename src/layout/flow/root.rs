@@ -3,12 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use app_units::Au;
+use crow_macros::MallocSizeOf;
 use euclid::Rect;
 use euclid::default::Size2D as UntypedSize2D;
-use layout_api::{AxesOverflow, LayoutElement, LayoutNode};
-use malloc_size_of_derive::MallocSizeOf;
-use paint_api::display_list::AxesScrollSensitivity;
-use script::layout_dom::ServoLayoutNode;
 use servo_arc::Arc as ServoArc;
 use style::context::SharedStyleContext;
 use style::logical_geometry::WritingMode;
@@ -16,19 +13,22 @@ use style::properties::ComputedValues;
 use style::values::computed::{Display as StyleDisplay, Overflow};
 use style_traits::CSSPixel;
 
-use crate::PropagatedBoxTreeData;
-use crate::cell::ArcRefCell;
-use crate::containing_block::DefiniteContainingBlock;
-use crate::context::LayoutContext;
-use crate::dom::{LayoutBox, NodeExt};
-use crate::dom_traversal::{Contents, NodeAndStyleInfo};
-use crate::flow::float::FloatBox;
-use crate::flow::{BlockContainer, BlockFormattingContext, BlockLevelBox};
-use crate::formatting_contexts::IndependentFormattingContext;
-use crate::fragment_tree::{FragmentFlags, FragmentTree};
-use crate::geom::{LogicalVec2, PhysicalSize};
-use crate::positioned::{AbsolutelyPositionedBox, PositioningContext};
-use crate::style_ext::Display;
+use crate::layout::PropagatedBoxTreeData;
+use crate::layout::cell::ArcRefCell;
+use crate::layout::containing_block::DefiniteContainingBlock;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{LayoutBox, NodeExt};
+use crate::layout::dom_traversal::{Contents, NodeAndStyleInfo};
+use crate::layout::flow::float::FloatBox;
+use crate::layout::flow::{BlockContainer, BlockFormattingContext, BlockLevelBox};
+use crate::layout::formatting_contexts::IndependentFormattingContext;
+use crate::layout::fragment_tree::{FragmentFlags, FragmentTree};
+use crate::layout::geom::{LogicalVec2, PhysicalSize};
+use crate::layout::positioned::{AbsolutelyPositionedBox, PositioningContext};
+use crate::layout::style_ext::Display;
+use crate::layout_api::{AxesOverflow, LayoutElement, LayoutNode};
+use crate::paint_api::display_list::AxesScrollSensitivity;
+use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(MallocSizeOf)]
 pub struct BoxTree {
@@ -42,7 +42,7 @@ pub struct BoxTree {
 }
 
 impl BoxTree {
-    #[servo_tracing::instrument(name = "Box Tree Construction", skip_all)]
+    #[crow_macros::instrument(name = "Box Tree Construction", skip_all)]
     pub(crate) fn construct(context: &LayoutContext, root_element: ServoLayoutNode<'_>) -> Self {
         let style_for_writing_mode =
             Self::writing_mode_source_style(&context.style_context, root_element);
@@ -271,7 +271,7 @@ fn construct_for_root_element(
 }
 
 impl BoxTree {
-    #[servo_tracing::instrument(name = "Fragment Tree Construction", skip_all)]
+    #[crow_macros::instrument(name = "Fragment Tree Construction", skip_all)]
     pub(crate) fn layout(
         &self,
         layout_context: &LayoutContext,

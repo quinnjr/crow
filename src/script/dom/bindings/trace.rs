@@ -39,16 +39,16 @@ pub(crate) use js::gc::Traceable as JSTraceable;
 use js::glue::{CallScriptTracer, CallStringTracer, CallValueTracer};
 use js::jsapi::{GCTraceKindToAscii, Heap, JSScript, JSString, JSTracer, TraceKind};
 use js::jsval::JSVal;
-use malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
 use rustc_hash::FxBuildHasher;
-pub(crate) use script_bindings::trace::*;
 
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::html::htmlmediaelement::HTMLMediaElementFetchContext;
-use crate::dom::srcset::SourceSet;
-use crate::dom::windowproxy::WindowProxyHandler;
-use crate::event_loop::script_thread::IncompleteParserContexts;
-use crate::runtime::script_runtime::StreamConsumer;
+use crate::malloc_size_of::{MallocConditionalSizeOf, MallocSizeOf, MallocSizeOfOps};
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElementFetchContext;
+use crate::script::dom::srcset::SourceSet;
+use crate::script::dom::windowproxy::WindowProxyHandler;
+use crate::script::event_loop::script_thread::IncompleteParserContexts;
+use crate::script::runtime::script_runtime::StreamConsumer;
+pub(crate) use crate::script_bindings::trace::*;
 
 /// Wrapper type for nop traceble
 ///

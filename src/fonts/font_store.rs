@@ -6,15 +6,16 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::Arc;
 
-use fonts_traits::{
-    FontDescriptor, FontFaceRuleInfo, FontIdentifier, FontTemplate, FontTemplateRef,
-    FontTemplateRefMethods, IsOblique, LowercaseFontFamilyName,
-};
+use crow_macros::MallocSizeOf;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::RwLock;
 use servo_arc::Arc as ServoArc;
 use style::values::computed::{FontStyle, FontWeight};
+
+use crate::fonts_traits::{
+    FontDescriptor, FontFaceRuleInfo, FontIdentifier, FontTemplate, FontTemplateRef,
+    FontTemplateRefMethods, IsOblique, LowercaseFontFamilyName,
+};
 
 #[derive(Default, MallocSizeOf)]
 pub(crate) struct FontStore {

@@ -4,28 +4,28 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
-use embedder_traits::{DualRumbleEffectParams, EmbedderMsg, GamepadSupportedHapticEffects};
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::MutableHandleValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel::GenericCallback;
 
-use crate::dom::bindings::codegen::Bindings::GamepadHapticActuatorBinding::{
+use crate::base::generic_channel::GenericCallback;
+use crate::embedder_traits::{DualRumbleEffectParams, EmbedderMsg, GamepadSupportedHapticEffects};
+use crate::script::dom::bindings::codegen::Bindings::GamepadHapticActuatorBinding::{
     GamepadEffectParameters, GamepadHapticActuatorMethods, GamepadHapticEffectType,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::window::Window;
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::window::Window;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 struct HapticEffectListener {
     task_source: SendableTaskSource,
@@ -112,7 +112,7 @@ impl GamepadHapticActuator {
     }
 }
 
-impl GamepadHapticActuatorMethods<crate::DomTypeHolder> for GamepadHapticActuator {
+impl GamepadHapticActuatorMethods<crate::script::DomTypeHolder> for GamepadHapticActuator {
     /// <https://www.w3.org/TR/gamepad/#dom-gamepadhapticactuator-effects>
     fn Effects(&self, cx: &mut JSContext, retval: MutableHandleValue) {
         to_frozen_array(cx, self.effects.as_slice(), retval)
@@ -244,7 +244,7 @@ impl GamepadHapticActuatorMethods<crate::DomTypeHolder> for GamepadHapticActuato
         let event = EmbedderMsg::PlayGamepadHapticEffect(
             document.webview_id(),
             self.gamepad_index as usize,
-            embedder_traits::GamepadHapticEffectType::DualRumble(params),
+            crate::embedder_traits::GamepadHapticEffectType::DualRumble(params),
             callback,
         );
         self.global().as_window().send_to_embedder(event);

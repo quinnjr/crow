@@ -4,19 +4,19 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::weakref::WeakRef;
-use servo_canvas_traits::webgl::WebGLError::*;
-use servo_canvas_traits::webgl::{WebGLCommand, WebGLSamplerId, webgl_channel};
 
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::webgl::webglobject::WebGLObject;
-use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
-use crate::dom::webglrenderingcontext::capture_webgl_backtrace;
+use crate::canvas_traits::webgl::WebGLError::*;
+use crate::canvas_traits::webgl::{WebGLCommand, WebGLSamplerId, webgl_channel};
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::webgl::webglobject::WebGLObject;
+use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script::dom::webglrenderingcontext::capture_webgl_backtrace;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::weakref::WeakRef;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableWebGLSampler {
@@ -149,7 +149,7 @@ impl WebGLSampler {
         &self,
         context: &WebGLRenderingContext,
         unit: u32,
-    ) -> Result<(), servo_canvas_traits::webgl::WebGLError> {
+    ) -> Result<(), crate::canvas_traits::webgl::WebGLError> {
         if !self.is_valid() {
             return Err(InvalidOperation);
         }
@@ -162,7 +162,7 @@ impl WebGLSampler {
         context: &WebGLRenderingContext,
         pname: u32,
         value: WebGLSamplerValue,
-    ) -> Result<(), servo_canvas_traits::webgl::WebGLError> {
+    ) -> Result<(), crate::canvas_traits::webgl::WebGLError> {
         if !self.is_valid() {
             return Err(InvalidOperation);
         }
@@ -185,7 +185,7 @@ impl WebGLSampler {
         &self,
         context: &WebGLRenderingContext,
         pname: u32,
-    ) -> Result<WebGLSamplerValue, servo_canvas_traits::webgl::WebGLError> {
+    ) -> Result<WebGLSamplerValue, crate::canvas_traits::webgl::WebGLError> {
         if !self.is_valid() {
             return Err(InvalidOperation);
         }

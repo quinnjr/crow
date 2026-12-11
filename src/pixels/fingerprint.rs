@@ -41,7 +41,7 @@
 //! read back as blank, and alpha is only changed when it is neither 0 nor the
 //! maximum, so transparency and opacity checks keep working.
 
-use crate::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 
 /// About one pixel in `1 << FLIP_DENSITY_SHIFT` is perturbed.
 const FLIP_DENSITY_SHIFT: u32 = 4;
@@ -592,7 +592,7 @@ mod test {
     use super::{
         FingerprintProtection, NoiseLayout, add_fingerprint_noise, text_metrics_noise_scale,
     };
-    use crate::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
+    use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 
     fn noise(bytes: &mut [u8], key: u64) {
         add_fingerprint_noise(bytes, NoiseLayout::RGBA8, key);
@@ -667,7 +667,7 @@ mod test {
     fn clip_handles_the_most_negative_origin() {
         use euclid::default::{Point2D, Size2D};
         assert_eq!(
-            crate::clip(
+            crate::pixels::clip(
                 Point2D::new(i32::MIN, i32::MIN),
                 Size2D::new(1, 1),
                 Size2D::new(4, 4)

@@ -5,20 +5,20 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use embedder_traits::{InputEventId, PaintHitTestResult, Scroll, TouchEventType, TouchId};
 use euclid::{Point2D, Scale, Vector2D};
 use log::{debug, error, warn};
-use paint_api::display_list::{ScrollType, TouchAction};
 use rustc_hash::{FxHashMap, FxHashSet};
-use servo_base::id::WebViewId;
 use style_traits::CSSPixel;
 use webrender_api::units::{DevicePixel, DevicePoint, DeviceVector2D};
 
 use self::TouchSequenceState::*;
-use crate::paint::RepaintReason;
-use crate::painter::Painter;
-use crate::refresh_driver::{BaseRefreshDriver, RefreshDriverObserver};
-use crate::webview_renderer::{ScrollEvent, ScrollZoomEvent, WebViewRenderer};
+use crate::base::id::WebViewId;
+use crate::embedder_traits::{InputEventId, PaintHitTestResult, Scroll, TouchEventType, TouchId};
+use crate::paint::paint::RepaintReason;
+use crate::paint::painter::Painter;
+use crate::paint::refresh_driver::{BaseRefreshDriver, RefreshDriverObserver};
+use crate::paint::webview_renderer::{ScrollEvent, ScrollZoomEvent, WebViewRenderer};
+use crate::paint_api::display_list::{ScrollType, TouchAction};
 
 /// An ID for a sequence of touch events between a `Down` and the `Up` or `Cancel` event.
 /// The ID is the same for all events between `Down` and `Up` or `Cancel`
@@ -487,7 +487,7 @@ impl TouchHandler {
             // TODO: Probably we should multiply with the current refresh rate (and divide on each frame)
             // or save a timestamp to account for a potentially changing display refresh rate.
             *velocity *= FLING_SCALING_FACTOR;
-            let _span = profile_traits::info_span!(
+            let _span = crate::profile_traits::info_span!(
                 "TouchHandler::Flinging",
                 velocity = ?velocity,
             )
@@ -511,7 +511,7 @@ impl TouchHandler {
         let Flinging { .. } = touch_sequence.state else {
             return;
         };
-        let _span = profile_traits::info_span!("TouchHandler::FlingEnd").entered();
+        let _span = crate::profile_traits::info_span!("TouchHandler::FlingEnd").entered();
         debug!("Stopping flinging in touch sequence {current_sequence_id:?}");
         touch_sequence.state = Finished;
         // If we were flinging previously, there could still be a touch_up event result
@@ -570,7 +570,7 @@ impl TouchHandler {
                 } else if delta.x.abs() > TOUCH_PAN_MIN_SCREEN_PX * scale ||
                     delta.y.abs() > TOUCH_PAN_MIN_SCREEN_PX * scale
                 {
-                    let _span = profile_traits::info_span!(
+                    let _span = crate::profile_traits::info_span!(
                         "TouchHandler::ScrollBegin",
                         delta = ?delta,
                     )
@@ -684,7 +684,7 @@ impl TouchHandler {
                 if policy == PanPolicy::NoScroll {
                     touch_sequence.state = Finished;
                 } else if velocity.length().abs() >= FLING_MIN_SCREEN_PX {
-                    let _span = profile_traits::info_span!(
+                    let _span = crate::profile_traits::info_span!(
                         "TouchHandler::FlingStart",
                         velocity = ?velocity,
                     )
@@ -710,7 +710,8 @@ impl TouchHandler {
                         TouchMoveAllowed::Prevented => touch_sequence.state = Finished,
                     }
                 } else {
-                    let _span = profile_traits::info_span!("TouchHandler::ScrollEnd").entered();
+                    let _span =
+                        crate::profile_traits::info_span!("TouchHandler::ScrollEnd").entered();
                     touch_sequence.state = Finished;
                 }
             },

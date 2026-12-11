@@ -49,8 +49,8 @@ fn main() {
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR should be set by cargo"));
 
     // Re-run the build script whenever any crate in the workspace changes
-    // since `cargo cinstall` depends on `servo_capi` and transitive deps
-    // like `servo`, `script`, etc. A better approach would be to use Cargo's
+    // since `cargo cinstall` depends on `crow_capi` and transitive deps
+    // like `crow` A better approach would be to use Cargo's
     // [artifact dependencies][1] once that feature is stabilized.
     // [1]: https://doc.rust-lang.org/nightly/cargo/reference/unstable.html#artifact-dependencies
     let root_dir = crate_dir.parent().unwrap().parent().unwrap();
@@ -70,7 +70,7 @@ fn main() {
     let root = crate_dir
         .parent()
         .and_then(|p| p.parent())
-        .expect("servo_capi_tests is not under workspace root");
+        .expect("crow_capi_tests is not under workspace root");
 
     // This build script is about to execute a nested cargo instance. The outer cargo
     // instance that is running the current build script is already holding a lock
@@ -78,26 +78,33 @@ fn main() {
     // directory for `cargo cinstall` to use.
     //
     // NOTE: This is deliberately not inside `OUT_DIR` to avoid hitting the MAX_PATH
-    // limit on Windows when building mozangle.
-    let cinstall_target_dir = root.join("target").join("cinstall");
+    // limit on Windows when building mozangle. It goes in the target directory
+    // of this build, wherever CARGO_TARGET_DIR or --target-dir put it: that is
+    // the ancestor of OUT_DIR where cargo writes its CACHEDIR.TAG.
+    let cinstall_target_dir = out_dir
+        .ancestors()
+        .find(|dir| dir.join("CACHEDIR.TAG").is_file())
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| root.join("target"))
+        .join("cinstall");
     eprintln!(
-        "Running: cargo cinstall -p servo-capi --target {target} --profile {profile_name} --target-dir {} --destdir {} --prefix /",
+        "Running: cargo cinstall -p crow-capi --target {target} --profile {profile_name} --target-dir {} --destdir {} --prefix /",
         cinstall_target_dir.display(),
         out_dir.display()
     );
 
-    // Run `cargo cinstall` to build and install servo_capi library and headers into OUT_DIR.
+    // Run `cargo cinstall` to build and install the crow_capi library and headers into OUT_DIR.
     let cinstall_status = Command::new("cargo")
-        .current_dir(&root)
-        .args(["cinstall", "-p", "servo-capi"])
+        .current_dir(root)
+        .args(["cinstall", "-p", "crow-capi"])
         .args(["--target", &target])
         .args(["--profile", profile_name])
         .args(["--library-type", "cdylib"])
         .args(["--target-dir".as_ref(), cinstall_target_dir.as_os_str()])
         .args(["--destdir".as_ref(), out_dir.as_os_str()])
         .args(["--prefix", "/"])
-        // `--meson-paths` is needed to ensure importlib is `servo_capi.lib`
-        // instead of `servo_capi.dll.lib`
+        // `--meson-paths` is needed to ensure importlib is `crow_capi.lib`
+        // instead of `crow_capi.dll.lib`
         .arg("--meson-paths")
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
@@ -144,7 +151,7 @@ fn main() {
         let copied = if search_dir.exists() {
             ["libEGL.dll", "libGLESv2.dll"]
                 .iter()
-                .all(|dll_name| find_and_copy_dll(dll_name, &search_dir, &test_binary_dir))
+                .all(|dll_name| find_and_copy_dll(dll_name, &search_dir, test_binary_dir))
         } else {
             panic!("cargo cinstall's build directory not found");
         };
@@ -157,10 +164,10 @@ fn main() {
     // Link the test code with the C FFI cdylib.
     let lib_dir = out_dir.join("lib");
     println!("cargo:rustc-link-search=native={}", lib_dir.display());
-    println!("cargo:rustc-link-lib=dylib=servo_capi");
+    println!("cargo:rustc-link-lib=dylib=crow_capi");
 
-    // cargo cinstall installs headers under "<prefix>/include/servo".
-    // See [package.metadata.capi.header] in servo_capi/Cargo.toml.
+    // cargo cinstall installs headers under "<prefix>/include/crow".
+    // See [package.metadata.capi.header] in ffi/capi/Cargo.toml.
     let include_dir = out_dir.join("include");
     cc::Build::new()
         .file(crate_dir.join("c").join("test_api.c"))

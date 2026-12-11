@@ -2,15 +2,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 use std::rc::Rc;
 
+use crow::config::opts;
+use crow::net::test_util::{make_body, make_server};
 use crow::{JSValue, WebViewBuilder};
 use http::{HeaderName, HeaderValue};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::test_util::{make_body, make_server};
-use servo_config::opts;
 
 #[expect(dead_code)]
 mod common;
@@ -20,9 +24,11 @@ use common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 #[test]
 fn test_unminify_script() {
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut opts = opts::Opts::default();
-        opts.unminify_js = true;
-        opts.temporary_storage = true;
+        let opts = opts::Opts {
+            unminify_js: true,
+            temporary_storage: true,
+            ..opts::Opts::default()
+        };
         builder.opts(opts)
     });
 

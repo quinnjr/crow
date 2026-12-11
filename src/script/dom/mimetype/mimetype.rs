@@ -2,20 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-use script_bindings::reflector::Reflector;
+use crow_macros::dom_struct;
 
-use crate::dom::bindings::codegen::Bindings::MimeTypeBinding::MimeTypeMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::plugin::Plugin;
+use crate::script::dom::bindings::codegen::Bindings::MimeTypeBinding::MimeTypeMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::plugin::Plugin;
+use crate::script_bindings::reflector::Reflector;
 
 #[dom_struct]
 pub(crate) struct MimeType {
     reflector_: Reflector,
 }
 
-impl MimeTypeMethods<crate::DomTypeHolder> for MimeType {
+impl MimeTypeMethods<crate::script::DomTypeHolder> for MimeType {
     /// <https://html.spec.whatwg.org/multipage/#dom-mimetype-type>
     fn Type(&self) -> DOMString {
         unreachable!()

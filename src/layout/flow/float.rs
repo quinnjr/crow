@@ -12,8 +12,8 @@ use std::mem;
 use std::ops::Range;
 
 use app_units::{Au, MAX_AU, MIN_AU};
+use crow_macros::MallocSizeOf;
 use euclid::num::Zero;
-use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc;
 use style::computed_values::float::T as FloatProperty;
 use style::computed_values::position::T as Position;
@@ -21,15 +21,15 @@ use style::logical_geometry::WritingMode;
 use style::properties::ComputedValues;
 use style::values::computed::Clear as StyleClear;
 
-use crate::PropagatedBoxTreeData;
-use crate::containing_block::ContainingBlock;
-use crate::context::LayoutContext;
-use crate::dom_traversal::{Contents, NodeAndStyleInfo};
-use crate::formatting_contexts::IndependentFormattingContext;
-use crate::fragment_tree::{BoxFragment, CollapsedMargin, WithLogicalRect};
-use crate::geom::{LogicalRect, LogicalSides, LogicalVec2};
-use crate::positioned::{PositioningContext, relative_adjustement};
-use crate::style_ext::{DisplayInside, PaddingBorderMargin};
+use crate::layout::PropagatedBoxTreeData;
+use crate::layout::containing_block::ContainingBlock;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom_traversal::{Contents, NodeAndStyleInfo};
+use crate::layout::formatting_contexts::IndependentFormattingContext;
+use crate::layout::fragment_tree::{BoxFragment, CollapsedMargin, WithLogicalRect};
+use crate::layout::geom::{LogicalRect, LogicalSides, LogicalVec2};
+use crate::layout::positioned::{PositioningContext, relative_adjustement};
+use crate::layout::style_ext::{DisplayInside, PaddingBorderMargin};
 
 /// A floating box.
 #[derive(Debug, MallocSizeOf)]

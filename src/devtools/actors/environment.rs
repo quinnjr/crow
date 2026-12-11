@@ -5,15 +5,15 @@
 use std::collections::HashMap;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::{DebuggerValue, EnvironmentInfo};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::actor::{Actor, ActorEncode, ActorRegistry, new_actor_name};
-use crate::actors::console::ConsoleActor;
-use crate::actors::object::ObjectPropertyDescriptor;
-use crate::debugger_value_to_json;
+use crate::devtools::actor::{Actor, ActorEncode, ActorRegistry, new_actor_name};
+use crate::devtools::actors::console::ConsoleActor;
+use crate::devtools::actors::object::ObjectPropertyDescriptor;
+use crate::devtools::debugger_value_to_json;
+use crate::devtools_traits::{DebuggerValue, EnvironmentInfo};
 
 #[derive(Serialize)]
 struct EnvironmentBindings {

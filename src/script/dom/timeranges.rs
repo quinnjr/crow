@@ -4,15 +4,15 @@
 
 use std::fmt;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::TimeRangesBinding::TimeRangesMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::TimeRangesBinding::TimeRangesMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(Clone, JSTraceable, MallocSizeOf)]
 struct TimeRange {
@@ -149,7 +149,7 @@ impl TimeRanges {
     }
 }
 
-impl TimeRangesMethods<crate::DomTypeHolder> for TimeRanges {
+impl TimeRangesMethods<crate::script::DomTypeHolder> for TimeRanges {
     /// <https://html.spec.whatwg.org/multipage/#dom-timeranges-length>
     fn Length(&self) -> u32 {
         self.ranges.len()

@@ -14,28 +14,9 @@ use cssparser::Parser;
 use cssparser::color::clamp_unit_f32;
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use euclid::{Vector2D, vec2};
-use fonts::{
-    FontBaseline, FontContext, FontGroup, FontIdentifier, FontMetrics, FontRef, ShapingFlags,
-    ShapingOptions,
-};
 use icu_locale_core::LanguageIdentifier;
 use js::context::JSContext;
-use net_traits::image_cache::{ImageCache, ImageResponse};
-use net_traits::request::CorsSettings;
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat, stable_fingerprint_hash};
-use script_bindings::cell::DomRefCell;
 use servo_arc::Arc as ServoArc;
-use servo_base::generic_channel::GenericBufferedSender;
-use servo_base::{Epoch, generic_channel};
-use servo_canvas_traits::canvas::{
-    CanvasCommand, CanvasFont, CanvasId, CanvasMsg, CompositionOptions, CompositionOrBlending,
-    FillOrStrokeStyle, FillRule, GlyphAndPosition, LineCapStyle, LineJoinStyle, LineOptions,
-    LinearGradientStyle, Path, RadialGradientStyle, RangeError, RepetitionStyle, RoundRectRadius,
-    ShadowOptions, TextRun,
-};
-use servo_config::pref;
-use servo_constellation_traits::ScriptToConstellationMessage;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
 use style::computed_values::font_variant_position::T as FontVariantPosition;
 use style::context::QuirksMode;
@@ -58,39 +39,62 @@ use style_traits::{CssWriter, ParsingMode};
 use unicode_script::Script;
 use webrender_api::ImageKey;
 
-use crate::canvas_context::{CanvasContext, OffscreenRenderingContext, RenderingContext};
-use crate::conversions::Convert;
-use crate::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
+use crate::base::generic_channel::GenericBufferedSender;
+use crate::base::{Epoch, generic_channel};
+use crate::canvas_traits::canvas::{
+    CanvasCommand, CanvasFont, CanvasId, CanvasMsg, CompositionOptions, CompositionOrBlending,
+    FillOrStrokeStyle, FillRule, GlyphAndPosition, LineCapStyle, LineJoinStyle, LineOptions,
+    LinearGradientStyle, Path, RadialGradientStyle, RangeError, RepetitionStyle, RoundRectRadius,
+    ShadowOptions, TextRun,
+};
+use crate::config::pref;
+use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::fonts::{
+    FontBaseline, FontContext, FontGroup, FontIdentifier, FontMetrics, FontRef, ShapingFlags,
+    ShapingOptions,
+};
+use crate::net_traits::image_cache::{ImageCache, ImageResponse};
+use crate::net_traits::request::CorsSettings;
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat, stable_fingerprint_hash};
+use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext, RenderingContext};
+use crate::script::conversions::Convert;
+use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
     CanvasDirection, CanvasFillRule, CanvasImageSource, CanvasLineCap, CanvasLineJoin,
     CanvasTextAlign, CanvasTextBaseline, ImageDataMethods,
 };
-use crate::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     StringOrCanvasGradientOrCanvasPattern, UnrestrictedDoubleOrDOMPointInit,
     UnrestrictedDoubleOrDOMPointInitOrUnrestrictedDoubleOrDOMPointInitSequence,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::canvas::fingerprint_protection::{protect_readback, text_metrics_protection};
-use crate::dom::canvasgradient::{CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle};
-use crate::dom::canvaspattern::CanvasPattern;
-use crate::dom::dommatrix::DOMMatrix;
-use crate::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlcanvaselement::HTMLCanvasElement;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::htmlvideoelement::HTMLVideoElement;
-use crate::dom::imagebitmap::ImageBitmap;
-use crate::dom::imagedata::ImageData;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::offscreencanvas::OffscreenCanvas;
-use crate::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
-use crate::dom::textmetrics::TextMetrics;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::canvas::fingerprint_protection::{
+    protect_readback, text_metrics_protection,
+};
+use crate::script::dom::canvasgradient::{
+    CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle,
+};
+use crate::script::dom::canvaspattern::CanvasPattern;
+use crate::script::dom::dommatrix::DOMMatrix;
+use crate::script::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlcanvaselement::HTMLCanvasElement;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::htmlvideoelement::HTMLVideoElement;
+use crate::script::dom::imagebitmap::ImageBitmap;
+use crate::script::dom::imagedata::ImageData;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::offscreencanvas::OffscreenCanvas;
+use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
+use crate::script::dom::textmetrics::TextMetrics;
+use crate::script_bindings::cell::DomRefCell;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 const HANGING_BASELINE_DEFAULT: f64 = 0.8;
 const IDEOGRAPHIC_BASELINE_DEFAULT: f64 = 0.5;
@@ -288,7 +292,8 @@ impl CanvasState {
     pub(super) fn new(global: &GlobalScope, size: Size2D<u64>) -> Option<CanvasState> {
         debug!("Creating new canvas rendering context.");
         let (sender, receiver) =
-            profile_traits::generic_channel::channel(global.time_profiler_chan().clone()).unwrap();
+            crate::profile_traits::generic_channel::channel(global.time_profiler_chan().clone())
+                .unwrap();
         let script_to_constellation_chan = global.script_to_constellation_chan();
         debug!("Asking constellation to create new canvas thread.");
         let size = adjust_canvas_size(size);
@@ -321,7 +326,7 @@ impl CanvasState {
             buffered_sender: GenericBufferedSender::new(
                 canvas_thread_sender,
                 Box::new(move |cmds| (canvas_id, CanvasCommand::ProcessBatchMessages(cmds))),
-                servo_config::pref!(dom_canvas_msg_buffer_size) as usize,
+                crate::config::pref!(dom_canvas_msg_buffer_size) as usize,
             ),
         })
     }
@@ -516,7 +521,7 @@ impl CanvasState {
     ///
     /// drawImage coordinates explained
     ///
-    /// ```
+    /// ```text
     ///  Source Image      Destination Canvas
     /// +-------------+     +-------------+
     /// |             |     |             |
@@ -960,6 +965,10 @@ impl CanvasState {
                         },
                     }
                 },
+                #[cfg_attr(
+                    not(any(feature = "webgl", feature = "webgpu", feature = "webxr")),
+                    expect(unreachable_patterns)
+                )]
                 _ => return Err(Error::InvalidState(None)),
             }
         } else {
@@ -2142,7 +2151,7 @@ impl CanvasState {
 
         let (origin, size) = adjust_size_sign(Point2D::new(sx, sy), Size2D::new(sw, sh));
         // Before laying out the pixels read in a buffer of this size.
-        if pixels::compute_rgba8_byte_length_if_within_limit(
+        if crate::pixels::compute_rgba8_byte_length_if_within_limit(
             size.width as usize,
             size.height as usize,
         )
@@ -2152,7 +2161,7 @@ impl CanvasState {
                 c"The requested image size exceeds the supported range".to_owned(),
             ));
         }
-        let read_rect = match pixels::clip(origin, size, canvas_size) {
+        let read_rect = match crate::pixels::clip(origin, size, canvas_size) {
             Some(rect) => rect,
             None => {
                 // All the pixels are outside the canvas surface.
@@ -2251,7 +2260,7 @@ impl CanvasState {
             Point2D::new(dirty_x, dirty_y),
             Size2D::new(dirty_width, dirty_height),
         );
-        let src_rect = match pixels::clip(src_origin, src_size, imagedata_size.to_u32()) {
+        let src_rect = match crate::pixels::clip(src_origin, src_size, imagedata_size.to_u32()) {
             Some(rect) => rect,
             None => return Ok(()),
         };
@@ -2261,7 +2270,7 @@ impl CanvasState {
         let to_i32 = |value: i64| value.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
         let dst_x = i64::from(dx) + i64::from(src_rect.origin.x);
         let dst_y = i64::from(dy) + i64::from(src_rect.origin.y);
-        let dst_rect = match pixels::clip(
+        let dst_rect = match crate::pixels::clip(
             Point2D::new(to_i32(dst_x), to_i32(dst_y)),
             src_rect.size,
             canvas_size,

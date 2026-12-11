@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use encoding_rs::{UTF_8, UTF_16BE, UTF_16LE};
-use script::test::encoding_detection::{
+use crow::script::test::encoding_detection::{
     get_xml_encoding, prescan_the_byte_stream_to_determine_the_encoding,
 };
+use encoding_rs::{UTF_8, UTF_16BE, UTF_16LE};
 
 #[test]
 fn html_encoding_with_xml_declaration() {

@@ -5,7 +5,7 @@
 // Originally generated from https://www.unicode.org/Public/UNIDATA/Blocks.txt.
 // The script that generated it has been removed, so this file is now maintained by hand.
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, MallocSizeOf, PartialEq)]
 pub enum UnicodeBlock {

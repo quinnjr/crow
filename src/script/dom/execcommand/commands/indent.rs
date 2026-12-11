@@ -5,21 +5,21 @@
 use std::collections::{HashSet, VecDeque};
 
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::execcommand::contenteditable::node::{
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::contenteditable::node::{
     NodeOrString, is_allowed_child, wrap_node_list,
 };
-use crate::dom::html::htmllielement::HTMLLIElement;
-use crate::dom::html::htmlolistelement::HTMLOListElement;
-use crate::dom::html::htmlulistelement::HTMLUListElement;
-use crate::dom::node::Node;
-use crate::dom::selection::Selection;
+use crate::script::dom::html::htmllielement::HTMLLIElement;
+use crate::script::dom::html::htmlolistelement::HTMLOListElement;
+use crate::script::dom::html::htmlulistelement::HTMLUListElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::selection::Selection;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#indent>
 pub(crate) fn indent(

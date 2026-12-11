@@ -14,19 +14,20 @@ use std::ops::Deref;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 
+use crow_macros::MallocSizeOf;
 pub use font_descriptor::*;
 pub use font_identifier::*;
 pub use font_template::*;
-use malloc_size_of_derive::MallocSizeOf;
 pub use memmap2::Mmap;
 use read_fonts::{FontRef, ReadError};
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc as ServoArc;
-use servo_base::generic_channel::GenericSharedMemory;
 use skrifa::font::Source;
 use style::font_face::Descriptors;
 use style::stylesheets::LockedFontFaceRule;
 pub use system_font_service_proxy::*;
+
+use crate::base::generic_channel::GenericSharedMemory;
 
 /// A data structure that holds a single [`skrifa::Font`].
 #[derive(MallocSizeOf)]

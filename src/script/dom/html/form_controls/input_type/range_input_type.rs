@@ -4,36 +4,36 @@
 use std::cell::{Cell, Ref};
 
 use app_units::Au;
-use embedder_traits::MouseButton;
 use euclid::num::Zero;
 use euclid::{Point2D, Rect};
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use script_bindings::domstring::parse_floating_point_number;
-use script_bindings::root::{Dom, DomRoot};
 use style::attr::AttrValue;
 use style::logical_geometry::PhysicalSide;
 use style::selector_parser::PseudoElement;
 use style_traits::CSSPixel;
 
-use crate::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::PointerEventBinding::PointerEventMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::event::Event;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::{SpecificInputType, ValueChangeEvents};
-use crate::dom::htmlformelement::HTMLFormElement;
-use crate::dom::input_type::text_input_widget::TextInputWidget;
-use crate::dom::node::{Node, NodeTraits, UnbindContext};
-use crate::dom::pointerevent::PointerEvent;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
-use crate::dom::types::MouseEvent;
+use crate::embedder_traits::MouseButton;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::PointerEventBinding::PointerEventMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::event::Event;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::{SpecificInputType, ValueChangeEvents};
+use crate::script::dom::htmlformelement::HTMLFormElement;
+use crate::script::dom::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::node::{Node, NodeTraits, UnbindContext};
+use crate::script::dom::pointerevent::PointerEvent;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script::dom::types::MouseEvent;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script_bindings::domstring::parse_floating_point_number;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 #[derive(Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

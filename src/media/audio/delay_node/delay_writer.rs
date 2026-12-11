@@ -5,9 +5,9 @@
 use log::error;
 use num_traits::Zero;
 
-use crate::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
-use crate::block::{Chunk, FRAMES_PER_BLOCK_USIZE};
-use crate::delay_node::{CachedUpmixedBlock, DelayBuffer};
+use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
+use crate::media_audio::block::{Chunk, FRAMES_PER_BLOCK_USIZE};
+use crate::media_audio::delay_node::{CachedUpmixedBlock, DelayBuffer};
 
 /// <https://webaudio.github.io/web-audio-api/#delaywriter>
 /// > ...an object that has the same interface as an AudioNode,

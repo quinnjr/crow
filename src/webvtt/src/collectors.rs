@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::cue::settings::{
+use crate::webvtt::cue::settings::{
     WebVttCue, WebVttCueSize, WebVttLineAlignment, WebVttLineAndPositionSetting,
     WebVttPositionAlignment, WebVttTextAlignment, WebVttWritingDirection,
 };
@@ -468,8 +468,8 @@ fn parse_a_percentage_string(input: &str) -> Option<f64> {
 
 #[cfg(test)]
 mod tests {
-    use crate::collectors::collect_webvtt_timestamp;
-    use crate::shared_test_setup::compute_result_in_seconds;
+    use crate::webvtt::collectors::collect_webvtt_timestamp;
+    use crate::webvtt::shared_test_setup::compute_result_in_seconds;
 
     fn parse_timestamp(input: &str) -> Option<f64> {
         collect_webvtt_timestamp(&mut input.chars().peekable())

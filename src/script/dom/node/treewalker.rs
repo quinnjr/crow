@@ -4,20 +4,22 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::script_runtime::temp_cx;
 
-use crate::dom::bindings::callback::ExceptionHandling::Rethrow;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::NodeFilterBinding::{NodeFilter, NodeFilterConstants};
-use crate::dom::bindings::codegen::Bindings::TreeWalkerBinding::TreeWalkerMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot, MutDom};
-use crate::dom::document::Document;
-use crate::dom::node::Node;
+use crate::script::dom::bindings::callback::ExceptionHandling::Rethrow;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeFilterBinding::{
+    NodeFilter, NodeFilterConstants,
+};
+use crate::script::dom::bindings::codegen::Bindings::TreeWalkerBinding::TreeWalkerMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutDom};
+use crate::script::dom::document::Document;
+use crate::script::dom::node::Node;
+use crate::script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::script_runtime::temp_cx;
 
 // https://dom.spec.whatwg.org/#interface-treewalker
 #[dom_struct]
@@ -78,7 +80,7 @@ impl TreeWalker {
     }
 }
 
-impl TreeWalkerMethods<crate::DomTypeHolder> for TreeWalker {
+impl TreeWalkerMethods<crate::script::DomTypeHolder> for TreeWalker {
     /// <https://dom.spec.whatwg.org/#dom-treewalker-root>
     fn Root(&self) -> DomRoot<Node> {
         DomRoot::from_ref(&*self.root_node)
@@ -514,4 +516,4 @@ pub(crate) enum Filter {
     Dom(TracedCallback<NodeFilter>),
 }
 
-impl OwnerWindow<crate::DomTypeHolder> for TreeWalker {}
+impl OwnerWindow<crate::script::DomTypeHolder> for TreeWalker {}

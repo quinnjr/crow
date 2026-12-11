@@ -4,30 +4,30 @@
 
 use html5ever::{local_name, ns};
 use js::context::{JSContext, NoGC};
-use net_traits::blob_url_store::UrlWithBlobClaim;
 use num_traits::ToPrimitive;
-use script_bindings::cell::DomRefCell;
-use servo_url::ServoUrl;
 
-use crate::dom::activation::Activatable;
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::links::relations::follow_hyperlink;
-use crate::dom::html::textual::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::links::relations::LinkRelations;
-use crate::dom::mouseevent::MouseEvent;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::svg::svgaelement::SVGAElement;
-use crate::dom::urlhelper::UrlHelper;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::script::dom::activation::Activatable;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::links::relations::follow_hyperlink;
+use crate::script::dom::html::textual::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::links::relations::LinkRelations;
+use crate::script::dom::mouseevent::MouseEvent;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::svg::svgaelement::SVGAElement;
+use crate::script::dom::urlhelper::UrlHelper;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
 
 pub(crate) trait HyperlinkElement {
     fn get_url(&self) -> &DomRefCell<Option<UrlWithBlobClaim>>;

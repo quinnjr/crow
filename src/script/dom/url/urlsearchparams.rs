@@ -2,22 +2,22 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use url::form_urlencoded;
 
-use crate::dom::bindings::codegen::Bindings::URLSearchParamsBinding::URLSearchParamsMethods;
-use crate::dom::bindings::codegen::UnionTypes::USVStringSequenceSequenceOrUSVStringUSVStringRecordOrUSVString;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::iterable::Iterable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::weakref::MutableWeakRef;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::url::URL;
+use crate::script::dom::bindings::codegen::Bindings::URLSearchParamsBinding::URLSearchParamsMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::USVStringSequenceSequenceOrUSVStringUSVStringRecordOrUSVString;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::iterable::Iterable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::weakref::MutableWeakRef;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::url::URL;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://url.spec.whatwg.org/#interface-urlsearchparams>
 #[dom_struct]
@@ -65,7 +65,7 @@ impl URLSearchParams {
     }
 }
 
-impl URLSearchParamsMethods<crate::DomTypeHolder> for URLSearchParams {
+impl URLSearchParamsMethods<crate::script::DomTypeHolder> for URLSearchParams {
     /// <https://url.spec.whatwg.org/#dom-urlsearchparams-urlsearchparams>
     fn Constructor(
         cx: &mut JSContext,

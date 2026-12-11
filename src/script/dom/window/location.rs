@@ -2,27 +2,27 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use net_traits::request::Referrer;
-use script_bindings::dom::MutNullableDom;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
-use servo_url::ServoUrl;
 
-use crate::dom::bindings::codegen::Bindings::LocationBinding::LocationMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::dom::dissimilaroriginwindow::DissimilarOriginWindow;
-use crate::dom::document::Document;
-use crate::dom::domstringlist::DOMStringList;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::urlhelper::UrlHelper;
-use crate::dom::window::Window;
-use crate::navigation::navigate;
+use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
+use crate::net_traits::request::Referrer;
+use crate::script::dom::bindings::codegen::Bindings::LocationBinding::LocationMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::dissimilaroriginwindow::DissimilarOriginWindow;
+use crate::script::dom::document::Document;
+use crate::script::dom::domstringlist::DOMStringList;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::urlhelper::UrlHelper;
+use crate::script::dom::window::Window;
+use crate::script::navigation::navigate;
+use crate::script_bindings::dom::MutNullableDom;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::ServoUrl;
 
 #[derive(PartialEq)]
 pub(crate) enum NavigationType {
@@ -341,7 +341,7 @@ impl Location {
     }
 }
 
-impl LocationMethods<crate::DomTypeHolder> for Location {
+impl LocationMethods<crate::script::DomTypeHolder> for Location {
     /// <https://html.spec.whatwg.org/multipage/#dom-location-assign>
     fn Assign(&self, cx: &mut JSContext, url: USVString) -> ErrorResult {
         self.setter_common(cx, |_copy_url| {

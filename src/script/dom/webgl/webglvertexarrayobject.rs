@@ -2,20 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::Ref;
-use script_bindings::reflector::reflect_dom_object;
-use servo_canvas_traits::webgl::{ActiveAttribInfo, WebGLResult, WebGLVertexArrayId};
 
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::webgl::vertexarrayobject::{
+use crate::canvas_traits::webgl::{ActiveAttribInfo, WebGLResult, WebGLVertexArrayId};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::webgl::vertexarrayobject::{
     VertexArrayObject, VertexAttribData, VertexAttribPointerKind,
 };
-use crate::dom::webgl::webglbuffer::WebGLBuffer;
-use crate::dom::webgl::webglobject::WebGLObject;
-use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script::dom::webgl::webglbuffer::WebGLBuffer;
+use crate::script::dom::webgl::webglobject::WebGLObject;
+use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script_bindings::cell::Ref;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct WebGLVertexArrayObject {

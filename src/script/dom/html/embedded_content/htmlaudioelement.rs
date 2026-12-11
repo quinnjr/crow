@@ -4,22 +4,22 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use style::attr::AttrValue;
 
-use crate::dom::bindings::codegen::Bindings::HTMLAudioElementBinding::HTMLAudioElementMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::{CustomElementCreationMode, Element, ElementCreator};
-use crate::dom::html::htmlmediaelement::HTMLMediaElement;
-use crate::dom::node::Node;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::HTMLAudioElementBinding::HTMLAudioElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::{CustomElementCreationMode, Element, ElementCreator};
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct HTMLAudioElement {
@@ -55,7 +55,7 @@ impl HTMLAudioElement {
     }
 }
 
-impl HTMLAudioElementMethods<crate::DomTypeHolder> for HTMLAudioElement {
+impl HTMLAudioElementMethods<crate::script::DomTypeHolder> for HTMLAudioElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-audio>
     fn Audio(
         cx: &mut JSContext,

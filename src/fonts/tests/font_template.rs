@@ -7,7 +7,7 @@ use std::io::prelude::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use fonts::{FontTemplateDescriptor, SkrifaFont};
+use crow::fonts::{FontTemplateDescriptor, SkrifaFont};
 use skrifa::font::Blob;
 use style::values::computed::font::{FontStyle, FontWeight, FontWidth};
 
@@ -15,7 +15,7 @@ use style::values::computed::font::{FontStyle, FontWeight, FontWidth};
 fn test_font_template_descriptor() {
     fn descriptor(filename: &str) -> FontTemplateDescriptor {
         let mut path: PathBuf = [
-            env!("CARGO_MANIFEST_DIR"),
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../fonts"),
             "tests",
             "support",
             "dejavu-fonts-ttf-2.37",

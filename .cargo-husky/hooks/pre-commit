@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
+# Installed into .git/hooks by cargo-husky (see CONTRIBUTING.md, "Git hooks").
+
+# Checks formatting the way scripts/lint.sh does: rustfmt, then taplo.
+# Clippy and the build are left to the pre-push hook and CI.
+
+set -euo pipefail
+
+# shellcheck source=scripts/lib/env.sh
+source "$(git rev-parse --show-toplevel)/scripts/lib/env.sh"
+cd "$CROW_ROOT"
+
+if ! cargo fmt -- "${CROW_RUSTFMT_ARGS[@]}" --check; then
+    crow_die "Rust files are not formatted. Run scripts/fmt.sh"
+fi
+if command -v taplo >/dev/null 2>&1; then
+    if ! RUST_LOG=error taplo fmt --check "${CROW_TOML_GLOBS[@]}"; then
+        crow_die "TOML files are not formatted. Run scripts/fmt.sh"
+    fi
+else
+    echo "warning: taplo not found, skipping the TOML format check. Run scripts/bootstrap.sh" >&2
+fi

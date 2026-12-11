@@ -4,29 +4,29 @@
 
 use std::cmp::Ordering;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOptionsCollectionBinding::HTMLOptionsCollectionMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLSelectElementBinding::HTMLSelectElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOptionsCollectionBinding::HTMLOptionsCollectionMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLSelectElementBinding::HTMLSelectElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     HTMLElementOrLong, HTMLOptionElementOrHTMLOptGroupElement,
 };
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::{CustomElementCreationMode, Element, ElementCreator};
-use crate::dom::html::htmlcollection::{CollectionFilter, HTMLCollection};
-use crate::dom::html::htmloptionelement::HTMLOptionElement;
-use crate::dom::html::htmlselectelement::HTMLSelectElement;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::{CustomElementCreationMode, Element, ElementCreator};
+use crate::script::dom::html::htmlcollection::{CollectionFilter, HTMLCollection};
+use crate::script::dom::html::htmloptionelement::HTMLOptionElement;
+use crate::script::dom::html::htmlselectelement::HTMLSelectElement;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct HTMLOptionsCollection {
@@ -77,7 +77,7 @@ impl HTMLOptionsCollection {
     }
 }
 
-impl HTMLOptionsCollectionMethods<crate::DomTypeHolder> for HTMLOptionsCollection {
+impl HTMLOptionsCollectionMethods<crate::script::DomTypeHolder> for HTMLOptionsCollection {
     // FIXME: This shouldn't need to be implemented here since HTMLCollection (the parent of
     // HTMLOptionsCollection) implements NamedGetter.
     // https://github.com/servo/servo/issues/5875

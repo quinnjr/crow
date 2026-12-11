@@ -54,4 +54,4 @@ jobs:
           llvm: true
           lints: true
       - name: Lint
-        run: scripts/lint.sh --locked
+        run: scripts/lint.sh --locked --all-targets

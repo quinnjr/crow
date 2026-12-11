@@ -5,17 +5,17 @@
 use std::cmp::{max, min};
 use std::ops::Range;
 
-use embedder_traits::{EmbedderControlId, EmbedderControlResponse, FilePickerRequest};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use num_traits::ToPrimitive;
-use profile_traits::generic_callback::GenericCallback;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericSender;
-use servo_url::ImmutableOrigin;
 use uuid::Uuid;
 
-use crate::CoreResourceMsg;
-use crate::blob_url_store::{BlobBuf, BlobURLStoreError};
+use crate::base::generic_channel::GenericSender;
+use crate::embedder_traits::{EmbedderControlId, EmbedderControlResponse, FilePickerRequest};
+use crate::net_traits::CoreResourceMsg;
+use crate::net_traits::blob_url_store::{BlobBuf, BlobURLStoreError};
+use crate::profile_traits::generic_callback::GenericCallback;
+use crate::url::ImmutableOrigin;
 
 /// A token modulating access to a file for a blob URL.
 #[derive(Clone, Debug)]

@@ -79,21 +79,21 @@ expect_contains "check --features: appends to the defaults" "$OUT" 'testbinding\
 dry "$S/check.sh" --features=c
 expect_contains "check --features=: appends to the defaults" "$OUT" 'media-gstreamer\ c'
 
-dry "$S/check.sh" -p servo-url
-expect_contains "check -p: passes the package" "$OUT" "-p servo-url"
+dry "$S/check.sh" -p crow-macros
+expect_contains "check -p: passes the package" "$OUT" "-p crow-macros"
 expect_not_contains "check -p: no default features" "$OUT" "--features"
 
-dry "$S/check.sh" -p servo-url --features x
+dry "$S/check.sh" -p crow-macros --features x
 expect_contains "check -p --features: keeps the given feature" "$OUT" "--features x"
 expect_not_contains "check -p --features: no default features" "$OUT" "bluetooth"
 
 # With -p, features can only be given for the crow crate, so when crow is one
 # of the packages its features are named crow/<feature>.
-dry "$S/check.sh" -p crow -p servo-url
+dry "$S/check.sh" -p crow -p crow-macros
 expect_contains "check -p crow: the engine features, for crow" "$OUT" '--features crow/background_hang_monitor\ crow/bluetooth'
 expect_contains "check -p crow: all the default features" "$OUT" "crow/media-gstreamer"
 
-dry "$S/check.sh" -p servo-url --package=crow --no-media --features foo
+dry "$S/check.sh" -p crow-macros --package=crow --no-media --features foo
 expect_contains "check --package=crow: the caller's features, for crow" "$OUT" "crow/foo"
 expect_not_contains "check -p crow --no-media: no media feature" "$OUT" "media-gstreamer"
 
@@ -103,16 +103,16 @@ expect_contains "check -pcrow: the engine features, for crow" "$OUT" "crow/bluet
 expect_contains "check -pcrow: passed to cargo as -p crow" "$OUT" "-p crow"
 
 # A feature that already names its crate keeps its name.
-dry "$S/check.sh" -p crow --features servo-script/foo
-expect_contains "check -p crow --features crate/feature: kept as it is" "$OUT" "\\ servo-script/foo"
-expect_not_contains "check -p crow --features crate/feature: no crow/ prefix" "$OUT" "crow/servo-script/foo"
+dry "$S/check.sh" -p crow --features stylo/foo
+expect_contains "check -p crow --features crate/feature: kept as it is" "$OUT" "\\ stylo/foo"
+expect_not_contains "check -p crow --features crate/feature: no crow/ prefix" "$OUT" "crow/stylo/foo"
 
-# crown is a feature of crow and servo-script only, so with -p and no crow
+# crown is a feature of crow only, so with -p and no crow
 # --use-crown adds no feature, as mach did. It still compiles with crown.
-OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p servo-url 2>/dev/null)"
+OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p crow-macros 2>/dev/null)"
 expect_not_contains "check --use-crown -p: no crown feature for another crate" "$OUT" "--features"
 
-dry "$S/test-unit.sh" -p servo-url --use-crown
+dry "$S/test-unit.sh" -p crow-macros --use-crown
 expect_not_contains "test-unit --use-crown -p: no crown feature for another crate" "$OUT" "--features"
 
 dry "$S/check.sh" --manifest-path /tmp/Cargo.toml
@@ -263,11 +263,11 @@ expect_contains "lint: reports the passing steps" "$OUT" "clippy: ok"
 
 # --- test-unit.sh -----------------------------------------------------------
 
-dry "$S/test-unit.sh" -p servo-url
+dry "$S/test-unit.sh" -p crow-macros
 expect_contains "test-unit -p: runs nextest" "$OUT" "cargo nextest run"
-expect_contains "test-unit -p: self-contained crate keeps its name" "$OUT" "-p servo-url "
+expect_contains "test-unit -p: self-contained crate keeps its name" "$OUT" "-p crow-macros "
 expect_contains "test-unit -p: does not stop at the first failure" "$OUT" "--no-fail-fast"
-expect_not_contains "test-unit -p: no _tests suffix" "$OUT" "servo-url_tests"
+expect_not_contains "test-unit -p: no _tests suffix" "$OUT" "crow-macros_tests"
 expect_not_contains "test-unit -p: no features" "$OUT" "--features"
 
 dry "$S/test-unit.sh" -p script
@@ -282,11 +282,11 @@ expect_not_contains "test-unit -pNAME: only that package" "$OUT" "-p crow "
 
 dry "$S/test-unit.sh"
 expect_contains "test-unit: includes the crow crate" "$OUT" "-p crow "
-expect_contains "test-unit: includes self-contained crates" "$OUT" "-p servo-net "
+expect_contains "test-unit: includes self-contained crates" "$OUT" "-p selectors "
 expect_contains "test-unit: includes tests/unit crates" "$OUT" "-p style_tests"
 expect_contains "test-unit: the engine features, for crow" "$OUT" "--features crow/background_hang_monitor"
 
-dry "$S/test-unit.sh" --doc -p servo-url
+dry "$S/test-unit.sh" --doc -p crow-macros
 expect_contains "test-unit --doc: runs cargo test --doc" "$OUT" "cargo test --doc"
 expect_not_contains "test-unit --doc: does not use nextest" "$OUT" "nextest"
 
@@ -297,7 +297,7 @@ expect_contains "test-unit --nextest-profile: nextest profile" "$OUT" "--profile
 dry "$S/test-unit.sh" --profile checked-release --doc
 expect_contains "test-unit --doc --profile: cargo profile" "$OUT" "--profile checked-release"
 
-dry "$S/test-unit.sh" -r -p servo-url
+dry "$S/test-unit.sh" -r -p crow-macros
 expect_contains "test-unit -r: release profile" "$OUT" "--release"
 
 dry "$S/test-unit.sh" -p crow --features "foo bar"
@@ -306,12 +306,79 @@ expect_contains "test-unit --features: passes the caller's features" "$OUT" 'cro
 dry "$S/test-unit.sh" -p crow --use-crown
 expect_contains "test-unit --use-crown: adds the crown feature" "$OUT" "crow/crown"
 
-dry "$S/test-unit.sh" -p servo-url --features foo
+dry "$S/test-unit.sh" -p crow-macros --features foo
 expect_contains "test-unit -p without crow: the caller's features" "$OUT" "--features foo"
 expect_not_contains "test-unit -p without crow: no engine features" "$OUT" "bluetooth"
 
 dry "$S/test-unit.sh" --no-run
 expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
+
+# --- bench.sh ---------------------------------------------------------------
+
+dry "$S/bench.sh"
+expect_contains "bench: runs cargo bench" "$OUT" "cargo bench --manifest-path"
+expect_contains "bench: uses the crow manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
+expect_contains "bench: default features" "$OUT" "--features $DEFAULT_FEATURES"
+expect_contains "bench: does not stop at the first failure" "$OUT" "--no-fail-fast"
+expect_not_contains "bench: cargo's bench profile by default" "$OUT" "--profile"
+expect_not_contains "bench: no --release, which cargo bench rejects" "$OUT" "--release"
+expect_not_contains "bench: no Criterion arguments by default" "$OUT" " -- "
+expect_contains "bench: only the bench targets" "$OUT" '--bench \* '
+
+dry "$S/bench.sh" -r
+expect_contains "bench -r: the release profile, by name" "$OUT" "--profile release"
+expect_not_contains "bench -r: no --release" "$OUT" "--release"
+
+dry "$S/bench.sh" -d
+expect_not_contains "bench -d: still the bench profile" "$OUT" "--profile"
+
+dry "$S/bench.sh" --profile production
+expect_contains "bench --profile: the named profile" "$OUT" "--profile production"
+
+dry "$S/bench.sh" --profile dev
+expect_contains "bench --profile dev: kept, since it was asked for" "$OUT" "--profile dev"
+
+dry "$S/bench.sh" --bench layout --save-baseline before
+expect_contains "bench --bench: selects the target" "$OUT" "--bench layout"
+expect_not_contains "bench --bench: no other bench targets" "$OUT" '--bench \*'
+expect_ends_with "bench --save-baseline: goes to Criterion" "$OUT" "--no-fail-fast -- --save-baseline before "
+
+dry "$S/bench.sh" --baseline=before --quick -- 'layout/'
+expect_ends_with "bench --baseline=, --quick and a filter: go to Criterion in order" "$OUT" "-- --baseline=before --quick layout/ "
+
+dry "$S/bench.sh" --list
+expect_ends_with "bench --list: goes to Criterion" "$OUT" "-- --list "
+
+dry "$S/bench.sh" --no-run --quick
+expect_contains "bench --no-run: passed to cargo" "$OUT" "--no-run"
+expect_not_contains "bench --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
+expect_not_contains "bench --no-run: no Criterion arguments" "$OUT" "--quick"
+
+dry "$S/bench.sh" -p crow-macros --quick
+expect_contains "bench -p: passes the package" "$OUT" "-p crow-macros"
+expect_not_contains "bench -p without crow: no engine features" "$OUT" "--features"
+# The library's libtest harness rejects --quick, so only bench targets run.
+expect_contains "bench -p --quick: only the bench targets" "$OUT" '--bench \* '
+expect_ends_with "bench -p --quick: --quick goes to Criterion" "$OUT" "-- --quick "
+
+for targets in --benches --lib --all-targets --bench=paint; do
+    dry "$S/bench.sh" "$targets"
+    expect_contains "bench $targets: passed to cargo" "$OUT" " $targets "
+    expect_not_contains "bench $targets: the caller's targets only" "$OUT" '--bench \*'
+done
+
+dry "$S/bench.sh" --baseline
+expect_status "bench --baseline without a name: fails" 1
+expect_contains "bench --baseline without a name: says why" "$ERR" "needs a baseline name"
+
+dry "$S/bench.sh" --save-baseline --quick
+expect_status "bench --save-baseline followed by a flag: fails" 1
+expect_contains "bench --save-baseline followed by a flag: says why" "$ERR" "needs a baseline name"
+
+dry "$S/bench.sh" --help
+expect_status "bench --help: exits 0" 0
+expect_contains "bench --help: prints usage" "$OUT" "Usage: scripts/bench.sh"
+expect_not_contains "bench --help: does not run cargo" "$OUT" "--manifest-path"
 
 # --- bootstrap.sh -----------------------------------------------------------
 
@@ -492,6 +559,115 @@ OLD_PATH="$(make_path apt-get apt-cache sudo cargo)"
 old_python "$OLD_PATH" python3
 PYTHON3="$PY_DIR/my-python" bootstrap "$OLD_PATH" --yes --skip-platform
 expect_status "bootstrap: uses the Python that PYTHON3 names" 0
+
+# --- fuzz.sh ----------------------------------------------------------------
+
+FUZZ="$ROOT/fuzz"
+
+dry "$S/fuzz.sh" list
+expect_status "fuzz list: succeeds" 0
+expect_contains "fuzz list: lists the url target" "$OUT" "url_parse"
+expect_contains "fuzz list: lists the webvtt target" "$OUT" "webvtt_parse"
+expect_contains "fuzz list: lists the xpath target" "$OUT" "xpath_parse"
+
+dry "$S/fuzz.sh" run url_parse
+expect_status "fuzz run: succeeds" 0
+expect_contains "fuzz run: runs cargo-fuzz on nightly" "$OUT" "cargo +nightly fuzz run --fuzz-dir $FUZZ"
+expect_contains "fuzz run: AddressSanitizer by default" "$OUT" "--sanitizer address"
+expect_contains "fuzz run: debug assertions by default" "$OUT" "--debug-assertions"
+# A cargo-fuzz built for musl (cargo-binstall's) defaults to the musl target,
+# which links libc statically, and the sanitizers refuse that.
+FUZZ_HOST="$(rustc -vV | sed -n 's/^host: //p')"
+expect_contains "fuzz run: builds for the host target" "$OUT" "--target $FUZZ_HOST"
+expect_contains "fuzz run: writes to the corpus, reads the seeds" "$OUT" "url_parse $FUZZ/corpus/url_parse $FUZZ/seeds/url_parse --"
+expect_contains "fuzz run: default libFuzzer flags" "$OUT" "-- -timeout=10 -rss_limit_mb=4096 -malloc_limit_mb=4096"
+expect_contains "fuzz run: the target's dictionary" "$OUT" "-dict=$FUZZ/dictionaries/url_parse.dict"
+expect_contains "fuzz run: the target's options file" "$OUT" "-max_len=2048"
+expect_not_contains "fuzz run: no time limit by default" "$OUT" "-max_total_time"
+expect_not_contains "fuzz run: no comments from the options file" "$OUT" "#"
+
+dry "$S/fuzz.sh" run url_parse --time 30 -j 4 -- -max_len=10 -runs=5
+expect_contains "fuzz run --time: sets the time limit" "$OUT" "-max_total_time=30"
+expect_contains "fuzz run -j: passes the jobs" "$OUT" "--jobs 4 url_parse"
+expect_ends_with "fuzz run --: the caller's flags come last" "$OUT" "-max_len=2048 -max_total_time=30 -max_len=10 -runs=5 "
+
+dry "$S/fuzz.sh" run url_parse --sanitizer none --no-debug-assertions
+expect_contains "fuzz run --sanitizer: passes the sanitizer" "$OUT" "--sanitizer none"
+expect_contains "fuzz run --no-debug-assertions: asks for --release" "$OUT" "--sanitizer none --release url_parse"
+expect_not_contains "fuzz run --no-debug-assertions: no debug assertions" "$OUT" "--debug-assertions"
+
+CROW_FUZZ_TOOLCHAIN=nightly-2026-01-01 dry "$S/fuzz.sh" build
+expect_contains "fuzz CROW_FUZZ_TOOLCHAIN: picks the toolchain" "$OUT" "cargo +nightly-2026-01-01 fuzz build"
+expect_count "fuzz build: builds every target at once" "$OUT" "fuzz build" 1
+
+dry "$S/fuzz.sh" build url_parse xpath_parse
+expect_count "fuzz build TARGET...: builds each named target" "$OUT" "fuzz build" 2
+
+dry "$S/fuzz.sh" smoke
+expect_status "fuzz smoke: succeeds" 0
+expect_count "fuzz smoke: runs every target" "$OUT" "fuzz run" 3
+expect_count "fuzz smoke: 60 seconds each by default" "$OUT" "-max_total_time=60" 3
+
+dry "$S/fuzz.sh" smoke --time=5 webvtt_parse
+expect_count "fuzz smoke TARGET: runs only that target" "$OUT" "fuzz run" 1
+expect_contains "fuzz smoke --time: sets the time" "$OUT" "-max_total_time=5"
+
+dry "$S/fuzz.sh" cmin xpath_parse
+expect_contains "fuzz cmin: minimizes the corpus" "$OUT" "fuzz cmin --fuzz-dir $FUZZ --target $FUZZ_HOST --sanitizer address --debug-assertions xpath_parse $FUZZ/corpus/xpath_parse --"
+expect_not_contains "fuzz cmin: leaves the seeds alone" "$OUT" "seeds"
+
+dry "$S/fuzz.sh" tmin url_parse /tmp/crash
+expect_ends_with "fuzz tmin: passes the input" "$OUT" "url_parse /tmp/crash "
+
+dry "$S/fuzz.sh" coverage url_parse
+expect_contains "fuzz coverage: covers the corpus and seeds" "$OUT" "url_parse $FUZZ/corpus/url_parse $FUZZ/seeds/url_parse"
+expect_not_contains "fuzz coverage: no sanitizer" "$OUT" "--sanitizer"
+
+dry "$S/fuzz.sh" run nope
+expect_status "fuzz run: fails for an unknown target" 1
+expect_contains "fuzz run: names the unknown target" "$ERR" "no fuzz target named \`nope\`"
+
+dry "$S/fuzz.sh" run
+expect_status "fuzz run: needs a target" 1
+
+dry "$S/fuzz.sh" tmin url_parse
+expect_status "fuzz tmin: needs an input" 1
+
+dry "$S/fuzz.sh" run url_parse --time soon
+expect_status "fuzz --time: needs a number" 1
+
+dry "$S/fuzz.sh" run url_parse -s bogus
+expect_status "fuzz --sanitizer: rejects an unknown sanitizer" 1
+
+dry "$S/fuzz.sh" run url_parse --frob
+expect_status "fuzz: rejects an unknown option" 1
+expect_contains "fuzz: says libFuzzer flags go after --" "$ERR" "after --"
+
+dry "$S/fuzz.sh" frob
+expect_status "fuzz: rejects an unknown command" 1
+
+dry "$S/fuzz.sh"
+expect_status "fuzz: fails without a command" 1
+expect_contains "fuzz: prints the usage without a command" "$ERR" "Usage: scripts/fuzz.sh"
+
+dry "$S/fuzz.sh" --help
+expect_status "fuzz --help: succeeds" 0
+expect_contains "fuzz --help: lists the commands" "$OUT" "smoke [TARGET...]"
+
+FUZZ_PATH="$(make_path cargo)"
+OUT="$(env -u CROW_DRY_RUN PATH="$FUZZ_PATH" "$FUZZ_PATH/bash" "$S/fuzz.sh" build 2>&1)"
+STATUS=$?
+expect_status "fuzz: fails without cargo-fuzz" 1
+expect_contains "fuzz: says how to install cargo-fuzz" "$OUT" "cargo +nightly install cargo-fuzz"
+
+# Every fuzz target has a dictionary, an options file and seeds.
+for file in "$FUZZ"/fuzz_targets/*.rs; do
+    target="$(basename "$file" .rs)"
+    if [[ -f "$FUZZ/dictionaries/$target.dict" ]]; then pass; else fail "fuzz: $target has a dictionary"; fi
+    if [[ -f "$FUZZ/options/$target.options" ]]; then pass; else fail "fuzz: $target has an options file"; fi
+    if compgen -G "$FUZZ/seeds/$target/*" >/dev/null; then pass; else fail "fuzz: $target has seeds"; fi
+    expect_contains "fuzz: $target is a [[bin]] in fuzz/Cargo.toml" "$(cat "$FUZZ/Cargo.toml")" "name = \"$target\""
+done
 
 printf '%s passed, %s failed\n' "$PASSED" "$FAILED"
 [[ "$FAILED" == 0 ]]

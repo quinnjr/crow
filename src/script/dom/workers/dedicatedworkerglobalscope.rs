@@ -11,72 +11,76 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-#[cfg(feature = "devtools")]
-use devtools_traits::DevtoolScriptControlMsg;
-use dom_struct::dom_struct;
-use fonts::FontContext;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::image_cache::ImageCache;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, ParserMetadata,
-    PreloadedResources, Referrer, RequestBuilder, RequestClient, RequestMode,
-};
-use script_bindings::cell::DomRefCell;
-use script_bindings::interfaces::HasOrigin;
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender, RoutedReceiver};
-use servo_base::id::{BrowsingContextId, PipelineId, ScriptEventLoopId, WebViewId};
-use servo_constellation_traits::{
+use style::thread_state::{self, ThreadState};
+
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::{self, GenericSender, RoutedReceiver};
+use crate::base::id::{BrowsingContextId, PipelineId, ScriptEventLoopId, WebViewId};
+use crate::constellation_traits::{
     ScriptToConstellationMessage, WorkerAnimationFrameTick, WorkerGlobalScopeInit,
     WorkerScriptLoadOrigin,
 };
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use style::thread_state::{self, ThreadState};
-
-use crate::conversions::Convert;
-use crate::dom::abstractworker::{MessageData, SimpleWorkerErrorHandler, WorkerScriptMsg};
-use crate::dom::abstractworkerglobalscope::{WorkerEventLoopMethods, run_worker_event_loop};
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::AnimationFrameProviderBinding::FrameRequestCallback;
-use crate::dom::bindings::codegen::Bindings::DedicatedWorkerGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::DedicatedWorkerGlobalScopeBinding::DedicatedWorkerGlobalScopeMethods;
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::PerformanceMethods;
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::{WorkerOptions, WorkerType};
-use crate::dom::bindings::error::{Error, ErrorInfo, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::trace::{CustomTraceable, RootedTraceableBox};
-use crate::dom::csp::Violation;
-use crate::dom::errorevent::ErrorEvent;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlscriptelement::Script;
-use crate::dom::messageevent::MessageEvent;
 #[cfg(feature = "devtools")]
-use crate::dom::types::DebuggerGlobalScope;
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::fonts::FontContext;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, ParserMetadata,
+    PreloadedResources, Referrer, RequestBuilder, RequestClient, RequestMode,
+};
+use crate::script::conversions::Convert;
+use crate::script::dom::abstractworker::{MessageData, SimpleWorkerErrorHandler, WorkerScriptMsg};
+use crate::script::dom::abstractworkerglobalscope::{
+    WorkerEventLoopMethods, run_worker_event_loop,
+};
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::AnimationFrameProviderBinding::FrameRequestCallback;
+use crate::script::dom::bindings::codegen::Bindings::DedicatedWorkerGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::DedicatedWorkerGlobalScopeBinding::DedicatedWorkerGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::PerformanceMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::{WorkerOptions, WorkerType};
+use crate::script::dom::bindings::error::{Error, ErrorInfo, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::trace::{CustomTraceable, RootedTraceableBox};
+use crate::script::dom::csp::Violation;
+use crate::script::dom::errorevent::ErrorEvent;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlscriptelement::Script;
+use crate::script::dom::messageevent::MessageEvent;
+#[cfg(feature = "devtools")]
+use crate::script::dom::types::DebuggerGlobalScope;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::worker::{TrustedWorkerAddress, Worker};
-use crate::dom::workerglobalscope::{
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::worker::{TrustedWorkerAddress, Worker};
+use crate::script::dom::workerglobalscope::{
     ScriptFetchContext, WorkerDevtoolsControlMsg, WorkerGlobalScope,
 };
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::ScriptThreadEventCategory::WorkerEvent;
-use crate::runtime::script_runtime::{IntroductionType, Runtime, ThreadSafeJSContext};
-use crate::scripting::script_module::fetch_a_module_script_graph;
-use crate::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
-use crate::tasks::task_source::TaskSourceName;
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::ScriptThreadEventCategory::WorkerEvent;
+use crate::script::runtime::script_runtime::{IntroductionType, Runtime, ThreadSafeJSContext};
+use crate::script::scripting::script_module::fetch_a_module_script_graph;
+use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script::tasks::task_source::TaskSourceName;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 /// Set the `worker` field of a related DedicatedWorkerGlobalScope object to a particular
 /// value for the duration of this object's lifetime. This ensures that the related Worker
@@ -396,7 +400,7 @@ impl DedicatedWorkerGlobalScope {
             insecure_requests_policy,
             font_context,
         ));
-        let scope = DedicatedWorkerGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(
+        let scope = DedicatedWorkerGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
             cx,
             &scope.origin(),
             scope,
@@ -460,7 +464,9 @@ impl DedicatedWorkerGlobalScope {
 
                 let WorkerScriptLoadOrigin {
                     referrer_url,
+                    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
                     pipeline_id,
+                    network_partition_key,
                     ..
                 } = worker_load_origin;
 
@@ -474,7 +480,7 @@ impl DedicatedWorkerGlobalScope {
                     insecure_requests_policy,
                     upgrade_insecure_navigations_set,
                     has_trustworthy_ancestor_origin: current_global_ancestor_trustworthy,
-                    network_partition_key: None,
+                    network_partition_key: network_partition_key.clone(),
                 };
 
                 let event_loop_sender = ScriptEventLoopSender::DedicatedWorker {
@@ -570,6 +576,9 @@ impl DedicatedWorkerGlobalScope {
                     debugger_global.as_deref(),
                     cx,
                 );
+                dedicated_worker_global_scope
+                    .upcast::<WorkerGlobalScope>()
+                    .set_network_partition_key(network_partition_key);
 
                 #[cfg(feature = "devtools")]
                 if devtools_enabled && let Some(debugger_global) = &debugger_global {
@@ -1132,7 +1141,9 @@ pub(crate) fn fetch_a_classic_worker_script(
     global.fetch(request, context, task_source);
 }
 
-impl DedicatedWorkerGlobalScopeMethods<crate::DomTypeHolder> for DedicatedWorkerGlobalScope {
+impl DedicatedWorkerGlobalScopeMethods<crate::script::DomTypeHolder>
+    for DedicatedWorkerGlobalScope
+{
     /// <https://html.spec.whatwg.org/multipage/#dom-dedicatedworkerglobalscope-name>
     fn Name(&self) -> DOMString {
         self.workerglobalscope.worker_name()

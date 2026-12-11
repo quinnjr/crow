@@ -37,18 +37,19 @@ mod library_handle;
 #[cfg(any(target_os = "android", target_env = "ohos", ohos_mock))]
 pub(crate) fn for_each_local_font_face_in_name_tables<F>(mut callback: F)
 where
-    F: FnMut(Vec<String>, fonts_traits::FontTemplate, Vec<String>),
+    F: FnMut(Vec<String>, crate::fonts_traits::FontTemplate, Vec<String>),
 {
     let mut families = Vec::new();
     font_list::for_each_available_family(|family| families.push(family.to_owned()));
     // Every family and alias that reaches a face, as family matching would
     // find it by any of them, in the order the faces are first found; and
     // each face's name table read once, however many families reach it.
-    let mut faces: Vec<(fonts_traits::FontTemplate, Vec<String>)> = Vec::new();
+    let mut faces: Vec<(crate::fonts_traits::FontTemplate, Vec<String>)> = Vec::new();
     let mut face_indices: std::collections::HashMap<(String, u16, u16), usize> = Default::default();
     for family in families {
         font_list::for_each_variation(&family, |template| {
-            let fonts_traits::FontIdentifier::Local(identifier) = template.identifier() else {
+            let crate::fonts_traits::FontIdentifier::Local(identifier) = template.identifier()
+            else {
                 return;
             };
             let key = (
@@ -77,11 +78,11 @@ where
 /// The full font names and PostScript names in the `name` table of the face
 /// that `template` describes.
 #[cfg(any(target_os = "android", target_env = "ohos", ohos_mock))]
-fn face_names(template: &fonts_traits::FontTemplate) -> Vec<String> {
+fn face_names(template: &crate::fonts_traits::FontTemplate) -> Vec<String> {
     use read_fonts::types::NameId;
     use read_fonts::{FileRef, TableProvider};
 
-    let fonts_traits::FontIdentifier::Local(identifier) = template.identifier() else {
+    let crate::fonts_traits::FontIdentifier::Local(identifier) = template.identifier() else {
         return Vec::new();
     };
     let Ok(file) = std::fs::File::open(&*identifier.path) else {

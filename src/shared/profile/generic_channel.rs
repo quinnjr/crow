@@ -3,10 +3,10 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel;
 
-use crate::time::{ProfilerCategory, ProfilerChan};
-use crate::time_profile;
+use crate::base::generic_channel;
+use crate::profile_traits::time::{ProfilerCategory, ProfilerChan};
+use crate::profile_traits::time_profile;
 
 pub struct GenericReceiver<T>
 where

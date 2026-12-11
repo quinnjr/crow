@@ -6,12 +6,10 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::sync::LazyLock;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::Reflector;
 use servo_arc::Arc;
-use servo_url::ServoUrl;
 use style::attr::AttrValue;
 use style::properties::{
     Importance, LonghandId, PropertyDeclarationBlock, PropertyId, ShorthandId,
@@ -23,19 +21,21 @@ use style::stylesheets::{CssRuleType, Origin, StylesheetInDocument, UrlExtraData
 use style_traits::ParsingMode;
 
 use super::cssrule::CSSRule;
-use crate::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::htmloptgroupelement::HTMLOptGroupElement;
-use crate::dom::htmloptionelement::HTMLOptionElement;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::types::CSSFontFaceDescriptors;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleDeclarationBinding::CSSStyleDeclarationMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::htmloptgroupelement::HTMLOptGroupElement;
+use crate::script::dom::htmloptionelement::HTMLOptionElement;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::types::CSSFontFaceDescriptors;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::Reflector;
+use crate::url::ServoUrl;
 
 // http://dev.w3.org/csswg/cssom/#the-cssstyledeclaration-interface
 #[dom_struct]
@@ -444,7 +444,7 @@ enum PotentiallyParsedPropertyId {
     NotParsed(DOMString),
 }
 
-impl CSSStyleDeclarationMethods<crate::DomTypeHolder> for CSSStyleDeclaration {
+impl CSSStyleDeclarationMethods<crate::script::DomTypeHolder> for CSSStyleDeclaration {
     /// <https://dev.w3.org/csswg/cssom/#dom-cssstyledeclaration-length>
     fn Length(&self, no_gc: &NoGC) -> u32 {
         if self.is_empty(no_gc) {

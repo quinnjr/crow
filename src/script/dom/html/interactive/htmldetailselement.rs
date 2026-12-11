@@ -7,39 +7,39 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
 use style::selector_parser::PseudoElement;
 
-use crate::dom::bindings::codegen::Bindings::HTMLDetailsElementBinding::HTMLDetailsElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::HTMLSlotElement_Binding::HTMLSlotElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::codegen::UnionTypes::ElementOrText;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlslotelement::HTMLSlotElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLDetailsElementBinding::HTMLDetailsElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::HTMLSlotElement_Binding::HTMLSlotElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::ElementOrText;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlslotelement::HTMLSlotElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
     BindContext, ChildrenMutation, IsShadowTree, Node, NodeDamage, NodeTraits, UnbindContext,
 };
-use crate::dom::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{CreateUAShadowRootForSelf, UAShadowRoot};
-use crate::dom::text::Text;
-use crate::dom::toggleevent::ToggleEvent;
+use crate::script::dom::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{CreateUAShadowRootForSelf, UAShadowRoot};
+use crate::script::dom::text::Text;
+use crate::script::dom::toggleevent::ToggleEvent;
 
 /// The summary that should be presented if no `<summary>` element is present
 static DEFAULT_SUMMARY: &str = "Details";
@@ -349,7 +349,7 @@ impl HTMLDetailsElement {
     }
 }
 
-impl HTMLDetailsElementMethods<crate::DomTypeHolder> for HTMLDetailsElement {
+impl HTMLDetailsElementMethods<crate::script::DomTypeHolder> for HTMLDetailsElement {
     // https://html.spec.whatwg.org/multipage/#dom-details-name
     make_getter!(Name, "name");
 

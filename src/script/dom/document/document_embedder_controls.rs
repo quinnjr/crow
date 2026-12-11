@@ -7,39 +7,39 @@
 use std::cell::Cell;
 
 use app_units::Au;
-use embedder_traits::{
+use euclid::{Point2D, Rect, Size2D};
+use js::context::JSContext;
+use rustc_hash::FxHashMap;
+use style_traits::CSSPixel;
+
+use crate::base::Epoch;
+use crate::base::generic_channel::GenericSend;
+use crate::embedder_traits::{
     ClipboardAction, ContextMenuAction, ContextMenuElementInformation,
     ContextMenuElementInformationFlags, ContextMenuItem, ContextMenuRequest, EmbedderControlId,
     EmbedderControlRequest, EmbedderControlResponse, EmbedderMsg, PipelineRect, TooltipRequest,
 };
-use euclid::{Point2D, Rect, Size2D};
-use js::context::JSContext;
-use net_traits::CoreResourceMsg;
-use net_traits::filemanager_thread::FileManagerThreadMsg;
-use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLAnchorElementBinding::HTMLAnchorElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLImageElementBinding::HTMLImageElementMethods;
-use script_bindings::codegen::GenericBindings::HistoryBinding::HistoryMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::{Dom, DomRoot};
-use servo_base::Epoch;
-use servo_base::generic_channel::GenericSend;
-use servo_url::ServoUrl;
-use style_traits::CSSPixel;
-
-use crate::dom::activation::Activatable;
-use crate::dom::bindings::trace::NoTrace;
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::types::{
+use crate::net_traits::CoreResourceMsg;
+use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
+use crate::script::dom::activation::Activatable;
+use crate::script::dom::bindings::trace::NoTrace;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::types::{
     Element, HTMLAnchorElement, HTMLElement, HTMLImageElement, HTMLInputElement, HTMLSelectElement,
     Window,
 };
-use crate::messaging::MainThreadScriptMsg;
+use crate::script::messaging::MainThreadScriptMsg;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLAnchorElementBinding::HTMLAnchorElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLImageElementBinding::HTMLImageElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HistoryBinding::HistoryMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
+use crate::url::ServoUrl;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
@@ -153,7 +153,7 @@ impl DocumentEmbedderControls {
             EmbedderControlRequest::FilePicker(file_picker_request) => {
                 let main_thread_sender = self.window.main_thread_script_chan().clone();
                 let callback =
-                    profile_traits::generic_callback::GenericCallback::new(move |result| {
+                    crate::profile_traits::generic_callback::GenericCallback::new(move |result| {
                         let Ok(embedder_control_response) = result else {
                             return;
                         };

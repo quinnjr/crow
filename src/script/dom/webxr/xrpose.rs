@@ -2,16 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::XRPoseBinding::XRPoseMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::dompointreadonly::DOMPointReadOnly;
-use crate::dom::window::Window;
-use crate::dom::xrrigidtransform::XRRigidTransform;
-use crate::dom::xrsession::ApiRigidTransform;
+use crate::script::dom::bindings::codegen::Bindings::XRPoseBinding::XRPoseMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::dompointreadonly::DOMPointReadOnly;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::xrsession::ApiRigidTransform;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct XRPose {
@@ -37,7 +37,7 @@ impl XRPose {
     }
 }
 
-impl XRPoseMethods<crate::DomTypeHolder> for XRPose {
+impl XRPoseMethods<crate::script::DomTypeHolder> for XRPose {
     /// <https://immersive-web.github.io/webxr/#dom-xrpose-transform>
     fn Transform(&self) -> DomRoot<XRRigidTransform> {
         DomRoot::from_ref(&self.transform)

@@ -2,7 +2,9 @@
 name = "crow"
 version.workspace = true
 authors.workspace = true
-license.workspace = true
+# BSD-3-Clause comes from script_bindings' third_party/ply, which doesn't end up in any
+# produced build artifact, but is used during the build via build.rs.
+license = "MPL-2.0 AND BSD-3-Clause"
 edition.workspace = true
 publish.workspace = true
 rust-version.workspace = true
@@ -14,6 +16,9 @@ readme = "../../README.md"
 name = "crow"
 path = "lib.rs"
 crate-type = ["rlib"]
+# The library has no benchmarks. Without this, `cargo bench` also runs its
+# libtest harness, which rejects Criterion's flags such as `--quick`.
+bench = false
 
 [features]
 default = ["aws-lc-rs", "bundled", "clipboard", "default_tooling", "js_jit", "multiprocess", "harfrust"]
@@ -37,215 +42,448 @@ default_tooling = ["devtools"]
 # If the embedder wants to use a different provider,
 # you need to initialize it yourself before initializing Servo, like this:
 # `rustls::crypto::aws_lc_rs::default_provider().install_default()`
-aws-lc-rs = ["net/aws-lc-rs"]
+aws-lc-rs = ["dep:aws-lc-rs", "rustls/aws-lc-rs"]
 
 # Bundle required resources in the binary.
 bundled = ["baked-in-resources", "bundled_freetype"]
 
 # Individual features below this line.
-background_hang_monitor = ["servo-background-hang-monitor/sampler"]
+background_hang_monitor = ["sampler"]
 
 # Allow brotli to be used for compression and decompression in TransportStream JavaScript API
-brotli-compression-stream = ["script/brotli-compression-stream"]
+brotli-compression-stream = ["dep:brotli"]
 
 # Shaping backends
-harfrust = ["fonts/harfrust"]
-harfbuzz = ["fonts/harfbuzz"]
+harfrust = ["dep:harfrust"]
+harfbuzz = ["dep:harfbuzz-sys"]
 
-# This is slightly magical, but this will also work on ohos, where `servo-default-resource` is not added,
-# which makes `baked-in-resources a no-op (as intended) on ohos (and perhaps other platforms in the future).
-baked-in-resources = ["dep:servo-default-resources"]
+# Builds the resources into crow and registers a reader for them. It is a no-op
+# on OHOS, where crow does not mount the default_resources module and resources
+# are read from the filesystem. Without it, the embedder must register a
+# resource reader with `submit_resource_reader!`.
+baked-in-resources = []
 bluetooth = [
-    "servo-bluetooth-traits",
-    "dep:servo-bluetooth",
-    "servo-constellation/bluetooth",
-    "servo-constellation-traits/bluetooth",
-    "script/bluetooth",
-    "script_traits/bluetooth",
+    "bluetooth-test",
+    "futures/executor",
+    "tokio/rt",
+    "tokio/sync",
+    "tokio/time",
 ]
-bundled_freetype = ["fonts/bundled_freetype"]
+bundled_freetype = ["freetype-sys/bundled"]
 clipboard = ["dep:arboard", "dep:ohos-pasteboard"]
-crown = ["script/crown"]
-debugmozjs = ["script/debugmozjs"]
-devtools = [
-    "dep:devtools",
-    "dep:devtools_traits",
-    "net/devtools",
-    "script/devtools",
-    "servo-constellation/devtools",
-]
+crown = ["js/crown"]
+debugmozjs = ["js/debugmozjs"]
+devtools = ["uuid/serde"]
 dynamic_freetype = ["webrender/dynamic_freetype"]
-gamepad = [
-    "script/gamepad",
-    "servo-constellation/gamepad",
-    "embedder_traits/gamepad",
-]
-geolocation = ["dep:futures", "dep:zbus"]
-jitspew = ["script/jitspew"]
-js_backtrace = ["script/js_backtrace"]
-js_jit = ["script/js_jit"]
+gamepad = []
+geolocation = ["dep:futures"]
+jitspew = ["js/jitspew"]
+js_backtrace = []
+js_jit = ["js/jit"]
+
+# Spike: run a small LLM (via llama-rs) in a child process. See `llm_process.rs`.
+llm = ["dep:llama-rs"]
+# GPU inference for the LLM process. Metal (macOS) and DX12 (Windows) come with
+# `llm`, and their shaders are compiled at build time: Metal needs Xcode's
+# Metal toolchain (`xcrun metal`) and DX12 needs `dxc` from the Windows SDK.
+# Vulkan needs `glslc` or `glslangValidator`. CUDA needs nothing at build time;
+# llama-rs compiles its kernels at runtime and needs `libcuda` and `libnvrtc`.
+# llama-rs falls back to the next backend, and finally the CPU, when a GPU can't
+# start the model or a CUDA library is missing.
+llm-cuda = ["llm", "llama-rs/cuda"]
+llm-vulkan = ["llm", "llama-rs/vulkan"]
+# The WebDriver server, for embedders that drive the engine through WebDriver.
+webdriver = []
 # The `dep:` prefixes here mean that these do nothing on Android and OHOS, where these
 # dependencies aren't declared.
-media-gstreamer = ["dep:servo-media-gstreamer", "dep:gstreamer"]
+media-gstreamer = [
+    "dep:gstreamer",
+    "dep:byte-slice-cast",
+    "dep:data-url",
+    "dep:glib",
+    "dep:glib-sys",
+    "dep:gstreamer-app",
+    "dep:gstreamer-audio",
+    "dep:gstreamer-base",
+    "dep:gstreamer-play",
+    "dep:gstreamer-sdp",
+    "dep:gstreamer-sys",
+    "dep:gstreamer-video",
+    "dep:gstreamer-webrtc",
+    "dep:log",
+    "dep:url",
+    "gl-egl",
+    "dep:gstreamer-gl",
+]
 
 # Allows multiprocess and ipc mode. If enabled this still needs the correct preference flags to use multi process mode.
-multiprocess = ["servo-base/multiprocess", "servo-constellation/multiprocess"]
+multiprocess = ["dep:gaol"]
 
-native-bluetooth = ["servo-bluetooth/native-bluetooth"]
-no-wgl = ["dep:mozangle", "mozangle/egl", "mozangle/build_dlls", "surfman/sm-angle-default", "paint_api/no-wgl"]
-profilemozjs = ["script/profilemozjs"]
-testbinding = ["script/testbinding"]
-tracing = [
-    "dep:tracing",
-    "paint/tracing",
-    "paint_api/tracing",
-    "servo-constellation/tracing",
-    "fonts/tracing",
-    "layout/tracing",
-    "profile_traits/tracing",
-    "script/tracing",
-    "net/tracing",
+native-bluetooth = ["bluetooth-test", "dep:btleplug"]
+no-wgl = [
+    "dep:mozangle",
+    "mozangle/egl",
+    "mozangle/build_dlls",
+    "surfman/sm-angle-default",
 ]
-vello = ["servo-constellation/vello"]
+profilemozjs = ["js/profilemozjs"]
+testbinding = []
+tracing = ["dep:tracing"]
+vello = [
+    "dep:vello",
+    "dep:pollster",
+    "dep:futures-intrusive",
+]
 
 ## Enable SubtleCrypto in the WebCrypto API (<https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API>)
 ## Without this feature only the core `Crypto` Object is available.
-subtlecrypto = ["script/subtlecrypto", "servo-constellation-traits/subtlecrypto"]
-webgl_backtrace = [
-    "script/webgl_backtrace",
-    "webgl/webgl_backtrace",
-    "servo-canvas-traits/webgl_backtrace",
+subtlecrypto = [
+    "dep:aes",
+    "dep:aes-kw",
+    "dep:argon2",
+    "dep:base64ct",
+    "dep:cbc",
+    "dep:chacha20poly1305",
+    "dep:crypto-bigint",
+    "dep:cshake",
+    "dep:ctr",
+    "dep:ctutils",
+    "dep:ecdsa",
+    "dep:ed25519-dalek",
+    "dep:ed448-goldilocks",
+    "dep:elliptic-curve",
+    "dep:k12",
+    "dep:keccak",
+    "dep:ml-dsa",
+    "dep:ocb3",
+    "dep:p256",
+    "dep:p384",
+    "dep:p521",
+    "dep:pbkdf2",
+    "dep:pkcs8",
+    "dep:rsa",
+    "dep:sha3",
+    "dep:sponge-cursor",
+    "dep:x-wing",
+    "dep:x25519-dalek",
+    "dep:x448",
 ]
+webgl_backtrace = []
 webgl = [
-    "dep:webgl",
-    "paint/webgl",
-    "script/webgl",
-    "script_traits/webgl",
-    "servo-constellation/webgl",
-    "servo-constellation-traits/webgl",
+    "dep:mozangle",
+    "dep:byteorder",
+    "dep:half",
 ]
 webgpu = [
-    "dep:webgpu",
-    "script/webgpu",
-    "paint/webgpu",
-    "servo-constellation/webgpu",
-    "servo-constellation-traits/webgpu",
+    "dep:wgpu-core",
+    "arrayvec/serde",
+    "wgpu-core/serde",
+    "wgpu-core/wgsl",
+    "dep:wgpu-types",
 ]
+# On Windows this also turns on the OpenXR backend and makes ANGLE surfman's default device,
+# as servo-webxr's `openxr-api` did. The surfman, OpenXR and winapi items do nothing elsewhere.
 webxr = [
     "webgl",
-    "dep:webxr",
-    "dep:webxr-api",
-    "paint/webxr",
-    "webgl/webxr",
-    "script/webxr",
+    "x11",
+    "dep:openxr",
+    "dep:wio",
+    "surfman/sm-angle-default",
+    "winapi/d3d11",
+    "winapi/dxgi",
+    "winapi/winerror",
 ]
+test-util = ["hyper-util/server-graceful"]
+x11 = ["surfman/sm-x11"]
+glx = ["gl-x11"]
+wayland = ["gl-wayland"]
+v1_28 = ["gstreamer?/v1_28"]
+bluetooth-test = ["dep:blurmock"]
+gl-egl = ["dep:gstreamer-gl-egl"]
+gl-wayland = ["dep:gstreamer-gl-wayland"]
+gl-x11 = ["dep:gstreamer-gl-x11"]
+sampler = ["dep:nix", "dep:rustc-demangle"]
+allocation-tracking = ["dep:log"]
+use-jemalloc = ["dep:tikv-jemalloc-sys", "dep:tikv-jemallocator"]
 
 [dependencies]
 accesskit = { workspace = true }
 bitflags = { workspace = true }
 cookie = { workspace = true }
+crow_macros = { workspace = true }
 crossbeam-channel = { workspace = true }
-devtools = { workspace = true, optional = true }
-devtools_traits = { workspace = true, optional = true }
 dpi = { workspace = true }
-embedder_traits = { workspace = true }
 env_logger = { workspace = true }
 euclid = { workspace = true }
-fonts = { workspace = true }
 http = { workspace = true }
 image = { workspace = true }
 ipc-channel = { workspace = true }
 keyboard-types = { workspace = true }
-layout = { workspace = true }
-layout_api = { workspace = true }
+keyring-core = { workspace = true }
+llama-rs = { workspace = true, optional = true }
 log = { workspace = true }
-media = { workspace = true }
 mozangle = { workspace = true, optional = true }
-net = { workspace = true }
-net_traits = { workspace = true }
-paint = { workspace = true }
-paint_api = { workspace = true }
+extensions = { workspace = true }
 parking_lot = { workspace = true }
-profile = { workspace = true }
-profile_traits = { workspace = true }
 rustc-hash = { workspace = true }
-script = { workspace = true }
-script_traits = { workspace = true }
-serde = { workspace = true }
-servo-background-hang-monitor = { workspace = true }
-servo-base = { workspace = true }
-servo-bluetooth = { workspace = true, optional = true }
-servo-bluetooth-traits = { workspace = true, optional = true }
-servo-canvas-traits = { workspace = true }
-servo-config = { workspace = true }
-servo-constellation = { workspace = true }
-servo-constellation-traits = { workspace = true }
-servo-geometry = { workspace = true }
-servo-media = { workspace = true }
-servo-media-dummy = { workspace = true }
-servo-tracing = { workspace = true }
-servo-url = { workspace = true }
-servo-wakelock = { workspace = true }
-storage = { workspace = true }
-storage_traits = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 stylo = { workspace = true }
 stylo_traits = { workspace = true }
-surfman = { workspace = true }
-tokio = { workspace = true, features = ["sync"] }
+surfman = { workspace = true, features = ["sm-x11"] }
+tokio = { workspace = true, features = ["sync", "fs", "macros", "rt-multi-thread"] }
 tracing = { workspace = true, optional = true }
-url = { workspace = true }
-webgl = { workspace = true, default-features = false, optional = true }
-webgpu = { workspace = true, optional = true }
+url = { workspace = true, features = ["serde"] }
 webrender = { workspace = true }
 webrender_api = { workspace = true }
-webxr-api = { workspace = true, optional = true }
 
-# On most platforms we bake in the resources for simplicity. On ohos we load resources via the filesystem.
-# In the future we might want to use this approach also for the other platforms.
-# If the feature is turned off, a resource reader must be injected into the build via `inventory::submit!()`.
-[target.'cfg(not(target_env = "ohos"))'.dependencies]
-servo-default-resources = { workspace = true, optional = true }
-
+app_units = { workspace = true }
+arrayvec = { workspace = true }
+atomic_refcell = { workspace = true }
+data-url = { workspace = true }
+encoding_rs = { workspace = true }
+font-types = { workspace = true }
+icu_casemap = { workspace = true }
+icu_locale_core = { workspace = true }
+icu_properties = { workspace = true, features = ["compiled_data"] }
+icu_segmenter = { workspace = true }
+itertools = { workspace = true }
+kurbo = { workspace = true, features = ["serde"] }
+num-derive = { workspace = true }
+num-traits = { workspace = true }
+once_cell = { workspace = true }
+phf = { workspace = true }
+rayon = { workspace = true }
+selectors = { workspace = true }
+servo_arc = { workspace = true }
+siphasher = { workspace = true }
+smallvec = { workspace = true }
+strum = { workspace = true }
+stylo_atoms = { workspace = true }
+taffy = { workspace = true }
+unicode-bidi = { workspace = true }
+unicode-script = { workspace = true }
+unicode_categories = { workspace = true }
+uuid = { workspace = true, features = ["serde", "v4"] }
+web_atoms = { workspace = true }
+writeable = { workspace = true }
+backtrace = { workspace = true }
+base64 = { workspace = true }
+brotli = { workspace = true, optional = true }
+buf-read-ext = { workspace = true }
+bytes = { workspace = true }
+chardetng = { workspace = true }
+content-security-policy = { workspace = true }
+cssparser = { workspace = true }
+flate2 = { workspace = true }
+glow = { workspace = true }
+hashlink = { workspace = true }
+headers = { workspace = true }
+html5ever = { workspace = true }
+httparse = { workspace = true }
+indexmap = { workspace = true }
+jiff = { workspace = true }
+js = { workspace = true }
+libc = { workspace = true }
+markup5ever = { workspace = true }
+mime = { workspace = true }
+mime_guess = { workspace = true }
+nom-rfc8288 = { workspace = true }
+num_cpus = { workspace = true }
+percent-encoding = { workspace = true }
+postcard = { workspace = true }
+rand = { workspace = true }
+regex = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+stylo_dom = { workspace = true }
+stylo_malloc_size_of = { workspace = true }
+swapper = { workspace = true }
+tempfile = { workspace = true }
+tendril = { workspace = true }
+time = { workspace = true }
+urlpattern = { workspace = true }
+webdriver = { workspace = true }
+xml5ever = { workspace = true }
+serde_core = { workspace = true }
+trait-set = { workspace = true }
+aes = { workspace = true, optional = true }
+aes-gcm = { workspace = true }
+aes-kw = { workspace = true, optional = true }
+argon2 = { workspace = true, optional = true }
+base64ct = { workspace = true, optional = true }
+cbc = { workspace = true, optional = true }
+chacha20poly1305 = { workspace = true, optional = true }
+crypto-bigint = { workspace = true, optional = true }
+cshake = { workspace = true, optional = true }
+ctr = { workspace = true, optional = true }
+ctutils = { workspace = true, optional = true }
+ecdsa = { workspace = true, optional = true }
+ed25519-dalek = { workspace = true, optional = true }
+ed448-goldilocks = { workspace = true, optional = true }
+elliptic-curve = { workspace = true, optional = true }
+hkdf = { workspace = true }
+k12 = { workspace = true, optional = true }
+keccak = { workspace = true, optional = true }
+ml-dsa = { workspace = true, optional = true }
+ml-kem = { workspace = true }
+ocb3 = { workspace = true, optional = true }
+p256 = { workspace = true, optional = true }
+p384 = { workspace = true, optional = true }
+p521 = { workspace = true, optional = true }
+pbkdf2 = { workspace = true, optional = true }
+pkcs8 = { workspace = true, optional = true }
+rsa = { workspace = true, optional = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+sha3 = { workspace = true, optional = true }
+sponge-cursor = { workspace = true, optional = true }
+x-wing = { workspace = true, optional = true }
+x25519-dalek = { workspace = true, optional = true }
+x448 = { workspace = true, optional = true }
+zeroize = { workspace = true, features = ["zeroize_derive"] }
+stylo_static_prefs = { workspace = true }
+string_cache = { workspace = true }
+gleam = { workspace = true }
+wr_malloc_size_of = { workspace = true }
+aws-lc-rs = { workspace = true, optional = true }
+async-compression = { workspace = true, features = ["brotli", "gzip", "tokio", "zlib", "zstd"] }
+async-recursion = { workspace = true }
+async-tungstenite = { workspace = true }
+fst = { workspace = true }
+futures = { workspace = true }
+futures-core = { workspace = true }
+futures-util = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true, features = ["client", "http1", "http2"] }
+hyper-rustls = { workspace = true }
+hyper-util = { workspace = true }
+skia-rs-canvas = { workspace = true }
+skia-rs-core = { workspace = true }
+skia-rs-svg = { workspace = true }
+skia-rs-text = { workspace = true }
+imsz = { workspace = true }
+nom = { workspace = true }
+quick_cache = { workspace = true }
+rustls = { workspace = true }
+rustls-pki-types = { workspace = true }
+rustls-platform-verifier = { workspace = true }
+rusqlite = { workspace = true }
+sea-query = { workspace = true }
+sea-query-rusqlite = { workspace = true }
+tokio-rustls = { workspace = true }
+tokio-stream = { workspace = true }
+tokio-util = { workspace = true, features = ["codec", "io"] }
+tower = { workspace = true }
+tungstenite = { workspace = true }
+walkdir = { workspace = true }
+webpki-roots = { workspace = true }
+wgpu-core = { workspace = true, optional = true }
+bytemuck = { workspace = true, features = ["extern_crate_alloc"] }
+futures-intrusive = { workspace = true, optional = true }
+peniko = { workspace = true }
+pollster = { workspace = true, optional = true }
+vello = { workspace = true, optional = true }
+vello_cpu = { workspace = true }
+byteorder = { workspace = true, optional = true }
+half = { workspace = true, optional = true }
+fontsan = { workspace = true }
+harfbuzz-sys = { workspace = true, optional = true, default-features = false, features = ["bundled"] }
+harfrust = { workspace = true, optional = true }
+memmap2 = { workspace = true }
+read-fonts = { workspace = true }
+skrifa = { workspace = true }
+unicode-properties = { workspace = true }
+raw-window-handle = { workspace = true }
+wgpu-types = { workspace = true, optional = true }
+serde_bytes = { workspace = true }
+serde_with = { workspace = true }
+sys-locale = { workspace = true }
+blurmock = { workspace = true, optional = true }
+btleplug = { workspace = true, optional = true }
+byte-slice-cast = { workspace = true }
+fft-convolver = { workspace = true }
+num-complex = { workspace = true }
+petgraph = { workspace = true, features = ["stable_graph"] }
+realfft = { workspace = true }
+speexdsp-resampler = { workspace = true }
+inventory = { workspace = true }
+rustc-demangle = { workspace = true, optional = true }
+unicode-segmentation = { workspace = true }
+num_enum = { workspace = true }
+svgtypes = { workspace = true }
 [target.'cfg(any(target_os = "android", target_env = "ohos"))'.dependencies]
-webxr = { workspace = true, optional = true }
+freetype-sys = { workspace = true, features = ["bundled"] }
 
 [target.'cfg(not(any(target_os = "android", target_env = "ohos")))'.dependencies]
 arboard = { workspace = true, optional = true }
+byte-slice-cast = { workspace = true, optional = true }
+data-url = { workspace = true, optional = true }
+glib = { workspace = true, optional = true }
+glib-sys = { workspace = true, optional = true }
 gstreamer = { workspace = true, optional = true }
-servo-media-gstreamer = { workspace = true, optional = true }
-webxr = { workspace = true, optional = true, features = ["glwindow", "headless"] }
-
-[target.'cfg(all(not(target_os = "windows"), not(target_os = "ios"), not(target_os = "android"), not(target_env = "ohos"), not(target_arch = "arm"), not(target_arch = "aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64")))'.dependencies]
-gaol = { workspace = true }
+gstreamer-app = { workspace = true, optional = true }
+gstreamer-audio = { workspace = true, optional = true }
+gstreamer-base = { workspace = true, optional = true }
+gstreamer-play = { workspace = true, optional = true }
+gstreamer-sdp = { workspace = true, optional = true }
+gstreamer-sys = { workspace = true, optional = true }
+gstreamer-video = { workspace = true, optional = true }
+gstreamer-webrtc = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
+url = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-webxr = { workspace = true, optional = true, features = ["glwindow", "headless", "openxr-api"] }
+dwrote = { workspace = true }
+harfbuzz-sys = { workspace = true, optional = true, features = ["directwrite"] }
+winapi = { workspace = true }
+openxr = { workspace = true, optional = true }
+wio = { workspace = true, optional = true }
+llama-rs = { workspace = true, optional = true, features = ["dx12"] }
+windows-native-keyring-store = { workspace = true }
+windows-sys = { workspace = true, features = ["Win32_System_Performance"] }
+
+# The cookie jar's key lives in the Secret Service; geoclue support also uses zbus.
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_env = "ohos"))))'.dependencies]
+zbus = { workspace = true }
 
 # Used for the geoclue support on Linux
 [target.'cfg(all(target_os = "linux", not(target_env = "ohos")))'.dependencies]
-zbus = { workspace = true, optional = true }
 futures = { workspace = true, features = ["async-await", "std"], optional = true }
 
 [target.'cfg(target_env = "ohos")'.dependencies]
-servo-media-ohos = { workspace = true }
+ohos-deviceinfo = { workspace = true }
 ohos-pasteboard = { workspace = true, optional = true }
+ohos-media-sys = { workspace = true, features = ["api-21"] }
+ohos-sys-opaque-types = { workspace = true }
+ohos-window-sys = { workspace = true, features = ["api-13"] }
+yuv = { workspace = true }
 
 [dev-dependencies]
 accesskit_consumer = { workspace = true }
 content-security-policy = { workspace = true }
+criterion = { workspace = true, features = ["html_reports"] }
 gleam = { workspace = true }
 glow = { workspace = true }
 http = { workspace = true }
 http-body-util = { workspace = true }
-hyper = { workspace = true }
+hyper = { workspace = true, features = ["full"] }
 itertools = { workspace = true }
-net = { workspace = true, features = ["test-util"] }
-rustls = { workspace = true, default-features = false }
+rustls = { workspace = true, features = ["aws-lc-rs"] }
 # This must always be a path dependency, we don't want to add a dependency on a
 # crates.io version of ourselves - we want to enable a feature of ourselves.
-crow = { path = ".", features = ["testbinding", "tracing", "webgl"] }
+crow = { path = ".", features = ["devtools", "harfrust", "test-util", "testbinding", "tracing", "webgl"] }
 tracing = { workspace = true }
 winit = { workspace = true }
+quickcheck = { workspace = true }
+surfman = { workspace = true }
+flate2 = { workspace = true }
+fst = { workspace = true }
+hyper-util = { workspace = true, features = ["server-graceful"] }
+url = { workspace = true }
+rand = { workspace = true }
+ipc-channel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_test = { workspace = true }
 
 [lints]
 workspace = true
@@ -253,6 +491,202 @@ workspace = true
 [[test]]
 name = "multiprocess"
 harness = false
+
+[[test]]
+name = "layout_floats"
+path = "../layout/tests/floats.rs"
+
+[[test]]
+name = "layout_tables"
+path = "../layout/tests/tables.rs"
+
+[[test]]
+name = "layout_text"
+path = "../layout/tests/text.rs"
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+mozangle = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os="macos", all(not(target_os = "windows"), not(target_os = "ios"), not(target_os="android"), not(target_env="ohos"), not(target_arch="arm"), not(target_arch="aarch64"), not(target_arch="riscv32"), not(target_arch="riscv64"))))'.dependencies]
+gaol = { workspace = true, optional = true }
+
+[build-dependencies]
+phf_codegen = { workspace = true }
+phf_shared = { workspace = true }
+serde_json = { workspace = true }
+jiff = { workspace = true }
+
+[[bench]]
+name = "script_bindings_dom_partial_eq"
+path = "../script_bindings/benches/dom_partial_eq.rs"
+harness = false
+
+[[test]]
+name = "net_main"
+path = "../net/tests/main.rs"
+
+[[test]]
+name = "storage_main"
+path = "../storage/tests/main.rs"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+harfbuzz-sys = { workspace = true, optional = true, features = ["coretext"] }
+objc2 = { workspace = true }
+objc2-core-foundation = { workspace = true }
+objc2-core-graphics = { workspace = true }
+objc2-core-text = { workspace = true }
+llama-rs = { workspace = true, optional = true, features = ["metal"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))'.dependencies]
+freetype-sys = { workspace = true }
+harfbuzz-sys = { workspace = true, optional = true, features = ["freetype"] }
+
+[target.'cfg(all(any(target_os = "linux", target_os = "freebsd"), not(target_env = "ohos")))'.dependencies]
+fontconfig_sys = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+xml = { workspace = true }
+nix = { workspace = true, features = ["signal"], optional = true }
+
+[[test]]
+name = "fonts_font_context"
+path = "../fonts/tests/font_context.rs"
+
+[[test]]
+name = "fonts_font_template"
+path = "../fonts/tests/font_template.rs"
+
+[target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]
+apple-native-keyring-store = { workspace = true, features = ["keychain"] }
+wgpu-core = { workspace = true, optional = true, features = ["metal"] }
+
+[target.'cfg(any(windows, all(unix, not(any(target_os = "macos", target_os = "ios")))))'.dependencies]
+wgpu-core = { workspace = true, optional = true, features = ["gles", "vulkan"] }
+
+[target.'cfg(windows)'.dependencies]
+wgpu-core = { workspace = true, optional = true, features = ["dx12", "vulkan"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Memory"] }
+
+[[test]]
+name = "net_traits_cors_safelisted_request_header"
+path = "../shared/net/tests/cors_safelisted_request_header.rs"
+
+[[test]]
+name = "net_traits_lib"
+path = "../shared/net/tests/lib.rs"
+
+[[test]]
+name = "net_traits_mime_classifier"
+path = "../shared/net/tests/mime_classifier.rs"
+
+[[test]]
+name = "net_traits_pub_domains"
+path = "../shared/net/tests/pub_domains.rs"
+
+[[test]]
+name = "net_traits_whitespace"
+path = "../shared/net/tests/whitespace.rs"
+
+[target.'cfg(all(not(any(target_os = "android", target_env = "ohos")), any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")))'.dependencies]
+glib = { workspace = true, optional = true }
+gstreamer = { workspace = true, optional = true }
+gstreamer-gl = { workspace = true, optional = true }
+gstreamer-gl-egl = { workspace = true, optional = true }
+gstreamer-gl-wayland = { workspace = true, optional = true }
+gstreamer-gl-x11 = { workspace = true, optional = true }
+gstreamer-video = { workspace = true, optional = true }
+
+[[test]]
+name = "llm_process"
+harness = false
+required-features = ["llm"]
+
+# The benchmarks use Criterion, so they need `harness = false`. Each one runs
+# in its own process, because Servo can only be started once per process.
+# Run them with `scripts/bench.sh`.
+[[bench]]
+name = "page_load"
+path = "benches/page_load.rs"
+harness = false
+
+[[bench]]
+name = "javascript"
+path = "benches/javascript.rs"
+harness = false
+
+[[bench]]
+name = "layout"
+path = "benches/layout.rs"
+harness = false
+
+[[bench]]
+name = "paint"
+path = "benches/paint.rs"
+harness = false
+
+[[test]]
+name = "paint_api_compositor"
+path = "../shared/paint/tests/compositor.rs"
+
+
+[target.'cfg(all(target_os = "linux", not(any(target_arch = "arm", target_arch = "aarch64", target_env = "ohos", target_env = "musl"))))'.dependencies]
+nix = { workspace = true, features = ["signal"], optional = true }
+
+[[test]]
+name = "background_hang_monitor_hang_monitor_tests"
+path = "../background_hang_monitor/tests/hang_monitor_tests.rs"
+
+[[test]]
+name = "pixels"
+path = "../pixels/tests/pixels.rs"
+
+[[bench]]
+name = "pixels_load_from_memory"
+path = "../pixels/benches/load_from_memory.rs"
+harness = false
+
+[[bench]]
+name = "pixels_premultiply_inplace"
+path = "../pixels/benches/premultiply_inplace.rs"
+harness = false
+
+[[bench]]
+name = "pixels_unmultiply_inplace"
+path = "../pixels/benches/unmultiply_inplace.rs"
+harness = false
+
+[[test]]
+name = "url_main"
+path = "../url/tests/main.rs"
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+mach2 = { workspace = true }
+
+
+[[test]]
+name = "malloc_size_of_refcounted_shallow"
+path = "../malloc_size_of/tests/refcounted_shallow.rs"
+
+[[test]]
+name = "webvtt_cue"
+path = "../webvtt/tests/cue.rs"
+
+[[test]]
+name = "webvtt_parsing"
+path = "../webvtt/tests/parsing.rs"
+
+[[test]]
+name = "hyper_serde_supported"
+path = "../hyper_serde/tests/supported.rs"
+
+[[test]]
+name = "hyper_serde_tokens"
+path = "../hyper_serde/tests/tokens.rs"
+
+
+[target.'cfg(not(any(windows, target_env = "ohos", sanitizer = "address", sanitizer = "memory", sanitizer = "thread")))'.dependencies]
+tikv-jemalloc-sys = { workspace = true, optional = true, features = ["stats"] }
+tikv-jemallocator = { workspace = true, optional = true }
 
 [[test]]
 name = "multiprocess_canvas_fingerprint_protection"

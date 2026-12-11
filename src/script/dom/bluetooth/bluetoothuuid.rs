@@ -2,17 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use regex::Regex;
-use script_bindings::cformat;
-use script_bindings::reflector::Reflector;
 
-use crate::dom::bindings::codegen::Bindings::BluetoothUUIDBinding::BluetoothUUIDMethods;
-use crate::dom::bindings::codegen::UnionTypes::StringOrUnsignedLong;
-use crate::dom::bindings::error::Error::Type;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothUUIDBinding::BluetoothUUIDMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrUnsignedLong;
+use crate::script::dom::bindings::error::Error::Type;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::Reflector;
 
 #[expect(clippy::upper_case_acronyms)]
 pub(crate) type UUID = DOMString;
@@ -583,7 +583,7 @@ const CHARACTERISTIC_ERROR_MESSAGE: &str = "https://developer.bluetooth.org/gatt
 const DESCRIPTOR_ERROR_MESSAGE: &str = "https://developer.bluetooth.org/gatt/descriptors/Pages/\
      DescriptorsHomePage.aspx\ne.g. 'gatt.characteristic_presentation_format'.";
 
-impl BluetoothUUIDMethods<crate::DomTypeHolder> for BluetoothUUID {
+impl BluetoothUUIDMethods<crate::script::DomTypeHolder> for BluetoothUUID {
     /// <https://webbluetoothcg.github.io/web-bluetooth/#dom-bluetoothuuid-canonicaluuid>
     fn CanonicalUUID(_: &Window, alias: u32) -> UUID {
         canonical_uuid(alias)

@@ -2,35 +2,29 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-extern crate servo_media_audio;
-extern crate servo_media_player;
-extern crate servo_media_streams;
-extern crate servo_media_traits;
-extern crate servo_media_webrtc;
-
 use std::any::Any;
 use std::ops::Range;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::generic_channel::GenericCallback;
-use servo_media::{Backend, BackendInit, MediaInstanceError, SupportsMediaType};
-use servo_media_audio::block::{Block, Chunk};
-use servo_media_audio::context::{AudioContext, AudioContextOptions};
-use servo_media_audio::decoder::{AudioDecoder, AudioDecoderCallbacks, AudioDecoderOptions};
-use servo_media_audio::render_thread::AudioRenderThreadMsg;
-use servo_media_audio::sink::{AudioSink, AudioSinkError};
-use servo_media_audio::{AudioBackend, AudioStreamReader};
-use servo_media_player::context::PlayerGLContext;
-use servo_media_player::{Player, PlayerError, PlayerEvent, StreamType, audio, video};
-use servo_media_streams::capture::MediaTrackConstraintSet;
-use servo_media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
-use servo_media_streams::registry::{MediaStreamId, register_stream, unregister_stream};
-use servo_media_streams::{MediaOutput, MediaSocket, MediaStream, MediaStreamType};
-use servo_media_traits::{ClientContextId, MediaInstance};
-use servo_media_webrtc::{
+use crow_macros::MallocSizeOf;
+
+use crate::base::generic_channel::GenericCallback;
+use crate::media::{Backend, BackendInit, MediaInstanceError, SupportsMediaType};
+use crate::media_audio::block::{Block, Chunk};
+use crate::media_audio::context::{AudioContext, AudioContextOptions};
+use crate::media_audio::decoder::{AudioDecoder, AudioDecoderCallbacks, AudioDecoderOptions};
+use crate::media_audio::render_thread::AudioRenderThreadMsg;
+use crate::media_audio::sink::{AudioSink, AudioSinkError};
+use crate::media_audio::{AudioBackend, AudioStreamReader};
+use crate::media_player::context::PlayerGLContext;
+use crate::media_player::{Player, PlayerError, PlayerEvent, StreamType, audio, video};
+use crate::media_streams::capture::MediaTrackConstraintSet;
+use crate::media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
+use crate::media_streams::registry::{MediaStreamId, register_stream, unregister_stream};
+use crate::media_streams::{MediaOutput, MediaSocket, MediaStream, MediaStreamType};
+use crate::media_traits::{ClientContextId, MediaInstance};
+use crate::media_webrtc::{
     BundlePolicy, DataChannelId, DataChannelInit, DataChannelMessage, IceCandidate,
     SessionDescription, WebRtcBackend, WebRtcController, WebRtcControllerBackend,
     WebRtcDataChannelResult, WebRtcResult, WebRtcSignaller, thread,

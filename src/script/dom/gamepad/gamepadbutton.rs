@@ -4,14 +4,14 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::GamepadButtonBinding::GamepadButtonMethods;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::GamepadButtonBinding::GamepadButtonMethods;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct GamepadButton {
@@ -45,7 +45,7 @@ impl GamepadButton {
     }
 }
 
-impl GamepadButtonMethods<crate::DomTypeHolder> for GamepadButton {
+impl GamepadButtonMethods<crate::script::DomTypeHolder> for GamepadButton {
     /// <https://www.w3.org/TR/gamepad/#widl-GamepadButton-pressed>
     fn Pressed(&self) -> bool {
         self.pressed.get()

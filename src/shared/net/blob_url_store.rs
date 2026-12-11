@@ -7,18 +7,18 @@ use std::ops::{Deref, DerefMut};
 use std::str::FromStr;
 use std::sync::Arc;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{self, GenericSend, GenericSender};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use url::Url;
 use uuid::Uuid;
 
-use crate::{
+use crate::base::generic_channel::{self, GenericSend, GenericSender};
+use crate::net_traits::{
     BlobTokenRefreshRequest, BlobTokenRevocationRequest, CoreResourceMsg, FileManagerThreadMsg,
     ResourceThreads,
 };
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// Errors returned to Blob URL Store request
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

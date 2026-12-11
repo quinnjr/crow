@@ -6,32 +6,32 @@ use std::cell::Cell;
 use std::sync::{Mutex, mpsc};
 use std::thread::Builder;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_base::id::PipelineId;
-use servo_media::audio::context::OfflineAudioContextOptions as ServoMediaOfflineAudioContextOptions;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::base::id::PipelineId;
+use crate::media::audio::context::OfflineAudioContextOptions as ServoMediaOfflineAudioContextOptions;
 
-use crate::dom::audio::audiobuffer::{AudioBuffer, MAX_SAMPLE_RATE, MIN_SAMPLE_RATE};
-use crate::dom::audio::audionode::MAX_CHANNEL_COUNT;
-use crate::dom::audio::baseaudiocontext::{BaseAudioContext, BaseAudioContextOptions};
-use crate::dom::audio::offlineaudiocompletionevent::OfflineAudioCompletionEvent;
-use crate::dom::bindings::codegen::Bindings::BaseAudioContextBinding::BaseAudioContext_Binding::BaseAudioContextMethods;
-use crate::dom::bindings::codegen::Bindings::OfflineAudioContextBinding::{
+use crate::script::dom::audio::audiobuffer::{AudioBuffer, MAX_SAMPLE_RATE, MIN_SAMPLE_RATE};
+use crate::script::dom::audio::audionode::MAX_CHANNEL_COUNT;
+use crate::script::dom::audio::baseaudiocontext::{BaseAudioContext, BaseAudioContextOptions};
+use crate::script::dom::audio::offlineaudiocompletionevent::OfflineAudioCompletionEvent;
+use crate::script::dom::bindings::codegen::Bindings::BaseAudioContextBinding::BaseAudioContext_Binding::BaseAudioContextMethods;
+use crate::script::dom::bindings::codegen::Bindings::OfflineAudioContextBinding::{
     OfflineAudioContextMethods, OfflineAudioContextOptions,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::window::Window;
 
 #[dom_struct]
 pub(crate) struct OfflineAudioContext {
@@ -98,7 +98,7 @@ impl OfflineAudioContext {
     }
 }
 
-impl OfflineAudioContextMethods<crate::DomTypeHolder> for OfflineAudioContext {
+impl OfflineAudioContextMethods<crate::script::DomTypeHolder> for OfflineAudioContext {
     /// <https://webaudio.github.io/web-audio-api/#dom-offlineaudiocontext-offlineaudiocontext>
     fn Constructor(
         cx: &mut JSContext,

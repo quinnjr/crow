@@ -11,16 +11,16 @@ use std::pin::Pin;
 use headers::Range;
 use http::StatusCode;
 use log::error;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::filemanager_thread::RelativePos;
-use net_traits::request::Request;
-use net_traits::response::Response;
-use net_traits::{DiscardFetch, NetworkError};
 use rustc_hash::FxHashMap;
-use servo_url::ServoUrl;
 use url::Position;
 
-use crate::fetch::methods::{DoneChannel, FetchContext, RangeRequestBounds, fetch};
+use crate::net::fetch::methods::{DoneChannel, FetchContext, RangeRequestBounds, fetch};
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::filemanager_thread::RelativePos;
+use crate::net_traits::request::Request;
+use crate::net_traits::response::Response;
+use crate::net_traits::{DiscardFetch, NetworkError};
+use crate::url::ServoUrl;
 
 mod blob;
 mod data;

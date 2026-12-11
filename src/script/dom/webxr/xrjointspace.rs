@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
-use webxr_api::{BaseSpace, Frame, InputId, Joint, JointFrame, Space};
 
-use crate::dom::bindings::codegen::Bindings::XRHandBinding::XRHandJoint;
-use crate::dom::bindings::codegen::Bindings::XRJointSpaceBinding::XRJointSpaceMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::xrsession::{ApiPose, XRSession};
-use crate::dom::xrspace::XRSpace;
+use crate::script::dom::bindings::codegen::Bindings::XRHandBinding::XRHandJoint;
+use crate::script::dom::bindings::codegen::Bindings::XRJointSpaceBinding::XRJointSpaceMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::xrsession::{ApiPose, XRSession};
+use crate::script::dom::xrspace::XRSpace;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::webxr_api::{BaseSpace, Frame, InputId, Joint, JointFrame, Space};
 
 #[dom_struct]
 pub(crate) struct XRJointSpace {
@@ -75,7 +75,7 @@ impl XRJointSpace {
     }
 }
 
-impl XRJointSpaceMethods<crate::DomTypeHolder> for XRJointSpace {
+impl XRJointSpaceMethods<crate::script::DomTypeHolder> for XRJointSpace {
     /// <https://www.w3.org/TR/webxr-hand-input-1/#xrjointspace-jointname>
     fn JointName(&self) -> XRHandJoint {
         self.hand_joint

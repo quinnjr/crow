@@ -11,12 +11,12 @@ use euclid::{Point2D, Rect, Size2D};
 use glow::{self as gl, Context as Gl, HasContext, PixelUnpackData};
 use surfman::chains::{PreserveBuffer, SwapChains, SwapChainsAPI};
 use surfman::{Context as SurfmanContext, Device as SurfmanDevice, SurfaceAccess, SurfaceTexture};
-use webxr_api::{
+
+use crate::webxr_api::{
     ContextId, Error, GLContexts, GLTypes, LayerId, LayerInit, LayerManagerAPI, SubImage,
     SubImages, Viewports,
 };
-
-use crate::gl_utils::GlClearer;
+use crate::webxr_backends::gl_utils::GlClearer;
 
 #[derive(Clone, Copy, Debug)]
 pub enum SurfmanGL {}

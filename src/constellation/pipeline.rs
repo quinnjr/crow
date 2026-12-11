@@ -4,21 +4,21 @@
 
 use std::rc::Rc;
 
-use embedder_traits::{AnimationState, FocusSequenceNumber};
-use layout_api::ScriptThreadFactory;
 use log::{debug, error, warn};
-use paint_api::{CompositionPipeline, PaintMessage, PaintProxy};
 use rustc_hash::FxHashSet;
-use script_traits::{
+
+use crate::base::generic_channel::SendError;
+use crate::base::id::{BrowsingContextId, HistoryStateId, PipelineId, WebViewId, WorkerId};
+use crate::constellation::Constellation;
+use crate::constellation::event_loop::EventLoop;
+use crate::constellation_traits::{LoadData, ServiceWorkerManagerFactory};
+use crate::embedder_traits::{AnimationState, FocusSequenceNumber};
+use crate::layout_api::ScriptThreadFactory;
+use crate::paint_api::{CompositionPipeline, PaintMessage, PaintProxy};
+use crate::script_traits::{
     DiscardBrowsingContext, DocumentActivity, NewPipelineInfo, ScriptThreadMessage,
 };
-use servo_base::generic_channel::SendError;
-use servo_base::id::{BrowsingContextId, HistoryStateId, PipelineId, WebViewId, WorkerId};
-use servo_constellation_traits::{LoadData, ServiceWorkerManagerFactory};
-use servo_url::ServoUrl;
-
-use crate::Constellation;
-use crate::event_loop::EventLoop;
+use crate::url::ServoUrl;
 
 /// A `Pipeline` is the constellation's view of a `Window`. Each pipeline has an event loop
 /// (executed by a script thread). A script thread may be responsible for many pipelines.

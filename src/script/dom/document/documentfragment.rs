@@ -2,27 +2,27 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::dom::UnrootedDom;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::DocumentFragmentBinding::DocumentFragmentMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::NodeOrString;
-use crate::dom::bindings::error::{ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom, ToLayoutOptional};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::document::tree_ordered_index_map::TreeOrderedIndexMap;
-use crate::dom::element::Element;
-use crate::dom::html::htmlcollection::HTMLCollection;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::nodelist::NodeList;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::DocumentFragmentBinding::DocumentFragmentMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::NodeOrString;
+use crate::script::dom::bindings::error::{ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom, ToLayoutOptional};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::document::tree_ordered_index_map::TreeOrderedIndexMap;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlcollection::HTMLCollection;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::nodelist::NodeList;
+use crate::script::dom::window::Window;
+use crate::script_bindings::dom::UnrootedDom;
 
 /// <https://dom.spec.whatwg.org/#documentfragment>
 #[dom_struct]
@@ -97,7 +97,7 @@ impl<'dom> LayoutDom<'dom, DocumentFragment> {
     }
 }
 
-impl DocumentFragmentMethods<crate::DomTypeHolder> for DocumentFragment {
+impl DocumentFragmentMethods<crate::script::DomTypeHolder> for DocumentFragment {
     /// <https://dom.spec.whatwg.org/#dom-documentfragment-documentfragment>
     fn Constructor(
         cx: &mut js::context::JSContext,

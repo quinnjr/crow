@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{SendError, SendResult};
 
-use crate::generic_channel::GenericReceiver;
-use crate::time::ProfilerChan;
+use crate::base::generic_channel::{SendError, SendResult};
+use crate::profile_traits::generic_channel::GenericReceiver;
+use crate::profile_traits::time::ProfilerChan;
 
 #[derive(Debug, Serialize, Deserialize, MallocSizeOf)]
-pub struct GenericCallback<T>(servo_base::generic_channel::GenericCallback<T>)
+pub struct GenericCallback<T>(crate::base::generic_channel::GenericCallback<T>)
 where
     T: Serialize + Send + 'static;
 
@@ -22,14 +22,14 @@ where
         callback: F,
     ) -> Result<Self, SendError> {
         Ok(GenericCallback(
-            servo_base::generic_channel::GenericCallback::new(callback)?,
+            crate::base::generic_channel::GenericCallback::new(callback)?,
         ))
     }
 
     pub fn new_blocking(
         time_profiler_chan: ProfilerChan,
     ) -> Result<(Self, GenericReceiver<T>), SendError> {
-        let (callback, receiver) = servo_base::generic_channel::GenericCallback::new_blocking()?;
+        let (callback, receiver) = crate::base::generic_channel::GenericCallback::new_blocking()?;
         Ok((
             GenericCallback(callback),
             GenericReceiver::new(receiver, time_profiler_chan),

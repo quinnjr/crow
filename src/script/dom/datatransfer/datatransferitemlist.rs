@@ -5,27 +5,27 @@
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::DataTransferItemListBinding::DataTransferItemListMethods;
-use crate::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::frozenarray::CachedFrozenArray;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::datatransferitem::DataTransferItem;
-use crate::dom::file::File;
-use crate::dom::filesystem::FileSystem;
-use crate::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
-use crate::dom::filesystementry::FileSystemEntry;
-use crate::dom::filesystemfileentry::FileSystemFileEntry;
-use crate::dom::window::Window;
-use crate::drag::drag_data_store::{DragDataStore, Kind, Mode};
+use crate::script::dom::bindings::codegen::Bindings::DataTransferItemListBinding::DataTransferItemListMethods;
+use crate::script::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::frozenarray::CachedFrozenArray;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::datatransferitem::DataTransferItem;
+use crate::script::dom::file::File;
+use crate::script::dom::filesystem::FileSystem;
+use crate::script::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
+use crate::script::dom::filesystementry::FileSystemEntry;
+use crate::script::dom::filesystemfileentry::FileSystemFileEntry;
+use crate::script::dom::window::Window;
+use crate::script::drag::drag_data_store::{DragDataStore, Kind, Mode};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct DataTransferItemList {
@@ -130,7 +130,7 @@ impl DataTransferItemList {
     }
 }
 
-impl DataTransferItemListMethods<crate::DomTypeHolder> for DataTransferItemList {
+impl DataTransferItemListMethods<crate::script::DomTypeHolder> for DataTransferItemList {
     /// <https://html.spec.whatwg.org/multipage/#dom-datatransferitemlist-length>
     fn Length(&self) -> u32 {
         // Return zero if the object is in the disabled mode;

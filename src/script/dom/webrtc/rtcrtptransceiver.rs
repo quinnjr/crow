@@ -4,16 +4,16 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::RTCRtpTransceiverBinding::{
+use crate::script::dom::bindings::codegen::Bindings::RTCRtpTransceiverBinding::{
     RTCRtpTransceiverDirection, RTCRtpTransceiverMethods,
 };
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::rtcrtpsender::RTCRtpSender;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::rtcrtpsender::RTCRtpSender;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct RTCRtpTransceiver {
@@ -45,7 +45,7 @@ impl RTCRtpTransceiver {
     }
 }
 
-impl RTCRtpTransceiverMethods<crate::DomTypeHolder> for RTCRtpTransceiver {
+impl RTCRtpTransceiverMethods<crate::script::DomTypeHolder> for RTCRtpTransceiver {
     /// <https://w3c.github.io/webrtc-pc/#dom-rtcrtptransceiver-direction>
     fn Direction(&self) -> RTCRtpTransceiverDirection {
         self.direction.get()

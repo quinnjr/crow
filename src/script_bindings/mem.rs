@@ -6,7 +6,7 @@
 
 use std::os::raw::c_void;
 
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
 /// Used by codegen to include the pointer to the `MallocSizeOf` implementation of each
 /// IDL interface. This way we don't have to find the most-derived interface of DOM
@@ -27,6 +27,6 @@ pub(crate) unsafe fn malloc_size_of_including_raw_self_in_rc<T: MallocSizeOf>(
     ops: &mut MallocSizeOfOps,
     obj: *const c_void,
 ) -> usize {
-    let base = malloc_size_of::refcounted_allocation_base(obj as *const T);
+    let base = crate::malloc_size_of::refcounted_allocation_base(obj as *const T);
     unsafe { ops.malloc_size_of(base) + (*(obj as *const T)).size_of(ops) }
 }

@@ -2,21 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use net_traits::trim_http_whitespace;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::NavigationPreloadManagerBinding::{
+use crate::net_traits::trim_http_whitespace;
+use crate::script::dom::bindings::codegen::Bindings::NavigationPreloadManagerBinding::{
     NavigationPreloadManagerMethods, NavigationPreloadState,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::ByteString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::serviceworkerregistration::ServiceWorkerRegistration;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::ByteString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::serviceworkerregistration::ServiceWorkerRegistration;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct NavigationPreloadManager {
@@ -43,7 +43,7 @@ impl NavigationPreloadManager {
     }
 }
 
-impl NavigationPreloadManagerMethods<crate::DomTypeHolder> for NavigationPreloadManager {
+impl NavigationPreloadManagerMethods<crate::script::DomTypeHolder> for NavigationPreloadManager {
     /// <https://w3c.github.io/ServiceWorker/#navigation-preload-manager-enable>
     fn Enable(&self, cx: &mut CurrentRealm) -> RootedPromise {
         // Step 1. Let promise be a new promise.

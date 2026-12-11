@@ -5,16 +5,18 @@
 use std::thread::JoinHandle;
 
 use log::debug;
-use paint_api::{CrossProcessPaintApi, PainterSurfmanDetailsMap, WebRenderExternalImageIdManager};
-use servo_canvas_traits::webgl::{WebGLContextId, WebGLMsg, WebGLThreads, webgl_channel};
 use surfman::Device;
 use surfman::chains::SwapChains;
-#[cfg(feature = "webxr")]
-use webxr::SurfmanGL as WebXRSurfman;
-#[cfg(feature = "webxr")]
-use webxr_api::LayerGrandManager as WebXRLayerGrandManager;
 
-use crate::webgl_thread::{WebGLContextBusyMap, WebGLThread, WebGLThreadInit};
+use crate::canvas_traits::webgl::{WebGLContextId, WebGLMsg, WebGLThreads, webgl_channel};
+use crate::paint_api::{
+    CrossProcessPaintApi, PainterSurfmanDetailsMap, WebRenderExternalImageIdManager,
+};
+use crate::webgl::webgl_thread::{WebGLContextBusyMap, WebGLThread, WebGLThreadInit};
+#[cfg(feature = "webxr")]
+use crate::webxr_api::LayerGrandManager as WebXRLayerGrandManager;
+#[cfg(feature = "webxr")]
+use crate::webxr_backends::SurfmanGL as WebXRSurfman;
 
 pub struct WebGLComm {
     pub webgl_threads: WebGLThreads,
@@ -40,7 +42,7 @@ impl WebGLComm {
         let busy_webgl_context_map = WebGLContextBusyMap::default();
 
         #[cfg(feature = "webxr")]
-        let webxr_init = crate::webxr::WebXRBridgeInit::new(sender.clone());
+        let webxr_init = crate::webgl::webxr::WebXRBridgeInit::new(sender.clone());
         #[cfg(feature = "webxr")]
         let webxr_layer_grand_manager = webxr_init.layer_grand_manager();
 

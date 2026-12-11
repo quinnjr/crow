@@ -3,15 +3,15 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
-use malloc_size_of::MallocSizeOfOps;
-use paint_api::CrossProcessPaintApi;
-use pixels::Snapshot;
-use profile_traits::mem::Report;
-use servo_base::Epoch;
-use servo_canvas_traits::canvas::*;
 use webrender_api::ImageKey;
 
-use crate::backend::GenericDrawTarget;
+use crate::base::Epoch;
+use crate::canvas::backend::GenericDrawTarget;
+use crate::canvas_traits::canvas::*;
+use crate::malloc_size_of::MallocSizeOfOps;
+use crate::paint_api::CrossProcessPaintApi;
+use crate::pixels::Snapshot;
+use crate::profile_traits::mem::Report;
 
 // Asserts on WR texture cache update for zero sized image with raw data.
 // https://github.com/servo/webrender/blob/main/webrender/src/texture_cache.rs#L1475
@@ -68,7 +68,11 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
             .unwrap_or_default()
             .into_iter()
             .map(|canvas_store_type| Report {
-                path: profile_traits::path!["canvas", canvas_info_string, canvas_store_type.name],
+                path: crate::profile_traits::path![
+                    "canvas",
+                    canvas_info_string,
+                    canvas_store_type.name
+                ],
                 kind: canvas_store_type.kind,
                 size: canvas_store_type.size,
             })
@@ -349,7 +353,8 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
 
         let (descriptor, data) = {
             let _span =
-                profile_traits::trace_span!("image_descriptor_and_serializable_data").entered();
+                crate::profile_traits::trace_span!("image_descriptor_and_serializable_data")
+                    .entered();
             self.draw_target.image_descriptor_and_serializable_data()
         };
 
@@ -471,7 +476,7 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
     /// It reads image data from the canvas
     /// canvas_size: The size of the canvas we're reading from
     /// read_rect: The area of the canvas we want to read from
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub(crate) fn read_pixels(&mut self, read_rect: Option<Rect<u32>>) -> Snapshot {
         let canvas_size = self.draw_target.get_size().cast();
 

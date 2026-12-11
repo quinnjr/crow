@@ -2,19 +2,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
 use super::performanceresourcetiming::{InitiatorType, PerformanceResourceTiming, TimingSourceRef};
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformanceNavigationTimingBinding::{
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceNavigationTimingBinding::{
     NavigationTimingType, PerformanceNavigationTimingMethods,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::document::Document;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::document::Document;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 /// <https://w3c.github.io/navigation-timing/#dom-performancenavigationtiming>
@@ -54,7 +54,9 @@ impl PerformanceNavigationTiming {
 }
 
 // https://w3c.github.io/navigation-timing/
-impl PerformanceNavigationTimingMethods<crate::DomTypeHolder> for PerformanceNavigationTiming {
+impl PerformanceNavigationTimingMethods<crate::script::DomTypeHolder>
+    for PerformanceNavigationTiming
+{
     /// <https://w3c.github.io/navigation-timing/#dom-performancenavigationtiming-unloadeventstart>
     fn UnloadEventStart(&self, cx: &mut JSContext) -> DOMHighResTimeStamp {
         self.upcast::<PerformanceResourceTiming>()

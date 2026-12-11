@@ -2,22 +2,22 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_media::audio::audio_node::AudioNodeType;
-use servo_media::audio::param::{ParamDir, ParamType};
 
-use crate::dom::audio::audioparam::AudioParam;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::bindings::codegen::Bindings::AudioListenerBinding::AudioListenerMethods;
-use crate::dom::bindings::codegen::Bindings::AudioParamBinding::{
+use crate::media::audio::audio_node::AudioNodeType;
+use crate::media::audio::param::{ParamDir, ParamType};
+use crate::script::dom::audio::audioparam::AudioParam;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::bindings::codegen::Bindings::AudioListenerBinding::AudioListenerMethods;
+use crate::script::dom::bindings::codegen::Bindings::AudioParamBinding::{
     AudioParamMethods, AutomationRate,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct AudioListener {
@@ -185,7 +185,7 @@ impl AudioListener {
 }
 
 #[expect(non_snake_case)]
-impl AudioListenerMethods<crate::DomTypeHolder> for AudioListener {
+impl AudioListenerMethods<crate::script::DomTypeHolder> for AudioListener {
     /// <https://webaudio.github.io/web-audio-api/#dom-audiolistener-positionx>
     fn PositionX(&self) -> DomRoot<AudioParam> {
         DomRoot::from_ref(&self.position_x)

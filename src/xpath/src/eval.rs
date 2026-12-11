@@ -6,12 +6,12 @@ use std::iter;
 
 use markup5ever::{QualName, local_name, ns};
 
-use crate::ast::{
+use crate::xpath::ast::{
     Axis, BinaryOperator, Expression, FilterExpression, KindTest, Literal, LocationStepExpression,
     NodeTest, PathExpression, PredicateListExpression,
 };
-use crate::context::PredicateCtx;
-use crate::{
+use crate::xpath::context::PredicateCtx;
+use crate::xpath::{
     Attribute, Dom, Element, Error, EvaluationCtx, Node, NodeSet, ProcessingInstruction, Value,
 };
 

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use script::test::size_of;
+use crow::script::test::size_of;
 
 // Macro so that we can stringify type names
 // I'd really prefer the tests themselves to be run at plugin time,

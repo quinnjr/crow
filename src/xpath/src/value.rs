@@ -6,7 +6,7 @@ use std::borrow::ToOwned;
 use std::collections::HashSet;
 use std::mem;
 
-use crate::Node;
+use crate::xpath::Node;
 
 /// The primary types of values that an XPath expression returns as a result.
 #[derive(Debug)]
@@ -297,7 +297,7 @@ partial_eq_impl!(&str, Value::String(ref v) => v);
 
 #[cfg(test)]
 mod tests {
-    use crate::dummy_implementation;
+    use crate::xpath::dummy_implementation;
 
     type Value = super::Value<dummy_implementation::DummyNode>;
 

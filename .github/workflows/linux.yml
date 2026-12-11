@@ -83,6 +83,16 @@ jobs:
       - name: Fetch submodules
         shell: bash
         run: git submodule update --init --recursive --depth 1
+      # The media backends are modules of the crow crate, so the examples build
+      # the whole engine, SpiderMonkey included, which needs LLVM (llvm-objdump)
+      # and more disk than the runner has free.
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          large-packages: false
+          swap-storage: false
+      - uses: ./.github/actions/setup-llvm
       - name: Change Mirror Priorities
         uses: ./.github/actions/apt-mirrors
       - name: Install Dependencies
@@ -137,4 +147,4 @@ jobs:
           gst-inspect-1.0 | grep Total
       - name: Run Examples
         run: |
-          ls src/media/examples/examples/*.rs | xargs -I{} basename  {} .rs  | grep -v params_connect | RUST_BACKTRACE=1 GST_DEBUG=3 xargs -I{} cargo run -p servo-media-examples --example {}
+          ls src/media/examples/examples/*.rs | xargs -I{} basename  {} .rs  | grep -v params_connect | RUST_BACKTRACE=1 GST_DEBUG=3 xargs -I{} cargo run -p crow-media-examples --example {}

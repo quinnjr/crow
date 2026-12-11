@@ -2,9 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use net_traits::pub_domains::{is_pub_domain, is_reg_domain, is_same_site, pub_suffix, reg_suffix};
-use servo_default_resources as _;
-use servo_url::ServoUrl;
+use crow::net_traits::pub_domains::{
+    is_pub_domain, is_reg_domain, is_same_site, pub_suffix, reg_suffix,
+};
+use crow::url::ServoUrl;
 
 // These tests may need to be updated if the PSL changes.
 
@@ -26,22 +27,22 @@ fn test_is_pub_domain_wildcard() {
 
 #[test]
 fn test_is_pub_domain_exception() {
-    assert_eq!(is_pub_domain("www.ck"), false);
-    assert_eq!(is_pub_domain("city.kawasaki.jp"), false);
-    assert_eq!(is_pub_domain("city.nagoya.jp"), false);
-    assert_eq!(is_pub_domain("teledata.mz"), false);
+    assert!(!is_pub_domain("www.ck"));
+    assert!(!is_pub_domain("city.kawasaki.jp"));
+    assert!(!is_pub_domain("city.nagoya.jp"));
+    assert!(!is_pub_domain("teledata.mz"));
 }
 
 #[test]
 fn test_is_pub_domain_not() {
-    assert_eq!(is_pub_domain(""), false);
-    assert_eq!(is_pub_domain("."), false);
-    assert_eq!(is_pub_domain("..."), false);
-    assert_eq!(is_pub_domain(".servo.org"), false);
-    assert_eq!(is_pub_domain("www.mozilla.org"), false);
-    assert_eq!(is_pub_domain("publicsuffix.org"), false);
-    assert_eq!(is_pub_domain("hello.world.jm"), false);
-    assert_eq!(is_pub_domain("toto.toto.kobe.jp"), false);
+    assert!(!is_pub_domain(""));
+    assert!(!is_pub_domain("."));
+    assert!(!is_pub_domain("..."));
+    assert!(!is_pub_domain(".servo.org"));
+    assert!(!is_pub_domain("www.mozilla.org"));
+    assert!(!is_pub_domain("publicsuffix.org"));
+    assert!(!is_pub_domain("hello.world.jm"));
+    assert!(!is_pub_domain("toto.toto.kobe.jp"));
 }
 
 #[test]

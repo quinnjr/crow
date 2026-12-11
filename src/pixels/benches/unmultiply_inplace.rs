@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use criterion::*;
-use pixels::Multiply;
+use crow::pixels::Multiply;
 use rand::rngs::SmallRng;
 use rand::{RngExt, SeedableRng};
 
@@ -44,7 +44,7 @@ fn bench(c: &mut Criterion) {
         group.bench_function(*name, |b| {
             b.iter_batched_ref(
                 || data.clone(),
-                |data| pixels::unmultiply_inplace::<false>(data),
+                |data| crow::pixels::unmultiply_inplace::<false>(data),
                 BatchSize::LargeInput,
             )
         });
@@ -56,7 +56,7 @@ fn bench(c: &mut Criterion) {
         group.bench_function(*name, |b| {
             b.iter_batched_ref(
                 || data.clone(),
-                |data| pixels::transform_inplace(data, Multiply::UnMultiply, false, false),
+                |data| crow::pixels::transform_inplace(data, Multiply::UnMultiply, false, false),
                 BatchSize::LargeInput,
             )
         });

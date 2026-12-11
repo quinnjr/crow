@@ -10,7 +10,7 @@ use std::thread;
 use std::time::Duration;
 
 use crossbeam_channel::unbounded;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Scale, Size2D};
 use js::context::JSContext;
 use js::jsapi::{HandleValueArray, Heap, IsCallable, IsConstructor, JSObject, Value};
@@ -18,36 +18,36 @@ use js::jsval::{JSVal, ObjectValue, UndefinedValue};
 use js::realm::AutoRealm;
 use js::rust::wrappers2::{Call, Construct1, JS_ClearPendingException, NewArrayObject};
 use js::rust::{HandleValue, MutableHandle};
-use net_traits::image_cache::ImageCache;
-use pixels::PixelFormat;
-use script_bindings::callback::{HasCallbackHolder, RootedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::interfaces::HasOrigin;
-use script_bindings::js::JS_IsExceptionPending;
-use script_bindings::reflector::DomObject;
-use script_traits::{DrawAPaintImageResult, PaintWorkletError, Painter};
-use servo_base::id::PipelineId;
-use servo_config::pref;
-use servo_url::{MutableOrigin, ServoUrl};
 use style_traits::{CSSPixel, SpeculativePainter};
 use stylo_atoms::Atom;
 use webrender_api::units::DevicePixel;
 
-use crate::dom::bindings::codegen::Bindings::PaintWorkletGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::PaintWorkletGlobalScopeBinding::PaintWorkletGlobalScopeMethods;
-use crate::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
-use crate::dom::bindings::conversions::{get_property, get_property_jsval};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::css::cssstylevalue::CSSStyleValue;
-use crate::dom::css::stylepropertymapreadonly::StylePropertyMapReadOnly;
-use crate::dom::paintrenderingcontext2d::PaintRenderingContext2D;
-use crate::dom::paintsize::PaintSize;
-use crate::dom::worklet::WorkletExecutor;
-use crate::dom::workletglobalscope::{WorkletGlobalScope, WorkletGlobalScopeInit};
+use crate::base::id::PipelineId;
+use crate::config::pref;
+use crate::net_traits::image_cache::ImageCache;
+use crate::pixels::PixelFormat;
+use crate::script::dom::bindings::codegen::Bindings::PaintWorkletGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::PaintWorkletGlobalScopeBinding::PaintWorkletGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::Bindings::VoidFunctionBinding::VoidFunction;
+use crate::script::dom::bindings::conversions::{get_property, get_property_jsval};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::css::cssstylevalue::CSSStyleValue;
+use crate::script::dom::css::stylepropertymapreadonly::StylePropertyMapReadOnly;
+use crate::script::dom::paintrenderingcontext2d::PaintRenderingContext2D;
+use crate::script::dom::paintsize::PaintSize;
+use crate::script::dom::worklet::WorkletExecutor;
+use crate::script::dom::workletglobalscope::{WorkletGlobalScope, WorkletGlobalScopeInit};
+use crate::script_bindings::callback::{HasCallbackHolder, RootedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::script_bindings::js::JS_IsExceptionPending;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_traits::{DrawAPaintImageResult, PaintWorkletError, Painter};
+use crate::url::{MutableOrigin, ServoUrl};
 
 /// <https://drafts.css-houdini.org/css-paint-api/#paintworkletglobalscope>
 #[dom_struct]
@@ -122,7 +122,11 @@ impl PaintWorkletGlobalScope {
                 missing_image_urls: Vec::new(),
             }),
         });
-        PaintWorkletGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(cx, &global.origin(), global)
+        PaintWorkletGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
+            cx,
+            &global.origin(),
+            global,
+        )
     }
 
     pub(crate) fn image_cache(&self) -> Arc<dyn ImageCache> {
@@ -511,7 +515,7 @@ impl Painter for WorkletPainter {
             .expect("Locking a painter.")
             .schedule_a_worklet_task(Box::new(draw_a_paint_image_task));
 
-        let timeout = pref!(dom_worklet_timeout_ms) as u64;
+        let timeout = pref!(dom_worklet_timeout_ms);
 
         receiver
             .recv_timeout(Duration::from_millis(timeout))
@@ -562,7 +566,7 @@ impl PaintDefinition {
     }
 }
 
-impl PaintWorkletGlobalScopeMethods<crate::DomTypeHolder> for PaintWorkletGlobalScope {
+impl PaintWorkletGlobalScopeMethods<crate::script::DomTypeHolder> for PaintWorkletGlobalScope {
     #[expect(unsafe_code)]
     #[cfg_attr(crown, expect(crown::unrooted_must_root))]
     /// <https://drafts.css-houdini.org/css-paint-api/#dom-paintworkletglobalscope-registerpaint>

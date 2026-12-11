@@ -7,10 +7,11 @@ use std::str::Split;
 use std::sync::LazyLock;
 
 use base64::Engine;
-use net_traits::response::{Response, ResponseBody, ResponseType};
 use parking_lot::MutexGuard;
 use regex::Regex;
 use sha2::{Digest, Sha256, Sha384, Sha512};
+
+use crate::net_traits::response::{Response, ResponseBody, ResponseType};
 
 type StaticCharVec = &'static [char];
 /// A "space character" according to:

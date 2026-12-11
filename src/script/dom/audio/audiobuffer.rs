@@ -5,25 +5,25 @@
 use std::cmp::min;
 use std::sync::Arc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32, Float32Array, HeapFloat32Array};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::trace::RootedTraceableBox;
-use servo_media::audio::buffer_source_node::AudioBuffer as ServoMediaAudioBuffer;
 
-use crate::dom::audio::audionode::MAX_CHANNEL_COUNT;
-use crate::dom::bindings::buffer_source::HeapBufferSource;
-use crate::dom::bindings::codegen::Bindings::AudioBufferBinding::{
+use crate::media::audio::buffer_source_node::AudioBuffer as ServoMediaAudioBuffer;
+use crate::script::dom::audio::audionode::MAX_CHANNEL_COUNT;
+use crate::script::dom::bindings::buffer_source::HeapBufferSource;
+use crate::script::dom::bindings::codegen::Bindings::AudioBufferBinding::{
     AudioBufferMethods, AudioBufferOptions,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 // Spec mandates at least [8000, 96000], we use [8000, 192000] to match Firefox
 // https://webaudio.github.io/web-audio-api/#dom-baseaudiocontext-createbuffer
@@ -215,7 +215,7 @@ impl AudioBuffer {
     }
 }
 
-impl AudioBufferMethods<crate::DomTypeHolder> for AudioBuffer {
+impl AudioBufferMethods<crate::script::DomTypeHolder> for AudioBuffer {
     /// <https://webaudio.github.io/web-audio-api/#dom-audiobuffer-audiobuffer>
     fn Constructor(
         cx: &mut JSContext,

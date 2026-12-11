@@ -5,30 +5,30 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crow_macros::dom_struct;
 use data_url::mime::Mime;
-use dom_struct::dom_struct;
 use js::context::{JSContext, NoGC};
-use net_traits::image_cache::ImageCache;
-use net_traits::request::InsecureRequestsPolicy;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::reflector::reflect_dom_object;
-use script_traits::DocumentActivity;
-use servo_url::{MutableOrigin, ServoUrl};
 
-use crate::dom::animations::documenttimeline::DocumentTimeline;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::{
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::request::InsecureRequestsPolicy;
+use crate::script::dom::animations::documenttimeline::DocumentTimeline;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, NamedPropertyValue,
 };
-use crate::dom::bindings::codegen::Bindings::XMLDocumentBinding::XMLDocumentMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::customelementregistry::CustomElementReactionStack;
-use crate::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
-use crate::dom::location::Location;
-use crate::dom::node::Node;
-use crate::dom::window::Window;
-use crate::event_loop::document_loader::DocumentLoader;
+use crate::script::dom::bindings::codegen::Bindings::XMLDocumentBinding::XMLDocumentMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::customelementregistry::CustomElementReactionStack;
+use crate::script::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
+use crate::script::dom::location::Location;
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
+use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_traits::DocumentActivity;
+use crate::url::{MutableOrigin, ServoUrl};
 
 // https://dom.spec.whatwg.org/#xmldocument
 #[dom_struct]
@@ -127,7 +127,7 @@ impl XMLDocument {
     }
 }
 
-impl XMLDocumentMethods<crate::DomTypeHolder> for XMLDocument {
+impl XMLDocumentMethods<crate::script::DomTypeHolder> for XMLDocument {
     /// <https://html.spec.whatwg.org/multipage/#dom-document-location>
     fn GetLocation(&self, cx: &mut JSContext) -> Option<DomRoot<Location>> {
         self.upcast::<Document>().GetLocation(cx)

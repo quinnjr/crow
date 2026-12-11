@@ -108,7 +108,7 @@ fn parse_selectors(selectors: &[&str]) -> Vec<Selector<SelectorImpl>> {
             SelectorParser::parse_author_origin_no_namespace(x, &dummy_url_data)
                 .unwrap()
                 .slice()
-                .into_iter()
+                .iter()
                 .next()
                 .unwrap()
                 .clone()
@@ -209,7 +209,7 @@ fn test_rule_ordering_same_specificity() {
     let a = &rules_list[0][0];
     let b = &rules_list[1][0];
     assert!(
-        (a.specificity(), a.source_order) < ((b.specificity(), b.source_order)),
+        (a.specificity(), a.source_order) < (b.specificity(), b.source_order),
         "The rule that comes later should win."
     );
 }

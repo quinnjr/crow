@@ -2,30 +2,31 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::base::generic_channel::GenericCallback;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUComputePipelineDescriptor, GPUComputePipelineMethods, GPUComputePipelineWrap,
 };
-use script_bindings::interfaces::PromiseHelpers;
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use servo_base::generic_channel::GenericCallback;
-use webgpu_traits::{
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout;
+use crate::script_webgpu::gpuconvert::WebGPUConvert;
+use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{
     ComputePipelineDescriptor, WebGPU, WebGPUBindGroupLayout, WebGPUComputePipeline,
     WebGPUComputePipelineResponse, WebGPURequest,
 };
-
-use crate::JSTraceable;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gpubindgrouplayout::GPUBindGroupLayout;
-use crate::gpuconvert::WebGPUConvert;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPUComputePipeline {

@@ -11,8 +11,8 @@ use indexmap::{IndexMap, IndexSet};
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 
-use crate::cell::DomRefCell;
-use crate::iterable::Iterable;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::iterable::Iterable;
 
 /// Every Setlike dom_struct must implement this to provide access to underlying storage
 /// so codegen can automatically generate all setlike methods
@@ -21,6 +21,9 @@ use crate::iterable::Iterable;
 // In webidl: `setlike<Key>`
 pub trait Setlike {
     /// The type of the key of the set.
+    // Impls bind both plain values and rooted DOM objects here, so no crown
+    // attribute matches all of them; each impl's type is checked where it is used.
+    #[cfg_attr(crown, allow(crown::unrooted_must_root))]
     type Key: ToJSValConvertible + Clone; // clone is for impl<T: Setlike> Maplike for T
 
     fn get_index(&self, cx: &mut JSContext, index: u32) -> Option<Self::Key>;
@@ -81,6 +84,9 @@ pub trait Maplike {
     /// The type of the key of the map.
     type Key: ToJSValConvertible;
     /// The type of the value of the map.
+    // Impls bind both plain values and rooted DOM objects here, so no crown
+    // attribute matches all of them; each impl's type is checked where it is used.
+    #[cfg_attr(crown, allow(crown::unrooted_must_root))]
     type Value: ToJSValConvertible;
 
     fn get_index(&self, cx: &mut JSContext, index: u32) -> Option<(Self::Key, Self::Value)>;

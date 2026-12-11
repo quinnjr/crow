@@ -7,23 +7,23 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
-use fonts::FontIdentifier;
 use kurbo::Shape;
-use malloc_size_of::MallocSizeOf;
-use paint_api::SerializableImageData;
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
-use profile_traits::mem::ReportKind;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_canvas_traits::canvas::{
-    CompositionOptions, CompositionOrBlending, CompositionStyle, FillOrStrokeStyle, FillRule,
-    LineOptions, Path, ShadowOptions, TextRun,
-};
-use servo_config::pref;
 use vello_cpu::{RenderSettings, kurbo, peniko};
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags};
 
-use crate::backend::{CanvasStoreSizesPerType, Convert, GenericDrawTarget};
-use crate::canvas_data::Filter;
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::canvas::backend::{CanvasStoreSizesPerType, Convert, GenericDrawTarget};
+use crate::canvas::canvas_data::Filter;
+use crate::canvas_traits::canvas::{
+    CompositionOptions, CompositionOrBlending, CompositionStyle, FillOrStrokeStyle, FillRule,
+    LineOptions, Path, ShadowOptions, TextRun,
+};
+use crate::config::pref;
+use crate::fonts::FontIdentifier;
+use crate::malloc_size_of::MallocSizeOf;
+use crate::paint_api::SerializableImageData;
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
+use crate::profile_traits::mem::ReportKind;
 
 thread_local! {
     /// The shared font cache used by all canvases that render on a thread.
@@ -214,7 +214,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
 
     fn canvas_store_sizes(
         &self,
-        ops: &mut malloc_size_of::MallocSizeOfOps,
+        ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> Option<Vec<CanvasStoreSizesPerType>> {
         Some(vec![CanvasStoreSizesPerType {
             name: "backing-buffer",
@@ -259,7 +259,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         };
         let source_origin = source.origin + (dest.origin - destination);
         self.pixmap(); // sync pixmap
-        pixels::copy_rgba8_image(
+        crate::pixels::copy_rgba8_image(
             Size2D::new(surface.width(), surface.height()).cast(),
             Rect::new(source_origin, dest.size).to_u32(),
             surface.data_as_u8_slice(),
@@ -378,7 +378,8 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
                     let Some(font) = font_cache.get(identifier) else {
                         return;
                     };
-                    self_
+                    // Glyphs that fail to render are skipped; the rest are still drawn.
+                    if let Err(error) = self_
                         .ctx
                         .glyph_run(&mut self_.resources, font)
                         .font_size(text_run.pt_size)
@@ -388,7 +389,10 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
                                 x: glyph_and_position.point.x,
                                 y: glyph_and_position.point.y,
                             },
-                        ));
+                        ))
+                    {
+                        log::warn!("Failed to render some glyphs: {error:?}");
+                    }
                 });
             }
         })
@@ -477,7 +481,8 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
                     let Some(font) = font_cache.get(identifier) else {
                         return;
                     };
-                    self_
+                    // Glyphs that fail to render are skipped; the rest are still drawn.
+                    if let Err(error) = self_
                         .ctx
                         .glyph_run(&mut self_.resources, font)
                         .font_size(text_run.pt_size)
@@ -487,7 +492,10 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
                                 x: glyph_and_position.point.x,
                                 y: glyph_and_position.point.y,
                             },
-                        ));
+                        ))
+                    {
+                        log::warn!("Failed to render some glyphs: {error:?}");
+                    }
                 });
             }
         })
@@ -524,7 +532,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         (image_desc, data)
     }
 
-    fn snapshot(&mut self) -> pixels::Snapshot {
+    fn snapshot(&mut self) -> crate::pixels::Snapshot {
         Snapshot::from_vec(
             self.size().cast(),
             SnapshotPixelFormat::RGBA,
@@ -553,12 +561,13 @@ fn snapshot_as_pixmap(mut snapshot: Snapshot) -> Arc<vello_cpu::Pixmap> {
         bytemuck::cast_vec(snapshot.into()),
         size.width,
         size.height,
+        vello_cpu::PixelMetadata::default(),
     ))
 }
 
 impl Convert<vello_cpu::PaintType> for FillOrStrokeStyle {
     fn convert(self) -> vello_cpu::PaintType {
-        use servo_canvas_traits::canvas::FillOrStrokeStyle::*;
+        use crate::canvas_traits::canvas::FillOrStrokeStyle::*;
         match self {
             Color(absolute_color) => vello_cpu::PaintType::Solid(absolute_color.convert()),
             LinearGradient(style) => {
@@ -622,7 +631,8 @@ fn paint(style: FillOrStrokeStyle, alpha: f64) -> vello_cpu::PaintType {
                     vello_cpu::ImageSource::Pixmap(pixmap) => Arc::get_mut(pixmap)
                         .expect("pixmap should not be shared with anyone at this point")
                         .multiply_alpha((alpha * 255.0) as u8),
-                    vello_cpu::ImageSource::OpaqueId { .. } => unimplemented!(),
+                    vello_cpu::ImageSource::Atlas(_) |
+                    vello_cpu::ImageSource::ExternalTexture { .. } => unimplemented!(),
                 };
                 vello_cpu::PaintType::Image(image)
             },

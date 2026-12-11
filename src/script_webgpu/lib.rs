@@ -2,9 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#![cfg_attr(crown, feature(register_tool))]
 // Register the linter `crown`, which is the Servo-specific linter for the script crate.
-#![cfg_attr(crown, register_tool(crown))]
 
 pub mod datablock;
 pub mod gpu;
@@ -51,13 +49,10 @@ pub mod identityhub;
 pub mod traits;
 pub mod wgsllanguagefeatures;
 
+pub(crate) use crow_macros::JSTraceable;
 pub(crate) use js::gc::Traceable as JSTraceable;
-pub(crate) use jstraceable_derive::JSTraceable;
-pub(crate) use script_bindings::reflector::{DomObject, MutDomObject, Reflector};
-pub(crate) use script_bindings::trace::CustomTraceable;
-use webgpu_traits::id::PipelineLayoutId;
 
-pub(crate) use crate::dom::bindings::inheritance::HasParent;
+use crate::webgpu_traits::id::PipelineLayoutId;
 
 pub enum PipelineLayout {
     Implicit,
@@ -77,7 +72,7 @@ impl PipelineLayout {
 pub(crate) mod dom {
     pub(crate) mod types {}
     pub(crate) mod bindings {
-        pub(crate) use script_bindings::*;
+        pub(crate) use crate::script_bindings::*;
     }
 }
 
@@ -90,60 +85,63 @@ pub(crate) mod codegen {
 
         use js::context::JSContext;
         use js::gc::HandleObject;
-        pub(crate) use script_bindings::DomTypes;
-        use script_bindings::codegen::PrototypeList;
-        use script_bindings::conversions::IDLInterface;
-        use script_bindings::reflector::DomObjectWrap;
-        pub(crate) use script_bindings::reflector::Reflector;
-        use script_bindings::root::{Dom, DomRoot, Root};
-        use script_bindings::utils::DOMClass;
-        use script_bindings::weakref::WeakReferenceable;
 
-        use crate::gpu::GPU;
-        use crate::gpuadapter::GPUAdapter;
-        use crate::gpuadapterinfo::GPUAdapterInfo;
-        use crate::gpubindgroup::GPUBindGroup;
-        use crate::gpubindgrouplayout::GPUBindGroupLayout;
-        use crate::gpubuffer::GPUBuffer;
-        use crate::gpubufferusage::GPUBufferUsage;
-        use crate::gpucolorwrite::GPUColorWrite;
-        use crate::gpucommandbuffer::GPUCommandBuffer;
-        use crate::gpucommandencoder::GPUCommandEncoder;
-        use crate::gpucompilationinfo::GPUCompilationInfo;
-        use crate::gpucompilationmessage::GPUCompilationMessage;
-        use crate::gpucomputepassencoder::GPUComputePassEncoder;
-        use crate::gpucomputepipeline::GPUComputePipeline;
-        use crate::gpudevice::GPUDevice;
-        use crate::gpudevicelostinfo::GPUDeviceLostInfo;
-        use crate::gpuerror::GPUError;
-        use crate::gpuexternaltexture::GPUExternalTexture;
-        use crate::gpuinternalerror::GPUInternalError;
-        use crate::gpumapmode::GPUMapMode;
-        use crate::gpuoutofmemoryerror::GPUOutOfMemoryError;
-        use crate::gpupipelineerror::GPUPipelineError;
-        use crate::gpupipelinelayout::GPUPipelineLayout;
-        use crate::gpuqueryset::GPUQuerySet;
-        use crate::gpuqueue::GPUQueue;
-        use crate::gpurenderbundle::GPURenderBundle;
-        use crate::gpurenderbundleencoder::GPURenderBundleEncoder;
-        use crate::gpurenderpassencoder::GPURenderPassEncoder;
-        use crate::gpurenderpipeline::GPURenderPipeline;
-        use crate::gpusampler::GPUSampler;
-        use crate::gpushadermodule::GPUShaderModule;
-        use crate::gpushaderstage::GPUShaderStage;
-        use crate::gpusupportedfeatures::GPUSupportedFeatures;
-        use crate::gpusupportedlimits::GPUSupportedLimits;
-        use crate::gputexture::GPUTexture;
-        use crate::gputextureusage::GPUTextureUsage;
-        use crate::gputextureview::GPUTextureView;
-        use crate::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
-        use crate::gpuvalidationerror::GPUValidationError;
-        use crate::traits::Equivalence;
-        use crate::wgsllanguagefeatures::WGSLLanguageFeatures;
+        pub(crate) use crate::script_bindings::DomTypes;
+        use crate::script_bindings::codegen::PrototypeList;
+        use crate::script_bindings::conversions::IDLInterface;
+        use crate::script_bindings::reflector::DomObjectWrap;
+        pub(crate) use crate::script_bindings::reflector::Reflector;
+        use crate::script_bindings::root::{Dom, DomRoot, Root};
+        use crate::script_bindings::utils::DOMClass;
+        use crate::script_bindings::weakref::WeakReferenceable;
+        use crate::script_webgpu::gpu::GPU;
+        use crate::script_webgpu::gpuadapter::GPUAdapter;
+        use crate::script_webgpu::gpuadapterinfo::GPUAdapterInfo;
+        use crate::script_webgpu::gpubindgroup::GPUBindGroup;
+        use crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout;
+        use crate::script_webgpu::gpubuffer::GPUBuffer;
+        use crate::script_webgpu::gpubufferusage::GPUBufferUsage;
+        use crate::script_webgpu::gpucolorwrite::GPUColorWrite;
+        use crate::script_webgpu::gpucommandbuffer::GPUCommandBuffer;
+        use crate::script_webgpu::gpucommandencoder::GPUCommandEncoder;
+        use crate::script_webgpu::gpucompilationinfo::GPUCompilationInfo;
+        use crate::script_webgpu::gpucompilationmessage::GPUCompilationMessage;
+        use crate::script_webgpu::gpucomputepassencoder::GPUComputePassEncoder;
+        use crate::script_webgpu::gpucomputepipeline::GPUComputePipeline;
+        use crate::script_webgpu::gpudevice::GPUDevice;
+        use crate::script_webgpu::gpudevicelostinfo::GPUDeviceLostInfo;
+        use crate::script_webgpu::gpuerror::GPUError;
+        use crate::script_webgpu::gpuexternaltexture::GPUExternalTexture;
+        use crate::script_webgpu::gpuinternalerror::GPUInternalError;
+        use crate::script_webgpu::gpumapmode::GPUMapMode;
+        use crate::script_webgpu::gpuoutofmemoryerror::GPUOutOfMemoryError;
+        use crate::script_webgpu::gpupipelineerror::GPUPipelineError;
+        use crate::script_webgpu::gpupipelinelayout::GPUPipelineLayout;
+        use crate::script_webgpu::gpuqueryset::GPUQuerySet;
+        use crate::script_webgpu::gpuqueue::GPUQueue;
+        use crate::script_webgpu::gpurenderbundle::GPURenderBundle;
+        use crate::script_webgpu::gpurenderbundleencoder::GPURenderBundleEncoder;
+        use crate::script_webgpu::gpurenderpassencoder::GPURenderPassEncoder;
+        use crate::script_webgpu::gpurenderpipeline::GPURenderPipeline;
+        use crate::script_webgpu::gpusampler::GPUSampler;
+        use crate::script_webgpu::gpushadermodule::GPUShaderModule;
+        use crate::script_webgpu::gpushaderstage::GPUShaderStage;
+        use crate::script_webgpu::gpusupportedfeatures::GPUSupportedFeatures;
+        use crate::script_webgpu::gpusupportedlimits::GPUSupportedLimits;
+        use crate::script_webgpu::gputexture::GPUTexture;
+        use crate::script_webgpu::gputextureusage::GPUTextureUsage;
+        use crate::script_webgpu::gputextureview::GPUTextureView;
+        use crate::script_webgpu::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
+        use crate::script_webgpu::gpuvalidationerror::GPUValidationError;
+        use crate::script_webgpu::traits::Equivalence;
+        use crate::script_webgpu::wgsllanguagefeatures::WGSLLanguageFeatures;
         include!(concat!(
             env!("OUT_DIR"),
-            "/ConcreteBindings/WebGPUBinding.rs"
+            "/script_webgpu/ConcreteBindings/WebGPUBinding.rs"
         ));
-        include!(concat!(env!("OUT_DIR"), "/ConcreteInheritTypes.rs"));
+        include!(concat!(
+            env!("OUT_DIR"),
+            "/script_webgpu/ConcreteInheritTypes.rs"
+        ));
     }
 }

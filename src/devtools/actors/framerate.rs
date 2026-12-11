@@ -5,13 +5,13 @@
 use std::mem;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::DevtoolScriptControlMsg;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::PipelineId;
+use crow_macros::MallocSizeOf;
 
-use crate::actor::{Actor, ActorRegistry, new_actor_name};
-use crate::actors::timeline::HighResolutionStamp;
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::PipelineId;
+use crate::devtools::actor::{Actor, ActorRegistry, new_actor_name};
+use crate::devtools::actors::timeline::HighResolutionStamp;
+use crate::devtools_traits::DevtoolScriptControlMsg;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct FramerateActor {

@@ -2,28 +2,28 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, HandleValue};
-use net_traits::pub_domains::is_same_site;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use servo_url::{ImmutableOrigin, ServoUrl};
 
-use crate::dom::bindings::codegen::Bindings::OriginBinding::OriginMethods;
-use crate::dom::bindings::conversions::{
+use crate::net_traits::pub_domains::is_same_site;
+use crate::script::dom::bindings::codegen::Bindings::OriginBinding::OriginMethods;
+use crate::script::dom::bindings::conversions::{
     ConversionResult, FromJSValConvertible, StringificationBehavior, root_from_handlevalue,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::html::htmlareaelement::HTMLAreaElement;
-use crate::dom::html::links::htmlhyperlinkelementutils::{
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::html::htmlareaelement::HTMLAreaElement;
+use crate::script::dom::html::links::htmlhyperlinkelementutils::{
     HyperlinkElement, HyperlinkElementTraits,
 };
-use crate::dom::url::URL;
-use crate::dom::window::Window;
+use crate::script::dom::url::URL;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// <https://html.spec.whatwg.org/multipage/#the-origin-interface>
 #[dom_struct]
@@ -97,7 +97,7 @@ impl Origin {
     }
 }
 
-impl OriginMethods<crate::DomTypeHolder> for Origin {
+impl OriginMethods<crate::script::DomTypeHolder> for Origin {
     /// <https://html.spec.whatwg.org/multipage/#dom-origin-constructor>
     fn Constructor(
         cx: &mut JSContext,

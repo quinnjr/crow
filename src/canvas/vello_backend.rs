@@ -18,15 +18,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
-use fonts::FontIdentifier;
 use kurbo::Shape as _;
-use paint_api::SerializableImageData;
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_canvas_traits::canvas::{
-    CompositionOptions, CompositionOrBlending, CompositionStyle, FillOrStrokeStyle, FillRule,
-    LineOptions, Path, ShadowOptions, TextRun,
-};
 use vello::wgpu::{
     BackendOptions, Backends, Buffer, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT,
     CommandEncoderDescriptor, Device, Extent3d, Instance, InstanceDescriptor, InstanceFlags,
@@ -37,8 +29,16 @@ use vello::wgpu::{
 use vello::{kurbo, peniko};
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags};
 
-use crate::backend::{CanvasStoreSizesPerType, Convert as _, GenericDrawTarget};
-use crate::canvas_data::Filter;
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::canvas::backend::{CanvasStoreSizesPerType, Convert as _, GenericDrawTarget};
+use crate::canvas::canvas_data::Filter;
+use crate::canvas_traits::canvas::{
+    CompositionOptions, CompositionOrBlending, CompositionStyle, FillOrStrokeStyle, FillRule,
+    LineOptions, Path, ShadowOptions, TextRun,
+};
+use crate::fonts::FontIdentifier;
+use crate::paint_api::SerializableImageData;
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 
 thread_local! {
     /// The shared font cache used by all canvases that render on a thread.
@@ -259,7 +259,7 @@ impl GenericDrawTarget for VelloDrawTarget {
 
     fn canvas_store_sizes(
         &self,
-        _ops: &mut malloc_size_of::MallocSizeOfOps,
+        _ops: &mut crate::malloc_size_of::MallocSizeOfOps,
     ) -> Option<Vec<CanvasStoreSizesPerType>> {
         // TODO: implement a correct way to include Vello types in the memory report.
         None
@@ -636,7 +636,7 @@ impl GenericDrawTarget for VelloDrawTarget {
             };
             let data = SerializableImageData::Raw(if let Some(data) = data {
                 GenericSharedMemory::from_bytes_with_mutator(data, |bytes| {
-                    pixels::generic_transform_inplace::<1, false, false>(bytes);
+                    crate::pixels::generic_transform_inplace::<1, false, false>(bytes);
                 })
             } else {
                 GenericSharedMemory::from_byte(0, size.area() as usize * 4)
@@ -645,7 +645,7 @@ impl GenericDrawTarget for VelloDrawTarget {
         })
     }
 
-    fn snapshot(&mut self) -> pixels::Snapshot {
+    fn snapshot(&mut self) -> crate::pixels::Snapshot {
         let size = self.size;
         let padded_byte_width = self.padded_byte_width;
         self.map_read(|data| {

@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::{Receiver, SendError, Sender};
 use log::warn;
-use servo_config::prefs::{PrefValue, PreferencesObserver};
-use servo_constellation_traits::EmbedderToConstellationMessage;
+
+use crate::config::prefs::{PrefValue, PreferencesObserver};
+use crate::constellation_traits::EmbedderToConstellationMessage;
 
 #[derive(Clone)]
 pub(crate) struct ConstellationProxy {

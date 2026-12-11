@@ -4,23 +4,23 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel::GenericSender;
-use servo_bluetooth_traits::{BluetoothRequest, BluetoothResponse, GATTType};
 
-use crate::dom::bindings::codegen::Bindings::BluetoothDeviceBinding::BluetoothDeviceMethods;
-use crate::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bluetooth::{AsyncBluetoothListener, get_gatt_children, response_async};
-use crate::dom::bluetoothdevice::BluetoothDevice;
-use crate::dom::bluetoothuuid::{BluetoothServiceUUID, BluetoothUUID};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
+use crate::base::generic_channel::GenericSender;
+use crate::bluetooth_traits::{BluetoothRequest, BluetoothResponse, GATTType};
+use crate::script::dom::bindings::codegen::Bindings::BluetoothDeviceBinding::BluetoothDeviceMethods;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bluetooth::{AsyncBluetoothListener, get_gatt_children, response_async};
+use crate::script::dom::bluetoothdevice::BluetoothDevice;
+use crate::script::dom::bluetoothuuid::{BluetoothServiceUUID, BluetoothUUID};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 // https://webbluetoothcg.github.io/web-bluetooth/#bluetoothremotegattserver
 #[dom_struct]
@@ -60,7 +60,7 @@ impl BluetoothRemoteGATTServer {
     }
 }
 
-impl BluetoothRemoteGATTServerMethods<crate::DomTypeHolder> for BluetoothRemoteGATTServer {
+impl BluetoothRemoteGATTServerMethods<crate::script::DomTypeHolder> for BluetoothRemoteGATTServer {
     /// <https://webbluetoothcg.github.io/web-bluetooth/#dom-bluetoothremotegattserver-device>
     fn Device(&self) -> DomRoot<BluetoothDevice> {
         DomRoot::from_ref(&self.device)

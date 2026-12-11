@@ -5,8 +5,6 @@
 use std::sync::Arc;
 
 use app_units::Au;
-use fonts::{FontContext, FontDescriptor, FontFamilyDescriptor, FontSearchScope};
-use net_traits::image_cache::{FontResolver, SvgFontFace, SvgFontRequest};
 use style::computed_values::font_optical_sizing::T as FontOpticalSizing;
 use style::properties::longhands::font_variant_caps::computed_value::T as FontVariantCaps;
 use style::values::computed::font::{
@@ -15,6 +13,9 @@ use style::values::computed::font::{
 use style::values::computed::{
     FontStyle as ServoFontStyle, FontSynthesis, FontWeight, FontWidth as ServoFontWidth,
 };
+
+use crate::fonts::{FontContext, FontDescriptor, FontFamilyDescriptor, FontSearchScope};
+use crate::net_traits::image_cache::{FontResolver, SvgFontFace, SvgFontRequest};
 
 /// Resolves the fonts used by text in SVG images through the [`FontContext`], so that
 /// they are the same fonts the rest of the page uses.

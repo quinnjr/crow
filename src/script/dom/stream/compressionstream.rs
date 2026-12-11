@@ -10,7 +10,7 @@ use std::ptr;
 
 #[cfg(feature = "brotli-compression-stream")]
 use brotli::CompressorWriter as BrotliEncoder;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use flate2::Compression;
 use flate2::write::{DeflateEncoder, GzEncoder, ZlibEncoder};
 use js::context::JSContext;
@@ -18,23 +18,23 @@ use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::Uint8;
-#[cfg(feature = "brotli-compression-stream")]
-use malloc_size_of::MallocShallowSizeOf;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
-use crate::dom::bindings::codegen::Bindings::CompressionStreamBinding::{
+#[cfg(feature = "brotli-compression-stream")]
+use crate::malloc_size_of::MallocShallowSizeOf;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
+use crate::script::dom::bindings::codegen::Bindings::CompressionStreamBinding::{
     CompressionFormat, CompressionStreamMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
-use crate::dom::bindings::conversions::{FromJSValConvertible, ToJSValConvertible};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::stream::transformstreamdefaultcontroller::TransformerType;
-use crate::dom::types::{
+use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
+use crate::script::dom::bindings::conversions::{FromJSValConvertible, ToJSValConvertible};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::stream::transformstreamdefaultcontroller::TransformerType;
+use crate::script::dom::types::{
     GlobalScope, ReadableStream, TransformStream, TransformStreamDefaultController, WritableStream,
 };
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[cfg(feature = "brotli-compression-stream")]
 pub(crate) const BROTLI_BUFFER_SIZE: usize = 4096;
@@ -88,7 +88,7 @@ impl CompressionStream {
     }
 }
 
-impl CompressionStreamMethods<crate::DomTypeHolder> for CompressionStream {
+impl CompressionStreamMethods<crate::script::DomTypeHolder> for CompressionStream {
     /// <https://compression.spec.whatwg.org/#dom-compressionstream-compressionstream>
     fn Constructor(
         cx: &mut JSContext,

@@ -7,14 +7,8 @@ use std::marker::PhantomData;
 use std::sync::atomic::Ordering;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use layout_api::{
-    GenericLayoutDataTrait, LayoutDataTrait, LayoutElement, LayoutElementType, LayoutNode,
-    LayoutNodeType as ScriptLayoutNodeType, NodeRenderingType, SVGElementData,
-};
-use malloc_size_of_derive::MallocSizeOf;
-use script::layout_dom::ServoLayoutNode;
+use crow_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
-use servo_base::text::{AssumeUnder4GB, RangeAny, Utf32CodeUnits};
 use smallvec::SmallVec;
 use style::context::SharedStyleContext;
 use style::properties::ComputedValues;
@@ -22,26 +16,32 @@ use style::selector_parser::PseudoElement;
 use style::values::specified::box_::DisplayOutside as StyloDisplayOutside;
 use web_atoms::{local_name, ns};
 
-use crate::BoxTree;
-use crate::cell::{ArcRefCell, WeakRefCell};
-use crate::context::LayoutContext;
-use crate::dom_traversal::{Contents, NodeAndStyleInfo};
-use crate::flexbox::FlexLevelBox;
-use crate::flow::inline::text_run::TextRun;
-use crate::flow::inline::{
+use crate::base::text::{AssumeUnder4GB, RangeAny, Utf32CodeUnits};
+use crate::layout::BoxTree;
+use crate::layout::cell::{ArcRefCell, WeakRefCell};
+use crate::layout::context::LayoutContext;
+use crate::layout::dom_traversal::{Contents, NodeAndStyleInfo};
+use crate::layout::flexbox::FlexLevelBox;
+use crate::layout::flow::inline::text_run::TextRun;
+use crate::layout::flow::inline::{
     InlineFormattingContext, InlineItem, SharedInlineStyles, WeakInlineItem,
 };
-use crate::flow::{BlockLevelBox, BlockLevelCreator};
-use crate::formatting_contexts::IndependentFormattingContext;
-use crate::fragment_tree::{Fragment, FragmentFlags};
-use crate::geom::PhysicalSize;
-use crate::layout_box_base::LayoutBoxBase;
-use crate::replaced::{CanvasInfo, IFrameInfo, ImageInfo, VideoInfo};
-use crate::style_ext::{
+use crate::layout::flow::{BlockLevelBox, BlockLevelCreator};
+use crate::layout::formatting_contexts::IndependentFormattingContext;
+use crate::layout::fragment_tree::{Fragment, FragmentFlags};
+use crate::layout::geom::PhysicalSize;
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::replaced::{CanvasInfo, IFrameInfo, ImageInfo, VideoInfo};
+use crate::layout::style_ext::{
     ComputedValuesExt, Display, DisplayGeneratingBox, DisplayLayoutInternal, DisplayOutside,
 };
-use crate::table::{TableLevelBox, WeakTableLevelBox};
-use crate::taffy::{TaffyItemBox, TaffyItemBoxInner};
+use crate::layout::table::{TableLevelBox, WeakTableLevelBox};
+use crate::layout::taffy::{TaffyItemBox, TaffyItemBoxInner};
+use crate::layout_api::{
+    GenericLayoutDataTrait, LayoutDataTrait, LayoutElement, LayoutElementType, LayoutNode,
+    LayoutNodeType as ScriptLayoutNodeType, NodeRenderingType, SVGElementData,
+};
+use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(MallocSizeOf)]
 pub struct PseudoLayoutData {
@@ -139,7 +139,7 @@ impl InnerDOMLayoutData {
 
 /// A box that is stored in one of the `DOMLayoutData` slots.
 #[derive(Debug, MallocSizeOf)]
-pub(super) enum LayoutBox {
+pub(crate) enum LayoutBox {
     DisplayContents(SharedInlineStyles),
     BlockLevel(ArcRefCell<BlockLevelBox>),
     InlineLevel(InlineItem),
@@ -364,7 +364,7 @@ impl LayoutBox {
 }
 
 #[derive(Clone, Debug, MallocSizeOf)]
-pub(super) enum WeakLayoutBox {
+pub(crate) enum WeakLayoutBox {
     DisplayContents(SharedInlineStyles),
     BlockLevel(WeakRefCell<BlockLevelBox>),
     InlineLevel(WeakInlineItem),

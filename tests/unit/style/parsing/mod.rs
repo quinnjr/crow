@@ -13,7 +13,7 @@ use url::Url;
 
 fn parse<'a, T, F>(f: F, s: &'a str) -> Result<T, ParseError>
 where
-    F: for<'t> Fn(&ParserContext, &mut Parser<'a>) -> Result<T, ParseError>,
+    F: Fn(&ParserContext, &mut Parser<'a>) -> Result<T, ParseError>,
 {
     let url_data = Url::parse("http://localhost").unwrap().into();
     let context = ParserContext::new(

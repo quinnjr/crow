@@ -6,29 +6,29 @@
 use std::cell::LazyCell;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId, TextTypeId};
-use servo_base::text::{AssumeUnder4GB, RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::ProcessingInstructionBinding::ProcessingInstructionMethods;
-use crate::dom::bindings::codegen::UnionTypes::NodeOrString;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, LayoutDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::cdatasection::CDATASection;
-use crate::dom::comment::Comment;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::mutationobserver::{Mutation, MutationObserver};
-use crate::dom::node::virtualmethods::vtable_for;
-use crate::dom::node::{ChildrenMutation, Node, NodeDamage};
-use crate::dom::processinginstruction::ProcessingInstruction;
-use crate::dom::text::Text;
+use crate::base::text::{AssumeUnder4GB, RangeAny, Utf16CodeUnits, Utf32CodeUnits};
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::ProcessingInstructionBinding::ProcessingInstructionMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::NodeOrString;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::cdatasection::CDATASection;
+use crate::script::dom::comment::Comment;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::mutationobserver::{Mutation, MutationObserver};
+use crate::script::dom::node::virtualmethods::vtable_for;
+use crate::script::dom::node::{ChildrenMutation, Node, NodeDamage};
+use crate::script::dom::processinginstruction::ProcessingInstruction;
+use crate::script::dom::text::Text;
+use crate::script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId, TextTypeId};
 
 // https://dom.spec.whatwg.org/#characterdata
 #[dom_struct]
@@ -130,7 +130,7 @@ impl CharacterData {
     }
 }
 
-impl CharacterDataMethods<crate::DomTypeHolder> for CharacterData {
+impl CharacterDataMethods<crate::script::DomTypeHolder> for CharacterData {
     /// <https://dom.spec.whatwg.org/#dom-characterdata-data>
     fn Data(&self) -> DOMString {
         DOMString::from(self.data.borrow().clone())

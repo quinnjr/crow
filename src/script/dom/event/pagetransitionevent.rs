@@ -4,21 +4,21 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::PageTransitionEventBinding;
-use crate::dom::bindings::codegen::Bindings::PageTransitionEventBinding::PageTransitionEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::PageTransitionEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::PageTransitionEventBinding::PageTransitionEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// <https://html.spec.whatwg.org/multipage/#pagetransitionevent>
 #[dom_struct]
@@ -78,7 +78,7 @@ impl PageTransitionEvent {
     }
 }
 
-impl PageTransitionEventMethods<crate::DomTypeHolder> for PageTransitionEvent {
+impl PageTransitionEventMethods<crate::script::DomTypeHolder> for PageTransitionEvent {
     /// <https://html.spec.whatwg.org/multipage/#pagetransitionevent>
     fn Constructor(
         cx: &mut JSContext,

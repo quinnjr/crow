@@ -6,43 +6,45 @@ use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 use app_units::Au;
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use euclid::{Rect, SideOffsets2D, Size2D, Vector2D};
 use js::context::{JSContext, NoGC};
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_geometry::f32_rect_to_au_rect;
 use style::parser::Parse;
 use style::stylesheets::CssRuleType;
 use style::values::computed::Overflow;
 use style::values::specified::intersection_observer::IntersectionObserverMargin;
 use style_traits::{CSSPixel, ParsingMode, ToCss};
 
-use crate::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::IntersectionObserverBinding::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::geometry::f32_rect_to_au_rect;
+use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::IntersectionObserverBinding::{
     IntersectionObserverCallback, IntersectionObserverInit, IntersectionObserverMethods,
 };
-use crate::dom::bindings::codegen::Bindings::IntersectionObserverEntryBinding::IntersectionObserverEntryMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::{DoubleOrDoubleSequence, ElementOrDocument};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::document::{Document, RenderingUpdateReason};
-use crate::dom::domrectreadonly::DOMRectReadOnly;
-use crate::dom::element::Element;
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::intersectionobserverentry::IntersectionObserverEntry;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::IntersectionObserverEntryBinding::IntersectionObserverEntryMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
+    DoubleOrDoubleSequence, ElementOrDocument,
+};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::document::{Document, RenderingUpdateReason};
+use crate::script::dom::domrectreadonly::DOMRectReadOnly;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::intersectionobserverentry::IntersectionObserverEntry;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::window::Window;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// The spec leaves the "lazy load scroll margin" implementation-defined.
 /// 600px on every side is the value Firefox uses.
@@ -808,7 +810,7 @@ impl IntersectionObserver {
     }
 }
 
-impl IntersectionObserverMethods<crate::DomTypeHolder> for IntersectionObserver {
+impl IntersectionObserverMethods<crate::script::DomTypeHolder> for IntersectionObserver {
     /// > The root provided to the IntersectionObserver constructor, or null if none was provided.
     ///
     /// <https://w3c.github.io/IntersectionObserver/#dom-intersectionobserver-root>
@@ -1177,4 +1179,7 @@ impl IntersectionObservationOutput {
     }
 }
 
-impl script_bindings::callback::OwnerWindow<crate::DomTypeHolder> for IntersectionObserver {}
+impl crate::script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder>
+    for IntersectionObserver
+{
+}

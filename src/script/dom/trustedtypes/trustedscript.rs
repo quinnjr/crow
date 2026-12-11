@@ -3,24 +3,24 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::fmt;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::CompilationType;
 use js::rust::HandleValue;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::TrustedScriptBinding::TrustedScriptMethods;
-use crate::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::csp::CspReporting;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::trustedtypes::trustedtypepolicy::TrustedType;
-use crate::dom::trustedtypes::trustedtypepolicyfactory::{
+use crate::script::dom::bindings::codegen::Bindings::TrustedScriptBinding::TrustedScriptMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::csp::CspReporting;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::trustedtypes::trustedtypepolicy::TrustedType;
+use crate::script::dom::trustedtypes::trustedtypepolicyfactory::{
     DEFAULT_SCRIPT_SINK_GROUP, TrustedTypePolicyFactory,
 };
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub struct TrustedScript {
@@ -164,7 +164,7 @@ impl fmt::Display for TrustedScript {
     }
 }
 
-impl TrustedScriptMethods<crate::DomTypeHolder> for TrustedScript {
+impl TrustedScriptMethods<crate::script::DomTypeHolder> for TrustedScript {
     /// <https://www.w3.org/TR/trusted-types/#trustedscript-stringification-behavior>
     fn Stringifier(&self) -> DOMString {
         self.data.clone().root()

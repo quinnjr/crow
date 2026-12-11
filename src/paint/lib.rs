@@ -10,17 +10,19 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crossbeam_channel::Sender;
-use embedder_traits::{EventLoopWaker, ShutdownState};
-use paint_api::{PaintMessage, PaintProxy};
-use profile_traits::{mem, time};
-use servo_base::generic_channel::RoutedReceiver;
-use servo_constellation_traits::EmbedderToConstellationMessage;
 
-pub use crate::paint::{Paint, WebRenderDebugOption};
+use crate::base::generic_channel::RoutedReceiver;
+use crate::constellation_traits::EmbedderToConstellationMessage;
+use crate::embedder_traits::{EventLoopWaker, ShutdownState};
+pub use crate::paint::paint::{Paint, WebRenderDebugOption};
+use crate::paint_api::{PaintMessage, PaintProxy};
+use crate::profile_traits::{mem, time};
 
 #[macro_use]
 mod tracing;
 
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 mod paint;
 mod painter;
 mod pinch_zoom;

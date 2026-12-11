@@ -3,9 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::ffi::c_void;
 
+use crow_macros::MallocSizeOf;
 use libc::pollfd;
 use log::{debug, warn};
-use malloc_size_of_derive::MallocSizeOf;
 use ohos_media_sys::avformat::OH_AVFormat;
 use ohos_media_sys::avplayer::{
     OH_AVPlayer_Create, OH_AVPlayer_Pause, OH_AVPlayer_Play, OH_AVPlayer_Prepare,
@@ -30,9 +30,9 @@ use ohos_window_sys::native_window::{
 };
 
 #[cfg(not(sdk_api_21))]
-use crate::ohos_media::dummy_source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::dummy_source::MediaSourceWrapper;
 #[cfg(sdk_api_21)]
-use crate::ohos_media::source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::source::MediaSourceWrapper;
 
 #[repr(C)]
 #[derive(Debug)]

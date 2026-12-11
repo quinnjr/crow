@@ -15,8 +15,7 @@ use std::{cmp, fmt, iter};
 
 use app_units::Au;
 use bitflags::bitflags;
-use dom_struct::dom_struct;
-use embedder_traits::{MouseButton, UntrustedNodeAddress};
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use euclid::{Point2D, Rect};
 use html5ever::serialize::HtmlSerializer;
@@ -25,26 +24,7 @@ use js::context::{JSContext, NoGC};
 use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
-use layout_api::{
-    AccessibilityDamage, AxesOverflow, BoxAreaType, CSSPixelRectVec, GenericLayoutData,
-    NodeRenderingType, PhysicalSides, QueryMsg, TrustedNodeAddress, with_layout_state,
-};
 use libc::{self, uintptr_t};
-use script_bindings::cell::{DomRefCell, Ref, RefMut};
-use script_bindings::codegen::GenericBindings::DocumentTypeBinding::DocumentTypeMethods;
-use script_bindings::codegen::GenericBindings::ElementBinding::ElementMethods;
-use script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
-use script_bindings::codegen::GenericBindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
-use script_bindings::codegen::GenericBindings::ProcessingInstructionBinding::ProcessingInstructionMethods;
-use script_bindings::codegen::InheritTypes::{DocumentFragmentTypeId, TextTypeId};
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{
-    DomObject, DomObjectWrap, WeakReferenceableDomObjectWrap, reflect_dom_object_with_proto,
-    reflect_weak_referenceable_dom_object_with_proto,
-};
-use script_bindings::trace::{RootedTraceableBox, TraceableSmallVec};
-use script_traits::{DocumentActivity, MouseButtons};
-use servo_base::id::PipelineId;
 use smallvec::SmallVec;
 use style::Atom;
 use style::context::QuirksMode;
@@ -56,79 +36,100 @@ use style_traits::CSSPixel;
 use uuid::Uuid;
 use xml5ever::{local_name, serialize as xml_serialize};
 
-use crate::dom::ChildrenMutation;
-use crate::dom::attr::Attr;
-use crate::dom::bindings::codegen::Bindings::AttrBinding::AttrMethods;
-use crate::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::{
+use crate::base::id::PipelineId;
+use crate::embedder_traits::{MouseButton, UntrustedNodeAddress};
+use crate::layout_api::{
+    AccessibilityDamage, AxesOverflow, BoxAreaType, CSSPixelRectVec, GenericLayoutData,
+    NodeRenderingType, PhysicalSides, QueryMsg, TrustedNodeAddress, with_layout_state,
+};
+use crate::script::dom::ChildrenMutation;
+use crate::script::dom::attr::Attr;
+use crate::script::dom::bindings::codegen::Bindings::AttrBinding::AttrMethods;
+use crate::script::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
     GetRootNodeOptions, NodeConstants, NodeMethods,
 };
-use crate::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::{
-    ShadowRootMode, SlotAssignmentMode,
-};
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::NodeOrString;
-use crate::dom::bindings::conversions::{self, DerivedFrom};
-use crate::dom::bindings::domname::namespace_from_domstring;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::{
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
+#[cfg(feature = "devtools")]
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRootMode;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::SlotAssignmentMode;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::NodeOrString;
+use crate::script::dom::bindings::conversions::{self, DerivedFrom};
+use crate::script::dom::bindings::domname::namespace_from_domstring;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::{
     Castable, CharacterDataTypeId, EventTargetTypeId, NodeTypeId,
 };
-use crate::dom::bindings::root::{
+use crate::script::dom::bindings::root::{
     Dom, DomRoot, DomSlice, LayoutDom, MutNullableDom, ToLayout, UnrootedDom,
 };
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::characterdata::CharacterData;
-use crate::dom::comparator::{DomPositionContainment, compare_dom_positions};
-use crate::dom::context::{BindContext, IsShadowTree, MoveContext, UnbindContext};
-use crate::dom::css::cssstylesheet::CSSStyleSheet;
-use crate::dom::css::stylesheetlist::StyleSheetListOwner;
-use crate::dom::customelementregistry::{
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::comparator::{DomPositionContainment, compare_dom_positions};
+use crate::script::dom::context::{BindContext, IsShadowTree, MoveContext, UnbindContext};
+use crate::script::dom::css::cssstylesheet::CSSStyleSheet;
+use crate::script::dom::css::stylesheetlist::StyleSheetListOwner;
+use crate::script::dom::customelementregistry::{
     CallbackReaction, CustomElementRegistry, try_upgrade_element,
 };
-use crate::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::documenttype::DocumentType;
-use crate::dom::element::{CustomElementCreationMode, Element, ElementCreator};
-use crate::dom::event::{Event, EventBubbles, EventCancelable, EventFlags};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlbuttonelement::{ButtonType, CommandState, HTMLButtonElement};
-use crate::dom::html::htmlcollection::HTMLCollection;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::FormControl;
-use crate::dom::html::htmllinkelement::HTMLLinkElement;
-use crate::dom::html::htmlslotelement::{HTMLSlotElement, Slottable};
-use crate::dom::html::htmlstyleelement::HTMLStyleElement;
-use crate::dom::htmlelement::PopoverState;
-use crate::dom::iterators::{
+use crate::script::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::documenttype::DocumentType;
+use crate::script::dom::element::{CustomElementCreationMode, Element, ElementCreator};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable, EventFlags};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlbuttonelement::{ButtonType, CommandState, HTMLButtonElement};
+use crate::script::dom::html::htmlcollection::HTMLCollection;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::FormControl;
+use crate::script::dom::html::htmllinkelement::HTMLLinkElement;
+use crate::script::dom::html::htmlslotelement::{HTMLSlotElement, Slottable};
+use crate::script::dom::html::htmlstyleelement::HTMLStyleElement;
+use crate::script::dom::htmlelement::PopoverState;
+use crate::script::dom::iterators::{
     ShadowIncluding, UnrootedAncestorIterator, UnrootedFollowingFlatTreeNodesTraversal,
     UnrootedFollowingNodeIterator, UnrootedPrecedingNodeIterator,
 };
-use crate::dom::mutationobserver::{Mutation, MutationObserver, RegisteredObserver};
-use crate::dom::node::iterators::{
+use crate::script::dom::mutationobserver::{Mutation, MutationObserver, RegisteredObserver};
+use crate::script::dom::node::iterators::{
     FollowingNodeIterator, PrecedingNodeIterator, SimpleNodeIterator, TreeIterator,
     UnrootedSimpleNodeIterator, UnrootedTreeIterator,
 };
-use crate::dom::node::nodelist::NodeList;
-use crate::dom::node::virtualmethods::{VirtualMethods, vtable_for};
-use crate::dom::pointerevent::{PointerEvent, PointerId};
-use crate::dom::raredata::NodeRareData;
-use crate::dom::servoparser::html::HtmlSerialize;
-use crate::dom::servoparser::serialize_html_fragment;
-use crate::dom::shadowroot::shadowroot::{IsUserAgentWidget, ShadowRoot};
-use crate::dom::text::Text;
-use crate::dom::traversal::LightDomNoGcTraversal;
-use crate::dom::types::{CDATASection, KeyboardEvent, ProcessingInstruction};
-use crate::dom::window::Window;
-use crate::event_loop::document_loader::DocumentLoader;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::layout_dom::{ServoDangerousStyleElement, ServoDangerousStyleNode};
+use crate::script::dom::node::nodelist::NodeList;
+use crate::script::dom::node::virtualmethods::{VirtualMethods, vtable_for};
+use crate::script::dom::pointerevent::{PointerEvent, PointerId};
+use crate::script::dom::raredata::NodeRareData;
+use crate::script::dom::servoparser::html::HtmlSerialize;
+use crate::script::dom::servoparser::serialize_html_fragment;
+use crate::script::dom::shadowroot::shadowroot::{IsUserAgentWidget, ShadowRoot};
+use crate::script::dom::text::Text;
+use crate::script::dom::traversal::LightDomNoGcTraversal;
+use crate::script::dom::types::{CDATASection, KeyboardEvent, ProcessingInstruction};
+use crate::script::dom::window::Window;
+use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::layout_dom::{ServoDangerousStyleElement, ServoDangerousStyleNode};
+use crate::script_bindings::cell::{DomRefCell, Ref, RefMut};
+use crate::script_bindings::codegen::GenericBindings::DocumentTypeBinding::DocumentTypeMethods;
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ElementMethods;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
+use crate::script_bindings::codegen::GenericBindings::ProcessingInstructionBinding::ProcessingInstructionMethods;
+use crate::script_bindings::codegen::InheritTypes::{DocumentFragmentTypeId, TextTypeId};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{
+    DomObject, DomObjectWrap, WeakReferenceableDomObjectWrap, reflect_dom_object_with_proto,
+    reflect_weak_referenceable_dom_object_with_proto,
+};
+use crate::script_bindings::trace::{RootedTraceableBox, TraceableSmallVec};
+use crate::script_traits::{DocumentActivity, MouseButtons};
 
 /// An HTML node.
 #[dom_struct]
@@ -1928,9 +1929,9 @@ impl Node {
     }
 
     #[cfg(feature = "devtools")]
-    pub(crate) fn summarize(&self, cx: &mut JSContext) -> devtools_traits::NodeInfo {
-        use crate::conversions::Convert;
-        use crate::dom::bindings::codegen::Bindings::CSSStylePropertiesBinding::CSSStylePropertiesMethods;
+    pub(crate) fn summarize(&self, cx: &mut JSContext) -> crate::devtools_traits::NodeInfo {
+        use crate::script::conversions::Convert;
+        use crate::script::dom::bindings::codegen::Bindings::CSSStylePropertiesBinding::CSSStylePropertiesMethods;
         let USVString(base_uri) = self.BaseURI();
         let node_type = self.NodeType();
         let pipeline = self.owner_window().pipeline_id();
@@ -1947,7 +1948,7 @@ impl Node {
                 return false;
             };
             !root.is_user_agent_widget() ||
-                servo_config::pref!(inspector_show_servo_internal_shadow_roots)
+                crate::config::pref!(inspector_show_servo_internal_shadow_roots)
         });
 
         let num_children = if is_shadow_host {
@@ -1972,7 +1973,7 @@ impl Node {
             element.is_none_or(|element| !element.is_display_none()) || self.is::<DocumentType>();
         let attrs = element.map(Element::summarize).unwrap_or_default();
 
-        devtools_traits::NodeInfo {
+        crate::devtools_traits::NodeInfo {
             unique_id: self.unique_id(pipeline),
             host,
             base_uri,
@@ -2549,7 +2550,7 @@ impl Node {
         document: &Document,
     ) -> DomRoot<N>
     where
-        N: DerivedFrom<Node> + DomObject + DomObjectWrap<crate::DomTypeHolder>,
+        N: DerivedFrom<Node> + DomObject + DomObjectWrap<crate::script::DomTypeHolder>,
     {
         Self::reflect_node_with_proto(cx, node, document, None)
     }
@@ -2561,7 +2562,7 @@ impl Node {
         proto: Option<HandleObject>,
     ) -> DomRoot<N>
     where
-        N: DerivedFrom<Node> + DomObject + DomObjectWrap<crate::DomTypeHolder>,
+        N: DerivedFrom<Node> + DomObject + DomObjectWrap<crate::script::DomTypeHolder>,
     {
         let window = document.window();
         reflect_dom_object_with_proto(cx, node, window, proto)
@@ -2574,7 +2575,9 @@ impl Node {
         proto: Option<HandleObject>,
     ) -> DomRoot<N>
     where
-        N: DerivedFrom<Node> + DomObject + WeakReferenceableDomObjectWrap<crate::DomTypeHolder>,
+        N: DerivedFrom<Node>
+            + DomObject
+            + WeakReferenceableDomObjectWrap<crate::script::DomTypeHolder>,
     {
         let window = document.window();
         reflect_weak_referenceable_dom_object_with_proto(cx, node, window, proto)
@@ -3914,7 +3917,7 @@ impl Node {
     }
 }
 
-impl NodeMethods<crate::DomTypeHolder> for Node {
+impl NodeMethods<crate::script::DomTypeHolder> for Node {
     /// <https://dom.spec.whatwg.org/#dom-node-nodetype>
     fn NodeType(&self) -> u16 {
         match self.type_id() {

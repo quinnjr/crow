@@ -9,58 +9,58 @@ use std::rc::Rc;
 use std::str::FromStr;
 
 use bytes::BytesMut;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::image_cache::{
-    ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-};
-use net_traits::request::{Destination, Initiator, ParserMetadata, RequestBuilder};
-use net_traits::{NetworkError, ReferrerPolicy};
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::Dom;
 use servo_arc::Arc;
 use style::attr::AttrValue;
 use style::media_queries::MediaList as StyleMediaList;
 use style::stylesheets::Stylesheet;
 use stylo_atoms::Atom;
 
-use crate::css::stylesheet_loader::{
+use crate::net_traits::image_cache::{
+    ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
+};
+use crate::net_traits::request::{Destination, Initiator, ParserMetadata, RequestBuilder};
+use crate::net_traits::{NetworkError, ReferrerPolicy};
+use crate::script::css::stylesheet_loader::{
     ElementStylesheetLoader, StylesheetContextSource, StylesheetOwner,
 };
-use crate::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenList_Binding::DOMTokenListMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLLinkElementBinding::HTMLLinkElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::css::cssstylesheet::CSSStyleSheet;
-use crate::dom::css::stylesheet::StyleSheet as DOMStyleSheet;
-use crate::dom::document::Document;
-use crate::dom::document::favicon::FaviconFetchContext;
-use crate::dom::documentorshadowroot::StylesheetSource;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{
+use crate::script::dom::bindings::codegen::Bindings::DOMTokenListBinding::DOMTokenList_Binding::DOMTokenListMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLLinkElementBinding::HTMLLinkElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::css::cssstylesheet::CSSStyleSheet;
+use crate::script::dom::css::stylesheet::StyleSheet as DOMStyleSheet;
+use crate::script::dom::document::Document;
+use crate::script::dom::document::favicon::FaviconFetchContext;
+use crate::script::dom::documentorshadowroot::StylesheetSource;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{
     AttributeMutation, Element, ElementCreator, cors_setting_for_element,
     cors_settings_attribute_credential_mode, referrer_policy_for_element,
     reflect_cross_origin_attribute, reflect_referrer_policy_attribute, set_cross_origin_attribute,
 };
-use crate::dom::html::document_metadata::processingoptions::{
+use crate::script::dom::html::document_metadata::processingoptions::{
     LinkFetchContext, LinkFetchContextType, LinkProcessingOptions,
 };
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::links::relations::LinkRelations;
-use crate::dom::medialist::MediaList;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
-use crate::dom::srcset::SourceSet;
-use crate::dom::types::EventTarget;
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::script_module::fetch_a_modulepreload_module;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::links::relations::LinkRelations;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, Node, NodeTraits, UnbindContext};
+use crate::script::dom::srcset::SourceSet;
+use crate::script::dom::types::EventTarget;
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::script_module::fetch_a_modulepreload_module;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::Dom;
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) struct RequestGenerationId(u32);
@@ -1092,7 +1092,7 @@ impl StylesheetOwner for HTMLLinkElement {
     }
 }
 
-impl HTMLLinkElementMethods<crate::DomTypeHolder> for HTMLLinkElement {
+impl HTMLLinkElementMethods<crate::script::DomTypeHolder> for HTMLLinkElement {
     // https://html.spec.whatwg.org/multipage/#dom-link-href
     make_url_getter!(Href, "href");
 

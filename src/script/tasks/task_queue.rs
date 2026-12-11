@@ -10,16 +10,16 @@ use std::default::Default;
 use crossbeam_channel::{self, Receiver};
 use js::context::JSContext;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::DomRoot;
-use servo_base::id::PipelineId;
 
-use crate::dom::GlobalScope;
-use crate::dom::worker::TrustedWorkerAddress;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::ScriptThreadEventCategory;
-use crate::tasks::task::TaskBox;
-use crate::tasks::task_source::TaskSourceName;
+use crate::base::id::PipelineId;
+use crate::script::dom::GlobalScope;
+use crate::script::dom::worker::TrustedWorkerAddress;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::ScriptThreadEventCategory;
+use crate::script::tasks::task::TaskBox;
+use crate::script::tasks::task_source::TaskSourceName;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::DomRoot;
 
 #[derive(MallocSizeOf)]
 pub(crate) struct QueuedTask {

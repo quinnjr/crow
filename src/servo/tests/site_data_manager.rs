@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 mod common;
 
 use std::cell::{Cell, RefCell};
@@ -10,14 +14,14 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use cookie::Cookie;
+use crow::net::test_util::{Server, make_body, make_server, replace_host_table};
+use crow::net_traits::CookieSource;
+use crow::net_traits::blob_url_store::UrlWithBlobClaim;
 use crow::{JSValue, Servo, ServoUrl, SiteData, StorageType, WebView, WebViewBuilder};
 use http::HeaderValue;
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::test_util::{Server, make_body, make_server, replace_host_table};
-use net_traits::CookieSource;
-use net_traits::blob_url_store::UrlWithBlobClaim;
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 
@@ -45,7 +49,7 @@ impl WebViewTest {
     }
 
     fn servo(&self) -> &Servo {
-        &self.servo_test.servo()
+        self.servo_test.servo()
     }
 
     fn load_and_wait(&self, url: ServoUrl) {
@@ -74,7 +78,7 @@ fn run_test_site_data_steps(webview_test: &WebViewTest, steps: &[TestSiteDataSte
         .collect();
     replace_host_table(host_table);
 
-    static MESSAGE: &'static [u8] = b"<!DOCTYPE html>\nHello";
+    static MESSAGE: &[u8] = b"<!DOCTYPE html>\nHello";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -85,13 +89,13 @@ fn run_test_site_data_steps(webview_test: &WebViewTest, steps: &[TestSiteDataSte
         (0..steps.len()).map(|_| make_server(handler)).collect();
     servers.sort_by(|(_, a), (_, b)| a.cmp(b));
 
-    for ((site, callback), (server, url)) in steps.iter().zip(servers.into_iter()) {
+    for ((site, callback), (server, url)) in steps.iter().zip(servers) {
         let port = url.port().unwrap();
         let custom_url = ServoUrl::parse(&format!("http://www.{}:{port}", site.name())).unwrap();
 
         webview_test.load_and_wait(custom_url.clone());
 
-        let _ = server.close();
+        server.close();
 
         let storage_types = site.storage_types();
 
@@ -577,7 +581,7 @@ fn test_clear_site_data_session() {
 fn test_clear_cookies() {
     let servo_test = ServoTest::new();
 
-    static MESSAGE: &'static [u8] = b"<!DOCTYPE html>\nHello";
+    static MESSAGE: &[u8] = b"<!DOCTYPE html>\nHello";
 
     let handler =
         move |_: HyperRequest<Incoming>,
@@ -595,7 +599,7 @@ fn test_clear_cookies() {
 
     servo_test.spin(move || !delegate.url_changed.get());
 
-    let _ = server.close();
+    server.close();
 
     let result = evaluate_javascript(
         &servo_test,
@@ -640,7 +644,7 @@ fn test_get_cookie() {
 
     // Wait for LoadStatus::Complete to ensure the HTTP response and Set-Cookie header are processed.
     servo_test.spin(move || !delegate.load_status_changed.get());
-    let _ = server.close();
+    server.close();
 
     let cookies = servo_test
         .servo()
@@ -699,11 +703,11 @@ fn test_set_cookie() {
     // Load the page again and verify the cookie is sent in the request.
     delegate_clone.reset();
     delegate_clone.load_status_changed.set(false);
-    webview.load(page_url.into());
+    webview.load(page_url);
     let delegate_clone2 = delegate_clone.clone();
     servo_test.spin(move || !delegate_clone2.load_status_changed.get());
 
-    let _ = server.close();
+    server.close();
 
     assert_eq!(
         *received_cookie.lock().unwrap(),
@@ -735,7 +739,7 @@ fn test_get_cookie_async() {
 
     // Wait for LoadStatus::Complete to ensure the HTTP response and Set-Cookie header are processed.
     servo_test.spin(move || !delegate.load_status_changed.get());
-    let _ = server.close();
+    server.close();
 
     // Issue an async cookie request and verify it does not block.
     let result: Rc<RefCell<Option<Vec<Cookie<'static>>>>> = Rc::new(RefCell::new(None));

@@ -10,9 +10,6 @@ use std::time::{Duration, SystemTime};
 
 use async_recursion::async_recursion;
 use content_security_policy::percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
-#[cfg(feature = "devtools")]
-use devtools_traits::HttpResponseBody as DevtoolsHttpResponseBody;
-use embedder_traits::{AuthenticationResponse, GenericEmbedderProxy};
 use futures::{TryFutureExt, TryStreamExt, future};
 use headers::authorization::Basic;
 use headers::{
@@ -37,37 +34,8 @@ use ipc_channel::IpcError;
 use ipc_channel::ipc::{self, IpcSender};
 use ipc_channel::router::ROUTER;
 use log::{debug, error, info, log_enabled, warn};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::headers::get_value_from_header_list;
-use net_traits::http_status::HttpStatus;
-use net_traits::policy_container::{EmbedderPolicyValue, RequestPolicyContainer};
-use net_traits::pub_domains::{is_same_site, reg_suffix};
-use net_traits::request::{
-    BodyChunkRequest, BodyChunkResponse, CacheMode, CredentialsMode, Destination, Initiator,
-    Origin, RedirectMode, Referrer, Request, RequestBuilder, RequestClient, RequestMode,
-    ResponseTainting, ServiceWorkersMode, TraversableForUserPrompts, get_cors_unsafe_header_names,
-    is_cors_non_wildcard_request_header_name, is_cors_safelisted_method,
-    is_cors_safelisted_request_header,
-};
-use net_traits::response::{CacheState, RedirectTaint, Response, ResponseBody, ResponseType};
-use net_traits::{
-    CookieSource, DOCUMENT_ACCEPT_HEADER_VALUE, DiscardFetch, NetworkError, RedirectEndValue,
-    RedirectStartValue, ReferrerPolicy, ResourceAttribute, ResourceFetchTiming,
-    ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, ServoCipherSuite,
-    ServoNamedGroup, ServoProtocolVersion, TlsSecurityInfo, TlsSecurityState,
-};
 use parking_lot::{Mutex, RwLock};
-use profile_traits::mem::{Report, ReportKind};
-use profile_traits::path;
-#[cfg(feature = "tracing")]
-use profile_traits::trace_span;
 use rustc_hash::FxHashMap;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::id::HistoryStateId;
-use servo_config::pref;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::mpsc::{
     Receiver as TokioReceiver, Sender as TokioSender, UnboundedReceiver, UnboundedSender, channel,
     unbounded_channel,
@@ -77,36 +45,70 @@ use tokio_stream::wrappers::ReceiverStream;
 use tracing::Instrument;
 use uuid::Uuid;
 
-use crate::async_runtime::spawn_task;
-use crate::connector::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::id::HistoryStateId;
+use crate::config::pref;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::HttpResponseBody as DevtoolsHttpResponseBody;
+use crate::embedder_traits::{AuthenticationResponse, GenericEmbedderProxy};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::net::async_runtime::spawn_task;
+use crate::net::connector::{
     CertificateErrorOverrideManager, ServoClient, TlsHandshakeInfo, create_tls_config,
 };
-use crate::cookie::ServoCookie;
-use crate::cookie_storage::CookieStorage;
-use crate::decoder::Decoder;
+use crate::net::cookie::ServoCookie;
+use crate::net::cookie_storage::CookieStorage;
+use crate::net::decoder::Decoder;
 #[cfg(feature = "devtools")]
-use crate::devtools::{
+use crate::net::devtools::{
     body_for_devtools, prepare_devtools_request, send_request_to_devtools,
     send_response_values_to_devtools,
 };
-use crate::devtools::{
+use crate::net::devtools::{
     send_early_httprequest_to_devtools, send_response_to_devtools, send_security_info_to_devtools,
 };
-use crate::embedder::NetToEmbedderMsg;
-use crate::fetch::cors_cache::CorsCache;
-use crate::fetch::fetch_params::FetchParams;
-use crate::fetch::headers::{SecFetchDest, SecFetchMode, SecFetchSite, SecFetchUser};
-use crate::fetch::methods::{Data, DoneChannel, FetchContext, Target, fetch, main_fetch};
-use crate::hsts::HstsList;
-use crate::http_cache::{
+use crate::net::embedder::NetToEmbedderMsg;
+use crate::net::fetch::cors_cache::CorsCache;
+use crate::net::fetch::fetch_params::FetchParams;
+use crate::net::fetch::headers::{SecFetchDest, SecFetchMode, SecFetchSite, SecFetchUser};
+use crate::net::fetch::methods::{Data, DoneChannel, FetchContext, Target, fetch, main_fetch};
+use crate::net::hsts::HstsList;
+use crate::net::http_cache::{
     CacheKey, CachedResourcesOrGuard, HttpCache, ValidationStatus, construct_response,
     invalidate_cached_resources, refresh,
 };
-use crate::resource_thread::{AuthCache, AuthCacheEntry};
-use crate::websocket_loader::start_websocket;
+use crate::net::resource_thread::{AuthCache, AuthCacheEntry};
+use crate::net::websocket_loader::start_websocket;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::headers::get_value_from_header_list;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::policy_container::{EmbedderPolicyValue, RequestPolicyContainer};
+use crate::net_traits::pub_domains::{Site, is_same_site, reg_suffix};
+use crate::net_traits::request::{
+    BodyChunkRequest, BodyChunkResponse, CacheMode, CredentialsMode, Destination, Initiator,
+    Origin, RedirectMode, Referrer, Request, RequestBuilder, RequestClient, RequestMode,
+    ResponseTainting, ServiceWorkersMode, TraversableForUserPrompts, get_cors_unsafe_header_names,
+    is_cors_non_wildcard_request_header_name, is_cors_safelisted_method,
+    is_cors_safelisted_request_header,
+};
+use crate::net_traits::response::{
+    CacheState, RedirectTaint, Response, ResponseBody, ResponseType,
+};
+use crate::net_traits::{
+    CookieSource, DOCUMENT_ACCEPT_HEADER_VALUE, DiscardFetch, NetworkError, RedirectEndValue,
+    RedirectStartValue, ReferrerPolicy, ResourceAttribute, ResourceFetchTiming,
+    ResourceFetchTimingContainer, ResourceTimeValue, ResourceTimingType, ServoCipherSuite,
+    ServoNamedGroup, ServoProtocolVersion, TlsSecurityInfo, TlsSecurityState,
+};
+use crate::profile_traits::mem::{Report, ReportKind};
+use crate::profile_traits::path;
+#[cfg(feature = "tracing")]
+use crate::profile_traits::trace_span;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[cfg(feature = "devtools")]
-type DevtoolsResponse = Option<devtools_traits::ChromeToDevtoolsControlMsg>;
+type DevtoolsResponse = Option<crate::devtools_traits::ChromeToDevtoolsControlMsg>;
 
 #[cfg(not(feature = "devtools"))]
 type DevtoolsResponse = Option<()>;
@@ -372,6 +374,30 @@ fn set_request_cookies(
     }
 }
 
+/// Whether the `network_cookies_block_third_party` preference forbids sending or storing
+/// cookies for a request to `url` made by `client`.
+pub(crate) fn should_block_third_party_cookies(
+    client: Option<&RequestClient>,
+    url: &ServoUrl,
+) -> bool {
+    pref!(network_cookies_block_third_party) && is_third_party_cookie_request(client, url)
+}
+
+/// Whether `url` is not same-site with the top-level site of the page behind `client`,
+/// which makes cookies for it third-party cookies.
+///
+/// The top-level site is the client's network partition key. Top-level navigations have
+/// none, so they, and requests without a client, are first-party.
+///
+/// Only the top-level site is compared, as in other browsers' third-party cookie
+/// blocking: a frame that is same-site with the top-level page counts as first-party
+/// even when a cross-site frame sits between them.
+pub fn is_third_party_cookie_request(client: Option<&RequestClient>, url: &ServoUrl) -> bool {
+    client
+        .and_then(|client| client.network_partition_key.as_ref())
+        .is_some_and(|top_level_site| Site::from_origin(&url.origin()) != *top_level_site)
+}
+
 fn set_cookie_for_url(cookie_jar: &RwLock<CookieStorage>, request: &ServoUrl, cookie_val: &str) {
     let mut cookie_jar = cookie_jar.write();
     let source = CookieSource::HTTP;
@@ -529,14 +555,14 @@ fn log_fetch_terminated_send_failure(terminated_with_error: bool, context: &str)
 
 const FRAGMENT: &AsciiSet = &CONTROLS.add(b'|').add(b'{').add(b'}');
 
-#[servo_tracing::instrument(skip_all, fields(url=url.as_str()))]
+#[crow_macros::instrument(skip_all, fields(url=url.as_str()))]
 /// This sets up the callback infrastructure to send body frames to `body_sender` and fires the client request.
 async fn obtain_response(
     fetch_params: &mut FetchParams,
     client: &ServoClient,
     url: &ServoUrl,
     body_sender: Option<StdArc<Mutex<Option<IpcSender<BodyChunkRequest>>>>>,
-    request_id: Option<&Uuid>,
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] request_id: Option<&Uuid>,
     context: &FetchContext,
     fetch_terminated: UnboundedSender<bool>,
 ) -> Result<(HyperResponse<Decoder>, DevtoolsResponse), NetworkError> {
@@ -752,7 +778,9 @@ async fn obtain_response(
 
 /// Setup the callback mechanism to forward chunks from the request received to the `chunk_requester`.
 fn obtain_response_setup_router_callback(
-    devtools_bytes: Option<StdArc<Mutex<Vec<u8>>>>,
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] devtools_bytes: Option<
+        StdArc<Mutex<Vec<u8>>>,
+    >,
     chunk_requester: StdArc<Mutex<Option<IpcSender<BodyChunkRequest>>>>,
     sink: BodySink,
     fetch_terminated: UnboundedSender<bool>,
@@ -1378,7 +1406,7 @@ pub async fn http_redirect_fetch(
 
 /// [HTTP network or cache fetch](https://fetch.spec.whatwg.org/#concept-http-network-or-cache-fetch)
 #[async_recursion]
-#[servo_tracing::instrument(skip_all,fields(url=fetch_params.request.url().as_str()))]
+#[crow_macros::instrument(skip_all,fields(url=fetch_params.request.url().as_str()))]
 async fn http_network_or_cache_fetch(
     fetch_params: &mut FetchParams,
     authentication_fetch_flag: bool,
@@ -1577,13 +1605,13 @@ async fn http_network_or_cache_fetch(
     // TODO some of this step can't be implemented yet
     if include_credentials {
         // Substep 1
-        // TODO http://mxr.mozilla.org/servo/source/components/net/http_loader.rs#504
-        // XXXManishearth http_loader has block_cookies: support content blocking here too
-        set_request_cookies(
-            &current_url,
-            &mut http_request.headers,
-            &context.state.cookie_jar,
-        );
+        if !should_block_third_party_cookies(http_request.client.as_ref(), &current_url) {
+            set_request_cookies(
+                &current_url,
+                &mut http_request.headers,
+                &context.state.cookie_jar,
+            );
+        }
         // Substep 2
         if !http_request.headers.contains_key(header::AUTHORIZATION) {
             // Substep 3
@@ -1874,7 +1902,7 @@ async fn http_network_or_cache_fetch(
 ///
 /// Note that this is a different workflow from the one involving `wait_for_cached_response`.
 /// That one happens when a fetch gets a cache hit, and the resource is pending completion from the network.
-#[servo_tracing::instrument(skip_all)]
+#[crow_macros::instrument(skip_all)]
 async fn block_for_cache_ready<'a>(
     context: &'a FetchContext,
     http_request: &mut Request,
@@ -2182,7 +2210,7 @@ impl Drop for ResponseEndTimer {
 }
 
 /// [HTTP network fetch](https://fetch.spec.whatwg.org/#http-network-fetch)
-#[servo_tracing::instrument(skip_all,fields(url=fetch_params.request.url().as_str()))]
+#[crow_macros::instrument(skip_all,fields(url=fetch_params.request.url().as_str()))]
 async fn http_network_fetch(
     fetch_params: &mut FetchParams,
     credentials_flag: bool,
@@ -2205,6 +2233,7 @@ async fn http_network_fetch(
 
     let url = request.current_url();
     let request_id = request.id.0;
+    let block_third_party_cookies = should_block_third_party_cookies(request.client.as_ref(), &url);
     if log_enabled!(log::Level::Info) {
         info!("{:?} request for {}", request.method, url);
         for header in request.headers.iter() {
@@ -2228,6 +2257,7 @@ async fn http_network_fetch(
     // Step 6. Let newConnection be "yes" if forceNewConnection is true; otherwise "no".
 
     // Step 7. Switch on request’s mode:
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
     let (response_stream, msg) = match &request.mode {
         // Let connection be the result of obtaining a WebSocket connection, given request’s current URL.
         RequestMode::WebSocket {
@@ -2506,7 +2536,7 @@ async fn http_network_fetch(
 
     // TODO this step isn't possible yet
     // Step 15
-    if credentials_flag {
+    if credentials_flag && !block_third_party_cookies {
         set_cookies_from_headers(&url, &response.headers, &context.state.cookie_jar);
     }
     context

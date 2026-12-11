@@ -4,26 +4,28 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
-use embedder_traits::{AllowOrDeny, EmbedderMsg};
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_constellation_traits::ScriptToConstellationMessage;
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::{
+use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::embedder_traits::{AllowOrDeny, EmbedderMsg};
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, DocumentVisibilityState,
 };
-use crate::dom::bindings::codegen::Bindings::WakeLockBinding::{WakeLockMethods, WakeLockType};
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::wakelock::wakelocksentinel::WakeLockSentinel;
-use crate::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::script::dom::bindings::codegen::Bindings::WakeLockBinding::{
+    WakeLockMethods, WakeLockType,
+};
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::wakelock::wakelocksentinel::WakeLockSentinel;
+use crate::script::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://w3c.github.io/screen-wake-lock/#the-wakelock-interface>
 #[dom_struct]
@@ -45,7 +47,7 @@ impl WakeLock {
     }
 }
 
-impl WakeLockMethods<crate::DomTypeHolder> for WakeLock {
+impl WakeLockMethods<crate::script::DomTypeHolder> for WakeLock {
     /// <https://w3c.github.io/screen-wake-lock/#the-request-method>
     fn Request(&self, cx: &mut CurrentRealm, type_: WakeLockType) -> RootedPromise {
         let global = GlobalScope::from_current_realm(cx);
@@ -87,7 +89,7 @@ impl WakeLockMethods<crate::DomTypeHolder> for WakeLock {
         let callback = callback_promise(&promise, self, task_source);
         global.send_to_embedder(EmbedderMsg::RequestPermission(
             webview_id,
-            embedder_traits::PermissionFeature::ScreenWakeLock(self.type_.get().convert()),
+            crate::embedder_traits::PermissionFeature::ScreenWakeLock(self.type_.get().convert()),
             callback,
         ));
 
@@ -95,7 +97,7 @@ impl WakeLockMethods<crate::DomTypeHolder> for WakeLock {
     }
 }
 
-impl RoutedPromiseListener<crate::DomTypeHolder, AllowOrDeny> for WakeLock {
+impl RoutedPromiseListener<crate::script::DomTypeHolder, AllowOrDeny> for WakeLock {
     /// <https://w3c.github.io/screen-wake-lock/#the-request-method>
     fn handle_response(&self, cx: &mut JSContext, response: AllowOrDeny, promise: &RootedPromise) {
         match response {
@@ -122,10 +124,10 @@ impl RoutedPromiseListener<crate::DomTypeHolder, AllowOrDeny> for WakeLock {
     }
 }
 
-impl Convert<embedder_traits::WakeLockType> for WakeLockType {
-    fn convert(self) -> embedder_traits::WakeLockType {
+impl Convert<crate::embedder_traits::WakeLockType> for WakeLockType {
+    fn convert(self) -> crate::embedder_traits::WakeLockType {
         match self {
-            WakeLockType::Screen => embedder_traits::WakeLockType::Screen,
+            WakeLockType::Screen => crate::embedder_traits::WakeLockType::Screen,
         }
     }
 }

@@ -2,17 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::XRJointPoseBinding::XRJointPoseMethods;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
-use crate::dom::xrpose::XRPose;
-use crate::dom::xrrigidtransform::XRRigidTransform;
-use crate::dom::xrsession::ApiRigidTransform;
+use crate::script::dom::bindings::codegen::Bindings::XRJointPoseBinding::XRJointPoseMethods;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrpose::XRPose;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::xrsession::ApiRigidTransform;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct XRJointPose {
@@ -43,7 +43,7 @@ impl XRJointPose {
     }
 }
 
-impl XRJointPoseMethods<crate::DomTypeHolder> for XRJointPose {
+impl XRJointPoseMethods<crate::script::DomTypeHolder> for XRJointPose {
     /// <https://immersive-web.github.io/webxr/#dom-XRJointPose-views>
     fn GetRadius(&self) -> Option<Finite<f32>> {
         self.radius.map(Finite::wrap)

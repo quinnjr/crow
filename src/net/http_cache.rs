@@ -12,31 +12,31 @@ use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
+use crow_macros::MallocSizeOf;
 use headers::{
     CacheControl, ContentRange, ContentType, Expires, HeaderMapExt, LastModified, Pragma, Range,
     Vary,
 };
 use http::{HeaderMap, Method, StatusCode, header};
-use hyper_serde::Serde;
 use log::{debug, error, info};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::{CacheMode, Request};
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{CacheEntryDescriptor, Metadata, ResourceFetchTiming};
 use parking_lot::{Mutex as ParkingLotMutex, RwLock as ParkingLotRwLock};
 use quick_cache::sync::{Cache, PlaceholderGuard};
 use quick_cache::{DefaultHashBuilder, Lifecycle, UnitWeighter};
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use tokio::sync::mpsc::{UnboundedSender as TokioSender, unbounded_channel as unbounded};
 use tokio::sync::{OwnedRwLockWriteGuard, RwLock as TokioRwLock};
 
-use crate::disk_cache::DiskCache;
-use crate::fetch::methods::{Data, DoneChannel};
+use crate::config::pref;
+use crate::hyper_serde::Serde;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::net::disk_cache::DiskCache;
+use crate::net::fetch::methods::{Data, DoneChannel};
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::request::{CacheMode, Request};
+use crate::net_traits::response::{Response, ResponseBody};
+use crate::net_traits::{CacheEntryDescriptor, Metadata, ResourceFetchTiming};
+use crate::url::ServoUrl;
 
 /// A duration in seconds.
 ///
@@ -1148,7 +1148,7 @@ impl HttpCache {
 
     /// If the value exist in the cache, return it. If the value does not exist, return a guard you can use to insert values in the cache.
     /// If the guard is alive, all other accesses to this function will block.
-    #[servo_tracing::instrument(skip(self))]
+    #[crow_macros::instrument(skip(self))]
     pub async fn get_or_guard(&self, entry_key: CacheKey) -> CachedResourcesOrGuard<'_> {
         let guard_or_value = self.entries.get_value_or_guard_async(&entry_key).await;
         if let Ok(value) = guard_or_value {

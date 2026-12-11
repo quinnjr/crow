@@ -5,10 +5,8 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use fonts::{ShapedText, ShapedTextSlice, ShapedTextSlicer, ShapingOptions, TrailingWhiteSpace};
 use icu_properties::props::{EnumeratedProperty, GeneralCategory, LineBreak};
 use icu_segmenter::options::LineBreakOptions;
-use servo_base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf32CodeUnits};
 use style::computed_values::text_wrap_mode::T as TextWrapMode;
 use style::computed_values::white_space_collapse::T as WhiteSpaceCollapse;
 use style::computed_values::word_break::T as WordBreak;
@@ -16,9 +14,15 @@ use style::properties::ComputedValues;
 use style::properties::style_structs::InheritedText;
 use unicode_script::Script;
 
-use crate::ArcRefCell;
-use crate::flow::inline::line_breaker::LineBreaker;
-use crate::flow::inline::text_run::{FontAndScriptInfo, TextRun, TextRunItem, script_is_specific};
+use crate::base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf32CodeUnits};
+use crate::fonts::{
+    ShapedText, ShapedTextSlice, ShapedTextSlicer, ShapingOptions, TrailingWhiteSpace,
+};
+use crate::layout::ArcRefCell;
+use crate::layout::flow::inline::line_breaker::LineBreaker;
+use crate::layout::flow::inline::text_run::{
+    FontAndScriptInfo, TextRun, TextRunItem, script_is_specific,
+};
 
 /// An entry on the shaping queue that represents text that needs to be shaped.
 /// This contains a lot of duplicated data from `TextRunSegment` so that

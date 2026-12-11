@@ -9,10 +9,11 @@ use std::io::{Error, ErrorKind, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use servo_config::opts;
-use servo_url::ServoUrl;
 use tempfile::NamedTempFile;
 use uuid::Uuid;
+
+use crate::config::opts;
+use crate::url::ServoUrl;
 
 pub(crate) struct ScriptSource<'a> {
     pub source: Cow<'a, str>,

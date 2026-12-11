@@ -4,9 +4,8 @@
 
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 use servo_arc::Arc;
 use style::shared_lock::{SharedRwLockReadGuard, ToCssWithGuard};
 use style::stylesheets::{CssRuleType, MediaRule};
@@ -15,13 +14,14 @@ use style_traits::ToCss;
 use super::cssconditionrule::CSSConditionRule;
 use super::cssrule::SpecificCSSRule;
 use super::cssstylesheet::CSSStyleSheet;
-use crate::dom::bindings::codegen::Bindings::CSSMediaRuleBinding::CSSMediaRuleMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::cssgroupingrule::CSSGroupingRule;
-use crate::dom::medialist::MediaList;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CSSMediaRuleBinding::CSSMediaRuleMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::cssgroupingrule::CSSGroupingRule;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct CSSMediaRule {
@@ -111,7 +111,7 @@ impl SpecificCSSRule for CSSMediaRule {
     }
 }
 
-impl CSSMediaRuleMethods<crate::DomTypeHolder> for CSSMediaRule {
+impl CSSMediaRuleMethods<crate::script::DomTypeHolder> for CSSMediaRule {
     /// <https://drafts.csswg.org/cssom/#dom-cssgroupingrule-media>
     fn Media(&self, cx: &mut JSContext) -> DomRoot<MediaList> {
         self.medialist(cx)

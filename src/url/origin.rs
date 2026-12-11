@@ -7,11 +7,12 @@ use std::cell::{Ref, RefCell};
 use std::net::IpAddr;
 use std::rc::Rc;
 
-use malloc_size_of::malloc_size_of_is_0;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use url::{Host, Origin, Url};
 use uuid::Uuid;
+
+use crate::malloc_size_of::malloc_size_of_is_0;
 
 /// The origin of an URL
 #[derive(Clone, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize)]

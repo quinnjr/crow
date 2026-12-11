@@ -11,16 +11,16 @@ use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use crow_macros::MallocSizeOf;
 use log::{debug, warn};
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use servo_base::id::PipelineId;
 
-use crate::StreamId;
-use crate::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::base::id::PipelineId;
+use crate::devtools::StreamId;
+use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::malloc_size_of::MallocSizeOf;
 
 /// Error replies.
 ///
@@ -159,7 +159,7 @@ impl Borrow<str> for RegisteredActor {
 }
 
 impl MallocSizeOf for RegisteredActor {
-    fn size_of(&self, ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         self.0.size_of(ops)
     }
 }

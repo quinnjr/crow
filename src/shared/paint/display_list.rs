@@ -8,22 +8,23 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 use bitflags::bitflags;
-use embedder_traits::ViewportDetails;
+use crow_macros::MallocSizeOf;
 use euclid::SideOffsets2D;
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::Epoch;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{ContainerTimingID, LCPCandidateID, ScrollTreeNodeId};
-use servo_base::print_tree::PrintTree;
-use servo_geometry::FastLayoutTransform;
 use style::values::specified::Overflow;
 use webrender_api::units::{LayoutPixel, LayoutPoint, LayoutRect, LayoutSize, LayoutVector2D};
 use webrender_api::{
     ColorF, ExternalScrollId, PipelineId, PropertyBindingKey, ReferenceFrameKind, ScrollLocation,
     SpatialId, StickyOffsetBounds, TransformStyle,
 };
+
+use crate::base::Epoch;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{ContainerTimingID, LCPCandidateID, ScrollTreeNodeId};
+use crate::base::print_tree::PrintTree;
+use crate::embedder_traits::ViewportDetails;
+use crate::geometry::FastLayoutTransform;
 
 /// A scroll type, describing whether what kind of action originated this scroll request.
 /// This is a bitflag as it is also used to track what kinds of [`ScrollType`]s scroll
@@ -741,7 +742,7 @@ impl ScrollTree {
             .cumulative_sticky_offsets
     }
 
-    #[servo_tracing::instrument(name = "ScrollTree::cumulative_node_transform", skip_all)]
+    #[crow_macros::instrument(name = "ScrollTree::cumulative_node_transform", skip_all)]
     fn cumulative_node_transform(
         &self,
         node_id: ScrollTreeNodeId,
@@ -795,7 +796,7 @@ impl ScrollTree {
     }
 
     /// Traverse a scroll node to its root to calculate the transform.
-    #[servo_tracing::instrument(name = "ScrollTree::cumulative_node_transform_inner", skip_all)]
+    #[crow_macros::instrument(name = "ScrollTree::cumulative_node_transform_inner", skip_all)]
     fn cumulative_node_transform_inner(
         &self,
         node: &ScrollTreeNode,
@@ -875,7 +876,7 @@ impl ScrollTree {
         }
     }
 
-    #[servo_tracing::instrument(name = "ScrollTree::invalidate_cached_transforms", skip_all)]
+    #[crow_macros::instrument(name = "ScrollTree::invalidate_cached_transforms", skip_all)]
     fn invalidate_cached_transforms(&self) {
         let Some(root_node) = self.nodes.first() else {
             return;

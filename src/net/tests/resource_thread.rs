@@ -4,14 +4,14 @@
 
 use std::net::IpAddr;
 
-use net::connector::CACertificates;
-use net::protocols::ProtocolRegistry;
-use net::resource_thread::new_core_resource_thread;
-use net::test::parse_hostsfile;
-use net_traits::CoreResourceMsg;
-use profile_traits::mem::ProfilerChan as MemProfilerChan;
-use profile_traits::time::ProfilerChan;
-use servo_base::generic_channel;
+use crow::base::generic_channel;
+use crow::net::connector::CACertificates;
+use crow::net::protocols::ProtocolRegistry;
+use crow::net::resource_thread::new_core_resource_thread;
+use crow::net::test::parse_hostsfile;
+use crow::net_traits::CoreResourceMsg;
+use crow::profile_traits::mem::ProfilerChan as MemProfilerChan;
+use crow::profile_traits::time::ProfilerChan;
 
 use crate::create_generic_embedder_proxy;
 
@@ -33,6 +33,7 @@ fn test_exit() {
         CACertificates::Default,
         false, /* ignore_certificate_errors */
         std::sync::Arc::new(ProtocolRegistry::default()),
+        Default::default(),
     );
     resource_thread.send(CoreResourceMsg::Exit(sender)).unwrap();
     receiver.recv().unwrap();

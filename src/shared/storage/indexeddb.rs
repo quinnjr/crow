@@ -7,15 +7,15 @@ use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
 
-use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::generic_callback::GenericCallback;
-use profile_traits::mem::ReportsChan;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericSender;
-use servo_url::origin::ImmutableOrigin;
 use uuid::Uuid;
 
-use crate::client_storage::StorageProxyMap;
+use crate::base::generic_channel::GenericSender;
+use crate::profile_traits::generic_callback::GenericCallback;
+use crate::profile_traits::mem::ReportsChan;
+use crate::storage_traits::client_storage::StorageProxyMap;
+use crate::url::origin::ImmutableOrigin;
 
 // TODO Box<dyn Error> is not serializable, fix needs to be found
 pub type DbError = String;
@@ -675,7 +675,7 @@ mod test {
         let range = IndexedDBKeyRange::only(key.clone());
         assert!(range.is_singleton());
         assert!(range.as_singleton().is_some());
-        let range = IndexedDBKeyRange::new(Some(key), Some(key2.clone()), false, false);
+        let range = IndexedDBKeyRange::new(Some(key), Some(key2), false, false);
         assert!(!range.is_singleton());
         assert!(range.as_singleton().is_none());
         let full_range = IndexedDBKeyRange::new(None, None, false, false);

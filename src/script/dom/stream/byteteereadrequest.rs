@@ -7,26 +7,26 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::typedarray::ArrayBufferViewU8;
-use script_bindings::error::Fallible;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
 use super::byteteeunderlyingsource::ByteTeePullAlgorithm;
-use crate::dom::bindings::buffer_source::HeapBufferSource;
-use crate::dom::bindings::error::{Error, ErrorToJsval};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{RootedPromise, TracedPromise};
-use crate::dom::stream::byteteeunderlyingsource::ByteTeeUnderlyingSource;
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::MicrotaskRunnable;
+use crate::script::dom::bindings::buffer_source::HeapBufferSource;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{RootedPromise, TracedPromise};
+use crate::script::dom::stream::byteteeunderlyingsource::ByteTeeUnderlyingSource;
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script_bindings::error::Fallible;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, expect(crown::unrooted_must_root))]

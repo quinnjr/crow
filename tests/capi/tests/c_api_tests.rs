@@ -4,5 +4,5 @@
 
 #[test]
 fn c_api_tests() {
-    servo_capi_tests::c_api_tests();
+    crow_capi_tests::c_api_tests();
 }

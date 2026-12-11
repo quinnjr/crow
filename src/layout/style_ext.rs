@@ -3,9 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use app_units::Au;
-use layout_api::{AxesOverflow, LayoutElementType, LayoutNode, LayoutNodeType};
-use malloc_size_of_derive::MallocSizeOf;
-use servo_config::pref;
+use crow_macros::MallocSizeOf;
 use style::Zero;
 use style::color::AbsoluteColor;
 use style::computed_values::direction::T as Direction;
@@ -36,15 +34,17 @@ use unicode_bidi::Level;
 use webrender_api as wr;
 use webrender_api::units::LayoutTransform;
 
-use crate::containing_block::{ContainingBlock, IndefiniteContainingBlock};
-use crate::dom_traversal::{Contents, NodeAndStyleInfo};
-use crate::fragment_tree::FragmentFlags;
-use crate::geom::{
+use crate::config::pref;
+use crate::layout::containing_block::{ContainingBlock, IndefiniteContainingBlock};
+use crate::layout::dom_traversal::{Contents, NodeAndStyleInfo};
+use crate::layout::fragment_tree::FragmentFlags;
+use crate::layout::geom::{
     AuOrAuto, LengthPercentageOrAuto, LogicalSides, LogicalSides1D, LogicalVec2, PhysicalSides,
     PhysicalSize,
 };
-use crate::sizing::{Size, Sizes};
-use crate::table::TableLayoutStyle;
+use crate::layout::sizing::{Size, Sizes};
+use crate::layout::table::TableLayoutStyle;
+use crate::layout_api::{AxesOverflow, LayoutElementType, LayoutNode, LayoutNodeType};
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(crate) enum Display {

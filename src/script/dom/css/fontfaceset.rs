@@ -4,21 +4,13 @@
 
 use std::cell::Cell;
 
+use crow_macros::dom_struct;
 use cssparser::{Parser, UnicodeRange};
-use dom_struct::dom_struct;
-use fonts::FontFaceRuleInfo;
 use js::context::JSContext;
 use js::gc::Handle;
 use js::jsapi::Value;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use layout_api::{QueryMsg, ReflowGoal};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::FontFaceBinding::{
-    FontFaceLoadStatus, FontFaceMethods,
-};
-use script_bindings::like::Setlike;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use servo_arc::Arc as ServoArc;
 use style::font_face::FamilyName;
 use style::properties::shorthands::font;
@@ -28,28 +20,36 @@ use style::values::specified::font as specified_font;
 use style_traits::ParsingMode;
 use stylo_atoms::Atom;
 
-use crate::css::css::{parser_context_for_document, parser_context_for_worker};
-use crate::dom::bindings::codegen::Bindings::FontFaceSetBinding::{
+use crate::fonts::FontFaceRuleInfo;
+use crate::layout_api::{QueryMsg, ReflowGoal};
+use crate::script::css::css::{parser_context_for_document, parser_context_for_worker};
+use crate::script::dom::bindings::codegen::Bindings::FontFaceSetBinding::{
     FontFaceSetLoadStatus, FontFaceSetMethods,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::css::fontfacesetloadevent::FontFaceSetLoadEvent;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::fontface::FontFace;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::promisenativehandler::Callback;
-use crate::dom::types::PromiseNativeHandler;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::WorkerGlobalScope;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::css::fontfacesetloadevent::FontFaceSetLoadEvent;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::fontface::FontFace;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::promisenativehandler::Callback;
+use crate::script::dom::types::PromiseNativeHandler;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::FontFaceBinding::{
+    FontFaceLoadStatus, FontFaceMethods,
+};
+use crate::script_bindings::like::Setlike;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// <https://drafts.csswg.org/css-font-loading/#FontFaceSet-interface>
 #[dom_struct]
@@ -430,7 +430,7 @@ impl FontFaceSet {
     }
 }
 
-impl FontFaceSetMethods<crate::DomTypeHolder> for FontFaceSet {
+impl FontFaceSetMethods<crate::script::DomTypeHolder> for FontFaceSet {
     /// <https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-ready>
     fn Ready(&self, cx: &mut JSContext) -> RootedPromise {
         if self.promise.borrow().is_fulfilled() {

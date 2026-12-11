@@ -2,19 +2,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_canvas_traits::webgl::WebGLVersion;
 
 use super::{WebGLExtension, WebGLExtensionSpec, WebGLExtensions};
-use crate::dom::bindings::codegen::Bindings::OESVertexArrayObjectBinding::{
+use crate::canvas_traits::webgl::WebGLVersion;
+use crate::script::dom::bindings::codegen::Bindings::OESVertexArrayObjectBinding::{
     OESVertexArrayObjectConstants, OESVertexArrayObjectMethods,
 };
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
-use crate::dom::webgl::webglvertexarrayobjectoes::WebGLVertexArrayObjectOES;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::webgl::webglvertexarrayobjectoes::WebGLVertexArrayObjectOES;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct OESVertexArrayObject {
@@ -31,7 +31,7 @@ impl OESVertexArrayObject {
     }
 }
 
-impl OESVertexArrayObjectMethods<crate::DomTypeHolder> for OESVertexArrayObject {
+impl OESVertexArrayObjectMethods<crate::script::DomTypeHolder> for OESVertexArrayObject {
     /// <https://www.khronos.org/registry/webgl/extensions/OES_vertex_array_object/>
     fn CreateVertexArrayOES(
         &self,

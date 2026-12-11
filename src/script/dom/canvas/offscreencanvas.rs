@@ -4,57 +4,57 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use js::error::throw_type_error;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue};
-use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::{DomRefCell, Ref};
-#[cfg(feature = "webgl")]
-use script_bindings::inheritance::Castable;
-#[cfg(feature = "webgl")]
-use script_bindings::reflector::DomObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::structuredclone::StructuredData;
-use script_bindings::weakref::WeakRef;
-use servo_base::id::{OffscreenCanvasId, OffscreenCanvasIndex};
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
-use servo_constellation_traits::{BlobImpl, TransferableOffscreenCanvas};
 
-use crate::canvas_context::{CanvasContext, OffscreenRenderingContext};
+use crate::base::id::{OffscreenCanvasId, OffscreenCanvasIndex};
 #[cfg(feature = "webgl")]
-use crate::conversions::Convert;
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasRenderingContext2DSettings;
-use crate::dom::bindings::codegen::Bindings::OffscreenCanvasBinding::{
+use crate::canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
+use crate::constellation_traits::{BlobImpl, TransferableOffscreenCanvas};
+use crate::pixels::{EncodedImageType, Snapshot};
+use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext};
+#[cfg(feature = "webgl")]
+use crate::script::conversions::Convert;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasRenderingContext2DSettings;
+use crate::script::dom::bindings::codegen::Bindings::OffscreenCanvasBinding::{
     ImageEncodeOptions, OffscreenCanvasMethods,
     OffscreenRenderingContext as RootedOffscreenRenderingContext, OffscreenRenderingContextId,
 };
 #[cfg(feature = "webgl")]
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLContextAttributes;
-use crate::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
-use crate::dom::bindings::conversions::ConversionResult;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::transferable::Transferable;
-use crate::dom::blob::Blob;
-use crate::dom::canvas::fingerprint_protection::protect_readback;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlcanvaselement::HTMLCanvasElement;
-use crate::dom::imagebitmap::ImageBitmap;
-use crate::dom::imagebitmaprenderingcontext::ImageBitmapRenderingContext;
-use crate::dom::offscreencanvasrenderingcontext2d::OffscreenCanvasRenderingContext2D;
-use crate::dom::promise::Promise;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLContextAttributes;
+use crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
+use crate::script::dom::bindings::conversions::ConversionResult;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::canvas::fingerprint_protection::protect_readback;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlcanvaselement::HTMLCanvasElement;
+use crate::script::dom::imagebitmap::ImageBitmap;
+use crate::script::dom::imagebitmaprenderingcontext::ImageBitmapRenderingContext;
+use crate::script::dom::offscreencanvasrenderingcontext2d::OffscreenCanvasRenderingContext2D;
+use crate::script::dom::promise::Promise;
 #[cfg(feature = "webgl")]
-use crate::dom::types::{WebGLRenderingContext, Window};
+use crate::script::dom::types::{WebGLRenderingContext, Window};
 #[cfg(feature = "webgl")]
-use crate::dom::webgl::webgl2renderingcontext::WebGL2RenderingContext;
+use crate::script::dom::webgl::webgl2renderingcontext::WebGL2RenderingContext;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+#[cfg(feature = "webgl")]
+use crate::script_bindings::inheritance::Castable;
+#[cfg(feature = "webgl")]
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::weakref::WeakRef;
 
 /// <https://html.spec.whatwg.org/multipage/#offscreencanvas>
 #[dom_struct]
@@ -146,7 +146,7 @@ impl OffscreenCanvas {
             None => {
                 let size = self.get_size();
                 if size.is_empty() ||
-                    pixels::compute_rgba8_byte_length_if_within_limit(
+                    crate::pixels::compute_rgba8_byte_length_if_within_limit(
                         size.width as usize,
                         size.height as usize,
                     )
@@ -400,7 +400,7 @@ impl Transferable for OffscreenCanvas {
     }
 }
 
-impl OffscreenCanvasMethods<crate::DomTypeHolder> for OffscreenCanvas {
+impl OffscreenCanvasMethods<crate::script::DomTypeHolder> for OffscreenCanvas {
     /// <https://html.spec.whatwg.org/multipage/#dom-offscreencanvas>
     fn Constructor(
         cx: &mut js::context::JSContext,

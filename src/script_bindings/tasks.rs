@@ -8,6 +8,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! task {
     ($name:ident: |$($field:ident: $field_type:ty$(,)*)*| $body:tt) => {{
@@ -26,7 +27,7 @@ macro_rules! task {
                 // or moved into fields in the struct (and therefore traced).
             }
         }
-        impl<F> $crate::task::NonSendTaskOnce for $name<F>
+        impl<F> $crate::script_bindings::task::NonSendTaskOnce for $name<F>
         where
             F: ::std::ops::FnOnce($($field_type,)*),
         {
@@ -43,7 +44,7 @@ macro_rules! task {
     ($name:ident: move || $body:tt) => {{
         #[allow(non_camel_case_types)]
         struct $name<F>(F);
-        impl<F> $crate::tasks::TaskOnce for $name<F>
+        impl<F> $crate::script_bindings::tasks::TaskOnce for $name<F>
         where
             F: ::std::ops::FnOnce() + Send,
         {
@@ -74,7 +75,7 @@ macro_rules! task {
                 // or moved into fields in the struct (and therefore traced).
             }
         }
-        impl<F> $crate::tasks::NonSendTaskOnce for $name<F>
+        impl<F> $crate::script_bindings::tasks::NonSendTaskOnce for $name<F>
         where
             F: ::std::ops::FnOnce(&mut js::context::JSContext, $($field_type,)*),
         {
@@ -91,7 +92,7 @@ macro_rules! task {
     ($name:ident: move |$cx: ident| $body:tt) => {{
         #[allow(non_camel_case_types)]
         struct $name<F>(F);
-        impl<F> $crate::tasks::TaskOnce for $name<F>
+        impl<F> $crate::script_bindings::tasks::TaskOnce for $name<F>
         where
             F: ::std::ops::FnOnce(&mut js::context::JSContext) + Send,
         {
@@ -118,7 +119,7 @@ pub trait TaskOnce: Send {
 }
 
 /// A task that must be run on the same thread it originated in.
-pub trait NonSendTaskOnce: crate::JSTraceable {
+pub trait NonSendTaskOnce: crate::script_bindings::JSTraceable {
     fn run_once(self, cx: &mut js::context::JSContext);
 }
 
@@ -130,7 +131,7 @@ pub trait TaskBox: Send {
 }
 
 /// A boxed version of `NonSendTaskOnce`.
-pub trait NonSendTaskBox: crate::JSTraceable {
+pub trait NonSendTaskBox: crate::script_bindings::JSTraceable {
     fn run_box(self: Box<Self>, cx: &mut js::context::JSContext);
 }
 

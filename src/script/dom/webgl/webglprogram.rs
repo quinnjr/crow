@@ -6,29 +6,29 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::weakref::WeakRef;
-use servo_base::text::Utf8CodeUnits;
-use servo_canvas_traits::webgl::{
+
+use crate::base::text::Utf8CodeUnits;
+use crate::canvas_traits::webgl::{
     ActiveAttribInfo, ActiveUniformBlockInfo, ActiveUniformInfo, WebGLCommand, WebGLError,
     WebGLProgramId, WebGLResult, webgl_channel,
 };
-
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants2;
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants as constants;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::webgl::webglactiveinfo::WebGLActiveInfo;
-use crate::dom::webgl::webglobject::WebGLObject;
-use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
-use crate::dom::webgl::webglshader::WebGLShader;
-use crate::dom::webgl::webgluniformlocation::WebGLUniformLocation;
-use crate::dom::webglrenderingcontext::capture_webgl_backtrace;
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants2;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants as constants;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::webgl::webglactiveinfo::WebGLActiveInfo;
+use crate::script::dom::webgl::webglobject::WebGLObject;
+use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script::dom::webgl::webglshader::WebGLShader;
+use crate::script::dom::webgl::webgluniformlocation::WebGLUniformLocation;
+use crate::script::dom::webglrenderingcontext::capture_webgl_backtrace;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::weakref::WeakRef;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableWebGLProgram {

@@ -10,7 +10,8 @@ use gstreamer;
 use gstreamer::prelude::*;
 use gstreamer_app;
 use gstreamer_audio;
-use servo_media_audio::decoder::{
+
+use crate::media_audio::decoder::{
     AudioDecoder, AudioDecoderCallbacks, AudioDecoderError, AudioDecoderOptions,
 };
 

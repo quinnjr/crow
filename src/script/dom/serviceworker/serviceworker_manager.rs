@@ -13,24 +13,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 
 use crossbeam_channel::{Sender, select, unbounded};
-use fonts::{FontContext, SystemFontServiceProxy};
-use net_traits::{CoreResourceMsg, CustomResponseMediator};
-use servo_base::generic_channel::{self, GenericCallback, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineNamespace, ServiceWorkerId, ServiceWorkerRegistrationId};
-use servo_config::pref;
-use servo_constellation_traits::{
+
+use crate::base::generic_channel::{self, GenericCallback, GenericSender, RoutedReceiver};
+use crate::base::id::{PipelineNamespace, ServiceWorkerId, ServiceWorkerRegistrationId};
+use crate::config::pref;
+use crate::constellation_traits::{
     DOMMessage, Job, JobError, JobResult, JobResultValue, JobType, SWManagerSenders, ScopeThings,
     ServiceWorkerAlgorithm, ServiceWorkerAlgorithmResult, ServiceWorkerManagerFactory,
     ServiceWorkerManagerMsg, ServiceWorkerMsg, ServiceWorkerRegistrationInfo, ServiceWorkerState,
 };
-use servo_url::{ImmutableOrigin, ServoUrl};
-
-use crate::dom::abstractworker::{MessageData, WorkerScriptMsg};
-use crate::dom::serviceworkerglobalscope::{
+use crate::fonts::{FontContext, SystemFontServiceProxy};
+use crate::net_traits::{CoreResourceMsg, CustomResponseMediator};
+use crate::script::dom::abstractworker::{MessageData, WorkerScriptMsg};
+use crate::script::dom::serviceworkerglobalscope::{
     ServiceWorkerControlMsg, ServiceWorkerGlobalScope, ServiceWorkerScriptMsg,
 };
-use crate::dom::serviceworkerregistration::longest_prefix_match;
-use crate::runtime::script_runtime::ThreadSafeJSContext;
+use crate::script::dom::serviceworkerregistration::longest_prefix_match;
+use crate::script::runtime::script_runtime::ThreadSafeJSContext;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 enum Message {
     FromResource(CustomResponseMediator),
@@ -796,7 +796,7 @@ impl ServiceWorkerManager {
 fn update_serviceworker(
     own_sender: GenericSender<ServiceWorkerMsg>,
     scope_url: ServoUrl,
-    mut scope_things: ScopeThings,
+    #[cfg_attr(not(feature = "devtools"), expect(unused_mut))] mut scope_things: ScopeThings,
     font_context: Arc<FontContext>,
 ) -> (
     ServiceWorker,
@@ -808,7 +808,7 @@ fn update_serviceworker(
     let (sender, receiver) = unbounded();
     #[cfg(feature = "devtools")]
     let devtools_receiver = {
-        use devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
+        use crate::devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
 
         let (devtools_sender, devtools_receiver) = generic_channel::channel().unwrap();
 

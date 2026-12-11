@@ -2,35 +2,35 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-use embedder_traits::{
+use crow_macros::dom_struct;
+use js::context::JSContext;
+use rustc_hash::FxBuildHasher;
+
+use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::embedder_traits::{
     MediaMetadata as EmbedderMediaMetadata, MediaPositionState as EmbedderMediaPositionState,
     MediaSessionActionType, MediaSessionEvent,
 };
-use js::context::JSContext;
-use rustc_hash::FxBuildHasher;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_constellation_traits::ScriptToConstellationMessage;
-
-use crate::conversions::Convert;
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::HTMLMediaElementMethods;
-use crate::dom::bindings::codegen::Bindings::MediaMetadataBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::HTMLMediaElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::MediaMetadataBinding::{
     MediaMetadataInit, MediaMetadataMethods,
 };
-use crate::dom::bindings::codegen::Bindings::MediaSessionBinding::{
+use crate::script::dom::bindings::codegen::Bindings::MediaSessionBinding::{
     MediaPositionState, MediaSessionAction, MediaSessionActionHandler, MediaSessionMethods,
     MediaSessionPlaybackState,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::html::htmlmediaelement::{HTMLMediaElement, MediaElementWeakRef};
-use crate::dom::media::mediametadata::MediaMetadata;
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::html::htmlmediaelement::{HTMLMediaElement, MediaElementWeakRef};
+use crate::script::dom::media::mediametadata::MediaMetadata;
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct MediaSession {
@@ -141,7 +141,7 @@ impl MediaSession {
     }
 }
 
-impl MediaSessionMethods<crate::DomTypeHolder> for MediaSession {
+impl MediaSessionMethods<crate::script::DomTypeHolder> for MediaSession {
     /// <https://w3c.github.io/mediasession/#dom-mediasession-metadata>
     fn GetMetadata(&self, cx: &mut JSContext) -> Option<DomRoot<MediaMetadata>> {
         if let Some(ref metadata) = *self.metadata.borrow() {

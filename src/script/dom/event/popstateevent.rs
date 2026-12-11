@@ -2,25 +2,25 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, HandleValue, MutableHandleValue};
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::PopStateEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::PopStateEventBinding::{
     PopStateEventInit, PopStateEventMethods,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{AsHandleValue, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{AsHandleValue, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// <https://html.spec.whatwg.org/multipage/#the-popstateevent-interface>
 #[dom_struct]
@@ -75,7 +75,7 @@ impl PopStateEvent {
     }
 }
 
-impl PopStateEventMethods<crate::DomTypeHolder> for PopStateEvent {
+impl PopStateEventMethods<crate::script::DomTypeHolder> for PopStateEvent {
     /// <https://html.spec.whatwg.org/multipage/#popstateevent>
     fn Constructor(
         cx: &mut JSContext,

@@ -4,33 +4,33 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::id::ServiceWorkerId;
-use servo_constellation_traits::{
+
+use crate::base::id::ServiceWorkerId;
+use crate::constellation_traits::{
     DOMMessage, ScriptToConstellationMessage, ServiceWorkerState as ConstellationServiceWorkerState,
 };
-use servo_url::ServoUrl;
-
-use crate::dom::abstractworker::SimpleWorkerErrorHandler;
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
-use crate::dom::bindings::codegen::Bindings::ServiceWorkerBinding::{
+use crate::script::dom::abstractworker::SimpleWorkerErrorHandler;
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
+use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerBinding::{
     ServiceWorkerMethods, ServiceWorkerState,
 };
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::tasks::task::TaskOnce;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::url::ServoUrl;
 
 pub(crate) type TrustedServiceWorkerAddress = Trusted<ServiceWorker>;
 
@@ -137,7 +137,7 @@ impl ServiceWorker {
     }
 }
 
-impl ServiceWorkerMethods<crate::DomTypeHolder> for ServiceWorker {
+impl ServiceWorkerMethods<crate::script::DomTypeHolder> for ServiceWorker {
     /// <https://w3c.github.io/ServiceWorker/#service-worker-state-attribute>
     fn State(&self) -> ServiceWorkerState {
         self.state.get()

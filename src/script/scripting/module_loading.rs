@@ -23,29 +23,29 @@ use js::rust::wrappers2::{
     GetModuleNamespace, GetModuleRequestType, IsPromiseObject, JS_GetScriptPrivate,
     LoadRequestedModules1, ModuleEvaluate, ModuleLink, NewFunctionWithReserved,
 };
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{Destination, Referrer, RequestClient};
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::settings_stack::run_a_callback;
 
-use crate::DomTypeHolder;
-use crate::dom::bindings::error::throw_dom_exception;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::IntroductionType;
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::import_map::{ImportMap, ReferringScript};
-use crate::scripting::script_module::{
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{Destination, Referrer, RequestClient};
+use crate::script::DomTypeHolder;
+use crate::script::dom::bindings::error::throw_dom_exception;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::IntroductionType;
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::import_map::{ImportMap, ReferringScript};
+use crate::script::scripting::script_module::{
     ModuleHandler, ModuleObject, ModuleTree, RethrowError, fetch_a_single_module_script,
     module_script_from_reference_private,
 };
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::settings_stack::run_a_callback;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

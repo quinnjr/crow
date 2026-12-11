@@ -8,32 +8,32 @@ use std::os::raw::c_int;
 use std::rc::Rc;
 use std::sync::Once;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use mozangle::shaders::{BuiltInResources, CompileOptions, Output, ShaderValidator};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object;
-use script_bindings::weakref::WeakRef;
-use servo_canvas_traits::webgl::{
+#[cfg(feature = "webgl")]
+use {
+    crate::script::dom::webgl::extensions::WebGLExtensions,
+    crate::script::dom::webgl::extensions::extfragdepth::EXTFragDepth,
+    crate::script::dom::webgl::extensions::extshadertexturelod::EXTShaderTextureLod,
+    crate::script::dom::webgl::extensions::oesstandardderivatives::OESStandardDerivatives,
+    crate::script::dom::webgl::webglobject::WebGLObject,
+    crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext},
+    crate::script::dom::webglrenderingcontext::capture_webgl_backtrace,
+};
+
+use crate::canvas_traits::webgl::{
     GLLimits, GlType, WebGLCommand, WebGLError, WebGLResult, WebGLSLVersion, WebGLShaderId,
     WebGLVersion, webgl_channel,
 };
-#[cfg(feature = "webgl")]
-use {
-    crate::dom::webgl::extensions::WebGLExtensions,
-    crate::dom::webgl::extensions::extfragdepth::EXTFragDepth,
-    crate::dom::webgl::extensions::extshadertexturelod::EXTShaderTextureLod,
-    crate::dom::webgl::extensions::oesstandardderivatives::OESStandardDerivatives,
-    crate::dom::webgl::webglobject::WebGLObject,
-    crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext},
-    crate::dom::webglrenderingcontext::capture_webgl_backtrace,
-};
-
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object;
+use crate::script_bindings::weakref::WeakRef;
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum ShaderCompilationStatus {

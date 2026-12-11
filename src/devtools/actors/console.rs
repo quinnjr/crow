@@ -11,25 +11,27 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::{
+use crow_macros::MallocSizeOf;
+use serde::Serialize;
+use serde_json::{self, Map, Value};
+use uuid::Uuid;
+
+use crate::base::generic_channel::{self, GenericSender, channel};
+use crate::base::id::{PipelineId, TEST_PIPELINE_ID};
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::environment::EnvironmentActor;
+use crate::devtools::actors::worker::WorkerTargetActor;
+use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::devtools::resource::{ResourceArrayType, ResourceAvailable};
+use crate::devtools::{
+    EmptyReplyMsg, StreamId, UniqueId, console_table_items, debugger_value_to_json,
+};
+use crate::devtools_traits::{
     ConsoleMessage, ConsoleMessageFields, DebuggerValue, DevtoolScriptControlMsg,
     GetEnvironmentRequest, PageError, StackFrame, get_time_stamp,
 };
-use embedder_traits::ConsoleLogLevel;
-use malloc_size_of_derive::MallocSizeOf;
-use serde::Serialize;
-use serde_json::{self, Map, Value};
-use servo_base::generic_channel::{self, GenericSender, channel};
-use servo_base::id::{PipelineId, TEST_PIPELINE_ID};
-use uuid::Uuid;
-
-use crate::actor::{Actor, ActorError, ActorRegistry};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::environment::EnvironmentActor;
-use crate::actors::worker::WorkerTargetActor;
-use crate::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
-use crate::resource::{ResourceArrayType, ResourceAvailable};
-use crate::{EmptyReplyMsg, StreamId, UniqueId, console_table_items, debugger_value_to_json};
+use crate::embedder_traits::ConsoleLogLevel;
 
 /// Port of the `message.level === "table"` branch of Firefox's
 /// `prepareConsoleMessageForRemote`:

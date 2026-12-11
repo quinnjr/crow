@@ -5,16 +5,16 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+use crow_macros::MallocSizeOf;
 use f32;
 use log::error;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::RwLock;
 
-use crate::audio_node::{
+use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo, ChannelInterpretation,
 };
-use crate::block::{Block, Chunk};
-use crate::param::{Param, ParamType};
+use crate::media_audio::block::{Block, Chunk};
+use crate::media_audio::param::{Param, ParamType};
 
 mod delay_reader;
 mod delay_writer;

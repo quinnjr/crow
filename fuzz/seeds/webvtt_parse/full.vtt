@@ -1,0 +1,23 @@
+WEBVTT - with a header
+X-Header: ignored
+
+REGION
+id:fred
+width:40%
+lines:3
+regionanchor:0%,100%
+viewportanchor:10%,90%
+scroll:up
+
+STYLE
+::cue { color: lime }
+
+NOTE a comment
+spanning lines
+
+cue-1
+00:00:00.000 --> 00:00:30.500 region:fred align:start line:0 position:50%,line-left size:80%
+<v Bear>Bear is <b>Coming</b>!</v>
+
+00:00:31.000 --> 00:01:00.500 vertical:rl line:-1,end
+<c.loud>I said</c> <i>Bear</i> <ruby>is<rt>x</rt></ruby> <00:00:45.000>coming &amp; &lt;!&gt;

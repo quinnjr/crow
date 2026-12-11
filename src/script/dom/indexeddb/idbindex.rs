@@ -1,33 +1,33 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::gc::MutableHandleValue;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::HandleValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::IDBIndexBinding::IDBIndexMethods;
-use script_bindings::codegen::GenericBindings::IDBTransactionBinding::IDBTransactionMode;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::error::{Error, ErrorResult, Fallible};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::str::DOMString;
-use storage_traits::indexeddb::{AsyncOperation, AsyncReadOnlyOperation};
 
-use crate::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::idbobjectstore::KeyPath;
-use crate::dom::indexeddb::idbcursor::{IDBCursor, IterationParam, ObjectStoreOrIndex};
-use crate::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
-use crate::dom::indexeddb::idbobjectstore::IDBObjectStore;
-use crate::dom::indexeddb::idbrequest::IDBRequest;
-use crate::dom::indexeddb::key::convert_value_to_key_range;
+use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::idbobjectstore::KeyPath;
+use crate::script::dom::indexeddb::idbcursor::{IDBCursor, IterationParam, ObjectStoreOrIndex};
+use crate::script::dom::indexeddb::idbcursorwithvalue::IDBCursorWithValue;
+use crate::script::dom::indexeddb::idbobjectstore::IDBObjectStore;
+use crate::script::dom::indexeddb::idbrequest::IDBRequest;
+use crate::script::dom::indexeddb::key::convert_value_to_key_range;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::IDBIndexBinding::IDBIndexMethods;
+use crate::script_bindings::codegen::GenericBindings::IDBTransactionBinding::IDBTransactionMode;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::error::{Error, ErrorResult, Fallible};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::str::DOMString;
+use crate::storage_traits::indexeddb::{AsyncOperation, AsyncReadOnlyOperation};
 
 #[dom_struct]
 pub(crate) struct IDBIndex {
@@ -175,7 +175,7 @@ impl IDBIndex {
     }
 }
 
-impl IDBIndexMethods<crate::DomTypeHolder> for IDBIndex {
+impl IDBIndexMethods<crate::script::DomTypeHolder> for IDBIndex {
     /// <https://www.w3.org/TR/IndexedDB/#dom-idbindex-name>
     fn Name(&self) -> DOMString {
         self.name.borrow().clone().root()

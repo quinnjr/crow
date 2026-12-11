@@ -8,8 +8,9 @@ use std::sync::LazyLock;
 use bytes::Bytes;
 #[doc(hidden)]
 pub use inventory as _inventory;
-use malloc_size_of::MallocSizeOf;
 use serde::{Deserialize, Serialize};
+
+use crate::malloc_size_of::MallocSizeOf;
 
 /// A static reference to a ResourceReader
 ///
@@ -17,7 +18,7 @@ use serde::{Deserialize, Serialize};
 ///
 /// # Examples
 ///
-/// ```
+/// ```ignore
 /// pub(crate) struct ResourceReaderImpl {
 ///     resource_dir: OnceLock<PathBuf>,
 /// }
@@ -46,14 +47,14 @@ pub type ResourceReader = &'static (dyn ResourceReaderMethods + Sync + Send);
 /// # Examples
 ///
 /// Put `submit_resource_reader` invocations **outside** any function body:
-/// ```
-/// servo_embedder_traits::submit_resource_reader!(my_resource_reader);
+/// ```ignore
+/// crow::submit_resource_reader!(my_resource_reader);
 /// ```
 #[macro_export]
 macro_rules! submit_resource_reader {
     ($resource_reader:expr) => {
-        $crate::resources::_inventory::submit! {
-            $resource_reader as $crate::resources::ResourceReader
+        $crate::embedder_traits::resources::_inventory::submit! {
+            $resource_reader as $crate::embedder_traits::resources::ResourceReader
         }
     };
 }
@@ -112,7 +113,7 @@ pub enum Resource {
     /// A preloaded list of HTTP Strict Transport Security. It can be an empty list and
     /// `HstsList::default()` will be called.
     HstsPreloadList,
-    /// A HTML page to display when `net_traits::NetworkError::SslValidation` network error is
+    /// A HTML page to display when `crow::net_traits::NetworkError::SslValidation` network error is
     /// reported.
     /// The page contains placeholder `${reason}` for the error code and `${bytes}` for the certificate bytes,
     /// and also `${secret}` for the privileged secret.
@@ -178,7 +179,7 @@ impl AsRef<[u8]> for ResourceBytes {
 }
 
 impl MallocSizeOf for ResourceBytes {
-    fn size_of(&self, ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         self.bytes.size_of(ops)
     }
 }

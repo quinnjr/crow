@@ -2,30 +2,30 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::reflector::reflect_dom_object;
-use servo_media::ServoMedia;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::capture::{Constrain, ConstrainRange, MediaTrackConstraintSet};
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::MediaDevicesBinding::{
+use crate::media::ServoMedia;
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::capture::{Constrain, ConstrainRange, MediaTrackConstraintSet};
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::MediaDevicesBinding::{
     MediaDevicesMethods, MediaStreamConstraints,
 };
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
     BooleanOrMediaTrackConstraints, ClampedUnsignedLongOrConstrainULongRange as ConstrainULong,
     DoubleOrConstrainDoubleRange as ConstrainDouble,
 };
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::media::mediadeviceinfo::MediaDeviceInfo;
-use crate::dom::media::mediastream::MediaStream;
-use crate::dom::media::mediastreamtrack::MediaStreamTrack;
-use crate::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::media::mediadeviceinfo::MediaDeviceInfo;
+use crate::script::dom::media::mediastream::MediaStream;
+use crate::script::dom::media::mediastreamtrack::MediaStreamTrack;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct MediaDevices {
@@ -44,7 +44,7 @@ impl MediaDevices {
     }
 }
 
-impl MediaDevicesMethods<crate::DomTypeHolder> for MediaDevices {
+impl MediaDevicesMethods<crate::script::DomTypeHolder> for MediaDevices {
     /// <https://w3c.github.io/mediacapture-main/#dom-mediadevices-getusermedia>
     fn GetUserMedia(
         &self,

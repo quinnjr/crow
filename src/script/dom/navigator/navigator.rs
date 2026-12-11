@@ -9,68 +9,70 @@ use std::ops::Deref;
 use std::sync::LazyLock;
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
-use embedder_traits::{EmbedderMsg, ProtocolHandlerUpdateRegistration, RegisterOrUnregister};
+use crow_macros::dom_struct;
 use headers::HeaderMap;
 use http::header::{self, HeaderValue};
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
+use regex::Regex;
+
+use crate::base::generic_channel;
+use crate::config::pref;
+use crate::embedder_traits::{
+    EmbedderMsg, ProtocolHandlerUpdateRegistration, RegisterOrUnregister,
+};
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{
     CredentialsMode, Destination, RequestBuilder, RequestId, RequestMode,
     is_cors_safelisted_request_content_type,
 };
-use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
-use regex::Regex;
+use crate::net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
+use crate::script::ScriptThread;
+use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
 #[cfg(feature = "gamepad")]
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel;
-use servo_config::pref;
-use servo_url::ServoUrl;
-
-use crate::ScriptThread;
-use crate::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
-#[cfg(feature = "gamepad")]
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::PermissionName;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::codegen::Bindings::XMLHttpRequestBinding::BodyInit;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::PermissionName;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::XMLHttpRequestBinding::BodyInit;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::utils::to_frozen_array;
 #[cfg(feature = "bluetooth")]
-use crate::dom::bluetooth::Bluetooth;
-use crate::dom::clipboard::Clipboard;
-use crate::dom::credentialmanagement::credentialscontainer::CredentialsContainer;
-use crate::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::bluetooth::Bluetooth;
+use crate::script::dom::clipboard::Clipboard;
+use crate::script::dom::credentialmanagement::credentialscontainer::CredentialsContainer;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
 #[cfg(feature = "gamepad")]
-use crate::dom::gamepad::Gamepad;
-use crate::dom::geolocation::Geolocation;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::mediadevices::MediaDevices;
-use crate::dom::mediasession::MediaSession;
-use crate::dom::mimetypearray::MimeTypeArray;
-use crate::dom::navigatorinfo;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::permissions::Permissions;
-use crate::dom::pluginarray::PluginArray;
-use crate::dom::serviceworkercontainer::ServiceWorkerContainer;
-use crate::dom::servointernals::ServoInternals;
-use crate::dom::storagemanager::StorageManager;
-use crate::dom::types::UserActivation;
-use crate::dom::wakelock::WakeLock;
+use crate::script::dom::gamepad::Gamepad;
+use crate::script::dom::geolocation::Geolocation;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::mediadevices::MediaDevices;
+use crate::script::dom::mediasession::MediaSession;
+use crate::script::dom::mimetypearray::MimeTypeArray;
+use crate::script::dom::navigatorinfo;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::permissions::Permissions;
+use crate::script::dom::pluginarray::PluginArray;
+use crate::script::dom::serviceworkercontainer::ServiceWorkerContainer;
+use crate::script::dom::servointernals::ServoInternals;
+use crate::script::dom::storagemanager::StorageManager;
+use crate::script::dom::types::UserActivation;
+use crate::script::dom::wakelock::WakeLock;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::gpu::GPU;
-use crate::dom::window::Window;
+use crate::script::dom::webgpu::gpu::GPU;
+use crate::script::dom::window::Window;
 #[cfg(feature = "webxr")]
-use crate::dom::xrsystem::XRSystem;
-use crate::fetch::body::Extractable;
-use crate::fetch::fetch::RequestWithGlobalScope;
-use crate::fetch::network_listener::{
+use crate::script::dom::xrsystem::XRSystem;
+use crate::script::fetch::body::Extractable;
+use crate::script::fetch::fetch::RequestWithGlobalScope;
+use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
+#[cfg(feature = "gamepad")]
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::ServoUrl;
 
 pub(crate) fn hardware_concurrency() -> u64 {
     static CPUS: LazyLock<u64> = LazyLock::new(|| num_cpus::get().try_into().unwrap_or(1));
@@ -305,7 +307,7 @@ impl Navigator {
     }
 }
 
-impl NavigatorMethods<crate::DomTypeHolder> for Navigator {
+impl NavigatorMethods<crate::script::DomTypeHolder> for Navigator {
     /// <https://html.spec.whatwg.org/multipage/#dom-navigator-product>
     fn Product(&self) -> DOMString {
         navigatorinfo::Product()
@@ -426,7 +428,7 @@ impl NavigatorMethods<crate::DomTypeHolder> for Navigator {
     /// <https://www.w3.org/TR/gamepad/#dom-navigator-getgamepads>
     #[cfg(feature = "gamepad")]
     fn GetGamepads(&self, cx: &mut JSContext) -> Fallible<Vec<Option<DomRoot<Gamepad>>>> {
-        use script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMethods;
+        use crate::script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMethods;
 
         // Step 1. Let doc be the current global object's associated Document.
         let global = self.global();
@@ -544,7 +546,7 @@ impl NavigatorMethods<crate::DomTypeHolder> for Navigator {
         let base = global.api_base_url();
         // Step 2. Set origin to this's relevant settings object's origin.
         //
-        // Handled in `crate::fetch::fetch::RequestWithGlobalScope::with_global_scope`
+        // Handled in `crate::script::fetch::fetch::RequestWithGlobalScope::with_global_scope`
 
         // Step 3. Set parsedUrl to the result of the URL parser steps with url and base.
         // If the algorithm returns an error, or if parsedUrl's scheme is not "http" or "https",
@@ -608,6 +610,7 @@ impl NavigatorMethods<crate::DomTypeHolder> for Navigator {
         .method(http::Method::POST)
         .body(request_body)
         .keep_alive(true)
+        .beacon(true)
         .credentials_mode(CredentialsMode::Include)
         .headers(headers);
         // Step 7.2. Fetch req.

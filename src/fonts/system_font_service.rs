@@ -10,33 +10,33 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 
 use app_units::Au;
-use fonts_traits::{
-    FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LocalFontFace,
-    LocalFontFaceLookup, LowercaseFontFamilyName, SystemFontServiceMessage,
-    SystemFontServiceProxySender,
-};
-use malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
-use malloc_size_of_derive::MallocSizeOf;
-use paint_api::CrossProcessPaintApi;
+use crow_macros::MallocSizeOf;
 use parking_lot::RwLock;
-use profile_traits::mem::{
-    ProcessReports, ProfilerChan, Report, ReportKind, ReportsChan, perform_memory_report,
-};
-use profile_traits::path;
 use rustc_hash::FxHashMap;
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
-use servo_base::id::PainterId;
-use servo_config::pref;
 use style::values::computed::font::{GenericFontFamily, SingleFontFamily};
 use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
-use crate::font_store::FontStore;
-use crate::platform::font_list::{
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
+use crate::base::id::PainterId;
+use crate::config::pref;
+use crate::fonts::font_store::FontStore;
+use crate::fonts::platform::font_list::{
     default_system_generic_font_family, for_each_available_family, for_each_local_font_face,
     for_each_variation, local_font_faces,
 };
+use crate::fonts_traits::{
+    FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LocalFontFace,
+    LocalFontFaceLookup, LowercaseFontFamilyName, SystemFontServiceMessage,
+    SystemFontServiceProxySender,
+};
+use crate::malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
+use crate::paint_api::CrossProcessPaintApi;
+use crate::profile_traits::mem::{
+    ProcessReports, ProfilerChan, Report, ReportKind, ReportsChan, perform_memory_report,
+};
+use crate::profile_traits::path;
 
 /// A `local()` name, and where to send the face it names once that is final.
 type LocalFontFaceRequest = (String, GenericSender<LocalFontFaceLookup>);
@@ -219,7 +219,7 @@ impl SystemFontService {
         loop {
             let msg = self.port.recv().unwrap();
 
-            let _span = profile_traits::trace_span!("SystemFontServiceMessage").entered();
+            let _span = crate::profile_traits::trace_span!("SystemFontServiceMessage").entered();
             match msg {
                 SystemFontServiceMessage::GetFontTemplates(
                     font_descriptor,
@@ -292,7 +292,7 @@ impl SystemFontService {
         });
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn fetch_font_keys_if_needed(&mut self, painter_id: PainterId) {
         let free_font_keys = self.free_font_keys.entry(painter_id).or_default();
         let free_font_instance_keys = self.free_font_instance_keys.entry(painter_id).or_default();
@@ -312,7 +312,7 @@ impl SystemFontService {
         free_font_instance_keys.append(&mut new_font_instance_keys);
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn get_font_templates(
         &mut self,
         font_descriptor: Option<FontDescriptor>,
@@ -355,7 +355,7 @@ impl SystemFontService {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn refresh_local_families(&mut self) {
         self.local_families.clear();
         // If indexing cannot start, `local()` finds nothing.
@@ -368,7 +368,7 @@ impl SystemFontService {
         });
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn find_font_templates(
         &mut self,
         descriptor_to_match: Option<&FontDescriptor>,
@@ -392,7 +392,7 @@ impl SystemFontService {
             .unwrap_or_default()
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn get_font_instance(
         &mut self,
         painter_id: PainterId,

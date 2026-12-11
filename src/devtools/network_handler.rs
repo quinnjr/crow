@@ -4,15 +4,15 @@
 
 use std::sync::Arc;
 
-use devtools_traits::NetworkEvent;
 use serde::Serialize;
 
-use crate::actor::{ActorEncode, ActorRegistry};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::network_event::NetworkEventActor;
-use crate::actors::watcher::WatcherActor;
-use crate::protocol::DevtoolsConnection;
-use crate::resource::{ResourceArrayType, ResourceAvailable};
+use crate::devtools::actor::{ActorEncode, ActorRegistry};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::network_event::NetworkEventActor;
+use crate::devtools::actors::watcher::WatcherActor;
+use crate::devtools::protocol::DevtoolsConnection;
+use crate::devtools::resource::{ResourceArrayType, ResourceAvailable};
+use crate::devtools_traits::NetworkEvent;
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

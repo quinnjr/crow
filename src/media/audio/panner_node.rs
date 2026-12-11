@@ -5,13 +5,15 @@
 use std::f32::consts::PI as PI32;
 use std::f64::consts::PI;
 
+use crow_macros::MallocSizeOf;
 use euclid::default::Vector3D;
-use malloc_size_of_derive::MallocSizeOf;
 use num_traits::{Float, Zero};
 
-use crate::audio_node::{AudioNodeEngine, AudioNodeMessage, AudioNodeType, BlockInfo, ChannelInfo};
-use crate::block::{Block, Chunk, FRAMES_PER_BLOCK, Tick};
-use crate::param::{Param, ParamDir, ParamType};
+use crate::media_audio::audio_node::{
+    AudioNodeEngine, AudioNodeMessage, AudioNodeType, BlockInfo, ChannelInfo,
+};
+use crate::media_audio::block::{Block, Chunk, FRAMES_PER_BLOCK, Tick};
+use crate::media_audio::param::{Param, ParamDir, ParamType};
 
 // .normalize(), but it takes into account zero vectors
 pub fn normalize_zero<T: Float>(v: Vector3D<T>) -> Vector3D<T> {

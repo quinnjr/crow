@@ -4,85 +4,87 @@
 use std::default::Default;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use layout_api::{QueryMsg, ScrollContainerQueryFlags, ScrollContainerResponse};
 use rustc_hash::FxHashSet;
-use script_bindings::callback::RootedCallback;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
-use script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
-use script_bindings::dom::UnrootedDom;
 use style::attr::AttrValue;
 use stylo_dom::ElementState;
 
-use crate::dom::NodeFlags;
-use crate::dom::activation::Activatable;
-use crate::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterData_Binding::CharacterDataMethods;
-use crate::dom::bindings::codegen::Bindings::EventHandlerBinding::{
+use crate::layout_api::{QueryMsg, ScrollContainerQueryFlags, ScrollContainerResponse};
+use crate::script::dom::NodeFlags;
+use crate::script::dom::activation::Activatable;
+use crate::script::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterData_Binding::CharacterDataMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::{
     EventHandlerNonNull, OnErrorEventHandlerNonNull,
 };
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::{
     HTMLElementMethods, ShowPopoverOptions,
 };
-use crate::dom::bindings::codegen::Bindings::HTMLLabelElementBinding::HTMLLabelElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::TogglePopoverOptionsOrBoolean;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::{Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::closewatcher::internalclosewatcher::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLLabelElementBinding::HTMLLabelElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TogglePopoverOptionsOrBoolean;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::{
+    Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId,
+};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::closewatcher::internalclosewatcher::{
     InternalCloseWatcher, InternalCloseWatcherOwner,
 };
-use crate::dom::css::cssstyledeclaration::{CSSModificationAccess, CSSStyleOwner};
-use crate::dom::css::cssstyleproperties::CSSStyleProperties;
-use crate::dom::customelementregistry::{CustomElementRegistry, CustomElementState};
-use crate::dom::document::Document;
-use crate::dom::document::focus::FocusableArea;
-use crate::dom::document_event_handler::character_to_code;
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::domstringmap::DOMStringMap;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{
+use crate::script::dom::css::cssstyledeclaration::{CSSModificationAccess, CSSStyleOwner};
+use crate::script::dom::css::cssstyleproperties::CSSStyleProperties;
+use crate::script::dom::customelementregistry::{CustomElementRegistry, CustomElementState};
+use crate::script::dom::document::Document;
+use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::document_event_handler::character_to_code;
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::domstringmap::DOMStringMap;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{
     AttributeMutation, CustomElementCreationMode, Element, ElementCreator,
     is_element_affected_by_legacy_background_presentational_hint,
 };
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::form_controls::htmlbuttonelement::HTMLButtonElement;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::InputType;
-use crate::dom::html::htmlbodyelement::HTMLBodyElement;
-use crate::dom::html::htmldetailselement::HTMLDetailsElement;
-use crate::dom::html::htmlformelement::{FormControl, HTMLFormElement};
-use crate::dom::html::htmlframesetelement::HTMLFrameSetElement;
-use crate::dom::html::htmlhtmlelement::HTMLHtmlElement;
-use crate::dom::html::htmllabelelement::HTMLLabelElement;
-use crate::dom::html::htmltextareaelement::HTMLTextAreaElement;
-use crate::dom::html::interactive::htmldialogelement::HTMLDialogElement;
-use crate::dom::html::internals::elementinternals::ElementInternals;
-use crate::dom::htmlelement::PopoverState::NoPopover;
-use crate::dom::htmlformelement::FormControlElementHelpers;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::medialist::MediaList;
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::form_controls::htmlbuttonelement::HTMLButtonElement;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::InputType;
+use crate::script::dom::html::htmlbodyelement::HTMLBodyElement;
+use crate::script::dom::html::htmldetailselement::HTMLDetailsElement;
+use crate::script::dom::html::htmlformelement::{FormControl, HTMLFormElement};
+use crate::script::dom::html::htmlframesetelement::HTMLFrameSetElement;
+use crate::script::dom::html::htmlhtmlelement::HTMLHtmlElement;
+use crate::script::dom::html::htmllabelelement::HTMLLabelElement;
+use crate::script::dom::html::htmltextareaelement::HTMLTextAreaElement;
+use crate::script::dom::html::interactive::htmldialogelement::HTMLDialogElement;
+use crate::script::dom::html::internals::elementinternals::ElementInternals;
+use crate::script::dom::htmlelement::PopoverState::NoPopover;
+use crate::script::dom::htmlformelement::FormControlElementHelpers;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
     BindContext, MoveContext, Node, NodeDamage, NodeTraits, UnbindContext,
     from_untrusted_node_address,
 };
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::text::Text;
-use crate::dom::toggleevent::ToggleEvent;
-use crate::dom::window::scrolling_box::{ScrollAxisState, ScrollRequirement};
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::text::Text;
+use crate::script::dom::toggleevent::ToggleEvent;
+use crate::script::dom::window::scrolling_box::{ScrollAxisState, ScrollRequirement};
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::ScrollBehavior;
+use crate::script_bindings::dom::UnrootedDom;
 
 /// <https://html.spec.whatwg.org/multipage/#attr-popover>
 #[derive(Clone, Copy, Debug, Eq, MallocSizeOf, PartialEq)]
@@ -1170,7 +1172,7 @@ impl HTMLElement {
     }
 }
 
-impl HTMLElementMethods<crate::DomTypeHolder> for HTMLElement {
+impl HTMLElementMethods<crate::script::DomTypeHolder> for HTMLElement {
     /// <https://html.spec.whatwg.org/multipage/#the-style-attribute>
     fn Style(&self, cx: &mut JSContext) -> DomRoot<CSSStyleProperties> {
         self.style_decl.or_init(|| {

@@ -2,21 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use indexmap::IndexMap;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::like::Maplike;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use style::stylesheets::font_feature_values_rule::{
     FFVDeclaration, PairValues, SingleValue, VectorValues,
 };
 
-use crate::dom::GlobalScope;
-use crate::dom::bindings::codegen::Bindings::CSSFontFeatureValuesRuleBinding::CSSFontFeatureValuesMapMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::maplike;
+use crate::script::dom::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::CSSFontFeatureValuesRuleBinding::CSSFontFeatureValuesMapMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::maplike;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::like::Maplike;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://drafts.csswg.org/css-fonts/#cssfontfeaturevaluesmap>
 #[dom_struct]
@@ -75,7 +75,7 @@ impl Maplike for CSSFontFeatureValuesMap {
     maplike!(self, internal);
 }
 
-impl CSSFontFeatureValuesMapMethods<crate::DomTypeHolder> for CSSFontFeatureValuesMap {
+impl CSSFontFeatureValuesMapMethods<crate::script::DomTypeHolder> for CSSFontFeatureValuesMap {
     fn Size(&self) -> u32 {
         self.internal.borrow().len() as u32
     }

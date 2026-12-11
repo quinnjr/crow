@@ -2,18 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-extern crate servo_media_auto;
-
 use std::sync::Arc;
 use std::{thread, time};
 
-use servo_media::audio::audio_node::{
+use crow::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use servo_media::audio::param::{ParamType, RampKind, UserAutomationEvent};
-use servo_media::audio::stereo_panner::StereoPannerOptions;
-use servo_media::{ClientContextId, ServoMedia};
+use crow::media::audio::param::{ParamType, RampKind, UserAutomationEvent};
+use crow::media::audio::stereo_panner::StereoPannerOptions;
+use crow::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context = servo_media
@@ -27,8 +24,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
             Default::default(),
         )
         .expect("Failed to create oscillator node");
-    let mut options = StereoPannerOptions::default();
-    options.pan = 0.;
+    let options = StereoPannerOptions { pan: 0. };
     let pan = context
         .create_node(AudioNodeInit::StereoPannerNode(options), Default::default())
         .expect("Failed to create stereo panner node");
@@ -64,7 +60,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<servo_media_auto::Backend>();
+    ServoMedia::init::<crow::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

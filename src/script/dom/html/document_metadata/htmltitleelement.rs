@@ -5,20 +5,20 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::context::JSContext;
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::HTMLTitleElementBinding::HTMLTitleElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, ChildrenMutation, Node};
-use crate::dom::{ElementCreator, MoveContext};
+use crate::script::dom::bindings::codegen::Bindings::HTMLTitleElementBinding::HTMLTitleElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{BindContext, ChildrenMutation, Node};
+use crate::script::dom::{ElementCreator, MoveContext};
 
 #[dom_struct]
 pub(crate) struct HTMLTitleElement {
@@ -72,7 +72,7 @@ impl HTMLTitleElement {
     }
 }
 
-impl HTMLTitleElementMethods<crate::DomTypeHolder> for HTMLTitleElement {
+impl HTMLTitleElementMethods<crate::script::DomTypeHolder> for HTMLTitleElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-title-text>
     fn Text(&self) -> DOMString {
         self.upcast::<Node>().child_text_content()

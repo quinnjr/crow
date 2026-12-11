@@ -5,21 +5,21 @@
 use std::cell::Cell;
 
 use bitflags::bitflags;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Rect, Scale, Size2D};
 use js::context::JSContext;
-use paint_api::PinchZoomInfos;
-use script_bindings::codegen::GenericBindings::VisualViewportBinding::VisualViewportMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::num::Finite;
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::root::{Dom, DomRoot};
 use style_traits::CSSPixel;
 use webrender_api::units::DevicePixel;
 
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::window::Window;
+use crate::paint_api::PinchZoomInfos;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::VisualViewportBinding::VisualViewportMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// <https://drafts.csswg.org/cssom-view/#the-visualviewport-interface>
 #[dom_struct]
@@ -130,7 +130,7 @@ impl VisualViewport {
     }
 }
 
-impl VisualViewportMethods<crate::DomTypeHolder> for VisualViewport {
+impl VisualViewportMethods<crate::script::DomTypeHolder> for VisualViewport {
     /// <https://drafts.csswg.org/cssom-view/#dom-visualviewport-offsetleft>
     fn OffsetLeft(&self) -> Finite<f64> {
         // > 1. If the visual viewport’s associated document is not fully active, return 0.

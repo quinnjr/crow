@@ -5,37 +5,39 @@
 use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::gc::RootedVec;
 use js::rust::HandleObject;
-use script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId};
-use script_bindings::dom::UnrootedDom;
 
-use crate::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::{
     AssignedNodesOptions, HTMLSlotElementMethods,
 };
-use crate::dom::bindings::codegen::Bindings::NodeBinding::{GetRootNodeOptions, NodeMethods};
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::{
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
+    GetRootNodeOptions, NodeMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRoot_Binding::ShadowRootMethods;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::{
     ShadowRootMode, SlotAssignmentMode,
 };
-use crate::dom::bindings::codegen::UnionTypes::ElementOrText;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{
+use crate::script::dom::bindings::codegen::UnionTypes::ElementOrText;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
     BindContext, ForceSlottableNodeReconciliation, IsShadowTree, Node, NodeDamage, NodeTraits,
     UnbindContext,
 };
-use crate::dom::{FlatTreeParent, NodeFlags};
-use crate::event_loop::script_thread::ScriptThread;
+use crate::script::dom::{FlatTreeParent, NodeFlags};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script_bindings::codegen::InheritTypes::{CharacterDataTypeId, NodeTypeId};
+use crate::script_bindings::dom::UnrootedDom;
 
 /// <https://html.spec.whatwg.org/multipage/#the-slot-element>
 #[dom_struct]
@@ -54,7 +56,7 @@ pub(crate) struct HTMLSlotElement {
     is_in_agents_signal_slots: Cell<bool>,
 }
 
-impl HTMLSlotElementMethods<crate::DomTypeHolder> for HTMLSlotElement {
+impl HTMLSlotElementMethods<crate::script::DomTypeHolder> for HTMLSlotElement {
     // https://html.spec.whatwg.org/multipage/#dom-slot-name
     make_getter!(Name, "name");
 

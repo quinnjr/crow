@@ -19,22 +19,22 @@ use fontconfig_sys::{
     FcPatternCreate, FcPatternDestroy, FcPatternGetInteger, FcPatternGetString, FcResultMatch,
     FcSetSystem,
 };
-use fonts_traits::{FontTemplate, FontTemplateDescriptor, LocalFontIdentifier};
 use icu_locale_core::subtags::language;
 use libc::{c_char, c_int};
 use log::debug;
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod};
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
 use style::values::computed::{FontStyle, FontWeight, FontWidth};
 use unicode_script::Script;
 
-use crate::font::map_platform_values_to_style_values;
-use crate::platform::add_noto_fallback_families;
-use crate::{
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod};
+use crate::fonts::font::map_platform_values_to_style_values;
+use crate::fonts::platform::add_noto_fallback_families;
+use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontIdentifier,
     LowercaseFontFamilyName,
 };
+use crate::fonts_traits::{FontTemplate, FontTemplateDescriptor, LocalFontIdentifier};
 
 pub(crate) fn for_each_available_family<F>(mut callback: F)
 where

@@ -6,37 +6,37 @@ use std::cell::Cell;
 use std::str::FromStr;
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use http::header::HeaderMap as HyperHeaders;
-use hyper_serde::Serde;
 use js::rust::{HandleObject, HandleValue};
-use net_traits::http_status::HttpStatus;
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::str::DOMString;
-use servo_url::ServoUrl;
 use url::Position;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::HeadersBinding::HeadersMethods;
-use crate::dom::bindings::codegen::Bindings::ResponseBinding;
-use crate::dom::bindings::codegen::Bindings::ResponseBinding::{
+use crate::hyper_serde::Serde;
+use crate::net_traits::http_status::HttpStatus;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::HeadersBinding::HeadersMethods;
+use crate::script::dom::bindings::codegen::Bindings::ResponseBinding;
+use crate::script::dom::bindings::codegen::Bindings::ResponseBinding::{
     ResponseMethods, ResponseType as DOMResponseType,
 };
-use crate::dom::bindings::codegen::Bindings::XMLHttpRequestBinding::BodyInit;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{ByteString, USVString, serialize_jsval_to_json_utf8};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::headers::{Guard, Headers, is_obs_text, is_vchar};
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
-use crate::fetch::body::{
+use crate::script::dom::bindings::codegen::Bindings::XMLHttpRequestBinding::BodyInit;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{ByteString, USVString, serialize_jsval_to_json_utf8};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::headers::{Guard, Headers, is_obs_text, is_vchar};
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
+use crate::script::fetch::body::{
     BodyMixin, BodyType, Extractable, ExtractedBody, body_text_stream,
     clone_body_stream_for_dom_body, consume_body,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::str::DOMString;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct Response {
@@ -175,7 +175,7 @@ fn is_null_body_status(status: u16) -> bool {
     status == 101 || status == 204 || status == 205 || status == 304
 }
 
-impl ResponseMethods<crate::DomTypeHolder> for Response {
+impl ResponseMethods<crate::script::DomTypeHolder> for Response {
     /// <https://fetch.spec.whatwg.org/#dom-response>
     fn Constructor(
         cx: &mut js::context::JSContext,

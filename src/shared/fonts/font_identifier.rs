@@ -2,11 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 pub use platform::LocalFontIdentifier;
 use serde::{Deserialize, Serialize};
-use servo_url::ServoUrl;
 use uuid::Uuid;
+
+use crate::url::ServoUrl;
 
 #[derive(Clone, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize)]
 pub enum FontIdentifier {
@@ -29,13 +30,13 @@ mod platform {
     use std::fs::File;
     use std::path::{Path, PathBuf};
 
-    use malloc_size_of_derive::MallocSizeOf;
+    use crow_macros::MallocSizeOf;
     use memmap2::Mmap;
     use serde::{Deserialize, Serialize};
     use style::Atom;
     use webrender_api::NativeFontHandle;
 
-    use crate::{FontData, FontDataAndIndex};
+    use crate::fonts_traits::{FontData, FontDataAndIndex};
 
     /// An identifier for a local font on systems using Freetype.
     #[derive(Clone, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, Serialize)]
@@ -95,8 +96,8 @@ mod platform {
     use std::fs::File;
     use std::path::Path;
 
+    use crow_macros::MallocSizeOf;
     use log::warn;
-    use malloc_size_of_derive::MallocSizeOf;
     use memmap2::Mmap;
     use read_fonts::types::NameId;
     use read_fonts::{FileRef, TableProvider};
@@ -104,7 +105,7 @@ mod platform {
     use style::Atom;
     use webrender_api::NativeFontHandle;
 
-    use crate::{FontData, FontDataAndIndex};
+    use crate::fonts_traits::{FontData, FontDataAndIndex};
 
     /// An identifier for a local font on a MacOS system. These values comes from the CoreText
     /// CTFontCollection. Note that `path` here is required. We do not load fonts that do not
@@ -192,12 +193,12 @@ mod platform {
     use std::hash::Hash;
     use std::sync::Arc;
 
+    use crow_macros::MallocSizeOf;
     use dwrote::{FontCollection, FontDescriptor};
-    use malloc_size_of_derive::MallocSizeOf;
     use serde::{Deserialize, Serialize};
     use webrender_api::NativeFontHandle;
 
-    use crate::{FontData, FontDataAndIndex};
+    use crate::fonts_traits::{FontData, FontDataAndIndex};
 
     /// An identifier for a local font on a Windows system.
     #[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]

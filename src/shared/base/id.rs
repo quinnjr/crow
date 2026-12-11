@@ -14,8 +14,7 @@ use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 
 use accesskit::{TreeId, Uuid};
-use malloc_size_of::MallocSizeOfOps;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use parking_lot::Mutex;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -24,7 +23,8 @@ use webrender_api::{
     PipelineId as WebRenderPipelineId,
 };
 
-use crate::generic_channel::{self, GenericReceiver, GenericSender};
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
+use crate::malloc_size_of::MallocSizeOfOps;
 
 /// Asserts the size of a type at compile time.
 macro_rules! size_of_test {
@@ -58,7 +58,7 @@ impl<T> Index<T> {
     }
 }
 
-impl<T> malloc_size_of::MallocSizeOf for Index<T> {
+impl<T> crate::malloc_size_of::MallocSizeOf for Index<T> {
     fn size_of(&self, _ops: &mut MallocSizeOfOps) -> usize {
         0
     }

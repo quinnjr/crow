@@ -7,12 +7,12 @@ use std::mem;
 use std::ops::{Deref, DerefMut, Drop};
 
 use js::jsapi::JSTracer;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use script_bindings::cell::DomRefCell;
-pub(crate) use script_bindings::weakref::*;
 
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::trace::JSTraceable;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script_bindings::cell::DomRefCell;
+pub(crate) use crate::script_bindings::weakref::*;
 
 /// A mutable weak reference to a JS-managed DOM object. On tracing,
 /// the contained weak reference is dropped if the pointee was already
@@ -30,6 +30,7 @@ impl<T: WeakReferenceable> MutableWeakRef<T> {
     }
 
     /// Set the pointee of a mutable weak reference.
+    #[cfg(feature = "testbinding")]
     pub(crate) fn set(&self, value: Option<&T>) {
         unsafe {
             *self.cell.get() = value.map(WeakRef::new);

@@ -5,35 +5,35 @@
 use std::cell::Cell;
 use std::collections::HashMap;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use profile_traits::generic_channel;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::{DOMString, TracedDOMString};
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::generic_channel::GenericSender;
-use servo_bluetooth_traits::{
+
+use crate::base::generic_channel::GenericSender;
+use crate::bluetooth_traits::{
     BluetoothCharacteristicMsg, BluetoothDescriptorMsg, BluetoothRequest, BluetoothResponse,
     BluetoothServiceMsg,
 };
-
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::BluetoothDeviceBinding::BluetoothDeviceMethods;
-use crate::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bluetooth::{AsyncBluetoothListener, Bluetooth, response_async};
-use crate::dom::bluetoothcharacteristicproperties::BluetoothCharacteristicProperties;
-use crate::dom::bluetoothremotegattcharacteristic::BluetoothRemoteGATTCharacteristic;
-use crate::dom::bluetoothremotegattdescriptor::BluetoothRemoteGATTDescriptor;
-use crate::dom::bluetoothremotegattserver::BluetoothRemoteGATTServer;
-use crate::dom::bluetoothremotegattservice::BluetoothRemoteGATTService;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
+use crate::profile_traits::generic_channel;
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothDeviceBinding::BluetoothDeviceMethods;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bluetooth::{AsyncBluetoothListener, Bluetooth, response_async};
+use crate::script::dom::bluetoothcharacteristicproperties::BluetoothCharacteristicProperties;
+use crate::script::dom::bluetoothremotegattcharacteristic::BluetoothRemoteGATTCharacteristic;
+use crate::script::dom::bluetoothremotegattdescriptor::BluetoothRemoteGATTDescriptor;
+use crate::script::dom::bluetoothremotegattserver::BluetoothRemoteGATTServer;
+use crate::script::dom::bluetoothremotegattservice::BluetoothRemoteGATTService;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(JSTraceable, MallocSizeOf)]
@@ -288,7 +288,7 @@ impl BluetoothDevice {
     }
 }
 
-impl BluetoothDeviceMethods<crate::DomTypeHolder> for BluetoothDevice {
+impl BluetoothDeviceMethods<crate::script::DomTypeHolder> for BluetoothDevice {
     /// <https://webbluetoothcg.github.io/web-bluetooth/#dom-bluetoothdevice-id>
     fn Id(&self) -> DOMString {
         self.id.clone().root()

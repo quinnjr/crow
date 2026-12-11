@@ -7,13 +7,13 @@
 // option. This file may not be copied, modified, or distributed
 // except according to those terms.
 
-use embedder_traits::{EditingAction, EditingMotion, ModifySelection};
-use script::test::DOMString;
-use script::test::text_input::{
+use crow::base::text::{Utf8CodeUnits, Utf16CodeUnits};
+use crow::base::{RopeIndex, RopeMovement};
+use crow::embedder_traits::{EditingAction, EditingMotion, ModifySelection};
+use crow::script::test::DOMString;
+use crow::script::test::text_input::{
     ClipboardProvider, EditingDirection, Lines, SelectionDirection, TextInput,
 };
-use servo_base::text::{Utf8CodeUnits, Utf16CodeUnits};
-use servo_base::{RopeIndex, RopeMovement};
 
 pub struct DummyClipboardContext {
     content: String,

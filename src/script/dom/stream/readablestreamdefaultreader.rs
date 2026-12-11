@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 use std::mem;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::{ConversionResult, FromJSValConvertible};
 use js::jsapi::Heap;
@@ -15,27 +15,29 @@ use js::jsval::{JSVal, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::Uint8Array;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object, reflect_dom_object_with_proto};
 
 use super::byteteereadrequest::ByteTeeReadRequest;
 use super::readablebytestreamcontroller::ReadableByteStreamController;
-use crate::dom::bindings::codegen::Bindings::ReadableStreamDefaultReaderBinding::{
+use crate::script::dom::bindings::codegen::Bindings::ReadableStreamDefaultReaderBinding::{
     ReadableStreamDefaultReaderMethods, ReadableStreamReadResult,
 };
-use crate::dom::bindings::conversions::ConversionBehavior;
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::readablestream::ReadableStream;
-use crate::dom::stream::defaultteereadrequest::DefaultTeeReadRequest;
-use crate::dom::stream::readablestreamgenericreader::ReadableStreamGenericReader;
-use crate::dom::types::ReadableStreamDefaultController;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::conversions::ConversionBehavior;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::readablestream::ReadableStream;
+use crate::script::dom::stream::defaultteereadrequest::DefaultTeeReadRequest;
+use crate::script::dom::stream::readablestreamgenericreader::ReadableStreamGenericReader;
+use crate::script::dom::types::ReadableStreamDefaultController;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{
+    Reflector, reflect_dom_object, reflect_dom_object_with_proto,
+};
 
 type ReadAllBytesSuccessSteps = dyn Fn(&mut js::context::JSContext, Vec<u8>);
 type ReadAllBytesFailureSteps = dyn Fn(&mut js::context::JSContext, SafeHandleValue);
@@ -646,7 +648,9 @@ impl ReadableStreamDefaultReader {
     }
 }
 
-impl ReadableStreamDefaultReaderMethods<crate::DomTypeHolder> for ReadableStreamDefaultReader {
+impl ReadableStreamDefaultReaderMethods<crate::script::DomTypeHolder>
+    for ReadableStreamDefaultReader
+{
     /// <https://streams.spec.whatwg.org/#default-reader-constructor>
     fn Constructor(
         cx: &mut JSContext,

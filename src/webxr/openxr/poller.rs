@@ -9,11 +9,11 @@ use std::time::Duration;
 
 use log::warn;
 use openxr::{ApplicationInfo, Entry, ExtensionSet, FormFactor};
-use servo_base::generic_channel::{
+
+use crate::base::generic_channel::{
     self, GenericCallback, GenericReceiver, GenericSender, TryReceiveError,
 };
-
-use crate::openxr::{AppInfo, OPENXR_VERSION};
+use crate::webxr_backends::openxr::{AppInfo, OPENXR_VERSION};
 
 pub struct OpenXRDevicePoller {
     handle: Option<JoinHandle<()>>,

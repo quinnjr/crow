@@ -4,16 +4,16 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::audio::audiotracklist::AudioTrackList;
-use crate::dom::bindings::codegen::Bindings::AudioTrackBinding::AudioTrackMethods;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::window::Window;
+use crate::script::dom::audio::audiotracklist::AudioTrackList;
+use crate::script::dom::bindings::codegen::Bindings::AudioTrackBinding::AudioTrackMethods;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::window::Window;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct AudioTrack {
@@ -88,7 +88,7 @@ impl AudioTrack {
     }
 }
 
-impl AudioTrackMethods<crate::DomTypeHolder> for AudioTrack {
+impl AudioTrackMethods<crate::script::DomTypeHolder> for AudioTrack {
     /// <https://html.spec.whatwg.org/multipage/#dom-audiotrack-id>
     fn Id(&self) -> DOMString {
         self.id()

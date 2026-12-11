@@ -3,17 +3,17 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use js::context::{JSContext, NoGC};
 
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmldatalistelement::HTMLDataListElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::Node;
-use crate::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmldatalistelement::HTMLDataListElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
 
 /// Trait for elements with constraint validation support
 pub(crate) trait Validatable {

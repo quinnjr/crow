@@ -6,31 +6,31 @@ use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app_units::Au;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Rect;
 use euclid::num::Zero;
 use html5ever::ns;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use layout_api::BoxAreaType;
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use style::logical_geometry::WritingMode;
 
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::ResizeObserverBinding::{
+use crate::layout_api::BoxAreaType;
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::ResizeObserverBinding::{
     ResizeObserverBoxOptions, ResizeObserverCallback, ResizeObserverMethods, ResizeObserverOptions,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::document::RenderingUpdateReason;
-use crate::dom::domrectreadonly::DOMRectReadOnly;
-use crate::dom::element::Element;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::resizeobserverentry::ResizeObserverEntry;
-use crate::dom::resizeobserversize::{ResizeObserverSize, ResizeObserverSizeImpl};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::document::RenderingUpdateReason;
+use crate::script::dom::domrectreadonly::DOMRectReadOnly;
+use crate::script::dom::element::Element;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::resizeobserverentry::ResizeObserverEntry;
+use crate::script::dom::resizeobserversize::{ResizeObserverSize, ResizeObserverSizeImpl};
+use crate::script::dom::window::Window;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// <https://drafts.csswg.org/resize-observer/#calculate-depth-for-node>
 #[derive(Debug, Default, PartialEq, PartialOrd)]
@@ -272,7 +272,7 @@ fn create_and_populate_a_resizeobserverentry(
     )
 }
 
-impl ResizeObserverMethods<crate::DomTypeHolder> for ResizeObserver {
+impl ResizeObserverMethods<crate::script::DomTypeHolder> for ResizeObserver {
     /// <https://drafts.csswg.org/resize-observer/#dom-resizeobserver-resizeobserver>
     fn Constructor(
         cx: &mut JSContext,
@@ -464,4 +464,7 @@ fn calculate_box_size(
     }
 }
 
-impl script_bindings::callback::OwnerWindow<crate::DomTypeHolder> for ResizeObserver {}
+impl crate::script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder>
+    for ResizeObserver
+{
+}

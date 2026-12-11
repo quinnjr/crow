@@ -2,36 +2,36 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::generic_channel::GenericSender;
-use servo_bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
-use servo_bluetooth_traits::{BluetoothRequest, BluetoothResponse, GATTType};
 
-use crate::dom::bindings::buffer_source::get_buffer_source_copy;
-use crate::dom::bindings::codegen::Bindings::BluetoothCharacteristicPropertiesBinding::BluetoothCharacteristicPropertiesMethods;
-use crate::dom::bindings::codegen::Bindings::BluetoothRemoteGATTCharacteristicBinding::BluetoothRemoteGATTCharacteristicMethods;
-use crate::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;
-use crate::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServiceBinding::BluetoothRemoteGATTServiceMethods;
-use crate::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
-use crate::dom::bindings::error::Error::{
+use crate::base::generic_channel::GenericSender;
+use crate::bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
+use crate::bluetooth_traits::{BluetoothRequest, BluetoothResponse, GATTType};
+use crate::script::dom::bindings::buffer_source::get_buffer_source_copy;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothCharacteristicPropertiesBinding::BluetoothCharacteristicPropertiesMethods;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTCharacteristicBinding::BluetoothRemoteGATTCharacteristicMethods;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServerMethods;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServiceBinding::BluetoothRemoteGATTServiceMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
+use crate::script::dom::bindings::error::Error::{
     self, InvalidModification, Network, NotSupported, Security,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::{ByteString, DOMString};
-use crate::dom::bluetooth::{AsyncBluetoothListener, get_gatt_children, response_async};
-use crate::dom::bluetoothcharacteristicproperties::BluetoothCharacteristicProperties;
-use crate::dom::bluetoothremotegattservice::BluetoothRemoteGATTService;
-use crate::dom::bluetoothuuid::{BluetoothDescriptorUUID, BluetoothUUID};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::{ByteString, DOMString};
+use crate::script::dom::bluetooth::{AsyncBluetoothListener, get_gatt_children, response_async};
+use crate::script::dom::bluetoothcharacteristicproperties::BluetoothCharacteristicProperties;
+use crate::script::dom::bluetoothremotegattservice::BluetoothRemoteGATTService;
+use crate::script::dom::bluetoothuuid::{BluetoothDescriptorUUID, BluetoothUUID};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 // Maximum length of an attribute value.
 // https://www.bluetooth.org/DocMan/handlers/DownloadDoc.ashx?doc_id=286439 (Vol. 3, page 2169)
@@ -94,7 +94,7 @@ impl BluetoothRemoteGATTCharacteristic {
     }
 }
 
-impl BluetoothRemoteGATTCharacteristicMethods<crate::DomTypeHolder>
+impl BluetoothRemoteGATTCharacteristicMethods<crate::script::DomTypeHolder>
     for BluetoothRemoteGATTCharacteristic
 {
     /// <https://webbluetoothcg.github.io/web-bluetooth/#dom-bluetoothremotegattcharacteristic-properties>

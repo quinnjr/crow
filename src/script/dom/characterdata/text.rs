@@ -2,24 +2,24 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::html::htmlslotelement::{HTMLSlotElement, Slottable};
-use crate::dom::node::Node;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlslotelement::{HTMLSlotElement, Slottable};
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
 
 /// An HTML text node.
 #[dom_struct]
@@ -57,7 +57,7 @@ impl Text {
     }
 }
 
-impl TextMethods<crate::DomTypeHolder> for Text {
+impl TextMethods<crate::script::DomTypeHolder> for Text {
     /// <https://dom.spec.whatwg.org/#dom-text-text>
     fn Constructor(
         cx: &mut js::context::JSContext,

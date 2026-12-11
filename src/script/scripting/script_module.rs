@@ -16,7 +16,6 @@ use std::sync::Arc;
 use bytes::{Bytes, BytesMut};
 use encoding_rs::UTF_8;
 use headers::{HeaderMapExt, ReferrerPolicy as ReferrerPolicyHeader};
-use hyper_serde::Serde;
 use js::context::JSContext;
 use js::conversions::{ToJSValConvertible, jsstr_to_string};
 use js::gc::{HandleObject, MutableHandleValue};
@@ -36,49 +35,52 @@ use js::rust::wrappers2::{
 };
 use js::rust::{Handle, HandleValue, ToString, transform_str_to_source_text};
 use mime::Mime;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::mime_classifier::MimeClassifier;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
+
+use crate::config::pref;
+use crate::hyper_serde::Serde;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::mime_classifier::MimeClassifier;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
     CredentialsMode, Destination, ParserMetadata, Referrer, RequestBuilder, RequestClient,
     RequestId, RequestMode,
 };
-use net_traits::{FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::DomObject;
-use servo_config::pref;
-use servo_url::ServoUrl;
-
-use crate::dom::bindings::codegen::Bindings::CSSStyleSheetBinding::{
+use crate::net_traits::{
+    FetchMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
+use crate::script::dom::bindings::codegen::Bindings::CSSStyleSheetBinding::{
     CSSStyleSheetInit, CSSStyleSheetMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::MediaListOrString;
-use crate::dom::bindings::error::{ErrorToJsval, throw_dom_exception};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::css::cssstylesheet::CSSStyleSheet;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlscriptelement::substitute_with_local_script;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::promisenativehandler::Callback;
-use crate::dom::types::{
+use crate::script::dom::bindings::codegen::UnionTypes::MediaListOrString;
+use crate::script::dom::bindings::error::{ErrorToJsval, throw_dom_exception};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::css::cssstylesheet::CSSStyleSheet;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlscriptelement::substitute_with_local_script;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::promisenativehandler::Callback;
+use crate::script::dom::types::{
     DedicatedWorkerGlobalScope, SharedWorkerGlobalScope, WorkerGlobalScope, WorkletGlobalScope,
 };
-use crate::dom::window::Window;
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::IntroductionType;
-use crate::scripting::fetching_options::{BaseScript, ScriptFetchOptions};
-use crate::scripting::import_map::{ImportMap, ReferringScript};
-use crate::scripting::module_loading::{
+use crate::script::dom::window::Window;
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::IntroductionType;
+use crate::script::scripting::fetching_options::{BaseScript, ScriptFetchOptions};
+use crate::script::scripting::import_map::{ImportMap, ReferringScript};
+use crate::script::scripting::module_loading::{
     LoadState, host_load_imported_module, load_requested_modules,
 };
-use crate::scripting::script_execution::{ScriptOptions, fill_compile_options};
-use crate::tasks::task::NonSendTaskBox;
-use crate::unminify::{ScriptSource, unminify_js};
+use crate::script::scripting::script_execution::{ScriptOptions, fill_compile_options};
+use crate::script::tasks::task::NonSendTaskBox;
+use crate::script::unminify::{ScriptSource, unminify_js};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::DomObject;
+use crate::url::ServoUrl;
 
 #[derive(JSTraceable)]
 pub(crate) struct ModuleObject(RootedTraceableBox<Heap<*mut JSObject>>);

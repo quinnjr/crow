@@ -13,7 +13,6 @@ use log::{debug, error, warn};
 use read_fonts::FileRef::{Collection, Font as OHOS_Font};
 use read_fonts::{FileRef, FontRef, TableProvider};
 use serde::{Deserialize, Serialize};
-use servo_base::text::UnicodeBlockMethod;
 use skrifa::{GlyphId, MetadataProvider};
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
@@ -21,10 +20,11 @@ use style::values::computed::{
     FontStyle as StyleFontStyle, FontWeight as StyleFontWeight, FontWidth as StyleFontWidth,
 };
 
-use crate::platform::freetype::ohos::font_cache::{
+use crate::base::text::UnicodeBlockMethod;
+use crate::fonts::platform::freetype::ohos::font_cache::{
     font_file_cached_on_disk, read_from_disk, serialize_and_write_to_disk_wrapper,
 };
-use crate::{
+use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontIdentifier, FontTemplate,
     FontTemplateDescriptor, LocalFontIdentifier, LowercaseFontFamilyName,
 };
@@ -205,7 +205,7 @@ fn detect_hos_font_unicode_range(font: &FontRef) -> UnicodeBlockSet {
 
 /// This function generates list of `FontFamily` based on font files with the extension `.otf`, `.ttc`, or `.otf`.
 /// If a font file's extension is .ttc, then all the font within it will be processed one by one.
-#[servo_tracing::instrument(skip_all)]
+#[crow_macros::instrument(skip_all)]
 fn get_system_font_families(font_files: Vec<PathBuf>) -> Vec<FontFamily> {
     let mut families: HashMap<String, Vec<Font>> = HashMap::new();
 
@@ -447,7 +447,7 @@ pub(crate) fn for_each_local_font_face<F>(_faces: LocalFontFaces, callback: F)
 where
     F: FnMut(Vec<String>, FontTemplate, Vec<String>),
 {
-    crate::platform::freetype::for_each_local_font_face_in_name_tables(callback)
+    crate::fonts::platform::freetype::for_each_local_font_face_in_name_tables(callback)
 }
 
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)

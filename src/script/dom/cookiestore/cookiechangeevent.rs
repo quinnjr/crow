@@ -2,26 +2,26 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::CookieChangeEventBinding::{
+use crate::script::dom::bindings::codegen::Bindings::CookieChangeEventBinding::{
     CookieChangeEventInit, CookieChangeEventMethods,
 };
-use crate::dom::bindings::codegen::Bindings::CookieStoreBinding::CookieListItem;
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::event::Event;
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::CookieStoreBinding::CookieListItem;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::event::Event;
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// <https://cookiestore.spec.whatwg.org/#cookiechangeevent>
 #[dom_struct]
@@ -67,7 +67,7 @@ impl CookieChangeEvent {
     }
 }
 
-impl CookieChangeEventMethods<crate::DomTypeHolder> for CookieChangeEvent {
+impl CookieChangeEventMethods<crate::script::DomTypeHolder> for CookieChangeEvent {
     /// <https://cookiestore.spec.whatwg.org/#dom-cookiechangeevent-cookiechangeevent>
     fn Constructor(
         cx: &mut JSContext,

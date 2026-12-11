@@ -7,31 +7,8 @@
 # The crates whose unit tests live in the crate itself, one per line. Other
 # unit tests are in `tests/unit/<name>`, in a crate called `<name>_tests`.
 # Read by scripts/test-unit.sh and scripts/test-unit.ps1.
-servo-background-hang-monitor
-servo-base
-servo-constellation
-servo-devtools
-servo-fonts
-servo-hyper-serde
-servo-layout
-servo-layout-api
 crow
-servo-metrics
-servo-media-gstreamer
-servo-net
-servo-net-traits
-servo-paint
-servo-paint-api
-servo-pixels
-servo-script-traits
-servo-script-bindings
+crow-chrome
 selectors
-servo-config
-servo-url
-servo-storage
-servo-storage-traits
-servo-xpath
-servo-deny-public-fields
-servo-dom-struct
-servo-webvtt
-servo-webgl
+crow-extensions
+crow-macros

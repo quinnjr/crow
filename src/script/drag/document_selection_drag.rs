@@ -5,17 +5,17 @@
 use std::cmp::Ordering;
 
 use js::context::{JSContext, NoGC};
-use layout_api::SegmentGranularity;
 use rustc_hash::FxHashMap;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::{Dom, DomRoot};
 use style::values::computed::UserSelect;
 
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::selection::UsedUserSelect;
-use crate::dom::selection_range::{RootedSelectionBoundary, SelectionRange};
-use crate::dom::{Document, Element, Node};
+use crate::layout_api::SegmentGranularity;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::selection::UsedUserSelect;
+use crate::script::dom::selection_range::{RootedSelectionBoundary, SelectionRange};
+use crate::script::dom::{Document, Element, Node};
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 /// Information stored when the start of the drag was triggered via double or triple
 /// click which highlighted a segment of text.

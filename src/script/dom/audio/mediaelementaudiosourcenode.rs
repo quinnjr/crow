@@ -4,25 +4,25 @@
 
 use std::sync::mpsc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::media_element_source_node::MediaElementSourceNodeMessage;
 
-use crate::dom::audio::audiocontext::AudioContext;
-use crate::dom::audio::audionode::AudioNode;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::MediaElementAudioSourceNodeBinding::{
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::media_element_source_node::MediaElementSourceNodeMessage;
+use crate::script::dom::audio::audiocontext::AudioContext;
+use crate::script::dom::audio::audionode::AudioNode;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::MediaElementAudioSourceNodeBinding::{
     MediaElementAudioSourceNodeMethods, MediaElementAudioSourceOptions,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::html::htmlmediaelement::HTMLMediaElement;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct MediaElementAudioSourceNode {
@@ -44,7 +44,9 @@ impl MediaElementAudioSourceNode {
     }
 }
 
-impl MediaElementAudioSourceNodeMethods<crate::DomTypeHolder> for MediaElementAudioSourceNode {
+impl MediaElementAudioSourceNodeMethods<crate::script::DomTypeHolder>
+    for MediaElementAudioSourceNode
+{
     /// <https://webaudio.github.io/web-audio-api/#dom-mediaelementaudiosourcenode-mediaelementaudiosourcenode>
     fn Constructor(
         cx: &mut JSContext,

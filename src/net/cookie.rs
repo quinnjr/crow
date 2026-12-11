@@ -10,10 +10,8 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use std::time::SystemTime;
 
 use cookie::Cookie;
+use crow_macros::MallocSizeOf;
 use log::{Level, debug, log_enabled};
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::pub_domains::is_pub_domain;
-use net_traits::{CookieSource, ends_with_ignore_ascii_case};
 use nom::branch::alt;
 use nom::bytes::complete::{tag, tag_no_case, take, take_while_m_n};
 use nom::combinator::{opt, recognize, value};
@@ -21,8 +19,11 @@ use nom::multi::{many0, many1, separated_list1};
 use nom::sequence::{delimited, preceded, terminated};
 use nom::{IResult, Parser};
 use serde::{Deserialize, Serialize};
-use servo_url::ServoUrl;
 use time::{Date, Duration, Month, OffsetDateTime, Time};
+
+use crate::net_traits::pub_domains::is_pub_domain;
+use crate::net_traits::{CookieSource, ends_with_ignore_ascii_case};
+use crate::url::ServoUrl;
 
 /// A stored cookie that wraps the definition in cookie-rs. This is used to implement
 /// various behaviours defined in the spec that rely on an associated request URL,
@@ -30,8 +31,8 @@ use time::{Date, Duration, Month, OffsetDateTime, Time};
 #[derive(Clone, Debug, Deserialize, Serialize, MallocSizeOf)]
 pub struct ServoCookie {
     #[serde(
-        deserialize_with = "hyper_serde::deserialize",
-        serialize_with = "hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub cookie: Cookie<'static>,
     pub host_only: bool,

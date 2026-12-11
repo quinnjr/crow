@@ -6,19 +6,19 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use app_units::Au;
-use servo_base::id::ScrollTreeNodeId;
 use style::values::computed::TextDecorationLine;
 
-use crate::display_list::{
+use crate::base::id::ScrollTreeNodeId;
+use crate::layout::display_list::{
     ClipId, ContainerTimingRootChain, ContainerTimingRoots, FragmentTextDecoration,
     StackingContext, StackingContextFragments, resolve_underline_offset,
 };
-use crate::fragment_tree::{
+use crate::layout::fragment_tree::{
     BoxFragment, BoxFragmentWithStyle, Fragment, FragmentFlags, IFrameFragment, ImageFragment,
     PositioningFragment, Tag, TextFragment,
 };
-use crate::geom::{PhysicalPoint, PhysicalRect};
-use crate::style_ext::ComputedValuesExt;
+use crate::layout::geom::{PhysicalPoint, PhysicalRect};
+use crate::layout::style_ext::ComputedValuesExt;
 
 pub(crate) struct PaintTraversal<'a, Handler: PaintTraversalHandler> {
     handler: &'a mut Handler,

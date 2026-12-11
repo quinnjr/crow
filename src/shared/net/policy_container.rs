@@ -5,10 +5,10 @@
 use std::sync::Arc;
 
 use content_security_policy::CspList;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
-use crate::ReferrerPolicy;
+use crate::net_traits::ReferrerPolicy;
 
 /// When a policy container is associated with a request, it has an additional state of "Client". As
 /// per the spec:

@@ -10,43 +10,43 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::Sender;
-#[cfg(feature = "devtools")]
-use devtools_traits::ScriptToDevtoolsControlMsg;
-use dom_struct::dom_struct;
-use embedder_traits::ScriptToEmbedderChan;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use net_traits::ResourceThreads;
-use net_traits::image_cache::ImageCache;
-use net_traits::request::UpgradeInsecureNavigations;
-use profile_traits::{mem, time};
-use script_bindings::cell::DomRefCell;
-use script_traits::Painter;
-#[cfg(feature = "devtools")]
-use servo_base::generic_channel::GenericCallback;
-use servo_base::id::PipelineId;
-use servo_constellation_traits::ScriptToConstellationSender;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
 use stylo_atoms::Atom;
 
-use crate::dom::Window;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::trace::{CustomTraceable, HashMapTracedValues};
-use crate::dom::bindings::utils::define_all_exposed_interfaces;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel::GenericCallback;
+use crate::base::id::PipelineId;
+use crate::constellation_traits::ScriptToConstellationSender;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::embedder_traits::ScriptToEmbedderChan;
+use crate::net_traits::ResourceThreads;
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::request::{NetworkPartitionKey, UpgradeInsecureNavigations};
+use crate::profile_traits::{mem, time};
+use crate::script::dom::Window;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::trace::{CustomTraceable, HashMapTracedValues};
+use crate::script::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
 #[cfg(feature = "testbinding")]
-use crate::dom::testworkletglobalscope::TestWorkletGlobalScope;
+use crate::script::dom::testworkletglobalscope::TestWorkletGlobalScope;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::worklet::WorkletExecutor;
-use crate::messaging::MainThreadScriptMsg;
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::job_queue_microtask_checkpoint;
-use crate::scripting::script_module::{ModuleRequest, ModuleStatus};
-use crate::tasks::task::TaskCanceller;
-use crate::tasks::task_manager::TaskManager;
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::worklet::WorkletExecutor;
+use crate::script::messaging::MainThreadScriptMsg;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::job_queue_microtask_checkpoint;
+use crate::script::scripting::script_module::{ModuleRequest, ModuleStatus};
+use crate::script::tasks::task::TaskCanceller;
+use crate::script::tasks::task_manager::TaskManager;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_traits::Painter;
+use crate::storage_traits::StorageThreads;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 #[dom_struct]
 /// <https://drafts.css-houdini.org/worklets/#workletglobalscope>
@@ -79,6 +79,10 @@ pub(crate) struct WorkletGlobalScope {
     /// <https://html.spec.whatwg.org/multipage/#concept-settings-object-module-map>
     #[ignore_malloc_size_of = "mozjs"]
     module_map: DomRefCell<HashMapTracedValues<ModuleRequest, ModuleStatus>>,
+
+    /// The site of the top-level document of the window that owns this worklet.
+    #[no_trace]
+    network_partition_key: DomRefCell<NetworkPartitionKey>,
 }
 
 impl WorkletGlobalScope {
@@ -166,7 +170,16 @@ impl WorkletGlobalScope {
             origin: MutableOrigin::new(ImmutableOrigin::new_opaque()),
             closing,
             module_map: Default::default(),
+            network_partition_key: Default::default(),
         }
+    }
+
+    pub(crate) fn network_partition_key(&self) -> NetworkPartitionKey {
+        self.network_partition_key.borrow().clone()
+    }
+
+    pub(crate) fn set_network_partition_key(&self, network_partition_key: NetworkPartitionKey) {
+        *self.network_partition_key.borrow_mut() = network_partition_key;
     }
 
     pub(crate) fn module_map(

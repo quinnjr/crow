@@ -11,22 +11,22 @@ use p384::NistP384;
 use p384::ecdh::diffie_hellman as p384_diffie_hellman;
 use p521::NistP521;
 use p521::ecdh::diffie_hellman as p521_diffie_hellman;
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
+
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
     CryptoKeyPair, KeyType, KeyUsage,
 };
-use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
-use script_bindings::error::Error;
-use script_bindings::root::DomRoot;
-use script_bindings::trace::RootedTraceableBox;
-
-use crate::cryptokey::{CryptoKey, Handle};
-use crate::subtlecrypto::ec_common::EcAlgorithm;
-use crate::subtlecrypto::{
+use crate::script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle};
+use crate::script_webcrypto::subtlecrypto::ec_common::EcAlgorithm;
+use crate::script_webcrypto::subtlecrypto::{
     EcKeyGenParams, EcKeyImportParams, EcdhKeyDeriveParams, ExportedKey,
     KeyAlgorithmAndDerivatives, NAMED_CURVE_P256, NAMED_CURVE_P384, NAMED_CURVE_P521, ec_common,
     truncate_bit_sequence,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#ecdh-operations-generate-key>
 pub(crate) fn generate_key<D: Equivalence>(

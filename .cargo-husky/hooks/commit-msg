@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
+# Installed into .git/hooks by cargo-husky (see CONTRIBUTING.md, "Git hooks").
+
+# Checks the commit message: a DCO Signed-off-by line, and Conventional
+# Commits as configured in commitlint.config.mjs (the same check CI runs).
+
+set -euo pipefail
+
+msg_file="$1"
+root="$(git rev-parse --show-toplevel)"
+
+if ! grep -qE '^Signed-off-by: .+ <.+>$' "$msg_file"; then
+    echo "error: the commit message has no Signed-off-by line. Commit with \`git commit -s\`." >&2
+    exit 1
+fi
+
+if [[ ! -f "$root/commitlint.config.mjs" ]]; then
+    exit 0
+fi
+if ! command -v npx >/dev/null 2>&1; then
+    echo "warning: npx not found, skipping commitlint. CI still checks commit messages." >&2
+    exit 0
+fi
+npx --yes -p @commitlint/cli@21 -p @commitlint/config-conventional@21 \
+    commitlint --config "$root/commitlint.config.mjs" --edit "$msg_file"

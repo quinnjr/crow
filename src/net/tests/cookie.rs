@@ -4,10 +4,10 @@
 
 use std::time::{Duration, SystemTime};
 
-use net::cookie::ServoCookie;
-use net::cookie_storage::CookieStorage;
-use net_traits::CookieSource;
-use servo_url::ServoUrl;
+use crow::net::cookie::ServoCookie;
+use crow::net::cookie_storage::CookieStorage;
+use crow::net_traits::CookieSource;
+use crow::url::ServoUrl;
 use time::macros::datetime;
 
 #[test]
@@ -54,18 +54,18 @@ fn test_path_match() {
 
 #[test]
 fn test_default_path() {
-    assert_eq!(&*ServoCookie::default_path("/foo/bar/baz/"), "/foo/bar/baz");
-    assert_eq!(&*ServoCookie::default_path("/foo/bar/baz"), "/foo/bar");
-    assert_eq!(&*ServoCookie::default_path("/foo/"), "/foo");
-    assert_eq!(&*ServoCookie::default_path("/foo"), "/");
-    assert_eq!(&*ServoCookie::default_path("/"), "/");
-    assert_eq!(&*ServoCookie::default_path(""), "/");
-    assert_eq!(&*ServoCookie::default_path("foo"), "/");
+    assert_eq!(ServoCookie::default_path("/foo/bar/baz/"), "/foo/bar/baz");
+    assert_eq!(ServoCookie::default_path("/foo/bar/baz"), "/foo/bar");
+    assert_eq!(ServoCookie::default_path("/foo/"), "/foo");
+    assert_eq!(ServoCookie::default_path("/foo"), "/");
+    assert_eq!(ServoCookie::default_path("/"), "/");
+    assert_eq!(ServoCookie::default_path(""), "/");
+    assert_eq!(ServoCookie::default_path("foo"), "/");
 }
 
 #[test]
 fn fn_cookie_constructor() {
-    use net_traits::CookieSource;
+    use crow::net_traits::CookieSource;
 
     let url = &ServoUrl::parse("http://example.com/foo").unwrap();
 
@@ -266,12 +266,12 @@ fn test_insecure_cookies_cannot_evict_secure_cookie() {
     let mut storage = CookieStorage::new(5);
     let secure_url = ServoUrl::parse("https://home.example.org:8888/cookie-parser?0001").unwrap();
     let source = CookieSource::HTTP;
-    let mut cookies = Vec::new();
-
-    cookies.push(cookie::Cookie::parse("foo=bar; Secure; Domain=home.example.org").unwrap());
-    cookies.push(cookie::Cookie::parse("foo2=bar; Secure; Domain=.example.org").unwrap());
-    cookies.push(cookie::Cookie::parse("foo3=bar; Secure; Path=/foo").unwrap());
-    cookies.push(cookie::Cookie::parse("foo4=bar; Secure; Path=/foo/bar").unwrap());
+    let cookies = vec![
+        cookie::Cookie::parse("foo=bar; Secure; Domain=home.example.org").unwrap(),
+        cookie::Cookie::parse("foo2=bar; Secure; Domain=.example.org").unwrap(),
+        cookie::Cookie::parse("foo3=bar; Secure; Path=/foo").unwrap(),
+        cookie::Cookie::parse("foo4=bar; Secure; Path=/foo/bar").unwrap(),
+    ];
 
     for bare_cookie in cookies {
         let cookie = ServoCookie::new_wrapped(bare_cookie, &secure_url, source).unwrap();
@@ -321,12 +321,12 @@ fn test_secure_cookies_eviction() {
     let mut storage = CookieStorage::new(5);
     let url = ServoUrl::parse("https://home.example.org:8888/cookie-parser?0001").unwrap();
     let source = CookieSource::HTTP;
-    let mut cookies = Vec::new();
-
-    cookies.push(cookie::Cookie::parse("foo=bar; Secure; Domain=home.example.org").unwrap());
-    cookies.push(cookie::Cookie::parse("foo2=bar; Secure; Domain=.example.org").unwrap());
-    cookies.push(cookie::Cookie::parse("foo3=bar; Secure; Path=/foo").unwrap());
-    cookies.push(cookie::Cookie::parse("foo4=bar; Secure; Path=/foo/bar").unwrap());
+    let cookies = vec![
+        cookie::Cookie::parse("foo=bar; Secure; Domain=home.example.org").unwrap(),
+        cookie::Cookie::parse("foo2=bar; Secure; Domain=.example.org").unwrap(),
+        cookie::Cookie::parse("foo3=bar; Secure; Path=/foo").unwrap(),
+        cookie::Cookie::parse("foo4=bar; Secure; Path=/foo/bar").unwrap(),
+    ];
 
     for bare_cookie in cookies {
         let cookie = ServoCookie::new_wrapped(bare_cookie, &url, source).unwrap();
@@ -363,12 +363,12 @@ fn test_secure_cookies_eviction_non_http_source() {
     let mut storage = CookieStorage::new(5);
     let url = ServoUrl::parse("https://home.example.org:8888/cookie-parser?0001").unwrap();
     let source = CookieSource::NonHTTP;
-    let mut cookies = Vec::new();
-
-    cookies.push(cookie::Cookie::parse("foo=bar; Secure; Domain=home.example.org").unwrap());
-    cookies.push(cookie::Cookie::parse("foo2=bar; Secure; Domain=.example.org").unwrap());
-    cookies.push(cookie::Cookie::parse("foo3=bar; Secure; Path=/foo").unwrap());
-    cookies.push(cookie::Cookie::parse("foo4=bar; Secure; Path=/foo/bar").unwrap());
+    let cookies = vec![
+        cookie::Cookie::parse("foo=bar; Secure; Domain=home.example.org").unwrap(),
+        cookie::Cookie::parse("foo2=bar; Secure; Domain=.example.org").unwrap(),
+        cookie::Cookie::parse("foo3=bar; Secure; Path=/foo").unwrap(),
+        cookie::Cookie::parse("foo4=bar; Secure; Path=/foo/bar").unwrap(),
+    ];
 
     for bare_cookie in cookies {
         let cookie = ServoCookie::new_wrapped(bare_cookie, &url, source).unwrap();
@@ -417,9 +417,7 @@ fn add_retrieve_cookies(
 
     // Get cookies for the test location
     let url = ServoUrl::parse(final_location).unwrap();
-    storage
-        .cookies_for_url(&url, source)
-        .unwrap_or(String::new())
+    storage.cookies_for_url(&url, source).unwrap_or_default()
 }
 
 #[test]

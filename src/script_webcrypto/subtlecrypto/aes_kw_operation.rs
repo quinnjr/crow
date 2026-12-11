@@ -4,16 +4,18 @@
 
 use aes_kw::{KeyInit, KwAes128, KwAes192, KwAes256};
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::KeyUsage;
-use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
-use script_bindings::error::Error;
-use script_bindings::root::DomRoot;
 use zeroize::Zeroizing;
 
-use crate::cryptokey::{CryptoKey, Handle};
-use crate::subtlecrypto::aes_common::AesAlgorithm;
-use crate::subtlecrypto::{AesDerivedKeyParams, AesKeyGenParams, ExportedKey, aes_common};
-use crate::traits::Equivalence;
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::KeyUsage;
+use crate::script_bindings::codegen::GenericBindings::SubtleCryptoBinding::KeyFormat;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::root::DomRoot;
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle};
+use crate::script_webcrypto::subtlecrypto::aes_common::AesAlgorithm;
+use crate::script_webcrypto::subtlecrypto::{
+    AesDerivedKeyParams, AesKeyGenParams, ExportedKey, aes_common,
+};
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://w3c.github.io/webcrypto/#aes-kw-operations-wrap-key>
 pub(crate) fn wrap_key<D: Equivalence>(

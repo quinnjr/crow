@@ -2,27 +2,27 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::rust::HandleValue;
-use script_bindings::callback::TracedCallback;
-use script_bindings::reflector::{DomObject, Reflector, reflect_dom_object};
 use strum::AsRefStr;
 
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::TrustedTypePolicyBinding::TrustedTypePolicyMethods;
-use crate::dom::bindings::codegen::Bindings::TrustedTypePolicyFactoryBinding::{
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::TrustedTypePolicyBinding::TrustedTypePolicyMethods;
+use crate::script::dom::bindings::codegen::Bindings::TrustedTypePolicyFactoryBinding::{
     CreateHTMLCallback, CreateScriptCallback, CreateScriptURLCallback, TrustedTypePolicyOptions,
 };
-use crate::dom::bindings::codegen::UnionTypes::TrustedHTMLOrTrustedScriptOrTrustedScriptURLOrString as TrustedTypeOrString;
-use crate::dom::bindings::error::Error::Type;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::trustedtypes::trustedhtml::TrustedHTML;
-use crate::dom::trustedtypes::trustedscript::TrustedScript;
-use crate::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrTrustedScriptOrTrustedScriptURLOrString as TrustedTypeOrString;
+use crate::script::dom::bindings::error::Error::Type;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
+use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
+use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script_bindings::callback::TracedCallback;
+use crate::script_bindings::reflector::{DomObject, Reflector, reflect_dom_object};
 
 #[dom_struct]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
@@ -184,7 +184,7 @@ impl TrustedTypePolicy {
     }
 }
 
-impl TrustedTypePolicyMethods<crate::DomTypeHolder> for TrustedTypePolicy {
+impl TrustedTypePolicyMethods<crate::script::DomTypeHolder> for TrustedTypePolicy {
     /// <https://www.w3.org/TR/trusted-types/#dom-trustedtypepolicy-name>
     fn Name(&self) -> DOMString {
         DOMString::from(&*self.name)

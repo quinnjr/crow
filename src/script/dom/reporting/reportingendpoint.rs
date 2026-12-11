@@ -5,31 +5,33 @@
 use std::collections::HashMap;
 
 use bytes::Bytes;
+use crow_macros::MallocSizeOf;
 use headers::{ContentType, HeaderMapExt};
 use http::HeaderMap;
-use hyper_serde::Serde;
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::request::{
+use serde::Serialize;
+
+use crate::hyper_serde::Serde;
+use crate::net_traits::request::{
     CredentialsMode, Destination, RequestBody, RequestId, RequestMode,
     create_request_body_with_content,
 };
-use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
-use script_bindings::str::DOMString;
-use serde::Serialize;
-use servo_url::{ImmutableOrigin, ServoUrl};
-
-use crate::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
-use crate::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
-use crate::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::SecurityPolicyViolationEventDisposition;
-use crate::dom::csp::Violation;
-use crate::dom::csppolicyviolationreport::serialize_disposition;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request_with_claim};
-use crate::fetch::network_listener::{
+use crate::net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
+use crate::script::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
+use crate::script::dom::bindings::codegen::Bindings::ReportingObserverBinding::Report;
+use crate::script::dom::bindings::codegen::Bindings::SecurityPolicyViolationEventBinding::SecurityPolicyViolationEventDisposition;
+use crate::script::dom::csp::Violation;
+use crate::script::dom::csppolicyviolationreport::serialize_disposition;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::fetch::fetch::{
+    RequestWithGlobalScope, create_a_potential_cors_request_with_claim,
+};
+use crate::script::fetch::network_listener::{
     FetchResponseListener, ResourceTimingListener, submit_timing,
 };
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::str::DOMString;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// <https://w3c.github.io/reporting/#endpoint>
 #[derive(Clone, Eq, Hash, MallocSizeOf, PartialEq)]

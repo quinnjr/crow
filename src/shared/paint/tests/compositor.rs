@@ -4,12 +4,12 @@
 
 use std::cell::Cell;
 
-use euclid::Size2D;
-use paint_api::display_list::{
+use crow::base::id::ScrollTreeNodeId;
+use crow::paint_api::display_list::{
     AxesScrollSensitivity, ScrollTree, ScrollType, ScrollableNodeInfo, SpatialTreeNodeInfo,
     TouchAction,
 };
-use servo_base::id::ScrollTreeNodeId;
+use euclid::Size2D;
 use webrender_api::units::LayoutVector2D;
 use webrender_api::{ExternalScrollId, PipelineId, ScrollLocation};
 
@@ -92,7 +92,7 @@ fn test_scroll_tree_simple_scroll_chaining() {
     let pipeline_id = PipelineId(0, 0);
     let (parent_id, parent_external_id) = add_mock_scroll_node(&mut scroll_tree);
 
-    let unscrollable_external_id = ExternalScrollId(100 as u64, pipeline_id);
+    let unscrollable_external_id = ExternalScrollId(100_u64, pipeline_id);
     let unscrollable_child_id = scroll_tree.add_scroll_tree_node(
         Some(parent_id),
         SpatialTreeNodeInfo::Scroll(ScrollableNodeInfo {

@@ -4,16 +4,16 @@
 
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::bindings::codegen::Bindings::HTMLAnchorElementBinding::HTMLAnchorElementMethods;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::selection::Selection;
+use crate::script::dom::bindings::codegen::Bindings::HTMLAnchorElementBinding::HTMLAnchorElementMethods;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::selection::Selection;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-createlink-command>
 pub(crate) fn execute_createlink_command(

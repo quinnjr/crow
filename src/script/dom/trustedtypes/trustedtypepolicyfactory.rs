@@ -3,36 +3,36 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, QualName, local_name, ns};
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::NullValue;
 use js::rust::HandleValue;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::TrustedTypePolicyFactoryBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::TrustedTypePolicyFactoryBinding::{
     TrustedTypePolicyFactoryMethods, TrustedTypePolicyOptions,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::Bindings::WorkerGlobalScopeBinding::WorkerGlobalScopeMethods;
-use crate::dom::bindings::codegen::UnionTypes::TrustedHTMLOrTrustedScriptOrTrustedScriptURLOrString as TrustedTypeOrString;
-use crate::dom::bindings::conversions::root_from_handlevalue;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::csp::CspReporting;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::trustedtypes::trustedhtml::TrustedHTML;
-use crate::dom::trustedtypes::trustedscript::TrustedScript;
-use crate::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
-use crate::dom::trustedtypes::trustedtypepolicy::{TrustedType, TrustedTypePolicy};
-use crate::dom::types::WorkerGlobalScope;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkerGlobalScopeBinding::WorkerGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrTrustedScriptOrTrustedScriptURLOrString as TrustedTypeOrString;
+use crate::script::dom::bindings::conversions::root_from_handlevalue;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::csp::CspReporting;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
+use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
+use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script::dom::trustedtypes::trustedtypepolicy::{TrustedType, TrustedTypePolicy};
+use crate::script::dom::types::WorkerGlobalScope;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub struct TrustedTypePolicyFactory {
@@ -363,7 +363,7 @@ impl TrustedTypePolicyFactory {
     }
 }
 
-impl TrustedTypePolicyFactoryMethods<crate::DomTypeHolder> for TrustedTypePolicyFactory {
+impl TrustedTypePolicyFactoryMethods<crate::script::DomTypeHolder> for TrustedTypePolicyFactory {
     /// <https://www.w3.org/TR/trusted-types/#dom-trustedtypepolicyfactory-createpolicy>
     fn CreatePolicy(
         &self,

@@ -7,21 +7,23 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use app_units::Au;
 use bitflags::bitflags;
-use layout_api::{LayoutElement, LayoutNode, PseudoElementChain, combine_id_with_fragment_type};
-use malloc_size_of::malloc_size_of_is_0;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use num_derive::FromPrimitive;
 use num_traits::FromPrimitive;
-use script::layout_dom::ServoLayoutNode;
 use style::dom::OpaqueNode;
 use style::selector_parser::PseudoElement;
 use stylo_atoms::atom;
 use web_atoms::{LocalName, local_name, ns};
 
-use crate::dom::NodeExt;
-use crate::dom_traversal::NodeAndStyleInfo;
-use crate::fragment_tree::debug::PrintableRect;
-use crate::geom::{PhysicalPoint, PhysicalRect, PhysicalSize, SyncPhysicalRectAu};
+use crate::layout::dom::NodeExt;
+use crate::layout::dom_traversal::NodeAndStyleInfo;
+use crate::layout::fragment_tree::debug::PrintableRect;
+use crate::layout::geom::{PhysicalPoint, PhysicalRect, PhysicalSize, SyncPhysicalRectAu};
+use crate::layout_api::{
+    LayoutElement, LayoutNode, PseudoElementChain, combine_id_with_fragment_type,
+};
+use crate::malloc_size_of::malloc_size_of_is_0;
+use crate::script::layout_dom::ServoLayoutNode;
 
 /// The Container Timing attributes aren't static atoms, so intern them once.
 static CONTAINERTIMING_ATTRIBUTE: LazyLock<LocalName> =

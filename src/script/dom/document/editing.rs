@@ -5,42 +5,42 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use embedder_traits::{
-    ClipboardAction, EditingAction, EditingDirection, EditingMotion, EmbedderMsg, InputEventResult,
-    ModifySelection, MouseButton,
-};
 use js::context::{JSContext, NoGC};
 use keyboard_types::{
     Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey, ShortcutMatcher,
 };
-use layout_api::{QueryMsg, SegmentGranularity};
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
-use script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
-use script_bindings::codegen::GenericBindings::UIEventBinding::UIEventMethods as _;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
-use servo_base::generic_channel::GenericCallback;
 
-use crate::dom::clipboardevent::ClipboardEventType;
-use crate::dom::event::{EventBubbles, EventCancelable};
-use crate::dom::execcommand::execcommands::DocumentExecCommandSupport;
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::selection_range::{RootedSelectionBoundary, SelectionRange};
-use crate::dom::text_control::TextControlElement;
-use crate::dom::text_input::InputEventType;
-use crate::dom::types::{
+use crate::base::generic_channel::GenericCallback;
+use crate::embedder_traits::{
+    ClipboardAction, EditingAction, EditingDirection, EditingMotion, EmbedderMsg, InputEventResult,
+    ModifySelection, MouseButton,
+};
+use crate::layout_api::{QueryMsg, SegmentGranularity};
+use crate::script::dom::clipboardevent::ClipboardEventType;
+use crate::script::dom::event::{EventBubbles, EventCancelable};
+use crate::script::dom::execcommand::execcommands::DocumentExecCommandSupport;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::selection_range::{RootedSelectionBoundary, SelectionRange};
+use crate::script::dom::text_control::TextControlElement;
+use crate::script::dom::text_input::InputEventType;
+use crate::script::dom::types::{
     ClipboardEvent, DataTransfer, Event, EventTarget, HTMLInputElement, HTMLTextAreaElement,
     MouseEvent, UIEvent,
 };
-use crate::dom::{Document, Node, NodeTraits};
-use crate::drag::document_selection_drag::{
+use crate::script::dom::{Document, Node, NodeTraits};
+use crate::script::drag::document_selection_drag::{
     DocumentDragSegment, DocumentSelectionDragHandler, adjust_anchor_for_user_select,
 };
-use crate::drag::drag_data_store::{DragDataStore, Kind, Mode};
-use crate::drag::drag_gesture::{DragGesture, DragHandler};
+use crate::script::drag::drag_data_store::{DragDataStore, Kind, Mode};
+use crate::script::drag::drag_gesture::{DragGesture, DragHandler};
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
+use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::codegen::GenericBindings::UIEventBinding::UIEventMethods as _;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
 
 #[cfg(target_os = "macos")]
 pub(crate) const CMD_OR_CONTROL: Modifiers = Modifiers::META;
@@ -386,7 +386,7 @@ impl Document {
         cx: &mut JSContext,
         editing_action: &EditingAction,
     ) -> bool {
-        if !servo_config::pref!(dom_exec_command_enabled) {
+        if !crate::config::pref!(dom_exec_command_enabled) {
             return false;
         }
 

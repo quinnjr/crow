@@ -2,9 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow_macros::MallocSizeOf;
 use geom::{FlexAxis, MainStartCrossStart};
-use malloc_size_of_derive::MallocSizeOf;
-use script::layout_dom::ServoLayoutNode;
 use servo_arc::Arc as ServoArc;
 use style::context::SharedStyleContext;
 use style::logical_geometry::WritingMode;
@@ -15,16 +14,17 @@ use style::properties::longhands::flex_wrap::computed_value::T as FlexWrap;
 use style::values::computed::ContentDistribution;
 use style::values::specified::align::AlignFlags;
 
-use crate::PropagatedBoxTreeData;
-use crate::cell::ArcRefCell;
-use crate::construct_modern::{ModernContainerBuilder, ModernItemKind};
-use crate::context::LayoutContext;
-use crate::dom::{LayoutBox, WeakLayoutBox};
-use crate::dom_traversal::{NodeAndStyleInfo, NonReplacedContents};
-use crate::formatting_contexts::IndependentFormattingContext;
-use crate::fragment_tree::BaseFragmentInfo;
-use crate::layout_box_base::LayoutBoxBase;
-use crate::positioned::AbsolutelyPositionedBox;
+use crate::layout::PropagatedBoxTreeData;
+use crate::layout::cell::ArcRefCell;
+use crate::layout::construct_modern::{ModernContainerBuilder, ModernItemKind};
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{LayoutBox, WeakLayoutBox};
+use crate::layout::dom_traversal::{NodeAndStyleInfo, NonReplacedContents};
+use crate::layout::formatting_contexts::IndependentFormattingContext;
+use crate::layout::fragment_tree::BaseFragmentInfo;
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::positioned::AbsolutelyPositionedBox;
+use crate::script::layout_dom::ServoLayoutNode;
 
 mod geom;
 mod layout;

@@ -10,16 +10,8 @@ use app_units::{AU_PER_PX, Au};
 use clip::Clip;
 pub(crate) use clip::ClipId;
 use euclid::{Box2D, Point2D, Rect, Scale, SideOffsets2D, Size2D, UnknownUnit, Vector2D};
-use fonts::{FontMetrics, ShapedTextSlice};
 use gradient::WebRenderGradient;
-use layout_api::ReflowStatistics;
-use paint_api::display_list::{PaintDisplayListInfo, SpatialTreeNodeInfo};
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{PipelineId, ScrollTreeNodeId};
-use servo_config::opts::{DiagnosticsLogging, DiagnosticsLoggingOption};
-use servo_config::{pref, prefs};
-use servo_url::ServoUrl;
 use style::Zero;
 use style::color::{AbsoluteColor, ColorSpace};
 use style::computed_values::background_blend_mode::SingleComputedValue as BackgroundBlendMode;
@@ -54,21 +46,31 @@ use webrender_api::{
 };
 use wr::units::LayoutVector2D;
 
-use crate::context::{ImageResolver, ResolvedImage};
-use crate::display_list::background::BackgroundPainter;
-use crate::display_list::conversions::FilterToWebRender;
-pub(crate) use crate::display_list::conversions::ToWebRender;
-use crate::display_list::paint_traversal::{PaintTraversal, PaintTraversalHandler, TraversalState};
-use crate::fragment_tree::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{PipelineId, ScrollTreeNodeId};
+use crate::config::opts::{DiagnosticsLogging, DiagnosticsLoggingOption};
+use crate::config::{pref, prefs};
+use crate::fonts::{FontMetrics, ShapedTextSlice};
+use crate::layout::context::{ImageResolver, ResolvedImage};
+use crate::layout::display_list::background::BackgroundPainter;
+use crate::layout::display_list::conversions::FilterToWebRender;
+pub(crate) use crate::layout::display_list::conversions::ToWebRender;
+use crate::layout::display_list::paint_traversal::{
+    PaintTraversal, PaintTraversalHandler, TraversalState,
+};
+use crate::layout::fragment_tree::{
     BackgroundMode, BaseFragment, BoxFragment, BoxFragmentWithStyle,
     CumulativeContentRectCalculation, Fragment, FragmentFlags, FragmentStatus, FragmentTree,
     IFrameFragment, ImageFragment, PositioningFragment, SpecificLayoutInfo, Tag, TextFragment,
 };
-use crate::geom::{
+use crate::layout::geom::{
     AuOrAuto, LengthPercentageOrAuto, PhysicalPoint, PhysicalRect, PhysicalSides, PhysicalSize,
 };
-use crate::replaced::NaturalSizes;
-use crate::style_ext::{BorderStyleColor, ComputedValuesExt};
+use crate::layout::replaced::NaturalSizes;
+use crate::layout::style_ext::{BorderStyleColor, ComputedValuesExt};
+use crate::layout_api::ReflowStatistics;
+use crate::paint_api::display_list::{PaintDisplayListInfo, SpatialTreeNodeInfo};
+use crate::url::ServoUrl;
 
 mod background;
 mod clip;
@@ -234,7 +236,7 @@ impl DisplayListBuilder<'_> {
             .into_srgb_legacy()
         };
 
-        let _span = profile_traits::trace_span!("DisplayListBuilder::build").entered();
+        let _span = crate::profile_traits::trace_span!("DisplayListBuilder::build").entered();
         let mut builder = DisplayListBuilder {
             fragment_tree,
             current_reference_frame_scroll_node_id: paint_info.root_reference_frame_id,

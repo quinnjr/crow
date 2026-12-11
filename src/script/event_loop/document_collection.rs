@@ -5,17 +5,17 @@
 use std::collections::hash_map;
 
 use rustc_hash::{FxBuildHasher, FxHashMap};
-use servo_base::id::{BrowsingContextId, PipelineId};
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::document::Document;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::window::Window;
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::document::Document;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::window::Window;
 
-/// The collection of all [`Document`]s managed by the [`crate::event_loop::script_thread::ScriptThread`].
+/// The collection of all [`Document`]s managed by the [`crate::script::event_loop::script_thread::ScriptThread`].
 /// This is stored as a mapping of [`PipelineId`] to [`Document`], but for updating the
 /// rendering, [`Document`]s should be processed in order via [`Self::documents_in_order`].
 #[derive(JSTraceable)]
@@ -68,7 +68,7 @@ impl DocumentCollection {
         }
     }
 
-    /// Return the documents managed by this [`crate::event_loop::script_thread::ScriptThread`] in the
+    /// Return the documents managed by this [`crate::script::event_loop::script_thread::ScriptThread`] in the
     /// order specified by the *[update the rendering][update-the-rendering]* step of the
     /// HTML specification:
     ///
@@ -131,7 +131,7 @@ struct DocumentTreeNode {
 /// order of the [`Document`]s may not be correct. Perhaps the Constellation could
 /// ensure that every [`ScriptThread`][st] has the full view of the frame tree.
 ///
-/// [st]: crate::event_loop::script_thread::ScriptThread
+/// [st]: crate::script::event_loop::script_thread::ScriptThread
 #[derive(Default)]
 struct DocumentTree {
     tree: FxHashMap<PipelineId, DocumentTreeNode>,

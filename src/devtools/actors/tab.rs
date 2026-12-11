@@ -11,19 +11,19 @@
 
 use std::sync::Arc;
 
-use devtools_traits::DevtoolScriptControlMsg;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use servo_base::generic_channel;
-use servo_url::ServoUrl;
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::browsing_context::{BrowsingContextActor, BrowsingContextActorMsg};
-use crate::actors::root::{DescriptorTraits, RootActor};
-use crate::actors::watcher::{WatcherActor, WatcherActorMsg};
-use crate::protocol::ClientRequest;
-use crate::{EmptyReplyMsg, StreamId};
+use crate::base::generic_channel;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::browsing_context::{BrowsingContextActor, BrowsingContextActorMsg};
+use crate::devtools::actors::root::{DescriptorTraits, RootActor};
+use crate::devtools::actors::watcher::{WatcherActor, WatcherActorMsg};
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{EmptyReplyMsg, StreamId};
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::url::ServoUrl;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

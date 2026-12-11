@@ -14,15 +14,15 @@ use gstreamer::prelude::*;
 use gstreamer_sdp;
 use gstreamer_webrtc;
 use log::warn;
-use servo_media_streams::MediaStreamType;
-use servo_media_streams::registry::{MediaStreamId, get_stream};
-use servo_media_webrtc::datachannel::DataChannelId;
-use servo_media_webrtc::thread::InternalEvent;
-use servo_media_webrtc::{WebRtcController as WebRtcThread, *};
 
 use super::BACKEND_BASE_TIME;
-use crate::datachannel::GStreamerWebRtcDataChannel;
-use crate::media_stream::GStreamerMediaStream;
+use crate::media_gstreamer::datachannel::GStreamerWebRtcDataChannel;
+use crate::media_gstreamer::media_stream::GStreamerMediaStream;
+use crate::media_streams::MediaStreamType;
+use crate::media_streams::registry::{MediaStreamId, get_stream};
+use crate::media_webrtc::datachannel::DataChannelId;
+use crate::media_webrtc::thread::InternalEvent;
+use crate::media_webrtc::{WebRtcController as WebRtcThread, *};
 
 // TODO:
 // - figure out purpose of glib loop

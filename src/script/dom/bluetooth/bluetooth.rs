@@ -3,45 +3,45 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::gc::HandleValue;
-use script_bindings::reflector::{DomObject, reflect_dom_object};
-use servo_base::generic_channel::{GenericCallback, GenericSender};
-use servo_base::text::Utf8CodeUnits;
-use servo_bluetooth_traits::{BluetoothError, BluetoothRequest, GATTType};
-use servo_bluetooth_traits::{BluetoothResponse, BluetoothResponseResult};
-use servo_bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
-use servo_bluetooth_traits::scanfilter::{BluetoothScanfilter, BluetoothScanfilterSequence};
-use servo_bluetooth_traits::scanfilter::{RequestDeviceoptions, ServiceUUIDSequence};
+use crate::script_bindings::reflector::{DomObject, reflect_dom_object};
+use crate::base::generic_channel::{GenericCallback, GenericSender};
+use crate::base::text::Utf8CodeUnits;
+use crate::bluetooth_traits::{BluetoothError, BluetoothRequest, GATTType};
+use crate::bluetooth_traits::{BluetoothResponse, BluetoothResponseResult};
+use crate::bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
+use crate::bluetooth_traits::scanfilter::{BluetoothScanfilter, BluetoothScanfilterSequence};
+use crate::bluetooth_traits::scanfilter::{RequestDeviceoptions, ServiceUUIDSequence};
 use js::realm::CurrentRealm;
-use script_bindings::cformat;
-use script_bindings::domstring::{DOMString, TracedDOMString};
+use crate::script_bindings::cformat;
+use crate::script_bindings::domstring::{DOMString, TracedDOMString};
 use js::context::JSContext;
-use crate::conversions::Convert;
-use script_bindings::cell::{Ref, DomRefCell};
-use crate::dom::bindings::buffer_source::get_buffer_source_copy;
-use crate::dom::bindings::codegen::Bindings::BluetoothBinding::BluetoothDataFilterInit;
-use crate::dom::bindings::codegen::Bindings::BluetoothBinding::{BluetoothMethods, RequestDeviceOptions};
-use crate::dom::bindings::codegen::Bindings::BluetoothBinding::BluetoothLEScanFilterInit;
-use crate::dom::bindings::codegen::Bindings::BluetoothPermissionResultBinding::BluetoothPermissionDescriptor;
-use crate::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServer_Binding::
+use crate::script::conversions::Convert;
+use crate::script_bindings::cell::{Ref, DomRefCell};
+use crate::script::dom::bindings::buffer_source::get_buffer_source_copy;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothBinding::BluetoothDataFilterInit;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothBinding::{BluetoothMethods, RequestDeviceOptions};
+use crate::script::dom::bindings::codegen::Bindings::BluetoothBinding::BluetoothLEScanFilterInit;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothPermissionResultBinding::BluetoothPermissionDescriptor;
+use crate::script::dom::bindings::codegen::Bindings::BluetoothRemoteGATTServerBinding::BluetoothRemoteGATTServer_Binding::
 BluetoothRemoteGATTServerMethods;
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::{PermissionName, PermissionState};
-use crate::dom::bindings::codegen::UnionTypes::StringOrUnsignedLong;
-use crate::dom::bindings::error::Error::{self, Network, Security, Type};
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bluetoothdevice::BluetoothDevice;
-use crate::dom::bluetoothpermissionresult::BluetoothPermissionResult;
-use crate::dom::bluetoothuuid::{BluetoothServiceUUID, BluetoothUUID, UUID};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::permissions::{descriptor_permission_state, PermissionAlgorithm};
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::tasks::task::TaskOnce;
-use dom_struct::dom_struct;
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{PermissionName, PermissionState};
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrUnsignedLong;
+use crate::script::dom::bindings::error::Error::{self, Network, Security, Type};
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bluetoothdevice::BluetoothDevice;
+use crate::script::dom::bluetoothpermissionresult::BluetoothPermissionResult;
+use crate::script::dom::bluetoothuuid::{BluetoothServiceUUID, BluetoothUUID, UUID};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::permissions::{descriptor_permission_state, PermissionAlgorithm};
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::tasks::task::TaskOnce;
+use crow_macros::dom_struct;
 use js::conversions::ConversionResult;
-use profile_traits::{generic_channel};
+use crate::profile_traits::{generic_channel};
 use std::collections::HashMap;
 use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
@@ -550,7 +550,7 @@ impl Convert<Error> for BluetoothError {
     }
 }
 
-impl BluetoothMethods<crate::DomTypeHolder> for Bluetooth {
+impl BluetoothMethods<crate::script::DomTypeHolder> for Bluetooth {
     /// <https://webbluetoothcg.github.io/web-bluetooth/#dom-bluetooth-requestdevice>
     fn RequestDevice(&self, cx: &mut CurrentRealm, option: &RequestDeviceOptions) -> RootedPromise {
         let p = Promise::new_in_realm(cx);

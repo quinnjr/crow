@@ -2,25 +2,25 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::MutableHandleValue;
-use script_bindings::reflector::reflect_dom_object;
-use webxr_api::{Viewer, ViewerPose, Views};
 
-use crate::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
-use crate::dom::bindings::codegen::Bindings::XRViewerPoseBinding::XRViewerPoseMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::window::Window;
-use crate::dom::xrpose::XRPose;
-use crate::dom::xrrigidtransform::XRRigidTransform;
-use crate::dom::xrsession::{BaseSpace, BaseTransform, XRSession, cast_transform};
-use crate::dom::xrview::XRView;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
+use crate::script::dom::bindings::codegen::Bindings::XRViewerPoseBinding::XRViewerPoseMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrpose::XRPose;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::xrsession::{BaseSpace, BaseTransform, XRSession, cast_transform};
+use crate::script::dom::xrview::XRView;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::webxr_api::{Viewer, ViewerPose, Views};
 
 #[dom_struct]
 pub(crate) struct XRViewerPose {
@@ -189,7 +189,7 @@ impl XRViewerPose {
     }
 }
 
-impl XRViewerPoseMethods<crate::DomTypeHolder> for XRViewerPose {
+impl XRViewerPoseMethods<crate::script::DomTypeHolder> for XRViewerPose {
     /// <https://immersive-web.github.io/webxr/#dom-xrviewerpose-views>
     fn Views(&self, mut retval: MutableHandleValue) {
         retval.set(self.views.get())

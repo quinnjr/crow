@@ -16,7 +16,7 @@ use std::ops::{Deref, DerefMut};
 use std::ptr;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::{ConversionResult, FromJSValConvertible, ToJSValConvertible};
 use js::gc::MutableHandleValue;
@@ -33,24 +33,24 @@ use js::rust::wrappers2::{
     SetAnyPromiseIsHandled, SetPromiseUserInputEventHandlingState,
 };
 use js::rust::{HandleObject, HandleValue, MutableHandleObject};
-use script_bindings::interfaces::{
+
+use crate::script::DomTypeHolder;
+use crate::script::dom::bindings::conversions::root_from_object;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval};
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{AsHandleValue, Dom};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script_bindings::interfaces::{
     HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
 };
-use script_bindings::permanent_root::PermanentRoot;
-use script_bindings::reflector::{DomObject, MutDomObject, Reflector};
-use script_bindings::settings_stack::run_a_script;
-
-use crate::DomTypeHolder;
-use crate::dom::bindings::conversions::root_from_object;
-use crate::dom::bindings::error::{Error, ErrorToJsval};
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{AsHandleValue, Dom};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::event_loop::script_thread::ScriptThread;
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::MicrotaskRunnable;
+use crate::script_bindings::permanent_root::PermanentRoot;
+use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
+use crate::script_bindings::settings_stack::run_a_script;
 
 /// A reference to a Promise object, treated as a GC root. The Promise will not
 /// be collected by the GC before this RootedPromise is dropped.
@@ -61,7 +61,7 @@ use crate::runtime::job_queue::MicrotaskRunnable;
 #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]
 pub(crate) struct RootedPromise(Rc<(Promise, PermanentRoot)>);
 
-impl StackRootPromiseHelpers<crate::DomTypeHolder> for RootedPromise {
+impl StackRootPromiseHelpers<crate::script::DomTypeHolder> for RootedPromise {
     type HeapTraced = TracedPromise;
     type ThreadTrusted = TrustedPromise;
     fn to_traced(&self) -> TracedPromise {
@@ -132,7 +132,7 @@ impl std::cmp::PartialEq for TracedPromise {
     }
 }
 
-impl HeapTracedPromiseHelpers<crate::DomTypeHolder> for TracedPromise {
+impl HeapTracedPromiseHelpers<crate::script::DomTypeHolder> for TracedPromise {
     type StackRoot = RootedPromise;
     fn root(&self, cx: &JSContext) -> RootedPromise {
         TracedPromise::root(self, cx)
@@ -716,7 +716,7 @@ pub(crate) fn wait_for_all_promise(
     promise
 }
 
-impl PromiseHelpers<crate::DomTypeHolder> for Promise {
+impl PromiseHelpers<crate::script::DomTypeHolder> for Promise {
     type StackRoot = RootedPromise;
     type HeapTraced = TracedPromise;
     type ThreadTrusted = TrustedPromise;
@@ -725,7 +725,11 @@ impl PromiseHelpers<crate::DomTypeHolder> for Promise {
         Promise::new_in_realm(cx)
     }
 
-    fn reject_error(&self, cx: &mut js::context::JSContext, error: script_bindings::error::Error) {
+    fn reject_error(
+        &self,
+        cx: &mut js::context::JSContext,
+        error: crate::script_bindings::error::Error,
+    ) {
         Promise::reject_error(self, cx, error);
     }
 

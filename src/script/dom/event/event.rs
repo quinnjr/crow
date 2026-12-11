@@ -6,52 +6,51 @@ use std::cell::Cell;
 use std::default::Default;
 
 use bitflags::bitflags;
-#[cfg(feature = "devtools")]
-use devtools_traits::{TimelineMarker, TimelineMarkerType};
-use dom_struct::dom_struct;
-use embedder_traits::InputEventResult;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::{Key, NamedKey};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::PointerEventBinding::PointerEventMethods;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::traits::DomEventTrait;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use smallvec::SmallVec;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::EventBinding;
-use crate::dom::bindings::codegen::Bindings::EventBinding::{EventConstants, EventMethods};
-use crate::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{TimelineMarker, TimelineMarkerType};
+use crate::embedder_traits::InputEventResult;
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::{EventConstants, EventMethods};
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::GetRootNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::{
     ShadowRootMethods, ShadowRootMode,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::eventtarget::{EventListeners, EventTarget, ListenerPhase};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::form_controls::htmlinputelement::InputActivationState;
-use crate::dom::html::htmlslotelement::HTMLSlotElement;
-use crate::dom::mouseevent::MouseEvent;
-use crate::dom::node::virtualmethods::vtable_for;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::types::{KeyboardEvent, PointerEvent, UserActivation};
-use crate::dom::window::Window;
-use crate::tasks::task::TaskOnce;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::eventtarget::{EventListeners, EventTarget, ListenerPhase};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::form_controls::htmlinputelement::InputActivationState;
+use crate::script::dom::html::htmlslotelement::HTMLSlotElement;
+use crate::script::dom::mouseevent::MouseEvent;
+use crate::script::dom::node::virtualmethods::vtable_for;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::types::{KeyboardEvent, PointerEvent, UserActivation};
+use crate::script::dom::window::Window;
+use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::PointerEventBinding::PointerEventMethods;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::traits::DomEventTrait;
 
 /// Number of event path segments stored inline.
 /// TODO: confirm with benchmarks/real pages this is a good size?
@@ -901,7 +900,7 @@ impl Event {
     }
 }
 
-impl EventMethods<crate::DomTypeHolder> for Event {
+impl EventMethods<crate::script::DomTypeHolder> for Event {
     /// <https://dom.spec.whatwg.org/#concept-event-constructor>
     fn Constructor(
         cx: &mut JSContext,
@@ -1508,7 +1507,7 @@ fn inner_invoke(
     found
 }
 
-impl DomEventTrait<crate::DomTypeHolder> for Event {
+impl DomEventTrait<crate::script::DomTypeHolder> for Event {
     fn new_inherited() -> Self {
         Event::new_inherited()
     }
@@ -1518,7 +1517,9 @@ impl DomEventTrait<crate::DomTypeHolder> for Event {
     }
 
     fn IsTrusted(&self) -> bool {
-        script_bindings::codegen::GenericBindings::EventBinding::EventMethods::<crate::DomTypeHolder>::IsTrusted(self)
+        crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods::<
+            crate::script::DomTypeHolder,
+        >::IsTrusted(self)
     }
 
     fn fire(&self, cx: &mut js::context::JSContext, target: &EventTarget) {

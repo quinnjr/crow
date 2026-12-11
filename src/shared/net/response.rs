@@ -6,21 +6,21 @@
 //! resulting from a [fetch operation](https://fetch.spec.whatwg.org/#concept-fetch)
 use std::sync::atomic::AtomicBool;
 
+use crow_macros::MallocSizeOf;
 use http::HeaderMap;
-use hyper_serde::Serde;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
-use servo_url::ServoUrl;
 
-use crate::fetch::headers::extract_mime_type_as_mime;
-use crate::http_status::HttpStatus;
-use crate::resource_fetch_timing::{ResourceFetchTimingContainer, ResourceTimingType};
-use crate::{
+use crate::hyper_serde::Serde;
+use crate::net_traits::fetch::headers::extract_mime_type_as_mime;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::resource_fetch_timing::{ResourceFetchTimingContainer, ResourceTimingType};
+use crate::net_traits::{
     FetchMetadata, FilteredMetadata, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
     TlsSecurityInfo,
 };
+use crate::url::ServoUrl;
 
 /// [Response type](https://fetch.spec.whatwg.org/#concept-response-type)
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
@@ -83,8 +83,8 @@ pub enum CacheState {
 pub struct ResponseInit {
     pub url: ServoUrl,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     pub status_code: u16,
@@ -101,8 +101,8 @@ pub struct Response {
     pub url_list: Vec<ServoUrl>,
     pub status: HttpStatus,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     #[conditional_malloc_size_of]

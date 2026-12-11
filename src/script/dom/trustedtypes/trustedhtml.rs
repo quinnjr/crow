@@ -4,23 +4,23 @@
 
 use std::fmt;
 
-use dom_struct::dom_struct;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
+use crow_macros::dom_struct;
 
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::TrustedHTMLBinding::TrustedHTMLMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::TrustedHTMLBinding::TrustedHTMLMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     TrustedHTMLOrNullIsEmptyString, TrustedHTMLOrString,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::trustedtypes::trustedtypepolicy::TrustedType;
-use crate::dom::trustedtypes::trustedtypepolicyfactory::{
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::trustedtypes::trustedtypepolicy::TrustedType;
+use crate::script::dom::trustedtypes::trustedtypepolicyfactory::{
     DEFAULT_SCRIPT_SINK_GROUP, TrustedTypePolicyFactory,
 };
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub struct TrustedHTML {
@@ -79,7 +79,7 @@ impl fmt::Display for TrustedHTML {
     }
 }
 
-impl TrustedHTMLMethods<crate::DomTypeHolder> for TrustedHTML {
+impl TrustedHTMLMethods<crate::script::DomTypeHolder> for TrustedHTML {
     /// <https://www.w3.org/TR/trusted-types/#trustedhtml-stringification-behavior>
     fn Stringifier(&self) -> DOMString {
         self.data.clone().root()

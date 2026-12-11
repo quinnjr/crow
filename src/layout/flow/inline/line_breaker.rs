@@ -6,7 +6,8 @@ use std::ops::Range;
 
 use icu_segmenter::LineSegmenter;
 use icu_segmenter::options::LineBreakOptions;
-use servo_base::text::Utf8CodeUnits;
+
+use crate::base::text::Utf8CodeUnits;
 
 pub(crate) struct LineBreaker {
     linebreaks: Vec<Utf8CodeUnits>,
@@ -128,6 +129,8 @@ mod test {
             0..2
         );
 
+        // The range is reversed on purpose: it must fail an assertion.
+        #[allow(clippy::reversed_empty_ranges)]
         std::panic::catch_unwind(|| {
             let linebreaker = LineBreaker::new("abc def", LineBreakOptions::default());
             linebreaks_in_range_after_current_offset(&linebreaker, 5..2);
@@ -152,7 +155,7 @@ mod test {
         );
         assert!(
             advance_to_linebreaks_in_range(&mut linebreaker, 0..7) ==
-                &[Utf8CodeUnits(4), Utf8CodeUnits(6)]
+                [Utf8CodeUnits(4), Utf8CodeUnits(6)]
         );
         assert!(advance_to_linebreaks_in_range(&mut linebreaker, 8..9).is_empty());
 
@@ -164,11 +167,13 @@ mod test {
         // Sending a value out of range shouldn't break things.
         assert!(
             advance_to_linebreaks_in_range(&mut linebreaker, 0..999) ==
-                &[Utf8CodeUnits(4), Utf8CodeUnits(6)]
+                [Utf8CodeUnits(4), Utf8CodeUnits(6)]
         );
 
         linebreaker.current_linebreak_offset = 0;
 
+        // The range is reversed on purpose: it must fail an assertion.
+        #[allow(clippy::reversed_empty_ranges)]
         std::panic::catch_unwind(|| {
             let mut linebreaker = LineBreaker::new("abc d def", LineBreakOptions::default());
             advance_to_linebreaks_in_range(&mut linebreaker, 2..0);

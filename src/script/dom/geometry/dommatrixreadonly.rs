@@ -5,8 +5,8 @@
 use std::cell::Cell;
 use std::ptr;
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use euclid::Angle;
 use euclid::default::{Transform2D, Transform3D};
 use js::context::NoGC;
@@ -15,35 +15,35 @@ use js::jsval;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Float64Array, HeapFloat32Array, HeapFloat64Array};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use script_bindings::trace::RootedTraceableBox;
-use servo_base::id::{DomMatrixId, DomMatrixIndex};
-use servo_constellation_traits::DomMatrix;
 use style::stylesheets::CssRuleType;
 use style_traits::ParsingMode;
 
-use crate::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::DOMMatrixBinding::{
+use crate::base::id::{DomMatrixId, DomMatrixIndex};
+use crate::constellation_traits::DomMatrix;
+use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::{
     DOMMatrix2DInit, DOMMatrixInit, DOMMatrixMethods,
 };
-use crate::dom::bindings::codegen::Bindings::DOMMatrixReadOnlyBinding::DOMMatrixReadOnlyMethods;
-use crate::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
-use crate::dom::bindings::codegen::UnionTypes::StringOrUnrestrictedDoubleSequence;
-use crate::dom::bindings::error;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::dommatrix::DOMMatrix;
-use crate::dom::dompoint::DOMPoint;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixReadOnlyBinding::DOMMatrixReadOnlyMethods;
+use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrUnrestrictedDoubleSequence;
+use crate::script::dom::bindings::error;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::dommatrix::DOMMatrix;
+use crate::script::dom::dompoint::DOMPoint;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 #[expect(non_snake_case)]
@@ -472,7 +472,7 @@ impl DOMMatrixReadOnly {
 }
 
 #[expect(non_snake_case)]
-impl DOMMatrixReadOnlyMethods<crate::DomTypeHolder> for DOMMatrixReadOnly {
+impl DOMMatrixReadOnlyMethods<crate::script::DomTypeHolder> for DOMMatrixReadOnly {
     /// <https://drafts.csswg.org/geometry-1/#dom-dommatrixreadonly-dommatrixreadonly>
     fn Constructor(
         cx: &mut js::context::JSContext,
@@ -984,7 +984,7 @@ impl DOMMatrixReadOnlyMethods<crate::DomTypeHolder> for DOMMatrixReadOnly {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for DOMMatrixReadOnly {
+impl Serializable<crate::script::DomTypeHolder> for DOMMatrixReadOnly {
     type Index = DomMatrixIndex;
     type Data = DomMatrix;
 

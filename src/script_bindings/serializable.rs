@@ -4,12 +4,12 @@
 
 use js::context::{JSContext, NoGC};
 use rustc_hash::FxHashMap;
-use servo_base::id::NamespaceIndex;
 
-use crate::DomTypes;
-use crate::reflector::DomObject;
-use crate::root::DomRoot;
-use crate::structuredclone::{MarkedAsSerializableInIdl, StructuredData};
+use crate::base::id::NamespaceIndex;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::structuredclone::{MarkedAsSerializableInIdl, StructuredData};
 
 /// Interface for serializable platform objects.
 /// <https://html.spec.whatwg.org/multipage/#serializable>

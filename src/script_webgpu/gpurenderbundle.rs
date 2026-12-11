@@ -4,22 +4,20 @@
 
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
-use jstraceable_derive::JSTraceable;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPURenderBundleMethods, GPURenderBundleWrap,
 };
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
-use webgpu_traits::{WebGPU, WebGPUDevice, WebGPURenderBundle, WebGPURequest};
-
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::traits::Equivalence;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
+use crate::script_webgpu::dom::bindings::root::DomRoot;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::traits::Equivalence;
+use crate::webgpu_traits::{WebGPU, WebGPUDevice, WebGPURenderBundle, WebGPURequest};
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableGPURenderBundle {

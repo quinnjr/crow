@@ -6,25 +6,25 @@ use std::cell::Ref;
 use html5ever::{local_name, ns};
 use js::context::JSContext;
 use markup5ever::QualName;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::CharacterDataBinding::CharacterDataMethods;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::{Dom, DomRoot};
-use script_bindings::str::DOMString;
-use servo_base::text::{RangeAny, Utf32CodeUnits};
 use style::selector_parser::PseudoElement;
 
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::element::{CustomElementCreationMode, Element, ElementCreator};
-use crate::dom::html::form_controls::text_control::TextControlElement;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::base::text::{RangeAny, Utf32CodeUnits};
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::{CustomElementCreationMode, Element, ElementCreator};
+use crate::script::dom::html::form_controls::text_control::TextControlElement;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::{Dom, DomRoot};
+use crate::script_bindings::str::DOMString;
 
 const PASSWORD_REPLACEMENT_CHAR: char = '●';
 
@@ -79,7 +79,7 @@ impl TextInputWidget {
 /// shadow tree for `text`, `password`, `url`, `tel`, and `email` input. The following is the
 /// structure of the shadow tree.
 ///
-/// ```
+/// ```text
 /// <input type="text">
 ///     #shadow-root
 ///         <div id="inner-container">

@@ -2,17 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace};
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::MutationRecordBinding::MutationRecord_Binding::MutationRecordMethods;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::nodelist::NodeList;
+use crate::script::dom::bindings::codegen::Bindings::MutationRecordBinding::MutationRecord_Binding::MutationRecordMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::nodelist::NodeList;
 
 #[dom_struct]
 pub(crate) struct MutationRecord {
@@ -131,7 +131,7 @@ impl MutationRecord {
     }
 }
 
-impl MutationRecordMethods<crate::DomTypeHolder> for MutationRecord {
+impl MutationRecordMethods<crate::script::DomTypeHolder> for MutationRecord {
     /// <https://dom.spec.whatwg.org/#dom-mutationrecord-type>
     fn Type(&self) -> DOMString {
         self.record_type.clone().root()

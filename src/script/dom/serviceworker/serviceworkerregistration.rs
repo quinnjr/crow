@@ -4,35 +4,35 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use net_traits::request::Referrer;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::NavigatorBinding::NavigatorMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::id::{ServiceWorkerRegistrationId, WorkerId};
-use servo_constellation_traits::{ScopeThings, WorkerScriptLoadOrigin};
-use servo_url::ServoUrl;
 use uuid::Uuid;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::ServiceWorkerRegistrationBinding::{
+use crate::base::id::{ServiceWorkerRegistrationId, WorkerId};
+use crate::constellation_traits::{ScopeThings, WorkerScriptLoadOrigin};
+use crate::net_traits::request::Referrer;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerRegistrationBinding::{
     ServiceWorkerRegistrationMethods, ServiceWorkerUpdateViaCache,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{ByteString, USVString};
-use crate::dom::cookiestoremanager::CookieStoreManager;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::navigationpreloadmanager::NavigationPreloadManager;
-use crate::dom::promise::Promise;
-use crate::dom::serviceworker::ServiceWorker;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::prepare_workerscope_init;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{ByteString, USVString};
+use crate::script::dom::cookiestoremanager::CookieStoreManager;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::navigationpreloadmanager::NavigationPreloadManager;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::serviceworker::ServiceWorker;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::prepare_workerscope_init;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::NavigatorBinding::NavigatorMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct ServiceWorkerRegistration {
@@ -140,6 +140,9 @@ impl ServiceWorkerRegistration {
             },
             referrer_policy: global.get_referrer_policy(),
             pipeline_id: global.pipeline_id(),
+            // A service worker serves every page in its scope, whatever their top-level
+            // site, so it is not partitioned.
+            network_partition_key: None,
         };
 
         #[cfg(feature = "webgl")]
@@ -203,7 +206,7 @@ pub(crate) fn longest_prefix_match(stored_scope: &ServoUrl, potential_match: &Se
         .all(|(scope, matched)| scope == matched)
 }
 
-impl ServiceWorkerRegistrationMethods<crate::DomTypeHolder> for ServiceWorkerRegistration {
+impl ServiceWorkerRegistrationMethods<crate::script::DomTypeHolder> for ServiceWorkerRegistration {
     /// <https://w3c.github.io/ServiceWorker/#service-worker-registration-installing-attribute>
     fn GetInstalling(&self) -> Option<DomRoot<ServiceWorker>> {
         self.installing.get()

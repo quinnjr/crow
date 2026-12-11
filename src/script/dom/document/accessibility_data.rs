@@ -3,15 +3,15 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::NoGC;
-use layout_api::{AccessibilityDamage, TrustedNodeAddress};
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::Dom;
-use servo_config::pref;
 use style::dom::OpaqueNode;
 
-use crate::dom::Node;
-use crate::dom::bindings::trace::NoTrace;
+use crate::config::pref;
+use crate::layout_api::{AccessibilityDamage, TrustedNodeAddress};
+use crate::script::dom::Node;
+use crate::script::dom::bindings::trace::NoTrace;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::Dom;
 
 #[derive(Clone, Default, JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

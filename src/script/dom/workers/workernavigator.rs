@@ -2,25 +2,25 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_config::pref;
 
-use crate::dom::bindings::codegen::Bindings::WorkerNavigatorBinding::WorkerNavigatorMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::navigator::hardware_concurrency;
-use crate::dom::navigatorinfo;
-use crate::dom::permissions::Permissions;
-use crate::dom::storagemanager::StorageManager;
+use crate::config::pref;
+use crate::script::dom::bindings::codegen::Bindings::WorkerNavigatorBinding::WorkerNavigatorMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::navigator::hardware_concurrency;
+use crate::script::dom::navigatorinfo;
+use crate::script::dom::permissions::Permissions;
+use crate::script::dom::storagemanager::StorageManager;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::gpu::GPU;
-use crate::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script::dom::webgpu::gpu::GPU;
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#workernavigator>
 #[dom_struct]
@@ -48,7 +48,7 @@ impl WorkerNavigator {
     }
 }
 
-impl WorkerNavigatorMethods<crate::DomTypeHolder> for WorkerNavigator {
+impl WorkerNavigatorMethods<crate::script::DomTypeHolder> for WorkerNavigator {
     /// <https://html.spec.whatwg.org/multipage/#dom-navigator-product>
     fn Product(&self) -> DOMString {
         navigatorinfo::Product()

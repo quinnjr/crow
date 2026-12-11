@@ -9,19 +9,21 @@ use std::collections::HashMap;
 use std::iter::once;
 use std::sync::Arc;
 
-use devtools_traits::DevtoolScriptControlMsg::{GetLayout, GetSelectors};
-use devtools_traits::{AutoMargins, ComputedNodeLayout, MatchedRule};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
-use servo_base::generic_channel::{self};
 
-use crate::StreamId;
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::inspector::node::NodeActor;
-use crate::actors::inspector::style_rule::{AppliedRule, ComputedDeclaration, StyleRuleActor};
-use crate::actors::inspector::walker::{WalkerActor, find_child};
-use crate::protocol::ClientRequest;
+use crate::base::generic_channel::{self};
+use crate::devtools::StreamId;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::inspector::node::NodeActor;
+use crate::devtools::actors::inspector::style_rule::{
+    AppliedRule, ComputedDeclaration, StyleRuleActor,
+};
+use crate::devtools::actors::inspector::walker::{WalkerActor, find_child};
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools_traits::DevtoolScriptControlMsg::{GetLayout, GetSelectors};
+use crate::devtools_traits::{AutoMargins, ComputedNodeLayout, MatchedRule};
 
 #[derive(Serialize)]
 struct GetAppliedReply {
@@ -243,7 +245,7 @@ impl PageStyleActor {
             .as_str()
             .ok_or(ActorError::BadParameterType)?;
         let node_actor = registry.find::<NodeActor>(node_name);
-        let style_attribute_rule = devtools_traits::MatchedRule {
+        let style_attribute_rule = crate::devtools_traits::MatchedRule {
             selector: String::new(),
             stylesheet_index: usize::MAX,
             block_id: 0,

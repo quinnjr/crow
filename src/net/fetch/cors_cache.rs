@@ -13,8 +13,9 @@ use std::time::{Duration, Instant};
 
 use http::Method;
 use http::header::HeaderName;
-use net_traits::request::{CredentialsMode, NetworkPartitionKey, Origin, Request};
-use servo_url::ServoUrl;
+
+use crate::net_traits::request::{CredentialsMode, NetworkPartitionKey, Origin, Request};
+use crate::url::ServoUrl;
 
 /// Union type for CORS cache entries
 ///

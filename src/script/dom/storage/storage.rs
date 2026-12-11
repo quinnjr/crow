@@ -2,26 +2,26 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use profile_traits::generic_channel;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel::{GenericSend, SendResult};
-use servo_base::id::WebViewId;
-use servo_constellation_traits::ScriptToConstellationMessage;
-use servo_url::{ImmutableOrigin, ServoUrl};
-use storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
 
-use crate::dom::bindings::codegen::Bindings::StorageBinding::StorageMethods;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::storageevent::StorageEvent;
-use crate::dom::window::Window;
+use crate::base::generic_channel::{GenericSend, SendResult};
+use crate::base::id::WebViewId;
+use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::profile_traits::generic_channel;
+use crate::script::dom::bindings::codegen::Bindings::StorageBinding::StorageMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::storageevent::StorageEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[dom_struct]
 pub(crate) struct Storage {
@@ -63,7 +63,7 @@ impl Storage {
     }
 }
 
-impl StorageMethods<crate::DomTypeHolder> for Storage {
+impl StorageMethods<crate::script::DomTypeHolder> for Storage {
     /// <https://html.spec.whatwg.org/multipage/#dom-storage-length>
     fn Length(&self) -> u32 {
         let (sender, receiver) =

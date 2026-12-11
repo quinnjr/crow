@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use embedder_traits::resources::{Resource, ResourceBytes, ResourceReaderMethods};
+use crate::embedder_traits::resources::{Resource, ResourceBytes, ResourceReaderMethods};
 
 /// A default resource reader that provides baked in resources.
 pub struct DefaultResourceReader;
@@ -35,4 +35,4 @@ impl ResourceReaderMethods for DefaultResourceReader {
     }
 }
 
-embedder_traits::submit_resource_reader!(&DefaultResourceReader);
+crate::embedder_traits::submit_resource_reader!(&DefaultResourceReader);

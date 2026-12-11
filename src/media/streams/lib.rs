@@ -8,9 +8,10 @@ pub mod registry;
 
 use std::any::Any;
 
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 pub use registry::*;
+
+use crate::malloc_size_of::MallocSizeOf;
 
 pub trait MediaStream: Any + Send {
     fn as_any(&self) -> &dyn Any;

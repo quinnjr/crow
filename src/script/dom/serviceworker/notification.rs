@@ -6,57 +6,61 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
-use embedder_traits::{
-    EmbedderMsg, Notification as EmbedderNotification,
-    NotificationAction as EmbedderNotificationAction,
-};
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::JSVal;
 use js::rust::{HandleObject, MutableHandleValue};
-use net_traits::image_cache::{
+use rustc_hash::FxHashSet;
+use uuid::Uuid;
+
+use crate::embedder_traits::{
+    EmbedderMsg, Notification as EmbedderNotification,
+    NotificationAction as EmbedderNotificationAction,
+};
+use crate::net_traits::image_cache::{
     ImageCache, ImageCacheResponseMessage, ImageCacheResult, ImageLoadListener,
     ImageOrMetadataAvailable, ImageResponse, PendingImageId,
 };
-use net_traits::request::{Destination, RequestBuilder, RequestId};
-use net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
-use pixels::RasterImage;
-use rustc_hash::FxHashSet;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_url::{ImmutableOrigin, ServoUrl};
-use uuid::Uuid;
-
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback};
-use crate::dom::bindings::codegen::Bindings::NotificationBinding::{
+use crate::net_traits::request::{Destination, RequestBuilder, RequestId};
+use crate::net_traits::{FetchMetadata, FetchResponseMsg, NetworkError, ResourceFetchTiming};
+use crate::pixels::RasterImage;
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback};
+use crate::script::dom::bindings::codegen::Bindings::NotificationBinding::{
     NotificationAction, NotificationDirection, NotificationMethods, NotificationOptions,
     NotificationPermission, NotificationPermissionCallback,
 };
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
     PermissionDescriptor, PermissionName, PermissionState, PermissionStatusMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::UnsignedLongOrUnsignedLongSequence;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performanceresourcetiming::InitiatorType;
-use crate::dom::permissions::{PermissionAlgorithm, Permissions, descriptor_permission_state};
-use crate::dom::permissionstatus::PermissionStatus;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
-use crate::dom::serviceworkerregistration::ServiceWorkerRegistration;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request_with_claim};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::dom::bindings::codegen::UnionTypes::UnsignedLongOrUnsignedLongSequence;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performanceresourcetiming::InitiatorType;
+use crate::script::dom::permissions::{
+    PermissionAlgorithm, Permissions, descriptor_permission_state,
+};
+use crate::script::dom::permissionstatus::PermissionStatus;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::serviceworkerglobalscope::ServiceWorkerGlobalScope;
+use crate::script::dom::serviceworkerregistration::ServiceWorkerRegistration;
+use crate::script::fetch::fetch::{
+    RequestWithGlobalScope, create_a_potential_cors_request_with_claim,
+};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::url::{ImmutableOrigin, ServoUrl};
 // TODO: Service Worker API (persistent notification)
 // https://notifications.spec.whatwg.org/#service-worker-api
 
@@ -289,7 +293,7 @@ impl Notification {
         }
     }
 
-    /// Create an [`embedder_traits::Notification`].
+    /// Create an [`crate::embedder_traits::Notification`].
     fn to_embedder_notification(&self) -> EmbedderNotification {
         let icon_resource = self
             .icon_resource
@@ -343,7 +347,7 @@ impl Notification {
     }
 }
 
-impl NotificationMethods<crate::DomTypeHolder> for Notification {
+impl NotificationMethods<crate::script::DomTypeHolder> for Notification {
     /// <https://notifications.spec.whatwg.org/#constructors>
     fn Constructor(
         cx: &mut JSContext,

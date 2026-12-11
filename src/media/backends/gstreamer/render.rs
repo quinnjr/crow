@@ -4,13 +4,14 @@
 
 use std::sync::Arc;
 
+use crow_macros::MallocSizeOf;
 use glib::prelude::*;
 use gstreamer_video::prelude::*;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_media_gstreamer_render::Render;
-use servo_media_player::PlayerError;
-use servo_media_player::context::PlayerGLContext;
-use servo_media_player::video::{Buffer, VideoFrame, VideoFrameData};
+
+use crate::media_gstreamer_render::Render;
+use crate::media_player::PlayerError;
+use crate::media_player::context::PlayerGLContext;
+use crate::media_player::video::{Buffer, VideoFrame, VideoFrameData};
 
 #[cfg(any(
     target_os = "linux",
@@ -20,20 +21,8 @@ use servo_media_player::video::{Buffer, VideoFrame, VideoFrameData};
     target_os = "openbsd"
 ))]
 mod platform {
-    extern crate servo_media_gstreamer_render_unix;
-    pub use self::servo_media_gstreamer_render_unix::RenderUnix as Render;
     use super::*;
-
-    pub fn create_render(gl_context: Box<dyn PlayerGLContext>) -> Option<Render> {
-        Render::new(gl_context)
-    }
-}
-
-#[cfg(target_os = "android")]
-mod platform {
-    extern crate servo_media_gstreamer_render_android;
-    pub use self::servo_media_gstreamer_render_android::RenderAndroid as Render;
-    use super::*;
+    pub use crate::media_gstreamer_render_unix::RenderUnix as Render;
 
     pub fn create_render(gl_context: Box<dyn PlayerGLContext>) -> Option<Render> {
         Render::new(gl_context)
@@ -46,13 +35,12 @@ mod platform {
     target_os = "freebsd",
     target_os = "netbsd",
     target_os = "openbsd",
-    target_os = "android",
 )))]
 mod platform {
-    use servo_media_gstreamer_render::Render as RenderTrait;
-    use servo_media_player::PlayerError;
-    use servo_media_player::context::PlayerGLContext;
-    use servo_media_player::video::VideoFrame;
+    use crate::media_gstreamer_render::Render as RenderTrait;
+    use crate::media_player::PlayerError;
+    use crate::media_player::context::PlayerGLContext;
+    use crate::media_player::video::VideoFrame;
 
     pub struct RenderDummy();
     pub type Render = RenderDummy;
@@ -228,7 +216,7 @@ mod tests {
     fn padded_rows_are_packed() {
         let data = frame_data(854, 4, 3424);
         assert_eq!(data.len(), 3416 * 4);
-        for (y, row) in data.chunks_exact(3416).enumerate() {
+        for (y, row) in data.as_chunks::<3416>().0.iter().enumerate() {
             assert!(row.iter().all(|byte| *byte == y as u8 + 1), "row {y}");
         }
     }
@@ -238,7 +226,7 @@ mod tests {
     fn packed_rows_are_unchanged() {
         let data = frame_data(854, 4, 3416);
         assert_eq!(data.len(), 3416 * 4);
-        for (y, row) in data.chunks_exact(3416).enumerate() {
+        for (y, row) in data.as_chunks::<3416>().0.iter().enumerate() {
             assert!(row.iter().all(|byte| *byte == y as u8 + 1), "row {y}");
         }
     }

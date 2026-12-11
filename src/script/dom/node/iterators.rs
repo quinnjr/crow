@@ -5,12 +5,12 @@
 use js::context::NoGC;
 
 use super::FlatTreeParent;
-use crate::dom::Node;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, UnrootedDom};
-use crate::dom::element::Element;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::Node;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, UnrootedDom};
+use crate::script::dom::element::Element;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
 
 /// Whether a tree traversal should pass shadow tree boundaries.
 #[derive(Clone, Copy, PartialEq)]

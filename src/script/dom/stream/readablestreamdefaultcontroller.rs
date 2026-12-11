@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::ptr;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{Heap, JSObject};
@@ -15,26 +15,26 @@ use js::realm::CurrentRealm;
 use js::rust::wrappers2::JS_GetPendingException;
 use js::rust::{HandleObject, HandleValue as SafeHandleValue, HandleValue, MutableHandleValue};
 use js::typedarray::Uint8;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategySize;
-use crate::dom::bindings::codegen::Bindings::ReadableStreamDefaultControllerBinding::ReadableStreamDefaultControllerMethods;
-use crate::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultControllerOrReadableByteStreamController as Controller;
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible, throw_dom_exception};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::dom::stream::readablestreamdefaultreader::ReadRequest;
-use crate::dom::stream::underlyingsourcecontainer::{
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategySize;
+use crate::script::dom::bindings::codegen::Bindings::ReadableStreamDefaultControllerBinding::ReadableStreamDefaultControllerMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::ReadableStreamDefaultControllerOrReadableByteStreamController as Controller;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible, throw_dom_exception};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::dom::stream::readablestreamdefaultreader::ReadRequest;
+use crate::script::dom::stream::underlyingsourcecontainer::{
     UnderlyingSourceContainer, UnderlyingSourceType,
 };
-use crate::realms::enter_auto_realm;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// The fulfillment handler for
 /// <https://streams.spec.whatwg.org/#readable-stream-default-controller-call-pull-if-needed>
@@ -829,7 +829,7 @@ impl ReadableStreamDefaultController {
     }
 }
 
-impl ReadableStreamDefaultControllerMethods<crate::DomTypeHolder>
+impl ReadableStreamDefaultControllerMethods<crate::script::DomTypeHolder>
     for ReadableStreamDefaultController
 {
     /// <https://streams.spec.whatwg.org/#rs-default-controller-desired-size>

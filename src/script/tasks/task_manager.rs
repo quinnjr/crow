@@ -7,12 +7,12 @@ use core::sync::atomic::Ordering;
 use std::cell::Ref;
 
 use rustc_hash::FxHashMap;
-use servo_base::id::PipelineId;
 use strum::VariantArray;
 
-use crate::messaging::ScriptEventLoopSender;
-use crate::tasks::task::TaskCanceller;
-use crate::tasks::task_source::{TaskSource, TaskSourceName};
+use crate::base::id::PipelineId;
+use crate::script::messaging::ScriptEventLoopSender;
+use crate::script::tasks::task::TaskCanceller;
+use crate::script::tasks::task_source::{TaskSource, TaskSourceName};
 
 #[derive(JSTraceable, MallocSizeOf)]
 enum TaskCancellers {
@@ -142,6 +142,7 @@ impl TaskManager {
     task_source_functions!(self, dom_manipulation_task_source, DOMManipulation);
     task_source_functions!(self, file_reading_task_source, FileReading);
     task_source_functions!(self, font_loading_task_source, FontLoading);
+    #[cfg(feature = "gamepad")]
     task_source_functions!(self, gamepad_task_source, Gamepad);
     task_source_functions!(self, geolocation_task_source, Geolocation);
     task_source_functions!(self, media_element_task_source, MediaElement);

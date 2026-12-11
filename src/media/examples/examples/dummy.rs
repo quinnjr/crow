@@ -2,11 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-extern crate servo_media_dummy;
-
-use servo_media::ServoMedia;
-use servo_media_dummy::DummyBackend;
+use crow::media::ServoMedia;
+use crow::media_dummy::DummyBackend;
 
 fn main() {
     ServoMedia::init::<DummyBackend>();

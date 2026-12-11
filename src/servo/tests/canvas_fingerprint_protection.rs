@@ -13,11 +13,11 @@ mod common;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crow::net::test_util::{Server, make_body, make_server, replace_host_table};
 use crow::{JSValue, LoadStatus, PrefValue, Preferences, WebView, WebViewBuilder};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
-use net::test_util::{Server, make_body, make_server, replace_host_table};
 use url::Url;
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};

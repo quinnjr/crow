@@ -4,5 +4,7 @@ tests/wpt/** linguist-vendored
 support/openharmony/**/*.ets linguist-language=ts
 
 # Denote all files that are truly binary and should not be modified.
+# Fuzzing seeds are test inputs: their line endings are part of the test.
+fuzz/seeds/** binary
 *.png binary
 *.jpg binary

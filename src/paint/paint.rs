@@ -14,50 +14,50 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use bitflags::bitflags;
 use crossbeam_channel::Sender;
 use dpi::PhysicalSize;
-use embedder_traits::{
-    EventLoopWaker, InputEventAndId, InputEventId, InputEventResult, PipelineRect,
-    ScreenshotCaptureError, Scroll, ShutdownState, ViewportDetails, WebViewPoint, WebViewRect,
-};
 use euclid::{Scale, Size2D};
 use image::RgbaImage;
 use log::{debug, warn};
-use paint_api::rendering_context::RenderingContext;
-use paint_api::{
-    PaintMessage, PaintProxy, PainterSurfmanDetails, PainterSurfmanDetailsMap,
-    WebRenderExternalImageIdManager, WebViewTrait,
-};
-use profile_traits::mem::{
-    ProcessReports, ProfilerRegistration, Report, ReportKind, perform_memory_report,
-};
-use profile_traits::path;
-use profile_traits::time::{self as profile_time};
-use servo_base::generic_channel::{self, GenericSender, RoutedReceiver};
-use servo_base::id::{PainterId, PipelineId, WebViewId};
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::{WebGLContextId, WebGLThreads};
-use servo_config::pref;
-use servo_constellation_traits::EmbedderToConstellationMessage;
-use servo_geometry::DeviceIndependentPixel;
 use style_traits::CSSPixel;
 #[cfg(feature = "webgl")]
 use surfman::Device;
 #[cfg(feature = "webgl")]
 use surfman::chains::SwapChains;
-#[cfg(feature = "webgl")]
-use webgl::WebGLComm;
-#[cfg(feature = "webgl")]
-use webgl::webgl_thread::WebGLContextBusyMap;
-#[cfg(feature = "webgpu")]
-use webgpu::canvas_context::WebGpuExternalImageMap;
 use webrender::{CaptureBits, MemoryReport};
 use webrender_api::units::{DevicePixel, DevicePoint, DeviceRect};
 use webrender_api::{FontInstanceKey, FontKey, ImageKey};
-#[cfg(feature = "webxr")]
-use webxr::WebXrRegistry;
 
-use crate::InitialPaintState;
-use crate::painter::Painter;
-use crate::webview_renderer::UnknownWebView;
+use crate::base::generic_channel::{self, GenericSender, RoutedReceiver};
+use crate::base::id::{PainterId, PipelineId, WebViewId};
+#[cfg(feature = "webgl")]
+use crate::canvas_traits::webgl::{WebGLContextId, WebGLThreads};
+use crate::config::pref;
+use crate::constellation_traits::EmbedderToConstellationMessage;
+use crate::embedder_traits::{
+    EventLoopWaker, InputEventAndId, InputEventId, InputEventResult, PipelineRect,
+    ScreenshotCaptureError, Scroll, ShutdownState, ViewportDetails, WebViewPoint, WebViewRect,
+};
+use crate::geometry::DeviceIndependentPixel;
+use crate::paint::InitialPaintState;
+use crate::paint::painter::Painter;
+use crate::paint::webview_renderer::UnknownWebView;
+use crate::paint_api::rendering_context::RenderingContext;
+use crate::paint_api::{
+    PaintMessage, PaintProxy, PainterSurfmanDetails, PainterSurfmanDetailsMap,
+    WebRenderExternalImageIdManager, WebViewTrait,
+};
+use crate::profile_traits::mem::{
+    ProcessReports, ProfilerRegistration, Report, ReportKind, perform_memory_report,
+};
+use crate::profile_traits::path;
+use crate::profile_traits::time::{self as profile_time};
+#[cfg(feature = "webgl")]
+use crate::webgl::WebGLComm;
+#[cfg(feature = "webgl")]
+use crate::webgl::webgl_thread::WebGLContextBusyMap;
+#[cfg(feature = "webgpu")]
+use crate::webgpu::canvas_context::WebGpuExternalImageMap;
+#[cfg(feature = "webxr")]
+use crate::webxr_backends::WebXrRegistry;
 
 /// An option to control what kind of WebRender debugging is enabled while Servo is running.
 #[derive(Copy, Clone)]
@@ -161,7 +161,7 @@ pub struct Paint {
 
     /// Some XR devices want to run on the main thread.
     #[cfg(feature = "webxr")]
-    webxr_main_thread: RefCell<webxr::MainThreadRegistry>,
+    webxr_main_thread: RefCell<crate::webxr_backends::MainThreadRegistry>,
 
     /// An map of external images shared between all `WebGpuExternalImages`.
     #[cfg(feature = "webgpu")]
@@ -217,13 +217,13 @@ impl Paint {
 
         // Create the WebXR main thread.
         #[cfg(feature = "webxr")]
-        let mut webxr_main_thread = webxr::MainThreadRegistry::new(
+        let mut webxr_main_thread = crate::webxr_backends::MainThreadRegistry::new(
             state.event_loop_waker.clone(),
             webxr_layer_grand_manager,
         )
         .expect("Failed to create WebXR device registry");
         #[cfg(feature = "webxr")]
-        webxr_main_thread.register_fallback(webxr::inline::InlineDiscovery);
+        webxr_main_thread.register_fallback(crate::webxr_backends::inline::InlineDiscovery);
 
         #[cfg(feature = "webgl")]
         let webgl_paint = WebGLPaint {
@@ -374,7 +374,7 @@ impl Paint {
     }
 
     #[cfg(feature = "webxr")]
-    pub fn webxr_main_thread_registry(&self) -> webxr_api::Registry {
+    pub fn webxr_main_thread_registry(&self) -> crate::webxr_api::Registry {
         self.webxr_main_thread.borrow().registry()
     }
 
@@ -615,7 +615,7 @@ impl Paint {
         self.remove_painter(painter_id);
     }
 
-    fn collect_memory_report(&self, sender: profile_traits::mem::ReportsChan) {
+    fn collect_memory_report(&self, sender: crate::profile_traits::mem::ReportsChan) {
         let mut memory_report = MemoryReport::default();
         for painter in &self.painters {
             memory_report += painter.borrow().report_memory();
@@ -762,7 +762,7 @@ impl Paint {
         &self.paint_receiver
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn handle_messages(&self, mut messages: Vec<PaintMessage>) {
         // Pull out the `NewWebRenderFrameReady` messages from the list of messages and handle them
         // at the end of this function. This prevents overdraw when more than a single message of
@@ -797,7 +797,7 @@ impl Paint {
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     pub fn perform_updates(&self) -> bool {
         if self.shutdown_state() == ShutdownState::FinishedShuttingDown {
             return false;

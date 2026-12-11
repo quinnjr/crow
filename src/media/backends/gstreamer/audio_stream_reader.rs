@@ -8,11 +8,11 @@ use byte_slice_cast::*;
 use gstreamer::Fraction;
 use gstreamer::prelude::*;
 use gstreamer_audio::AUDIO_FORMAT_F32;
-use servo_media_audio::AudioStreamReader;
-use servo_media_audio::block::{Block, FRAMES_PER_BLOCK_USIZE};
-use servo_media_streams::registry::{MediaStreamId, get_stream};
 
-use crate::media_stream::GStreamerMediaStream;
+use crate::media_audio::AudioStreamReader;
+use crate::media_audio::block::{Block, FRAMES_PER_BLOCK_USIZE};
+use crate::media_gstreamer::media_stream::GStreamerMediaStream;
+use crate::media_streams::registry::{MediaStreamId, get_stream};
 
 pub struct GStreamerAudioStreamReader {
     rx: Receiver<Block>,

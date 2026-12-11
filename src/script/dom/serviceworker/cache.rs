@@ -5,25 +5,25 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::DomRoot;
-use servo_base::generic_channel::{GenericCallback, GenericSend};
-use servo_url::ServoUrl;
-use storage_traits::cache_storage::{CacheStorageThreadMessage, CacheStorageThreadResponse};
 
-use crate::dom::bindings::codegen::Bindings::CacheBinding::CacheMethods;
-use crate::dom::bindings::codegen::GenericBindings::CacheBinding::CacheQueryOptions;
-use crate::dom::bindings::codegen::UnionTypes::RequestOrUSVString;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::fetch::request::Request;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::{Promise, RootedPromise, TracedPromise};
+use crate::base::generic_channel::{GenericCallback, GenericSend};
+use crate::script::dom::bindings::codegen::Bindings::CacheBinding::CacheMethods;
+use crate::script::dom::bindings::codegen::GenericBindings::CacheBinding::CacheQueryOptions;
+use crate::script::dom::bindings::codegen::UnionTypes::RequestOrUSVString;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::fetch::request::Request;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::{Promise, RootedPromise, TracedPromise};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::DomRoot;
+use crate::storage_traits::cache_storage::{CacheStorageThreadMessage, CacheStorageThreadResponse};
+use crate::url::ServoUrl;
 
 /// <https://w3c.github.io/ServiceWorker/#cache>
 #[dom_struct]
@@ -163,7 +163,7 @@ impl Cache {
     }
 }
 
-impl CacheMethods<crate::DomTypeHolder> for Cache {
+impl CacheMethods<crate::script::DomTypeHolder> for Cache {
     /// <https://w3c.github.io/ServiceWorker/#dom-cache-keys>
     fn Keys(
         &self,

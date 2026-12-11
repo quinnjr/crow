@@ -6,30 +6,32 @@ use std::default::Default;
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use net_traits::CoreResourceMsg;
-use net_traits::blob_url_store::parse_blob_url;
-use net_traits::filemanager_thread::FileManagerThreadMsg;
-use profile_traits::generic_channel;
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_weak_referenceable_dom_object_with_proto};
-use servo_base::generic_channel::GenericSend;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use url::Url;
 use uuid::Uuid;
 
-use crate::dom::bindings::codegen::Bindings::URLBinding::URLMethods;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::blob::Blob;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::url::urlhelper::UrlHelper;
-use crate::dom::url::urlsearchparams::URLSearchParams;
+use crate::base::generic_channel::GenericSend;
+use crate::net_traits::CoreResourceMsg;
+use crate::net_traits::blob_url_store::parse_blob_url;
+use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
+use crate::profile_traits::generic_channel;
+use crate::script::dom::bindings::codegen::Bindings::URLBinding::URLMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::blob::Blob;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::url::urlhelper::UrlHelper;
+use crate::script::dom::url::urlsearchparams::URLSearchParams;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{
+    Reflector, reflect_weak_referenceable_dom_object_with_proto,
+};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// <https://url.spec.whatwg.org/#url>
 #[dom_struct]
@@ -119,7 +121,7 @@ impl URL {
     }
 }
 
-impl URLMethods<crate::DomTypeHolder> for URL {
+impl URLMethods<crate::script::DomTypeHolder> for URL {
     /// <https://url.spec.whatwg.org/#constructors>
     fn Constructor(
         cx: &mut JSContext,

@@ -2,33 +2,33 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::rust::HandleObject;
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
-use crate::dom::bindings::codegen::Bindings::XRWebGLBindingBinding::XRWebGLBinding_Binding::XRWebGLBindingMethods;
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContext_Binding::WebGLRenderingContextMethods;
-use crate::dom::bindings::codegen::Bindings::XRWebGLBindingBinding::{
+use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
+use crate::script::dom::bindings::codegen::Bindings::XRWebGLBindingBinding::XRWebGLBinding_Binding::XRWebGLBindingMethods;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContext_Binding::WebGLRenderingContextMethods;
+use crate::script::dom::bindings::codegen::Bindings::XRWebGLBindingBinding::{
     XRCubeLayerInit, XRCylinderLayerInit, XREquirectLayerInit, XRProjectionLayerInit,
     XRQuadLayerInit, XRTextureType,
 };
-use crate::dom::bindings::codegen::UnionTypes::WebGLRenderingContextOrWebGL2RenderingContext;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
-use crate::dom::window::Window;
-use crate::dom::xrcompositionlayer::XRCompositionLayer;
-use crate::dom::xrcubelayer::XRCubeLayer;
-use crate::dom::xrcylinderlayer::XRCylinderLayer;
-use crate::dom::xrequirectlayer::XREquirectLayer;
-use crate::dom::xrframe::XRFrame;
-use crate::dom::xrprojectionlayer::XRProjectionLayer;
-use crate::dom::xrquadlayer::XRQuadLayer;
-use crate::dom::xrsession::XRSession;
-use crate::dom::xrview::XRView;
-use crate::dom::xrwebglsubimage::XRWebGLSubImage;
+use crate::script::dom::bindings::codegen::UnionTypes::WebGLRenderingContextOrWebGL2RenderingContext;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrcompositionlayer::XRCompositionLayer;
+use crate::script::dom::xrcubelayer::XRCubeLayer;
+use crate::script::dom::xrcylinderlayer::XRCylinderLayer;
+use crate::script::dom::xrequirectlayer::XREquirectLayer;
+use crate::script::dom::xrframe::XRFrame;
+use crate::script::dom::xrprojectionlayer::XRProjectionLayer;
+use crate::script::dom::xrquadlayer::XRQuadLayer;
+use crate::script::dom::xrsession::XRSession;
+use crate::script::dom::xrview::XRView;
+use crate::script::dom::xrwebglsubimage::XRWebGLSubImage;
 
 #[dom_struct]
 pub(crate) struct XRWebGLBinding {
@@ -65,7 +65,7 @@ impl XRWebGLBinding {
     }
 }
 
-impl XRWebGLBindingMethods<crate::DomTypeHolder> for XRWebGLBinding {
+impl XRWebGLBindingMethods<crate::script::DomTypeHolder> for XRWebGLBinding {
     /// <https://immersive-web.github.io/layers/#dom-xrwebglbinding-xrwebglbinding>
     fn Constructor(
         cx: &mut JSContext,

@@ -2,10 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use net_traits::blob_url_store::{BlobResolver, UrlWithBlobClaim};
-use servo_url::ServoUrl;
-
-use crate::dom::globalscope::GlobalScope;
+use crate::net_traits::blob_url_store::{BlobResolver, UrlWithBlobClaim};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::url::ServoUrl;
 
 pub(crate) fn ensure_blob_referenced_by_url_is_kept_alive(
     global: &GlobalScope,

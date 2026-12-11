@@ -4,12 +4,30 @@
 
 #![cfg(test)]
 #![expect(dead_code)]
+// Dropping the last clone of a sender, a handle or a test server can close a
+// channel or stop a thread, so the tests keep clones clippy calls redundant.
+#![allow(clippy::redundant_clone)]
+
+// The MallocSizeOf derive names `crate::malloc_size_of`.
+use crow::malloc_size_of;
 
 mod cookie;
 mod cookie_http_state;
+mod cookie_jar_crypto;
 mod data_loader;
 mod decoder;
+mod extensions;
 mod fetch;
+#[cfg(all(
+    unix,
+    not(any(
+        target_os = "macos",
+        target_os = "ios",
+        target_os = "android",
+        target_env = "ohos"
+    ))
+))]
+mod secret_service;
 
 fn fetch(request: Request, dc: Option<Sender<DevtoolsControlMsg>>) -> Response {
     fetch_with_context(request, &mut new_fetch_context(dc, None))
@@ -26,31 +44,33 @@ use std::sync::Arc;
 
 use content_security_policy as csp;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use devtools_traits::DevtoolsControlMsg;
-use embedder_traits::{AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy};
-use net::async_runtime::spawn_blocking_task;
-use net::connector::{CACertificates, create_http_client, create_tls_config};
-use net::embedder::NetToEmbedderMsg;
-use net::fetch::cors_cache::CorsCache;
-use net::fetch::methods::{self, FetchContext};
-use net::filemanager_thread::FileManager;
-use net::protocols::ProtocolRegistry;
-use net::request_interceptor::RequestInterceptor;
-use net::test::HttpState;
-use net::test_util::{
+use crow::devtools_traits::DevtoolsControlMsg;
+use crow::embedder_traits::{
+    AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy,
+};
+use crow::net::async_runtime::spawn_blocking_task;
+use crow::net::connector::{CACertificates, create_http_client, create_tls_config};
+use crow::net::embedder::NetToEmbedderMsg;
+use crow::net::fetch::cors_cache::CorsCache;
+use crow::net::fetch::methods::{self, FetchContext};
+use crow::net::filemanager_thread::FileManager;
+use crow::net::protocols::ProtocolRegistry;
+use crow::net::request_interceptor::RequestInterceptor;
+use crow::net::test::HttpState;
+use crow::net::test_util::{
     create_generic_embedder_proxy, make_body, make_server, make_ssl_server, replace_host_table,
 };
-use net_traits::FetchTaskTarget;
-use net_traits::blob_url_store::BlobTokenCommunicator;
-use net_traits::filemanager_thread::FileTokenCheck;
-use net_traits::request::Request;
-use net_traits::response::Response;
+use crow::net_traits::FetchTaskTarget;
+use crow::net_traits::blob_url_store::BlobTokenCommunicator;
+use crow::net_traits::filemanager_thread::FileTokenCheck;
+use crow::net_traits::request::Request;
+use crow::net_traits::response::Response;
+use crow::url::{ImmutableOrigin, ServoUrl};
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 
-const DEFAULT_USER_AGENT: &'static str = "Such Browser. Very Layout. Wow.";
+const DEFAULT_USER_AGENT: &str = "Such Browser. Very Layout. Wow.";
 
 struct FetchResponseCollector {
     sender: Option<tokio::sync::oneshot::Sender<Response>>,
@@ -69,9 +89,9 @@ fn create_generic_embedder_proxy_and_receiver<T>() -> (GenericEmbedderProxy<T>, 
                 DummyEventLoopWaker {}
             }
         }
-        impl embedder_traits::EventLoopWaker for DummyEventLoopWaker {
+        impl crow::embedder_traits::EventLoopWaker for DummyEventLoopWaker {
             fn wake(&self) {}
-            fn clone_box(&self) -> Box<dyn embedder_traits::EventLoopWaker> {
+            fn clone_box(&self) -> Box<dyn crow::embedder_traits::EventLoopWaker> {
                 Box::new(DummyEventLoopWaker {})
             }
         }
@@ -79,7 +99,7 @@ fn create_generic_embedder_proxy_and_receiver<T>() -> (GenericEmbedderProxy<T>, 
         Box::new(DummyEventLoopWaker::new())
     };
 
-    let embedder_proxy = embedder_traits::GenericEmbedderProxy {
+    let embedder_proxy = crow::embedder_traits::GenericEmbedderProxy {
         sender,
         event_loop_waker: event_loop_waker(),
     };
@@ -109,21 +129,23 @@ fn receive_credential_prompt_msgs(
 fn create_http_state(fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>) -> HttpState {
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
-    let override_manager = net::connector::CertificateErrorOverrideManager::new();
+    let override_manager = crow::net::connector::CertificateErrorOverrideManager::new();
     HttpState {
-        hsts_list: RwLock::new(net::hsts::HstsList::default()),
-        cookie_jar: RwLock::new(net::cookie_storage::CookieStorage::new(150)),
-        auth_cache: RwLock::new(net::resource_thread::AuthCache::default()),
-        cors_cache: RwLock::new(net::fetch::cors_cache::CorsCache::default()),
+        hsts_list: RwLock::new(crow::net::hsts::HstsList::default()),
+        cookie_jar: RwLock::new(crow::net::cookie_storage::CookieStorage::new(150)),
+        auth_cache: RwLock::new(crow::net::resource_thread::AuthCache::default()),
+        cors_cache: RwLock::new(crow::net::fetch::cors_cache::CorsCache::default()),
         history_states: RwLock::new(FxHashMap::default()),
-        http_cache: net::http_cache::HttpCache::new(net::http_cache::HttpCacheAssignment::Public),
+        http_cache: crow::net::http_cache::HttpCache::new(
+            crow::net::http_cache::HttpCacheAssignment::Public,
+        ),
         client: create_http_client(create_tls_config(
-            net::connector::CACertificates::Default,
+            crow::net::connector::CACertificates::Default,
             false, /* ignore_certificate_errors */
             override_manager.clone(),
         )),
         override_manager,
-        embedder_proxy: fc.unwrap_or_else(|| create_generic_embedder_proxy()),
+        embedder_proxy: fc.unwrap_or_else(create_generic_embedder_proxy),
     }
 }
 
@@ -131,7 +153,7 @@ fn new_fetch_context(
     devtools_chan: Option<Sender<DevtoolsControlMsg>>,
     fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>,
 ) -> FetchContext {
-    let sender = fc.unwrap_or_else(|| create_generic_embedder_proxy());
+    let sender = fc.unwrap_or_else(create_generic_embedder_proxy);
 
     FetchContext {
         state: Arc::new(create_http_state(Some(sender.clone()))),
@@ -162,13 +184,13 @@ impl FetchTaskTarget for FetchResponseCollector {
     fn process_response_length_hint(&mut self, _: &Request, _: usize) {}
 }
 
-fn fetch_with_context(request: Request, mut context: &mut FetchContext) -> Response {
+fn fetch_with_context(request: Request, context: &mut FetchContext) -> Response {
     let (sender, receiver) = tokio::sync::oneshot::channel();
     let mut target = FetchResponseCollector {
         sender: Some(sender),
     };
     spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &mut context).await;
+        methods::fetch(request, &mut target, context).await;
         receiver.await.unwrap()
     })
 }
@@ -178,11 +200,11 @@ fn fetch_with_cors_cache(request: Request, cache: &mut CorsCache) -> Response {
     let mut target = FetchResponseCollector {
         sender: Some(sender),
     };
-    let mut fetch_context = new_fetch_context(None, None);
+    let fetch_context = new_fetch_context(None, None);
     // Pre-seed the shared CORS cache in the context, then read it back after.
     *fetch_context.state.cors_cache.write() = cache.clone();
     let (response, new_cors_cache) = spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &mut fetch_context).await;
+        methods::fetch(request, &mut target, &fetch_context).await;
         (
             receiver.await.unwrap(),
             fetch_context.state.cors_cache.read().clone(),

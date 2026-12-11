@@ -4,22 +4,22 @@
 
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use stylo_atoms::Atom;
 
-use crate::dom::ChildrenMutation;
-use crate::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::HTMLFormElement;
-use crate::dom::node::Node;
-use crate::dom::window::Window;
+use crate::script::dom::ChildrenMutation;
+use crate::script::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::HTMLFormElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
@@ -117,7 +117,7 @@ impl NodeList {
     }
 }
 
-impl NodeListMethods<crate::DomTypeHolder> for NodeList {
+impl NodeListMethods<crate::script::DomTypeHolder> for NodeList {
     /// <https://dom.spec.whatwg.org/#dom-nodelist-length>
     fn Length(&self, no_gc: &NoGC) -> u32 {
         match self.list_type {

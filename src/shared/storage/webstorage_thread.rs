@@ -2,12 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::mem::ReportsChan;
+use crow_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::WebViewId;
-use servo_url::ImmutableOrigin;
+
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::WebViewId;
+use crate::profile_traits::mem::ReportsChan;
+use crate::url::ImmutableOrigin;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, MallocSizeOf, Serialize)]
 pub enum WebStorageType {

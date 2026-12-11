@@ -7,9 +7,9 @@ use std::cell::RefCell;
 use encoding_rs::{Decoder, DecoderResult, Encoding};
 use js::context::NoGC;
 
-use crate::dom::bindings::buffer_source::get_buffer_source_slice;
-use crate::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
-use crate::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::buffer_source::get_buffer_source_slice;
+use crate::script::dom::bindings::codegen::UnionTypes::ArrayBufferViewOrArrayBuffer;
+use crate::script::dom::bindings::error::{Error, Fallible};
 
 /// The shared part of `TextDecoder` and `TextDecoderStream`
 ///

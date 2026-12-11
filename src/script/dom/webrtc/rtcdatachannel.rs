@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::ptr;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::JSObject;
@@ -13,35 +13,36 @@ use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::weakref::WeakRef;
-use servo_constellation_traits::BlobImpl;
-use servo_media::webrtc::{
+
+use crate::constellation_traits::BlobImpl;
+use crate::media::webrtc::{
     DataChannelId, DataChannelInit, DataChannelMessage, DataChannelState, WebRtcError,
 };
-
-use crate::conversions::Convert;
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::RTCDataChannelBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::RTCDataChannelBinding::{
     RTCDataChannelInit, RTCDataChannelMethods, RTCDataChannelState,
 };
-use crate::dom::bindings::codegen::Bindings::RTCErrorBinding::{RTCErrorDetailType, RTCErrorInit};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::blob::Blob;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageevent::MessageEvent;
-use crate::dom::rtcerror::RTCError;
-use crate::dom::rtcerrorevent::RTCErrorEvent;
-use crate::dom::rtcpeerconnection::RTCPeerConnection;
+use crate::script::dom::bindings::codegen::Bindings::RTCErrorBinding::{
+    RTCErrorDetailType, RTCErrorInit,
+};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::blob::Blob;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageevent::MessageEvent;
+use crate::script::dom::rtcerror::RTCError;
+use crate::script::dom::rtcerrorevent::RTCErrorEvent;
+use crate::script::dom::rtcpeerconnection::RTCPeerConnection;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::weakref::WeakRef;
 
 #[derive(JSTraceable, MallocSizeOf)]
 struct DroppableRTCDataChannel {
@@ -290,7 +291,7 @@ enum SendSource<'a, 'b> {
     ArrayBufferView(CustomAutoRooterGuard<'b, ArrayBufferView>),
 }
 
-impl RTCDataChannelMethods<crate::DomTypeHolder> for RTCDataChannel {
+impl RTCDataChannelMethods<crate::script::DomTypeHolder> for RTCDataChannel {
     // https://www.w3.org/TR/webrtc/#dom-rtcdatachannel-onopen
     event_handler!(open, GetOnopen, SetOnopen);
     // https://www.w3.org/TR/webrtc/#dom-rtcdatachannel-onbufferedamountlow

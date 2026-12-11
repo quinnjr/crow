@@ -4,19 +4,19 @@
 
 // check-tidy: no specs after this line
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::NoGC;
 
-use crate::dom::bindings::codegen::Bindings::TestBindingProxyBinding::TestBindingProxyMethods;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::testbinding::TestBinding;
+use crate::script::dom::bindings::codegen::Bindings::TestBindingProxyBinding::TestBindingProxyMethods;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::testbinding::TestBinding;
 
 #[dom_struct]
 pub(crate) struct TestBindingProxy {
     testbinding_: TestBinding,
 }
 
-impl TestBindingProxyMethods<crate::DomTypeHolder> for TestBindingProxy {
+impl TestBindingProxyMethods<crate::script::DomTypeHolder> for TestBindingProxy {
     fn Length(&self) -> u32 {
         0
     }

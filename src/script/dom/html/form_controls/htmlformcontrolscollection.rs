@@ -2,26 +2,28 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::reflect_dom_object;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLFormControlsCollectionBinding::HTMLFormControlsCollectionMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::{GetRootNodeOptions, NodeMethods};
-use crate::dom::bindings::codegen::UnionTypes::RadioNodeListOrElement;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::html::htmlcollection::{CollectionFilter, HTMLCollection};
-use crate::dom::html::htmlformelement::HTMLFormElement;
-use crate::dom::node::Node;
-use crate::dom::radionodelist::RadioNodeList;
-use crate::dom::types::{HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLFormControlsCollectionBinding::HTMLFormControlsCollectionMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
+    GetRootNodeOptions, NodeMethods,
+};
+use crate::script::dom::bindings::codegen::UnionTypes::RadioNodeListOrElement;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlcollection::{CollectionFilter, HTMLCollection};
+use crate::script::dom::html::htmlformelement::HTMLFormElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::radionodelist::RadioNodeList;
+use crate::script::dom::types::{HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement};
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct HTMLFormControlsCollection {
@@ -71,7 +73,9 @@ impl HTMLFormControlsCollection {
     }
 }
 
-impl HTMLFormControlsCollectionMethods<crate::DomTypeHolder> for HTMLFormControlsCollection {
+impl HTMLFormControlsCollectionMethods<crate::script::DomTypeHolder>
+    for HTMLFormControlsCollection
+{
     // FIXME: This shouldn't need to be implemented here since HTMLCollection (the parent of
     // HTMLFormControlsCollection) implements Length
     /// <https://dom.spec.whatwg.org/#dom-htmlcollection-length>

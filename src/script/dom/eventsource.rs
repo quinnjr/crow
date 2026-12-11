@@ -9,7 +9,7 @@ use std::str::{Chars, FromStr};
 use std::time::Duration;
 
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::{Decoder, UTF_8};
 use headers::ContentType;
 use http::StatusCode;
@@ -19,35 +19,35 @@ use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
 use js::rust::HandleObject;
 use mime::{self, Mime};
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::request::{CacheMode, CorsSettings, Destination, RequestBuilder, RequestId};
-use net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
-use pixels::CorsStatus;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
-use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::EventSourceBinding::{
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::request::{CacheMode, CorsSettings, Destination, RequestBuilder, RequestId};
+use crate::net_traits::{FetchMetadata, Metadata, NetworkError, ResourceFetchTiming};
+use crate::pixels::CorsStatus;
+use crate::script::dom::bindings::codegen::Bindings::EventSourceBinding::{
     EventSourceInit, EventSourceMethods,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageevent::MessageEvent;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::event_loop::timers::OneshotTimerCallback;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageevent::MessageEvent;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::event_loop::timers::OneshotTimerCallback;
+use crate::script::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
+use crate::url::ServoUrl;
 
 const DEFAULT_RECONNECTION_TIME: Duration = Duration::from_millis(5000);
 
@@ -578,7 +578,7 @@ impl EventSource {
     }
 }
 
-impl EventSourceMethods<crate::DomTypeHolder> for EventSource {
+impl EventSourceMethods<crate::script::DomTypeHolder> for EventSource {
     /// <https://html.spec.whatwg.org/multipage/#dom-eventsource>
     fn Constructor(
         cx: &mut JSContext,

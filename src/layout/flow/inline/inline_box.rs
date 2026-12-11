@@ -6,10 +6,7 @@ use std::cell::Cell;
 use std::vec::IntoIter;
 
 use app_units::Au;
-use fonts::FontRef;
-use layout_api::LayoutNode;
-use malloc_size_of_derive::MallocSizeOf;
-use script::layout_dom::ServoLayoutNode;
+use crow_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
 use style::computed_values::alignment_baseline::T as AlignmentBaseline;
@@ -23,13 +20,16 @@ use super::{
     InlineContainerState, InlineContainerStateFlags, SharedInlineStyles,
     inline_container_needs_strut,
 };
-use crate::cell::ArcRefCell;
-use crate::containing_block::ContainingBlock;
-use crate::context::LayoutContext;
-use crate::dom_traversal::NodeAndStyleInfo;
-use crate::fragment_tree::BaseFragmentInfo;
-use crate::layout_box_base::LayoutBoxBase;
-use crate::style_ext::{ComputedValuesExt, LayoutStyle, PaddingBorderMargin};
+use crate::fonts::FontRef;
+use crate::layout::cell::ArcRefCell;
+use crate::layout::containing_block::ContainingBlock;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom_traversal::NodeAndStyleInfo;
+use crate::layout::fragment_tree::BaseFragmentInfo;
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::style_ext::{ComputedValuesExt, LayoutStyle, PaddingBorderMargin};
+use crate::layout_api::LayoutNode;
+use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(Debug, MallocSizeOf)]
 pub(crate) struct InlineBox {

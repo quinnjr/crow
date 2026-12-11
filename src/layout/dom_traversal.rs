@@ -6,10 +6,6 @@ use std::borrow::Cow;
 use std::ops::Deref;
 
 use atomic_refcell::AtomicRef;
-use layout_api::{
-    LayoutElement, LayoutElementType, LayoutNode, LayoutNodeType, PseudoElementChain,
-};
-use script::layout_dom::ServoLayoutNode;
 use servo_arc::Arc as ServoArc;
 use style::dom::NodeInfo;
 use style::properties::ComputedValues;
@@ -17,15 +13,19 @@ use style::selector_parser::PseudoElement;
 use style::values::generics::counters::{Content, ContentItem};
 use style::values::specified::Quotes;
 
-use crate::context::LayoutContext;
-use crate::dom::{BoxSlot, LayoutBox, NodeExt};
-use crate::flow::inline::SharedInlineStyles;
-use crate::lists::generate_counter_representation;
-use crate::quotes::quotes_for_lang;
-use crate::replaced::ReplacedContents;
-use crate::style_ext::{
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{BoxSlot, LayoutBox, NodeExt};
+use crate::layout::flow::inline::SharedInlineStyles;
+use crate::layout::lists::generate_counter_representation;
+use crate::layout::quotes::quotes_for_lang;
+use crate::layout::replaced::ReplacedContents;
+use crate::layout::style_ext::{
     ComputedValuesExt, Display, DisplayGeneratingBox, DisplayInside, DisplayOutside,
 };
+use crate::layout_api::{
+    LayoutElement, LayoutElementType, LayoutNode, LayoutNodeType, PseudoElementChain,
+};
+use crate::script::layout_dom::ServoLayoutNode;
 
 /// A data structure used to pass and store related layout information together to
 /// avoid having to repeat the same arguments in argument lists.
@@ -86,7 +86,7 @@ impl<'dom> NodeAndStyleInfo<'dom> {
 }
 
 #[derive(Debug)]
-pub(super) enum Contents {
+pub(crate) enum Contents {
     /// Any kind of content that is not replaced nor a widget, including the contents of pseudo-elements.
     NonReplaced(NonReplacedContents),
     /// A widget with native appearance. This has several behavior in common with replaced elements,
@@ -100,7 +100,7 @@ pub(super) enum Contents {
 }
 
 #[derive(Debug)]
-pub(super) enum NonReplacedContents {
+pub(crate) enum NonReplacedContents {
     /// Refers to a DOM subtree, plus `::before` and `::after` pseudo-elements.
     OfElement,
     /// Content of a `::before` or `::after` pseudo-element that is being generated.
@@ -109,7 +109,7 @@ pub(super) enum NonReplacedContents {
 }
 
 #[derive(Debug)]
-pub(super) enum PseudoElementContentItem {
+pub(crate) enum PseudoElementContentItem {
     Text(String),
     Replaced(ReplacedContents),
 }
@@ -152,7 +152,7 @@ impl Deref for BoxTreeString<'_> {
     }
 }
 
-pub(super) trait TraversalHandler<'dom> {
+pub(crate) trait TraversalHandler<'dom> {
     fn handle_text(&mut self, info: &NodeAndStyleInfo<'dom>, text: BoxTreeString<'dom>);
 
     /// Or pseudo-element

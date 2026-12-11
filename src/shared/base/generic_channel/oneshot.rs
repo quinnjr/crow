@@ -8,7 +8,7 @@ use std::panic::Location;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::generic_channel::{
+use crate::base::generic_channel::{
     GenericReceiverVariants, GenericSenderVariants, GenericSenderVisitor, ReceiveResult, SendError,
     SendResult, serialize_generic_sender_variants, use_ipc,
 };

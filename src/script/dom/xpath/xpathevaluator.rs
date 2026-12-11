@@ -2,23 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::callback::RootedCallback;
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::XPathEvaluatorBinding::XPathEvaluatorMethods;
-use crate::dom::bindings::codegen::Bindings::XPathNSResolverBinding::XPathNSResolver;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::node::Node;
-use crate::dom::window::Window;
-use crate::dom::xpathexpression::XPathExpression;
-use crate::dom::xpathresult::XPathResult;
-use crate::xpath::parse_expression;
+use crate::script::dom::bindings::codegen::Bindings::XPathEvaluatorBinding::XPathEvaluatorMethods;
+use crate::script::dom::bindings::codegen::Bindings::XPathNSResolverBinding::XPathNSResolver;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
+use crate::script::dom::xpathexpression::XPathExpression;
+use crate::script::dom::xpathresult::XPathResult;
+use crate::script::xpath::parse_expression;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct XPathEvaluator {
@@ -48,7 +48,7 @@ impl XPathEvaluator {
     }
 }
 
-impl XPathEvaluatorMethods<crate::DomTypeHolder> for XPathEvaluator {
+impl XPathEvaluatorMethods<crate::script::DomTypeHolder> for XPathEvaluator {
     /// <https://dom.spec.whatwg.org/#dom-xpathevaluator-xpathevaluator>
     fn Constructor(
         cx: &mut JSContext,

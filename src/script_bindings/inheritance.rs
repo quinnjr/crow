@@ -6,9 +6,9 @@
 
 use std::mem;
 
-use crate::conversions::{DerivedFrom, IDLInterface};
-use crate::reflector::DomObject;
-use crate::script_runtime::runtime_is_alive;
+use crate::script_bindings::conversions::{DerivedFrom, IDLInterface};
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::script_runtime::runtime_is_alive;
 
 /// A trait to hold the cast functions of IDL interfaces that either derive
 /// or are derived from other interfaces.

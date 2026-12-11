@@ -21,46 +21,52 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::thread;
 
 use crossbeam_channel::{Receiver, SendError, Sender, unbounded};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{GCReason, JSGCParamKey, JSTracer};
 use js::realm::CurrentRealm;
 use js::rust::wrappers2::{JS_GC, JS_GetGCParameter};
-use malloc_size_of::malloc_size_of_is_0;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{Destination, Origin, PreloadedResources, RequestClient};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::id::PipelineId;
-use servo_url::{ImmutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 use swapper::{Swapper, swapper};
 use uuid::Uuid;
 
-use crate::conversions::Convert;
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::RequestBinding::RequestCredentials;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::codegen::Bindings::WorkletBinding::{WorkletMethods, WorkletOptions};
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::dom::bindings::trace::{JSTraceable, RootedTraceableBox};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::window::Window;
-use crate::dom::workletglobalscope::{
+use crate::base::id::PipelineId;
+use crate::malloc_size_of::malloc_size_of_is_0;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    Destination, NetworkPartitionKey, Origin, PreloadedResources, RequestClient,
+};
+use crate::script::conversions::Convert;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::RequestBinding::RequestCredentials;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkletBinding::{
+    WorkletMethods, WorkletOptions,
+};
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::bindings::trace::{JSTraceable, RootedTraceableBox};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::window::Window;
+use crate::script::dom::workletglobalscope::{
     WorkletGlobalScope, WorkletGlobalScopeInit, WorkletGlobalScopeType,
 };
-use crate::messaging::{CommonScriptMsg, MainThreadScriptMsg, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::{IntroductionType, Runtime, ScriptThreadEventCategory};
-use crate::scripting::script_module::fetch_a_module_script_graph;
-use crate::tasks::task_source::TaskSourceName;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::messaging::{CommonScriptMsg, MainThreadScriptMsg, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::{
+    IntroductionType, Runtime, ScriptThreadEventCategory,
+};
+use crate::script::scripting::script_module::fetch_a_module_script_graph;
+use crate::script::tasks::task_source::TaskSourceName;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 // Magic numbers
 const WORKLET_THREAD_POOL_SIZE: u32 = 3;
@@ -154,7 +160,7 @@ impl Worklet {
     }
 }
 
-impl WorkletMethods<crate::DomTypeHolder> for Worklet {
+impl WorkletMethods<crate::script::DomTypeHolder> for Worklet {
     /// <https://html.spec.whatwg.org/multipage/#dom-worklet-addmodule>
     fn AddModule(
         &self,
@@ -208,6 +214,7 @@ impl WorkletMethods<crate::DomTypeHolder> for Worklet {
                 pending_tasks_struct,
                 &promise,
                 global_scope.inherited_secure_context(),
+                global_scope.network_partition_key(),
             );
 
         // Step 7. Return promise
@@ -268,6 +275,7 @@ pub trait WorkletThreadPool: JSTraceable {
         pending_tasks_struct: PendingTasksStruct,
         promise: &RootedPromise,
         inherited_secure_context: Option<bool>,
+        network_partition_key: NetworkPartitionKey,
     );
     /// Request that the [`WorkletGlobalScope`] associated with the [`WorkletId`]
     /// be removed from all the threads in the thread pool.
@@ -278,6 +286,7 @@ pub trait WorkletThreadPool: JSTraceable {
     /// Queue a [`WorkletTask`] for execution on this [`WorkletThreadPool`].
     /// The task will be executed in the context of the [`WorkletGlobalScope`]
     /// represented by the [`WorketId`].
+    #[cfg_attr(not(feature = "testbinding"), expect(dead_code))]
     fn perform_a_worklet_task(&self, worklet_id: WorkletId, worklet_task: WorkletTask);
 }
 
@@ -401,6 +410,7 @@ impl WorkletThreadPool for StatelessWorkletThreadPool {
         pending_tasks_struct: PendingTasksStruct,
         promise: &RootedPromise,
         inherited_secure_context: Option<bool>,
+        network_partition_key: NetworkPartitionKey,
     ) {
         // Send each thread a control message asking it to load the script.
         for sender in &[
@@ -420,6 +430,7 @@ impl WorkletThreadPool for StatelessWorkletThreadPool {
                 pending_tasks_struct: pending_tasks_struct.clone(),
                 promise: TrustedPromise::from(promise),
                 inherited_secure_context,
+                network_partition_key: network_partition_key.clone(),
             });
         }
         self.wake_threads();
@@ -477,6 +488,7 @@ pub(crate) enum WorkletControl {
         pending_tasks_struct: PendingTasksStruct,
         promise: TrustedPromise,
         inherited_secure_context: Option<bool>,
+        network_partition_key: NetworkPartitionKey,
     },
     Common(WorkletId, CommonScriptMsg),
 }
@@ -760,6 +772,7 @@ impl WorkletThread {
         credentials: RequestCredentials,
         pending_tasks_struct: PendingTasksStruct,
         promise: TrustedPromise,
+        network_partition_key: NetworkPartitionKey,
         cx: &mut JSContext,
     ) {
         debug!("Fetching from {}.", script_url);
@@ -778,7 +791,7 @@ impl WorkletThread {
             insecure_requests_policy: global.insecure_requests_policy(),
             upgrade_insecure_navigations_set: global.upgrade_insecure_navigations_set().clone(),
             has_trustworthy_ancestor_origin: global.has_trustworthy_ancestor_origin(),
-            network_partition_key: None,
+            network_partition_key,
         };
 
         // Step 2. If moduleResponsesMap[requestURL] is "fetching", wait in parallel until that entry's value changes, then queue a task on the networking task source to proceed with running the following steps.
@@ -918,6 +931,7 @@ impl WorkletThread {
                 pending_tasks_struct,
                 promise,
                 inherited_secure_context,
+                network_partition_key,
             } => {
                 // A worklet global scope is created here as part of the AddModule specs.
                 // <https://html.spec.whatwg.org/multipage/#dom-worklet-addmodule>
@@ -930,6 +944,9 @@ impl WorkletThread {
                     global_type,
                     base_url,
                 );
+                // Crow: Every request the worklet makes, not only this one, is partitioned
+                // by the owning window's top-level site.
+                global.set_network_partition_key(network_partition_key.clone());
                 self.fetch_and_invoke_a_worklet_script(
                     &global,
                     pipeline_id,
@@ -939,6 +956,7 @@ impl WorkletThread {
                     credentials,
                     pending_tasks_struct,
                     promise,
+                    network_partition_key,
                     cx,
                 )
             },

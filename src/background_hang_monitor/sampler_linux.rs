@@ -9,7 +9,7 @@ use std::{io, mem, process, thread};
 
 use nix::sys::signal::{SaFlags, SigAction, SigHandler, SigSet, Signal, sigaction};
 
-use crate::sampler::{NativeStack, Sampler};
+use crate::background_hang_monitor::sampler::{NativeStack, Sampler};
 
 struct UncheckedSyncUnsafeCell<T>(std::cell::UnsafeCell<T>);
 

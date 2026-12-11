@@ -96,21 +96,73 @@ use std::thread::JoinHandle;
 use std::{process, thread};
 
 use accesskit::{ActionRequest, TreeId};
-use background_hang_monitor_api::{
-    BackgroundHangMonitorControlMsg, BackgroundHangMonitorRegister, HangAlert,
-};
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::{Receiver, Select, Sender, unbounded};
+use euclid::default::Size2D as UntypedSize2D;
+use ipc_channel::router::ROUTER;
+use keyboard_types::{Key, KeyState, Modifiers, NamedKey};
+use log::{debug, error, info, trace, warn};
+use rand::rngs::SmallRng;
+use rand::seq::IndexedRandom;
+use rand::{RngExt, SeedableRng, make_rng};
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::embedder::ConstellationToEmbedderMsg;
+use crate::background_hang_monitor::HangMonitorRegister;
+use crate::background_hang_monitor_api::{
+    BackgroundHangMonitorControlMsg, BackgroundHangMonitorRegister, HangAlert,
+};
+use crate::base::generic_channel;
+use crate::base::generic_channel::{
+    GenericCallback, GenericSend, GenericSender, RoutedReceiver, SendError,
+};
+use crate::base::id::{
+    BrowsingContextId, CONSTELLATION_PIPELINE_NAMESPACE_ID, FIRST_CONTENT_PIPELINE_NAMESPACE_ID,
+    HistoryStateId, MessagePortId, MessagePortRouterId, PainterId, PipelineId, PipelineNamespace,
+    PipelineNamespaceId, PipelineNamespaceRequest, ScriptEventLoopId, ServiceWorkerId, WebViewId,
+    WorkerId,
+};
+use crate::base::threadboost::{BoostAffinity, ThreadPriority};
+#[cfg(feature = "bluetooth")]
+use crate::bluetooth_traits::BluetoothRequest;
+use crate::canvas::canvas_paint_thread::CanvasPaintThread;
+use crate::canvas_traits::ConstellationCanvasMsg;
+use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
+use crate::config::{opts, pref};
+use crate::constellation::broadcastchannel::BroadcastChannels;
+use crate::constellation::browsingcontext::{
+    AllBrowsingContextsIterator, BrowsingContext, FullyActiveBrowsingContextsIterator,
+    NewBrowsingContextInfo,
+};
+use crate::constellation::constellation_webview::{
+    ConstellationWebView, OngoingHistoryTraversalRequest,
+};
+use crate::constellation::event_loop::EventLoop;
+use crate::constellation::pipeline::Pipeline;
+use crate::constellation::serviceworker::ServiceWorkerUnprivilegedContent;
+use crate::constellation::session_history::{
+    NeedsToReload, SessionHistoryChange, SessionHistoryDiff,
+};
+use crate::constellation_traits::{
+    AuxiliaryWebViewCreationRequest, AuxiliaryWebViewCreationResponse, ConstellationInterest,
+    EmbedderToConstellationMessage, HistoryTraversalSource, IFrameLoadInfo, IFrameLoadInfoWithData,
+    IFrameSizeMsg, LoadData, LoadOrigin, LogEntry, MessagePortMsg, NavigationHistoryBehavior,
+    PaintMetricEvent, PortMessageTask, PortTransferInfo, RemoteFocusOperation, SWManagerSenders,
+    ScreenshotReadinessResponse, ScriptToConstellationMessage, ScrollStateUpdate,
+    ServiceWorkerAlgorithm, ServiceWorkerManagerFactory, ServiceWorkerManagerMsg, ServiceWorkerMsg,
+    SessionHistoryTraversalRequest, StructuredSerializedData, TargetSnapshotParams,
+    TraversalDirection, UserContentManagerAction, WindowSizeType, WorkerAnimationFrameTick,
+};
 #[cfg(feature = "devtools")]
-use devtools_traits::{
+use crate::devtools_traits::{
     ChromeToDevtoolsControlMsg, DevtoolsControlMsg, DevtoolsPageInfo, NavigationState,
     ScriptToDevtoolsControlMsg,
 };
 #[cfg(feature = "multiprocess")]
-use embedder_traits::resources::ResourceBytes;
-use embedder_traits::resources::{self, Resource};
-use embedder_traits::user_contents::{UserContentManagerId, UserContents};
-use embedder_traits::{
+use crate::embedder_traits::resources::ResourceBytes;
+use crate::embedder_traits::resources::{self, Resource};
+use crate::embedder_traits::user_contents::{UserContentManagerId, UserContents};
+use crate::embedder_traits::{
     AnimationState, EmbedderControlId, EmbedderControlResponse, EmbedderProxy, FocusSequenceNumber,
     GenericEmbedderProxy, InputEvent, InputEventAndId, InputEventOutcome, JSValue,
     JavaScriptEvaluationError, JavaScriptEvaluationId, KeyboardEvent, MediaSessionActionType,
@@ -118,81 +170,33 @@ use embedder_traits::{
     NewWebViewDetails, PaintHitTestResult, Theme, ViewportDetails, WakeLockDelegate, WakeLockType,
     WebDriverCommandMsg, WebDriverLoadStatus, WebDriverLoadStatusMessage, WebDriverScriptCommand,
 };
-use euclid::default::Size2D as UntypedSize2D;
-use fonts::SystemFontServiceProxy;
-use ipc_channel::router::ROUTER;
-use keyboard_types::{Key, KeyState, Modifiers, NamedKey};
-use layout_api::{LayoutFactory, ScriptThreadFactory};
-use log::{debug, error, info, trace, warn};
-use media::WindowGLContext;
-use net::image_cache::ImageCacheFactoryImpl;
-use net_traits::pub_domains::registered_domain_name;
-use net_traits::request::UpgradeInsecureNavigations;
-use net_traits::{self, AsyncRuntime, FetchThread, ResourceThreads};
-use paint_api::{
+use crate::fonts::SystemFontServiceProxy;
+use crate::layout_api::{LayoutFactory, ScriptThreadFactory};
+use crate::media_thread::WindowGLContext;
+use crate::net::image_cache::ImageCacheFactoryImpl;
+use crate::net_traits::pub_domains::{Site, registered_domain_name};
+use crate::net_traits::request::UpgradeInsecureNavigations;
+use crate::net_traits::{AsyncRuntime, FetchThread, ResourceThreads};
+use crate::paint_api::{
     PaintMessage, PaintProxy, PinchZoomInfos, PipelineExitSource, SendableFrameTree,
     WebRenderExternalImageIdManager,
 };
-use profile_traits::mem::ProfilerMsg;
-use profile_traits::{mem, time};
-use rand::rngs::SmallRng;
-use rand::seq::IndexedRandom;
-use rand::{RngExt, SeedableRng, make_rng};
-use rustc_hash::{FxHashMap, FxHashSet};
-use script_traits::{
+use crate::profile_traits::mem::ProfilerMsg;
+use crate::profile_traits::{mem, time};
+use crate::script_traits::{
     ConstellationInputEvent, DiscardBrowsingContext, DocumentActivity, MouseButtons,
     NewPipelineInfo, ScriptThreadMessage, UpdatePipelineIdReason,
 };
-use servo_background_hang_monitor::HangMonitorRegister;
-use servo_base::generic_channel;
-use servo_base::generic_channel::{
-    GenericCallback, GenericSend, GenericSender, RoutedReceiver, SendError,
-};
-use servo_base::id::{
-    BrowsingContextId, CONSTELLATION_PIPELINE_NAMESPACE_ID, FIRST_CONTENT_PIPELINE_NAMESPACE_ID,
-    HistoryStateId, MessagePortId, MessagePortRouterId, PainterId, PipelineId, PipelineNamespace,
-    PipelineNamespaceId, PipelineNamespaceRequest, ScriptEventLoopId, ServiceWorkerId, WebViewId,
-    WorkerId,
-};
-use servo_base::threadboost::{BoostAffinity, ThreadPriority};
-#[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
-use servo_canvas::canvas_paint_thread::CanvasPaintThread;
-use servo_canvas_traits::ConstellationCanvasMsg;
-use servo_canvas_traits::canvas::{CanvasId, CanvasMsg};
-use servo_config::{opts, pref};
-use servo_constellation_traits::{
-    AuxiliaryWebViewCreationRequest, AuxiliaryWebViewCreationResponse, ConstellationInterest,
-    EmbedderToConstellationMessage, HistoryTraversalSource, IFrameLoadInfo, IFrameLoadInfoWithData,
-    IFrameSizeMsg, LoadData, LogEntry, MessagePortMsg, NavigationHistoryBehavior, PaintMetricEvent,
-    PortMessageTask, PortTransferInfo, RemoteFocusOperation, SWManagerSenders,
-    ScreenshotReadinessResponse, ScriptToConstellationMessage, ScrollStateUpdate,
-    ServiceWorkerAlgorithm, ServiceWorkerManagerFactory, ServiceWorkerManagerMsg, ServiceWorkerMsg,
-    SessionHistoryTraversalRequest, StructuredSerializedData, TargetSnapshotParams,
-    TraversalDirection, UserContentManagerAction, WindowSizeType, WorkerAnimationFrameTick,
-};
-use servo_url::{Host, ImmutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::cache_storage::CacheStorageThreadMessage;
-use storage_traits::client_storage::ClientStorageThreadMessage;
-use storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
-use storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::cache_storage::CacheStorageThreadMessage;
+use crate::storage_traits::client_storage::ClientStorageThreadMessage;
+use crate::storage_traits::indexeddb::{IndexedDBThreadMsg, SyncOperation};
+use crate::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use crate::url::{Host, ImmutableOrigin, ServoUrl};
 #[cfg(feature = "webgpu")]
-use webgpu::canvas_context::WebGpuExternalImageMap;
+use crate::webgpu::canvas_context::WebGpuExternalImageMap;
 #[cfg(feature = "webgpu")]
-use webgpu_traits::{WebGPU, WebGPURequest};
-
-use super::embedder::ConstellationToEmbedderMsg;
-use crate::broadcastchannel::BroadcastChannels;
-use crate::browsingcontext::{
-    AllBrowsingContextsIterator, BrowsingContext, FullyActiveBrowsingContextsIterator,
-    NewBrowsingContextInfo,
-};
-use crate::constellation_webview::{ConstellationWebView, OngoingHistoryTraversalRequest};
-use crate::event_loop::EventLoop;
-use crate::pipeline::Pipeline;
-use crate::serviceworker::ServiceWorkerUnprivilegedContent;
-use crate::session_history::{NeedsToReload, SessionHistoryChange, SessionHistoryDiff};
+use crate::webgpu_traits::{WebGPU, WebGPURequest};
 
 struct PendingApprovalNavigation {
     load_data: LoadData,
@@ -488,10 +492,10 @@ pub struct Constellation<STF, SWF> {
 
     /// Entry point to create and get channels to a WebGLThread.
     #[cfg(feature = "webgl")]
-    pub(crate) webgl_threads: Option<servo_canvas_traits::webgl::WebGLThreads>,
+    pub(crate) webgl_threads: Option<crate::canvas_traits::webgl::WebGLThreads>,
 
     /// The XR device registry
-    pub(crate) webxr_registry: Option<webxr_api::Registry>,
+    pub(crate) webxr_registry: Option<crate::webxr_api::Registry>,
 
     /// Lazily initialized channels for canvas paint thread.
     canvas: OnceCell<(Sender<ConstellationCanvasMsg>, GenericSender<CanvasMsg>)>,
@@ -527,7 +531,7 @@ pub struct Constellation<STF, SWF> {
 
     /// The process manager.
     #[cfg(feature = "multiprocess")]
-    pub(crate) process_manager: crate::process_manager::ProcessManager,
+    pub(crate) process_manager: crate::constellation::process_manager::ProcessManager,
 
     /// The async runtime.
     async_runtime: Box<dyn AsyncRuntime>,
@@ -601,10 +605,10 @@ pub struct InitialConstellationState {
 
     /// Entry point to create and get channels to a WebGLThread.
     #[cfg(feature = "webgl")]
-    pub webgl_threads: Option<servo_canvas_traits::webgl::WebGLThreads>,
+    pub webgl_threads: Option<crate::canvas_traits::webgl::WebGLThreads>,
 
     /// The XR device registry
-    pub webxr_registry: Option<webxr_api::Registry>,
+    pub webxr_registry: Option<crate::webxr_api::Registry>,
 
     #[cfg(feature = "webgpu")]
     pub wgpu_image_map: WebGpuExternalImageMap,
@@ -628,7 +632,7 @@ where
     SWF: ServiceWorkerManagerFactory,
 {
     /// Create a new constellation thread.
-    #[servo_tracing::instrument(skip(state, layout_factory))]
+    #[crow_macros::instrument(skip(state, layout_factory))]
     pub fn start(
         embedder_to_constellation_receiver: Receiver<EmbedderToConstellationMessage>,
         state: InitialConstellationState,
@@ -640,7 +644,7 @@ where
         thread::Builder::new()
             .name("Constellation".to_owned())
             .spawn(move || {
-                servo_base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
+                crate::base::threadboost::boost_thread(ThreadPriority::Elevated, BoostAffinity::Boost);
                 let (script_ipc_sender, script_ipc_receiver) =
                     generic_channel::channel().expect("ipc channel failure");
                 let script_receiver = script_ipc_receiver.route_preserving_errors();
@@ -765,7 +769,7 @@ where
                     #[cfg(feature = "multiprocess")]
                     broken_image_icon_data: broken_image_icon_data.clone(),
                     #[cfg(feature = "multiprocess")]
-                    process_manager: crate::process_manager::ProcessManager::new(state.mem_profiler_chan),
+                    process_manager: crate::constellation::process_manager::ProcessManager::new(state.mem_profiler_chan),
                     async_runtime: state.async_runtime,
                     event_loop_join_handles: Default::default(),
                     privileged_urls: state.privileged_urls,
@@ -1032,6 +1036,13 @@ where
             .get(&webview_id)
             .and_then(|webview| webview.user_content_manager_id);
 
+        // If the parent chain can't be followed, use a site that matches nothing, so that
+        // third-party cookie blocking fails closed.
+        let network_partition_key = parent_pipeline_id.map(|parent| {
+            self.top_level_site_of(parent)
+                .unwrap_or_else(|| Site::from_origin(&ImmutableOrigin::new_opaque()))
+        });
+
         let new_pipeline_info = NewPipelineInfo {
             webview_state,
             parent_info: parent_pipeline_id,
@@ -1043,6 +1054,7 @@ where
             user_content_manager_id,
             target_snapshot_params,
             frame_name: name,
+            network_partition_key,
         };
         let pipeline = match Pipeline::spawn(new_pipeline_info, event_loop, self, webview_hidden) {
             Ok(pipeline) => pipeline,
@@ -1051,6 +1063,33 @@ where
 
         assert!(!self.pipelines.contains_key(&new_pipeline_id));
         self.pipelines.insert(new_pipeline_id, pipeline);
+    }
+
+    /// The site of the top-level document above `pipeline_id`, found by walking up its own
+    /// chain of parent pipelines. A nested pipeline uses it as its network partition key.
+    fn top_level_site_of(&self, pipeline_id: PipelineId) -> Option<Site> {
+        let mut pipeline = self.pipelines.get(&pipeline_id)?;
+        // Any missing link in the chain gives `None`, so the caller fails closed.
+        while let Some(parent_id) = self
+            .browsing_contexts
+            .get(&pipeline.browsing_context_id)?
+            .parent_pipeline_id
+        {
+            pipeline = self.pipelines.get(&parent_id)?;
+        }
+
+        // An about:blank or about:srcdoc document takes its origin from the document that
+        // created it, which its URL doesn't show.
+        let origin = match &pipeline.load_data.load_origin {
+            LoadOrigin::Script(creator_origin)
+                if pipeline.url.scheme() == "about" &&
+                    matches!(pipeline.url.path(), "blank" | "srcdoc") =>
+            {
+                creator_origin.immutable().clone()
+            },
+            _ => pipeline.url.origin(),
+        };
+        Some(Site::from_origin(&origin))
     }
 
     /// Get an iterator for the fully active browsing contexts in a subtree.
@@ -1168,7 +1207,7 @@ where
     }
 
     /// Handles loading pages, navigation, and granting access to `Paint`.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_request(&mut self) {
         #[expect(clippy::large_enum_variant)]
         #[derive(Debug)]
@@ -1204,7 +1243,7 @@ where
 
         let request = {
             let oper = {
-                let _span = profile_traits::trace_span!("handle_request::select").entered();
+                let _span = crate::profile_traits::trace_span!("handle_request::select").entered();
                 sel.select()
             };
             let index = oper.index();
@@ -1266,13 +1305,13 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_request_for_pipeline_namespace(&mut self, request: PipelineNamespaceRequest) {
         let PipelineNamespaceRequest(sender) = request;
         let _ = sender.send(self.next_pipeline_namespace_id());
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_request_from_background_hang_monitor(&self, message: HangAlert) {
         // TODO: In case of a permanent hang being reported, add a "kill script" workflow,
         // via the embedder?
@@ -1336,7 +1375,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_request_from_embedder(&mut self, message: EmbedderToConstellationMessage) {
         trace_msg_from_embedder!(message, "{message:?}");
         match message {
@@ -1614,7 +1653,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_evaluate_javascript(
         &mut self,
         webview_id: WebViewId,
@@ -1651,7 +1690,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_request_from_script(
         &mut self,
         message: (WebViewId, PipelineId, ScriptToConstellationMessage),
@@ -2181,7 +2220,7 @@ where
         webview_id: WebViewId,
         source_pipeline_id: PipelineId,
     ) -> Option<WebGPU> {
-        use webgpu::start_webgpu_thread;
+        use crate::webgpu::start_webgpu_thread;
 
         let Some(browsing_context_group) = self.browsing_context_group_for_webview_id(&webview_id)
         else {
@@ -2220,7 +2259,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     #[cfg(feature = "webgpu")]
     fn handle_wgpu_request(
         &mut self,
@@ -2261,7 +2300,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_message_port_transfer_completed(
         &mut self,
         router_id: Option<MessagePortRouterId>,
@@ -2381,7 +2420,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_complete_message_port_transfer(
         &mut self,
         router_id: MessagePortRouterId,
@@ -2454,7 +2493,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_reroute_messageport(&mut self, port_id: MessagePortId, task: PortMessageTask) {
         let Some(info) = self.message_ports.get_mut(&port_id) else {
             return warn!(
@@ -2479,7 +2518,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_messageport_shipped(&mut self, port_id: MessagePortId) {
         if let Some(info) = self.message_ports.get_mut(&port_id) {
             match info.state {
@@ -2534,7 +2573,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_entangle_messageports(&mut self, port1: MessagePortId, port2: MessagePortId) {
         if let Some(info) = self.message_ports.get_mut(&port1) {
             info.entangled_with = Some(port2);
@@ -2554,7 +2593,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     /// <https://html.spec.whatwg.org/multipage/#disentangle>
     fn handle_disentangle_messageports(
         &mut self,
@@ -2602,7 +2641,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_service_worker_state_update_done(
         &mut self,
         worker_id: ServiceWorkerId,
@@ -2639,7 +2678,7 @@ where
     /// <https://www.w3.org/TR/service-workers/#algorithms>
     /// Algorithms invoked from in-parallel steps run on the service worker mananager,
     /// per origin and routed by the constellation.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_serviceworker_algorithm(
         &mut self,
         pipeline_id: PipelineId,
@@ -2709,7 +2748,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_broadcast_storage_event(
         &self,
         pipeline_id: PipelineId,
@@ -2776,7 +2815,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_exit(&mut self) {
         debug!("Handling exit.");
 
@@ -2849,7 +2888,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_shutdown(&mut self) {
         debug!("Handling shutdown.");
 
@@ -2892,7 +2931,7 @@ where
         debug!("Exiting core resource threads.");
         if let Err(e) = self
             .public_resource_threads
-            .send(net_traits::CoreResourceMsg::Exit(core_ipc_sender))
+            .send(crate::net_traits::CoreResourceMsg::Exit(core_ipc_sender))
         {
             warn!("Exit resource thread failed ({})", e);
         }
@@ -3128,7 +3167,7 @@ where
         ));
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_send_error(&mut self, pipeline_id: PipelineId, error: SendError) {
         error!("Error sending message to {pipeline_id:?}: {error}",);
 
@@ -3145,7 +3184,7 @@ where
         );
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_panic(
         &mut self,
         event_loop_id: Option<ScriptEventLoopId>,
@@ -3270,7 +3309,7 @@ where
         });
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_set_has_system_focus(&mut self, webview_id: WebViewId, has_system_focus: bool) {
         let Some(webview) = self.webviews.get_mut(&webview_id) else {
             return warn!("Tried to focus a nonexistent WebView: {webview_id:?}");
@@ -3292,7 +3331,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_log_entry(
         &mut self,
         event_loop_id: Option<ScriptEventLoopId>,
@@ -3473,7 +3512,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_new_top_level_browsing_context(
         &mut self,
         url: ServoUrl,
@@ -3529,7 +3568,7 @@ where
             .prefetch_font_keys_for_painter(PainterId::from(webview_id));
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     /// <https://html.spec.whatwg.org/multipage/#destroy-a-top-level-traversable>
     fn handle_close_top_level_browsing_context(&mut self, webview_id: WebViewId) {
         debug!("{webview_id}: Closing");
@@ -3569,7 +3608,7 @@ where
         debug!("{webview_id}: Closed");
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_iframe_size_msg(&mut self, webview_id: WebViewId, iframe_sizes: Vec<IFrameSizeMsg>) {
         for IFrameSizeMsg {
             browsing_context_id,
@@ -3581,7 +3620,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_finish_javascript_evaluation(
         &mut self,
         evaluation_id: JavaScriptEvaluationId,
@@ -3592,7 +3631,7 @@ where
         );
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_subframe_load_finished(
         &mut self,
         pipeline_id: PipelineId,
@@ -3641,7 +3680,7 @@ where
     /// iframe via script. This will result in a new pipeline being spawned and
     /// a child being added to the parent browsing context. This message is never
     /// the result of a page navigation.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_script_loaded_url_in_iframe_msg(&mut self, load_info: IFrameLoadInfoWithData) {
         let IFrameLoadInfo {
             parent_pipeline_id,
@@ -3752,7 +3791,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_script_new_iframe(&mut self, load_info: IFrameLoadInfoWithData) {
         let IFrameLoadInfo {
             parent_pipeline_id,
@@ -3822,7 +3861,7 @@ where
         );
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_script_new_auxiliary(&mut self, load_info: AuxiliaryWebViewCreationRequest) {
         let AuxiliaryWebViewCreationRequest {
             load_data,
@@ -3941,7 +3980,7 @@ where
         self.set_frame_tree_for_webview(new_webview_id);
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_refresh_cursor(&self, pipeline_id: PipelineId) {
         let Some(pipeline) = self.pipelines.get(&pipeline_id) else {
             return;
@@ -3955,7 +3994,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_change_running_animations_state(
         &mut self,
         pipeline_id: PipelineId,
@@ -4172,7 +4211,7 @@ where
     }
 
     /// <https://html.spec.whatwg.org/multipage/#rendering-opportunity>
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_tick_animation(&mut self, webview_ids: Vec<WebViewId>) {
         let mut animating_event_loops = HashSet::new();
         let mut animating_workers = FxHashSet::default();
@@ -4219,7 +4258,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_no_longer_waiting_on_asynchronous_image_updates(
         &mut self,
         pipeline_ids: Vec<PipelineId>,
@@ -4236,7 +4275,7 @@ where
     /// Schedule a navigation(via load_url).
     /// 1: Ask the embedder for permission.
     /// 2: Store the details of the navigation, pending approval from the embedder.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn schedule_navigation(
         &mut self,
         webview_id: WebViewId,
@@ -4331,7 +4370,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn load_url(
         &mut self,
         webview_id: WebViewId,
@@ -4489,7 +4528,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_abort_load_url_msg(&mut self, webview_id: WebViewId, new_pipeline_id: PipelineId) {
         let Some(change) = self
             .webviews
@@ -4515,7 +4554,7 @@ where
         };
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_load_finished_message(
         &mut self,
         webview_id: WebViewId,
@@ -4554,7 +4593,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_navigated_to_fragment(
         &mut self,
         pipeline_id: PipelineId,
@@ -4596,7 +4635,7 @@ where
     /// which is stored as [`ConstellationWebView::history_traversal_request_queue`].
     ///
     /// See also: <https://html.spec.whatwg.org/multipage/#tn-session-history-traversal-queue>
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_traverse_session_history_msg(
         &mut self,
         traversal_request: SessionHistoryTraversalRequest,
@@ -4890,7 +4929,7 @@ where
     /// Activate the history entry indicated by the given [`NeedsToReload`]. Returns the
     /// [`PipelineId`] of the pipeline if the constellation is waiting for it to reload
     /// and `None` otherwise.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn activate_history_entry_in_browsing_context(
         &mut self,
         browsing_context_id: BrowsingContextId,
@@ -5037,7 +5076,7 @@ where
         None
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn update_pipeline_history_state(
         &mut self,
         pipeline_id: PipelineId,
@@ -5052,7 +5091,7 @@ where
         self.send_message_to_pipeline(pipeline_id, msg, "History state updated after closure");
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_joint_session_history_length(
         &self,
         webview_id: WebViewId,
@@ -5066,7 +5105,7 @@ where
         let _ = response_sender.send(length as u32);
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_push_history_state_msg(
         &mut self,
         pipeline_id: PipelineId,
@@ -5103,7 +5142,7 @@ where
         self.notify_history_changed(webview_id);
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_replace_history_state_msg(
         &mut self,
         pipeline_id: PipelineId,
@@ -5134,7 +5173,7 @@ where
         self.notify_history_changed(webview_id);
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_reload_msg(&mut self, webview_id: WebViewId) {
         let browsing_context_id = BrowsingContextId::from(webview_id);
         let pipeline_id = match self.browsing_contexts.get(&browsing_context_id) {
@@ -5155,7 +5194,7 @@ where
     }
 
     /// <https://html.spec.whatwg.org/multipage/#window-post-message-steps>
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_post_message_msg(
         &mut self,
         browsing_context_id: BrowsingContextId,
@@ -5211,7 +5250,7 @@ where
         self.send_message_to_pipeline(pipeline_id, msg, "PostMessage to closed pipeline");
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_focus_ancestor_browsing_contexts_for_focusing_steps(
         &mut self,
         pipeline_id: PipelineId,
@@ -5278,7 +5317,7 @@ where
     /// belongs to the document.
     ///
     /// [1]: https://html.spec.whatwg.org/multipage/#focusing-steps
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn focus_browsing_context(
         &mut self,
         initiator_pipeline_id: Option<PipelineId>,
@@ -5420,7 +5459,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_remove_iframe_msg(
         &mut self,
         webview_id: WebViewId,
@@ -5434,7 +5473,7 @@ where
         result
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_create_canvas_paint_thread_msg(
         &mut self,
         size: UntypedSize2D<u64>,
@@ -5497,7 +5536,7 @@ where
         self.send_message_to_pipeline(pipeline_id, control_msg, "ScriptCommand after closure");
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_webdriver_msg(&mut self, msg: WebDriverCommandMsg) {
         // Find the script channel for the given parent pipeline,
         // and pass the event to that script thread.
@@ -5547,7 +5586,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn set_webview_hidden(&mut self, webview_id: WebViewId, hidden: bool) {
         if self
             .webviews
@@ -5564,7 +5603,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn notify_history_changed(&self, webview_id: WebViewId) {
         // Send a flat projection of the history to embedder.
         // The final vector is a concatenation of the URLs of the past
@@ -5682,7 +5721,7 @@ where
             ));
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn change_session_history(&mut self, change: SessionHistoryChange) {
         debug!(
             "{}: Setting to {}",
@@ -5861,7 +5900,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn focused_browsing_context_is_descendant_of(&self, change: &SessionHistoryChange) -> bool {
         let focused_browsing_context_id = self
             .webviews
@@ -5874,7 +5913,7 @@ where
         })
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn trim_history(&mut self, webview_id: WebViewId) {
         let pipelines_to_evict = {
             let Some(webview) = self.webviews.get_mut(&webview_id) else {
@@ -5927,7 +5966,7 @@ where
         };
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_activate_document_msg(&mut self, webview_id: WebViewId, pipeline_id: PipelineId) {
         debug!("{}: Document ready to activate", pipeline_id);
 
@@ -5980,7 +6019,7 @@ where
     }
 
     /// Called when the window is resized.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_change_viewport_details_msg(
         &mut self,
         webview_id: WebViewId,
@@ -6002,14 +6041,14 @@ where
     }
 
     /// Called when the window exits from fullscreen mode
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_exit_fullscreen_msg(&mut self, webview_id: WebViewId) {
         let browsing_context_id = BrowsingContextId::from(webview_id);
         self.switch_fullscreen_mode(browsing_context_id);
     }
 
     /// Get the current activity of a pipeline.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn get_activity(&self, pipeline_id: PipelineId) -> DocumentActivity {
         let mut ancestor_id = pipeline_id;
         loop {
@@ -6034,7 +6073,7 @@ where
     }
 
     /// Set the current activity of a pipeline.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn set_activity(&self, pipeline_id: PipelineId, activity: DocumentActivity) {
         debug!("{}: Setting activity to {:?}", pipeline_id, activity);
         if let Some(pipeline) = self.pipelines.get(&pipeline_id) {
@@ -6053,14 +6092,14 @@ where
     }
 
     /// Update the current activity of a pipeline.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn update_activity(&self, pipeline_id: PipelineId) {
         self.set_activity(pipeline_id, self.get_activity(pipeline_id));
     }
 
     /// Handle updating the size of a browsing context.
     /// This notifies every pipeline in the context of the new size.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn resize_browsing_context(
         &mut self,
         webview_id: WebViewId,
@@ -6121,7 +6160,7 @@ where
     }
 
     /// Handle theme change events from the embedder and forward them to all appropriate `ScriptThread`s.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_theme_change(&mut self, webview_id: WebViewId, theme: Theme) {
         let Some(webview) = self.webviews.get_mut(&webview_id) else {
             warn!("Received theme change request for unknown WebViewId: {webview_id:?}");
@@ -6144,7 +6183,7 @@ where
     }
 
     // Handle switching from fullscreen mode
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn switch_fullscreen_mode(&mut self, browsing_context_id: BrowsingContextId) {
         if let Some(browsing_context) = self.browsing_contexts.get(&browsing_context_id) {
             let pipeline_id = browsing_context.pipeline_id;
@@ -6158,7 +6197,7 @@ where
     }
 
     // Close and return the browsing context with the given id (and its children), if it exists.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn close_browsing_context(
         &mut self,
         webview_id: WebViewId,
@@ -6210,7 +6249,7 @@ where
     }
 
     // Close the children of a browsing context
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn close_browsing_context_children(
         &mut self,
         webview_id: WebViewId,
@@ -6259,7 +6298,7 @@ where
     }
 
     // Discard the pipeline for a given document, udpdate the joint session history.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_discard_document(&mut self, webview_id: WebViewId, pipeline_id: PipelineId) {
         let Some(load_data) = self.refresh_load_data(pipeline_id) else {
             return warn!("{}: Discarding closed pipeline", pipeline_id);
@@ -6279,7 +6318,7 @@ where
     }
 
     /// Send a message to script requesting the document associated with this pipeline runs the 'unload' algorithm.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn unload_document(&mut self, pipeline_id: PipelineId) {
         if let Some(pipeline) = self.pipelines.get_mut(&pipeline_id) {
             pipeline.set_has_active_document(false);
@@ -6290,7 +6329,7 @@ where
     }
 
     // Close all pipelines at and beneath a given browsing context
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn close_pipeline(&mut self, pipeline_id: PipelineId, dbc: DiscardBrowsingContext) {
         debug!("{}: Closing", pipeline_id);
 
@@ -6396,7 +6435,7 @@ where
     }
 
     /// Convert a browsing context to a tree of active pipeline ids, for sending to `Paint`.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn browsing_context_to_sendable(
         &self,
         browsing_context_id: BrowsingContextId,
@@ -6426,7 +6465,7 @@ where
     }
 
     /// Send the frame tree for the given webview to `Paint`.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn set_frame_tree_for_webview(&mut self, webview_id: WebViewId) {
         // Note that this function can panic, due to ipc-channel creation failure.
         // avoiding this panic would require a mechanism for dealing
@@ -6483,7 +6522,7 @@ where
         );
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_media_session_action_msg(&mut self, action: MediaSessionActionType) {
         if let Some(media_session_pipeline_id) = self.active_media_session {
             self.send_message_to_pipeline(
@@ -6496,7 +6535,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_set_scroll_states(&self, pipeline_id: PipelineId, scroll_states: ScrollStateUpdate) {
         let Some(pipeline) = self.pipelines.get(&pipeline_id) else {
             warn!("Discarding scroll offset update for unknown pipeline");
@@ -6513,7 +6552,7 @@ where
         }
     }
 
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn handle_paint_metric(&mut self, pipeline_id: PipelineId, event: PaintMetricEvent) {
         let Some(pipeline) = self.pipelines.get(&pipeline_id) else {
             warn!("Discarding paint metric event for unknown pipeline");

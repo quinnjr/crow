@@ -14,14 +14,14 @@ use surfman::{
     Adapter as SurfmanAdapter, Context as SurfmanContext, Device as SurfmanDevice,
     Error as SurfmanError, SurfaceTexture,
 };
-use webxr_api::Error;
 use winapi::Interface;
 use winapi::shared::winerror::{DXGI_ERROR_NOT_FOUND, S_OK};
 use winapi::shared::{dxgi, dxgiformat};
 use winapi::um::d3d11::ID3D11Texture2D;
 use wio::com::ComPtr;
 
-use crate::openxr::graphics::{GraphicsProvider, GraphicsProviderMethods};
+use crate::webxr_api::Error;
+use crate::webxr_backends::openxr::graphics::{GraphicsProvider, GraphicsProviderMethods};
 
 pub type Backend = D3D11;
 

@@ -4,20 +4,20 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::rust::HandleObject;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
-use crate::dom::Element;
-use crate::dom::bindings::codegen::Bindings::HTMLEmbedElementBinding::HTMLEmbedElementMethods;
-use crate::dom::bindings::root::{DomRoot, LayoutDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::Element;
+use crate::script::dom::bindings::codegen::Bindings::HTMLEmbedElementBinding::HTMLEmbedElementMethods;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script_bindings::inheritance::Castable;
 
 #[dom_struct]
@@ -54,7 +54,7 @@ impl HTMLEmbedElement {
     }
 }
 
-impl HTMLEmbedElementMethods<crate::DomTypeHolder> for HTMLEmbedElement {
+impl HTMLEmbedElementMethods<crate::script::DomTypeHolder> for HTMLEmbedElement {
     // <https://html.spec.whatwg.org/multipage/#dom-embed-width>
     make_getter!(Width, "width");
     // <https://html.spec.whatwg.org/multipage/#dom-embed-width>

@@ -1,0 +1,136 @@
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Fuzzes every target in fuzz/ every night, one job per target, with
+# scripts/fuzz.sh. The corpus each run grows is cached and starts the next
+# run, so coverage builds up over time. A crash fails the job and uploads the
+# input that caused it. See fuzz/README.md.
+
+name: Fuzz
+on:
+  schedule:
+    # Every day at 04:00 UTC, an hour after the API documentation upload.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "How long to fuzz each target, in seconds (at most 3600)"
+        default: "1800"
+      targets:
+        description: "Targets to fuzz, separated by spaces (all of them when empty)"
+        default: ""
+
+permissions:
+  contents: read
+
+# A run never cancels another: each one adds to the cached corpus.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.run_id }}
+
+env:
+  RUST_BACKTRACE: 1
+  CARGO_INCREMENTAL: 0
+  SECONDS_PER_TARGET: ${{ inputs.seconds || '1800' }}
+
+jobs:
+  targets:
+    name: Find the fuzz targets
+    runs-on: ubuntu-24.04
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+        with:
+          fetch-depth: 1
+      - name: List the targets
+        id: list
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.targets }}
+        run: |
+          # fuzz.sh checks the names, and fails on one that is not a target.
+          # shellcheck disable=SC2086
+          targets="$(scripts/fuzz.sh list $REQUESTED)"
+          json="$(printf '%s\n' "$targets" | jq -R . | jq -cs .)"
+          echo "Targets: $json"
+          echo "targets=$json" >>"$GITHUB_OUTPUT"
+
+  fuzz:
+    needs: targets
+    name: Fuzz ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    # The targets link the whole crow crate, so the sanitized build takes up to
+    # about an hour and a half on these runners, and fuzzing at most an hour.
+    timeout-minutes: 180
+    strategy:
+      # A crash in one target must not stop the others.
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+    steps:
+      - name: Check the time limit
+        shell: bash
+        run: |
+          if [[ ! "$SECONDS_PER_TARGET" =~ ^[0-9]+$ ]] || ((SECONDS_PER_TARGET > 3600)); then
+            echo "::error::seconds must be a whole number no larger than 3600, not $SECONDS_PER_TARGET"
+            exit 1
+          fi
+      - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
+        with:
+          fetch-depth: 1
+      - name: Fetch submodules
+        shell: bash
+        run: git submodule update --init --recursive --depth 1
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - name: Restore the corpus
+        uses: actions/cache/restore@v4
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+      - name: Build
+        run: scripts/fuzz.sh build ${{ matrix.target }}
+      - name: Fuzz
+        id: fuzz
+        # Fork mode runs one fuzzing process per core, and stops at the first
+        # crash with a failing exit status.
+        run: scripts/fuzz.sh run ${{ matrix.target }} --time "$SECONDS_PER_TARGET" -- "-fork=$(nproc)"
+      - name: Minimize the corpus
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: scripts/fuzz.sh cmin ${{ matrix.target }}
+      - name: Save the corpus
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+      - name: Upload the crash
+        if: ${{ failure() && steps.fuzz.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-crash-${{ matrix.target }}
+          path: fuzz/artifacts/${{ matrix.target }}
+          if-no-files-found: ignore
+      - name: Explain how to reproduce
+        if: ${{ failure() && steps.fuzz.outcome == 'failure' }}
+        shell: bash
+        run: |
+          {
+            echo "## ${{ matrix.target }} crashed"
+            echo
+            echo "Download the \`fuzz-crash-${{ matrix.target }}\` artifact of this run, then:"
+            echo
+            echo '```sh'
+            echo "scripts/fuzz.sh tmin ${{ matrix.target }} path/to/crash-<hash>"
+            echo "cargo +nightly fuzz run --fuzz-dir fuzz ${{ matrix.target }} path/to/crash-<hash>"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"

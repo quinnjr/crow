@@ -4,20 +4,20 @@
 
 // check-tidy: no specs after this line
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::like::Setlike;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::TestBindingSetlikeWithPrimitiveBinding::TestBindingSetlikeWithPrimitiveMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::setlike;
+use crate::script::dom::bindings::codegen::Bindings::TestBindingSetlikeWithPrimitiveBinding::TestBindingSetlikeWithPrimitiveMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::setlike;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::like::Setlike;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 // setlike<DOMString>
 #[dom_struct]
@@ -45,7 +45,7 @@ impl TestBindingSetlikeWithPrimitive {
     }
 }
 
-impl TestBindingSetlikeWithPrimitiveMethods<crate::DomTypeHolder>
+impl TestBindingSetlikeWithPrimitiveMethods<crate::script::DomTypeHolder>
     for TestBindingSetlikeWithPrimitive
 {
     fn Constructor(

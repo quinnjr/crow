@@ -6,16 +6,16 @@
 
 use std::sync::Arc;
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
 
-use crate::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::inspector::highlighter::HighlighterActor;
-use crate::actors::inspector::page_style::{PageStyleActor, PageStyleMsg};
-use crate::actors::inspector::walker::{WalkerActor, WalkerMsg};
-use crate::protocol::ClientRequest;
-use crate::{ActorMsg, StreamId};
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::inspector::highlighter::HighlighterActor;
+use crate::devtools::actors::inspector::page_style::{PageStyleActor, PageStyleMsg};
+use crate::devtools::actors::inspector::walker::{WalkerActor, WalkerMsg};
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{ActorMsg, StreamId};
 
 pub mod accessibility;
 pub mod accessible_walker;

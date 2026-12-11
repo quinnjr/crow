@@ -7,11 +7,11 @@ use std::cell::RefCell;
 use crossbeam_channel::{Receiver, Sender, TryRecvError, unbounded};
 use log::warn;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::{GenericCallback, GenericSender, SendError, SendResult};
 use tokio::sync::mpsc::UnboundedSender as TokioSender;
 use tokio::sync::oneshot::Sender as TokioOneshotSender;
 
 use crate::ServoError;
+use crate::base::generic_channel::{GenericCallback, GenericSender, SendError, SendResult};
 
 /// Sender for errors raised by delegate request objects.
 ///

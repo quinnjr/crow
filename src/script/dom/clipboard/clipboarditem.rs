@@ -5,31 +5,31 @@
 use std::ops::Deref;
 use std::str::FromStr;
 
+use crow_macros::dom_struct;
 use data_url::mime::Mime;
-use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue as SafeHandleValue, MutableHandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::record::Record;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use servo_constellation_traits::BlobImpl;
 
-use crate::dom::bindings::codegen::Bindings::ClipboardBinding::{
+use crate::constellation_traits::BlobImpl;
+use crate::script::dom::bindings::codegen::Bindings::ClipboardBinding::{
     ClipboardItemMethods, ClipboardItemOptions, PresentationStyle,
 };
-use crate::dom::bindings::conversions::{
+use crate::script::dom::bindings::conversions::{
     ConversionResult, FromJSValConvertible, StringificationBehavior,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::frozenarray::CachedFrozenArray;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::blob::Blob;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::frozenarray::CachedFrozenArray;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::record::Record;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 /// The fulfillment handler for the reacting to representationDataPromise part of
 /// <https://w3c.github.io/clipboard-apis/#dom-clipboarditem-gettype>.
@@ -135,7 +135,7 @@ impl ClipboardItem {
     }
 }
 
-impl ClipboardItemMethods<crate::DomTypeHolder> for ClipboardItem {
+impl ClipboardItemMethods<crate::script::DomTypeHolder> for ClipboardItem {
     /// <https://w3c.github.io/clipboard-apis/#dom-clipboarditem-clipboarditem>
     fn Constructor(
         cx: &mut JSContext,

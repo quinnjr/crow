@@ -5,17 +5,17 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use embedder_traits::ScreenshotCaptureError;
 use euclid::{Point2D, Size2D};
 use image::RgbaImage;
 use log::error;
 use rustc_hash::FxHashMap;
-use servo_base::Epoch;
-use servo_base::id::{PipelineId, WebViewId};
 use webrender_api::units::{DeviceIntRect, DeviceRect};
 
-use crate::paint::RepaintReason;
-use crate::painter::Painter;
+use crate::base::Epoch;
+use crate::base::id::{PipelineId, WebViewId};
+use crate::embedder_traits::ScreenshotCaptureError;
+use crate::paint::paint::RepaintReason;
+use crate::paint::painter::Painter;
 
 pub(crate) struct ScreenshotRequest {
     webview_id: WebViewId,

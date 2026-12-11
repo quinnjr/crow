@@ -4,21 +4,21 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use webxr_api::SubImages;
 
-use crate::dom::bindings::codegen::Bindings::XRRenderStateBinding::XRRenderStateMethods;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::window::Window;
-use crate::dom::xrlayer::XRLayer;
-use crate::dom::xrwebgllayer::XRWebGLLayer;
+use crate::script::dom::bindings::codegen::Bindings::XRRenderStateBinding::XRRenderStateMethods;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrlayer::XRLayer;
+use crate::script::dom::xrwebgllayer::XRWebGLLayer;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::SubImages;
 
 #[dom_struct]
 pub(crate) struct XRRenderState {
@@ -128,7 +128,7 @@ impl XRRenderState {
     }
 }
 
-impl XRRenderStateMethods<crate::DomTypeHolder> for XRRenderState {
+impl XRRenderStateMethods<crate::script::DomTypeHolder> for XRRenderState {
     /// <https://immersive-web.github.io/webxr/#dom-xrrenderstate-depthnear>
     fn DepthNear(&self) -> Finite<f64> {
         Finite::wrap(self.depth_near.get())

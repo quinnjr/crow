@@ -2,26 +2,25 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-extern crate servo_media_auto;
-
 use std::sync::{Arc, Mutex, mpsc};
 use std::{thread, time};
 
-use servo_media::audio::audio_node::{
+use crow::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use servo_media::audio::block::FRAMES_PER_BLOCK_USIZE;
-use servo_media::audio::buffer_source_node::{AudioBuffer, AudioBufferSourceNodeMessage};
-use servo_media::audio::context::{AudioContextOptions, OfflineAudioContextOptions};
-use servo_media::{ClientContextId, ServoMedia};
+use crow::media::audio::block::FRAMES_PER_BLOCK_USIZE;
+use crow::media::audio::buffer_source_node::{AudioBuffer, AudioBufferSourceNodeMessage};
+use crow::media::audio::context::{AudioContextOptions, OfflineAudioContextOptions};
+use crow::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     // Create offline context to process 1024 blocks of a oscillator node produced
     // sine wave.
-    let mut options = <OfflineAudioContextOptions>::default();
-    options.channels = 2;
-    options.length = 1024 * FRAMES_PER_BLOCK_USIZE;
+    let options = OfflineAudioContextOptions {
+        channels: 2,
+        length: 1024 * FRAMES_PER_BLOCK_USIZE,
+        ..Default::default()
+    };
     let sample_rate = options.sample_rate;
     let options = AudioContextOptions::OfflineAudioContext(options);
     let context = servo_media
@@ -85,7 +84,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<servo_media_auto::Backend>();
+    ServoMedia::init::<crow::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

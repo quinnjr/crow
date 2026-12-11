@@ -78,7 +78,10 @@ allow = [
 confidence-threshold = 0.8
 # Allow 1 or more licenses on a per-crate basis, so that particular licenses
 # aren't accepted for every possible crate as with the normal allow list
-exceptions = []
+exceptions = [
+    # The fonts bundled with egui, which only crow-chrome uses.
+    { allow = ["OFL-1.1", "Ubuntu-font-1.0"], crate = "epaint_default_fonts" },
+]
 
 
 # This section is considered when running `cargo deny check bans`.
@@ -129,6 +132,8 @@ skip = [
     "rand",
     "rand_core",
     "sha1",
+    # getrandom 0.3 and 0.4 use different r-efi versions
+    "r-efi",
 
     # duplicated by blurz/blurmock
     "hex",
@@ -155,6 +160,22 @@ skip = [
     "read-fonts",
     "skrifa",
 
+    # Duplicated by egui and its winit backend, which only crow-chrome uses.
+    "block2",
+    "calloop",
+    "calloop-wayland-source",
+    "linux-raw-sys",
+    "objc2",
+    "objc2-app-kit",
+    "objc2-foundation",
+    "objc2-ui-kit",
+    "redox_syscall",
+    "rustix",
+    "smithay-client-toolkit",
+
+    # egui's epaint 0.38 still uses harfrust 0.15; Crow's fonts use 0.16
+    "harfrust",
+
     # Duplicated by content-security-policy
     "sha2",
 
@@ -169,8 +190,6 @@ skip = [
     "shlex",
 
     # duplicated by mozjs which brings in new versions
-    "anstream",
-    "anstyle-parse",
     "syn",
     "toml",
     "toml_datetime",
@@ -181,21 +200,19 @@ skip = [
     "darling_core",
     "darling_macro",
 
-    # env_logger still uses jiff 0.2
-    "jiff",
-    "jiff-core",
+    # polling, os_pipe and anstyle moved to windows-sys 0.101; most crates
+    # are on 0.61, and ring, rustix 0.38 and winit are still on 0.52
+    "windows-sys",
+    "windows-link",
+
+    # flate2 uses miniz_oxide 0.9, png and exr still use 0.8
+    "miniz_oxide",
+
+    # Stylo and WebRender derive crates still use synstructure 0.13 (syn 2)
+    "synstructure",
 ]
 
-# github.com organizations to allow git sources for
-[sources.allow-org]
-github = [
-    "servo",
-]
-
-# On our releases we switch to crates.io dependencies,
-# so explicitly allow unused allow-org entries to avoid errors.
 [sources]
-unused-allowed-org = "allow"
 # skia-rs rasterizes SVG images. Its SVG web-content support is not on
 # crates.io yet, so it comes from a pinned git revision.
 allow-git = [

@@ -12,10 +12,30 @@ use std::time::{Duration, SystemTime};
 
 use content_security_policy as csp;
 use crossbeam_channel::{Sender, unbounded};
-use devtools_traits::{
+use crow::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use crow::devtools_traits::{
     HttpRequest as DevtoolsHttpRequest, HttpResponse as DevtoolsHttpResponse,
     HttpResponseBody as DevtoolsHttpResponseBody,
 };
+use crow::net::async_runtime::spawn_blocking_task;
+use crow::net::connector::CACertificates;
+use crow::net::fetch::cors_cache::CorsCache;
+use crow::net::fetch::methods::{self, FetchContext};
+use crow::net::filemanager_thread::FileManager;
+use crow::net::hsts::HstsEntry;
+use crow::net::protocols::ProtocolRegistry;
+use crow::net::request_interceptor::RequestInterceptor;
+use crow::net_traits::blob_url_store::{BlobTokenCommunicator, UrlWithBlobClaim};
+use crow::net_traits::filemanager_thread::FileTokenCheck;
+use crow::net_traits::http_status::HttpStatus;
+use crow::net_traits::request::{
+    Destination, RedirectMode, Referrer, Request, RequestBuilder, RequestMode,
+};
+use crow::net_traits::response::{CacheState, Response, ResponseBody, ResponseType};
+use crow::net_traits::{
+    FetchTaskTarget, IncludeSubdomains, NetworkError, ReferrerPolicy, get_current_locale,
+};
+use crow::url::{ImmutableOrigin, ServoUrl};
 use headers::{
     AccessControlAllowCredentials, AccessControlAllowHeaders, AccessControlAllowMethods,
     AccessControlAllowOrigin, AccessControlMaxAge, CacheControl, ContentLength, ContentType, ETag,
@@ -27,26 +47,6 @@ use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use mime::{self, Mime};
-use net::async_runtime::spawn_blocking_task;
-use net::connector::CACertificates;
-use net::fetch::cors_cache::CorsCache;
-use net::fetch::methods::{self, FetchContext};
-use net::filemanager_thread::FileManager;
-use net::hsts::HstsEntry;
-use net::protocols::ProtocolRegistry;
-use net::request_interceptor::RequestInterceptor;
-use net_traits::blob_url_store::{BlobTokenCommunicator, UrlWithBlobClaim};
-use net_traits::filemanager_thread::FileTokenCheck;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::{
-    Destination, RedirectMode, Referrer, Request, RequestBuilder, RequestMode,
-};
-use net_traits::response::{CacheState, Response, ResponseBody, ResponseType};
-use net_traits::{
-    FetchTaskTarget, IncludeSubdomains, NetworkError, ReferrerPolicy, get_current_locale,
-};
-use servo_base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 use uuid::Uuid;
 
@@ -61,7 +61,7 @@ use crate::{
 
 #[test]
 fn test_fetch_response_is_not_network_error() {
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -74,7 +74,7 @@ fn test_fetch_response_is_not_network_error() {
         .policy_container(Default::default())
         .build();
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
 
     if fetch_response.is_network_error() {
         panic!("fetch response shouldn't be a network error");
@@ -100,7 +100,7 @@ fn test_fetch_on_bad_port_is_network_error() {
 
 #[test]
 fn test_fetch_response_body_matches_const_message() {
-    static MESSAGE: &'static [u8] = b"Hello World!";
+    static MESSAGE: &[u8] = b"Hello World!";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -113,7 +113,7 @@ fn test_fetch_response_body_matches_const_message() {
         .policy_container(Default::default())
         .build();
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
 
     assert!(!fetch_response.is_network_error());
     assert_eq!(fetch_response.response_type, ResponseType::Basic);
@@ -156,7 +156,7 @@ fn test_fetch_aboutblank() {
 
 #[test]
 fn test_fetch_blob() {
-    use net_traits::blob_url_store::BlobBuf;
+    use crow::net_traits::blob_url_store::BlobBuf;
 
     struct FetchResponseCollector {
         sender: Sender<Response>,
@@ -195,7 +195,7 @@ fn test_fetch_blob() {
     let id = Uuid::new_v4();
     context
         .filemanager
-        .promote_memory(id.clone(), blob_buf, true, origin.origin());
+        .promote_memory(id, blob_buf, true, origin.origin());
     let url = ServoUrl::parse(&format!("blob:{}{}", origin.as_str(), id.simple())).unwrap();
 
     let request = RequestBuilder::new(
@@ -325,7 +325,7 @@ fn test_fetch_bogus_scheme() {
 
 #[test]
 fn test_cors_preflight_fetch() {
-    static ACK: &'static [u8] = b"ACK";
+    static ACK: &[u8] = b"ACK";
     let state = Arc::new(AtomicUsize::new(0));
     let handler =
         move |request: HyperRequest<Incoming>,
@@ -384,7 +384,7 @@ fn test_cors_preflight_fetch() {
     request.use_cors_preflight = true;
     request.mode = RequestMode::CorsMode;
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
 
     assert!(!fetch_response.is_network_error());
     match *fetch_response.body.lock() {
@@ -395,7 +395,7 @@ fn test_cors_preflight_fetch() {
 
 #[test]
 fn test_cors_preflight_cache_fetch() {
-    static ACK: &'static [u8] = b"ACK";
+    static ACK: &[u8] = b"ACK";
     let state = Arc::new(AtomicUsize::new(0));
     let counter = state.clone();
     let mut cache = CorsCache::default();
@@ -449,7 +449,7 @@ fn test_cors_preflight_cache_fetch() {
 
     let fetch_response0 = fetch_with_cors_cache(wrapped_request0, &mut cache);
     let fetch_response1 = fetch_with_cors_cache(wrapped_request1, &mut cache);
-    let _ = server.close();
+    server.close();
 
     assert!(!fetch_response0.is_network_error() && !fetch_response1.is_network_error());
 
@@ -457,8 +457,8 @@ fn test_cors_preflight_cache_fetch() {
     assert_eq!(1, counter.load(Ordering::SeqCst));
 
     // The entry exists in the CORS-preflight cache
-    assert_eq!(true, cache.match_method(&wrapped_request2, &Method::GET));
-    assert_eq!(true, cache.match_method(&wrapped_request3, &Method::GET));
+    assert!(cache.match_method(&wrapped_request2, &Method::GET));
+    assert!(cache.match_method(&wrapped_request3, &Method::GET));
 
     match *fetch_response0.body.lock() {
         ResponseBody::Done(ref body) => assert_eq!(&**body, ACK),
@@ -472,7 +472,7 @@ fn test_cors_preflight_cache_fetch() {
 
 #[test]
 fn test_cors_preflight_fetch_network_error() {
-    static ACK: &'static [u8] = b"ACK";
+    static ACK: &[u8] = b"ACK";
     let state = Arc::new(AtomicUsize::new(0));
     let handler =
         move |request: HyperRequest<Incoming>,
@@ -516,14 +516,14 @@ fn test_cors_preflight_fetch_network_error() {
     request.use_cors_preflight = true;
     request.mode = RequestMode::CorsMode;
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
 
     assert!(fetch_response.is_network_error());
 }
 
 #[test]
 fn test_fetch_response_is_basic_filtered() {
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -533,7 +533,7 @@ fn test_fetch_response_is_basic_filtered() {
             // this header is obsoleted, so hyper doesn't implement it, but it's still covered by the spec
             response.headers_mut().insert(
                 HeaderName::from_static("set-cookie2"),
-                HeaderValue::from_bytes(&vec![]).unwrap(),
+                HeaderValue::from_bytes(&[]).unwrap(),
             );
 
             *response.body_mut() = make_body(MESSAGE.to_vec());
@@ -545,7 +545,7 @@ fn test_fetch_response_is_basic_filtered() {
         .policy_container(Default::default())
         .build();
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
 
     assert!(!fetch_response.is_network_error());
     assert_eq!(fetch_response.response_type, ResponseType::Basic);
@@ -561,7 +561,7 @@ fn test_fetch_response_is_basic_filtered() {
 
 #[test]
 fn test_fetch_response_is_cors_filtered() {
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -575,7 +575,7 @@ fn test_fetch_response_is_cors_filtered() {
             response.headers_mut().typed_insert(CacheControl::new());
             response.headers_mut().insert(
                 header::CONTENT_LANGUAGE,
-                HeaderValue::from_bytes(&vec![]).unwrap(),
+                HeaderValue::from_bytes(&[]).unwrap(),
             );
             response
                 .headers_mut()
@@ -594,7 +594,7 @@ fn test_fetch_response_is_cors_filtered() {
                 .insert(header::SET_COOKIE, HeaderValue::from_static(""));
             response.headers_mut().insert(
                 HeaderName::from_static("set-cookie2"),
-                HeaderValue::from_bytes(&vec![]).unwrap(),
+                HeaderValue::from_bytes(&[]).unwrap(),
             );
             response
                 .headers_mut()
@@ -614,7 +614,7 @@ fn test_fetch_response_is_cors_filtered() {
         .build();
     request.mode = RequestMode::CorsMode;
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
 
     assert!(!fetch_response.is_network_error());
     assert_eq!(fetch_response.response_type, ResponseType::Cors);
@@ -638,7 +638,7 @@ fn test_fetch_response_is_cors_filtered() {
 
 #[test]
 fn test_fetch_response_is_opaque_filtered() {
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -652,7 +652,7 @@ fn test_fetch_response_is_opaque_filtered() {
         .origin(ImmutableOrigin::new_opaque())
         .build();
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
 
     assert!(!fetch_response.is_network_error());
     assert_eq!(fetch_response.response_type, ResponseType::Opaque);
@@ -674,7 +674,7 @@ fn test_fetch_response_is_opaque_filtered() {
 
 #[test]
 fn test_fetch_response_is_opaque_redirect_filtered() {
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |request: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -704,7 +704,7 @@ fn test_fetch_response_is_opaque_redirect_filtered() {
         .build();
     request.redirect_mode = RedirectMode::Manual;
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
 
     assert!(!fetch_response.is_network_error());
     assert_eq!(fetch_response.response_type, ResponseType::OpaqueRedirect);
@@ -726,7 +726,7 @@ fn test_fetch_response_is_opaque_redirect_filtered() {
 fn test_fetch_with_local_urls_only() {
     // If flag `local_urls_only` is set, fetching a non-local URL must result in network error.
 
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -751,7 +751,7 @@ fn test_fetch_with_local_urls_only() {
     let local_response = do_fetch(local_url);
     let server_response = do_fetch(server_url);
 
-    let _ = server.close();
+    server.close();
 
     assert!(!local_response.is_network_error());
     assert!(server_response.is_network_error());
@@ -765,7 +765,7 @@ fn test_fetch_with_local_urls_only() {
 // And make sure to specify `localhost` as the server name.
 #[test]
 fn test_fetch_with_hsts() {
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -875,7 +875,7 @@ fn test_load_adds_host_to_hsts_list_when_url_is_https() {
 
     let response = fetch_with_context(request, &mut context);
 
-    let _ = server.close();
+    server.close();
 
     assert!(
         response
@@ -961,12 +961,12 @@ fn test_fetch_self_signed() {
 
     assert!(response.status.code().is_success());
 
-    let _ = server.close();
+    server.close();
 }
 
 #[test]
 fn test_fetch_with_sri_network_error() {
-    static MESSAGE: &'static [u8] = b"alert('Hello, Network Error');";
+    static MESSAGE: &[u8] = b"alert('Hello, Network Error');";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -987,13 +987,13 @@ fn test_fetch_with_sri_network_error() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
     assert!(response.is_network_error());
 }
 
 #[test]
 fn test_fetch_with_sri_sucess() {
-    static MESSAGE: &'static [u8] = b"alert('Hello, world.');";
+    static MESSAGE: &[u8] = b"alert('Hello, world.');";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -1014,8 +1014,8 @@ fn test_fetch_with_sri_sucess() {
 
     let response = fetch(request, None);
 
-    let _ = server.close();
-    assert_eq!(response_is_done(&response), true);
+    server.close();
+    assert!(response_is_done(&response));
 }
 
 /// `fetch` should return a network error if there is a header `X-Content-Type-Options: nosniff`
@@ -1023,9 +1023,9 @@ fn test_fetch_with_sri_sucess() {
 fn test_fetch_blocked_nosniff() {
     #[inline]
     fn test_nosniff_request(destination: Destination, mime: Mime, should_error: bool) {
-        const MESSAGE: &'static [u8] = b"";
-        const HEADER: &'static str = "x-content-type-options";
-        const VALUE: &'static [u8] = b"nosniff";
+        const MESSAGE: &[u8] = b"";
+        const HEADER: &str = "x-content-type-options";
+        const VALUE: &[u8] = b"nosniff";
 
         let handler =
             move |_: HyperRequest<Incoming>,
@@ -1050,7 +1050,7 @@ fn test_fetch_blocked_nosniff() {
             .policy_container(Default::default())
             .build();
         let fetch_response = fetch(request, None);
-        let _ = server.close();
+        server.close();
 
         assert_eq!(fetch_response.is_network_error(), should_error);
     }
@@ -1099,13 +1099,13 @@ fn setup_server_and_fetch(message: &'static [u8], redirect_cap: u32) -> Response
         .policy_container(Default::default())
         .build();
     let fetch_response = fetch(request, None);
-    let _ = server.close();
+    server.close();
     fetch_response
 }
 
 #[test]
 fn test_fetch_redirect_count_ceiling() {
-    static MESSAGE: &'static [u8] = b"no more redirects";
+    static MESSAGE: &[u8] = b"no more redirects";
     // how many redirects to cause
     let redirect_cap = 20;
 
@@ -1124,7 +1124,7 @@ fn test_fetch_redirect_count_ceiling() {
 
 #[test]
 fn test_fetch_redirect_count_failure() {
-    static MESSAGE: &'static [u8] = b"this message shouldn't be reachable";
+    static MESSAGE: &[u8] = b"this message shouldn't be reachable";
     // how many redirects to cause
     let redirect_cap = 21;
 
@@ -1192,7 +1192,7 @@ fn test_fetch_redirect_updates_method_runner(
         .build();
 
     let _ = fetch(request, None);
-    let _ = server.close();
+    server.close();
 }
 
 #[test]
@@ -1204,20 +1204,20 @@ fn test_fetch_redirect_updates_method() {
         StatusCode::MOVED_PERMANENTLY,
         Method::POST,
     );
-    assert_eq!(rx.recv().unwrap(), true);
-    assert_eq!(rx.recv().unwrap(), true);
+    assert!(rx.recv().unwrap());
+    assert!(rx.recv().unwrap());
     // make sure the test doesn't send more data than expected
-    assert_eq!(rx.try_recv().is_err(), true);
+    assert!(rx.try_recv().is_err());
 
     test_fetch_redirect_updates_method_runner(tx.clone(), StatusCode::FOUND, Method::POST);
-    assert_eq!(rx.recv().unwrap(), true);
-    assert_eq!(rx.recv().unwrap(), true);
-    assert_eq!(rx.try_recv().is_err(), true);
+    assert!(rx.recv().unwrap());
+    assert!(rx.recv().unwrap());
+    assert!(rx.try_recv().is_err());
 
     test_fetch_redirect_updates_method_runner(tx.clone(), StatusCode::SEE_OTHER, Method::GET);
-    assert_eq!(rx.recv().unwrap(), true);
-    assert_eq!(rx.recv().unwrap(), true);
-    assert_eq!(rx.try_recv().is_err(), true);
+    assert!(rx.recv().unwrap());
+    assert!(rx.recv().unwrap());
+    assert!(rx.try_recv().is_err());
 
     let extension = Method::from_bytes(b"FOO").unwrap();
 
@@ -1226,21 +1226,21 @@ fn test_fetch_redirect_updates_method() {
         StatusCode::MOVED_PERMANENTLY,
         extension.clone(),
     );
-    assert_eq!(rx.recv().unwrap(), true);
+    assert!(rx.recv().unwrap());
     // for MovedPermanently and Found, Method should only be changed if it was Post
-    assert_eq!(rx.recv().unwrap(), false);
-    assert_eq!(rx.try_recv().is_err(), true);
+    assert!(!rx.recv().unwrap());
+    assert!(rx.try_recv().is_err());
 
     test_fetch_redirect_updates_method_runner(tx.clone(), StatusCode::FOUND, extension.clone());
-    assert_eq!(rx.recv().unwrap(), true);
-    assert_eq!(rx.recv().unwrap(), false);
-    assert_eq!(rx.try_recv().is_err(), true);
+    assert!(rx.recv().unwrap());
+    assert!(!rx.recv().unwrap());
+    assert!(rx.try_recv().is_err());
 
     test_fetch_redirect_updates_method_runner(tx.clone(), StatusCode::SEE_OTHER, extension.clone());
-    assert_eq!(rx.recv().unwrap(), true);
+    assert!(rx.recv().unwrap());
     // for SeeOther, Method should always be changed, so this should be true
-    assert_eq!(rx.recv().unwrap(), true);
-    assert_eq!(rx.try_recv().is_err(), true);
+    assert!(rx.recv().unwrap());
+    assert!(rx.try_recv().is_err());
 }
 
 fn response_is_done(response: &Response) -> bool {
@@ -1263,7 +1263,7 @@ fn response_is_done(response: &Response) -> bool {
 
 #[test]
 fn test_fetch_async_returns_complete_response() {
-    static MESSAGE: &'static [u8] = b"this message should be retrieved in full";
+    static MESSAGE: &[u8] = b"this message should be retrieved in full";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -1277,13 +1277,13 @@ fn test_fetch_async_returns_complete_response() {
         .build();
     let fetch_response = fetch(request, None);
 
-    let _ = server.close();
-    assert_eq!(response_is_done(&fetch_response), true);
+    server.close();
+    assert!(response_is_done(&fetch_response));
 }
 
 #[test]
 fn test_response_cache_status_is_local() {
-    static MESSAGE: &'static [u8] = b"cacheable content";
+    static MESSAGE: &[u8] = b"cacheable content";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -1311,17 +1311,17 @@ fn test_response_cache_status_is_local() {
     let cached_response = fetch_with_context(request.clone(), &mut context);
     assert!(matches!(cached_response.cache_state, CacheState::Local));
 
-    let _ = server.close();
+    server.close();
 }
 
 #[test]
 fn test_response_cache_status_is_validated() {
-    static MESSAGE: &'static [u8] = b"cacheable content";
+    static MESSAGE: &[u8] = b"cacheable content";
     let handler =
         move |request: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
             // Check for the revalidation request.
-            if let Some(_) = request.headers().typed_get::<IfNoneMatch>() {
+            if request.headers().typed_get::<IfNoneMatch>().is_some() {
                 *response.status_mut() = StatusCode::NOT_MODIFIED;
                 return;
             }
@@ -1355,12 +1355,12 @@ fn test_response_cache_status_is_validated() {
         CacheState::Validated
     ));
 
-    let _ = server.close();
+    server.close();
 }
 
 #[test]
 fn test_opaque_filtered_fetch_async_returns_complete_response() {
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -1375,15 +1375,15 @@ fn test_opaque_filtered_fetch_async_returns_complete_response() {
         .build();
     let fetch_response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     assert_eq!(fetch_response.response_type, ResponseType::Opaque);
-    assert_eq!(response_is_done(&fetch_response), true);
+    assert!(response_is_done(&fetch_response));
 }
 
 #[test]
 fn test_opaque_redirect_filtered_fetch_async_returns_complete_response() {
-    static MESSAGE: &'static [u8] = b"";
+    static MESSAGE: &[u8] = b"";
     let handler =
         move |request: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -1414,15 +1414,15 @@ fn test_opaque_redirect_filtered_fetch_async_returns_complete_response() {
 
     let fetch_response = fetch(request, None);
 
-    let _ = server.close();
+    server.close();
 
     assert_eq!(fetch_response.response_type, ResponseType::OpaqueRedirect);
-    assert_eq!(response_is_done(&fetch_response), true);
+    assert!(response_is_done(&fetch_response));
 }
 
 #[test]
 fn test_fetch_with_devtools() {
-    static MESSAGE: &'static [u8] = b"Yay!";
+    static MESSAGE: &[u8] = b"Yay!";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -1441,7 +1441,7 @@ fn test_fetch_with_devtools() {
     let (devtools_chan, devtools_port) = unbounded();
 
     let _ = fetch(request, Some(devtools_chan));
-    let _ = server.close();
+    server.close();
 
     // notification received from devtools
     let devhttprequests = expect_devtools_http_request(&devtools_port);
@@ -1478,7 +1478,7 @@ fn test_fetch_with_devtools() {
     let httprequest = DevtoolsHttpRequest {
         url: url.url(),
         method: Method::GET,
-        headers: headers,
+        headers,
         body: Some(vec![].into()),
         pipeline_id: TEST_PIPELINE_ID,
         started_date_time: devhttprequests.1.started_date_time,
@@ -1530,7 +1530,7 @@ fn test_fetch_request_intercepted() {
     std::thread::spawn(move || {
         let embedder_msg = embedder_receiver.recv().unwrap();
         match embedder_msg {
-            net::embedder::NetToEmbedderMsg::WebResourceRequested(
+            crow::net::embedder::NetToEmbedderMsg::WebResourceRequested(
                 _,
                 web_resource_request,
                 response_sender,
@@ -1540,20 +1540,24 @@ fn test_fetch_request_intercepted() {
                     HeaderName::from_static(HEADERNAME),
                     HeaderValue::from_static(HEADERVALUE),
                 );
-                let response =
-                    embedder_traits::WebResourceResponse::new(web_resource_request.url.into_url())
-                        .headers(headers)
-                        .status_code(StatusCode::FOUND)
-                        .status_message(STATUS_MESSAGE.to_vec());
-                let msg = embedder_traits::WebResourceResponseMsg::Start(response);
+                let response = crow::embedder_traits::WebResourceResponse::new(
+                    web_resource_request.url.into_url(),
+                )
+                .headers(headers)
+                .status_code(StatusCode::FOUND)
+                .status_message(STATUS_MESSAGE.to_vec());
+                let msg = crow::embedder_traits::WebResourceResponseMsg::Start(response);
                 let _ = response_sender.send(msg);
-                let msg2 =
-                    embedder_traits::WebResourceResponseMsg::SendBodyData(BODY_PART1.to_vec());
+                let msg2 = crow::embedder_traits::WebResourceResponseMsg::SendBodyData(
+                    BODY_PART1.to_vec(),
+                );
                 let _ = response_sender.send(msg2);
-                let msg3 =
-                    embedder_traits::WebResourceResponseMsg::SendBodyData(BODY_PART2.to_vec());
+                let msg3 = crow::embedder_traits::WebResourceResponseMsg::SendBodyData(
+                    BODY_PART2.to_vec(),
+                );
                 let _ = response_sender.send(msg3);
-                let _ = response_sender.send(embedder_traits::WebResourceResponseMsg::FinishLoad);
+                let _ =
+                    response_sender.send(crow::embedder_traits::WebResourceResponseMsg::FinishLoad);
             },
             _ => unreachable!(),
         }

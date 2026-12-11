@@ -53,6 +53,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   system font if it is on `privacy_font_allowlist` (comma-separated; empty
   means a built-in list of common families). Web fonts, generic families, and fallback fonts for
   missing characters are not affected.
+- A `webdriver` feature of `crow`, off by default, that builds the WebDriver
+  server (`crow::webdriver_server`, formerly the servo-webdriver-server package).
+- Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
+  `pre-commit` checks formatting, `commit-msg` checks the sign-off and runs
+  commitlint, and `pre-push` runs `scripts/check.sh`.
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
   features recorded before AI-assisted development began.
@@ -68,6 +73,81 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
   scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
   Spacey cannot reach the DOM yet.
+- TypeScript classic scripts, when `js_spacey_enabled` is set: a `<script>`
+  whose type is `text/typescript`, `application/typescript`, their `x-`
+  variants or `script/typescript` (or with `language="typescript"`) runs with
+  its types erased by Spacey. Nothing is type-checked. An external script is
+  still blocked when it is served with a media type such as `video/mp2t` or
+  with `X-Content-Type-Options: nosniff`.
+- An experimental `llm` feature on the `crow` crate that runs a small language
+  model, through the [llama-rs](https://crates.io/crates/llama-rs) crate, in a
+  child process of the embedder. `LlmProcess::start` re-runs the embedder's
+  executable with `--llm-process <token>`, and the embedder's `main` passes
+  that token to `run_llm_process`. The child uses a GPU when one is available:
+  Metal on macOS and DX12 on Windows come with `llm`, and the `llm-cuda` and
+  `llm-vulkan` features add CUDA and Vulkan. It is not yet sandboxed, wired
+  into `Servo`, or reachable from web content.
+- Criterion benchmarks for the `crow` crate in `src/servo/benches`. They drive
+  the whole engine through the embedding API, headless, and measure page
+  loads, JavaScript and DOM operations, style and layout, and painting. See
+  `docs/benchmarking.md`.
+- `scripts/bench.sh` and `scripts/bench.ps1` run the benchmarks, and can save
+  and compare Criterion baselines.
+- Fuzzing, in `fuzz/`: cargo-fuzz targets for URL parsing (`url_parse`), the
+  WebVTT parser (`webvtt_parse`) and the XPath parser (`xpath_parse`), each with
+  a dictionary, libFuzzer options and seed inputs. `scripts/fuzz.sh` and
+  `scripts\fuzz.ps1` build and run them with AddressSanitizer, debug
+  assertions, and time and memory limits. `smoke` fuzzes every target for a
+  minute. A nightly workflow, `.github/workflows/fuzz.yml`, fuzzes each
+  target for 30 minutes and keeps the corpus between runs. See
+  `fuzz/README.md`.
+- `crow-chrome`, an experimental browser window for Windows, macOS and Linux
+  in `chrome/`, with an [egui](https://github.com/emilk/egui) toolbar: back,
+  forward, reload and a location bar over a tabbed webview. The tabs run across
+  the top or down the left side, and each tab has its own webview. Build it with
+  `scripts/build.sh -p crow-chrome`. It is a spike, not a replacement for
+  servoshell: it has no dialogs, context menus, IME, accessibility or
+  media playback yet.
+  On Windows it renders through ANGLE: before running `crow-chrome.exe`
+  directly, copy `libEGL.dll` and `libGLESv2.dll` from
+  `target/debug/build/mozangle-*/out/` (or `target/release/...` for a
+  release build) next to it. `cargo run` finds them
+  without the copy. Release builds have no console window, so startup
+  errors don't show: run a debug build to see them.
+- The `network_cookies_block_third_party` preference, off by default. When it
+  is set, cookies are not sent with or stored from requests to a site other
+  than the one in the address bar, including requests from workers and
+  WebSocket connections, and frames from other sites can't use
+  `document.cookie` or the Cookie Store API. This stops trackers embedded
+  across many sites, such as ad pixels and social media buttons, from using
+  their cookies to follow you from one site to the next. It covers cookies
+  only: third-party frames still share an unpartitioned HTTP cache,
+  `localStorage`, IndexedDB, HTTP authentication and service workers.
+- A spike of WebExtensions support for content blockers, in the new
+  `crow-extensions` crate. It parses Manifest V3 manifests and
+  `declarativeNetRequest` rulesets, and it accepts the `webRequestBlocking`
+  permission, which Chrome refuses in Manifest V3, with no limit on the
+  number of rules other than Chrome's 1,000 `regexFilter` rules per
+  extension. `net` asks the installed extensions about each `http`,
+  `https`, `ws` and `wss` request before Fetch's own checks, so a rule can
+  block, upgrade or redirect it, and Content Security Policy, mixed content
+  and the redirect limit apply to the target. Redirects go only to `http`,
+  `https`, `ws` and `wss` URLs, and the target is checked by the
+  extensions again. WebSocket requests can be blocked but not yet
+  redirected. Blocking listeners exist in the crate but
+  have no public API, since extension JavaScript cannot run yet.
+  Rules are indexed by URL token and matched without regular expressions or
+  backtracking. In the crate's benchmark, a synthetic list of 320,000 rules,
+  a request takes under a microsecond.
+- Installing extensions from the Chrome Web Store, through the new
+  `Servo::extension_manager()`. `install_from_chrome_web_store` takes an
+  extension id or store page, downloads the CRX3 package through Crow's own
+  network stack, checks its RSA and ECDSA signatures and the store's
+  publisher signature, and installs its `declarativeNetRequest` rules.
+  Installed extensions do not see the download, as in Chrome.
+  `install_crx` installs a package from bytes. An older version of an
+  installed extension is refused. uBlock Origin Lite installs with 18,141
+  active rules.
 
 ### Changed
 
@@ -76,6 +156,88 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   can be cleared before its first use. On drivers that offer more color
   attachments than draw buffers, the extra attachments are no longer
   available.
+- The engine is one crate, `crow`. Each of these packages is a module of it,
+  named after its crate without the `servo_` prefix (`crow::url`,
+  `crow::script`, ...), and is no longer published or built on its own:
+  servo-layout, servo-layout-api, servo-script, servo-script-traits,
+  servo-script-bindings, servo-script-webcrypto, servo-script-webgpu,
+  servo-constellation, servo-constellation-traits, servo-metrics, servo-net,
+  servo-net-traits, servo-paint, servo-devtools, servo-devtools-traits,
+  servo-canvas, servo-canvas-traits, servo-webgl, servo-webgpu, servo-webxr,
+  servo-fonts, servo-storage, servo-bluetooth, servo-bluetooth-traits,
+  servo-webxr-api, servo-webdriver-server, servo-wakelock, servo-paint-api,
+  servo-default-resources, servo-media, servo-media-gstreamer-render-unix,
+  servo-embedder-traits, servo-profile, servo-profile-traits, servo-pixels,
+  servo-fonts-traits, servo-storage-traits, servo-webgpu-traits,
+  servo-background-hang-monitor, servo-background-hang-monitor-api,
+  servo-media-audio, servo-media-player, servo-media-webrtc,
+  servo-media-gstreamer-render, servo-xpath, servo-url, servo-timers,
+  servo-media-streams, servo-media-traits, servo-geometry, servo-base,
+  servo-config, servo-malloc-size-of, servo-webvtt, servo-svg,
+  servo-hyper-serde, servo-allocator and the servo-media backends (auto,
+  dummy, GStreamer, OHOS, thread). `crow`'s
+  features and public API keep their names and effects, with these exceptions:
+  - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
+  - servo-allocator's `use-jemalloc` and `allocation-tracking` features are
+    `crow` features of the same names. servo-webvtt's test helpers are behind
+    `crow`'s `test-util` feature.
+  - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`
+    is on, including on Android, and the dummy backend otherwise.
+  - Log targets of engine code gain a `crow::` prefix, for example
+    `crow::net::http_loader` in place of `net::http_loader`. Update
+    `RUST_LOG` filters.
+- The media examples package is renamed from `servo-media-examples` to
+  `crow-media-examples`.
+- The C API package is renamed from `servo-capi` to `crow-capi`. Its library
+  is `crow_capi` (`libcrow_capi.so`, `crow_capi.dll`, `libcrow_capi.dylib`) and
+  its header is installed as `crow/crow_capi.h`, in place of `servo_capi` and
+  `servo/servo_capi.h`. The C functions and types keep their names. Its test
+  package is `crow-capi-tests`.
+- The procedural macro packages servo-dom-struct, servo-jstraceable-derive,
+  servo-deny-public-fields, servo-config-macro, servo-media-derive and
+  servo-tracing are merged into one `crow-macros` package. `crow::servo_tracing`
+  is now `crow::tracing_macros`, and its attributes are written
+  `#[crow_macros::instrument]` in place of `#[servo_tracing::instrument]`.
+- `#[derive(MallocSizeOf)]` comes from `crow-macros` in place of the
+  malloc_size_of_derive crate, and implements `crow::malloc_size_of`'s traits.
+  A crate outside `crow` that derives it must have `use crow::malloc_size_of;`
+  at its root.
+- The lint CI job runs clippy on tests, benchmarks and examples too
+  (`scripts/lint.sh --all-targets`), and the existing lints in them are fixed.
+  Test crates allow `clippy::redundant_clone`: dropping the last `WebView` or
+  delegate handle closes the webview, so a clone clippy calls redundant can
+  keep a test's webview alive.
+- The experimental `llm` feature uses llama-rs 0.24. llama-rs now falls back to the
+  CPU by itself when a GPU can't start the model or a CUDA library is missing,
+  so `LlmProcess::start` no longer restarts the child on the CPU.
+  `LlmProcess::wait_until_ready` returns the name of the backend that runs
+  inference, such as `cuda`, `metal` or `cpu`.
+- Stylo (`stylo`, `selectors`, `servo_arc` and the other `stylo_*` crates)
+  now comes from crates.io (stylo 0.25.0) instead of a pinned
+  `servo/stylo` git revision.
+- Dependencies are upgraded to their latest releases, including semver-major
+  updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
+  accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind until their dependents catch up:
+  rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
+  num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61. zbus stays
+  on 5 because the Secret Service cookie-jar key store uses its blocking API,
+  which zbus 6 removed.
+- The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
+  AccessKit platform adapter built for accesskit 0.25, and should use
+  `accesskit::TreeInfo` (`accesskit::Tree` is now a deprecated alias).
+- The persistent cookie jar is now stored encrypted, as `cookie_jar.pq` in the
+  config directory, in place of plaintext `cookie_jar.json`. Each save uses a
+  fresh ML-KEM-768 encapsulation and AES-256-GCM. The ML-KEM key is kept in
+  the system credential store (Keychain on macOS and iOS, Credential Manager
+  on Windows, the freedesktop Secret Service on Linux and the BSDs), never in
+  the profile directory. An existing `cookie_jar.json` is read once and
+  deleted at exit. Without a credential store, cookies last only for the
+  session. A jar that can't be read for a reason that may pass (keyring
+  locked or absent) is kept and not overwritten; one that can never be read
+  is moved to `cookie_jar.pq.unreadable-*`.
+- Commit messages follow Conventional Commits (`type(scope): summary`) in
+  place of Servo's `component: Summary` style, checked by commitlint on every
+  pull request.
 - The project is now called Crow. The embedding crate `servo` is renamed to
   `crow`, so embedders write `use crow::{...}`. The internal `servo-*` crates,
   the `Servo` and `ServoBuilder` types, and the C API symbols keep their names.
@@ -89,7 +251,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   one git worktree per branch, and pull requests against `develop`.
 - Worktrees now live in `.worktrees/` at the root of the main checkout, in
   place of a `servo-worktrees` directory next to it. Git ignores `.worktrees/`.
-- The `js` dependency is Spacey's `spacey-servo-js` crate in place of `mozjs`.
+- The `js` dependency is Spacey's `spacey-crow-js` crate in place of `mozjs`.
   It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
   engine.
 - The build scripts build the `crow` crate with the engine features that
@@ -110,7 +272,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   merge queue and manual runs add macOS arm64, the MSRV build, and the C API
   tests.
 - CI fetches submodules and runs on pushes to `develop` as well as `main`.
-- The minimum supported Rust version is 1.100.1, up from 1.88.0, and the
+- The minimum supported Rust version is 1.100, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
 - SVG images are parsed and rasterized by
@@ -135,6 +297,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Removed
 
+- The servo-media-gstreamer-render-android package. Nothing used it: the
+  GStreamer backend isn't built on Android.
 - `./mach` and all Python build tooling: the `python/` directory, the `uv`
   environment (`pyproject.toml`, `uv.lock`, `.python-version`), and the Python
   scripts in `etc/`. A system `python3` is still needed at build time, for the
@@ -226,6 +390,19 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   framebuffer with a multisampled renderbuffer now fail with
   `INVALID_OPERATION`, as the specification requires, instead of sending the
   read to GL.
+- Largest Contentful Paint reports each candidate once. Every frame rendered
+  after a click or scroll halted it reported the last candidate again, and a
+  frame that painted nothing larger dropped the current candidate, so a smaller
+  element painted later was reported as the largest.
+- The incremental WebVTT parser (`parse` in chunks; track loading uses
+  `parse_sync` on the whole file and was not affected) gives the same cues as
+  parsing at once. A CRLF split between two chunks no longer ends the cue
+  early, even when the LF is a chunk of its own, an error such as an invalid header is final for later chunks, and only
+  the first character of the input can be a BOM to skip.
+- `scripts/fuzz.sh` and `scripts/fuzz.ps1` build the fuzz targets for the
+  host target. A cargo-fuzz installed with cargo-binstall is a musl build,
+  which built them for musl by default, and the sanitizers refuse its
+  statically linked libc: the nightly fuzz workflow had never built.
 - `scripts/bootstrap.sh` no longer stops on Ubuntu 26.04, where apt still
   knows `libgstreamer-plugins-good1.0-dev` but can't install it. It now leaves
   out the packages that apt says it has no candidate for or can't find, and

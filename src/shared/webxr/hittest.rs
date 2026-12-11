@@ -4,11 +4,11 @@
 
 use std::iter::FromIterator;
 
+use crow_macros::MallocSizeOf;
 use euclid::{Point3D, RigidTransform3D, Rotation3D, Vector3D};
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
-use crate::{ApiSpace, Native, Space};
+use crate::webxr_api::{ApiSpace, Native, Space};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, MallocSizeOf)]
 /// <https://immersive-web.github.io/hit-test/#xrray>

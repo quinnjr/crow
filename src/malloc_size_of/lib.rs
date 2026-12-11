@@ -22,7 +22,7 @@
 //!
 //! Suggested uses are as follows.
 //! - When possible, use the `MallocSizeOf` trait. (Deriving support is
-//!   provided by the `malloc_size_of_derive` crate.)
+//!   provided by `crow_macros`.)
 //! - If you need an additional synchronization argument, provide a function
 //!   that is like the standard trait method, but with the extra argument.
 //! - If you need multiple measurements for a type, provide a function named
@@ -132,13 +132,14 @@ impl<T: MallocSizeOf, const N: usize> MallocSizeOf for Box<[T; N]> {
 }
 
 /// For use on types where size_of() returns 0.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! malloc_size_of_is_0(
     ($($ty:ty),+) => (
         $(
-            impl $crate::MallocSizeOf for $ty {
+            impl $crate::malloc_size_of::MallocSizeOf for $ty {
                 #[inline(always)]
-                fn size_of(&self, _: &mut $crate::MallocSizeOfOps) -> usize {
+                fn size_of(&self, _: &mut $crate::malloc_size_of::MallocSizeOfOps) -> usize {
                     0
                 }
             }
@@ -146,9 +147,9 @@ macro_rules! malloc_size_of_is_0(
     );
     ($($ty:ident<$($gen:ident),+>),+) => (
         $(
-            impl<$($gen: $crate::MallocSizeOf),+> $crate::MallocSizeOf for $ty<$($gen),+> {
+            impl<$($gen: $crate::malloc_size_of::MallocSizeOf),+> $crate::malloc_size_of::MallocSizeOf for $ty<$($gen),+> {
                 #[inline(always)]
-                fn size_of(&self, _: &mut $crate::MallocSizeOfOps) -> usize {
+                fn size_of(&self, _: &mut $crate::malloc_size_of::MallocSizeOfOps) -> usize {
                     0
                 }
             }
@@ -1072,11 +1073,11 @@ impl MallocSizeOf for data_url::mime::Mime {
     }
 }
 
-impl<T> MallocSizeOf for hyper_serde::Serde<T>
+impl<T> MallocSizeOf for crate::hyper_serde::Serde<T>
 where
     T: MallocSizeOf,
-    for<'a> hyper_serde::Ser<'a, T>: serde_core::Serialize,
-    for<'de> hyper_serde::De<T>: serde_core::Deserialize<'de>,
+    for<'a> crate::hyper_serde::Ser<'a, T>: serde_core::Serialize,
+    for<'de> crate::hyper_serde::De<T>: serde_core::Deserialize<'de>,
 {
     fn size_of(&self, ops: &mut MallocSizeOfOps) -> usize {
         self.0.size_of(ops)
@@ -1245,7 +1246,7 @@ macro_rules! malloc_size_of_is_webrender_malloc_size_of(
         $(
             impl MallocSizeOf for $ty {
                 fn size_of(&self, _: &mut MallocSizeOfOps) -> usize {
-                    let mut ops = wr_malloc_size_of::MallocSizeOfOps::new(servo_allocator::usable_size, None);
+                    let mut ops = wr_malloc_size_of::MallocSizeOfOps::new(crate::allocator::usable_size, None);
                     <$ty as wr_malloc_size_of::MallocSizeOf>::size_of(self, &mut ops)
                 }
             }
@@ -1432,3 +1433,7 @@ where
         }
     }
 }
+
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::malloc_size_of_is_0;

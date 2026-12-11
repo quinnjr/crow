@@ -7,21 +7,23 @@ use cshake::digest::{ExtendableOutput, Update};
 use ctutils::CtEq;
 use js::context::JSContext;
 use rand::TryRng;
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
-    CryptoKeyMethods, KeyType, KeyUsage,
-};
-use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::{JsonWebKey, KeyFormat};
-use script_bindings::error::Error;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
 use zeroize::Zeroizing;
 
-use crate::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
-use crate::subtlecrypto::{
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
+    CryptoKeyMethods, KeyType, KeyUsage,
+};
+use crate::script_bindings::codegen::GenericBindings::SubtleCryptoBinding::{
+    JsonWebKey, KeyFormat,
+};
+use crate::script_bindings::error::Error;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
+use crate::script_webcrypto::subtlecrypto::{
     CryptoAlgorithm, ExportedKey, JsonWebKeyHelper, JwkStringField, KeyAlgorithmAndDerivatives,
     KmacImportParams, KmacKeyAlgorithm, KmacKeyGenParams, KmacParams, truncate_keccak_bit_string,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// <https://wicg.github.io/webcrypto-modern-algos/#kmac-operations-sign>
 pub(crate) fn sign<D: Equivalence>(

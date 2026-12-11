@@ -28,43 +28,43 @@ use js::rust::{
     CustomAutoRooterGuard, HandleValue, JSAutoStructuredCloneBufferWrapper, MutableHandleValue,
 };
 use rustc_hash::FxHashMap;
-use script_bindings::conversions::IDLInterface;
-use script_bindings::js::JS_IsExceptionPending;
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::{
-    StructuredData, StructuredDataReader, StructuredDataWriter,
-};
-use servo_base::id::{Index, NamespaceIndex, PipelineNamespaceId};
-use servo_constellation_traits::{
+use strum::IntoEnumIterator;
+
+use crate::base::id::{Index, NamespaceIndex, PipelineNamespaceId};
+use crate::constellation_traits::{
     Serializable as SerializableInterface, StructuredSerializedData,
     Transferrable as TransferrableInterface,
 };
-use strum::IntoEnumIterator;
-
-use crate::dom::bindings::conversions::root_from_object;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::serializable::StorageKey;
-use crate::dom::bindings::transferable::Transferable;
-use crate::dom::blob::Blob;
+use crate::script::dom::bindings::conversions::root_from_object;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::serializable::StorageKey;
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script::dom::blob::Blob;
 #[cfg(feature = "subtlecrypto")]
-use crate::dom::cryptokey::CryptoKey;
-use crate::dom::dompoint::DOMPoint;
-use crate::dom::dompointreadonly::DOMPointReadOnly;
-use crate::dom::file::File;
-use crate::dom::filelist::FileList;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::imagebitmap::ImageBitmap;
-use crate::dom::imagedata::ImageData;
-use crate::dom::messageport::MessagePort;
-use crate::dom::offscreencanvas::OffscreenCanvas;
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::dom::stream::writablestream::WritableStream;
-use crate::dom::types::{
+use crate::script::dom::cryptokey::CryptoKey;
+use crate::script::dom::dompoint::DOMPoint;
+use crate::script::dom::dompointreadonly::DOMPointReadOnly;
+use crate::script::dom::file::File;
+use crate::script::dom::filelist::FileList;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::imagebitmap::ImageBitmap;
+use crate::script::dom::imagedata::ImageData;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::offscreencanvas::OffscreenCanvas;
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::dom::stream::writablestream::WritableStream;
+use crate::script::dom::types::{
     DOMException, DOMMatrix, DOMMatrixReadOnly, DOMQuad, DOMRect, DOMRectReadOnly,
     QuotaExceededError, TransformStream,
 };
-use crate::realms::enter_auto_realm;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::conversions::IDLInterface;
+use crate::script_bindings::js::JS_IsExceptionPending;
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::{
+    StructuredData, StructuredDataReader, StructuredDataWriter,
+};
 
 // TODO: Should we add Min and Max const to https://github.com/servo/rust-mozjs/blob/master/src/consts.rs?
 // TODO: Determine for sure which value Min and Max should have.
@@ -163,7 +163,7 @@ fn reader_for_type(
     }
 }
 
-unsafe fn read_object<T: Serializable<crate::DomTypeHolder>>(
+unsafe fn read_object<T: Serializable<crate::script::DomTypeHolder>>(
     cx: &mut JSContext,
     owner: &GlobalScope,
     r: *mut JSStructuredCloneReader,
@@ -205,7 +205,7 @@ unsafe fn read_object<T: Serializable<crate::DomTypeHolder>>(
     ptr::null_mut()
 }
 
-unsafe fn write_object<T: Serializable<crate::DomTypeHolder>>(
+unsafe fn write_object<T: Serializable<crate::script::DomTypeHolder>>(
     no_gc: &NoGC,
     interface: SerializableInterface,
     owner: &GlobalScope,
@@ -278,7 +278,7 @@ enum OperationError {
     Exception(Error),
 }
 
-unsafe fn try_serialize<T: Serializable<crate::DomTypeHolder> + IDLInterface>(
+unsafe fn try_serialize<T: Serializable<crate::script::DomTypeHolder> + IDLInterface>(
     cx: &mut JSContext,
     val: SerializableInterface,
     object: RawHandleObject,

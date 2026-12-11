@@ -18,27 +18,27 @@ use indexmap::IndexMap;
 use js::gc::{GCMethods, Handle};
 use js::glue::CallObjectTracer;
 use js::jsapi::{GCTraceKindToAscii, Heap, JSObject, JSTracer, TraceKind};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use parking_lot::RwLock;
 use servo_arc::Arc as ServoArc;
-use servo_base::text::{Utf8CodeUnits, Utf16CodeUnits};
 use smallvec::{Array, SmallVec};
 use style::author_styles::AuthorStyles;
 use style::stylesheet_set::{AuthorStylesheetSet, DocumentStylesheetSet};
 use tendril::TendrilSink;
 use tendril::fmt::UTF8;
 use tendril::stream::LossyDecoder;
-#[cfg(feature = "webxr")]
-use webxr_api::{Finger, Hand};
 use xml5ever::interface::TreeSink as XmlTreeSink;
 use xml5ever::tokenizer::XmlTokenizer;
 use xml5ever::tree_builder::{Tracer as XmlTracer, XmlTreeBuilder};
 
-use crate::JSTraceable;
-use crate::error::Error;
-use crate::reflector::Reflector;
-use crate::str::USVString;
-use crate::tasks::TaskBox;
+use crate::base::text::{Utf8CodeUnits, Utf16CodeUnits};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::script_bindings::JSTraceable;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::reflector::Reflector;
+use crate::script_bindings::str::USVString;
+use crate::script_bindings::tasks::TaskBox;
+#[cfg(feature = "webxr")]
+use crate::webxr_api::{Finger, Hand};
 
 /// Trace the `JSObject` held by `reflector`.
 ///
@@ -78,7 +78,7 @@ macro_rules! unsafe_no_jsmanaged_fields(
     ($($ty:ty),+) => (
         $(
             #[expect(unsafe_code)]
-            unsafe impl crate::JSTraceable for $ty {
+            unsafe impl crate::script_bindings::JSTraceable for $ty {
                 #[inline]
                 unsafe fn trace(&self, _: *mut ::js::jsapi::JSTracer) {
                     // Do nothing

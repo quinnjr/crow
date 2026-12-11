@@ -4,29 +4,29 @@
 
 use std::cell::LazyCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 use style::attr::AttrValue;
 
-use crate::dom::bindings::codegen::Bindings::MutationObserverBinding::MutationObserver_Binding::MutationObserverMethods;
-use crate::dom::bindings::codegen::Bindings::MutationObserverBinding::{
+use crate::script::dom::bindings::codegen::Bindings::MutationObserverBinding::MutationObserver_Binding::MutationObserverMethods;
+use crate::script::dom::bindings::codegen::Bindings::MutationObserverBinding::{
     MutationCallback, MutationObserverInit,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::mutationrecord::MutationRecord;
-use crate::dom::node::Node;
-use crate::dom::window::Window;
-use crate::event_loop::script_thread::ScriptThread;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::mutationrecord::MutationRecord;
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
+use crate::script::event_loop::script_thread::ScriptThread;
 
 #[dom_struct]
 pub(crate) struct MutationObserver {
@@ -243,7 +243,7 @@ impl MutationObserver {
     }
 }
 
-impl MutationObserverMethods<crate::DomTypeHolder> for MutationObserver {
+impl MutationObserverMethods<crate::script::DomTypeHolder> for MutationObserver {
     /// <https://dom.spec.whatwg.org/#dom-mutationobserver-mutationobserver>
     fn Constructor(
         cx: &mut JSContext,
@@ -388,4 +388,4 @@ impl MutationObserverMethods<crate::DomTypeHolder> for MutationObserver {
     }
 }
 
-impl OwnerWindow<crate::DomTypeHolder> for MutationObserver {}
+impl OwnerWindow<crate::script::DomTypeHolder> for MutationObserver {}

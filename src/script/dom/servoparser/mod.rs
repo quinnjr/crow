@@ -14,95 +14,97 @@ use base64::Engine as _;
 use base64::engine::general_purpose;
 use bytes::Bytes;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-#[cfg(feature = "devtools")]
-use devtools_traits::ScriptToDevtoolsControlMsg;
-use dom_struct::dom_struct;
-use embedder_traits::resources::{self, Resource};
+use crow_macros::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use html5ever::buffer_queue::BufferQueue;
 use html5ever::tendril::StrTendril;
 use html5ever::tree_builder::{ElementFlags, NodeOrText, QuirksMode, TreeSink};
 use html5ever::{Attribute, ExpandedName, LocalName, QualName, local_name, ns};
-use hyper_serde::Serde;
 use js::context::JSContext;
 use markup5ever::TokenizerResult;
 use mime::{self, Mime};
-use net_traits::mime_classifier::{ApacheBugFlag, MediaType, MimeClassifier, NoSniffFlag};
-use net_traits::policy_container::PolicyContainer;
-use net_traits::response::RedirectTaint;
-use net_traits::{
-    FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
-};
-use profile_traits::time::{
-    ProfilerCategory, ProfilerChan, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
-};
-use profile_traits::time_profile;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::script_runtime::temp_cx;
-use script_traits::DocumentActivity;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_config::pref;
-use servo_constellation_traits::TargetSnapshotParams;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::context::QuirksMode as ServoQuirksMode;
 use tendril::stream::LossyDecoder;
 use tendril::{ByteTendril, TendrilSink};
 
-use crate::dom::SuppressObserver;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::{
+use crate::base::id::{PipelineId, WebViewId};
+use crate::config::pref;
+use crate::constellation_traits::TargetSnapshotParams;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::embedder_traits::resources::{self, Resource};
+use crate::hyper_serde::Serde;
+use crate::net_traits::mime_classifier::{ApacheBugFlag, MediaType, MimeClassifier, NoSniffFlag};
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::response::RedirectTaint;
+use crate::net_traits::{
+    FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
+use crate::profile_traits::time::{
+    ProfilerCategory, ProfilerChan, TimerMetadata, TimerMetadataFrameType, TimerMetadataReflowType,
+};
+use crate::profile_traits::time_profile;
+use crate::script::dom::SuppressObserver;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, DocumentReadyState,
 };
-use crate::dom::bindings::codegen::Bindings::HTMLImageElementBinding::HTMLImageElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::HTMLMediaElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLImageElementBinding::HTMLImageElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::HTMLMediaElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::{
     ShadowRootMode, SlotAssignmentMode,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::settings_stack::is_execution_stack_empty;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::characterdata::CharacterData;
-use crate::dom::comment::Comment;
-use crate::dom::csp::parse_csp_list_from_metadata;
-use crate::dom::customelementregistry::{CustomElementReactionStack, CustomElementRegistry};
-use crate::dom::document::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::settings_stack::is_execution_stack_empty;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::comment::Comment;
+use crate::script::dom::csp::parse_csp_list_from_metadata;
+use crate::script::dom::customelementregistry::{
+    CustomElementReactionStack, CustomElementRegistry,
+};
+use crate::script::dom::document::{
     AbortReason, Document, HasBrowsingContext, IsHTMLDocument, SetParserReason,
 };
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::documenttype::DocumentType;
-use crate::dom::domstringlist::DOMStringList;
-use crate::dom::element::create::create_element;
-use crate::dom::element::{CustomElementCreationMode, Element, ElementCreator};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::document_metadata::processingoptions::{
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::documenttype::DocumentType;
+use crate::script::dom::domstringlist::DOMStringList;
+use crate::script::dom::element::create::create_element;
+use crate::script::dom::element::{CustomElementCreationMode, Element, ElementCreator};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::document_metadata::processingoptions::{
     LinkHeader, LinkProcessingPhase, extract_links_from_headers, process_link_headers,
 };
-use crate::dom::html::htmlformelement::{FormControlElementHelpers, HTMLFormElement};
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::htmlscriptelement::{HTMLScriptElement, ScriptResult};
-use crate::dom::html::htmltemplateelement::HTMLTemplateElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::vtable_for;
-use crate::dom::performance::performanceentry::PerformanceEntry;
-use crate::dom::performance::performancenavigationtiming::PerformanceNavigationTiming;
-use crate::dom::processinginstruction::ProcessingInstruction;
-use crate::dom::reporting::reportingendpoint::ReportingEndpoint;
-use crate::dom::security::csp::CspReporting;
-use crate::dom::security::xframeoptions::check_a_navigation_response_adherence_to_x_frame_options;
-use crate::dom::shadowroot::IsUserAgentWidget;
-use crate::dom::text::Text;
-use crate::dom::types::{HTMLElement, HTMLMediaElement, HTMLOptionElement};
-use crate::event_loop::document_loader::{DocumentLoader, LoadType};
-use crate::event_loop::script_thread::ScriptThread;
-use crate::navigation::determine_the_origin;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::IntroductionType;
+use crate::script::dom::html::htmlformelement::{FormControlElementHelpers, HTMLFormElement};
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::htmlscriptelement::{HTMLScriptElement, ScriptResult};
+use crate::script::dom::html::htmltemplateelement::HTMLTemplateElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::vtable_for;
+use crate::script::dom::performance::performanceentry::PerformanceEntry;
+use crate::script::dom::performance::performancenavigationtiming::PerformanceNavigationTiming;
+use crate::script::dom::processinginstruction::ProcessingInstruction;
+use crate::script::dom::reporting::reportingendpoint::ReportingEndpoint;
+use crate::script::dom::security::csp::CspReporting;
+use crate::script::dom::security::xframeoptions::check_a_navigation_response_adherence_to_x_frame_options;
+use crate::script::dom::shadowroot::IsUserAgentWidget;
+use crate::script::dom::text::Text;
+use crate::script::dom::types::{HTMLElement, HTMLMediaElement, HTMLOptionElement};
+use crate::script::event_loop::document_loader::{DocumentLoader, LoadType};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::navigation::determine_the_origin;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::IntroductionType;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::script_runtime::temp_cx;
+use crate::script_traits::DocumentActivity;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 mod async_html;
 pub(crate) mod encoding;
@@ -849,7 +851,7 @@ where
 
     #[expect(unsafe_code)]
     fn next(&mut self) -> Option<DomRoot<Node>> {
-        let mut cx = unsafe { script_bindings::script_runtime::temp_cx() };
+        let mut cx = unsafe { crate::script_bindings::script_runtime::temp_cx() };
         let cx = &mut cx;
 
         let next = self.inner.next()?;
@@ -1559,7 +1561,10 @@ impl ParserContext {
                     let page = page.replace("${reason}", &reason);
                     let encoded_bytes = general_purpose::STANDARD_NO_PAD.encode(bytes);
                     let page = page.replace("${bytes}", encoded_bytes.as_str());
-                    page.replace("${secret}", &net_traits::PRIVILEGED_SECRET.to_string())
+                    page.replace(
+                        "${secret}",
+                        &crate::net_traits::PRIVILEGED_SECRET.to_string(),
+                    )
                 },
                 NetworkError::BlobURLStoreError(reason) |
                 NetworkError::WebsocketConnectionFailure(reason) |
@@ -1645,7 +1650,7 @@ impl ParserContext {
 
     // This method is called via script_thread::handle_fetch_eof, so we must call
     // submit_resource_timing in this function
-    // Resource listeners are called via net_traits::Action::process, which handles submission for them
+    // Resource listeners are called via crate::net_traits::Action::process, which handles submission for them
     pub(crate) fn process_response_eof(
         mut self,
         cx: &mut JSContext,

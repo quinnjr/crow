@@ -7,8 +7,9 @@
 use std::default::Default;
 use std::ops::Deref;
 
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use num_traits::Float;
+
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
 /// Encapsulates the IDL restricted float type.
 #[derive(Clone, Copy, Debug, Eq, JSTraceable, PartialEq)]

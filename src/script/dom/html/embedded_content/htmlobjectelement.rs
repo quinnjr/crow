@@ -5,28 +5,28 @@
 use std::default::Default;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use pixels::RasterImage;
-use script_bindings::cell::DomRefCell;
 use servo_arc::Arc;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
-use crate::dom::bindings::codegen::Bindings::HTMLObjectElementBinding::HTMLObjectElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{FormControl, HTMLFormElement};
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::validation::Validatable;
-use crate::dom::validitystate::ValidityState;
+use crate::pixels::RasterImage;
+use crate::script::dom::bindings::codegen::Bindings::HTMLObjectElementBinding::HTMLObjectElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{FormControl, HTMLFormElement};
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::validation::Validatable;
+use crate::script::dom::validitystate::ValidityState;
+use crate::script_bindings::cell::DomRefCell;
 
 #[dom_struct]
 pub(crate) struct HTMLObjectElement {
@@ -90,7 +90,7 @@ impl ProcessDataURL for &HTMLObjectElement {
     }
 }
 
-impl HTMLObjectElementMethods<crate::DomTypeHolder> for HTMLObjectElement {
+impl HTMLObjectElementMethods<crate::script::DomTypeHolder> for HTMLObjectElement {
     // https://html.spec.whatwg.org/multipage/#dom-object-type
     make_getter!(Type, "type");
 

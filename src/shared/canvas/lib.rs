@@ -2,15 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#![crate_name = "servo_canvas_traits"]
-#![crate_type = "rlib"]
 #![deny(unsafe_code)]
 
 use crossbeam_channel::Sender;
 use euclid::default::Size2D;
-use profile_traits::mem::ReportsChan;
 
-use crate::canvas::CanvasId;
+use crate::canvas_traits::canvas::CanvasId;
+use crate::profile_traits::mem::ReportsChan;
 
 pub mod canvas;
 #[macro_use]
@@ -24,3 +22,7 @@ pub enum ConstellationCanvasMsg {
     CollectMemoryReport(ReportsChan),
     Exit(Sender<()>),
 }
+
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::gl_enums;

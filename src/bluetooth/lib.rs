@@ -3,6 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 pub mod adapter;
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 pub mod bluetooth;
 pub mod test;
 
@@ -13,28 +15,28 @@ use std::thread;
 use std::time::Duration;
 
 use bitflags::bitflags;
-use embedder_traits::{BluetoothDeviceDescription, EmbedderMsg, EmbedderProxy};
 use log::warn;
 use rand::{self, RngExt};
+
 #[cfg(not(feature = "native-bluetooth"))]
-use servo_base::generic_channel::GenericReceiver;
-use servo_base::generic_channel::{self, GenericSender};
-use servo_base::id::WebViewId;
-use servo_bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
-use servo_bluetooth_traits::scanfilter::{
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::{self, GenericSender};
+use crate::base::id::WebViewId;
+use crate::bluetooth::bluetooth::{
+    BluetoothAdapter, BluetoothDevice, BluetoothGATTCharacteristic, BluetoothGATTDescriptor,
+    BluetoothGATTService,
+};
+use crate::bluetooth_traits::blocklist::{Blocklist, uuid_is_blocklisted};
+use crate::bluetooth_traits::scanfilter::{
     BluetoothScanfilter, BluetoothScanfilterSequence, RequestDeviceoptions,
 };
-use servo_bluetooth_traits::{
+use crate::bluetooth_traits::{
     BluetoothCharacteristicMsg, BluetoothDescriptorMsg, BluetoothDeviceMsg, BluetoothError,
     BluetoothRequest, BluetoothResponse, BluetoothResponseResult, BluetoothResult,
     BluetoothServiceMsg, GATTType,
 };
-use servo_config::pref;
-
-use crate::bluetooth::{
-    BluetoothAdapter, BluetoothDevice, BluetoothGATTCharacteristic, BluetoothGATTDescriptor,
-    BluetoothGATTService,
-};
+use crate::config::pref;
+use crate::embedder_traits::{BluetoothDeviceDescription, EmbedderMsg, EmbedderProxy};
 
 // A transaction not completed within 30 seconds shall time out. Such a transaction shall be considered to have failed.
 // https://www.bluetooth.org/DocMan/handlers/DownloadDoc.ashx?doc_id=286439 (Vol. 3, page 480)

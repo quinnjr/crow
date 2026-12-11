@@ -6,25 +6,25 @@ use std::cell::Cell;
 use std::num::{NonZero, NonZeroU16};
 use std::ptr;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{JSObject, JSString};
 use js::jsval::UndefinedValue;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::Uint8;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::str::js_string_to_code_units;
 
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::TextEncoderStreamBinding::TextEncoderStreamMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::{ConversionResult, DOMString};
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::dom::stream::transformstreamdefaultcontroller::TransformerType;
-use crate::dom::stream::writablestream::WritableStream;
-use crate::dom::types::{GlobalScope, TransformStream, TransformStreamDefaultController};
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::TextEncoderStreamBinding::TextEncoderStreamMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::{ConversionResult, DOMString};
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::dom::stream::transformstreamdefaultcontroller::TransformerType;
+use crate::script::dom::stream::writablestream::WritableStream;
+use crate::script::dom::types::{GlobalScope, TransformStream, TransformStreamDefaultController};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::str::js_string_to_code_units;
 
 /// <https://encoding.spec.whatwg.org/#textencoderstream-encoder>
 #[derive(Default, JSTraceable, MallocSizeOf)]
@@ -261,7 +261,7 @@ impl TextEncoderStream {
     }
 }
 
-impl TextEncoderStreamMethods<crate::DomTypeHolder> for TextEncoderStream {
+impl TextEncoderStreamMethods<crate::script::DomTypeHolder> for TextEncoderStream {
     /// <https://encoding.spec.whatwg.org/#dom-textencoderstream>
     fn Constructor(
         cx: &mut JSContext,

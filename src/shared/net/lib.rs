@@ -13,17 +13,12 @@ use bytes::Bytes;
 use content_security_policy::{self as csp};
 use cookie::Cookie;
 use crossbeam_channel::{Receiver, Sender, unbounded};
+use crow_macros::MallocSizeOf;
 use headers::{ContentType, HeaderMapExt, ReferrerPolicy as ReferrerPolicyHeader};
 use http::{HeaderMap, HeaderValue, StatusCode, header};
-use hyper_serde::Serde;
 use hyper_util::client::legacy::Error as HyperError;
-use malloc_size_of::malloc_size_of_is_0;
-use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
 use parking_lot::RwLock;
-use pixels::CorsStatus;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use profile_traits::mem::ReportsChan;
 use rand::{Rng, rng};
 use request::RequestId;
 use rustc_hash::FxHashMap;
@@ -31,26 +26,31 @@ use rustls::{CipherSuite, NamedGroup, ProtocolVersion};
 use rustls_pki_types::CertificateDer;
 use serde::{Deserialize, Serialize};
 use serde_with::{FromInto, serde_as};
-use servo_base::generic_channel::{
+use uuid::Uuid;
+
+use crate::base::generic_channel::{
     self, CallbackSetter, GenericCallback, GenericOneshotSender, GenericSend, GenericSender,
     SendResult,
 };
-use servo_base::id::{CookieStoreId, HistoryStateId, PipelineId};
-use servo_url::{ImmutableOrigin, ServoUrl};
-use uuid::Uuid;
-
-use crate::response::RedirectTaint;
+use crate::base::id::{CookieStoreId, HistoryStateId, PipelineId};
+use crate::hyper_serde::Serde;
+use crate::malloc_size_of::malloc_size_of_is_0;
+use crate::net_traits::response::RedirectTaint;
+use crate::pixels::CorsStatus;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::profile_traits::mem::ReportsChan;
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// Identifies a pending asynchronous cookie operation initiated by the embedder.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub struct CookieOperationId(pub u64);
 
-use crate::fetch::headers::determine_nosniff;
-use crate::filemanager_thread::FileManagerThreadMsg;
-use crate::http_status::HttpStatus;
-use crate::mime_classifier::{ApacheBugFlag, MimeClassifier};
-use crate::request::{Request, RequestBuilder};
-use crate::response::{Response, ResponseInit};
+use crate::net_traits::fetch::headers::determine_nosniff;
+use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::mime_classifier::{ApacheBugFlag, MimeClassifier};
+use crate::net_traits::request::{Request, RequestBuilder};
+use crate::net_traits::response::{Response, ResponseInit};
 
 pub mod blob_url_store;
 pub mod fetch;
@@ -91,13 +91,13 @@ pub enum LoadContext {
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct CustomResponse {
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub raw_status: (StatusCode, String),
     pub body: Vec<u8>,
@@ -453,8 +453,8 @@ impl Display for TlsSecurityState {
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct ServoProtocolVersion(#[serde_as(as = "FromInto<u16>")] pub ProtocolVersion);
 
-impl malloc_size_of::MallocSizeOf for ServoProtocolVersion {
-    fn size_of(&self, _: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+impl crate::malloc_size_of::MallocSizeOf for ServoProtocolVersion {
+    fn size_of(&self, _: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         0
     }
 }
@@ -481,8 +481,8 @@ impl std::fmt::Debug for ServoProtocolVersion {
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct ServoCipherSuite(#[serde_as(as = "FromInto<u16>")] pub CipherSuite);
 
-impl malloc_size_of::MallocSizeOf for ServoCipherSuite {
-    fn size_of(&self, _: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+impl crate::malloc_size_of::MallocSizeOf for ServoCipherSuite {
+    fn size_of(&self, _: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         0
     }
 }
@@ -497,8 +497,8 @@ impl std::fmt::Debug for ServoCipherSuite {
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct ServoNamedGroup(#[serde_as(as = "FromInto<u16>")] pub NamedGroup);
 
-impl malloc_size_of::MallocSizeOf for ServoNamedGroup {
-    fn size_of(&self, _: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+impl crate::malloc_size_of::MallocSizeOf for ServoNamedGroup {
+    fn size_of(&self, _: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         0
     }
 }
@@ -1437,7 +1437,7 @@ pub fn get_current_locale() -> &'static (String, HeaderValue) {
     static CURRENT_LOCALE: OnceLock<(String, HeaderValue)> = OnceLock::new();
 
     CURRENT_LOCALE.get_or_init(|| {
-        let locale_override = servo_config::pref!(intl_locale_override);
+        let locale_override = crate::config::pref!(intl_locale_override);
         let locale = if locale_override.is_empty() {
             sys_locale::get_locale().unwrap_or_else(|| "en-US".into())
         } else {

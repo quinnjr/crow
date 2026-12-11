@@ -5,55 +5,57 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
-use servo_media::ServoMedia;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::registry::MediaStreamId;
-use servo_media::webrtc::{
+
+use crate::media::ServoMedia;
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::registry::MediaStreamId;
+use crate::media::webrtc::{
     BundlePolicy, DataChannelEvent, DataChannelId, DataChannelState, GatheringState, IceCandidate,
     IceConnectionState, SdpType, SessionDescription, SignalingState, WebRtcController,
     WebRtcSignaller,
 };
-
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::RTCDataChannelBinding::RTCDataChannelInit;
-use crate::dom::bindings::codegen::Bindings::RTCIceCandidateBinding::RTCIceCandidateInit;
-use crate::dom::bindings::codegen::Bindings::RTCPeerConnectionBinding::{
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::RTCDataChannelBinding::RTCDataChannelInit;
+use crate::script::dom::bindings::codegen::Bindings::RTCIceCandidateBinding::RTCIceCandidateInit;
+use crate::script::dom::bindings::codegen::Bindings::RTCPeerConnectionBinding::{
     RTCAnswerOptions, RTCBundlePolicy, RTCConfiguration, RTCIceConnectionState,
     RTCIceGatheringState, RTCOfferOptions, RTCPeerConnectionMethods, RTCRtpTransceiverInit,
     RTCSignalingState,
 };
-use crate::dom::bindings::codegen::Bindings::RTCSessionDescriptionBinding::{
+use crate::script::dom::bindings::codegen::Bindings::RTCSessionDescriptionBinding::{
     RTCSdpType, RTCSessionDescriptionInit,
 };
-use crate::dom::bindings::codegen::UnionTypes::{MediaStreamTrackOrString, StringOrStringSequence};
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::USVString;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::mediastream::MediaStream;
-use crate::dom::mediastreamtrack::MediaStreamTrack;
-use crate::dom::rtcdatachannel::RTCDataChannel;
-use crate::dom::rtcdatachannelevent::RTCDataChannelEvent;
-use crate::dom::rtcicecandidate::RTCIceCandidate;
-use crate::dom::rtcpeerconnectioniceevent::RTCPeerConnectionIceEvent;
-use crate::dom::rtcrtptransceiver::RTCRtpTransceiver;
-use crate::dom::rtcsessiondescription::RTCSessionDescription;
-use crate::dom::rtctrackevent::RTCTrackEvent;
-use crate::dom::window::Window;
-use crate::dom::{Promise, RootedPromise, TracedPromise};
-use crate::realms::enter_auto_realm;
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::dom::bindings::codegen::UnionTypes::{
+    MediaStreamTrackOrString, StringOrStringSequence,
+};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::mediastream::MediaStream;
+use crate::script::dom::mediastreamtrack::MediaStreamTrack;
+use crate::script::dom::rtcdatachannel::RTCDataChannel;
+use crate::script::dom::rtcdatachannelevent::RTCDataChannelEvent;
+use crate::script::dom::rtcicecandidate::RTCIceCandidate;
+use crate::script::dom::rtcpeerconnectioniceevent::RTCPeerConnectionIceEvent;
+use crate::script::dom::rtcrtptransceiver::RTCRtpTransceiver;
+use crate::script::dom::rtcsessiondescription::RTCSessionDescription;
+use crate::script::dom::rtctrackevent::RTCTrackEvent;
+use crate::script::dom::window::Window;
+use crate::script::dom::{Promise, RootedPromise, TracedPromise};
+use crate::script::realms::enter_auto_realm;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct RTCPeerConnection {
@@ -500,7 +502,7 @@ impl RTCPeerConnection {
     }
 }
 
-impl RTCPeerConnectionMethods<crate::DomTypeHolder> for RTCPeerConnection {
+impl RTCPeerConnectionMethods<crate::script::DomTypeHolder> for RTCPeerConnection {
     /// <https://w3c.github.io/webrtc-pc/#dom-peerconnection>
     fn Constructor(
         cx: &mut JSContext,

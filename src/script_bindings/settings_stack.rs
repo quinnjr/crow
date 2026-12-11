@@ -8,9 +8,9 @@ use js::context::JSContext;
 use js::jsapi::{HideScriptedCaller, UnhideScriptedCaller};
 use js::rust::Runtime;
 
-use crate::DomTypes;
-use crate::interfaces::{DomHelpers, GlobalScopeHelpers};
-use crate::root::Dom;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::interfaces::{DomHelpers, GlobalScopeHelpers};
+use crate::script_bindings::root::Dom;
 
 #[derive(Debug, Eq, JSTraceable, PartialEq)]
 pub enum StackEntryKind {
@@ -42,7 +42,8 @@ where
             global: Dom::from_ref(global),
             kind: StackEntryKind::Entry,
         });
-        profile_traits::info_span!("ScriptEvaluate", url = global.get_url().to_string()).entered()
+        crate::profile_traits::info_span!("ScriptEvaluate", url = global.get_url().to_string())
+            .entered()
     });
     let result = f(cx);
     let stack_is_empty = settings_stack.with(|stack| {

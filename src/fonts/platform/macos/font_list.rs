@@ -4,7 +4,6 @@
 
 use std::ffi::c_void;
 
-use fonts_traits::LocalFontIdentifier;
 use icu_locale_core::subtags::language;
 use log::debug;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFSet, CFString, CFType, CFURL};
@@ -13,17 +12,18 @@ use objc2_core_text::{
     kCTFontDisplayNameAttribute, kCTFontFamilyNameAttribute, kCTFontFamilyNameKey,
     kCTFontFullNameKey, kCTFontNameAttribute, kCTFontTraitsAttribute, kCTFontURLAttribute,
 };
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
 use unicode_script::Script;
 
-use crate::platform::add_noto_fallback_families;
-use crate::platform::font::font_template_descriptor_from_ctfont_attributes;
-use crate::{
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod, unicode_plane};
+use crate::fonts::platform::add_noto_fallback_families;
+use crate::fonts::platform::font::font_template_descriptor_from_ctfont_attributes;
+use crate::fonts::{
     EmojiPresentationPreference, FallbackFontSelectionOptions, FontIdentifier, FontTemplate,
     LowercaseFontFamilyName,
 };
+use crate::fonts_traits::LocalFontIdentifier;
 
 pub(crate) fn for_each_available_family<F>(mut callback: F)
 where

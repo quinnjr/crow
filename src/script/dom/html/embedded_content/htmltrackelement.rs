@@ -7,52 +7,56 @@ use std::rc::Rc;
 
 use bytes::Bytes;
 use content_security_policy::Destination;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::request::RequestId;
-use net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
-use script_bindings::cell::DomRefCell;
-use servo_url::ServoUrl;
-use servo_webvtt::cue::settings::WebVttCue;
-use servo_webvtt::{IncrementalWebVTTParser, WebVttParserSink};
 
-use crate::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::HTMLMediaElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLTrackElementBinding::{
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::request::RequestId;
+use crate::net_traits::{FetchMetadata, NetworkError, ResourceFetchTiming};
+use crate::script::dom::bindings::codegen::Bindings::HTMLMediaElementBinding::HTMLMediaElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTrackElementBinding::{
     HTMLTrackElementConstants, HTMLTrackElementMethods,
 };
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::TextTrackBinding::{TextTrackMethods, TextTrackMode};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, UnrootedDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::csp::Violation;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::element::storage::AttrRef;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlmediaelement::HTMLMediaElement;
-use crate::dom::node::node::NodeTraits;
-use crate::dom::node::{BindContext, MoveContext, Node, UnbindContext};
-use crate::dom::performanceresourcetiming::InitiatorType;
-use crate::dom::security::csp::GlobalCspReporting;
-use crate::dom::texttrack::TextTrack;
-use crate::dom::virtualmethods::VirtualMethods;
-use crate::dom::webvtt::vttcue::VTTCue;
-use crate::dom::{AttributeMutation, cors_setting_for_element};
-use crate::event_loop::script_thread::ScriptThread;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request_with_claim};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::MicrotaskRunnable;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::TextTrackBinding::{
+    TextTrackMethods, TextTrackMode,
+};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, UnrootedDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::csp::Violation;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::element::storage::AttrRef;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
+use crate::script::dom::node::node::NodeTraits;
+use crate::script::dom::node::{BindContext, MoveContext, Node, UnbindContext};
+use crate::script::dom::performanceresourcetiming::InitiatorType;
+use crate::script::dom::security::csp::GlobalCspReporting;
+use crate::script::dom::texttrack::TextTrack;
+use crate::script::dom::virtualmethods::VirtualMethods;
+use crate::script::dom::webvtt::vttcue::VTTCue;
+use crate::script::dom::{AttributeMutation, cors_setting_for_element};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::fetch::fetch::{
+    RequestWithGlobalScope, create_a_potential_cors_request_with_claim,
+};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
+use crate::webvtt::cue::settings::WebVttCue;
+use crate::webvtt::{IncrementalWebVTTParser, WebVttParserSink};
 
 #[derive(Clone, Copy, Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[repr(u16)]
@@ -245,7 +249,7 @@ impl HTMLTrackElement {
     }
 }
 
-impl HTMLTrackElementMethods<crate::DomTypeHolder> for HTMLTrackElement {
+impl HTMLTrackElementMethods<crate::script::DomTypeHolder> for HTMLTrackElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-track-kind>
     fn Kind(&self) -> DOMString {
         let element = self.upcast::<Element>();

@@ -5,11 +5,10 @@
 use std::cell::{Cell, RefCell};
 use std::sync::mpsc::Sender;
 
-use servo_media_streams::MediaSocket;
-
-use crate::block::{Chunk, FRAMES_PER_BLOCK_USIZE};
-use crate::render_thread::{AudioRenderThreadMsg, SinkEosCallback};
-use crate::sink::{AudioSink, AudioSinkError};
+use crate::media_audio::block::{Chunk, FRAMES_PER_BLOCK_USIZE};
+use crate::media_audio::render_thread::{AudioRenderThreadMsg, SinkEosCallback};
+use crate::media_audio::sink::{AudioSink, AudioSinkError};
+use crate::media_streams::MediaSocket;
 
 pub struct ProcessedAudio(Box<[f32]>);
 

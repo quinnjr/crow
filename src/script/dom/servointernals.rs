@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::gc::MutableHandleValue;
@@ -10,21 +10,21 @@ use js::jsapi::Heap;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use profile_traits::mem::MemoryReportResult;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::interfaces::ServoInternalsHelpers;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::str::USVString;
-use servo_config::prefs::{self, PrefValue, Preferences};
-use servo_constellation_traits::ScriptToConstellationMessage;
 
-use crate::dom::bindings::codegen::Bindings::ServoInternalsBinding::ServoInternalsMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::{Promise, RootedPromise};
-use crate::event_loop::script_thread::ScriptThread;
-use crate::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::config::prefs::{self, PrefValue, Preferences};
+use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::profile_traits::mem::MemoryReportResult;
+use crate::script::dom::bindings::codegen::Bindings::ServoInternalsBinding::ServoInternalsMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::{Promise, RootedPromise};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::interfaces::ServoInternalsHelpers;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::str::USVString;
 
 fn pref_to_jsval(cx: &mut js::context::JSContext, pref: &PrefValue, rval: MutableHandleValue) {
     match pref {
@@ -62,7 +62,7 @@ impl ServoInternals {
     }
 }
 
-impl ServoInternalsMethods<crate::DomTypeHolder> for ServoInternals {
+impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
     /// <https://servo.org/internal-no-spec>
     fn ReportMemory(&self, cx: &mut CurrentRealm) -> RootedPromise {
         let promise = Promise::new_in_realm(cx);
@@ -214,7 +214,7 @@ fn is_fingerprinting_secret(name: &USVString) -> bool {
     name.0 == FINGERPRINTING_SECRET
 }
 
-impl RoutedPromiseListener<crate::DomTypeHolder, MemoryReportResult> for ServoInternals {
+impl RoutedPromiseListener<crate::script::DomTypeHolder, MemoryReportResult> for ServoInternals {
     fn handle_response(
         &self,
         cx: &mut JSContext,

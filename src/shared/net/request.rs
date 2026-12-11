@@ -5,29 +5,29 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use content_security_policy::{self as csp};
+use crow_macros::MallocSizeOf;
 use http::header::{AUTHORIZATION, HeaderName};
 use http::{HeaderMap, Method};
 use ipc_channel::ipc::{self, IpcReceiver, IpcSender};
 use ipc_channel::router::ROUTER;
 use log::error;
-use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::id::{PipelineId, WebViewId};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::oneshot::Sender as TokioSender;
 use url::Position;
 use uuid::Uuid;
 
-use crate::ReferrerPolicy;
-use crate::blob_url_store::UrlWithBlobClaim;
-use crate::policy_container::{PolicyContainer, RequestPolicyContainer};
-use crate::pub_domains::{Site, is_same_site};
-use crate::resource_fetch_timing::ResourceTimingType;
-use crate::response::{RedirectTaint, Response};
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::id::{PipelineId, WebViewId};
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::policy_container::{PolicyContainer, RequestPolicyContainer};
+use crate::net_traits::pub_domains::{Site, is_same_site};
+use crate::net_traits::resource_fetch_timing::ResourceTimingType;
+use crate::net_traits::response::{RedirectTaint, Response};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 /// A [network partition key](https://fetch.spec.whatwg.org/#network-partition-keys).
 /// Currently consists of a top-level site, or null if unpartitioned.
@@ -447,8 +447,8 @@ pub struct RequestBuilder {
 
     /// <https://fetch.spec.whatwg.org/#concept-request-method>
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub method: Method,
 
@@ -457,8 +457,8 @@ pub struct RequestBuilder {
 
     /// <https://fetch.spec.whatwg.org/#concept-request-header-list>
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
 
@@ -490,6 +490,10 @@ pub struct RequestBuilder {
 
     /// <https://fetch.spec.whatwg.org/#request-keepalive-flag>
     pub keep_alive: bool,
+
+    /// Crow: whether this is a `navigator.sendBeacon()` request, which
+    /// extensions see as a `ping`.
+    pub beacon: bool,
 
     /// <https://fetch.spec.whatwg.org/#concept-request-credentials-mode>
     pub credentials_mode: CredentialsMode,
@@ -559,6 +563,7 @@ impl RequestBuilder {
             cache_mode: CacheMode::Default,
             use_cors_preflight: false,
             keep_alive: false,
+            beacon: false,
             credentials_mode: CredentialsMode::CredentialsSameOrigin,
             use_url_credentials: false,
             user_activation: false,
@@ -641,6 +646,12 @@ impl RequestBuilder {
     /// <https://fetch.spec.whatwg.org/#request-keepalive-flag>
     pub fn keep_alive(mut self, keep_alive: bool) -> RequestBuilder {
         self.keep_alive = keep_alive;
+        self
+    }
+
+    /// Crow: marks a `navigator.sendBeacon()` request.
+    pub fn beacon(mut self, beacon: bool) -> RequestBuilder {
+        self.beacon = beacon;
         self
     }
 
@@ -773,6 +784,7 @@ impl RequestBuilder {
         request.mode = self.mode;
         request.use_cors_preflight = self.use_cors_preflight;
         request.keep_alive = self.keep_alive;
+        request.beacon = self.beacon;
         request.credentials_mode = self.credentials_mode;
         request.use_url_credentials = self.use_url_credentials;
         request.cache_mode = self.cache_mode;
@@ -835,6 +847,8 @@ pub struct Request {
     pub target_webview_id: Option<WebViewId>,
     /// <https://fetch.spec.whatwg.org/#request-keepalive-flag>
     pub keep_alive: bool,
+    /// Crow: whether this is a `navigator.sendBeacon()` request.
+    pub beacon: bool,
     /// <https://fetch.spec.whatwg.org/#request-service-workers-mode>
     pub service_workers_mode: ServiceWorkersMode,
     /// <https://fetch.spec.whatwg.org/#concept-request-initiator>
@@ -907,6 +921,7 @@ impl Request {
             client: None,
             traversable_for_user_prompts: TraversableForUserPrompts::Client,
             keep_alive: false,
+            beacon: false,
             service_workers_mode: ServiceWorkersMode::All,
             initiator: Initiator::None,
             destination: Destination::None,

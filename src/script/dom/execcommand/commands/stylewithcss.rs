@@ -2,8 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#the-stylewithcss-command>
 pub(crate) fn execute_style_with_css_command(document: &Document, value: DOMString) -> bool {

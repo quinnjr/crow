@@ -2,20 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cformat;
-use script_bindings::codegen::GenericBindings::URLPatternBinding::URLPatternResult;
-use script_bindings::codegen::GenericUnionTypes::USVStringOrURLPatternInit;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::root::DomRoot;
-use script_bindings::str::USVString;
 
-use crate::dom::bindings::codegen::Bindings::URLPatternBinding;
-use crate::dom::bindings::codegen::Bindings::URLPatternBinding::URLPatternMethods;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::URLPatternBinding;
+use crate::script::dom::bindings::codegen::Bindings::URLPatternBinding::URLPatternMethods;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cformat;
+use crate::script_bindings::codegen::GenericBindings::URLPatternBinding::URLPatternResult;
+use crate::script_bindings::codegen::GenericUnionTypes::USVStringOrURLPatternInit;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::USVString;
 
 /// <https://urlpattern.spec.whatwg.org/#urlpattern>
 #[dom_struct]
@@ -49,6 +49,7 @@ impl URLPattern {
         let input = bindings_to_third_party::map_urlpattern_input(input);
         let options = urlpattern::UrlPatternOptions {
             ignore_case: options.ignoreCase,
+            ..Default::default()
         };
 
         // Parse and initialize the URL pattern.
@@ -69,7 +70,7 @@ impl URLPattern {
     }
 }
 
-impl URLPatternMethods<crate::DomTypeHolder> for URLPattern {
+impl URLPatternMethods<crate::script::DomTypeHolder> for URLPattern {
     // <https://urlpattern.spec.whatwg.org/#dom-urlpattern-urlpattern>
     fn Constructor(
         cx: &mut JSContext,
@@ -195,9 +196,8 @@ impl URLPatternMethods<crate::DomTypeHolder> for URLPattern {
 }
 
 mod bindings_to_third_party {
-    use script_bindings::codegen::GenericBindings::URLPatternBinding::URLPatternInit;
-
-    use crate::dom::urlpattern::USVStringOrURLPatternInit;
+    use crate::script::dom::urlpattern::USVStringOrURLPatternInit;
+    use crate::script_bindings::codegen::GenericBindings::URLPatternBinding::URLPatternInit;
 
     fn map_urlpatterninit(pattern_init: URLPatternInit) -> urlpattern::quirks::UrlPatternInit {
         urlpattern::quirks::UrlPatternInit {
@@ -218,10 +218,10 @@ mod bindings_to_third_party {
 
     pub(super) fn map_urlpattern_input(
         input: USVStringOrURLPatternInit,
-    ) -> urlpattern::quirks::StringOrInit {
+    ) -> urlpattern::quirks::StringOrInit<'static> {
         match input {
             USVStringOrURLPatternInit::USVString(usv_string) => {
-                urlpattern::quirks::StringOrInit::String(usv_string.0)
+                urlpattern::quirks::StringOrInit::String(usv_string.0.into())
             },
             USVStringOrURLPatternInit::URLPatternInit(pattern_init) => {
                 urlpattern::quirks::StringOrInit::Init(map_urlpatterninit(pattern_init))
@@ -231,14 +231,13 @@ mod bindings_to_third_party {
 }
 
 mod third_party_to_bindings {
-    use script_bindings::codegen::GenericBindings::URLPatternBinding::{
+    use crate::script::dom::bindings::codegen::UnionTypes::USVStringOrURLPatternInit;
+    use crate::script_bindings::codegen::GenericBindings::URLPatternBinding::{
         URLPatternComponentResult, URLPatternInit, URLPatternResult,
     };
-    use script_bindings::codegen::GenericUnionTypes::USVStringOrUndefined;
-    use script_bindings::record::Record;
-    use script_bindings::str::USVString;
-
-    use crate::dom::bindings::codegen::UnionTypes::USVStringOrURLPatternInit;
+    use crate::script_bindings::codegen::GenericUnionTypes::USVStringOrUndefined;
+    use crate::script_bindings::record::Record;
+    use crate::script_bindings::str::USVString;
 
     // FIXME: For some reason codegen puts a lot of options into these types that don't make sense
 
@@ -281,7 +280,7 @@ mod third_party_to_bindings {
     ) -> URLPatternResult {
         let string_or_init = match string_or_init {
             urlpattern::quirks::StringOrInit::String(string) => {
-                USVStringOrURLPatternInit::USVString(USVString(string))
+                USVStringOrURLPatternInit::USVString(USVString(string.into_owned()))
             },
             urlpattern::quirks::StringOrInit::Init(pattern_init) => {
                 USVStringOrURLPatternInit::URLPatternInit(map_urlpatterninit(pattern_init))

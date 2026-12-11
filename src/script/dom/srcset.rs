@@ -6,11 +6,6 @@ use app_units::Au;
 use cssparser::Parser;
 use js::context::NoGC;
 use rustc_hash::{FxBuildHasher, FxHashSet};
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::is_valid_floating_point_number_string;
-use script_bindings::inheritance::Castable;
-use script_bindings::str::USVString;
 use smallvec::{SmallVec, smallvec};
 use style::attr::parse_unsigned_integer;
 use style::stylesheets::CssRuleType;
@@ -18,14 +13,19 @@ use style::values::specified::source_size_list::SourceSizeList;
 use style_traits::ParsingMode;
 use xml5ever::local_name;
 
-use crate::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
-use crate::dom::htmlimageelement::HTMLImageElement;
-use crate::dom::htmllinkelement::HTMLLinkElement;
-use crate::dom::htmlpictureelement::HTMLPictureElement;
-use crate::dom::htmlsourceelement::HTMLSourceElement;
-use crate::dom::medialist::MediaList;
-use crate::dom::node::NodeTraits;
-use crate::dom::{Document, Element, Node};
+use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
+use crate::script::dom::htmlimageelement::HTMLImageElement;
+use crate::script::dom::htmllinkelement::HTMLLinkElement;
+use crate::script::dom::htmlpictureelement::HTMLPictureElement;
+use crate::script::dom::htmlsourceelement::HTMLSourceElement;
+use crate::script::dom::medialist::MediaList;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::{Document, Element, Node};
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::is_valid_floating_point_number_string;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::str::USVString;
 
 /// Supported image MIME types as defined by
 /// <https://mimesniff.spec.whatwg.org/#image-mime-type>.

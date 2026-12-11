@@ -5,33 +5,33 @@
 use std::borrow::Cow;
 use std::vec::Vec;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::{Rect, Size2D};
 use js::context::{JSContext, NoGC};
 use js::gc::CustomAutoRooterGuard;
 use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray::{ClampedU8, HeapUint8ClampedArray, TypedArray, Uint8ClampedArray};
-use pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use script_bindings::trace::RootedTraceableBox;
-#[cfg(feature = "webgl")]
-use servo_base::generic_channel::GenericSharedMemory;
-use servo_base::id::{ImageDataId, ImageDataIndex};
-use servo_constellation_traits::SerializableImageData;
 
-use crate::dom::bindings::buffer_source::{
+#[cfg(feature = "webgl")]
+use crate::base::generic_channel::GenericSharedMemory;
+use crate::base::id::{ImageDataId, ImageDataIndex};
+use crate::constellation_traits::SerializableImageData;
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
+use crate::script::dom::bindings::buffer_source::{
     HeapBufferSource, create_buffer_source, create_heap_buffer_source_with_length,
 };
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
     ImageDataMethods, ImageDataPixelFormat, ImageDataSettings, PredefinedColorSpace,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 #[dom_struct]
 pub(crate) struct ImageData {
@@ -53,11 +53,13 @@ impl ImageData {
         height: u32,
         mut data: Option<Vec<u8>>,
     ) -> Fallible<DomRoot<ImageData>> {
-        let len =
-            pixels::compute_rgba8_byte_length_if_within_limit(width as usize, height as usize)
-                .ok_or(Error::Range(
-                    c"The requested image size exceeds the supported range".to_owned(),
-                ))?;
+        let len = crate::pixels::compute_rgba8_byte_length_if_within_limit(
+            width as usize,
+            height as usize,
+        )
+        .ok_or(Error::Range(
+            c"The requested image size exceeds the supported range".to_owned(),
+        ))?;
 
         let settings = ImageDataSettings {
             colorSpace: Some(PredefinedColorSpace::Srgb),
@@ -65,7 +67,7 @@ impl ImageData {
         };
 
         if let Some(ref mut d) = data {
-            d.resize(len as usize, 0);
+            d.resize(len, 0);
 
             rooted!(&in(cx) let mut js_object = std::ptr::null_mut::<JSObject>());
             let _buffer_source =
@@ -175,7 +177,7 @@ impl ImageData {
 
     /// Nothing must change the array on the JS side while the slice is live.
     pub(crate) fn get_rect<'a>(&'a self, no_gc: &'a NoGC, rect: Rect<u32>) -> Cow<'a, [u8]> {
-        pixels::rgba8_get_rect(self.as_slice(no_gc), self.get_size().to_u32(), rect)
+        crate::pixels::rgba8_get_rect(self.as_slice(no_gc), self.get_size().to_u32(), rect)
     }
 
     pub(crate) fn get_snapshot_rect(&self, no_gc: &NoGC, rect: Rect<u32>) -> Snapshot {
@@ -189,6 +191,7 @@ impl ImageData {
         )
     }
 
+    #[cfg(feature = "webgpu")]
     pub(crate) fn get_snapshot(&self, no_gc: &NoGC) -> Snapshot {
         Snapshot::from_vec(
             self.get_size(),
@@ -212,7 +215,7 @@ impl ImageData {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for ImageData {
+impl Serializable<crate::script::DomTypeHolder> for ImageData {
     type Index = ImageDataIndex;
     type Data = SerializableImageData;
 
@@ -266,7 +269,7 @@ impl Serializable<crate::DomTypeHolder> for ImageData {
     }
 }
 
-impl ImageDataMethods<crate::DomTypeHolder> for ImageData {
+impl ImageDataMethods<crate::script::DomTypeHolder> for ImageData {
     /// <https://html.spec.whatwg.org/multipage/#dom-imagedata>
     fn Constructor(
         cx: &mut JSContext,
@@ -283,7 +286,7 @@ impl ImageDataMethods<crate::DomTypeHolder> for ImageData {
 
         // When a constructor is called for an ImageData that is too large, other browsers throw
         // IndexSizeError rather than RangeError here, so we do the same.
-        pixels::compute_rgba8_byte_length_if_within_limit(sw as usize, sh as usize)
+        crate::pixels::compute_rgba8_byte_length_if_within_limit(sw as usize, sh as usize)
             .ok_or(Error::IndexSize(None))?;
 
         // 2. Initialize this given sw, sh, and settings.

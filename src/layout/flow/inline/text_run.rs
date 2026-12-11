@@ -9,15 +9,12 @@ use std::sync::{Arc, OnceLock};
 
 use app_units::Au;
 use atomic_refcell::AtomicRefCell;
+use crow_macros::MallocSizeOf;
 use font_types::Tag;
-use fonts::font_feature_values::ResolvedFontVariantAlternates;
-use fonts::{FontContext, FontRef, ShapedText, ShapedTextSlice, ShapingFlags, ShapingOptions};
 use icu_locale_core::LanguageIdentifier;
 use icu_properties::props::{EnumeratedProperty, LineBreak};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
-use servo_base::text::{RangeAny, Utf8CodeUnits, Utf32CodeUnits, is_bidi_control};
 use smallvec::SmallVec;
 use style::computed_values::font_kerning::T as FontKerning;
 use style::computed_values::font_variant_position::T as FontVariantPosition;
@@ -34,14 +31,19 @@ use unicode_bidi::Level;
 use unicode_script::Script;
 
 use super::{InlineFormattingContextLayout, SharedInlineStyles};
-use crate::ArcRefCell;
-use crate::context::LayoutContext;
-use crate::dom::WeakLayoutBox;
-use crate::flow::inline::shaping_queue::{ShapingQueueEntry, breaks_for_break_spaces};
-use crate::flow::inline::text_transform::OffsetMap;
-use crate::flow::inline::{BidiLevels, LineBlockSizes, LineItem, SegmentContentFlags};
-use crate::fragment_tree::BaseFragmentInfo;
-use crate::style_ext::ComputedValuesExt;
+use crate::base::text::{RangeAny, Utf8CodeUnits, Utf32CodeUnits, is_bidi_control};
+use crate::fonts::font_feature_values::ResolvedFontVariantAlternates;
+use crate::fonts::{
+    FontContext, FontRef, ShapedText, ShapedTextSlice, ShapingFlags, ShapingOptions,
+};
+use crate::layout::ArcRefCell;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::WeakLayoutBox;
+use crate::layout::flow::inline::shaping_queue::{ShapingQueueEntry, breaks_for_break_spaces};
+use crate::layout::flow::inline::text_transform::OffsetMap;
+use crate::layout::flow::inline::{BidiLevels, LineBlockSizes, LineItem, SegmentContentFlags};
+use crate::layout::fragment_tree::BaseFragmentInfo;
+use crate::layout::style_ext::ComputedValuesExt;
 
 // There are two reasons why we might want to break at the start:
 //
@@ -341,7 +343,7 @@ pub(crate) struct SharedTextRunData {
     /// The text content of the [`InlineFormattingContext`] that contains this `TextRun`.
     #[conditional_malloc_size_of]
     pub text_content: Arc<OnceLock<String>>,
-    /// The [`crate::SharedStyle`] from this `TextRun`'s parent element. This is
+    /// The [`crate::layout::SharedStyle`] from this `TextRun`'s parent element. This is
     /// shared so that incremental layout can simply update the parent element and
     /// this [`TextRun`] will be updated automatically.
     pub inline_styles: SharedInlineStyles,

@@ -22,28 +22,28 @@ use html5ever::tree_builder::{
 use html5ever::{Attribute as HtmlAttribute, ExpandedName, QualName, local_name, ns};
 use markup5ever::TokenizerResult;
 use rustc_hash::FxHashMap;
-use servo_url::ServoUrl;
 use style::context::QuirksMode as ServoQuirksMode;
 
-use crate::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::comment::Comment;
-use crate::dom::customelementregistry::CustomElementReactionStack;
-use crate::dom::document::Document;
-use crate::dom::documenttype::DocumentType;
-use crate::dom::element::{Element, ElementCreator};
-use crate::dom::html::htmlformelement::{FormControlElementHelpers, HTMLFormElement};
-use crate::dom::html::htmlscriptelement::HTMLScriptElement;
-use crate::dom::html::htmltemplateelement::HTMLTemplateElement;
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::vtable_for;
-use crate::dom::processinginstruction::ProcessingInstruction;
-use crate::dom::servoparser::{
+use crate::script::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::comment::Comment;
+use crate::script::dom::customelementregistry::CustomElementReactionStack;
+use crate::script::dom::document::Document;
+use crate::script::dom::documenttype::DocumentType;
+use crate::script::dom::element::{Element, ElementCreator};
+use crate::script::dom::html::htmlformelement::{FormControlElementHelpers, HTMLFormElement};
+use crate::script::dom::html::htmlscriptelement::HTMLScriptElement;
+use crate::script::dom::html::htmltemplateelement::HTMLTemplateElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::vtable_for;
+use crate::script::dom::processinginstruction::ProcessingInstruction;
+use crate::script::dom::servoparser::{
     ElementAttribute, ParsingAlgorithm, attach_declarative_shadow_inner, create_element_for_token,
 };
+use crate::url::ServoUrl;
 
 type ParseNodeId = usize;
 

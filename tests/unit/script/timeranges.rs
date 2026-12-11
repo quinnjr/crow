@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use script::test::timeranges::TimeRangesContainer;
+use crow::script::test::timeranges::TimeRangesContainer;
 
 fn check(time_ranges: &TimeRangesContainer, expected: &'static str) {
     assert_eq!(
@@ -37,7 +37,7 @@ fn single_range() {
 #[test]
 fn add_order() {
     let mut time_ranges_a = TimeRangesContainer::default();
-    for range in vec![(0., 2.), (3., 4.), (5., 100.)].iter() {
+    for range in [(0., 2.), (3., 4.), (5., 100.)].iter() {
         time_ranges_a.add(range.0, range.1).unwrap();
     }
     let expected = "[0,2), [3,4), [5,100)";

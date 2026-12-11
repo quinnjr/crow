@@ -4,30 +4,30 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use log::warn;
-use script_bindings::codegen::InheritTypes::{
-    AudioNodeTypeId, AudioScheduledSourceNodeTypeId, EventTargetTypeId,
-};
-use servo_media::audio::audio_node::{
+
+use crate::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, ChannelCountMode as ServoMediaChannelCountMode, ChannelInfo,
     ChannelInterpretation as ServoMediaChannelInterpretation,
 };
-use servo_media::audio::graph::NodeId;
-
-use crate::conversions::Convert;
-use crate::dom::audio::audioparam::AudioParam;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::bindings::codegen::Bindings::AudioNodeBinding::{
+use crate::media::audio::graph::NodeId;
+use crate::script::conversions::Convert;
+use crate::script::dom::audio::audioparam::AudioParam;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::bindings::codegen::Bindings::AudioNodeBinding::{
     AudioNodeMethods, AudioNodeOptions, ChannelCountMode, ChannelInterpretation,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::console::Console;
-use crate::dom::eventtarget::EventTarget;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::console::Console;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script_bindings::codegen::InheritTypes::{
+    AudioNodeTypeId, AudioScheduledSourceNodeTypeId, EventTargetTypeId,
+};
 
 // 32 is the minimum required by the spec for createBuffer() and the deprecated
 // createScriptProcessor() and matches what is used by Blink and Gecko.
@@ -116,7 +116,7 @@ impl AudioNode {
     }
 }
 
-impl AudioNodeMethods<crate::DomTypeHolder> for AudioNode {
+impl AudioNodeMethods<crate::script::DomTypeHolder> for AudioNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-audionode-connect>
     fn Connect(
         &self,

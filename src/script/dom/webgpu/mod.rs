@@ -8,193 +8,219 @@ use std::sync::Arc;
 
 use euclid::default::Size2D;
 use js::context::NoGC;
-use pixels::Snapshot;
-use script_bindings::DomTypes;
-use script_bindings::callback::{CallbackContainer, HasCallbackHolder, RootedCallback};
-use script_bindings::error::{Error, Fallible};
-use script_bindings::reflector::{DomGlobalGeneric, DomObject};
-use script_webgpu::traits::{
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use crate::base::generic_channel::GenericCallback;
+use crate::pixels::Snapshot;
+use crate::script::dom::GlobalScope;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::promise::RootedPromise;
+use crate::script::dom::types::{
+    EventTarget, HTMLCanvasElement, HTMLImageElement, HTMLVideoElement, ImageBitmap, ImageData,
+    OffscreenCanvas,
+};
+use crate::script::routed_promise::{RoutedPromiseListener, callback_promise};
+use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::callback::{CallbackContainer, HasCallbackHolder, RootedCallback};
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::reflector::{DomGlobalGeneric, DomObject};
+use crate::script_webgpu::traits::{
     EventTargetTrait, HtmlCanvasElementTrait, HtmlImageElementTrait, ImageBitmapTrait,
     ImageDataTrait, OffscreenCanvasTrait, OriginIsCleanTrait, WebGPUGlobalTrait,
     WebGPUHTMLVideoTrait, WebGPUPromiseCallbackTrait,
 };
-use serde::Serialize;
-use serde::de::DeserializeOwned;
-use servo_base::generic_channel::GenericCallback;
-use servo_url::MutableOrigin;
-
-use crate::dom::GlobalScope;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::promise::RootedPromise;
-use crate::dom::types::{
-    EventTarget, HTMLCanvasElement, HTMLImageElement, HTMLVideoElement, ImageBitmap, ImageData,
-    OffscreenCanvas,
-};
-use crate::routed_promise::{RoutedPromiseListener, callback_promise};
-use crate::tasks::task::TaskOnce;
+use crate::url::MutableOrigin;
 
 pub(crate) mod gpu {
     #[expect(clippy::upper_case_acronyms)]
-    pub(crate) type GPU = script_webgpu::gpu::GPU<crate::DomTypeHolder>;
+    pub(crate) type GPU = crate::script_webgpu::gpu::GPU<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuadapter {
-    pub(crate) type GPUAdapter = script_webgpu::gpuadapter::GPUAdapter<crate::DomTypeHolder>;
+    pub(crate) type GPUAdapter =
+        crate::script_webgpu::gpuadapter::GPUAdapter<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuadapterinfo {
     pub(crate) type GPUAdapterInfo =
-        script_webgpu::gpuadapterinfo::GPUAdapterInfo<crate::DomTypeHolder>;
+        crate::script_webgpu::gpuadapterinfo::GPUAdapterInfo<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpubindgroup {
-    pub(crate) type GPUBindGroup = script_webgpu::gpubindgroup::GPUBindGroup<crate::DomTypeHolder>;
+    pub(crate) type GPUBindGroup =
+        crate::script_webgpu::gpubindgroup::GPUBindGroup<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpubindgrouplayout {
     pub(crate) type GPUBindGroupLayout =
-        script_webgpu::gpubindgrouplayout::GPUBindGroupLayout<crate::DomTypeHolder>;
+        crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpubuffer {
-    pub(crate) type GPUBuffer = script_webgpu::gpubuffer::GPUBuffer<crate::DomTypeHolder>;
+    pub(crate) type GPUBuffer =
+        crate::script_webgpu::gpubuffer::GPUBuffer<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpubufferusage {
     pub(crate) type GPUBufferUsage =
-        script_webgpu::gpubufferusage::GPUBufferUsage<crate::DomTypeHolder>;
+        crate::script_webgpu::gpubufferusage::GPUBufferUsage<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpucanvascontext;
 pub(crate) mod gpucolorwrite {
     pub(crate) type GPUColorWrite =
-        script_webgpu::gpucolorwrite::GPUColorWrite<crate::DomTypeHolder>;
+        crate::script_webgpu::gpucolorwrite::GPUColorWrite<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpucommandbuffer {
     pub(crate) type GPUCommandBuffer =
-        script_webgpu::gpucommandbuffer::GPUCommandBuffer<crate::DomTypeHolder>;
+        crate::script_webgpu::gpucommandbuffer::GPUCommandBuffer<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpucommandencoder {
     pub(crate) type GPUCommandEncoder =
-        script_webgpu::gpucommandencoder::GPUCommandEncoder<crate::DomTypeHolder>;
+        crate::script_webgpu::gpucommandencoder::GPUCommandEncoder<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpucompilationinfo {
     pub(crate) type GPUCompilationInfo =
-        script_webgpu::gpucompilationinfo::GPUCompilationInfo<crate::DomTypeHolder>;
+        crate::script_webgpu::gpucompilationinfo::GPUCompilationInfo<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpucompilationmessage {
     pub(crate) type GPUCompilationMessage =
-        script_webgpu::gpucompilationmessage::GPUCompilationMessage<crate::DomTypeHolder>;
+        crate::script_webgpu::gpucompilationmessage::GPUCompilationMessage<
+            crate::script::DomTypeHolder,
+        >;
 }
 pub(crate) mod gpucomputepassencoder {
     pub(crate) type GPUComputePassEncoder =
-        script_webgpu::gpucomputepassencoder::GPUComputePassEncoder<crate::DomTypeHolder>;
+        crate::script_webgpu::gpucomputepassencoder::GPUComputePassEncoder<
+            crate::script::DomTypeHolder,
+        >;
 }
 pub(crate) mod gpucomputepipeline {
     pub(crate) type GPUComputePipeline =
-        script_webgpu::gpucomputepipeline::GPUComputePipeline<crate::DomTypeHolder>;
+        crate::script_webgpu::gpucomputepipeline::GPUComputePipeline<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpudevice {
-    pub(crate) type GPUDevice = script_webgpu::gpudevice::GPUDevice<crate::DomTypeHolder>;
+    pub(crate) type GPUDevice =
+        crate::script_webgpu::gpudevice::GPUDevice<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpudevicelostinfo {
     pub(crate) type GPUDeviceLostInfo =
-        script_webgpu::gpudevicelostinfo::GPUDeviceLostInfo<crate::DomTypeHolder>;
+        crate::script_webgpu::gpudevicelostinfo::GPUDeviceLostInfo<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuerror {
-    pub(crate) type GPUError = script_webgpu::gpuerror::GPUError<crate::DomTypeHolder>;
+    pub(crate) type GPUError =
+        crate::script_webgpu::gpuerror::GPUError<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuexternaltexture {
     pub(crate) type GPUExternalTexture =
-        script_webgpu::gpuexternaltexture::GPUExternalTexture<crate::DomTypeHolder>;
+        crate::script_webgpu::gpuexternaltexture::GPUExternalTexture<crate::script::DomTypeHolder>;
     pub(crate) type PlanarTexture =
-        script_webgpu::gpuexternaltexture::PlanarTexture<crate::DomTypeHolder>;
+        crate::script_webgpu::gpuexternaltexture::PlanarTexture<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuinternalerror {
     pub(crate) type GPUInternalError =
-        script_webgpu::gpuinternalerror::GPUInternalError<crate::DomTypeHolder>;
+        crate::script_webgpu::gpuinternalerror::GPUInternalError<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpumapmode {
-    pub(crate) type GPUMapMode = script_webgpu::gpumapmode::GPUMapMode<crate::DomTypeHolder>;
+    pub(crate) type GPUMapMode =
+        crate::script_webgpu::gpumapmode::GPUMapMode<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuoutofmemoryerror {
     pub(crate) type GPUOutOfMemoryError =
-        script_webgpu::gpuoutofmemoryerror::GPUOutOfMemoryError<crate::DomTypeHolder>;
+        crate::script_webgpu::gpuoutofmemoryerror::GPUOutOfMemoryError<
+            crate::script::DomTypeHolder,
+        >;
 }
 pub(crate) mod gpupipelineerror {
     pub(crate) type GPUPipelineError =
-        script_webgpu::gpupipelineerror::GPUPipelineError<crate::DomTypeHolder>;
+        crate::script_webgpu::gpupipelineerror::GPUPipelineError<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpupipelinelayout {
     pub(crate) type GPUPipelineLayout =
-        script_webgpu::gpupipelinelayout::GPUPipelineLayout<crate::DomTypeHolder>;
+        crate::script_webgpu::gpupipelinelayout::GPUPipelineLayout<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuqueryset {
-    pub(crate) type GPUQuerySet = script_webgpu::gpuqueryset::GPUQuerySet<crate::DomTypeHolder>;
+    pub(crate) type GPUQuerySet =
+        crate::script_webgpu::gpuqueryset::GPUQuerySet<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuqueue {
-    pub(crate) type GPUQueue = script_webgpu::gpuqueue::GPUQueue<crate::DomTypeHolder>;
+    pub(crate) type GPUQueue =
+        crate::script_webgpu::gpuqueue::GPUQueue<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpurenderbundle {
     pub(crate) type GPURenderBundle =
-        script_webgpu::gpurenderbundle::GPURenderBundle<crate::DomTypeHolder>;
+        crate::script_webgpu::gpurenderbundle::GPURenderBundle<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpurenderbundleencoder {
     pub(crate) type GPURenderBundleEncoder =
-        script_webgpu::gpurenderbundleencoder::GPURenderBundleEncoder<crate::DomTypeHolder>;
+        crate::script_webgpu::gpurenderbundleencoder::GPURenderBundleEncoder<
+            crate::script::DomTypeHolder,
+        >;
 }
 pub(crate) mod gpurenderpassencoder {
     pub(crate) type GPURenderPassEncoder =
-        script_webgpu::gpurenderpassencoder::GPURenderPassEncoder<crate::DomTypeHolder>;
+        crate::script_webgpu::gpurenderpassencoder::GPURenderPassEncoder<
+            crate::script::DomTypeHolder,
+        >;
 }
 pub(crate) mod gpurenderpipeline {
     pub(crate) type GPURenderPipeline =
-        script_webgpu::gpurenderpipeline::GPURenderPipeline<crate::DomTypeHolder>;
+        crate::script_webgpu::gpurenderpipeline::GPURenderPipeline<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpusampler {
-    pub(crate) type GPUSampler = script_webgpu::gpusampler::GPUSampler<crate::DomTypeHolder>;
+    pub(crate) type GPUSampler =
+        crate::script_webgpu::gpusampler::GPUSampler<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpushadermodule {
     pub(crate) type GPUShaderModule =
-        script_webgpu::gpushadermodule::GPUShaderModule<crate::DomTypeHolder>;
+        crate::script_webgpu::gpushadermodule::GPUShaderModule<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpushaderstage {
     pub(crate) type GPUShaderStage =
-        script_webgpu::gpushaderstage::GPUShaderStage<crate::DomTypeHolder>;
+        crate::script_webgpu::gpushaderstage::GPUShaderStage<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpusupportedfeatures {
     pub(crate) type GPUSupportedFeatures =
-        script_webgpu::gpusupportedfeatures::GPUSupportedFeatures<crate::DomTypeHolder>;
+        crate::script_webgpu::gpusupportedfeatures::GPUSupportedFeatures<
+            crate::script::DomTypeHolder,
+        >;
 }
 pub(crate) mod gpusupportedlimits {
     pub(crate) type GPUSupportedLimits =
-        script_webgpu::gpusupportedlimits::GPUSupportedLimits<crate::DomTypeHolder>;
+        crate::script_webgpu::gpusupportedlimits::GPUSupportedLimits<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gputexture {
-    pub(crate) type GPUTexture = script_webgpu::gputexture::GPUTexture<crate::DomTypeHolder>;
+    pub(crate) type GPUTexture =
+        crate::script_webgpu::gputexture::GPUTexture<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gputextureusage {
     pub(crate) type GPUTextureUsage =
-        script_webgpu::gputextureusage::GPUTextureUsage<crate::DomTypeHolder>;
+        crate::script_webgpu::gputextureusage::GPUTextureUsage<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gputextureview {
     pub(crate) type GPUTextureView =
-        script_webgpu::gputextureview::GPUTextureView<crate::DomTypeHolder>;
+        crate::script_webgpu::gputextureview::GPUTextureView<crate::script::DomTypeHolder>;
 }
 pub(crate) mod gpuuncapturederrorevent {
     pub(crate) type GPUUncapturedErrorEvent =
-        script_webgpu::gpuuncapturederrorevent::GPUUncapturedErrorEvent<crate::DomTypeHolder>;
+        crate::script_webgpu::gpuuncapturederrorevent::GPUUncapturedErrorEvent<
+            crate::script::DomTypeHolder,
+        >;
 }
 pub(crate) mod gpuvalidationerror {
     pub(crate) type GPUValidationError =
-        script_webgpu::gpuvalidationerror::GPUValidationError<crate::DomTypeHolder>;
+        crate::script_webgpu::gpuvalidationerror::GPUValidationError<crate::script::DomTypeHolder>;
 }
 pub(crate) mod identityhub {
-    pub(crate) type IdentityHub = script_webgpu::identityhub::IdentityHub;
+    pub(crate) type IdentityHub = crate::script_webgpu::identityhub::IdentityHub;
 }
 pub(crate) mod wgsllanguagefeatures {
     pub(crate) type WGSLLanguageFeatures =
-        script_webgpu::wgsllanguagefeatures::WGSLLanguageFeatures<crate::DomTypeHolder>;
+        crate::script_webgpu::wgsllanguagefeatures::WGSLLanguageFeatures<
+            crate::script::DomTypeHolder,
+        >;
 }
 
-impl<S, T> WebGPUPromiseCallbackTrait<crate::DomTypeHolder, S, T> for RootedPromise
+impl<S, T> WebGPUPromiseCallbackTrait<crate::script::DomTypeHolder, S, T> for RootedPromise
 where
     S: DomObject
-        + DomGlobalGeneric<crate::DomTypeHolder>
-        + RoutedPromiseListener<crate::DomTypeHolder, T>,
+        + DomGlobalGeneric<crate::script::DomTypeHolder>
+        + RoutedPromiseListener<crate::script::DomTypeHolder, T>,
     T: Serialize + 'static + Send + DeserializeOwned,
 {
     fn callback_promise_dom_manipulation_task_source(&self, d: &S) -> GenericCallback<T> {
@@ -203,8 +229,8 @@ where
     }
 }
 
-impl WebGPUGlobalTrait<crate::DomTypeHolder> for GlobalScope {
-    fn global_wgpu_id_hub(&self) -> Arc<script_webgpu::identityhub::IdentityHub> {
+impl WebGPUGlobalTrait<crate::script::DomTypeHolder> for GlobalScope {
+    fn global_wgpu_id_hub(&self) -> Arc<crate::script_webgpu::identityhub::IdentityHub> {
         self.wgpu_id_hub()
     }
 
@@ -214,23 +240,29 @@ impl WebGPUGlobalTrait<crate::DomTypeHolder> for GlobalScope {
 
     fn add_webgpu_device(
         &self,
-        device: &script_webgpu::gpudevice::GPUDevice<crate::DomTypeHolder>,
+        device: &crate::script_webgpu::gpudevice::GPUDevice<crate::script::DomTypeHolder>,
     ) {
         self.add_gpu_device(device)
     }
 
-    fn fingerprint_protection(&self) -> pixels::FingerprintProtection {
-        crate::dom::canvas::fingerprint_protection::fingerprint_protection(self)
+    fn fingerprint_protection(&self) -> crate::pixels::FingerprintProtection {
+        crate::script::dom::canvas::fingerprint_protection::fingerprint_protection(self)
     }
 }
 
-impl WebGPUHTMLVideoTrait<crate::DomTypeHolder> for HTMLVideoElement {
+impl WebGPUHTMLVideoTrait<crate::script::DomTypeHolder> for HTMLVideoElement {
     fn planar_video_for_webgpu(
         &self,
-        device: &script_webgpu::gpudevice::GPUDevice<crate::DomTypeHolder>,
+        device: &crate::script_webgpu::gpudevice::GPUDevice<crate::script::DomTypeHolder>,
     ) -> Fallible<(
         Size2D<u32>,
-        Option<Rc<script_webgpu::gpuexternaltexture::PlanarTexture<crate::DomTypeHolder>>>,
+        Option<
+            Rc<
+                crate::script_webgpu::gpuexternaltexture::PlanarTexture<
+                    crate::script::DomTypeHolder,
+                >,
+            >,
+        >,
     )> {
         HTMLVideoElement::planar_video_for_webgpu(self, device)
     }
@@ -239,13 +271,13 @@ impl WebGPUHTMLVideoTrait<crate::DomTypeHolder> for HTMLVideoElement {
         HTMLVideoElement::is_usable(self)
     }
 
-    fn get_current_frame_data(&self) -> Option<pixels::Snapshot> {
+    fn get_current_frame_data(&self) -> Option<crate::pixels::Snapshot> {
         HTMLVideoElement::get_current_frame_data(self)
     }
 }
 
-impl EventTargetTrait<crate::DomTypeHolder> for EventTarget {
-    fn new_inherited() -> <crate::DomTypeHolder as DomTypes>::EventTarget {
+impl EventTargetTrait<crate::script::DomTypeHolder> for EventTarget {
+    fn new_inherited() -> <crate::script::DomTypeHolder as DomTypes>::EventTarget {
         EventTarget::new_inherited()
     }
 

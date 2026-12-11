@@ -6,9 +6,9 @@ use std::collections::HashMap;
 
 use glow as gl;
 use glow::{Context as Gl, HasContext};
-use webxr_api::{ContextId, GLContexts, LayerId};
 
-use crate::SurfmanGL;
+use crate::webxr_api::{ContextId, GLContexts, LayerId};
+use crate::webxr_backends::SurfmanGL;
 
 // A utility to clear a color texture and optional depth/stencil texture
 pub(crate) struct GlClearer {

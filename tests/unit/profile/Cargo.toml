@@ -13,9 +13,11 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-servo-base = { workspace = true }
 ipc-channel = { workspace = true }
-profile = { workspace = true }
-profile_traits = { workspace = true }
-servo-config = { workspace = true }
 time = { workspace = true }
+# The tests build crow as an embedder would, with its default features (the
+# JIT and a text shaper among them), whether or not crow itself is tested too.
+crow = { workspace = true, features = ["default"] }
+
+[lints]
+workspace = true

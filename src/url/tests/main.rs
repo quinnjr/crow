@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::str::FromStr;
 
-use servo_url::ServoUrl;
+use crow::url::ServoUrl;
 use url::Url;
 
 #[test]
@@ -85,7 +85,7 @@ fn test_file_urls_are_potentially_trustworthy() {
     let path = Path::new(&env!("CARGO_MANIFEST_PATH"))
         .canonicalize()
         .unwrap();
-    let url: ServoUrl = ServoUrl::from_file_path(path.clone()).unwrap();
+    let url: ServoUrl = ServoUrl::from_file_path(path).unwrap();
 
     assert!(url.origin().is_potentially_trustworthy())
 }

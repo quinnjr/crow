@@ -5,27 +5,29 @@
 use std::cell::Cell;
 use std::str::{self, FromStr};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use http::header::{HeaderMap as HyperHeaders, HeaderName, HeaderValue};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use net_traits::fetch::headers::{
+use style::str::starts_with_ignore_ascii_case;
+
+use crate::net_traits::fetch::headers::{
     extract_mime_type, get_decode_and_split_header_value, get_value_from_header_list,
     is_forbidden_method,
 };
-use net_traits::request::is_cors_safelisted_request_header;
-use net_traits::trim_http_whitespace;
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use style::str::starts_with_ignore_ascii_case;
-
-use crate::dom::bindings::codegen::Bindings::HeadersBinding::{HeadersInit, HeadersMethods};
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::iterable::Iterable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{ByteString, is_token};
-use crate::dom::globalscope::GlobalScope;
+use crate::net_traits::request::is_cors_safelisted_request_header;
+use crate::net_traits::trim_http_whitespace;
+use crate::script::dom::bindings::codegen::Bindings::HeadersBinding::{
+    HeadersInit, HeadersMethods,
+};
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::iterable::Iterable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{ByteString, is_token};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct Headers {
@@ -67,7 +69,7 @@ impl Headers {
     }
 }
 
-impl HeadersMethods<crate::DomTypeHolder> for Headers {
+impl HeadersMethods<crate::script::DomTypeHolder> for Headers {
     /// <https://fetch.spec.whatwg.org/#dom-headers>
     fn Constructor(
         cx: &mut JSContext,

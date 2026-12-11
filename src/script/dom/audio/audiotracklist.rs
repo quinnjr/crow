@@ -2,21 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::audio::audiotrack::AudioTrack;
-use crate::dom::bindings::codegen::Bindings::AudioTrackListBinding::AudioTrackListMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::htmlmediaelement::HTMLMediaElement;
-use crate::dom::window::Window;
+use crate::script::dom::audio::audiotrack::AudioTrack;
+use crate::script::dom::bindings::codegen::Bindings::AudioTrackListBinding::AudioTrackListMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::htmlmediaelement::HTMLMediaElement;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct AudioTrackList {
@@ -113,7 +113,7 @@ impl AudioTrackList {
     }
 }
 
-impl AudioTrackListMethods<crate::DomTypeHolder> for AudioTrackList {
+impl AudioTrackListMethods<crate::script::DomTypeHolder> for AudioTrackList {
     /// <https://html.spec.whatwg.org/multipage/#dom-audiotracklist-length>
     fn Length(&self) -> u32 {
         self.len() as u32

@@ -2,32 +2,32 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::LocalName;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use servo_constellation_traits::BlobImpl;
 
-use crate::dom::bindings::codegen::Bindings::FormDataBinding::FormDataMethods;
-use crate::dom::bindings::codegen::UnionTypes::FileOrUSVString;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::iterable::Iterable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::bindings::trace::NoTrace;
-use crate::dom::blob::Blob;
-use crate::dom::file::File;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::htmlbuttonelement::HTMLButtonElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{
+use crate::constellation_traits::BlobImpl;
+use crate::script::dom::bindings::codegen::Bindings::FormDataBinding::FormDataMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::FileOrUSVString;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::iterable::Iterable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::bindings::trace::NoTrace;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::file::File;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::htmlbuttonelement::HTMLButtonElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{
     FormDatum, FormDatumUnrooted, FormDatumValueUnrooted, FormSubmitterElement, HTMLFormElement,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct FormData {
@@ -72,7 +72,7 @@ impl FormData {
     }
 }
 
-impl FormDataMethods<crate::DomTypeHolder> for FormData {
+impl FormDataMethods<crate::script::DomTypeHolder> for FormData {
     /// <https://xhr.spec.whatwg.org/#dom-formdata>
     fn Constructor<'a>(
         cx: &mut JSContext,

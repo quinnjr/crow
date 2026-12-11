@@ -13,31 +13,31 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use devtools_traits::get_time_stamp;
+use crow_macros::MallocSizeOf;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use servo_base::id::BrowsingContextId;
-use servo_url::ServoUrl;
 
 use self::network_parent::NetworkParentActor;
 use super::breakpoint::BreakpointListActor;
 use super::thread::ThreadActor;
 use super::worker::WorkerTargetActorMsg;
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::blackboxing::BlackboxingActor;
-use crate::actors::browsing_context::{BrowsingContextActor, BrowsingContextActorMsg};
-use crate::actors::console::ConsoleActor;
-use crate::actors::root::RootActor;
-use crate::actors::stylesheets::StyleSheetsActor;
-use crate::actors::watcher::target_configuration::{
+use crate::base::id::BrowsingContextId;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::blackboxing::BlackboxingActor;
+use crate::devtools::actors::browsing_context::{BrowsingContextActor, BrowsingContextActorMsg};
+use crate::devtools::actors::console::ConsoleActor;
+use crate::devtools::actors::root::RootActor;
+use crate::devtools::actors::stylesheets::StyleSheetsActor;
+use crate::devtools::actors::watcher::target_configuration::{
     TargetConfigurationActor, TargetConfigurationActorMsg,
 };
-use crate::actors::watcher::thread_configuration::ThreadConfigurationActor;
-use crate::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
-use crate::resource::{ResourceArrayType, ResourceAvailable};
-use crate::{ActorMsg, EmptyReplyMsg, IdMap, StreamId, WorkerTargetActor};
+use crate::devtools::actors::watcher::thread_configuration::ThreadConfigurationActor;
+use crate::devtools::protocol::{ClientRequest, DevtoolsConnection, JsonPacketStream};
+use crate::devtools::resource::{ResourceArrayType, ResourceAvailable};
+use crate::devtools::{ActorMsg, EmptyReplyMsg, IdMap, StreamId, WorkerTargetActor};
+use crate::devtools_traits::get_time_stamp;
+use crate::url::ServoUrl;
 
 pub mod network_parent;
 pub mod target_configuration;

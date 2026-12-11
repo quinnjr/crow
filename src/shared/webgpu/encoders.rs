@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::id;
+use crate::webgpu_traits::id;
 
 #[derive(Debug, Serialize, Deserialize)]
 /// Corresponds to [`GPUCommandEncoder`](https://www.w3.org/TR/webgpu/#gpucommandencoder).
@@ -19,19 +19,19 @@ pub enum CommandEncoderCommand {
         size: Option<u64>,
     },
     CopyBufferToTexture {
-        source: crate::TexelCopyBufferInfo,
-        destination: crate::TexelCopyTextureInfo,
-        copy_size: crate::Extent3d,
+        source: crate::webgpu_traits::TexelCopyBufferInfo,
+        destination: crate::webgpu_traits::TexelCopyTextureInfo,
+        copy_size: crate::webgpu_traits::Extent3d,
     },
     CopyTextureToBuffer {
-        source: crate::TexelCopyTextureInfo,
-        destination: crate::TexelCopyBufferInfo,
-        copy_size: crate::Extent3d,
+        source: crate::webgpu_traits::TexelCopyTextureInfo,
+        destination: crate::webgpu_traits::TexelCopyBufferInfo,
+        copy_size: crate::webgpu_traits::Extent3d,
     },
     CopyTextureToTexture {
-        source: crate::TexelCopyTextureInfo,
-        destination: crate::TexelCopyTextureInfo,
-        copy_size: crate::Extent3d,
+        source: crate::webgpu_traits::TexelCopyTextureInfo,
+        destination: crate::webgpu_traits::TexelCopyTextureInfo,
+        copy_size: crate::webgpu_traits::Extent3d,
     },
     ClearBuffer {
         buffer: id::BufferId,
@@ -65,7 +65,7 @@ pub enum RenderPassEncoderCommand {
         width: u32,
         height: u32,
     },
-    SetBlendConstant(crate::Color),
+    SetBlendConstant(crate::webgpu_traits::Color),
     SetStencilReference(u32),
     BeginOcclusionQuery(u32),
     EndOcclusionQuery,
@@ -128,15 +128,15 @@ pub enum RenderCommand {
     SetPipeline(id::RenderPipelineId),
     SetIndexBuffer {
         buffer: id::BufferId,
-        index_format: crate::IndexFormat,
+        index_format: crate::webgpu_traits::IndexFormat,
         offset: u64, // optional, defaults to 0
-        size: Option<crate::BufferSize>,
+        size: Option<crate::webgpu_traits::BufferSize>,
     },
     SetVertexBuffer {
         slot: u32,
         buffer: Option<id::BufferId>,
         offset: u64, // optional, defaults to 0
-        size: Option<crate::BufferSize>,
+        size: Option<crate::webgpu_traits::BufferSize>,
     },
     Draw {
         vertex_count: u32,

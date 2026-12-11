@@ -4,22 +4,24 @@
 
 use std::f64::consts::PI;
 
-use dom_struct::dom_struct;
-use embedder_traits::MouseButton;
+use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object, reflect_dom_object_with_proto};
-use script_traits::MouseButtons;
 
-use crate::dom::bindings::codegen::Bindings::TouchBinding::{TouchInit, TouchMethods};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{DomRoot, MutDom};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::pointerevent::PointerEvent;
-use crate::dom::window::Window;
+use crate::embedder_traits::MouseButton;
+use crate::script::dom::bindings::codegen::Bindings::TouchBinding::{TouchInit, TouchMethods};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{DomRoot, MutDom};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::pointerevent::PointerEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{
+    Reflector, reflect_dom_object, reflect_dom_object_with_proto,
+};
+use crate::script_traits::MouseButtons;
 
 #[dom_struct]
 pub(crate) struct Touch {
@@ -209,7 +211,7 @@ impl Touch {
     }
 }
 
-impl TouchMethods<crate::DomTypeHolder> for Touch {
+impl TouchMethods<crate::script::DomTypeHolder> for Touch {
     /// <https://w3c.github.io/touch-events/#dom-touch-constructor>
     #[allow(clippy::too_many_arguments)]
     fn Constructor(

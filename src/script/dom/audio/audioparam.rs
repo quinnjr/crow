@@ -5,23 +5,23 @@
 use std::cell::Cell;
 use std::sync::mpsc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_media::audio::audio_node::{AudioNodeMessage, AudioNodeType};
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::param::{ParamRate, ParamType, RampKind, UserAutomationEvent};
 
-use crate::conversions::Convert;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::bindings::codegen::Bindings::AudioParamBinding::{
+use crate::media::audio::audio_node::{AudioNodeMessage, AudioNodeType};
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::param::{ParamRate, ParamType, RampKind, UserAutomationEvent};
+use crate::script::conversions::Convert;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::bindings::codegen::Bindings::AudioParamBinding::{
     AudioParamMethods, AutomationRate,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct AudioParam {
@@ -122,7 +122,7 @@ impl AudioParam {
     }
 }
 
-impl AudioParamMethods<crate::DomTypeHolder> for AudioParam {
+impl AudioParamMethods<crate::script::DomTypeHolder> for AudioParam {
     /// <https://webaudio.github.io/web-audio-api/#dom-audioparam-automationrate>
     fn AutomationRate(&self) -> AutomationRate {
         self.automation_rate.get()

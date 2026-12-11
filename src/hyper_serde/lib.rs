@@ -28,8 +28,8 @@
 //! ```
 //! #[derive(serde::Deserialize, serde::Serialize)]
 //! struct MyStruct {
-//!     #[serde(deserialize_with = "servo_hyper_serde::deserialize",
-//!             serialize_with = "servo_hyper_serde::serialize")]
+//!     #[serde(deserialize_with = "crow::hyper_serde::deserialize",
+//!             serialize_with = "crow::hyper_serde::serialize")]
 //!     headers: http::header::HeaderMap,
 //! }
 //! ```
@@ -39,7 +39,7 @@
 //! Use the `Ser` wrapper.
 //!
 //! ```
-//! use servo_hyper_serde::Ser;
+//! use crow::hyper_serde::Ser;
 //! let headers = http::header::HeaderMap::new();
 //! serde_json::to_string(&Ser::new(&headers));
 //! ```
@@ -49,7 +49,7 @@
 //! Use the `De` wrapper.
 //!
 //! ```
-//! use servo_hyper_serde::De;
+//! use crow::hyper_serde::De;
 //! use hyper::Method;
 //! serde_json::from_str::<De<Method>>("\"PUT\"").map(De::into_inner);
 //! ```
@@ -60,7 +60,7 @@
 //! convenience.
 //!
 //! ```
-//! use servo_hyper_serde::Serde;
+//! use crow::hyper_serde::Serde;
 //! use cookie::Cookie;
 //! ipc_channel::ipc::channel::<Serde<Cookie>>();
 //! ```
@@ -88,7 +88,7 @@ use serde_core::{Deserialize, Deserializer, Serialize, Serializer};
 /// Deserialises a `T` value with a given deserializer.
 ///
 /// This is useful to deserialize Hyper types used in structure fields or
-/// tuple members with `#[serde(deserialize_with = "hyper_serde::deserialize")]`.
+/// tuple members with `#[serde(deserialize_with = "crate::hyper_serde::deserialize")]`.
 #[inline(always)]
 pub fn deserialize<'de, T, D>(deserializer: D) -> Result<T, D::Error>
 where
@@ -101,7 +101,7 @@ where
 /// Serialises `value` with a given serializer.
 ///
 /// This is useful to serialize Hyper types used in structure fields or
-/// tuple members with `#[serde(serialize_with = "hyper_serde::serialize")]`.
+/// tuple members with `#[serde(serialize_with = "crate::hyper_serde::serialize")]`.
 #[inline(always)]
 pub fn serialize<T, S>(value: &T, serializer: S) -> Result<S::Ok, S::Error>
 where

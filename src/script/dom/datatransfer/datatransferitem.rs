@@ -4,26 +4,26 @@
 
 use std::cell::{Cell, Ref};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::DataTransferItemBinding::{
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::DataTransferItemBinding::{
     DataTransferItemMethods, FunctionStringCallback,
 };
-use crate::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::datatransferitemlist::DataTransferItemList;
-use crate::dom::file::File;
-use crate::dom::filesystementry::FileSystemEntry;
-use crate::dom::filesystemfileentry::FileSystemFileEntry;
-use crate::dom::globalscope::GlobalScope;
-use crate::drag::drag_data_store::{Kind, Mode};
+use crate::script::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::datatransferitemlist::DataTransferItemList;
+use crate::script::dom::file::File;
+use crate::script::dom::filesystementry::FileSystemEntry;
+use crate::script::dom::filesystemfileentry::FileSystemFileEntry;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::drag::drag_data_store::{Kind, Mode};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct DataTransferItem {
@@ -79,7 +79,7 @@ impl DataTransferItem {
     }
 }
 
-impl DataTransferItemMethods<crate::DomTypeHolder> for DataTransferItem {
+impl DataTransferItemMethods<crate::script::DomTypeHolder> for DataTransferItem {
     /// <https://html.spec.whatwg.org/multipage/#dom-datatransferitem-kind>
     fn Kind(&self) -> DOMString {
         self.item_kind()

@@ -4,20 +4,20 @@
 
 // check-tidy: no specs after this line
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::like::Setlike;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::TestBindingSetlikeWithInterfaceBinding::TestBindingSetlikeWithInterfaceMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::testbinding::TestBinding;
-use crate::setlike;
+use crate::script::dom::bindings::codegen::Bindings::TestBindingSetlikeWithInterfaceBinding::TestBindingSetlikeWithInterfaceMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::testbinding::TestBinding;
+use crate::script::setlike;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::like::Setlike;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 // setlike<TestBinding>
 #[dom_struct]
@@ -45,7 +45,7 @@ impl TestBindingSetlikeWithInterface {
     }
 }
 
-impl TestBindingSetlikeWithInterfaceMethods<crate::DomTypeHolder>
+impl TestBindingSetlikeWithInterfaceMethods<crate::script::DomTypeHolder>
     for TestBindingSetlikeWithInterface
 {
     fn Constructor(

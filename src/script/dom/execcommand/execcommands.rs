@@ -4,24 +4,24 @@
 
 use cssparser::match_ignore_ascii_case;
 use js::context::JSContext;
-use script_bindings::inheritance::Castable;
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::comment::Comment;
-use crate::dom::document::Document;
-use crate::dom::event::Event;
-use crate::dom::event::inputevent::{InputEvent, InputEventFlags};
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::execcommand::commands::fontsize::maybe_normalize_pixels;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::Node;
-use crate::dom::processinginstruction::ProcessingInstruction;
-use crate::dom::selection::Selection;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::comment::Comment;
+use crate::script::dom::document::Document;
+use crate::script::dom::event::Event;
+use crate::script::dom::event::inputevent::{InputEvent, InputEventFlags};
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::execcommand::commands::fontsize::maybe_normalize_pixels;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::Node;
+use crate::script::dom::processinginstruction::ProcessingInstruction;
+use crate::script::dom::selection::Selection;
+use crate::script_bindings::inheritance::Castable;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#miscellaneous-commands>
 fn is_command_listed_in_miscellaneous_section(command_name: CommandName) -> bool {

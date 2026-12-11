@@ -7,23 +7,25 @@ use js::context::JSContext;
 use pkcs8::der::asn1::OctetStringRef;
 use pkcs8::der::{Decode, Encode};
 use pkcs8::{AlgorithmIdentifierRef, ObjectIdentifier, PrivateKeyInfoRef, SubjectPublicKeyInfoRef};
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
-    CryptoKeyMethods, CryptoKeyPair, KeyType, KeyUsage,
-};
-use script_bindings::codegen::GenericBindings::SubtleCryptoBinding::{JsonWebKey, KeyFormat};
-use script_bindings::error::Error;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
-use script_bindings::trace::RootedTraceableBox;
 use x448::{PublicKey, StaticSecret};
 use zeroize::Zeroizing;
 
-use crate::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
-use crate::subtlecrypto::{
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
+    CryptoKeyMethods, CryptoKeyPair, KeyType, KeyUsage,
+};
+use crate::script_bindings::codegen::GenericBindings::SubtleCryptoBinding::{
+    JsonWebKey, KeyFormat,
+};
+use crate::script_bindings::error::Error;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_webcrypto::cryptokey::{CryptoKey, Handle, KeyUsageSliceHelper};
+use crate::script_webcrypto::subtlecrypto::{
     CryptoAlgorithm, EcdhKeyDeriveParams, ExportedKey, JsonWebKeyHelper, JwkStringField,
     KeyAlgorithm, KeyAlgorithmAndDerivatives, truncate_bit_sequence,
 };
-use crate::traits::Equivalence;
+use crate::script_webcrypto::traits::Equivalence;
 
 /// `id-X448` object identifier defined in [RFC8410]
 const X448_OID_STRING: &str = "1.3.101.111";

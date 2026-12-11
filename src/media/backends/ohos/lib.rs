@@ -9,21 +9,21 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, Weak};
 use std::thread;
 
+use crow_macros::MallocSizeOf;
 use log::{debug, warn};
-use malloc_size_of_derive::MallocSizeOf;
 use mime::Mime;
-use servo_base::generic_channel::GenericCallback;
-use servo_media::player::StreamType;
-use servo_media::{
+
+use crate::base::generic_channel::GenericCallback;
+use crate::media::player::StreamType;
+use crate::media::{
     Backend, BackendInit, BackendMsg, ClientContextId, MediaInstance, MediaInstanceError,
     SupportsMediaType,
 };
-use servo_media_audio::sink::AudioSinkError;
-use servo_media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
-use servo_media_streams::{MediaOutput, MediaSocket};
-
-use crate::player::OhosAvPlayer;
-use crate::registry_scanner::OHOS_REGISTRY_SCANNER;
+use crate::media_audio::sink::AudioSinkError;
+use crate::media_ohos::player::OhosAvPlayer;
+use crate::media_ohos::registry_scanner::OHOS_REGISTRY_SCANNER;
+use crate::media_streams::device_monitor::{MediaDeviceInfo, MediaDeviceMonitor};
+use crate::media_streams::{MediaOutput, MediaSocket};
 mod ohos_media;
 mod player;
 mod registry_scanner;
@@ -102,17 +102,17 @@ impl BackendInit for OhosBackend {
 impl Backend for OhosBackend {
     fn create_player(
         &self,
-        context_id: &servo_media::ClientContextId,
-        stream_type: servo_media_player::StreamType,
-        sender: GenericCallback<servo_media_player::PlayerEvent>,
+        context_id: &crate::media::ClientContextId,
+        stream_type: crate::media_player::StreamType,
+        sender: GenericCallback<crate::media_player::PlayerEvent>,
         video_renderer: Option<
-            std::sync::Arc<std::sync::Mutex<dyn servo_media_player::video::VideoFrameRenderer>>,
+            std::sync::Arc<std::sync::Mutex<dyn crate::media_player::video::VideoFrameRenderer>>,
         >,
         audio_renderer: Option<
-            std::sync::Arc<std::sync::Mutex<dyn servo_media_player::audio::AudioRenderer>>,
+            std::sync::Arc<std::sync::Mutex<dyn crate::media_player::audio::AudioRenderer>>,
         >,
-        _gl_context: Box<dyn servo_media_player::context::PlayerGLContext>,
-    ) -> std::sync::Arc<std::sync::Mutex<dyn servo_media_player::Player>> {
+        _gl_context: Box<dyn crate::media_player::context::PlayerGLContext>,
+    ) -> std::sync::Arc<std::sync::Mutex<dyn crate::media_player::Player>> {
         // TODO: Choose different Player Impl depends on stream_type
         match stream_type {
             StreamType::Stream => {
@@ -140,58 +140,58 @@ impl Backend for OhosBackend {
         Arc::new(Mutex::new(player))
     }
 
-    fn create_audiostream(&self) -> servo_media_streams::MediaStreamId {
+    fn create_audiostream(&self) -> crate::media_streams::MediaStreamId {
         warn!("OhosBackend: create_audiostream not supported");
-        servo_media_streams::MediaStreamId::new()
+        crate::media_streams::MediaStreamId::new()
     }
 
-    fn create_videostream(&self) -> servo_media_streams::MediaStreamId {
+    fn create_videostream(&self) -> crate::media_streams::MediaStreamId {
         warn!("OhosBackend: create_videostream not supported");
-        servo_media_streams::MediaStreamId::new()
+        crate::media_streams::MediaStreamId::new()
     }
 
-    fn create_stream_output(&self) -> Box<dyn servo_media_streams::MediaOutput> {
+    fn create_stream_output(&self) -> Box<dyn crate::media_streams::MediaOutput> {
         warn!("OhosBackend: create_stream_output not supported");
         Box::new(OhosMediaOutput)
     }
 
     fn create_stream_and_socket(
         &self,
-        _ty: servo_media_streams::MediaStreamType,
+        _ty: crate::media_streams::MediaStreamType,
     ) -> (
-        Box<dyn servo_media_streams::MediaSocket>,
-        servo_media_streams::MediaStreamId,
+        Box<dyn crate::media_streams::MediaSocket>,
+        crate::media_streams::MediaStreamId,
     ) {
         warn!("OhosBackend: create_stream_and_socket not supported");
         (
             Box::new(OhosMediaSocket),
-            servo_media_streams::MediaStreamId::new(),
+            crate::media_streams::MediaStreamId::new(),
         )
     }
 
     fn create_audioinput_stream(
         &self,
-        _set: servo_media_streams::capture::MediaTrackConstraintSet,
-    ) -> Option<servo_media_streams::MediaStreamId> {
+        _set: crate::media_streams::capture::MediaTrackConstraintSet,
+    ) -> Option<crate::media_streams::MediaStreamId> {
         warn!("OhosBackend: create_audioinput_stream not supported");
         None
     }
 
     fn create_videoinput_stream(
         &self,
-        _set: servo_media_streams::capture::MediaTrackConstraintSet,
-    ) -> Option<servo_media_streams::MediaStreamId> {
+        _set: crate::media_streams::capture::MediaTrackConstraintSet,
+    ) -> Option<crate::media_streams::MediaStreamId> {
         warn!("OhosBackend: create_videoinput_stream not supported");
         None
     }
 
     fn create_audio_context(
         &self,
-        _id: &servo_media::ClientContextId,
-        _options: servo_media_audio::context::AudioContextOptions,
+        _id: &crate::media::ClientContextId,
+        _options: crate::media_audio::context::AudioContextOptions,
     ) -> Result<
-        std::sync::Arc<std::sync::Mutex<servo_media_audio::context::AudioContext>>,
-        servo_media_audio::sink::AudioSinkError,
+        std::sync::Arc<std::sync::Mutex<crate::media_audio::context::AudioContext>>,
+        crate::media_audio::sink::AudioSinkError,
     > {
         warn!("OhosBackend: create_audio_context not supported");
         Err(AudioSinkError::Backend(
@@ -201,12 +201,12 @@ impl Backend for OhosBackend {
 
     fn create_webrtc(
         &self,
-        _signaller: Box<dyn servo_media_webrtc::WebRtcSignaller>,
-    ) -> servo_media_webrtc::WebRtcController {
+        _signaller: Box<dyn crate::media_webrtc::WebRtcSignaller>,
+    ) -> crate::media_webrtc::WebRtcController {
         todo!()
     }
 
-    fn can_play_type(&self, media_type: &str) -> servo_media::SupportsMediaType {
+    fn can_play_type(&self, media_type: &str) -> crate::media::SupportsMediaType {
         if let Ok(mime) = media_type.parse::<Mime>() {
             let mime_type = mime.type_().as_str().to_owned() + "/" + mime.subtype().as_str();
             let codecs = match mime.get_param("codecs") {
@@ -230,7 +230,7 @@ impl Backend for OhosBackend {
 
     fn get_device_monitor(
         &self,
-    ) -> Box<dyn servo_media_streams::device_monitor::MediaDeviceMonitor> {
+    ) -> Box<dyn crate::media_streams::device_monitor::MediaDeviceMonitor> {
         warn!("OhosBackend: get_device_monitor not supported");
         Box::new(OhosDeviceMonitor)
     }
@@ -257,7 +257,7 @@ impl Backend for OhosBackend {
 struct OhosMediaOutput;
 
 impl MediaOutput for OhosMediaOutput {
-    fn add_stream(&mut self, _stream: &servo_media_streams::MediaStreamId) {
+    fn add_stream(&mut self, _stream: &crate::media_streams::MediaStreamId) {
         warn!("OhosBackend: add_stream not supported");
     }
 }

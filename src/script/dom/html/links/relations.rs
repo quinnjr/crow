@@ -6,22 +6,22 @@
 
 use html5ever::local_name;
 use js::context::JSContext;
-use malloc_size_of::malloc_size_of_is_0;
-use net_traits::request::Referrer;
-use servo_constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
 use style::str::HTML_SPACE_CHARACTERS;
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::referrer_policy_for_element;
-use crate::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::html::htmlareaelement::HTMLAreaElement;
-use crate::dom::html::htmlformelement::HTMLFormElement;
-use crate::dom::html::htmllinkelement::HTMLLinkElement;
-use crate::dom::node::NodeTraits;
-use crate::dom::types::Element;
-use crate::dom::window::windowproxy::WindowOpenType;
-use crate::navigation::navigate;
+use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
+use crate::malloc_size_of::malloc_size_of_is_0;
+use crate::net_traits::request::Referrer;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::referrer_policy_for_element;
+use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::html::htmlareaelement::HTMLAreaElement;
+use crate::script::dom::html::htmlformelement::HTMLFormElement;
+use crate::script::dom::html::htmllinkelement::HTMLLinkElement;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::types::Element;
+use crate::script::dom::window::windowproxy::WindowOpenType;
+use crate::script::navigation::navigate;
 
 bitflags::bitflags! {
     /// Describes the different relations that can be specified on elements using the `rel`

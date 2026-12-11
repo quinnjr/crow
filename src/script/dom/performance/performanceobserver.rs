@@ -4,24 +4,24 @@
 
 use std::cell::{Cell, RefMut};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 use super::performanceentry::{EntryType, PerformanceEntry};
 use super::performanceobserverentrylist::PerformanceObserverEntryList;
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::PerformanceObserverBinding::{
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceObserverBinding::{
     PerformanceObserverCallback, PerformanceObserverInit, PerformanceObserverMethods,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::console::Console;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::console::Console;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 enum ObserverType {
@@ -95,7 +95,7 @@ impl PerformanceObserver {
     }
 }
 
-impl PerformanceObserverMethods<crate::DomTypeHolder> for PerformanceObserver {
+impl PerformanceObserverMethods<crate::script::DomTypeHolder> for PerformanceObserver {
     /// <https://w3c.github.io/performance-timeline/#dom-performanceobserver-constructor>
     fn Constructor(
         cx: &mut js::context::JSContext,
@@ -214,4 +214,4 @@ impl PerformanceObserverMethods<crate::DomTypeHolder> for PerformanceObserver {
     }
 }
 
-impl OwnerWindow<crate::DomTypeHolder> for PerformanceObserver {}
+impl OwnerWindow<crate::script::DomTypeHolder> for PerformanceObserver {}

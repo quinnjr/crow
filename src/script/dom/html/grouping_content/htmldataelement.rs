@@ -4,16 +4,16 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::HTMLDataElementBinding::HTMLDataElementMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::Node;
+use crate::script::dom::bindings::codegen::Bindings::HTMLDataElementBinding::HTMLDataElementMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::Node;
 
 #[dom_struct]
 pub(crate) struct HTMLDataElement {
@@ -47,7 +47,7 @@ impl HTMLDataElement {
     }
 }
 
-impl HTMLDataElementMethods<crate::DomTypeHolder> for HTMLDataElement {
+impl HTMLDataElementMethods<crate::script::DomTypeHolder> for HTMLDataElement {
     // https://html.spec.whatwg.org/multipage/#dom-data-value
     make_getter!(Value, "value");
 

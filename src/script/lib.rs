@@ -2,29 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#![cfg_attr(crown, feature(register_tool))]
 #![deny(unsafe_code)]
 #![doc = "The script crate contains all matters DOM."]
-// Register the linter `crown`, which is the Servo-specific linter for the script crate.
-#![cfg_attr(crown, register_tool(crown))]
-
-// These are used a lot so let's keep them for now
-#[macro_use]
-extern crate js;
-#[macro_use]
-extern crate jstraceable_derive;
-#[macro_use]
-extern crate log;
-#[macro_use]
-extern crate malloc_size_of_derive;
-#[macro_use]
-extern crate stylo_atoms;
 
 #[macro_use]
 mod tasks;
-
-#[macro_use]
-extern crate script_bindings;
 
 pub(crate) mod conversions;
 mod css;
@@ -50,16 +32,21 @@ mod window_named_properties;
 mod xpath;
 
 pub use event_loop::script_thread::ScriptThread;
-pub(crate) use script_bindings::DomTypes;
-pub(crate) use script_bindings::reflector::{DomObject, MutDomObject, Reflector};
 
-pub(crate) use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-// These trait exports are public, because they are used in the DOM bindings.
-// Since they are used in derive macros,
-// it is useful that they are accessible at the root of the crate.
-pub(crate) use crate::dom::bindings::inheritance::HasParent;
-pub(crate) use crate::dom::bindings::trace::{CustomTraceable, JSTraceable};
-pub use crate::dom::html::form_controls::input_type::submit_input_type::DEFAULT_SUBMIT_VALUE as HTML_INPUT_TYPE_SUBMIT_DEFAULT_VALUE;
-pub use crate::dom::serviceworker::serviceworker_manager::ServiceWorkerManager;
-pub use crate::engine::handle::JSEngineSetup;
-pub use crate::engine::init::init;
+pub(crate) use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+pub(crate) use crate::script::dom::bindings::trace::JSTraceable;
+pub use crate::script::dom::html::form_controls::input_type::submit_input_type::DEFAULT_SUBMIT_VALUE as HTML_INPUT_TYPE_SUBMIT_DEFAULT_VALUE;
+pub use crate::script::dom::serviceworker::serviceworker_manager::ServiceWorkerManager;
+pub use crate::script::engine::handle::JSEngineSetup;
+pub use crate::script::engine::init::init;
+pub(crate) use crate::script_bindings::DomTypes;
+#[doc(hidden)]
+#[allow(unused_imports)]
+pub use crate::{
+    make_atomic_setter, make_bool_getter, make_bool_setter, make_clamped_uint_setter,
+    make_dimension_setter, make_dimension_uint_getter, make_dimension_uint_setter,
+    make_form_action_getter, make_getter, make_int_getter, make_int_setter, make_labels_getter,
+    make_legacy_color_setter, make_limited_int_setter, make_limited_uint_setter,
+    make_nonzero_dimension_setter, make_setter, make_uint_getter, make_uint_setter,
+    make_url_getter, make_url_setter, maplike, native_fn, native_raw_obj_fn, setlike,
+};

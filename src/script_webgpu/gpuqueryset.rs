@@ -3,25 +3,26 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::marker::PhantomData;
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUDeviceMethods, GPUQuerySetDescriptor, GPUQuerySetMethods, GPUQuerySetWrap, GPUQueryType,
 };
-use script_bindings::error::{Error, Fallible};
-use script_bindings::interfaces::PromiseHelpers;
-use script_bindings::reflector::{DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap};
-use script_bindings::root::DomRoot;
-use webgpu_traits::{Features, WebGPU, WebGPUQuerySet, WebGPURequest};
-
-use crate::JSTraceable;
-use crate::dom::bindings::str::USVString;
-use crate::gpuconvert::WebGPUConvert;
-use crate::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_bindings::reflector::{
+    DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
+};
+use crate::script_bindings::root::DomRoot;
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpuconvert::WebGPUConvert;
+use crate::script_webgpu::traits::{Equivalence, WebGPUGlobalTrait, WebGPUPromise};
+use crate::webgpu_traits::{Features, WebGPU, WebGPUQuerySet, WebGPURequest};
 
 #[derive(MallocSizeOf)]
 struct DroppableGPUQuerySet {

@@ -2,14 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use fonts::FontDataAndIndex;
 use peniko::ImageAlphaType;
-use pixels::{Alpha, SnapshotPixelFormat};
-use servo_canvas_traits::canvas::*;
 use style::color::AbsoluteColor;
 
-use crate::backend::Convert;
-use crate::canvas_data::Filter;
+use crate::canvas::backend::Convert;
+use crate::canvas::canvas_data::Filter;
+use crate::canvas_traits::canvas::*;
+use crate::fonts::FontDataAndIndex;
+use crate::pixels::{Alpha, SnapshotPixelFormat};
 
 impl Convert<peniko::FontData> for FontDataAndIndex {
     fn convert(self) -> peniko::FontData {
@@ -147,7 +147,7 @@ impl Convert<ImageAlphaType> for Alpha {
 
 impl Convert<peniko::Brush> for FillOrStrokeStyle {
     fn convert(self) -> peniko::Brush {
-        use servo_canvas_traits::canvas::FillOrStrokeStyle::*;
+        use crate::canvas_traits::canvas::FillOrStrokeStyle::*;
         match self {
             Color(absolute_color) => peniko::Brush::Solid(absolute_color.convert()),
             LinearGradient(style) => {

@@ -27,6 +27,7 @@ git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
 git flow init -d                               # main / develop, default prefixes
 scripts/bootstrap.sh
+cargo test -p crow-git-hooks                   # installs the git hooks
 ```
 
 Leave this main checkout on `develop` and don't edit files in it. All work
@@ -113,8 +114,17 @@ Don't stash, commit, or revert them.
 
 ## Commits and pull requests
 
-- Subject line: `component: Short imperative summary`, for example
-  `script: Fix custom element name validation` or `layout: ...`.
+- Write commit messages in [Conventional Commits](https://www.conventionalcommits.org/),
+  checked by commitlint (`commitlint.config.mjs`) on every pull request:
+  `type(scope): short imperative summary`, for example
+  `fix(script): validate custom element names` or `feat(layout): ...`. The
+  type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
+  `build`, `ci`, `chore` or `revert`; the scope is the component (`script`,
+  `layout`, `net`, ...). Keep the summary lowercase, with no trailing period,
+  and the whole header within 100 characters. Mark a breaking change with `!`
+  after the scope and a `BREAKING CHANGE:` footer. To check your branch
+  before pushing, run
+  `npx -p @commitlint/cli@21 -p @commitlint/config-conventional@21 commitlint --from origin/develop`.
 - Sign off every commit for the
   [Developer Certificate of Origin](https://developercertificate.org/)
   (`git commit -s`).
@@ -125,6 +135,34 @@ Don't stash, commit, or revert them.
 - Add an entry to the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) for
   any change that users, embedders, or contributors would notice. Internal
   refactors and test-only changes don't need one.
+
+## Git hooks
+
+[cargo-husky](https://github.com/rhysd/cargo-husky) installs the hooks in
+`.cargo-husky/hooks` into `.git/hooks`:
+
+| Hook | Checks |
+|------|--------|
+| `pre-commit` | Formatting, as `scripts/lint.sh` does: `cargo fmt --check` and `taplo fmt --check` |
+| `commit-msg` | A `Signed-off-by:` line, and commitlint with `commitlint.config.mjs` (needs `npx`; skipped with a warning without it) |
+| `pre-push` | `scripts/check.sh` |
+
+Install them from the main checkout, which holds the `.git` directory every
+worktree shares, so one install covers all of them:
+
+```sh
+cargo test -p crow-git-hooks
+```
+
+`crow-git-hooks` (`support/git-hooks`) is an empty crate that depends on
+cargo-husky, so this builds almost nothing. Running it in a worktree only
+prints a cargo-husky warning: cargo-husky does not follow a worktree's `.git`
+file. cargo-husky copies the hooks once, when its build script runs, so after
+the files in `.cargo-husky/hooks` change, reinstall from an up-to-date main
+checkout with
+`cargo clean -p cargo-husky && cargo test -p crow-git-hooks`.
+
+Skip the hooks for one command with `--no-verify`.
 
 ## Before opening a pull request
 
@@ -138,8 +176,9 @@ On Windows, use the PowerShell versions (`scripts\fmt.ps1` and so on), which
 take the same flags. If you change a script, change both versions, and run
 `bash scripts/tests/run.sh` and `pwsh scripts/tests/run.ps1`.
 
-- This fork builds the engine as a library only. servoshell has been removed,
-  so there is no browser to run and the Web Platform Tests can't be run here.
+- This fork builds the engine as a library. servoshell has been removed, so the
+  Web Platform Tests can't be run here. `crow-chrome` in `chrome/` is an
+  experimental egui browser window for trying the engine by hand.
 - Don't edit `tests/wpt/tests/`. It mirrors upstream WPT. Put fork-specific
   tests in `tests/wpt/mozilla/tests/`.
 - Follow the [Servo style guide](https://book.servo.org/contributing/style-guide.html).

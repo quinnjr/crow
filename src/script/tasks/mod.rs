@@ -5,5 +5,5 @@ pub(crate) mod task_manager;
 pub(crate) mod task_queue;
 pub(crate) mod task_source;
 pub(crate) mod task {
-    pub(crate) use script_bindings::tasks::*;
+    pub(crate) use crate::script_bindings::tasks::*;
 }

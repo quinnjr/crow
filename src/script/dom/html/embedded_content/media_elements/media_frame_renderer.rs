@@ -5,19 +5,19 @@
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use euclid::default::Size2D;
-use layout_api::MediaFrame;
-use media::{GLPlayerMsg, GLPlayerMsgForward, WindowGLContext};
-use paint_api::{CrossProcessPaintApi, ImageUpdate, SerializableImageData};
-use pixels::RasterImage;
-use servo_base::generic_channel::{GenericCallback, GenericSharedMemory};
-use servo_base::id::WebViewId;
-use servo_media::player::video::{VideoFrame, VideoFrameRenderer};
 use webrender_api::{
     ExternalImageData, ExternalImageId, ExternalImageType, ImageBufferKind, ImageDescriptor,
     ImageDescriptorFlags, ImageFormat, ImageKey,
 };
 
-use crate::tasks::task_source::SendableTaskSource;
+use crate::base::generic_channel::{GenericCallback, GenericSharedMemory};
+use crate::base::id::WebViewId;
+use crate::layout_api::MediaFrame;
+use crate::media::player::video::{VideoFrame, VideoFrameRenderer};
+use crate::media_thread::{GLPlayerMsg, GLPlayerMsgForward, WindowGLContext};
+use crate::paint_api::{CrossProcessPaintApi, ImageUpdate, SerializableImageData};
+use crate::pixels::RasterImage;
+use crate::script::tasks::task_source::SendableTaskSource;
 
 #[derive(MallocSizeOf, PartialEq)]
 enum FrameStatus {

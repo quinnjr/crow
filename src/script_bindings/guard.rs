@@ -7,12 +7,12 @@
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use servo_config::prefs::get;
 
-use crate::DomTypes;
-use crate::codegen::Globals::Globals;
-use crate::interface::is_exposed_in;
-use crate::interfaces::GlobalScopeHelpers;
+use crate::config::prefs::get;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::Globals::Globals;
+use crate::script_bindings::interface::is_exposed_in;
+use crate::script_bindings::interfaces::GlobalScopeHelpers;
 
 /// A container with a list of conditions.
 pub(crate) struct Guard<T: Clone + Copy> {

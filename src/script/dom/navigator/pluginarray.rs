@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::PluginArrayBinding::PluginArrayMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::plugin::Plugin;
+use crate::script::dom::bindings::codegen::Bindings::PluginArrayBinding::PluginArrayMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::plugin::Plugin;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct PluginArray {
@@ -29,7 +29,7 @@ impl PluginArray {
     }
 }
 
-impl PluginArrayMethods<crate::DomTypeHolder> for PluginArray {
+impl PluginArrayMethods<crate::script::DomTypeHolder> for PluginArray {
     /// <https://html.spec.whatwg.org/multipage/#dom-pluginarray-refresh>
     fn Refresh(&self, _reload: bool) {}
 

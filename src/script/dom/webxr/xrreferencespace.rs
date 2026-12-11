@@ -2,23 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Point2D, RigidTransform3D};
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
-use webxr_api::{self, Floor, Frame, Space};
 
-use crate::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::{
+use crate::script::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::{
     XRReferenceSpaceMethods, XRReferenceSpaceType,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
-use crate::dom::xrrigidtransform::XRRigidTransform;
-use crate::dom::xrsession::{ApiPose, BaseTransform, XRSession, cast_transform};
-use crate::dom::xrspace::XRSpace;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::xrsession::{ApiPose, BaseTransform, XRSession, cast_transform};
+use crate::script::dom::xrspace::XRSpace;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::webxr_api::{Floor, Frame, Space};
 
 #[dom_struct]
 pub(crate) struct XRReferenceSpace {
@@ -66,10 +66,10 @@ impl XRReferenceSpace {
 
     pub(crate) fn space(&self) -> Space {
         let base = match self.ty {
-            XRReferenceSpaceType::Local => webxr_api::BaseSpace::Local,
-            XRReferenceSpaceType::Viewer => webxr_api::BaseSpace::Viewer,
-            XRReferenceSpaceType::Local_floor => webxr_api::BaseSpace::Floor,
-            XRReferenceSpaceType::Bounded_floor => webxr_api::BaseSpace::BoundedFloor,
+            XRReferenceSpaceType::Local => crate::webxr_api::BaseSpace::Local,
+            XRReferenceSpaceType::Viewer => crate::webxr_api::BaseSpace::Viewer,
+            XRReferenceSpaceType::Local_floor => crate::webxr_api::BaseSpace::Floor,
+            XRReferenceSpaceType::Bounded_floor => crate::webxr_api::BaseSpace::BoundedFloor,
             _ => panic!("unsupported reference space found"),
         };
         let offset = self.offset.transform();
@@ -81,7 +81,7 @@ impl XRReferenceSpace {
     }
 }
 
-impl XRReferenceSpaceMethods<crate::DomTypeHolder> for XRReferenceSpace {
+impl XRReferenceSpaceMethods<crate::script::DomTypeHolder> for XRReferenceSpace {
     /// <https://immersive-web.github.io/webxr/#dom-xrreferencespace-getoffsetreferencespace>
     fn GetOffsetReferenceSpace(&self, cx: &mut JSContext, new: &XRRigidTransform) -> DomRoot<Self> {
         let offset = new.transform().then(&self.offset.transform());

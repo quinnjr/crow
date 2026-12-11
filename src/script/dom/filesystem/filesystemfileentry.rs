@@ -4,24 +4,24 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::FileSystemEntryBinding::ErrorCallback;
-use crate::dom::bindings::codegen::Bindings::FileSystemFileEntryBinding::{
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::FileSystemEntryBinding::ErrorCallback;
+use crate::script::dom::bindings::codegen::Bindings::FileSystemFileEntryBinding::{
     FileCallback, FileSystemFileEntryMethods,
 };
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::dom::file::File;
-use crate::dom::filesystem::FileSystem;
-use crate::dom::filesystementry::FileSystemEntry;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::file::File;
+use crate::script::dom::filesystem::FileSystem;
+use crate::script::dom::filesystementry::FileSystemEntry;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct FileSystemFileEntry {
@@ -71,7 +71,7 @@ impl FileSystemFileEntry {
     }
 }
 
-impl FileSystemFileEntryMethods<crate::DomTypeHolder> for FileSystemFileEntry {
+impl FileSystemFileEntryMethods<crate::script::DomTypeHolder> for FileSystemFileEntry {
     /// <https://wicg.github.io/entries-api/#dom-filesystemfileentry-file>
     fn File(
         &self,

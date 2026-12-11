@@ -5,23 +5,23 @@
 use std::mem;
 use std::sync::LazyLock;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, Prefix, local_name, ns};
 use js::context::JSContext;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::domstring::TracedDOMString;
 use style::attr::{AttrIdentifier, AttrValue};
 use style::values::GenericAtomIdent;
 
-use crate::dom::bindings::codegen::Bindings::AttrBinding::AttrMethods;
-use crate::dom::bindings::codegen::UnionTypes::TrustedHTMLOrTrustedScriptOrTrustedScriptURLOrString as TrustedTypeOrString;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
+use crate::script::dom::bindings::codegen::Bindings::AttrBinding::AttrMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrTrustedScriptOrTrustedScriptURLOrString as TrustedTypeOrString;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::domstring::TracedDOMString;
 
 // https://dom.spec.whatwg.org/#interface-attr
 #[dom_struct]
@@ -94,7 +94,7 @@ impl Attr {
     }
 }
 
-impl AttrMethods<crate::DomTypeHolder> for Attr {
+impl AttrMethods<crate::script::DomTypeHolder> for Attr {
     /// <https://dom.spec.whatwg.org/#dom-attr-localname>
     fn LocalName(&self) -> DOMString {
         TracedDOMString::from(self.local_name().clone()).root()

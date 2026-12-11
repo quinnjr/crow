@@ -5,15 +5,15 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use devtools_traits::{DebuggerValue, PropertyDescriptor};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::object::ObjectPropertyDescriptor;
-use crate::protocol::ClientRequest;
-use crate::{StreamId, debugger_value_to_json};
+use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::object::ObjectPropertyDescriptor;
+use crate::devtools::protocol::ClientRequest;
+use crate::devtools::{StreamId, debugger_value_to_json};
+use crate::devtools_traits::{DebuggerValue, PropertyDescriptor};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

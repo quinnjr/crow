@@ -5,16 +5,16 @@
 use std::any::Any;
 use std::sync::{Arc, LazyLock, Mutex};
 
+use crow_macros::MallocSizeOf;
 use glib::BoolError;
 use gstreamer;
 use gstreamer::prelude::*;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_media_streams::registry::{
-    MediaStreamId, get_stream, register_stream, unregister_stream,
-};
-use servo_media_streams::{MediaOutput, MediaSocket, MediaStream, MediaStreamType};
 
 use super::BACKEND_BASE_TIME;
+use crate::media_streams::registry::{
+    MediaStreamId, get_stream, register_stream, unregister_stream,
+};
+use crate::media_streams::{MediaOutput, MediaSocket, MediaStream, MediaStreamType};
 
 pub static RTP_CAPS_OPUS: LazyLock<gstreamer::Caps> = LazyLock::new(|| {
     gstreamer::Caps::builder("application/x-rtp")

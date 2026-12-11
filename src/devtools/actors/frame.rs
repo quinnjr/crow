@@ -5,17 +5,17 @@
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use devtools_traits::{DevtoolScriptControlMsg, FrameInfo, GetEnvironmentRequest};
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use servo_base::generic_channel::channel;
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::environment::{EnvironmentActor, EnvironmentActorMsg};
-use crate::actors::source::SourceActor;
-use crate::protocol::{ClientRequest, JsonPacketStream};
-use crate::{StreamId, debugger_value_to_json};
+use crate::base::generic_channel::channel;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::environment::{EnvironmentActor, EnvironmentActorMsg};
+use crate::devtools::actors::source::SourceActor;
+use crate::devtools::protocol::{ClientRequest, JsonPacketStream};
+use crate::devtools::{StreamId, debugger_value_to_json};
+use crate::devtools_traits::{DevtoolScriptControlMsg, FrameInfo, GetEnvironmentRequest};
 
 #[derive(Serialize)]
 struct FrameEnvironmentReply {

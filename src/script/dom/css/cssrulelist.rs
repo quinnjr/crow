@@ -4,13 +4,9 @@
 
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use itertools::izip;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::str::DOMString;
 use servo_arc::Arc;
 use style::shared_lock::{Locked, SharedRwLockReadGuard};
 use style::stylesheets::{
@@ -21,15 +17,19 @@ use style::stylesheets::{
 use super::csskeyframerule::CSSKeyframeRule;
 use super::cssrule::CSSRule;
 use super::cssstylesheet::CSSStyleSheet;
-use crate::conversions::Convert;
-use crate::css::stylesheet_loader::ElementStylesheetLoader;
-use crate::dom::bindings::codegen::Bindings::CSSRuleListBinding::CSSRuleListMethods;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::cssgroupingrule::CSSGroupingRule;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::window::Window;
+use crate::script::conversions::Convert;
+use crate::script::css::stylesheet_loader::ElementStylesheetLoader;
+use crate::script::dom::bindings::codegen::Bindings::CSSRuleListBinding::CSSRuleListMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::cssgroupingrule::CSSGroupingRule;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::str::DOMString;
 
 unsafe_no_jsmanaged_fields!(RulesSource);
 
@@ -335,7 +335,7 @@ impl CSSRuleList {
     }
 }
 
-impl CSSRuleListMethods<crate::DomTypeHolder> for CSSRuleList {
+impl CSSRuleListMethods<crate::script::DomTypeHolder> for CSSRuleList {
     /// <https://drafts.csswg.org/cssom/#ref-for-dom-cssrulelist-item-1>
     fn Item(&self, cx: &mut JSContext, idx: u32) -> Option<DomRoot<CSSRule>> {
         self.item(cx, idx)

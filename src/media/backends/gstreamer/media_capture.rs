@@ -5,11 +5,11 @@
 use gstreamer;
 use gstreamer::caps::NoFeature;
 use gstreamer::prelude::*;
-use servo_media_streams::MediaStreamType;
-use servo_media_streams::capture::*;
-use servo_media_streams::registry::MediaStreamId;
 
-use crate::media_stream::GStreamerMediaStream;
+use crate::media_gstreamer::media_stream::GStreamerMediaStream;
+use crate::media_streams::MediaStreamType;
+use crate::media_streams::capture::*;
+use crate::media_streams::registry::MediaStreamId;
 
 trait AddToCaps {
     type Bound;

@@ -7,8 +7,9 @@ use std::sync::LazyLock;
 
 use num_traits::Zero;
 use regex::Regex;
-pub use script_bindings::str::*;
 use time::{Date, Month, OffsetDateTime, Time, Weekday};
+
+pub use crate::script_bindings::str::*;
 
 /// <https://html.spec.whatwg.org/multipage/#parse-a-month-component>
 fn parse_month_component(value: &str) -> Option<(i32, u32)> {

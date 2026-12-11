@@ -4,16 +4,16 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::HTMLQuoteElementBinding::HTMLQuoteElementMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::USVString;
-use crate::dom::document::Document;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::Node;
+use crate::script::dom::bindings::codegen::Bindings::HTMLQuoteElementBinding::HTMLQuoteElementMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::Node;
 
 #[dom_struct]
 pub(crate) struct HTMLQuoteElement {
@@ -49,7 +49,7 @@ impl HTMLQuoteElement {
     }
 }
 
-impl HTMLQuoteElementMethods<crate::DomTypeHolder> for HTMLQuoteElement {
+impl HTMLQuoteElementMethods<crate::script::DomTypeHolder> for HTMLQuoteElement {
     // https://html.spec.whatwg.org/multipage/#dom-quote-cite
     make_url_getter!(Cite, "cite");
 

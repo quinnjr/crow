@@ -4,19 +4,19 @@
 
 use std::sync::Arc;
 
-use layout_api::{
-    DangerousStyleElement, DangerousStyleNode, LayoutDamage, LayoutElement, LayoutNode,
-};
-use script::layout_dom::ServoLayoutNode;
 use style::context::{SharedStyleContext, StyleContext};
 use style::dom::{NodeInfo, TElement, TNode};
 use style::selector_parser::RestyleDamage;
 use style::traversal::{DomTraversal, recalc_style_at};
 
-use crate::BoxTree;
-use crate::context::LayoutContext;
-use crate::dom::{DOMLayoutData, NodeExt};
-use crate::layout_root::LayoutRoot;
+use crate::layout::BoxTree;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{DOMLayoutData, NodeExt};
+use crate::layout::layout_root::LayoutRoot;
+use crate::layout_api::{
+    DangerousStyleElement, DangerousStyleNode, LayoutDamage, LayoutElement, LayoutNode,
+};
+use crate::script::layout_dom::ServoLayoutNode;
 
 pub struct RecalcStyle<'a> {
     context: &'a LayoutContext<'a>,
@@ -82,7 +82,7 @@ where
     }
 }
 
-#[servo_tracing::instrument(skip_all)]
+#[crow_macros::instrument(skip_all)]
 pub(crate) fn compute_damage_and_rebuild_box_tree<'dom>(
     box_tree: &mut Option<Arc<BoxTree>>,
     layout_context: &LayoutContext,
@@ -127,7 +127,7 @@ pub(crate) fn compute_damage_and_rebuild_box_tree<'dom>(
 }
 
 #[expect(unsafe_code)]
-#[servo_tracing::instrument(skip_all)]
+#[crow_macros::instrument(skip_all)]
 pub(crate) fn compute_damage_and_rebuild_box_tree_above_dirty_root<'dom>(
     layout_context: &LayoutContext,
     dirty_root: ServoLayoutNode<'dom>,

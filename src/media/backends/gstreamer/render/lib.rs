@@ -17,7 +17,7 @@
 //! pipeline, and handle the produced buffers.
 //!
 
-use servo_media_player::{PlayerError, video};
+use crate::media_player::{PlayerError, video};
 
 pub trait Render {
     /// Returns `True` if the render implementation uses any version

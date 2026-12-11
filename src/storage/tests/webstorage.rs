@@ -2,14 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use profile::mem as profile_mem;
-use servo_base::generic_channel as base_channel;
-use servo_base::generic_channel::GenericSend;
-use servo_base::id::TEST_WEBVIEW_ID;
-use servo_default_resources as _;
-use servo_url::{ImmutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use crow::base::generic_channel as base_channel;
+use crow::base::generic_channel::GenericSend;
+use crow::base::id::TEST_WEBVIEW_ID;
+use crow::profile::mem as profile_mem;
+use crow::storage_traits::StorageThreads;
+use crow::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use crow::url::{ImmutableOrigin, ServoUrl};
 use tempfile::TempDir;
 
 pub(crate) struct WebStorageTest {
@@ -22,7 +21,8 @@ impl WebStorageTest {
         let tmp_dir = tempfile::tempdir().unwrap();
         let config_dir = tmp_dir.path().to_path_buf();
         let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = storage::new_storage_threads(mem_profiler_chan, Some(config_dir), false);
+        let threads =
+            crow::storage::new_storage_threads(mem_profiler_chan, Some(config_dir), false);
 
         Self {
             tmp_dir: Some(tmp_dir),
@@ -32,7 +32,7 @@ impl WebStorageTest {
 
     pub(crate) fn new_in_memory() -> Self {
         let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = storage::new_storage_threads(mem_profiler_chan, None, false);
+        let threads = crow::storage::new_storage_threads(mem_profiler_chan, None, false);
 
         Self {
             tmp_dir: None,
@@ -44,10 +44,10 @@ impl WebStorageTest {
         let tmp_dir = self.tmp_dir.take();
         let config_dir = tmp_dir.as_ref().map(|d| d.path().to_path_buf());
         let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = storage::new_storage_threads(mem_profiler_chan, config_dir, false);
+        let threads = crow::storage::new_storage_threads(mem_profiler_chan, config_dir, false);
 
         Self {
-            tmp_dir: tmp_dir,
+            tmp_dir,
             threads: threads.0,
         }
     }
@@ -410,26 +410,21 @@ fn no_storage_type_conflict() {
     // Ensures that editing session storage does not affect local storage and vice versa.
     let mut test = WebStorageTest::new();
     let url = ServoUrl::parse("https://example.com").unwrap();
-    test.set_item(
-        WebStorageType::Local,
-        &url.origin(),
-        "key".into(),
-        "local_value".into(),
-    )
-    .unwrap();
+    test.set_item(WebStorageType::Local, &url.origin(), "key", "local_value")
+        .unwrap();
     // Set session storage item.
     test.set_item(
         WebStorageType::Session,
         &url.origin(),
-        "key".into(),
-        "session_value".into(),
+        "key",
+        "session_value",
     )
     .unwrap();
     // Shutdown threads to ensure data is cleared from session storage and local storage is loaded from disk
     test = test.restart();
-    let result = test.get_item(WebStorageType::Local, &url.origin(), "key".into());
+    let result = test.get_item(WebStorageType::Local, &url.origin(), "key");
     assert_eq!(result, Some("local_value".into()));
     // Get session storage item.
-    let result = test.get_item(WebStorageType::Session, &url.origin(), "key".into());
+    let result = test.get_item(WebStorageType::Session, &url.origin(), "key");
     assert_eq!(result, None);
 }

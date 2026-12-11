@@ -11,48 +11,48 @@ use std::default::Default;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use deny_public_fields::DenyPublicFields;
+use crow_macros::DenyPublicFields;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::HandleValue;
 use js::rust::wrappers2::JS_GetScriptedCallerPrivate;
-use net_traits::request::ParserMetadata;
 use rustc_hash::FxHashMap;
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::trace::RootedTraceableBox;
 use serde::{Deserialize, Serialize};
-use servo_base::id::PipelineId;
-use servo_config::pref;
-use servo_url::ServoUrl;
-use timers::{BoxedTimerCallback, TimerEventRequest};
 
-use crate::dom::bindings::callback::ExceptionHandling::Report;
-use crate::dom::bindings::codegen::Bindings::FunctionBinding::Function;
-use crate::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::csp::CspReporting;
-use crate::dom::document::RefreshRedirectDue;
-use crate::dom::eventsource::EventSourceTimeoutCallback;
-use crate::dom::geolocation::geolocation::GeolocationTimeoutCallback;
-use crate::dom::globalscope::GlobalScope;
+use crate::base::id::PipelineId;
+use crate::config::pref;
+use crate::net_traits::request::ParserMetadata;
+use crate::script::dom::bindings::callback::ExceptionHandling::Report;
+use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{AsHandleValue, Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::csp::CspReporting;
+use crate::script::dom::document::RefreshRedirectDue;
+use crate::script::dom::eventsource::EventSourceTimeoutCallback;
+use crate::script::dom::geolocation::geolocation::GeolocationTimeoutCallback;
+use crate::script::dom::globalscope::GlobalScope;
 #[cfg(feature = "testbinding")]
-use crate::dom::testbinding::TestBindingCallback;
-use crate::dom::trustedtypes::trustedscript::TrustedScript;
-use crate::dom::types::Window;
-use crate::dom::xmlhttprequest::XHRTimeoutCallback;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::runtime::script_runtime::IntroductionType;
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::script_execution::{RethrowErrors, ScriptOptions};
-use crate::scripting::script_module::module_script_from_reference_private;
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::dom::testbinding::TestBindingCallback;
+use crate::script::dom::trustedtypes::trustedscript::TrustedScript;
+use crate::script::dom::types::Window;
+use crate::script::dom::xmlhttprequest::XHRTimeoutCallback;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::runtime::script_runtime::IntroductionType;
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
+use crate::script::scripting::script_module::module_script_from_reference_private;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::timers::{BoxedTimerCallback, TimerEventRequest};
+use crate::url::ServoUrl;
 
 type TimerKey = i32;
 type RunStepsDeadline = Instant;
@@ -580,7 +580,7 @@ impl OneshotTimers {
     }
 
     pub(crate) fn slow_down(&self) {
-        let min_duration_ms = pref!(js_timers_minimum_duration) as u64;
+        let min_duration_ms = pref!(js_timers_minimum_duration);
         self.js_timers
             .set_min_duration(Duration::from_millis(min_duration_ms));
     }
@@ -1079,7 +1079,7 @@ struct TimerListener {
 }
 
 impl TimerListener {
-    /// Handle a timer-event coming from the [`timers::TimerScheduler`]
+    /// Handle a timer-event coming from the [`crate::timers::TimerScheduler`]
     /// by queuing the appropriate task on the relevant event-loop.
     /// <https://html.spec.whatwg.org/multipage/#timer-initialisation-steps>
     fn handle(&self, event: TimerEvent) {

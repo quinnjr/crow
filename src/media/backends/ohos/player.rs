@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::time;
 
 use crossbeam_channel::Sender;
+use crow_macros::MallocSizeOf;
 use log::{debug, error, warn};
-use malloc_size_of_derive::MallocSizeOf;
 use ohos_media_sys::avformat::{
     OH_AVFormat, OH_AVFormat_GetFloatValue, OH_AVFormat_GetIntValue, OH_AVFormat_GetLongValue,
 };
@@ -19,18 +19,18 @@ use ohos_media_sys::avplayer_base::{
     OH_PLAYER_SEEK_POSITION, OH_PLAYER_STATE, OH_PLAYER_STATE_CHANGE_REASON,
     OH_PLAYER_VIDEO_HEIGHT, OH_PLAYER_VIDEO_WIDTH, OH_PLAYER_VOLUME,
 };
-use servo_base::generic_channel::{GenericCallback, GenericReceiver, channel};
-use servo_media::{BackendMsg, ClientContextId, MediaInstance, MediaInstanceError};
-use servo_media_player::metadata::Metadata;
-use servo_media_player::video::{self, Buffer, VideoFrame, VideoFrameData};
-use servo_media_player::{PlaybackState, Player, PlayerEvent, SeekLock, SeekLockMsg};
 use yuv::yuv_nv12_to_bgra;
 
-use crate::ohos_media::avplayer::OhosPlayer as OhosPlayerInner;
+use crate::base::generic_channel::{GenericCallback, GenericReceiver, channel};
+use crate::media::{BackendMsg, ClientContextId, MediaInstance, MediaInstanceError};
+use crate::media_ohos::ohos_media::avplayer::OhosPlayer as OhosPlayerInner;
 #[cfg(not(sdk_api_21))]
-use crate::ohos_media::dummy_source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::dummy_source::MediaSourceWrapper;
 #[cfg(sdk_api_21)]
-use crate::ohos_media::source::MediaSourceWrapper;
+use crate::media_ohos::ohos_media::source::MediaSourceWrapper;
+use crate::media_player::metadata::Metadata;
+use crate::media_player::video::{self, Buffer, VideoFrame, VideoFrameData};
+use crate::media_player::{PlaybackState, Player, PlayerEvent, SeekLock, SeekLockMsg};
 
 // Height of decoded video frame from AVPlayer is padded to multiples of this value by the codec.
 // https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/video-decoding
@@ -72,7 +72,7 @@ pub struct OhosAvPlayer {
     #[conditional_malloc_size_of]
     player_inner: Arc<Mutex<OhosPlayerInner>>,
     #[conditional_malloc_size_of]
-    event_sender: Arc<Mutex<GenericCallback<servo_media::player::PlayerEvent>>>,
+    event_sender: Arc<Mutex<GenericCallback<crate::media::player::PlayerEvent>>>,
     #[conditional_malloc_size_of]
     video_sink: Option<Arc<Mutex<VideoSink>>>,
     #[conditional_malloc_size_of]
@@ -96,9 +96,9 @@ impl OhosAvPlayer {
     pub fn new(
         id: usize,
         context_id: ClientContextId,
-        sender: GenericCallback<servo_media::player::PlayerEvent>,
+        sender: GenericCallback<crate::media::player::PlayerEvent>,
         video_renderer: Option<
-            std::sync::Arc<std::sync::Mutex<dyn servo_media::player::video::VideoFrameRenderer>>,
+            std::sync::Arc<std::sync::Mutex<dyn crate::media::player::video::VideoFrameRenderer>>,
         >,
         backend_chan: Arc<Mutex<mpsc::Sender<BackendMsg>>>,
     ) -> OhosAvPlayer {
@@ -417,25 +417,25 @@ impl MediaInstance for OhosAvPlayer {
 
 // TODO: Connect Error.
 impl Player for OhosAvPlayer {
-    fn play(&self) -> Result<(), servo_media::player::PlayerError> {
+    fn play(&self) -> Result<(), crate::media::player::PlayerError> {
         debug!("Start playing ohos player");
         self.state_manager.lock().unwrap().player_state.paused = false;
         self.player_inner.lock().unwrap().play();
         Ok(())
     }
 
-    fn pause(&self) -> Result<(), servo_media::player::PlayerError> {
+    fn pause(&self) -> Result<(), crate::media::player::PlayerError> {
         self.state_manager.lock().unwrap().player_state.paused = true;
         self.player_inner.lock().unwrap().pause();
         Ok(())
     }
 
-    fn stop(&self) -> Result<(), servo_media::player::PlayerError> {
+    fn stop(&self) -> Result<(), crate::media::player::PlayerError> {
         self.player_inner.lock().unwrap().stop();
         Ok(())
     }
 
-    fn seek(&self, time: f64) -> Result<(), servo_media::player::PlayerError> {
+    fn seek(&self, time: f64) -> Result<(), crate::media::player::PlayerError> {
         log::error!("Seeking to {} seconds", time);
         self.player_inner
             .lock()
@@ -460,24 +460,24 @@ impl Player for OhosAvPlayer {
         self.buffered()
     }
 
-    fn set_mute(&self, val: bool) -> Result<(), servo_media::player::PlayerError> {
+    fn set_mute(&self, val: bool) -> Result<(), crate::media::player::PlayerError> {
         self.player_inner.lock().unwrap().set_mute(val);
         Ok(())
     }
 
-    fn set_volume(&self, value: f64) -> Result<(), servo_media::player::PlayerError> {
+    fn set_volume(&self, value: f64) -> Result<(), crate::media::player::PlayerError> {
         self.player_inner.lock().unwrap().set_volume(value);
         Ok(())
     }
 
-    fn set_input_size(&self, size: u64) -> Result<(), servo_media::player::PlayerError> {
+    fn set_input_size(&self, size: u64) -> Result<(), crate::media::player::PlayerError> {
         debug!("SetInputSize: {}", size);
 
         self.player_inner.lock().unwrap().set_input_size(size);
         Ok(())
     }
 
-    fn set_seekable(&self, seekable: bool) -> Result<(), servo_media::player::PlayerError> {
+    fn set_seekable(&self, seekable: bool) -> Result<(), crate::media::player::PlayerError> {
         debug!("SetSeekable: {}", seekable);
 
         Ok(())
@@ -486,7 +486,7 @@ impl Player for OhosAvPlayer {
     fn set_download_buffering_enabled(
         &self,
         enabled: bool,
-    ) -> Result<(), servo_media::player::PlayerError> {
+    ) -> Result<(), crate::media::player::PlayerError> {
         debug!("SetDownloadBufferingEnabled: {}", enabled);
 
         Ok(())
@@ -495,17 +495,17 @@ impl Player for OhosAvPlayer {
     fn set_playback_rate(
         &self,
         playback_rate: f64,
-    ) -> Result<(), servo_media::player::PlayerError> {
+    ) -> Result<(), crate::media::player::PlayerError> {
         self.player_inner.lock().unwrap().set_rate(playback_rate);
         Ok(())
     }
 
-    fn push_data(&self, data: Vec<u8>) -> Result<(), servo_media::player::PlayerError> {
+    fn push_data(&self, data: Vec<u8>) -> Result<(), crate::media::player::PlayerError> {
         self.player_inner.lock().unwrap().push_data(data);
         Ok(())
     }
 
-    fn end_of_stream(&self) -> Result<(), servo_media::player::PlayerError> {
+    fn end_of_stream(&self) -> Result<(), crate::media::player::PlayerError> {
         debug!("Player: Current Request End of Stream reached!");
         self.player_inner.lock().unwrap().end_of_stream();
         Ok(())
@@ -517,9 +517,9 @@ impl Player for OhosAvPlayer {
 
     fn set_stream(
         &self,
-        _stream: &servo_media::streams::MediaStreamId,
+        _stream: &crate::media::streams::MediaStreamId,
         _only_stream: bool,
-    ) -> Result<(), servo_media::player::PlayerError> {
+    ) -> Result<(), crate::media::player::PlayerError> {
         Ok(())
     }
 
@@ -532,7 +532,7 @@ impl Player for OhosAvPlayer {
         &self,
         _stream_index: i32,
         _enabled: bool,
-    ) -> Result<(), servo_media::player::PlayerError> {
+    ) -> Result<(), crate::media::player::PlayerError> {
         Ok(())
     }
 
@@ -540,7 +540,7 @@ impl Player for OhosAvPlayer {
         &self,
         _stream_index: i32,
         _enabled: bool,
-    ) -> Result<(), servo_media::player::PlayerError> {
+    ) -> Result<(), crate::media::player::PlayerError> {
         Ok(())
     }
 
@@ -572,11 +572,11 @@ impl Player for OhosAvPlayer {
 struct VideoSink {
     #[ignore_malloc_size_of = "Cannot be measured for now"]
     video_render:
-        std::sync::Arc<std::sync::Mutex<dyn servo_media::player::video::VideoFrameRenderer>>,
+        std::sync::Arc<std::sync::Mutex<dyn crate::media::player::video::VideoFrameRenderer>>,
     #[conditional_malloc_size_of]
     player_inner: Arc<Mutex<OhosPlayerInner>>,
     #[conditional_malloc_size_of]
-    event_sender: Arc<Mutex<GenericCallback<servo_media::player::PlayerEvent>>>,
+    event_sender: Arc<Mutex<GenericCallback<crate::media::player::PlayerEvent>>>,
     #[ignore_malloc_size_of = "Sender does not implement copy"]
     thread_send_chan: Cell<Option<Sender<RenderMsg>>>,
 }
@@ -589,10 +589,10 @@ pub enum RenderMsg {
 impl VideoSink {
     pub fn new(
         video_render: std::sync::Arc<
-            std::sync::Mutex<dyn servo_media::player::video::VideoFrameRenderer>,
+            std::sync::Mutex<dyn crate::media::player::video::VideoFrameRenderer>,
         >,
         player_inner: Arc<Mutex<OhosPlayerInner>>,
-        event_sender: Arc<Mutex<GenericCallback<servo_media::player::PlayerEvent>>>,
+        event_sender: Arc<Mutex<GenericCallback<crate::media::player::PlayerEvent>>>,
     ) -> Self {
         VideoSink {
             video_render,

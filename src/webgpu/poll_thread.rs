@@ -21,7 +21,7 @@ use wgpu_core::global::Global;
 /// The thread dies when this object is dropped, and all work in submission is done.
 ///
 /// ## Example
-/// ```no_run
+/// ```ignore
 /// let token = self.poller.token(); // create a new token
 /// let callback = SubmittedWorkDoneClosure::from_rust(Box::from(move || {
 ///    drop(token); // drop token as closure has been fired

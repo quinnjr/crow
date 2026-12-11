@@ -6,18 +6,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use app_units::{Au, MAX_AU};
+use crow_macros::MallocSizeOf;
 use data_url::DataUrl;
-use embedder_traits::ViewportDetails;
 use euclid::{Scale, Size2D};
-use layout_api::{IFrameSize, LayoutElement, LayoutImageDestination, LayoutNode, SVGElementData};
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::image_cache::{Image, ImageOrMetadataAvailable, VectorImage};
-use net_traits::request::InternalRequest;
-use script::layout_dom::ServoLayoutNode;
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{BrowsingContextId, PipelineId};
-use servo_url::ServoUrl;
 use style::Zero;
 use style::attr::AttrValue;
 use style::computed_values::object_fit::T as ObjectFit;
@@ -33,20 +25,30 @@ use url::Url;
 use web_atoms::local_name;
 use webrender_api::ImageKey;
 
-use crate::SharedStyle;
-use crate::containing_block::{ConstraintSpace, ContainingBlock};
-use crate::context::{LayoutContext, LayoutImageCacheResult};
-use crate::dom::NodeExt;
-use crate::fragment_tree::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{BrowsingContextId, PipelineId};
+use crate::embedder_traits::ViewportDetails;
+use crate::layout::SharedStyle;
+use crate::layout::containing_block::{ConstraintSpace, ContainingBlock};
+use crate::layout::context::{LayoutContext, LayoutImageCacheResult};
+use crate::layout::dom::NodeExt;
+use crate::layout::fragment_tree::{
     BaseFragment, BaseFragmentInfo, CollapsedBlockMargins, Fragment, FragmentAndLogicalRect,
     FragmentChildren, IFrameFragment, ImageFragment,
 };
-use crate::geom::{LogicalRect, LogicalVec2, PhysicalPoint, PhysicalRect, PhysicalSize};
-use crate::layout_box_base::{IndependentFormattingContextLayoutResult, LayoutBoxBase};
-use crate::sizing::{
+use crate::layout::geom::{LogicalRect, LogicalVec2, PhysicalPoint, PhysicalRect, PhysicalSize};
+use crate::layout::layout_box_base::{IndependentFormattingContextLayoutResult, LayoutBoxBase};
+use crate::layout::sizing::{
     ComputeInlineContentSizes, InlineContentSizesResult, LazySize, SizeConstraint,
 };
-use crate::style_ext::{AspectRatio, Clamp, ComputedValuesExt, LayoutStyle};
+use crate::layout::style_ext::{AspectRatio, Clamp, ComputedValuesExt, LayoutStyle};
+use crate::layout_api::{
+    IFrameSize, LayoutElement, LayoutImageDestination, LayoutNode, SVGElementData,
+};
+use crate::net_traits::image_cache::{Image, ImageOrMetadataAvailable, VectorImage};
+use crate::net_traits::request::InternalRequest;
+use crate::script::layout_dom::ServoLayoutNode;
+use crate::url::ServoUrl;
 
 #[derive(Debug, MallocSizeOf)]
 pub(crate) struct ReplacedContents {
@@ -108,7 +110,7 @@ impl NaturalSizes {
 
     pub(crate) fn from_natural_size_in_dots(natural_size_in_dots: PhysicalSize<f64>) -> Self {
         // FIXME: should 'image-resolution' (when implemented) be used *instead* of
-        // `script::dom::htmlimageelement::ImageRequest::current_pixel_density`?
+        // `crate::script::dom::htmlimageelement::ImageRequest::current_pixel_density`?
         // https://drafts.csswg.org/css-images-4/#the-image-resolution
         let dppx = 1.0;
         let width = natural_size_in_dots.width as f32 / dppx;

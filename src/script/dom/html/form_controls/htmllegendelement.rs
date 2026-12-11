@@ -4,21 +4,21 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::context::JSContext;
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::HTMLLegendElementBinding::HTMLLegendElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::document::Document;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
-use crate::dom::html::htmlformelement::{FormControl, HTMLFormElement};
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLLegendElementBinding::HTMLLegendElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
+use crate::script::dom::html::htmlformelement::{FormControl, HTMLFormElement};
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
 
 #[dom_struct]
 pub(crate) struct HTMLLegendElement {
@@ -62,7 +62,7 @@ impl VirtualMethods for HTMLLegendElement {
     }
 }
 
-impl HTMLLegendElementMethods<crate::DomTypeHolder> for HTMLLegendElement {
+impl HTMLLegendElementMethods<crate::script::DomTypeHolder> for HTMLLegendElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-legend-form>
     fn GetForm(&self) -> Option<DomRoot<HTMLFormElement>> {
         let parent = self.upcast::<Node>().GetParentElement()?;

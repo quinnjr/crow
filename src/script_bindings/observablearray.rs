@@ -31,9 +31,9 @@ use js::rust::{
     MutableHandleValue, ToNumber, ToUint32,
 };
 
-use crate::conversions::jsid_to_string;
-use crate::proxyhandler::{is_accessor_descriptor, set_property_descriptor};
-use crate::utils::get_array_index_from_id;
+use crate::script_bindings::conversions::jsid_to_string;
+use crate::script_bindings::proxyhandler::{is_accessor_descriptor, set_property_descriptor};
+use crate::script_bindings::utils::get_array_index_from_id;
 
 // Adapted from https://searchfox.org/firefox-main/rev/c681e91369f59d0efae43bdc465872b855e8b269/dom/bindings/ObservableArrayProxyHandler.cpp
 

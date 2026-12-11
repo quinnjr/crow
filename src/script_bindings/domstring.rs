@@ -19,15 +19,15 @@ use js::gc::{HandleValue, MutableHandleValue};
 use js::jsapi::{Heap, JS_GetLatin1StringCharsAndLength, JSString};
 use js::jsval::StringValue;
 use js::rust::{Runtime, Trace};
-use malloc_size_of::MallocSizeOfOps;
 use num_traits::{ToPrimitive, Zero};
 use regex::Regex;
-use servo_base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf16CodeUnits};
 use style::Atom;
 use style::str::HTML_SPACE_CHARACTERS;
 use zeroize::Zeroize;
 
-use crate::trace::RootedTraceableBox;
+use crate::base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf16CodeUnits};
+use crate::malloc_size_of::MallocSizeOfOps;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 const ASCII_END: u8 = 0x7E;
 const ASCII_CAPITAL_A: u8 = 0x41;
@@ -297,7 +297,7 @@ unsafe impl Trace for DOMStringType {
     }
 }
 
-impl malloc_size_of::MallocSizeOf for DOMStringType {
+impl crate::malloc_size_of::MallocSizeOf for DOMStringType {
     fn size_of(&self, ops: &mut MallocSizeOfOps) -> usize {
         match self {
             DOMStringType::Rust(s) => s.size_of(ops),
@@ -1311,6 +1311,7 @@ impl Zeroize for DOMString {
     }
 }
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! match_domstring_ascii_inner {
     ($variant: expr, $input: expr, $ascii_literal: literal => $then: expr, $($rest:tt)*) => {
@@ -1320,7 +1321,7 @@ macro_rules! match_domstring_ascii_inner {
         } == $input.bytes() {
           $then
         } else {
-            $crate::match_domstring_ascii_inner!($variant, $input, $($rest)*)
+            $crate::script_bindings::match_domstring_ascii_inner!($variant, $input, $($rest)*)
         }
 
     };
@@ -1356,22 +1357,25 @@ pub fn is_valid_floating_point_number_string(s: &str) -> bool {
 ///
 /// The `RefCell` inside `DOMString` is borrowed for the duration of the `match`,
 /// so the string cannot be accessed again inside a `match` arm.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! match_domstring_ascii {
     ($input:expr, $($tail:tt)*) => {
         {
-            use $crate::domstring::EncodedBytes;
+            use $crate::script_bindings::domstring::EncodedBytes;
             use js::context::NoGC;
 
             // This is safe as we compare to raw strings, meaning no GC can happen while this comparison is alive.
+            // The callers may deny `unsafe_code`; this `unsafe` is the macro's own.
+            #[allow(unsafe_code)]
             let no_gc = unsafe { NoGC::new() };
             let encoded_bytes = $input.encoded_bytes(&no_gc);
             match encoded_bytes {
                 EncodedBytes::Latin1(_) => {
-                    $crate::match_domstring_ascii_inner!(EncodedBytes::Latin1, encoded_bytes, $($tail)*)
+                    $crate::script_bindings::match_domstring_ascii_inner!(EncodedBytes::Latin1, encoded_bytes, $($tail)*)
                 }
                 EncodedBytes::Utf8(_) => {
-                    $crate::match_domstring_ascii_inner!(EncodedBytes::Utf8, encoded_bytes, $($tail)*)
+                    $crate::script_bindings::match_domstring_ascii_inner!(EncodedBytes::Utf8, encoded_bytes, $($tail)*)
                 }
 
             }
@@ -1644,7 +1648,7 @@ mod tests {
                 "bcd" => false,
                 _ => false,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
         {
             let s = from_latin1(vec![b'a', b'b', b'c', b'/']);
@@ -1653,7 +1657,7 @@ mod tests {
                 "bcd" => false,
                 _ => false,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
         {
             let s = from_latin1(vec![b'a', b'b', b'c', b'%', b'$']);
@@ -1662,7 +1666,7 @@ mod tests {
                 "abc%$" => true,
                 _ => false,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
 
         {
@@ -1672,7 +1676,7 @@ mod tests {
                 "bcd" => false,
                 _ => true,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
         {
             let s = DOMString::from("abc%$");
@@ -1681,7 +1685,7 @@ mod tests {
                 "abc%$" => true,
                 _ => false,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
         {
             let s = from_latin1(vec![b'a', b'b', b'c']);
@@ -1690,7 +1694,7 @@ mod tests {
                 "bcd" => false,
                 _ => true,
             );
-            assert_eq!(res, true);
+            assert!(res);
         }
     }
 
@@ -1854,7 +1858,7 @@ mod tests {
         const ASCII_SMALL_Z: u8 = b'z';
 
         let v1 = vec![b'a', b'a', b'a', LATIN1_PILLCROW, b'a', b'a'];
-        let s = from_latin1(v1.clone());
+        let s = from_latin1(v1);
         {
             let no_gc = unsafe { NoGC::new() };
             assert_eq!(
@@ -1871,7 +1875,7 @@ mod tests {
             );
         }
         let v2 = vec![b'a', b'a', b'a', b'a', b'z'];
-        let s = from_latin1(v2.clone());
+        let s = from_latin1(v2);
         {
             let no_gc = unsafe { NoGC::new() };
             assert_eq!(

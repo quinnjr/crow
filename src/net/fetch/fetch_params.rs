@@ -5,12 +5,13 @@
 use std::sync::{Arc, Mutex};
 
 use content_security_policy as csp;
-use net_traits::ResourceFetchTimingContainer;
-use net_traits::fetch::fetch_controller::{FetchController, FetchControllerState};
-use net_traits::request::{PreloadEntry, PreloadId, PreloadKey, Request, RequestClient};
-use net_traits::response::Response;
 use rustc_hash::FxHashMap;
 use tokio::sync::oneshot::Receiver as TokioReceiver;
+
+use crate::net_traits::ResourceFetchTimingContainer;
+use crate::net_traits::fetch::fetch_controller::{FetchController, FetchControllerState};
+use crate::net_traits::request::{PreloadEntry, PreloadId, PreloadKey, Request, RequestClient};
+use crate::net_traits::response::Response;
 
 /// <https://fetch.spec.whatwg.org/#fetch-params-preloaded-response-candidate>
 pub enum PreloadResponseCandidate {

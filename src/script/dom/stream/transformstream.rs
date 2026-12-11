@@ -5,45 +5,49 @@
 use std::cell::Cell;
 use std::ptr::{self};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{JSVal, ObjectValue, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use rustc_hash::FxHashMap;
-use script_bindings::callback::ExceptionHandling;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::structuredclone::StructuredData;
-use servo_base::id::{MessagePortId, MessagePortIndex};
-use servo_constellation_traits::TransformStreamData;
 
 use super::readablestream::CrossRealmTransformReadable;
 use super::writablestream::CrossRealmTransformWritable;
-use crate::dom::bindings::callback::RootedCallback;
-use crate::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
+use crate::base::id::{MessagePortId, MessagePortIndex};
+use crate::constellation_traits::TransformStreamData;
+use crate::script::dom::bindings::callback::RootedCallback;
+use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
     QueuingStrategy, QueuingStrategySize,
 };
-use crate::dom::bindings::codegen::Bindings::TransformStreamBinding::TransformStreamMethods;
-use crate::dom::bindings::codegen::Bindings::TransformerBinding::Transformer;
-use crate::dom::bindings::conversions::ConversionResult;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::transferable::Transferable;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageport::MessagePort;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::promisenativehandler::Callback;
-use crate::dom::readablestream::{ReadableStream, create_readable_stream};
-use crate::dom::stream::countqueuingstrategy::{extract_high_water_mark, extract_size_algorithm};
-use crate::dom::stream::transformstreamdefaultcontroller::TransformerType;
-use crate::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
-use crate::dom::stream::writablestream::create_writable_stream;
-use crate::dom::stream::writablestreamdefaultcontroller::UnderlyingSinkTypeRef;
-use crate::dom::types::{PromiseNativeHandler, TransformStreamDefaultController, WritableStream};
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::TransformStreamBinding::TransformStreamMethods;
+use crate::script::dom::bindings::codegen::Bindings::TransformerBinding::Transformer;
+use crate::script::dom::bindings::conversions::ConversionResult;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::promisenativehandler::Callback;
+use crate::script::dom::readablestream::{ReadableStream, create_readable_stream};
+use crate::script::dom::stream::countqueuingstrategy::{
+    extract_high_water_mark, extract_size_algorithm,
+};
+use crate::script::dom::stream::transformstreamdefaultcontroller::TransformerType;
+use crate::script::dom::stream::underlyingsourcecontainer::UnderlyingSourceType;
+use crate::script::dom::stream::writablestream::create_writable_stream;
+use crate::script::dom::stream::writablestreamdefaultcontroller::UnderlyingSinkTypeRef;
+use crate::script::dom::types::{
+    PromiseNativeHandler, TransformStreamDefaultController, WritableStream,
+};
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::callback::ExceptionHandling;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::structuredclone::StructuredData;
 
 impl js::gc::Rootable for TransformBackPressureChangePromiseFulfillment {}
 
@@ -940,7 +944,7 @@ impl TransformStream {
     }
 }
 
-impl TransformStreamMethods<crate::DomTypeHolder> for TransformStream {
+impl TransformStreamMethods<crate::script::DomTypeHolder> for TransformStream {
     /// <https://streams.spec.whatwg.org/#ts-constructor>
     fn Constructor(
         cx: &mut JSContext,

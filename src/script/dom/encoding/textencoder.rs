@@ -4,24 +4,24 @@
 
 use std::ptr;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::gc::CustomAutoRooterGuard;
 use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray;
 use js::typedarray::HeapUint8Array;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::trace::RootedTraceableBox;
 
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::TextEncoderBinding::{
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::TextEncoderBinding::{
     TextEncoderEncodeIntoResult, TextEncoderMethods,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::trace::RootedTraceableBox;
 
 /// <https://encoding.spec.whatwg.org/#textencoder>
 #[dom_struct]
@@ -45,7 +45,7 @@ impl TextEncoder {
     }
 }
 
-impl TextEncoderMethods<crate::DomTypeHolder> for TextEncoder {
+impl TextEncoderMethods<crate::script::DomTypeHolder> for TextEncoder {
     /// <https://encoding.spec.whatwg.org/#dom-textencoder>
     fn Constructor(
         cx: &mut JSContext,

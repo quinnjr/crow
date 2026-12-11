@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 
-use crate::request::RequestId;
-use crate::{CoreResourceThread, cancel_and_forget_async_fetch, cancel_async_fetch};
+use crate::net_traits::request::RequestId;
+use crate::net_traits::{CoreResourceThread, cancel_and_forget_async_fetch, cancel_async_fetch};
 
 /// <https://fetch.spec.whatwg.org/#fetch-controller-state>
 #[derive(Default, MallocSizeOf, PartialEq)]

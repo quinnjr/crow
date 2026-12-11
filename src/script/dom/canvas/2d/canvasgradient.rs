@@ -4,21 +4,21 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_canvas_traits::canvas::{
-    CanvasGradientStop, FillOrStrokeStyle, LinearGradientStyle, RadialGradientStyle,
-};
 
 use super::canvas_state::parse_color;
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasGradientMethods;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::canvas_traits::canvas::{
+    CanvasGradientStop, FillOrStrokeStyle, LinearGradientStyle, RadialGradientStyle,
+};
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasGradientMethods;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#canvasgradient>
 #[dom_struct]
@@ -53,7 +53,7 @@ impl CanvasGradient {
     }
 }
 
-impl CanvasGradientMethods<crate::DomTypeHolder> for CanvasGradient {
+impl CanvasGradientMethods<crate::script::DomTypeHolder> for CanvasGradient {
     /// <https://html.spec.whatwg.org/multipage/#dom-canvasgradient-addcolorstop>
     fn AddColorStop(
         &self,

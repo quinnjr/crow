@@ -4,16 +4,16 @@
 
 use app_units::Au;
 use js::context::JSContext;
-use servo_config::pref;
 use style::attr::parse_integer;
 use style::values::computed::CSSPixelLength;
 use style::values::specified::FontSize;
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::execcommand::basecommand::CommandName;
-use crate::dom::selection::Selection;
+use crate::config::pref;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::execcommand::basecommand::CommandName;
+use crate::script::dom::selection::Selection;
 
 /// <https://w3c.github.io/editing/docs/execCommand/#legacy-font-size-for>
 pub(crate) fn legacy_font_size_for(pixel_size: f32, document: &Document) -> DOMString {

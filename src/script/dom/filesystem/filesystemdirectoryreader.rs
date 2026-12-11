@@ -4,22 +4,22 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::FileSystemDirectoryReaderBinding::{
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::FileSystemDirectoryReaderBinding::{
     FileSystemDirectoryReaderMethods, FileSystemEntriesCallback,
 };
-use crate::dom::bindings::codegen::Bindings::FileSystemEntryBinding::ErrorCallback;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::domexception::{DOMErrorName, DOMException};
-use crate::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::FileSystemEntryBinding::ErrorCallback;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::domexception::{DOMErrorName, DOMException};
+use crate::script::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// Maximum number of entries returned by a single `readEntries()` call,
 /// matching Chromium's limit.
@@ -85,7 +85,7 @@ impl FileSystemDirectoryReader {
     }
 }
 
-impl FileSystemDirectoryReaderMethods<crate::DomTypeHolder> for FileSystemDirectoryReader {
+impl FileSystemDirectoryReaderMethods<crate::script::DomTypeHolder> for FileSystemDirectoryReader {
     /// <https://wicg.github.io/entries-api/#dom-filesystemdirectoryreader-readentries>
     fn ReadEntries(
         &self,

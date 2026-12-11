@@ -9,7 +9,7 @@ use std::ptr::NonNull;
 use std::rc::Rc;
 use std::{mem, ptr};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, Prefix, ns};
 use js::context::JSContext;
 use js::conversions::{FromJSValConvertible, ToJSValConvertible};
@@ -20,47 +20,49 @@ use js::realm::{AutoRealm, CurrentRealm};
 use js::rust::wrappers2::{Construct1, SameValue};
 use js::rust::{HandleObject, MutableHandleValue};
 use rustc_hash::{FxBuildHasher, FxHashSet};
-use script_bindings::callback::HasCallbackHolder;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::js::JS_GetProperty;
-use script_bindings::reflector::{DomObject, Reflector, reflect_dom_object_with_proto};
-use script_bindings::settings_stack::{run_a_callback, run_a_script};
 use style::attr::AttrValue;
 
-use crate::DomTypeHolder;
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::CustomElementRegistryBinding::{
+use crate::script::DomTypeHolder;
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::CustomElementRegistryBinding::{
     CustomElementConstructor, CustomElementRegistryMethods, ElementDefinitionOptions,
 };
-use crate::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::FunctionBinding::Function;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::conversions::{ConversionResult, StringificationBehavior, get_property};
-use crate::dom::bindings::domname::is_valid_element_local_name;
-use crate::dom::bindings::error::{
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::conversions::{
+    ConversionResult, StringificationBehavior, get_property,
+};
+use crate::script::dom::bindings::domname::is_valid_element_local_name;
+use crate::script::dom::bindings::error::{
     Error, ErrorResult, Fallible, report_pending_exception, throw_dom_exception,
 };
-use crate::dom::bindings::inheritance::{Castable, DocumentFragmentTypeId, NodeTypeId};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{AsHandleValue, Dom, DomRoot, UnrootedDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::document::Document;
-use crate::dom::domexception::{DOMErrorName, DOMException};
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{FormControl, HTMLFormElement};
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::promise::Promise;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::window::Window;
-use crate::dom::{RootedPromise, TracedPromise};
-use crate::event_loop::script_thread::ScriptThread;
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::CustomElementReactionMicrotask;
+use crate::script::dom::bindings::inheritance::{Castable, DocumentFragmentTypeId, NodeTypeId};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{AsHandleValue, Dom, DomRoot, UnrootedDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::document::Document;
+use crate::script::dom::domexception::{DOMErrorName, DOMException};
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{FormControl, HTMLFormElement};
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::promise::Promise;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::window::Window;
+use crate::script::dom::{RootedPromise, TracedPromise};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::CustomElementReactionMicrotask;
+use crate::script_bindings::callback::HasCallbackHolder;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::js::JS_GetProperty;
+use crate::script_bindings::reflector::{DomObject, Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::settings_stack::{run_a_callback, run_a_script};
 
 /// <https://dom.spec.whatwg.org/#concept-element-custom-element-state>
 #[derive(Clone, Copy, Default, Eq, JSTraceable, MallocSizeOf, PartialEq)]
@@ -365,7 +367,7 @@ fn get_callback(
     }
 }
 
-impl CustomElementRegistryMethods<crate::DomTypeHolder> for CustomElementRegistry {
+impl CustomElementRegistryMethods<crate::script::DomTypeHolder> for CustomElementRegistry {
     /// <https://html.spec.whatwg.org/multipage/#dom-customelementregistry>
     fn Constructor(
         cx: &mut JSContext,

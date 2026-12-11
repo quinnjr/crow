@@ -8,70 +8,70 @@ use std::f64::consts::{FRAC_PI_2, PI};
 use std::rc::Rc;
 use std::{mem, ptr};
 
-use script_bindings::reflector::reflect_weak_referenceable_dom_object;
-use dom_struct::dom_struct;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use euclid::{RigidTransform3D, Transform3D, Vector3D};
 use js::jsapi::JSObject;
 use js::rust::MutableHandleValue;
 use js::typedarray::HeapFloat32Array;
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use rustc_hash::FxBuildHasher;
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::trace::RootedTraceableBox;
-use servo_base::cross_process_instant::CrossProcessInstant;
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::base::cross_process_instant::CrossProcessInstant;
 use stylo_atoms::Atom;
-use webxr_api::{
-    self, ApiSpace, ContextId as WebXRContextId, Display, EntityTypes, EnvironmentBlendMode,
+use crate::webxr_api::{
+    ApiSpace, ContextId as WebXRContextId, Display, EntityTypes, EnvironmentBlendMode,
     Event as XREvent, Frame, FrameUpdateEvent, HitTestId, HitTestSource, InputFrame, InputId, Ray,
     SelectEvent, SelectKind, Session, SessionId, View, Viewer, Visibility, util,
 };
 
-use crate::conversions::Convert;
-use crate::canvas_context::CanvasContext;
-use crate::dom::{RootedPromise, TracedPromise};
-use crate::dom::bindings::trace::HashMapTracedValues;
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::callback::ExceptionHandling;
-use script_bindings::cell::DomRefCell;
-use crate::dom::bindings::codegen::Bindings::NavigatorBinding::Navigator_Binding::NavigatorMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::codegen::Bindings::XRHitTestSourceBinding::{
+use crate::script::conversions::Convert;
+use crate::script::canvas_context::CanvasContext;
+use crate::script::dom::{RootedPromise, TracedPromise};
+use crate::script::dom::bindings::trace::HashMapTracedValues;
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::Navigator_Binding::NavigatorMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::XRHitTestSourceBinding::{
     XRHitTestOptionsInit, XRHitTestTrackableType,
 };
-use crate::dom::bindings::codegen::Bindings::XRInputSourceArrayBinding::XRInputSourceArray_Binding::XRInputSourceArrayMethods;
-use crate::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::XRReferenceSpaceType;
-use crate::dom::bindings::codegen::Bindings::XRRenderStateBinding::{
+use crate::script::dom::bindings::codegen::Bindings::XRInputSourceArrayBinding::XRInputSourceArray_Binding::XRInputSourceArrayMethods;
+use crate::script::dom::bindings::codegen::Bindings::XRReferenceSpaceBinding::XRReferenceSpaceType;
+use crate::script::dom::bindings::codegen::Bindings::XRRenderStateBinding::{
     XRRenderStateInit, XRRenderStateMethods,
 };
-use crate::dom::bindings::codegen::Bindings::XRSessionBinding::{
+use crate::script::dom::bindings::codegen::Bindings::XRSessionBinding::{
     XREnvironmentBlendMode, XRFrameRequestCallback, XRInteractionMode, XRSessionMethods,
     XRVisibilityState,
 };
-use crate::dom::bindings::codegen::Bindings::XRSystemBinding::XRSessionMode;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::{DomGlobal};
-use crate::dom::bindings::root::{Dom, DomRoot, MutDom, MutNullableDom};
-use crate::dom::bindings::utils::to_frozen_array;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::promise::Promise;
-use crate::dom::window::Window;
-use crate::dom::xrboundedreferencespace::XRBoundedReferenceSpace;
-use crate::dom::xrframe::XRFrame;
-use crate::dom::xrhittestsource::XRHitTestSource;
-use crate::dom::xrinputsourcearray::XRInputSourceArray;
-use crate::dom::xrinputsourceevent::XRInputSourceEvent;
-use crate::dom::xrreferencespace::XRReferenceSpace;
-use crate::dom::xrreferencespaceevent::XRReferenceSpaceEvent;
-use crate::dom::xrrenderstate::XRRenderState;
-use crate::dom::xrrigidtransform::XRRigidTransform;
-use crate::dom::xrsessionevent::XRSessionEvent;
-use crate::dom::xrspace::XRSpace;
+use crate::script::dom::bindings::codegen::Bindings::XRSystemBinding::XRSessionMode;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::{DomGlobal};
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutDom, MutNullableDom};
+use crate::script::dom::bindings::utils::to_frozen_array;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrboundedreferencespace::XRBoundedReferenceSpace;
+use crate::script::dom::xrframe::XRFrame;
+use crate::script::dom::xrhittestsource::XRHitTestSource;
+use crate::script::dom::xrinputsourcearray::XRInputSourceArray;
+use crate::script::dom::xrinputsourceevent::XRInputSourceEvent;
+use crate::script::dom::xrreferencespace::XRReferenceSpace;
+use crate::script::dom::xrreferencespaceevent::XRReferenceSpaceEvent;
+use crate::script::dom::xrrenderstate::XRRenderState;
+use crate::script::dom::xrrigidtransform::XRRigidTransform;
+use crate::script::dom::xrsessionevent::XRSessionEvent;
+use crate::script::dom::xrspace::XRSpace;
 
 #[dom_struct]
 pub(crate) struct XRSession {
@@ -385,11 +385,11 @@ impl XRSession {
                     .iter()
                     .filter(|space| {
                         let base = match space.ty() {
-                            XRReferenceSpaceType::Local => webxr_api::BaseSpace::Local,
-                            XRReferenceSpaceType::Viewer => webxr_api::BaseSpace::Viewer,
-                            XRReferenceSpaceType::Local_floor => webxr_api::BaseSpace::Floor,
+                            XRReferenceSpaceType::Local => crate::webxr_api::BaseSpace::Local,
+                            XRReferenceSpaceType::Viewer => crate::webxr_api::BaseSpace::Viewer,
+                            XRReferenceSpaceType::Local_floor => crate::webxr_api::BaseSpace::Floor,
                             XRReferenceSpaceType::Bounded_floor => {
-                                webxr_api::BaseSpace::BoundedFloor
+                                crate::webxr_api::BaseSpace::BoundedFloor
                             },
                             _ => panic!("unsupported reference space found"),
                         };
@@ -624,7 +624,7 @@ impl XRSession {
     }
 }
 
-impl XRSessionMethods<crate::DomTypeHolder> for XRSession {
+impl XRSessionMethods<crate::script::DomTypeHolder> for XRSession {
     // https://immersive-web.github.io/webxr/#eventdef-xrsession-end
     event_handler!(end, GetOnend, SetOnend);
 
@@ -1090,14 +1090,14 @@ impl XRSessionMethods<crate::DomTypeHolder> for XRSession {
 }
 
 // The pose of an object in native-space. Should never be exposed.
-pub(crate) type ApiPose = RigidTransform3D<f32, ApiSpace, webxr_api::Native>;
+pub(crate) type ApiPose = RigidTransform3D<f32, ApiSpace, crate::webxr_api::Native>;
 // A transform between objects in some API-space
 pub(crate) type ApiRigidTransform = RigidTransform3D<f32, ApiSpace, ApiSpace>;
 
 #[derive(Clone, Copy)]
 pub(crate) struct BaseSpace;
 
-pub(crate) type BaseTransform = RigidTransform3D<f32, webxr_api::Native, BaseSpace>;
+pub(crate) type BaseTransform = RigidTransform3D<f32, crate::webxr_api::Native, BaseSpace>;
 
 pub(crate) fn cast_transform<T, U, V, W>(
     transform: RigidTransform3D<f32, T, U>,

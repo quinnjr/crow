@@ -2,28 +2,28 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::AnimationEffectBinding::{
-    AnimationEffectMethods, ComputedEffectTiming, EffectTiming, FillMode, OptionalEffectTiming,
-    PlaybackDirection,
-};
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::num::Finite;
-use script_bindings::reflector::Reflector;
-use script_bindings::root::Dom;
-use script_bindings::str::DOMString;
 use style::parser::Parse;
 use style::stylesheets::CssRuleType;
 use style::values::generics::easing::TimingKeyword;
 use style::values::specified::TimingFunction;
 use style_traits::{ParsingMode, ToCss};
 
-use crate::css::css::parser_context_for_document;
-use crate::dom::Window;
-use crate::dom::bindings::codegen::UnionTypes::UnrestrictedDoubleOrString;
+use crate::script::css::css::parser_context_for_document;
+use crate::script::dom::Window;
+use crate::script::dom::bindings::codegen::UnionTypes::UnrestrictedDoubleOrString;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::AnimationEffectBinding::{
+    AnimationEffectMethods, ComputedEffectTiming, EffectTiming, FillMode, OptionalEffectTiming,
+    PlaybackDirection,
+};
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::Reflector;
+use crate::script_bindings::root::Dom;
+use crate::script_bindings::str::DOMString;
 
 /// <https://drafts.csswg.org/web-animations-1/#animationeffect>
 #[dom_struct]
@@ -217,7 +217,7 @@ impl AnimationEffect {
     }
 }
 
-impl AnimationEffectMethods<crate::DomTypeHolder> for AnimationEffect {
+impl AnimationEffectMethods<crate::script::DomTypeHolder> for AnimationEffect {
     /// <https://drafts.csswg.org/web-animations-1/#dom-animationeffect-gettiming>
     fn GetTiming(&self) -> EffectTiming {
         // > Returns the specified timing properties for this animation effect.

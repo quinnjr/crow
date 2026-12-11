@@ -6,25 +6,25 @@ use std::cell::Cell;
 use std::fmt;
 
 use bitflags::bitflags;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::ElementInternalsBinding::ValidityStateFlags;
-use crate::dom::bindings::codegen::Bindings::ValidityStateBinding::ValidityStateMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
-use crate::dom::html::htmlformelement::FormControlElementHelpers;
-use crate::dom::node::Node;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::ElementInternalsBinding::ValidityStateFlags;
+use crate::script::dom::bindings::codegen::Bindings::ValidityStateBinding::ValidityStateMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
+use crate::script::dom::html::htmlformelement::FormControlElementHelpers;
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// <https://html.spec.whatwg.org/multipage/#validity-states>
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf)]
@@ -216,7 +216,7 @@ impl ValidityState {
     }
 }
 
-impl ValidityStateMethods<crate::DomTypeHolder> for ValidityState {
+impl ValidityStateMethods<crate::script::DomTypeHolder> for ValidityState {
     /// <https://html.spec.whatwg.org/multipage/#dom-validitystate-valuemissing>
     fn ValueMissing(&self) -> bool {
         self.invalid_flags()

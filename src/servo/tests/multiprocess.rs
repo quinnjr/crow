@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! Unit tests exercising Servo API functionality with multiprocess mode enabled.
 //!
 //! Since all Servo tests must run serially on the same thread, it is important
@@ -14,13 +18,15 @@ mod common;
 use std::rc::Rc;
 
 use common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
+use crow::config::{opts, prefs};
 use crow::{JSValue, WebViewBuilder, run_content_process};
-use servo_config::{opts, prefs};
 
 fn test_multiprocess_preference_observer() {
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut opts = opts::Opts::default();
-        opts.multiprocess = true;
+        let opts = opts::Opts {
+            multiprocess: true,
+            ..opts::Opts::default()
+        };
         builder.opts(opts)
     });
 

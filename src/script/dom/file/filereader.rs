@@ -7,40 +7,40 @@ use std::ptr;
 use std::rc::Rc;
 
 use base64::Engine;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{self, JSVal};
 use js::rust::HandleObject;
 use js::typedarray::ArrayBufferU8;
 use mime::{self, Mime};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::num::Finite;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
-use crate::dom::bindings::codegen::Bindings::FileReaderBinding::{
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
+use crate::script::dom::bindings::codegen::Bindings::FileReaderBinding::{
     FileReaderConstants, FileReaderMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::StringOrObject;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::RootedTraceableBox;
-use crate::dom::blob::Blob;
-use crate::dom::domexception::{DOMErrorName, DOMException};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::progressevent::ProgressEvent;
-use crate::realms::enter_auto_realm;
-use crate::tasks::task::TaskOnce;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrObject;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::RootedTraceableBox;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::domexception::{DOMErrorName, DOMException};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::progressevent::ProgressEvent;
+use crate::script::realms::enter_auto_realm;
+use crate::script::tasks::task::TaskOnce;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 pub(crate) enum FileReadingTask {
     ProcessRead(TrustedFileReader, GenerationId),
@@ -397,7 +397,7 @@ impl FileReader {
     }
 }
 
-impl FileReaderMethods<crate::DomTypeHolder> for FileReader {
+impl FileReaderMethods<crate::script::DomTypeHolder> for FileReader {
     /// <https://w3c.github.io/FileAPI/#filereaderConstrctr>
     fn Constructor(
         cx: &mut js::context::JSContext,

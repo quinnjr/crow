@@ -6,45 +6,45 @@ use std::cell::Cell;
 use std::convert::TryInto;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::dom::MutNullableDom;
-use script_bindings::root::Dom;
+use crate::script_bindings::dom::MutNullableDom;
+use crate::script_bindings::root::Dom;
 use style::str::{split_html_space_chars, str_join};
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOptionElementBinding::HTMLOptionElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLSelectElementBinding::HTMLSelectElement_Binding::HTMLSelectElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, CustomElementCreationMode, Element, ElementCreator};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::HTMLFormElement;
-use crate::dom::html::htmlscriptelement::HTMLScriptElement;
-use crate::dom::html::htmlselectelement::HTMLSelectElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{
+use crate::script::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOptionElementBinding::HTMLOptionElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLSelectElementBinding::HTMLSelectElement_Binding::HTMLSelectElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, CustomElementCreationMode, Element, ElementCreator};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::HTMLFormElement;
+use crate::script::dom::html::htmlscriptelement::HTMLScriptElement;
+use crate::script::dom::html::htmlselectelement::HTMLSelectElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
     BindContext, ChildrenMutation, CloneChildrenFlag, MoveContext, Node, NodeTraits, UnbindContext,
 };
-use crate::dom::text::Text;
-use crate::dom::types::DocumentFragment;
-use crate::dom::validation::Validatable;
-use crate::dom::validitystate::ValidationFlags;
-use crate::dom::window::Window;
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::MicrotaskRunnable;
+use crate::script::dom::text::Text;
+use crate::script::dom::types::DocumentFragment;
+use crate::script::dom::validation::Validatable;
+use crate::script::dom::validitystate::ValidationFlags;
+use crate::script::dom::window::Window;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::MicrotaskRunnable;
 
 #[dom_struct]
 pub(crate) struct HTMLOptionElement {
@@ -394,7 +394,7 @@ impl HTMLOptionElement {
     }
 }
 
-impl HTMLOptionElementMethods<crate::DomTypeHolder> for HTMLOptionElement {
+impl HTMLOptionElementMethods<crate::script::DomTypeHolder> for HTMLOptionElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-option>
     fn Option(
         cx: &mut JSContext,

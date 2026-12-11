@@ -8,11 +8,11 @@ use js::glue::{DestroyRustJSPrincipals, GetRustJSPrincipalsPrivate, JSPrincipals
 use js::jsapi::{
     JS_ReadUint32Pair, JSContext, JSPrincipals, JSStructuredCloneReader, JSStructuredCloneWriter,
 };
-use script_bindings::principals::{ServoJSPrincipals, ServoJSPrincipalsRef};
-use servo_url::MutableOrigin;
 
 use super::structuredclone::StructuredCloneTags;
-use crate::DomTypeHolder;
+use crate::script::DomTypeHolder;
+use crate::script_bindings::principals::{ServoJSPrincipals, ServoJSPrincipalsRef};
+use crate::url::MutableOrigin;
 
 #[expect(unused)]
 pub(crate) unsafe extern "C" fn destroy_servo_jsprincipal(principals: *mut JSPrincipals) {

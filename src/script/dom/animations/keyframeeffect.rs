@@ -7,8 +7,8 @@ use std::ops::ControlFlow;
 use std::ptr::NonNull;
 use std::sync::LazyLock;
 
+use crow_macros::dom_struct;
 use cssparser::Parser;
-use dom_struct::dom_struct;
 use js::context::JSContext;
 use js::conversions::{
     ConversionResult, FromJSValConvertible, ToJSValConvertible, jsstr_to_string,
@@ -20,22 +20,6 @@ use js::rust::{
     ForOfIterationFailure, HandleObject, IdVector, IntoHandle, IntoMutableHandle, for_of,
 };
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::KeyframeEffectBinding::{
-    BaseKeyframe, CompositeOperationOrAuto,
-};
-use script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
-use script_bindings::codegen::GenericUnionTypes::UnrestrictedDoubleOrKeyframeEffectOptions;
-use script_bindings::conversions::StringificationBehavior;
-use script_bindings::error::{Error, Fallible};
-use script_bindings::inheritance::Castable;
-use script_bindings::js::{
-    GetPropertyKeys, JS_DefineProperty, JS_IdToValue, JS_NewObject, PropertyFlags,
-};
-use script_bindings::num::Finite;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
 use style::parser::ParserContext;
 use style::properties::generated::PropertyDeclaration;
 use style::properties::{
@@ -45,15 +29,31 @@ use style::properties::{
 use style::stylesheets::CssRuleType;
 use style_traits::{CssWriter, ParsingMode, ToCss};
 
-use crate::css::css::parser_context_for_document;
-use crate::dom::Document;
-use crate::dom::animationeffect::AnimationEffect;
-use crate::dom::bindings::codegen::Bindings::KeyframeEffectBinding::{
+use crate::script::css::css::parser_context_for_document;
+use crate::script::dom::Document;
+use crate::script::dom::animationeffect::AnimationEffect;
+use crate::script::dom::bindings::codegen::Bindings::KeyframeEffectBinding::{
     BaseComputedKeyframe, KeyframeEffectMethods,
 };
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::element::Element;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::element::Element;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::KeyframeEffectBinding::{
+    BaseKeyframe, CompositeOperationOrAuto,
+};
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::WindowMethods;
+use crate::script_bindings::codegen::GenericUnionTypes::UnrestrictedDoubleOrKeyframeEffectOptions;
+use crate::script_bindings::conversions::StringificationBehavior;
+use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::js::{
+    GetPropertyKeys, JS_DefineProperty, JS_IdToValue, JS_NewObject, PropertyFlags,
+};
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
 
 /// <https://drafts.csswg.org/web-animations-1/#keyframeeffect>
 #[dom_struct]
@@ -94,7 +94,7 @@ impl KeyframeEffect {
     }
 }
 
-impl KeyframeEffectMethods<crate::DomTypeHolder> for KeyframeEffect {
+impl KeyframeEffectMethods<crate::script::DomTypeHolder> for KeyframeEffect {
     /// <https://drafts.csswg.org/web-animations-1/#dom-keyframeeffect-keyframeeffect>
     fn Constructor(
         cx: &mut JSContext,

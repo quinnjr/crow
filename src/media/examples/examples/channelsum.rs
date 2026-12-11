@@ -2,19 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-extern crate servo_media;
-extern crate servo_media_auto;
-
 use std::sync::Arc;
 use std::{thread, time};
 
-use servo_media::audio::audio_node::{
+use crow::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use servo_media::audio::channel_node::ChannelNodeOptions;
-use servo_media::audio::gain_node::GainNodeOptions;
-use servo_media::audio::oscillator_node::OscillatorNodeOptions;
-use servo_media::{ClientContextId, ServoMedia};
+use crow::media::audio::channel_node::ChannelNodeOptions;
+use crow::media::audio::gain_node::GainNodeOptions;
+use crow::media::audio::oscillator_node::OscillatorNodeOptions;
+use crow::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context = servo_media
@@ -39,10 +36,9 @@ fn run_example(servo_media: Arc<ServoMedia>) {
     let osc3 = context
         .create_node(AudioNodeInit::OscillatorNode(options), Default::default())
         .expect("Failed to create oscillator node");
-    let mut options = GainNodeOptions::default();
-    options.gain = 0.7;
+    let options = GainNodeOptions { gain: 0.7 };
     let gain = context
-        .create_node(AudioNodeInit::GainNode(options.clone()), Default::default())
+        .create_node(AudioNodeInit::GainNode(options), Default::default())
         .expect("Failed to create gain node");
 
     let options = ChannelNodeOptions { channels: 2 };
@@ -80,7 +76,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<servo_media_auto::Backend>();
+    ServoMedia::init::<crow::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

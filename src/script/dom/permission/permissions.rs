@@ -2,37 +2,37 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-use embedder_traits::{self, AllowOrDeny, EmbedderMsg, PermissionFeature, WakeLockType};
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ConversionResult;
 use js::jsapi::JSObject;
 use js::jsval::{ObjectValue, UndefinedValue};
 use js::realm::CurrentRealm;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel;
-use servo_base::generic_channel::GenericCallback;
-use servo_config::pref;
 
-use crate::conversions::Convert;
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
+use crate::base::generic_channel;
+use crate::base::generic_channel::GenericCallback;
+use crate::config::pref;
+use crate::embedder_traits::{AllowOrDeny, EmbedderMsg, PermissionFeature, WakeLockType};
+use crate::script::conversions::Convert;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
     PermissionDescriptor, PermissionName, PermissionState, PermissionStatusMethods,
 };
-use crate::dom::bindings::codegen::Bindings::PermissionsBinding::PermissionsMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::codegen::Bindings::PermissionsBinding::PermissionsMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::Window_Binding::WindowMethods;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
 #[cfg(feature = "bluetooth")]
-use crate::dom::bluetooth::Bluetooth;
+use crate::script::dom::bluetooth::Bluetooth;
 #[cfg(feature = "bluetooth")]
-use crate::dom::bluetoothpermissionresult::BluetoothPermissionResult;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::permissionstatus::PermissionStatus;
-use crate::dom::promise::Promise;
-use crate::dom::window::Window;
+use crate::script::dom::bluetoothpermissionresult::BluetoothPermissionResult;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::permissionstatus::PermissionStatus;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::window::Window;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 pub(crate) trait PermissionAlgorithm {
     type Descriptor;
@@ -197,7 +197,7 @@ impl Permissions {
 }
 
 // Currently these methods use Raw *mut JSObject which is potentially dangerous. We root this object immediately in `self.manipulate`.
-impl PermissionsMethods<crate::DomTypeHolder> for Permissions {
+impl PermissionsMethods<crate::script::DomTypeHolder> for Permissions {
     /// <https://w3c.github.io/permissions/#dom-permissions-query>
     fn Query(&self, cx: &mut CurrentRealm, permission_desc: *mut JSObject) -> RootedPromise {
         self.manipulate(cx, Operation::Query, permission_desc, None)

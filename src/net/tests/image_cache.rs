@@ -7,24 +7,24 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use embedder_traits::resources::ResourceBytes;
-use malloc_size_of_derive::MallocSizeOf;
-use net::image_cache::ImageCacheFactoryImpl;
-use net_traits::image_cache::{
+// For dummy Font Resolver
+use crow::base::id::{PipelineId, TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use crow::embedder_traits::resources::ResourceBytes;
+use crow::net::image_cache::ImageCacheFactoryImpl;
+use crow::net_traits::image_cache::{
     FontResolver, ImageCache, ImageCacheFactory, ImageCacheResponseMessage, ImageCacheResult,
     ImageLoadListener, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
     PendingImageResponse, RasterizationResult, SvgFontFace, SvgFontRequest,
 };
-use net_traits::request::RequestId;
-use net_traits::{
+use crow::net_traits::request::RequestId;
+use crow::net_traits::{
     FetchMetadata, FetchResponseMsg, FilteredMetadata, Metadata, NetworkError, ResourceFetchTiming,
     ResourceTimingType,
 };
-use paint_api::{CrossProcessPaintApi, PaintMessage};
-use pixels::{ImageMetadata, PixelFormat, RasterImage};
-// For dummy Font Resolver
-use servo_base::id::{PipelineId, TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use servo_url::ServoUrl;
+use crow::paint_api::{CrossProcessPaintApi, PaintMessage};
+use crow::pixels::{ImageMetadata, PixelFormat, RasterImage};
+use crow::url::ServoUrl;
+use crow_macros::MallocSizeOf;
 use uuid::Uuid;
 use webrender_api::ImageKey;
 
@@ -364,12 +364,10 @@ fn test_image_listener_on_complete_response() {
 
     loop {
         handle_pending_key_requests(&cache, &key_receiver);
-        match receiver.recv_timeout(Duration::from_millis(10)) {
-            Ok(response) => match response {
-                ImageResponse::Loaded(..) | ImageResponse::MetadataLoaded(..) => break,
-                _ => {},
-            },
-            Err(_) => {},
+        if let Ok(ImageResponse::Loaded(..) | ImageResponse::MetadataLoaded(..)) =
+            receiver.recv_timeout(Duration::from_millis(10))
+        {
+            break;
         }
     }
 }
@@ -591,7 +589,7 @@ fn test_svg_rasterization() {
             continue;
         };
 
-        let net_traits::image_cache::Image::Vector(vec_img) = image else {
+        let crow::net_traits::image_cache::Image::Vector(vec_img) = image else {
             panic!("Expected vector image");
         };
         break vec_img;
@@ -643,7 +641,7 @@ fn test_rasterization_listener() {
             continue;
         };
 
-        let net_traits::image_cache::Image::Vector(vec_img) = image else {
+        let crow::net_traits::image_cache::Image::Vector(vec_img) = image else {
             panic!("Expected vector image");
         };
         break vec_img;
@@ -712,7 +710,7 @@ fn test_svg_rasterization_do_not_double_rasterize() {
             continue;
         };
 
-        let net_traits::image_cache::Image::Vector(vec_img) = image else {
+        let crow::net_traits::image_cache::Image::Vector(vec_img) = image else {
             panic!("Expected vector image");
         };
         break vec_img;
@@ -771,7 +769,7 @@ fn test_svg_rasterize_zero_size_fallback() {
             continue;
         };
 
-        let net_traits::image_cache::Image::Vector(vec_img) = image else {
+        let crow::net_traits::image_cache::Image::Vector(vec_img) = image else {
             panic!("Expected vector image");
         };
         break vec_img;
@@ -794,7 +792,11 @@ fn test_svg_rasterize_zero_size_fallback() {
     ));
 
     assert!(matches!(
-        cache.rasterize_vector_image(net_traits::image_cache::PendingImageId(99999), size, None),
+        cache.rasterize_vector_image(
+            crow::net_traits::image_cache::PendingImageId(99999),
+            size,
+            None
+        ),
         RasterizationResult::InvalidSvgParameters
     ));
 }
@@ -842,7 +844,7 @@ fn load_svg(
 ) -> (
     Arc<dyn ImageCache>,
     Receiver<PipelineId>,
-    net_traits::image_cache::VectorImage,
+    crow::net_traits::image_cache::VectorImage,
 ) {
     let (cache, key_receiver) = create_test_image_cache_with_fonts(font_resolver);
     let url = ServoUrl::parse("http://example.com/image.svg").unwrap();
@@ -874,7 +876,7 @@ fn load_svg(
         handle_pending_key_requests(&cache, &key_receiver);
         std::thread::sleep(std::time::Duration::from_millis(10));
         if let ImageCacheResult::Available(ImageOrMetadataAvailable::ImageAvailable {
-            image: net_traits::image_cache::Image::Vector(vector_image),
+            image: crow::net_traits::image_cache::Image::Vector(vector_image),
             ..
         }) = cache.get_cached_image_status(url.clone(), &origin, None)
         {
@@ -1072,7 +1074,12 @@ fn test_svg_text_uses_resolved_fonts() {
     );
 
     assert!(
-        image.bytes.chunks_exact(4).any(|pixel| pixel[3] > 0),
+        image
+            .bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|pixel| pixel[3] > 0),
         "the text was drawn"
     );
     // Each distinct request is resolved once.

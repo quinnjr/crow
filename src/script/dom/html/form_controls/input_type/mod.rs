@@ -2,64 +2,64 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use bitflags::bitflags;
-use embedder_traits::InputMethodType;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use script_bindings::domstring::DOMString;
-use script_bindings::root::DomRoot;
 use stylo_atoms::{Atom, atom};
 use time::OffsetDateTime;
 
-use crate::dom::element::AttributeMutation;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::filelist::FileList;
-use crate::dom::html::form_controls::htmlinputelement::{
+use crate::embedder_traits::InputMethodType;
+use crate::script::dom::element::AttributeMutation;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::filelist::FileList;
+use crate::script::dom::html::form_controls::htmlinputelement::{
     HTMLInputElement, InputActivationState, ValueMode,
 };
-use crate::dom::html::form_controls::input_type::button_input_type::{
+use crate::script::dom::html::form_controls::input_type::button_input_type::{
     ButtonInputActivation, ButtonInputType,
 };
-use crate::dom::html::form_controls::input_type::checkbox_input_type::{
+use crate::script::dom::html::form_controls::input_type::checkbox_input_type::{
     CheckboxInputActivation, CheckboxInputType,
 };
-use crate::dom::html::form_controls::input_type::color_input_type::{
+use crate::script::dom::html::form_controls::input_type::color_input_type::{
     ColorInputActivation, ColorInputType,
 };
-use crate::dom::html::form_controls::input_type::date_input_type::DateInputType;
-use crate::dom::html::form_controls::input_type::datetime_local_input_type::DatetimeLocalInputType;
-use crate::dom::html::form_controls::input_type::email_input_type::EmailInputType;
-use crate::dom::html::form_controls::input_type::file_input_type::{
+use crate::script::dom::html::form_controls::input_type::date_input_type::DateInputType;
+use crate::script::dom::html::form_controls::input_type::datetime_local_input_type::DatetimeLocalInputType;
+use crate::script::dom::html::form_controls::input_type::email_input_type::EmailInputType;
+use crate::script::dom::html::form_controls::input_type::file_input_type::{
     FileInputActivation, FileInputType,
 };
-use crate::dom::html::form_controls::input_type::hidden_input_type::HiddenInputType;
-use crate::dom::html::form_controls::input_type::image_input_type::{
+use crate::script::dom::html::form_controls::input_type::hidden_input_type::HiddenInputType;
+use crate::script::dom::html::form_controls::input_type::image_input_type::{
     ImageInputActivation, ImageInputType,
 };
-use crate::dom::html::form_controls::input_type::month_input_type::MonthInputType;
-use crate::dom::html::form_controls::input_type::number_input_type::NumberInputType;
-use crate::dom::html::form_controls::input_type::password_input_type::PasswordInputType;
-use crate::dom::html::form_controls::input_type::radio_input_type::{
+use crate::script::dom::html::form_controls::input_type::month_input_type::MonthInputType;
+use crate::script::dom::html::form_controls::input_type::number_input_type::NumberInputType;
+use crate::script::dom::html::form_controls::input_type::password_input_type::PasswordInputType;
+use crate::script::dom::html::form_controls::input_type::radio_input_type::{
     RadioInputActivation, RadioInputType,
 };
-use crate::dom::html::form_controls::input_type::range_input_type::RangeInputType;
-use crate::dom::html::form_controls::input_type::reset_input_type::{
+use crate::script::dom::html::form_controls::input_type::range_input_type::RangeInputType;
+use crate::script::dom::html::form_controls::input_type::reset_input_type::{
     ResetInputActivation, ResetInputType,
 };
-use crate::dom::html::form_controls::input_type::search_input_type::SearchInputType;
-use crate::dom::html::form_controls::input_type::submit_input_type::{
+use crate::script::dom::html::form_controls::input_type::search_input_type::SearchInputType;
+use crate::script::dom::html::form_controls::input_type::submit_input_type::{
     SubmitInputActivation, SubmitInputType,
 };
-use crate::dom::html::form_controls::input_type::tel_input_type::TelInputType;
-use crate::dom::html::form_controls::input_type::text_input_type::TextInputType;
-use crate::dom::html::form_controls::input_type::time_input_type::TimeInputType;
-use crate::dom::html::form_controls::input_type::url_input_type::UrlInputType;
-use crate::dom::html::form_controls::input_type::week_input_type::WeekInputType;
-use crate::dom::htmlformelement::HTMLFormElement;
-use crate::dom::input_type::text_input_widget::TextInputWidget;
-use crate::dom::node::UnbindContext;
+use crate::script::dom::html::form_controls::input_type::tel_input_type::TelInputType;
+use crate::script::dom::html::form_controls::input_type::text_input_type::TextInputType;
+use crate::script::dom::html::form_controls::input_type::time_input_type::TimeInputType;
+use crate::script::dom::html::form_controls::input_type::url_input_type::UrlInputType;
+use crate::script::dom::html::form_controls::input_type::week_input_type::WeekInputType;
+use crate::script::dom::htmlformelement::HTMLFormElement;
+use crate::script::dom::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::node::UnbindContext;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::root::DomRoot;
 
 pub(crate) mod button_input_type;
 pub(crate) mod checkbox_input_type;

@@ -4,20 +4,20 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
-use servo_media::audio::audio_node::{
+use crow_macros::dom_struct;
+
+use crate::media::audio::audio_node::{
     AudioNodeMessage, AudioScheduledSourceNodeMessage, OnEndedCallback,
 };
-use servo_media::audio::graph::NodeId;
-
-use crate::dom::audio::audionode::{AudioNode, UnwrappedAudioNodeOptions};
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::bindings::codegen::Bindings::AudioScheduledSourceNodeBinding::AudioScheduledSourceNodeMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
+use crate::media::audio::graph::NodeId;
+use crate::script::dom::audio::audionode::{AudioNode, UnwrappedAudioNodeOptions};
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::bindings::codegen::Bindings::AudioScheduledSourceNodeBinding::AudioScheduledSourceNodeMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
 
 #[dom_struct]
 pub(crate) struct AudioScheduledSourceNode {
@@ -56,7 +56,7 @@ impl AudioScheduledSourceNode {
     }
 }
 
-impl AudioScheduledSourceNodeMethods<crate::DomTypeHolder> for AudioScheduledSourceNode {
+impl AudioScheduledSourceNodeMethods<crate::script::DomTypeHolder> for AudioScheduledSourceNode {
     // https://webaudio.github.io/web-audio-api/#dom-audioscheduledsourcenode-onended
     event_handler!(ended, GetOnended, SetOnended);
 

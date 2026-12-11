@@ -10,7 +10,6 @@ use std::slice::from_raw_parts;
 
 #[cfg(feature = "js_backtrace")]
 use backtrace::Backtrace;
-use embedder_traits::JavaScriptErrorInfo;
 use js::context::JSContext;
 use js::conversions::{ToJSValConvertible, jsstr_to_string};
 use js::error::{throw_range_error, throw_type_error};
@@ -25,20 +24,21 @@ use js::rust::wrappers2::{
 };
 use js::rust::{describe_scripted_caller, error_info_from_exception_stack};
 use libc::c_uint;
-#[cfg(feature = "js_backtrace")]
-use script_bindings::cell::DomRefCell;
-pub(crate) use script_bindings::error::*;
-use script_bindings::js::{JS_GetProperty, JS_IsExceptionPending, JS_SetPendingException};
-use script_bindings::root::DomRoot;
-use script_bindings::str::DOMString;
 
-use crate::dom::bindings::conversions::{
+use crate::embedder_traits::JavaScriptErrorInfo;
+use crate::script::dom::bindings::conversions::{
     ConversionResult, FromJSValConvertible, root_from_handleobject,
 };
-use crate::dom::bindings::str::USVString;
-use crate::dom::domexception::{DOMErrorName, DOMException};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::types::QuotaExceededError;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::domexception::{DOMErrorName, DOMException};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::types::QuotaExceededError;
+#[cfg(feature = "js_backtrace")]
+use crate::script_bindings::cell::DomRefCell;
+pub(crate) use crate::script_bindings::error::*;
+use crate::script_bindings::js::{JS_GetProperty, JS_IsExceptionPending, JS_SetPendingException};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::str::DOMString;
 
 #[cfg(feature = "js_backtrace")]
 thread_local! {

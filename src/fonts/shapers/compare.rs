@@ -11,7 +11,7 @@ use skrifa::Tag;
 use super::harfbuzz::HarfbuzzGlyphShapingResult;
 use super::harfrust::HarfrustGlyphShapingResult;
 use super::{GlyphShapingResult, HarfBuzzShaper, HarfRustShaper};
-use crate::{Font, ShapedText, ShapingOptions};
+use crate::fonts::{Font, ShapedText, ShapingOptions};
 
 static BUZZ_NS: AtomicU64 = AtomicU64::new(0);
 static RUST_NS: AtomicU64 = AtomicU64::new(0);

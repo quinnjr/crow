@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! Tests for how the refresh driver paces the animations of a WebView.
 mod common;
 
@@ -10,9 +14,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crow::embedder_traits::RefreshDriver;
 use crow::{InputEvent, JSValue, MouseMoveEvent, RenderingContext, WebView, WebViewBuilder};
 use dpi::PhysicalSize;
-use embedder_traits::RefreshDriver;
 use euclid::default::Size2D as UntypedSize2D;
 use image::RgbaImage;
 use surfman::{Error, Surface, SurfaceTexture};

@@ -4,17 +4,16 @@
 
 use std::cell::{Cell, RefCell};
 
-use script_bindings::cell::{DomRefCell, Ref};
-use script_bindings::weakref::WeakRef;
-use servo_canvas_traits::webgl::{
+use crate::canvas_traits::webgl::{
     ActiveAttribInfo, WebGLCommand, WebGLError, WebGLResult, WebGLVersion, WebGLVertexArrayId,
 };
-
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants2;
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants as constants;
-use crate::dom::bindings::root::{Dom, MutNullableDom};
-use crate::dom::webgl::webglbuffer::WebGLBuffer;
-use crate::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants2;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextConstants as constants;
+use crate::script::dom::bindings::root::{Dom, MutNullableDom};
+use crate::script::dom::webgl::webglbuffer::WebGLBuffer;
+use crate::script::dom::webgl::webglrenderingcontext::{Operation, WebGLRenderingContext};
+use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::weakref::WeakRef;
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

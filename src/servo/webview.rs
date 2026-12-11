@@ -7,41 +7,41 @@ use std::hash::Hash;
 use std::rc::{Rc, Weak};
 
 use accesskit::{
-    Affine as AccesskitAffine, Node as AccesskitNode, NodeId, Rect as AccesskitRect, Role, Tree,
-    TreeId, TreeUpdate, Uuid as AccesskitUuid,
+    Affine as AccesskitAffine, Node as AccesskitNode, NodeId, Rect as AccesskitRect, Role, TreeId,
+    TreeInfo, TreeUpdate, Uuid as AccesskitUuid,
 };
 use dpi::PhysicalSize;
-use embedder_traits::{
+use euclid::{Scale, Size2D};
+use image::RgbaImage;
+use log::debug;
+use style_traits::CSSPixel;
+use url::Url;
+use webrender_api::units::{DeviceIntRect, DevicePixel, DevicePoint, DeviceSize};
+
+use crate::base::Epoch;
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::WebViewId;
+use crate::clipboard_delegate::{ClipboardDelegate, DefaultClipboardDelegate};
+use crate::config::pref;
+use crate::constellation_traits::{
+    EmbedderToConstellationMessage, HistoryTraversalSource, SessionHistoryTraversalRequest,
+    TraversalDirection,
+};
+use crate::embedder_traits::{
     ContextMenuAction, ContextMenuItem, Cursor, EmbedderControlId, EmbedderControlRequest, Image,
     InputEvent, InputEventAndId, InputEventId, JSValue, JavaScriptEvaluationError, LoadStatus,
     MediaSessionActionType, NewWebViewDetails, ScreenGeometry, ScreenshotCaptureError, Scroll,
     Theme, TraversalId, UrlRequest, ViewportDetails, WebViewPoint, WebViewRect,
 };
-use euclid::{Scale, Size2D};
-use image::RgbaImage;
-use log::debug;
-use paint_api::WebViewTrait;
-use paint_api::rendering_context::RenderingContext;
-use servo_base::Epoch;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::WebViewId;
-use servo_config::pref;
-use servo_constellation_traits::{
-    EmbedderToConstellationMessage, HistoryTraversalSource, SessionHistoryTraversalRequest,
-    TraversalDirection,
-};
-use servo_geometry::DeviceIndependentPixel;
-use servo_url::ServoUrl;
-use style_traits::CSSPixel;
-use url::Url;
-use webrender_api::units::{DeviceIntRect, DevicePixel, DevicePoint, DeviceSize};
-
-use crate::clipboard_delegate::{ClipboardDelegate, DefaultClipboardDelegate};
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{DefaultGamepadDelegate, GamepadDelegate};
 use crate::geolocation_delegate::{DefaultGeolocationDelegate, GeolocationDelegate};
+use crate::geometry::DeviceIndependentPixel;
+use crate::paint_api::WebViewTrait;
+use crate::paint_api::rendering_context::RenderingContext;
 use crate::responders::AutomaticResponder;
 use crate::servo::PendingHandledInputEvent;
+use crate::url::ServoUrl;
 use crate::webview_delegate::{
     CreateNewWebViewRequest, DefaultWebViewDelegate, TooltipControl, WebViewDelegate,
 };
@@ -1018,7 +1018,7 @@ impl WebView {
             self.clone(),
             TreeUpdate {
                 nodes: vec![(root_node_id, root_node), (graft_node_id, graft_node)],
-                tree: Some(Tree {
+                tree: Some(TreeInfo {
                     root: root_node_id,
                     toolkit_name: None,
                     toolkit_version: None,
@@ -1042,7 +1042,7 @@ impl WebView {
             self.clone(),
             TreeUpdate {
                 nodes: vec![],
-                tree: Some(Tree {
+                tree: Some(TreeInfo {
                     root: root_node_id,
                     toolkit_name: None,
                     toolkit_version: None,

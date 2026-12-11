@@ -7,43 +7,47 @@ use std::cmp::Ordering;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
 use bitflags::bitflags;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use layout_api::QueryMsg;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::text::{
+
+use crate::base::text::{
     AssumeUnder4GB, RangeAny, Utf16CodeUnits, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset,
 };
-
-use crate::dom::abstractrange::bp_position;
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::{GetRootNodeOptions, NodeMethods};
-use crate::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
-use crate::dom::bindings::codegen::Bindings::SelectionBinding::{
+use crate::layout_api::QueryMsg;
+use crate::script::dom::abstractrange::bp_position;
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
+    GetRootNodeOptions, NodeMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
+use crate::script::dom::bindings::codegen::Bindings::SelectionBinding::{
     GetComposedRangesOptions, SelectionMethods,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::comparator::compare_dom_positions;
-use crate::dom::document::Document;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::iterators::{PrePostIteration, UnrootedFollowingFlatTreeNodesTraversal};
-use crate::dom::range::Range;
-use crate::dom::selection_range::{RootedSelectionBoundary, SelectionBoundary, SelectionRange};
-use crate::dom::staticrange::StaticRange;
-use crate::dom::traversal::FlatTreeForSelectionNoGcTraversal;
-use crate::dom::types::{HTMLInputElement, HTMLTextAreaElement, ShadowRoot};
-use crate::dom::{
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::comparator::compare_dom_positions;
+use crate::script::dom::document::Document;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::iterators::{PrePostIteration, UnrootedFollowingFlatTreeNodesTraversal};
+use crate::script::dom::range::Range;
+use crate::script::dom::selection_range::{
+    RootedSelectionBoundary, SelectionBoundary, SelectionRange,
+};
+use crate::script::dom::staticrange::StaticRange;
+use crate::script::dom::traversal::FlatTreeForSelectionNoGcTraversal;
+use crate::script::dom::types::{HTMLInputElement, HTMLTextAreaElement, ShadowRoot};
+use crate::script::dom::{
     CharacterData, Element, FlatTreeParent, Node, NodeDamage, NodeFlags, NodeTraits, StartOrEnd,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 /// Used value of [`user-select`](https://drafts.csswg.org/css-ui-4/#propdef-user-select):
 /// like the computed value but excludes `auto`.
@@ -375,7 +379,7 @@ impl Selection {
         }
         // This is the case where, if `selection_for_text_node` returns a selection,
         // it is a document selection.
-        servo_config::pref!(dom_exec_command_enabled) &&
+        crate::config::pref!(dom_exec_command_enabled) &&
             range.collapsed() &&
             self.document
                 .focus_handler()
@@ -829,7 +833,7 @@ impl Selection {
     }
 }
 
-impl SelectionMethods<crate::DomTypeHolder> for Selection {
+impl SelectionMethods<crate::script::DomTypeHolder> for Selection {
     /// <https://w3c.github.io/selection-api/#dom-selection-anchornode>
     fn GetAnchorNode(&self, cx: &mut JSContext) -> Option<DomRoot<Node>> {
         // > The attribute must return the anchor node of this, or null if the anchor is

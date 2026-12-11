@@ -4,7 +4,7 @@
 
 use std::marker::PhantomData;
 
-use script_bindings::DomTypes;
+use crate::script_bindings::DomTypes;
 
 pub struct GPUMapMode<D: DomTypes> {
     phantom: PhantomData<D>,

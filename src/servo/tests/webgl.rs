@@ -2,13 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! WebGL object lifetime tests.
 mod common;
 
 use std::rc::Rc;
 
+use crow::config::prefs::Preferences;
 use crow::{JSValue, WebViewBuilder};
-use servo_config::prefs::Preferences;
 use url::Url;
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
@@ -104,17 +108,18 @@ const CREATE_SCENES: &str = r#"
 /// the script thread aborts this test process.
 #[test]
 fn test_vertex_array_objects_and_buffers_collected_together() {
-    assert!(
-        cfg!(feature = "webgl"),
-        "Build this test with the `webgl` feature, or getContext() always returns null",
-    );
+    if !cfg!(feature = "webgl") {
+        panic!("Build this test with the `webgl` feature, or getContext() always returns null");
+    }
 
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut preferences = Preferences::default();
-        preferences.network_http_proxy_uri = String::new();
-        preferences.network_https_proxy_uri = String::new();
-        preferences.dom_webgl2_enabled = true;
-        preferences.dom_testutils_enabled = true;
+        let preferences = Preferences {
+            network_http_proxy_uri: String::new(),
+            network_https_proxy_uri: String::new(),
+            dom_webgl2_enabled: true,
+            dom_testutils_enabled: true,
+            ..Preferences::default()
+        };
         builder.preferences(preferences)
     });
 

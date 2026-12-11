@@ -4,22 +4,22 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
-use crate::dom::abstractrange::AbstractRange;
-use crate::dom::bindings::codegen::Bindings::StaticRangeBinding::{
+use crate::script::dom::abstractrange::AbstractRange;
+use crate::script::dom::bindings::codegen::Bindings::StaticRangeBinding::{
     StaticRangeInit, StaticRangeMethods,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::NodeTypeId;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::document::Document;
-use crate::dom::node::Node;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::NodeTypeId;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::document::Document;
+use crate::script::dom::node::Node;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct StaticRange {
@@ -85,7 +85,7 @@ impl StaticRange {
     }
 }
 
-impl StaticRangeMethods<crate::DomTypeHolder> for StaticRange {
+impl StaticRangeMethods<crate::script::DomTypeHolder> for StaticRange {
     /// <https://dom.spec.whatwg.org/#dom-staticrange-staticrange>
     fn Constructor(
         cx: &mut JSContext,

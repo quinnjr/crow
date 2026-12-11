@@ -19,21 +19,21 @@ use js::rust::wrappers2::{
 };
 use js::rust::{HandleId, HandleObject, HandleValue, MutableHandleId, MutableHandleValue};
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use script_bindings::js::{JS_GetPropertyById, JS_NewObject};
-use storage_traits::indexeddb::{BackendError, IndexedDBKeyRange, IndexedDBKeyType};
 
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
-use crate::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
-use crate::dom::bindings::codegen::UnionTypes::StringOrStringSequence as StrOrStringSequence;
-use crate::dom::bindings::conversions::{get_property_jsval, root_from_handlevalue};
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::define_dictionary_property;
-use crate::dom::blob::Blob;
-use crate::dom::file::File;
-use crate::dom::idbkeyrange::IDBKeyRange;
-use crate::dom::idbobjectstore::KeyPath;
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
+use crate::script::dom::bindings::codegen::Bindings::FileBinding::FileMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrStringSequence as StrOrStringSequence;
+use crate::script::dom::bindings::conversions::{get_property_jsval, root_from_handlevalue};
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::define_dictionary_property;
+use crate::script::dom::blob::Blob;
+use crate::script::dom::file::File;
+use crate::script::dom::idbkeyrange::IDBKeyRange;
+use crate::script::dom::idbobjectstore::KeyPath;
+use crate::script_bindings::js::{JS_GetPropertyById, JS_NewObject};
+use crate::storage_traits::indexeddb::{BackendError, IndexedDBKeyRange, IndexedDBKeyType};
 
 // https://www.w3.org/TR/IndexedDB-3/#convert-key-to-value
 #[expect(unsafe_code)]

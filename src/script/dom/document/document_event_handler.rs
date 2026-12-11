@@ -8,7 +8,22 @@ use std::f64::consts::PI;
 use std::mem;
 use std::time::{Duration, Instant};
 
-use embedder_traits::{
+use euclid::{Point2D, Vector2D};
+use html5ever::local_name;
+use js::context::{JSContext, NoGC};
+use keyboard_types::{
+    Code, Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey,
+};
+use rustc_hash::FxHashMap;
+use style::Atom;
+use style_traits::CSSPixel;
+use webrender_api::ExternalScrollId;
+
+use crate::config::pref;
+use crate::constellation_traits::{
+    KeyboardScroll, LoadData, NavigationHistoryBehavior, ScriptToConstellationMessage,
+};
+use crate::embedder_traits::{
     Cursor, EditingAction, EmbedderMsg, ImeEvent, InputEvent, InputEventId, InputEventOutcome,
     InputEventResult, KeyboardEvent as EmbedderKeyboardEvent, MouseButton, MouseButtonAction,
     MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, TouchEvent as EmbedderTouchEvent,
@@ -16,75 +31,66 @@ use embedder_traits::{
     WheelEvent as EmbedderWheelEvent,
 };
 #[cfg(feature = "gamepad")]
-use embedder_traits::{
+use crate::embedder_traits::{
     GamepadEvent as EmbedderGamepadEvent, GamepadSupportedHapticEffects, GamepadUpdateType,
 };
-use euclid::{Point2D, Vector2D};
-use html5ever::local_name;
-use js::context::{JSContext, NoGC};
-use keyboard_types::{
-    Code, Key, KeyState, KeyboardEvent as KeyboardTypesEvent, Modifiers, NamedKey,
-};
-use layout_api::{HitTestFlags, ScrollContainerQueryFlags, node_id_from_scroll_id};
-use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
-use script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
-use script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
+use crate::layout_api::{HitTestFlags, ScrollContainerQueryFlags, node_id_from_scroll_id};
 #[cfg(feature = "gamepad")]
-use script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingType;
-use script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLLabelElementBinding::HTMLLabelElementMethods;
-use script_bindings::codegen::GenericBindings::TouchBinding::TouchMethods;
-use script_bindings::codegen::GenericBindings::WindowBinding::{ScrollBehavior, WindowMethods};
-use script_bindings::inheritance::Castable;
-use script_bindings::num::Finite;
-use script_bindings::root::{Dom, DomRoot, DomSlice};
-use script_bindings::str::DOMString;
-use script_traits::{ConstellationInputEvent, MouseButtons};
-use servo_config::pref;
-use servo_constellation_traits::{
-    KeyboardScroll, LoadData, NavigationHistoryBehavior, ScriptToConstellationMessage,
-};
-use servo_url::ServoUrl;
-use style::Atom;
-use style_traits::CSSPixel;
-use webrender_api::ExternalScrollId;
-
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::PermissionName;
+use crate::script::dom::bindings::inheritance::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::MutNullableDom;
+use crate::script::dom::bindings::trace::NoTrace;
+use crate::script::dom::document::FireMouseEventType;
+use crate::script::dom::document::editing::editing_action_from_keyboard_event;
+use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::document::interactive_element_command::InteractiveElementCommand;
+use crate::script::dom::event::{EventBubbles, EventCancelable, EventComposed, EventFlags};
 #[cfg(feature = "gamepad")]
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::PermissionName;
-use crate::dom::bindings::inheritance::{ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::MutNullableDom;
-use crate::dom::bindings::trace::NoTrace;
-use crate::dom::document::FireMouseEventType;
-use crate::dom::document::editing::editing_action_from_keyboard_event;
-use crate::dom::document::focus::FocusableArea;
-use crate::dom::document::interactive_element_command::InteractiveElementCommand;
-use crate::dom::event::{EventBubbles, EventCancelable, EventComposed, EventFlags};
+use crate::script::dom::gamepad::gamepad::{Gamepad, contains_user_gesture};
 #[cfg(feature = "gamepad")]
-use crate::dom::gamepad::gamepad::{Gamepad, contains_user_gesture};
+use crate::script::dom::gamepad::gamepadevent::GamepadEventType;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::htmldialogelement::HTMLDialogElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::inputevent::HitTestResult;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::keyboardevent::KeyboardEvent;
+use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::{self, Node, NodeTraits};
+use crate::script::dom::pointerevent::{PointerEvent, PointerId};
 #[cfg(feature = "gamepad")]
-use crate::dom::gamepad::gamepadevent::GamepadEventType;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::htmldialogelement::HTMLDialogElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::inputevent::HitTestResult;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::keyboardevent::KeyboardEvent;
-use crate::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::{self, Node, NodeTraits};
-use crate::dom::pointerevent::{PointerEvent, PointerId};
-use crate::dom::types::{
-    Element, Event, EventTarget, GlobalScope, HTMLAnchorElement, HTMLAreaElement, HTMLImageElement,
+use crate::script::dom::types::GlobalScope;
+use crate::script::dom::types::{
+    Element, Event, EventTarget, HTMLAnchorElement, HTMLAreaElement, HTMLImageElement,
     HTMLLabelElement, MouseEvent, Touch, TouchEvent, TouchList, WheelEvent, Window,
 };
-use crate::dom::window::scrolling_box::{ScrollAxisState, ScrollRequirement, ScrollingBoxAxis};
-use crate::dom::window::windowproxy::WindowOpenType;
-use crate::drag::drag_gesture::DragGesture;
-use crate::navigation::navigate;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::window::scrolling_box::{
+    ScrollAxisState, ScrollRequirement, ScrollingBoxAxis,
+};
+use crate::script::dom::window::windowproxy::WindowOpenType;
+use crate::script::drag::drag_gesture::DragGesture;
+use crate::script::navigation::navigate;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::DocumentBinding::DocumentMethods;
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventMethods;
+#[cfg(feature = "gamepad")]
+use crate::script_bindings::codegen::GenericBindings::GamepadBinding::GamepadMappingType;
+use crate::script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLLabelElementBinding::HTMLLabelElementMethods;
+use crate::script_bindings::codegen::GenericBindings::TouchBinding::TouchMethods;
+use crate::script_bindings::codegen::GenericBindings::WindowBinding::{
+    ScrollBehavior, WindowMethods,
+};
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::root::{Dom, DomRoot, DomSlice};
+use crate::script_bindings::str::DOMString;
+use crate::script_traits::{ConstellationInputEvent, MouseButtons};
+use crate::url::ServoUrl;
 
 /// A data structure used for tracking the state of a particular mouse button's clicks.
 /// This is used to determine when to fire click events and for click counting. Click
@@ -143,9 +149,8 @@ impl MouseClickTracker {
             return;
         };
 
-        let double_click_timeout =
-            Duration::from_millis(pref!(dom_document_dblclick_timeout) as u64);
-        let double_click_distance_threshold = pref!(dom_document_dblclick_dist) as u64;
+        let double_click_timeout = Duration::from_millis(pref!(dom_document_dblclick_timeout));
+        let double_click_distance_threshold = pref!(dom_document_dblclick_dist);
 
         // Calculate distance between this click and the previous click.
         let line = point_in_frame - previous_point;
@@ -211,8 +216,8 @@ struct PendingInputEvents {
 }
 
 /// The [`DocumentEventHandler`] is a structure responsible for handling input events for
-/// the [`crate::Document`] and storing data related to event handling. It exists to
-/// decrease the size of the [`crate::Document`] structure.
+/// the [`crate::script::dom::document::Document`] and storing data related to event handling. It exists to
+/// decrease the size of the [`crate::script::dom::document::Document`] structure.
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 pub(crate) struct DocumentEventHandler {
@@ -1116,8 +1121,8 @@ impl DocumentEventHandler {
         }
 
         let mouse_event_type = match mouse_button_event.action {
-            embedder_traits::MouseButtonAction::Up => atom!("mouseup"),
-            embedder_traits::MouseButtonAction::Down => atom!("mousedown"),
+            crate::embedder_traits::MouseButtonAction::Up => atom!("mouseup"),
+            crate::embedder_traits::MouseButtonAction::Down => atom!("mousedown"),
         };
 
         let mouse_button = mouse_button_event.button;
@@ -2294,7 +2299,7 @@ impl DocumentEventHandler {
         gamepad_index: usize,
         update_type: GamepadUpdateType,
     ) {
-        use script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMethods;
+        use crate::script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMethods;
         // Step 1. Let now be the current high resolution time given
         //         gamepad's relevant global object.
         let now = *self.window.Performance(cx).Now();

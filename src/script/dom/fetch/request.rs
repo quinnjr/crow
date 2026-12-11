@@ -6,47 +6,47 @@ use std::cell::Ref;
 use std::str::FromStr;
 
 use bytes::Bytes;
+use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
-use dom_struct::dom_struct;
 use http::Method as HttpMethod;
 use http::header::{CONTENT_TYPE, HeaderValue};
 use http::method::InvalidMethod;
 use js::context::JSContext;
 use js::gc::HandleValue;
 use js::rust::HandleObject;
-use net_traits::fetch::headers::is_forbidden_method;
-use net_traits::request::{
+
+use crate::net_traits::fetch::headers::is_forbidden_method;
+use crate::net_traits::request::{
     CacheMode, CredentialsMode, Destination, Origin, RedirectMode, Referrer,
     Request as NetTraitsRequest, RequestBuilder, RequestMode as NetTraitsRequestMode,
     TraversableForUserPrompts,
 };
-use net_traits::{FetchMetadata, NetworkError, ReferrerPolicy as MsgReferrerPolicy};
-use script_bindings::cell::DomRefCell;
-use script_bindings::cformat;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use servo_url::ServoUrl;
-
-use crate::conversions::Convert;
-use crate::dom::RootedPromise;
-use crate::dom::abortsignal::AbortSignal;
-use crate::dom::bindings::codegen::Bindings::HeadersBinding::HeadersMethods;
-use crate::dom::bindings::codegen::Bindings::RequestBinding::{
+use crate::net_traits::{FetchMetadata, NetworkError, ReferrerPolicy as MsgReferrerPolicy};
+use crate::script::conversions::Convert;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::abortsignal::AbortSignal;
+use crate::script::dom::bindings::codegen::Bindings::HeadersBinding::HeadersMethods;
+use crate::script::dom::bindings::codegen::Bindings::RequestBinding::{
     ReferrerPolicy, RequestCache, RequestCredentials, RequestDestination, RequestDuplex,
     RequestInfo, RequestInit, RequestMethods, RequestMode, RequestRedirect,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{ByteString, DOMString, USVString};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::headers::{Guard, Headers};
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::fetch::body::{
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{ByteString, DOMString, USVString};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::headers::{Guard, Headers};
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::fetch::body::{
     BodyMixin, BodyType, Extractable, body_text_stream, clone_body_stream_for_dom_body,
     consume_body,
 };
-use crate::fetch::fetch::{FetchCallState, RequestWithGlobalScope};
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::fetch::fetch::{FetchCallState, RequestWithGlobalScope};
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::cformat;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct Request {
@@ -427,7 +427,7 @@ impl Request {
         }
 
         // Step 33.5 depending on how we got here
-        // Copy the headers list onto the headers of net_traits::Request
+        // Copy the headers list onto the headers of crate::net_traits::Request
         request.request.borrow_mut().headers = request.Headers(cx).get_headers_list();
 
         // Step 34. Let inputBody be input’s request’s body if input is a Request object; otherwise null.
@@ -660,7 +660,7 @@ fn includes_credentials(input: &ServoUrl) -> bool {
     !input.username().is_empty() || input.password().is_some()
 }
 
-impl RequestMethods<crate::DomTypeHolder> for Request {
+impl RequestMethods<crate::script::DomTypeHolder> for Request {
     /// <https://fetch.spec.whatwg.org/#dom-request>
     fn Constructor(
         cx: &mut js::context::JSContext,

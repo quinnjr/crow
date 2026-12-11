@@ -5,8 +5,7 @@
 use std::cell::LazyCell;
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::id::ScrollTreeNodeId;
+use crow_macros::MallocSizeOf;
 use style::values::computed::basic_shape::{BasicShape, ClipPath};
 use style::values::computed::position::Position;
 use style::values::computed::{Length, LengthPercentage};
@@ -16,8 +15,9 @@ use webrender_api::BorderRadius;
 use webrender_api::units::{LayoutPoint, LayoutRect, LayoutSideOffsets, LayoutSize};
 
 use super::{BuilderForBoxFragment, compute_margin_box_radius};
-use crate::fragment_tree::BoxFragmentWithStyle;
-use crate::geom::PhysicalPoint;
+use crate::base::id::ScrollTreeNodeId;
+use crate::layout::fragment_tree::BoxFragmentWithStyle;
+use crate::layout::geom::PhysicalPoint;
 
 /// An identifier for a clip used during StackingContextTree construction. This is a simple index in
 /// a [`ClipStore`]s vector of clips.
@@ -126,7 +126,7 @@ impl StackingContextTreeClipStore {
         }
     }
 
-    #[servo_tracing::instrument(name = "StackingContextClipStore::add_for_basic_shape", skip_all)]
+    #[crow_macros::instrument(name = "StackingContextClipStore::add_for_basic_shape", skip_all)]
     fn add_for_basic_shape(
         &mut self,
         shape: &BasicShape,

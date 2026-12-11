@@ -3,14 +3,13 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 extern crate log;
-extern crate servo_media_streams;
 extern crate uuid;
 
 use std::fmt::Display;
 use std::str::FromStr;
 
-use servo_media_streams::MediaStreamType;
-use servo_media_streams::registry::MediaStreamId;
+use crate::media_streams::MediaStreamType;
+use crate::media_streams::registry::MediaStreamId;
 
 pub mod datachannel;
 pub mod thread;

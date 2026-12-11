@@ -7,61 +7,61 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 
-use devtools_traits::{
+use crate::devtools_traits::{
     BlackboxCoverage, DebuggerValue, DevtoolScriptControlMsg, EvaluateJSReply,
     GetEnvironmentRequest, ScriptToDevtoolsControlMsg, SourceInfo,
 };
-use dom_struct::dom_struct;
-use embedder_traits::ScriptToEmbedderChan;
-use embedder_traits::resources::{self, Resource};
+use crow_macros::dom_struct;
+use crate::embedder_traits::ScriptToEmbedderChan;
+use crate::embedder_traits::resources::{self, Resource};
 use js::context::JSContext;
 use js::rust::HandleValue;
 use js::rust::wrappers2::JS_DefineDebuggerObject;
-use net_traits::ResourceThreads;
-use profile_traits::{mem, time};
-use script_bindings::callback::{RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::interfaces::HasOrigin;
-use script_bindings::reflector::DomObject;
-use servo_base::generic_channel::{GenericCallback, GenericSender, channel};
-use servo_base::id::{Index, PipelineId, PipelineNamespaceId, WorkerId};
-use servo_constellation_traits::ScriptToConstellationSender;
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
-use storage_traits::StorageThreads;
+use crate::net_traits::ResourceThreads;
+use crate::profile_traits::{mem, time};
+use crate::script_bindings::callback::{RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::script_bindings::reflector::DomObject;
+use crate::base::generic_channel::{GenericCallback, GenericSender, channel};
+use crate::base::id::{Index, PipelineId, PipelineNamespaceId, WorkerId};
+use crate::constellation_traits::ScriptToConstellationSender;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
+use crate::storage_traits::StorageThreads;
 
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::EnvironmentInfo;
-use crate::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::GetFunctionParameterNames;
-use crate::dom::bindings::codegen::Bindings::DebuggerInterruptEventBinding::{
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::EnvironmentInfo;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::GetFunctionParameterNames;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerInterruptEventBinding::{
     FrameInfo, FrameOffset, PauseReason,
 };
-use crate::dom::bindings::codegen::GenericBindings::DebuggerEvalEventBinding::EvalResult;
-use crate::dom::bindings::codegen::GenericBindings::DebuggerGetPossibleBreakpointsEventBinding::RecommendedBreakpointLocation;
-use crate::dom::bindings::codegen::GenericBindings::DebuggerGlobalScopeBinding::{
+use crate::script::dom::bindings::codegen::GenericBindings::DebuggerEvalEventBinding::EvalResult;
+use crate::script::dom::bindings::codegen::GenericBindings::DebuggerGetPossibleBreakpointsEventBinding::RecommendedBreakpointLocation;
+use crate::script::dom::bindings::codegen::GenericBindings::DebuggerGlobalScopeBinding::{
     DebuggerGlobalScopeMethods, NotifyNewSource, PipelineIdInit,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::utils::define_all_exposed_interfaces;
-use crate::dom::debugger::debuggerblackboxevent::DebuggerBlackboxEvent;
-use crate::dom::debugger::debuggerclearbreakpointevent::DebuggerClearBreakpointEvent;
-use crate::dom::debugger::debuggerframeevent::DebuggerFrameEvent;
-use crate::dom::debugger::debuggergetenvironmentevent::DebuggerGetEnvironmentEvent;
-use crate::dom::debugger::debuggerinterruptevent::DebuggerInterruptEvent;
-use crate::dom::debugger::debuggerresumeevent::DebuggerResumeEvent;
-use crate::dom::debugger::debuggersetbreakpointevent::DebuggerSetBreakpointEvent;
-use crate::dom::debugger::debuggerunblackboxevent::DebuggerUnblackboxEvent;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::types::{
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::script::dom::debugger::debuggerblackboxevent::DebuggerBlackboxEvent;
+use crate::script::dom::debugger::debuggerclearbreakpointevent::DebuggerClearBreakpointEvent;
+use crate::script::dom::debugger::debuggerframeevent::DebuggerFrameEvent;
+use crate::script::dom::debugger::debuggergetenvironmentevent::DebuggerGetEnvironmentEvent;
+use crate::script::dom::debugger::debuggerinterruptevent::DebuggerInterruptEvent;
+use crate::script::dom::debugger::debuggerresumeevent::DebuggerResumeEvent;
+use crate::script::dom::debugger::debuggersetbreakpointevent::DebuggerSetBreakpointEvent;
+use crate::script::dom::debugger::debuggerunblackboxevent::DebuggerUnblackboxEvent;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::types::{
     DebuggerAddDebuggeeEvent, DebuggerEvalEvent, DebuggerGetPossibleBreakpointsEvent, Event,
 };
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::event_loop::script_thread::with_script_thread;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::IntroductionType;
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::event_loop::script_thread::with_script_thread;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::IntroductionType;
 
 #[dom_struct]
 /// Global scope for interacting with the devtools Debugger API.
@@ -73,7 +73,7 @@ pub(crate) struct DebuggerGlobalScope {
     devtools_to_script_sender: GenericSender<DevtoolScriptControlMsg>,
     #[no_trace]
     get_possible_breakpoints_result_sender:
-        RefCell<Option<GenericSender<Vec<devtools_traits::RecommendedBreakpointLocation>>>>,
+        RefCell<Option<GenericSender<Vec<crate::devtools_traits::RecommendedBreakpointLocation>>>>,
     #[no_trace]
     eval_result_sender: RefCell<Option<GenericSender<EvaluateJSReply>>>,
     #[no_trace]
@@ -137,8 +137,11 @@ impl DebuggerGlobalScope {
             pipeline_id: debugger_pipeline_id,
             origin: MutableOrigin::new(ImmutableOrigin::new_opaque()),
         });
-        let global =
-            DebuggerGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(cx, &global.origin(), global);
+        let global = DebuggerGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
+            cx,
+            &global.origin(),
+            global,
+        );
 
         let mut realm = enter_auto_realm(cx, &*global);
         let mut realm = realm.current_realm();
@@ -228,8 +231,11 @@ impl DebuggerGlobalScope {
     ) {
         let mut realm = enter_auto_realm(cx, self);
         let cx = &mut realm;
-        let debuggee_pipeline_id =
-            crate::dom::pipelineid::PipelineId::new(cx, self.upcast(), debuggee_pipeline_id);
+        let debuggee_pipeline_id = crate::script::dom::pipelineid::PipelineId::new(
+            cx,
+            self.upcast(),
+            debuggee_pipeline_id,
+        );
         let event = DomRoot::upcast::<Event>(DebuggerAddDebuggeeEvent::new(
             cx,
             self.upcast(),
@@ -261,8 +267,11 @@ impl DebuggerGlobalScope {
         );
         let mut realm = enter_auto_realm(cx, self);
         let cx = &mut realm;
-        let debuggee_pipeline_id =
-            crate::dom::pipelineid::PipelineId::new(cx, self.upcast(), debuggee_pipeline_id);
+        let debuggee_pipeline_id = crate::script::dom::pipelineid::PipelineId::new(
+            cx,
+            self.upcast(),
+            debuggee_pipeline_id,
+        );
         let event = DomRoot::upcast::<Event>(DebuggerEvalEvent::new(
             cx,
             self.upcast(),
@@ -282,7 +291,7 @@ impl DebuggerGlobalScope {
         &self,
         cx: &mut JSContext,
         spidermonkey_id: u32,
-        result_sender: GenericSender<Vec<devtools_traits::RecommendedBreakpointLocation>>,
+        result_sender: GenericSender<Vec<crate::devtools_traits::RecommendedBreakpointLocation>>,
     ) {
         assert!(
             self.get_possible_breakpoints_result_sender
@@ -345,7 +354,8 @@ impl DebuggerGlobalScope {
         );
         let mut realm = enter_auto_realm(cx, self);
         let cx = &mut realm.current_realm();
-        let pipeline_id = crate::dom::pipelineid::PipelineId::new(cx, self.upcast(), pipeline_id);
+        let pipeline_id =
+            crate::script::dom::pipelineid::PipelineId::new(cx, self.upcast(), pipeline_id);
         let event = DomRoot::upcast::<Event>(DebuggerFrameEvent::new(
             cx,
             self.upcast(),
@@ -477,7 +487,7 @@ impl DebuggerGlobalScope {
     }
 }
 
-impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
+impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobalScope {
     // check-tidy: no specs after this line
     fn NotifyNewSource(&self, args: &NotifyNewSource) {
         let Some(devtools_chan) = self.as_global_scope().devtools_chan() else {
@@ -586,13 +596,15 @@ impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
         let _ = sender.send(
             result
                 .into_iter()
-                .map(|entry| devtools_traits::RecommendedBreakpointLocation {
-                    script_id: entry.scriptId,
-                    offset: entry.offset,
-                    line_number: entry.lineNumber,
-                    column_number: entry.columnNumber,
-                    is_step_start: entry.isStepStart,
-                })
+                .map(
+                    |entry| crate::devtools_traits::RecommendedBreakpointLocation {
+                        script_id: entry.scriptId,
+                        offset: entry.offset,
+                        line_number: entry.lineNumber,
+                        column_number: entry.columnNumber,
+                        is_step_start: entry.isStepStart,
+                    },
+                )
                 .collect(),
         );
     }
@@ -608,13 +620,13 @@ impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
             .expect("Guaranteed by Self::fire_eval()");
 
         let has_exception = result.hasException.unwrap_or(false);
-        let value = match serde_json::from_str::<devtools_traits::DebuggerValue>(
+        let value = match serde_json::from_str::<crate::devtools_traits::DebuggerValue>(
             &result.serializedValue.str(),
         ) {
             Ok(value) => value,
             Err(error) => {
                 warn!("Failed to parse serialized debugger eval value: {error}");
-                devtools_traits::DebuggerValue::StringValue(
+                crate::devtools_traits::DebuggerValue::StringValue(
                     "failed to parse eval result".to_string(),
                 )
             },
@@ -638,14 +650,15 @@ impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
         let chan = self.upcast::<GlobalScope>().devtools_chan()?;
         let (tx, rx) = channel::<String>().unwrap();
 
-        let value =
-            match serde_json::from_str::<devtools_traits::DebuggerValue>(&serialized_value.str()) {
-                Ok(value) => value,
-                Err(error) => {
-                    warn!("Failed to parse serialized debugger object value: {error}");
-                    return None;
-                },
-            };
+        let value = match serde_json::from_str::<crate::devtools_traits::DebuggerValue>(
+            &serialized_value.str(),
+        ) {
+            Ok(value) => value,
+            Err(error) => {
+                warn!("Failed to parse serialized debugger object value: {error}");
+                return None;
+            },
+        };
 
         let msg = ScriptToDevtoolsControlMsg::CreateObjectActor(tx, value);
         let _ = chan.send(msg);
@@ -664,13 +677,13 @@ impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
             index: Index::new(pipeline_id.index).expect("`pipelineId.index` must not be zero"),
         };
 
-        let frame_offset = devtools_traits::FrameOffset {
+        let frame_offset = crate::devtools_traits::FrameOffset {
             actor: frame_offset.frameActorId.clone().into(),
             column: frame_offset.column,
             line: frame_offset.line,
         };
 
-        let pause_reason = devtools_traits::PauseReason {
+        let pause_reason = crate::devtools_traits::PauseReason {
             type_: pause_reason.type_.clone().into(),
             on_next: pause_reason.onNext,
         };
@@ -699,7 +712,7 @@ impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
         let chan = self.upcast::<GlobalScope>().devtools_chan()?;
         let (tx, rx) = channel::<String>().unwrap();
 
-        let this_value = match serde_json::from_str::<devtools_traits::DebuggerValue>(
+        let this_value = match serde_json::from_str::<crate::devtools_traits::DebuggerValue>(
             &result.serializedThis.str(),
         ) {
             Ok(this_value) => this_value,
@@ -709,7 +722,7 @@ impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
             },
         };
 
-        let frame = devtools_traits::FrameInfo {
+        let frame = crate::devtools_traits::FrameInfo {
             display_name: result.displayName.clone().map(String::from),
             on_stack: result.onStack,
             oldest: result.oldest,
@@ -743,9 +756,10 @@ impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
         let chan = self.upcast::<GlobalScope>().devtools_chan()?;
         let (tx, rx) = channel::<String>().unwrap();
 
-        let binding_variables = match serde_json::from_str::<Vec<devtools_traits::PropertyDescriptor>>(
-            &environment.serializedBindings.str(),
-        ) {
+        let binding_variables = match serde_json::from_str::<
+            Vec<crate::devtools_traits::PropertyDescriptor>,
+        >(&environment.serializedBindings.str())
+        {
             Ok(binding_variables) => binding_variables,
             Err(error) => {
                 warn!("Failed to parse serialized debugger environment bindings: {error}");
@@ -764,7 +778,7 @@ impl DebuggerGlobalScopeMethods<crate::DomTypeHolder> for DebuggerGlobalScope {
             },
             None => None,
         };
-        let environment = devtools_traits::EnvironmentInfo {
+        let environment = crate::devtools_traits::EnvironmentInfo {
             type_: environment.type_.clone().map(String::from),
             scope_kind: environment.scopeKind.clone().map(String::from),
             function_display_name: environment.functionDisplayName.clone().map(String::from),

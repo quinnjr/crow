@@ -7,7 +7,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use headers::{ContentType, HeaderMapExt};
 use html5ever::{LocalName, Prefix, local_name};
@@ -15,80 +15,83 @@ use http::Method;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use mime::{self, Mime};
-use net_traits::request::Referrer;
 use rand::random;
 use rustc_hash::FxBuildHasher;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::DocumentFragmentBinding::DocumentFragmentMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::DomObject;
-use servo_constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
 use style::attr::AttrValue;
 use style::str::split_html_space_chars;
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLFormControlsCollectionBinding::HTMLFormControlsCollectionMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLFormElementBinding::HTMLFormElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
-use crate::dom::bindings::codegen::Bindings::HTMLTextAreaElementBinding::HTMLTextAreaElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::{NodeConstants, NodeMethods};
-use crate::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
-use crate::dom::bindings::codegen::Bindings::RadioNodeListBinding::RadioNodeListMethods;
-use crate::dom::bindings::codegen::UnionTypes::RadioNodeListOrElement;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::{Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomOnceCell, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::{HashMapTracedValues, NoTrace};
-use crate::dom::blob::Blob;
-use crate::dom::customelementregistry::CallbackReaction;
-use crate::dom::document::Document;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::file::File;
-use crate::dom::formdata::FormData;
-use crate::dom::formdataevent::FormDataEvent;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::InputType;
-use crate::dom::html::htmlbuttonelement::HTMLButtonElement;
-use crate::dom::html::htmlcollection::CollectionFilter;
-use crate::dom::html::htmldatalistelement::HTMLDataListElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
-use crate::dom::html::htmlformcontrolscollection::HTMLFormControlsCollection;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::htmllegendelement::HTMLLegendElement;
-use crate::dom::html::htmlobjectelement::HTMLObjectElement;
-use crate::dom::html::htmloutputelement::HTMLOutputElement;
-use crate::dom::html::htmlselectelement::HTMLSelectElement;
-use crate::dom::html::htmltextareaelement::HTMLTextAreaElement;
-use crate::dom::html::links::relations::{
+use crate::constellation_traits::{LoadData, LoadOrigin, NavigationHistoryBehavior};
+use crate::net_traits::request::Referrer;
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLFormControlsCollectionBinding::HTMLFormControlsCollectionMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLFormElementBinding::HTMLFormElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLOrSVGOrMathMLElementBinding::FocusOptions;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTextAreaElementBinding::HTMLTextAreaElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{NodeConstants, NodeMethods};
+use crate::script::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
+use crate::script::dom::bindings::codegen::Bindings::RadioNodeListBinding::RadioNodeListMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::RadioNodeListOrElement;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::{
+    Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId,
+};
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomOnceCell, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::{HashMapTracedValues, NoTrace};
+use crate::script::dom::blob::Blob;
+use crate::script::dom::customelementregistry::CallbackReaction;
+use crate::script::dom::document::Document;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::file::File;
+use crate::script::dom::formdata::FormData;
+use crate::script::dom::formdataevent::FormDataEvent;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::InputType;
+use crate::script::dom::html::htmlbuttonelement::HTMLButtonElement;
+use crate::script::dom::html::htmlcollection::CollectionFilter;
+use crate::script::dom::html::htmldatalistelement::HTMLDataListElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
+use crate::script::dom::html::htmlformcontrolscollection::HTMLFormControlsCollection;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::htmllegendelement::HTMLLegendElement;
+use crate::script::dom::html::htmlobjectelement::HTMLObjectElement;
+use crate::script::dom::html::htmloutputelement::HTMLOutputElement;
+use crate::script::dom::html::htmlselectelement::HTMLSelectElement;
+use crate::script::dom::html::htmltextareaelement::HTMLTextAreaElement;
+use crate::script::dom::html::links::relations::{
     LinkRelations, get_element_target, valid_navigable_target_name_or_keyword,
 };
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeFlags, NodeTraits, UnbindContext, VecPreOrderInsertionHelper};
-use crate::dom::nodelist::{NodeList, RadioListMode};
-use crate::dom::radionodelist::RadioNodeList;
-use crate::dom::submitevent::SubmitEvent;
-use crate::dom::types::{DocumentFragment, HTMLIFrameElement};
-use crate::dom::window::Window;
-use crate::event_loop::script_thread::ScriptThread;
-use crate::fetch::body::Extractable;
-use crate::navigation::navigate;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
+    Node, NodeFlags, NodeTraits, UnbindContext, VecPreOrderInsertionHelper,
+};
+use crate::script::dom::nodelist::{NodeList, RadioListMode};
+use crate::script::dom::radionodelist::RadioNodeList;
+use crate::script::dom::submitevent::SubmitEvent;
+use crate::script::dom::types::{DocumentFragment, HTMLIFrameElement};
+use crate::script::dom::window::Window;
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::fetch::body::Extractable;
+use crate::script::navigation::navigate;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::DocumentFragmentBinding::DocumentFragmentMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::DomObject;
 
 /// <https://html.spec.whatwg.org/multipage/#the-form-element>
 #[dom_struct]
@@ -252,7 +255,7 @@ impl HTMLFormElement {
     }
 }
 
-impl HTMLFormElementMethods<crate::DomTypeHolder> for HTMLFormElement {
+impl HTMLFormElementMethods<crate::script::DomTypeHolder> for HTMLFormElement {
     // https://html.spec.whatwg.org/multipage/#dom-form-acceptcharset
     make_getter!(AcceptCharset, "accept-charset");
 
@@ -1092,7 +1095,7 @@ impl HTMLFormElement {
 
     fn set_url_query_pairs<T>(
         &self,
-        url: &mut servo_url::ServoUrl,
+        url: &mut crate::url::ServoUrl,
         pairs: impl Iterator<Item = (T, String)>,
     ) where
         T: AsRef<str>,

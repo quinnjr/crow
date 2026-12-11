@@ -6,12 +6,12 @@ use std::fmt::Debug;
 use std::num::NonZeroU32;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crow_macros::MallocSizeOf;
 use euclid::{Rect, Size2D};
-use malloc_size_of_derive::MallocSizeOf;
 use serde::{Deserialize, Serialize};
-use servo_base::id::PainterId;
 
-use crate::{Error, Viewport, Viewports};
+use crate::base::id::PainterId;
+use crate::webxr_api::{Error, Viewport, Viewports};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Deserialize, Serialize)]
 pub struct ContextId(pub u64);

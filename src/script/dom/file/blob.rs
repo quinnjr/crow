@@ -5,37 +5,39 @@
 use std::ptr;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use encoding_rs::UTF_8;
 use js::context::{JSContext, NoGC};
 use js::jsapi::JSObject;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use js::typedarray::{ArrayBufferU8, Uint8};
-use net_traits::filemanager_thread::RelativePos;
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::{Reflector, reflect_weak_referenceable_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use servo_base::id::{BlobId, BlobIndex};
-use servo_constellation_traits::{BlobData, BlobImpl};
 use uuid::Uuid;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
-use crate::dom::bindings::codegen::Bindings::BlobBinding;
-use crate::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::base::id::{BlobId, BlobIndex};
+use crate::constellation_traits::{BlobData, BlobImpl};
+use crate::net_traits::filemanager_thread::RelativePos;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::buffer_source::{create_buffer_source, get_buffer_source_slice};
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding;
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     ArrayBufferOrArrayBufferViewOrBlobOrString, ArrayBufferViewOrArrayBuffer,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::encoding::textdecoderstream::TextDecoderStream;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::stream::readablestream::{ReadableStream, pipe_through};
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::encoding::textdecoderstream::TextDecoderStream;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::stream::readablestream::{ReadableStream, pipe_through};
+use crate::script_bindings::reflector::{
+    Reflector, reflect_weak_referenceable_dom_object_with_proto,
+};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 /// <https://w3c.github.io/FileAPI/#dfn-Blob>
 #[dom_struct]
@@ -99,7 +101,7 @@ impl Blob {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for Blob {
+impl Serializable<crate::script::DomTypeHolder> for Blob {
     type Index = BlobIndex;
     type Data = BlobImpl;
 
@@ -248,7 +250,7 @@ pub(crate) fn process_blob_parts(
     Ok(bytes)
 }
 
-impl BlobMethods<crate::DomTypeHolder> for Blob {
+impl BlobMethods<crate::script::DomTypeHolder> for Blob {
     // https://w3c.github.io/FileAPI/#constructorBlob
     #[expect(non_snake_case)]
     fn Constructor(

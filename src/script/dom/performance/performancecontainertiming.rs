@@ -2,24 +2,24 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Box2D;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 use webrender_api::units::LayoutPixel;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformanceContainerTimingBinding::PerformanceContainerTimingMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::domrectreadonly::DOMRectReadOnly;
-use crate::dom::element::Element;
-use crate::dom::globalscope::GlobalScope;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceContainerTimingBinding::PerformanceContainerTimingMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::domrectreadonly::DOMRectReadOnly;
+use crate::script::dom::element::Element;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// <https://wicg.github.io/container-timing/#sec-performance-container-timing>
 #[dom_struct]
@@ -94,7 +94,9 @@ impl PerformanceContainerTiming {
     }
 }
 
-impl PerformanceContainerTimingMethods<crate::DomTypeHolder> for PerformanceContainerTiming {
+impl PerformanceContainerTimingMethods<crate::script::DomTypeHolder>
+    for PerformanceContainerTiming
+{
     /// <https://wicg.github.io/container-timing/#dom-performancecontainertiming-identifier>
     fn Identifier(&self) -> DOMString {
         self.identifier.clone().root()

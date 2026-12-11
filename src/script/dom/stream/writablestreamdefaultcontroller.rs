@@ -6,33 +6,35 @@ use std::cell::{Cell, RefCell};
 use std::ptr;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{JSVal, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategySize;
-use crate::dom::bindings::codegen::Bindings::UnderlyingSinkBinding::{
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::QueuingStrategySize;
+use crate::script::dom::bindings::codegen::Bindings::UnderlyingSinkBinding::{
     UnderlyingSinkAbortCallback, UnderlyingSinkCloseCallback, UnderlyingSinkStartCallback,
     UnderlyingSinkWriteCallback,
 };
-use crate::dom::bindings::codegen::Bindings::WritableStreamDefaultControllerBinding::WritableStreamDefaultControllerMethods;
-use crate::dom::bindings::error::{Error, ErrorToJsval, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageport::MessagePort;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::readablestreamdefaultcontroller::{EnqueuedValue, QueueWithSizes, ValueWithSize};
-use crate::dom::stream::writablestream::WritableStream;
-use crate::dom::types::{AbortController, AbortSignal, TransformStream};
-use crate::realms::enter_auto_realm;
+use crate::script::dom::bindings::codegen::Bindings::WritableStreamDefaultControllerBinding::WritableStreamDefaultControllerMethods;
+use crate::script::dom::bindings::error::{Error, ErrorToJsval, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::readablestreamdefaultcontroller::{
+    EnqueuedValue, QueueWithSizes, ValueWithSize,
+};
+use crate::script::dom::stream::writablestream::WritableStream;
+use crate::script::dom::types::{AbortController, AbortSignal, TransformStream};
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 impl js::gc::Rootable for CloseAlgorithmFulfillmentHandler {}
 
@@ -1076,7 +1078,7 @@ impl WritableStreamDefaultController {
     }
 }
 
-impl WritableStreamDefaultControllerMethods<crate::DomTypeHolder>
+impl WritableStreamDefaultControllerMethods<crate::script::DomTypeHolder>
     for WritableStreamDefaultController
 {
     /// <https://streams.spec.whatwg.org/#ws-default-controller-error>

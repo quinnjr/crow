@@ -5,29 +5,31 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use script_bindings::cell::DomRefCell;
 use style::attr::AttrValue;
 use stylo_atoms::Atom;
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::SVGAElementBinding::SVGAElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::document::Document;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element, reflect_referrer_policy_attribute};
-use crate::dom::links::htmlhyperlinkelementutils::{HyperlinkElement, HyperlinkElementTraits};
-use crate::dom::links::relations::LinkRelations;
-use crate::dom::node::Node;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::svg::svggraphicselement::SVGGraphicsElement;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::script::dom::bindings::codegen::Bindings::SVGAElementBinding::SVGAElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::document::Document;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element, reflect_referrer_policy_attribute};
+use crate::script::dom::links::htmlhyperlinkelementutils::{
+    HyperlinkElement, HyperlinkElementTraits,
+};
+use crate::script::dom::links::relations::LinkRelations;
+use crate::script::dom::node::Node;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::svg::svggraphicselement::SVGGraphicsElement;
+use crate::script_bindings::cell::DomRefCell;
 
 #[dom_struct]
 pub(crate) struct SVGAElement {
@@ -69,7 +71,7 @@ impl SVGAElement {
     }
 }
 
-impl SVGAElementMethods<crate::DomTypeHolder> for SVGAElement {
+impl SVGAElementMethods<crate::script::DomTypeHolder> for SVGAElement {
     // https://svgwg.org/svg2-draft/linking.html#__svg__SVGAElement__rel
     make_getter!(Rel, "rel");
 

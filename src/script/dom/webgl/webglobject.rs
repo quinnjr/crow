@@ -3,17 +3,17 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 // https://www.khronos.org/registry/webgl/specs/latest/1.0/webgl.idl
-use dom_struct::dom_struct;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{AssociatedMemory, Reflector};
-use script_bindings::root::DomRoot;
-use script_bindings::weakref::WeakRef;
-use servo_canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLMsgSender};
+use crow_macros::dom_struct;
 
-use crate::dom::bindings::codegen::Bindings::WebGLObjectBinding::WebGLObjectMethods;
-use crate::dom::bindings::str::USVString;
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
-use crate::dom::webglrenderingcontext::{Operation, capture_webgl_backtrace};
+use crate::canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLMsgSender};
+use crate::script::dom::bindings::codegen::Bindings::WebGLObjectBinding::WebGLObjectMethods;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::webglrenderingcontext::{Operation, capture_webgl_backtrace};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{AssociatedMemory, Reflector};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::weakref::WeakRef;
 
 #[dom_struct]
 pub(crate) struct WebGLObject {
@@ -60,7 +60,7 @@ impl WebGLObject {
     }
 }
 
-impl WebGLObjectMethods<crate::DomTypeHolder> for WebGLObject {
+impl WebGLObjectMethods<crate::script::DomTypeHolder> for WebGLObject {
     /// <https://registry.khronos.org/webgl/specs/latest/1.0/#5.3>
     fn Label(&self) -> USVString {
         self.label.borrow().clone()

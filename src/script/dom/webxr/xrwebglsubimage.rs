@@ -2,14 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Size2D;
-use webxr_api::Viewport;
+use crate::webxr_api::Viewport;
 
-use crate::dom::bindings::codegen::Bindings::XRWebGLSubImageBinding::XRWebGLSubImage_Binding::XRWebGLSubImageMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::webgl::webgltexture::WebGLTexture;
-use crate::dom::xrsubimage::XRSubImage;
+use crate::script::dom::bindings::codegen::Bindings::XRWebGLSubImageBinding::XRWebGLSubImage_Binding::XRWebGLSubImageMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::webgl::webgltexture::WebGLTexture;
+use crate::script::dom::xrsubimage::XRSubImage;
 
 #[dom_struct]
 pub(crate) struct XRWebGLSubImage {
@@ -21,7 +21,7 @@ pub(crate) struct XRWebGLSubImage {
     size: Size2D<u32, Viewport>,
 }
 
-impl XRWebGLSubImageMethods<crate::DomTypeHolder> for XRWebGLSubImage {
+impl XRWebGLSubImageMethods<crate::script::DomTypeHolder> for XRWebGLSubImage {
     /// <https://immersive-web.github.io/layers/#dom-xrwebglsubimage-colortexture>
     fn ColorTexture(&self) -> DomRoot<WebGLTexture> {
         DomRoot::from_ref(&self.color_texture)

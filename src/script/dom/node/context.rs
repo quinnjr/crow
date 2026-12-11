@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crate::dom::Node;
+use crate::script::dom::Node;
 
 /// The context of the binding to tree of a node.
 pub(crate) struct BindContext<'a> {

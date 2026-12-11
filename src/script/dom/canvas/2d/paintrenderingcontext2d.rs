@@ -4,36 +4,36 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Scale, Size2D};
 use js::context::JSContext;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_url::ServoUrl;
 use style_traits::CSSPixel;
 use webrender_api::ImageKey;
 use webrender_api::units::DevicePixel;
 
 use super::canvas_state::CanvasState;
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::{
     CanvasFillRule, CanvasImageSource, CanvasLineCap, CanvasLineJoin,
 };
-use crate::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
-use crate::dom::bindings::codegen::Bindings::PaintRenderingContext2DBinding::PaintRenderingContext2DMethods;
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::DOMMatrix2DInit;
+use crate::script::dom::bindings::codegen::Bindings::PaintRenderingContext2DBinding::PaintRenderingContext2DMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::{
     StringOrCanvasGradientOrCanvasPattern,
     UnrestrictedDoubleOrDOMPointInitOrUnrestrictedDoubleOrDOMPointInitSequence,
 };
-use crate::dom::bindings::error::{ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::reflector::DomGlobal as _;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::canvasgradient::CanvasGradient;
-use crate::dom::canvaspattern::CanvasPattern;
-use crate::dom::dommatrix::DOMMatrix;
-use crate::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
-use crate::dom::path2d::Path2D;
+use crate::script::dom::bindings::error::{ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::reflector::DomGlobal as _;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::canvasgradient::CanvasGradient;
+use crate::script::dom::canvaspattern::CanvasPattern;
+use crate::script::dom::dommatrix::DOMMatrix;
+use crate::script::dom::paintworkletglobalscope::PaintWorkletGlobalScope;
+use crate::script::dom::path2d::Path2D;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct PaintRenderingContext2D {
@@ -106,7 +106,7 @@ impl PaintRenderingContext2D {
     }
 }
 
-impl PaintRenderingContext2DMethods<crate::DomTypeHolder> for PaintRenderingContext2D {
+impl PaintRenderingContext2DMethods<crate::script::DomTypeHolder> for PaintRenderingContext2D {
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-save>
     fn Save(&self) {
         self.canvas_state.save()

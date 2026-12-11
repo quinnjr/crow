@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-use script_bindings::domstring::TracedDOMString;
+use crow_macros::dom_struct;
 
-use crate::dom::bindings::codegen::Bindings::ProcessingInstructionBinding::ProcessingInstructionMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::node::Node;
+use crate::script::dom::bindings::codegen::Bindings::ProcessingInstructionBinding::ProcessingInstructionMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::node::Node;
+use crate::script_bindings::domstring::TracedDOMString;
 
 /// An HTML processing instruction node.
 #[dom_struct]
@@ -51,7 +51,7 @@ impl ProcessingInstruction {
     }
 }
 
-impl ProcessingInstructionMethods<crate::DomTypeHolder> for ProcessingInstruction {
+impl ProcessingInstructionMethods<crate::script::DomTypeHolder> for ProcessingInstruction {
     /// <https://dom.spec.whatwg.org/#dom-processinginstruction-target>
     fn Target(&self) -> DOMString {
         self.target.clone().root()

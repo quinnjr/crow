@@ -51,6 +51,8 @@ $CrowRustfmtArgs = @(
 $CrowTomlGlobs = @(
     '*.toml',
     '.cargo/*.toml',
+    'fuzz/*.toml',
+    'chrome/*.toml',
     'src/*/*.toml',
     'src/*/*/*.toml',
     'src/media/backends/*/*.toml',
@@ -340,7 +342,7 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
     if (-not $script:CrowHasPackage) {
         $features = $engine
     } elseif ($script:CrowPackages -contains 'crow') {
-        # A feature that already names its crate, like servo-script/foo, is
+        # A feature that already names its crate, like stylo/foo, is
         # passed as it is.
         $features = @($engine | ForEach-Object { if ($_ -like '*/*') { $_ } else { "crow/$_" } })
     } else {

@@ -5,25 +5,25 @@
 use std::cell::Cell;
 use std::str::FromStr;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::{Code, Key, Modifiers, NamedKey};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use style::Atom;
 
-use crate::dom::bindings::codegen::Bindings::KeyboardEventBinding;
-use crate::dom::bindings::codegen::Bindings::KeyboardEventBinding::KeyboardEventMethods;
-use crate::dom::bindings::codegen::Bindings::UIEventBinding::UIEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::Event;
-use crate::dom::uievent::UIEvent;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::KeyboardEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::KeyboardEventBinding::KeyboardEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::UIEventBinding::UIEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::Event;
+use crate::script::dom::uievent::UIEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct KeyboardEvent {
@@ -178,7 +178,7 @@ impl KeyboardEvent {
     }
 }
 
-impl KeyboardEventMethods<crate::DomTypeHolder> for KeyboardEvent {
+impl KeyboardEventMethods<crate::script::DomTypeHolder> for KeyboardEvent {
     /// <https://w3c.github.io/uievents/#dom-keyboardevent-keyboardevent>
     fn Constructor(
         cx: &mut JSContext,

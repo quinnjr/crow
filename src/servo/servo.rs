@@ -10,9 +10,8 @@ use std::time::Duration;
 
 use accesskit::ActionRequest;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-pub use embedder_traits::*;
 use env_logger::Builder as EnvLoggerBuilder;
-use fonts::{SystemFontService, SystemFontServiceProxy};
+use extensions::ExtensionRegistry;
 #[cfg(all(
     feature = "multiprocess",
     not(target_os = "windows"),
@@ -27,47 +26,29 @@ use fonts::{SystemFontService, SystemFontServiceProxy};
 use gaol::sandbox::{ChildSandbox, ChildSandboxMethods};
 #[cfg(feature = "multiprocess")]
 use ipc_channel::ipc::{self, IpcSender};
-use layout::LayoutFactoryImpl;
-#[cfg(feature = "multiprocess")]
-use layout_api::ScriptThreadFactory;
 use log::{Log, Metadata, Record, debug, warn};
-use media::{GlApi, NativeDisplay, WindowGLContext};
-use net::embedder::NetToEmbedderMsg;
-#[cfg(feature = "multiprocess")]
-use net::image_cache::ImageCacheFactoryImpl;
-use net::protocols::ProtocolRegistry;
-use net::resource_thread::new_resource_threads;
-#[cfg(feature = "multiprocess")]
-use net_traits::FetchThread;
-use net_traits::ResourceThreads;
-use paint::{InitialPaintState, Paint};
-pub use paint_api::rendering_context::RenderingContext;
-use paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
-use profile::{mem as profile_mem, time as profile_time};
-use profile_traits::mem::MemoryReportResult;
-#[cfg(feature = "multiprocess")]
-use profile_traits::mem::{ProfilerMsg, Reporter};
-use profile_traits::{mem, time};
+use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
-use script::JSEngineSetup;
 #[cfg(feature = "multiprocess")]
-use script::ServiceWorkerManager;
+use style::global_style_data::StyleThreadPool;
+
 #[cfg(feature = "multiprocess")]
-use servo_background_hang_monitor::HangMonitorRegister;
+use crate::background_hang_monitor::HangMonitorRegister;
 #[cfg(feature = "bluetooth")]
-use servo_base::generic_channel::GenericSender;
-use servo_base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
-pub use servo_base::id::WebViewId;
-use servo_base::id::{EMBEDDER_PIPELINE_NAMESPACE_ID, PipelineId, PipelineNamespace};
+use crate::base::generic_channel::GenericSender;
+use crate::base::generic_channel::{GenericCallback, RoutedReceiver, SendError};
+pub use crate::base::id::WebViewId;
+use crate::base::id::{EMBEDDER_PIPELINE_NAMESPACE_ID, PipelineId, PipelineNamespace};
 #[cfg(feature = "bluetooth")]
-use servo_bluetooth::BluetoothThreadFactory;
+use crate::bluetooth::BluetoothThreadFactory;
 #[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
-use servo_config::opts::{DiagnosticsLoggingOption, Opts};
-use servo_config::prefs::{PrefValue, Preferences};
-use servo_config::{opts, pref, prefs};
+use crate::bluetooth_traits::BluetoothRequest;
+use crate::clipboard_delegate::StringRequest;
+use crate::config::opts::{DiagnosticsLoggingOption, Opts};
+use crate::config::prefs::{PrefValue, Preferences};
+use crate::config::{opts, pref, prefs};
 #[cfg(feature = "multiprocess")]
-use servo_constellation::UnprivilegedContent;
+use crate::constellation::UnprivilegedContent;
 #[cfg(all(
     feature = "multiprocess",
     not(target_os = "windows"),
@@ -79,57 +60,78 @@ use servo_constellation::UnprivilegedContent;
     not(target_arch = "riscv64"),
     not(target_env = "ohos"),
 ))]
-use servo_constellation::content_process_sandbox_profile;
-use servo_constellation::{
+use crate::constellation::content_process_sandbox_profile;
+use crate::constellation::{
     Constellation, ConstellationToEmbedderMsg, FromEmbedderLogger, InitialConstellationState,
 };
 #[cfg(feature = "multiprocess")]
-use servo_constellation::{FromScriptLogger, NewScriptEventLoopProcessInfo};
-use servo_constellation_traits::EmbedderToConstellationMessage;
+use crate::constellation::{FromScriptLogger, NewScriptEventLoopProcessInfo};
+use crate::constellation_traits::EmbedderToConstellationMessage;
 #[cfg(feature = "multiprocess")]
-use servo_constellation_traits::ScriptToConstellationSender;
-use servo_geometry::{
-    DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
-};
-use servo_media::ServoMedia;
-use servo_media::player::context::GlContext;
-use servo_wakelock::DefaultWakeLockDelegate;
-use storage::new_storage_threads;
-use storage_traits::StorageThreads;
-#[cfg(feature = "multiprocess")]
-use style::global_style_data::StyleThreadPool;
-#[cfg(feature = "webxr")]
-use webxr::WebXrRegistry;
-
-use crate::clipboard_delegate::StringRequest;
+use crate::constellation_traits::ScriptToConstellationSender;
+pub use crate::embedder_traits::*;
+use crate::extension_manager::ExtensionManager;
+use crate::fonts::{SystemFontService, SystemFontServiceProxy};
 #[cfg(feature = "gamepad")]
 use crate::gamepad_delegate::{GamepadHapticEffectRequest, GamepadHapticEffectRequestType};
 use crate::geolocation_delegate::{PositionRequest, PositionWatch};
+use crate::geometry::{
+    DeviceIndependentIntRect, convert_rect_to_css_pixel, convert_size_to_css_pixel,
+};
 use crate::javascript_evaluator::JavaScriptEvaluator;
+use crate::layout::LayoutFactoryImpl;
+#[cfg(feature = "multiprocess")]
+use crate::layout_api::ScriptThreadFactory;
+use crate::media::ServoMedia;
+use crate::media::player::context::GlContext;
+use crate::media_thread::{GlApi, NativeDisplay, WindowGLContext};
+use crate::net::embedder::NetToEmbedderMsg;
+#[cfg(feature = "multiprocess")]
+use crate::net::image_cache::ImageCacheFactoryImpl;
+use crate::net::protocols::ProtocolRegistry;
+use crate::net::resource_thread::new_resource_threads;
+#[cfg(feature = "multiprocess")]
+use crate::net_traits::FetchThread;
+use crate::net_traits::ResourceThreads;
 use crate::network_manager::NetworkManager;
+use crate::paint::{InitialPaintState, Paint};
+pub use crate::paint_api::rendering_context::RenderingContext;
+use crate::paint_api::{CrossProcessPaintApi, PaintMessage, PaintProxy};
+use crate::profile::{mem as profile_mem, time as profile_time};
+use crate::profile_traits::mem::MemoryReportResult;
+#[cfg(feature = "multiprocess")]
+use crate::profile_traits::mem::{ProfilerMsg, Reporter};
+use crate::profile_traits::{mem, time};
 use crate::proxies::ConstellationProxy;
 use crate::responders::ServoErrorChannel;
+use crate::script::JSEngineSetup;
+#[cfg(feature = "multiprocess")]
+use crate::script::ServiceWorkerManager;
 use crate::servo_delegate::{DefaultServoDelegate, ServoDelegate, ServoError};
 use crate::site_data_manager::{CookieOperationResponse, SiteDataManager};
+use crate::storage::new_storage_threads;
+use crate::storage_traits::StorageThreads;
+use crate::wakelock::DefaultWakeLockDelegate;
 use crate::webview::{MINIMUM_WEBVIEW_SIZE, WebView, WebViewInner};
 use crate::webview_delegate::{
     AllowOrDenyRequest, AuthenticationRequest, BluetoothDeviceSelectionRequest, EmbedderControl,
     FilePicker, NavigationRequest, PermissionRequest, ProtocolHandlerRegistration, WebResourceLoad,
 };
+#[cfg(feature = "webxr")]
+use crate::webxr_backends::WebXrRegistry;
 
 #[cfg(all(
     feature = "media-gstreamer",
     not(any(target_os = "android", target_env = "ohos"))
 ))]
 mod media_platform {
-    use servo_media_gstreamer::GStreamerBackend;
-
     use super::ServoMedia;
+    use crate::media_gstreamer::GStreamerBackend;
 
     #[cfg(any(windows, target_os = "macos"))]
     pub fn init() {
         ServoMedia::init_with_backend(|| {
-            use servo_media::BackendInit;
+            use crate::media::BackendInit;
 
             let mut plugin_dir = std::env::current_exe().unwrap();
             plugin_dir.pop();
@@ -161,9 +163,8 @@ mod media_platform {
 
 #[cfg(target_env = "ohos")]
 mod media_platform {
-    use servo_media_ohos::OhosBackend;
-
     use super::ServoMedia;
+    use crate::media_ohos::OhosBackend;
     pub fn init() {
         ServoMedia::init::<OhosBackend>();
     }
@@ -176,7 +177,7 @@ mod media_platform {
 mod media_platform {
     use super::ServoMedia;
     pub fn init() {
-        ServoMedia::init::<servo_media_dummy::DummyBackend>();
+        ServoMedia::init::<crate::media_dummy::DummyBackend>();
     }
 }
 
@@ -226,7 +227,7 @@ impl<'a> EmbedderMessageSelector<'a> {
         }
     }
 
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         level = "debug",
         name = "EmbedderMessageSelector::try_recv_one_message",
         skip_all
@@ -264,6 +265,7 @@ struct ServoInner {
     constellation_embedder_receiver: Receiver<ConstellationToEmbedderMsg>,
     network_manager: Rc<RefCell<NetworkManager>>,
     site_data_manager: SiteDataManager,
+    extension_manager: ExtensionManager,
     /// A struct that tracks ongoing JavaScript evaluations and is responsible for
     /// calling the callback when the evaluation is complete.
     javascript_evaluator: Rc<RefCell<JavaScriptEvaluator>>,
@@ -326,7 +328,7 @@ impl ServoInner {
         }
     }
 
-    #[servo_tracing::instrument(level = "debug", skip_all)]
+    #[crow_macros::instrument(level = "debug", skip_all)]
     fn spin_event_loop(&self) -> bool {
         if self.shutdown_state.get() == ShutdownState::FinishedShuttingDown {
             return false;
@@ -974,7 +976,7 @@ impl Drop for ServoInner {
 }
 
 #[cfg(feature = "devtools")]
-type DevtoolsMessage = devtools_traits::DevtoolsControlMsg;
+type DevtoolsMessage = crate::devtools_traits::DevtoolsControlMsg;
 
 #[cfg(not(feature = "devtools"))]
 type DevtoolsMessage = ();
@@ -991,7 +993,7 @@ type DevtoolsMessage = ();
 pub struct Servo(Rc<ServoInner>);
 
 impl Servo {
-    #[servo_tracing::instrument(name = "Servo::new", skip(builder))]
+    #[crow_macros::instrument(name = "Servo::new", skip(builder))]
     fn new(builder: ServoBuilder) -> Self {
         // Global configuration options, parsed from the command line.
         let opts = builder.opts.map(|opts| *opts).unwrap_or_default();
@@ -1001,7 +1003,7 @@ impl Servo {
         // Set the preferences globally.
         // TODO: It would be better to make these private to a particular Servo instance.
         let preferences = builder.preferences.map(|opts| *opts);
-        servo_config::prefs::set(preferences.unwrap_or_default());
+        crate::config::prefs::set(preferences.unwrap_or_default());
 
         use std::sync::atomic::Ordering;
 
@@ -1040,10 +1042,11 @@ impl Servo {
         );
         let mem_profiler_chan = profile_mem::Profiler::create();
 
+        #[cfg_attr(not(feature = "devtools"), expect(unused_mut))]
         let mut devtools_sender: Option<Sender<DevtoolsMessage>> = None;
         #[cfg(feature = "devtools")]
         if pref!(devtools_server_enabled) {
-            devtools_sender = Some(devtools::start_server(
+            devtools_sender = Some(crate::devtools::start_server(
                 embedder_proxy.clone(),
                 mem_profiler_chan.clone(),
             ))
@@ -1052,7 +1055,7 @@ impl Servo {
         // Important that this call is done in a single-threaded fashion, we
         // can't defer it after `create_constellation` has started.
         let js_engine_setup = if !opts.multiprocess {
-            Some(script::init())
+            Some(crate::script::init())
         } else {
             None
         };
@@ -1076,6 +1079,7 @@ impl Servo {
         });
 
         let protocols = Arc::new(protocols);
+        let extensions = Arc::new(RwLock::new(ExtensionRegistry::default()));
         let (public_resource_threads, private_resource_threads, async_runtime) =
             new_resource_threads(
                 devtools_sender.clone(),
@@ -1086,6 +1090,7 @@ impl Servo {
                 opts.certificate_path.clone(),
                 opts.ignore_certificate_errors,
                 protocols.clone(),
+                extensions.clone(),
             );
 
         let (private_storage_threads, public_storage_threads) = new_storage_threads(
@@ -1112,7 +1117,7 @@ impl Servo {
             private_storage_threads.clone(),
         );
 
-        net::connector::prewarm_tls();
+        crate::net::connector::prewarm_tls();
 
         #[cfg(feature = "multiprocess")]
         if opts::get().multiprocess {
@@ -1127,6 +1132,7 @@ impl Servo {
                 private_resource_threads.clone(),
                 constellation_proxy.clone(),
             ))),
+            extension_manager: ExtensionManager::new(extensions, public_resource_threads.clone()),
             site_data_manager: SiteDataManager::new(
                 public_resource_threads,
                 private_resource_threads,
@@ -1210,6 +1216,11 @@ impl Servo {
 
     pub fn site_data_manager(&self) -> &SiteDataManager {
         &self.0.site_data_manager
+    }
+
+    /// Installs and lists WebExtensions, including from the Chrome Web Store.
+    pub fn extension_manager(&self) -> &ExtensionManager {
+        &self.0.extension_manager
     }
 
     /// When an [`ActionRequest`] is received from AccessKit, forward it to the appropriate document
@@ -1327,12 +1338,12 @@ fn create_constellation(
     time_profiler_chan: time::ProfilerChan,
     mem_profiler_chan: mem::ProfilerChan,
     #[cfg(feature = "devtools")] devtools_sender: Option<
-        Sender<devtools_traits::DevtoolsControlMsg>,
+        Sender<crate::devtools_traits::DevtoolsControlMsg>,
     >,
     protocols: Arc<ProtocolRegistry>,
     public_resource_threads: ResourceThreads,
     private_resource_threads: ResourceThreads,
-    async_runtime: Box<dyn net_traits::AsyncRuntime>,
+    async_runtime: Box<dyn crate::net_traits::AsyncRuntime>,
     public_storage_threads: StorageThreads,
     private_storage_threads: StorageThreads,
 ) {
@@ -1381,7 +1392,7 @@ fn create_constellation(
 
     let layout_factory = Arc::new(LayoutFactoryImpl());
 
-    Constellation::<script::ScriptThread, script::ServiceWorkerManager>::start(
+    Constellation::<crate::script::ScriptThread, crate::script::ServiceWorkerManager>::start(
         embedder_to_constellation_receiver,
         initial_state,
         layout_factory,
@@ -1448,7 +1459,7 @@ pub fn run_content_process(token: String) {
         create_sandbox();
     }
 
-    let _js_engine_setup = script::init();
+    let _js_engine_setup = crate::script::init();
 
     match unprivileged_content {
         UnprivilegedContent::ScriptEventLoop(new_event_loop_info) => {
@@ -1471,7 +1482,7 @@ pub fn run_content_process(token: String) {
                 );
 
             let layout_factory = Arc::new(LayoutFactoryImpl());
-            let script_join_handle = script::ScriptThread::create(
+            let script_join_handle = crate::script::ScriptThread::create(
                 new_event_loop_info.initial_script_state,
                 layout_factory,
                 Arc::new(ImageCacheFactoryImpl::new(
@@ -1515,15 +1526,18 @@ fn create_sandbox() {
         .expect("Failed to activate sandbox!");
 }
 
-#[cfg(any(
-    target_os = "windows",
-    target_os = "ios",
-    target_os = "android",
-    target_arch = "arm",
-    target_arch = "aarch64",
-    target_arch = "riscv32",
-    target_arch = "riscv64",
-    target_env = "ohos",
+#[cfg(all(
+    feature = "multiprocess",
+    any(
+        target_os = "windows",
+        target_os = "ios",
+        target_os = "android",
+        target_arch = "arm",
+        target_arch = "aarch64",
+        target_arch = "riscv32",
+        target_arch = "riscv64",
+        target_env = "ohos",
+    )
 ))]
 fn create_sandbox() {
     panic!("Sandboxing is not supported on Windows, iOS, ARM, RISC-V targets and android.");
@@ -1593,7 +1607,7 @@ fn register_system_memory_reporter_for_event_loop(
     // reporter can make measurements.
     let callback = GenericCallback::new(|message| {
         if let Ok(request) = message {
-            profile::system_reporter::collect_reports(request);
+            crate::profile::system_reporter::collect_reports(request);
         }
     })
     .expect("Could not create memory reporter callback");

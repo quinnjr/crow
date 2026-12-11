@@ -4,24 +4,24 @@
 
 use std::fmt::Debug;
 
-use devtools_traits::GetEnvironmentRequest;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object;
-use script_bindings::str::DOMString;
 
-use crate::dom::GlobalScope;
-use crate::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::DebuggerGetEnvironmentEventMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::event::Event;
-use crate::dom::pipelineid::PipelineId;
-use crate::dom::types::DebuggerGlobalScope;
+use crate::devtools_traits::GetEnvironmentRequest;
+use crate::script::dom::GlobalScope;
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGetEnvironmentEventBinding::DebuggerGetEnvironmentEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::event::Event;
+use crate::script::dom::pipelineid::PipelineId;
+use crate::script::dom::types::DebuggerGlobalScope;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope`].
 pub(crate) struct DebuggerGetEnvironmentEvent {
     event: Event,
     frame_actor_id: Option<TracedDOMString>,
@@ -59,7 +59,9 @@ impl DebuggerGetEnvironmentEvent {
     }
 }
 
-impl DebuggerGetEnvironmentEventMethods<crate::DomTypeHolder> for DebuggerGetEnvironmentEvent {
+impl DebuggerGetEnvironmentEventMethods<crate::script::DomTypeHolder>
+    for DebuggerGetEnvironmentEvent
+{
     // check-tidy: no specs after this line
     fn GetFrameActorId(&self) -> Option<DOMString> {
         self.frame_actor_id

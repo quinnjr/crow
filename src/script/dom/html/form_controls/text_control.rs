@@ -10,30 +10,30 @@
 use std::cell::Ref;
 
 use atomic_refcell::{AtomicRef, AtomicRefMut};
-use embedder_traits::EditingAction;
 use js::context::JSContext;
-use layout_api::QueryMsg;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::refcounted::Trusted;
-use servo_base::text::Utf16CodeUnits;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::HTMLFormElementBinding::SelectionMode;
-use crate::dom::bindings::error::{Error, ErrorResult};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::inputevent::{InputEvent, InputEventFlags};
-use crate::dom::event::{EventBubbles, EventCancelable, EventFlags};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::form_controls::text_input::{
+use crate::base::text::Utf16CodeUnits;
+use crate::embedder_traits::EditingAction;
+use crate::layout_api::QueryMsg;
+use crate::script::dom::bindings::codegen::Bindings::HTMLFormElementBinding::SelectionMode;
+use crate::script::dom::bindings::error::{Error, ErrorResult};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::inputevent::{InputEvent, InputEventFlags};
+use crate::script::dom::event::{EventBubbles, EventCancelable, EventFlags};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::form_controls::text_input::{
     Lines, SelectionDirection, SelectionState, TextInput,
 };
-use crate::dom::node::focus::FocusTrigger;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::text_input::{EmbedderClipboardProvider, InputEventType, KeyReaction};
-use crate::dom::types::CompositionEvent;
-use crate::dom::{Element, Event};
+use crate::script::dom::node::focus::FocusTrigger;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::text_input::{EmbedderClipboardProvider, InputEventType, KeyReaction};
+use crate::script::dom::types::CompositionEvent;
+use crate::script::dom::{Element, Event};
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::refcounted::Trusted;
 
 pub(crate) trait TextControlElement {
     fn as_element(&self) -> &Element;

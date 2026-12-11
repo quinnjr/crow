@@ -4,19 +4,21 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
-use crate::dom::bindings::codegen::Bindings::VTTRegionBinding::{ScrollSetting, VTTRegionMethods};
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::VTTRegionBinding::{
+    ScrollSetting, VTTRegionMethods,
+};
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
 
 #[dom_struct]
 pub(crate) struct VTTRegion {
@@ -51,7 +53,7 @@ impl VTTRegion {
     }
 }
 
-impl VTTRegionMethods<crate::DomTypeHolder> for VTTRegion {
+impl VTTRegionMethods<crate::script::DomTypeHolder> for VTTRegion {
     /// <https://w3c.github.io/webvtt/#dom-vttregion-vttregion>
     fn Constructor(
         cx: &mut JSContext,

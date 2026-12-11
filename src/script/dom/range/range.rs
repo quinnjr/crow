@@ -8,45 +8,45 @@ use std::iter;
 use std::rc::Rc;
 
 use app_units::Au;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::Rect;
 use js::context::{JSContext, NoGC};
 use js::jsapi::JSTracer;
 use js::rust::HandleObject;
-use script_bindings::cell::DomRefCell;
-use script_bindings::dom::{MutDom, UnrootedDom};
-use script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 use smallvec::SmallVec;
 use style_traits::CSSPixel;
 
-use crate::dom::abstractrange::{AbstractRange, BoundaryPoint, bp_position};
-use crate::dom::bindings::codegen::Bindings::AbstractRangeBinding::AbstractRangeMethods;
-use crate::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
-use crate::dom::bindings::codegen::Bindings::RangeBinding::{RangeConstants, RangeMethods};
-use crate::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::{Castable, CharacterDataTypeId, NodeTypeId};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::JSTraceable;
-use crate::dom::bindings::weakref::{WeakRef, WeakRefVec};
-use crate::dom::characterdata::CharacterData;
-use crate::dom::document::Document;
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::domrect::DOMRect;
-use crate::dom::domrectlist::DOMRectList;
-use crate::dom::element::Element;
-use crate::dom::html::htmlscriptelement::HTMLScriptElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::selection::{Selection, SelectionLiveRangeNotification};
-use crate::dom::text::Text;
-use crate::dom::trustedtypes::trustedhtml::TrustedHTML;
-use crate::dom::window::Window;
+use crate::script::dom::abstractrange::{AbstractRange, BoundaryPoint, bp_position};
+use crate::script::dom::bindings::codegen::Bindings::AbstractRangeBinding::AbstractRangeMethods;
+use crate::script::dom::bindings::codegen::Bindings::CharacterDataBinding::CharacterDataMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeListBinding::NodeListMethods;
+use crate::script::dom::bindings::codegen::Bindings::RangeBinding::{RangeConstants, RangeMethods};
+use crate::script::dom::bindings::codegen::Bindings::TextBinding::TextMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedHTMLOrString;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::{Castable, CharacterDataTypeId, NodeTypeId};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script::dom::bindings::weakref::{WeakRef, WeakRefVec};
+use crate::script::dom::characterdata::CharacterData;
+use crate::script::dom::document::Document;
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::domrect::DOMRect;
+use crate::script::dom::domrectlist::DOMRectList;
+use crate::script::dom::element::Element;
+use crate::script::dom::html::htmlscriptelement::HTMLScriptElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::selection::{Selection, SelectionLiveRangeNotification};
+use crate::script::dom::text::Text;
+use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::dom::{MutDom, UnrootedDom};
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct Range {
@@ -542,7 +542,7 @@ pub(crate) enum StartOrEnd {
     End,
 }
 
-impl RangeMethods<crate::DomTypeHolder> for Range {
+impl RangeMethods<crate::script::DomTypeHolder> for Range {
     /// <https://dom.spec.whatwg.org/#dom-range>
     fn Constructor(
         cx: &mut JSContext,

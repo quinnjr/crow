@@ -5,31 +5,30 @@
 use std::cell::Cell;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::match_domstring_ascii;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::str::DOMString;
-use servo_url::ServoUrl;
 
-use crate::dom::bindings::callback::ExceptionHandling;
-use crate::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
-use crate::dom::bindings::codegen::Bindings::ReportingObserverBinding::{
+use crate::script::dom::bindings::callback::ExceptionHandling;
+use crate::script::dom::bindings::codegen::Bindings::CSPViolationReportBodyBinding::CSPViolationReportBody;
+use crate::script::dom::bindings::codegen::Bindings::ReportingObserverBinding::{
     Report, ReportList, ReportingObserverCallback, ReportingObserverMethods,
     ReportingObserverOptions,
 };
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script_bindings::callback::{OwnerWindow, RootedCallback, TracedCallback};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::str::DOMString;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct ReportingObserver {
@@ -240,7 +239,7 @@ impl ReportingObserver {
     }
 }
 
-impl ReportingObserverMethods<crate::DomTypeHolder> for ReportingObserver {
+impl ReportingObserverMethods<crate::script::DomTypeHolder> for ReportingObserver {
     /// <https://w3c.github.io/reporting/#dom-reportingobserver-reportingobserver>
     fn Constructor(
         cx: &mut JSContext,
@@ -348,4 +347,4 @@ impl GlobalScope {
     }
 }
 
-impl OwnerWindow<crate::DomTypeHolder> for ReportingObserver {}
+impl OwnerWindow<crate::script::DomTypeHolder> for ReportingObserver {}

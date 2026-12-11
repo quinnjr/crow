@@ -7,9 +7,9 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::{self, PathBuf};
 
+use crow::net_traits::LoadContext;
+use crow::net_traits::mime_classifier::{ApacheBugFlag, MimeClassifier, Mp4Matcher, NoSniffFlag};
 use mime::{self, Mime};
-use net_traits::LoadContext;
-use net_traits::mime_classifier::{ApacheBugFlag, MimeClassifier, Mp4Matcher, NoSniffFlag};
 
 fn read_file(path: &path::Path) -> io::Result<Vec<u8>> {
     let mut file = File::open(path)?;
@@ -24,7 +24,10 @@ fn read_file(path: &path::Path) -> io::Result<Vec<u8>> {
 fn test_sniff_mp4_matcher() {
     let matcher = Mp4Matcher;
 
-    let p = PathBuf::from("tests/parsable_mime/video/mp4/test.mp4");
+    let p = PathBuf::from(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../shared/net/tests/parsable_mime/video/mp4/test.mp4"
+    ));
     let read_result = read_file(&p);
 
     match read_result {
@@ -71,7 +74,10 @@ fn test_sniff_with_flags(
         current_working_directory.display()
     );
 
-    let mut filename = PathBuf::from("tests/parsable_mime/");
+    let mut filename = PathBuf::from(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../shared/net/tests/parsable_mime/"
+    ));
     filename.push(filename_orig);
 
     let classifier = MimeClassifier::default();

@@ -16,8 +16,10 @@ use style::dom::TElement;
 use style::properties::ComputedValues;
 use style::selector_parser::{PseudoElement, SelectorImpl};
 
-use crate::layout_dom::{DangerousStyleElementOf, LayoutElementOf, LayoutNodeOf};
-use crate::{LayoutDataTrait, LayoutDomTypeBundle, LayoutNodeType, PseudoElementChain, StyleData};
+use crate::layout_api::layout_dom::{DangerousStyleElementOf, LayoutElementOf, LayoutNodeOf};
+use crate::layout_api::{
+    LayoutDataTrait, LayoutDomTypeBundle, LayoutNodeType, PseudoElementChain, StyleData,
+};
 
 /// A trait that exposes a DOM element to layout. Implementors of this trait must abide by certain
 /// safety requirements. Layout will only ever access and mutate each element from a single thread

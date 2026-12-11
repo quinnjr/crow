@@ -12,14 +12,16 @@ use js::context::NoGC;
 use js::gc::{Handle, Traceable as JSTraceable};
 use js::jsapi::{Heap, JSObject, JSTracer};
 use js::rust::GCMethods;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
-use crate::assert::assert_in_script;
-use crate::conversions::DerivedFrom;
-use crate::dom::UnrootedDom;
-use crate::inheritance::Castable;
-use crate::reflector::{DomObject, HasPrototype, MutDomObject, PrototypeInitializer};
-use crate::trace::trace_reflector;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::script_bindings::assert::assert_in_script;
+use crate::script_bindings::conversions::DerivedFrom;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::{
+    DomObject, HasPrototype, MutDomObject, PrototypeInitializer,
+};
+use crate::script_bindings::trace::trace_reflector;
 
 /// A rooted value.
 #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]

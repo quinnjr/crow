@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use app_units::Au;
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use rayon::iter::IntoParallelRefMutIterator;
 use rayon::prelude::{IndexedParallelIterator, ParallelIterator};
 use servo_arc::Arc as ServoArc;
@@ -17,25 +17,27 @@ use style::logical_geometry::{LogicalAxis, PhysicalSide, WritingMode};
 use style::properties::ComputedValues;
 use style::values::specified::align::AlignFlags;
 
-use crate::PropagatedBoxTreeData;
-use crate::cell::{ArcRefCell, RefOrAtomicRef};
-use crate::containing_block::{
+use crate::layout::PropagatedBoxTreeData;
+use crate::layout::cell::{ArcRefCell, RefOrAtomicRef};
+use crate::layout::containing_block::{
     ConstraintSpace, ContainingBlock, ContainingBlockSize, DefiniteContainingBlock,
 };
-use crate::context::LayoutContext;
-use crate::dom_traversal::{Contents, NodeAndStyleInfo};
-use crate::formatting_contexts::IndependentFormattingContext;
-use crate::fragment_tree::{
+use crate::layout::context::LayoutContext;
+use crate::layout::dom_traversal::{Contents, NodeAndStyleInfo};
+use crate::layout::formatting_contexts::IndependentFormattingContext;
+use crate::layout::fragment_tree::{
     BoxFragment, Fragment, FragmentFlags, HoistedSharedFragment, LayoutRootFragment,
     PhysicalBoxSides, WithLogicalRect,
 };
-use crate::geom::{
+use crate::layout::geom::{
     AuOrAuto, LogicalRect, LogicalSides, LogicalSides1D, LogicalVec2, PhysicalPoint, PhysicalRect,
     PhysicalSize, PhysicalVec,
 };
-use crate::layout_box_base::{IndependentFormattingContextLayoutResult, LayoutBoxBase};
-use crate::sizing::{LazySize, Size, SizeConstraint, Sizes, compute_ratio_dependent_block_size};
-use crate::style_ext::{Clamp, ComputedValuesExt, ContentBoxSizesAndPBM, DisplayInside};
+use crate::layout::layout_box_base::{IndependentFormattingContextLayoutResult, LayoutBoxBase};
+use crate::layout::sizing::{
+    LazySize, Size, SizeConstraint, Sizes, compute_ratio_dependent_block_size,
+};
+use crate::layout::style_ext::{Clamp, ComputedValuesExt, ContentBoxSizesAndPBM, DisplayInside};
 
 #[derive(Debug, MallocSizeOf)]
 pub(crate) struct AbsolutelyPositionedBox {

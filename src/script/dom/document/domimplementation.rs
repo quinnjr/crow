@@ -2,32 +2,32 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{QualName, local_name, ns};
 use js::context::JSContext;
-use script_bindings::error::Error;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_traits::DocumentActivity;
 
-use crate::dom::bindings::codegen::Bindings::DOMImplementationBinding::DOMImplementationMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::{
+use crate::script::dom::bindings::codegen::Bindings::DOMImplementationBinding::DOMImplementationMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::{
     DocumentMethods, ElementCreationOptions,
 };
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::UnionTypes::StringOrElementCreationOptions;
-use crate::dom::bindings::domname::{is_valid_doctype_name, namespace_from_domstring};
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
-use crate::dom::documenttype::DocumentType;
-use crate::dom::element::{CustomElementCreationMode, ElementCreator};
-use crate::dom::node::Node;
-use crate::dom::text::Text;
-use crate::dom::types::Element;
-use crate::dom::xmldocument::XMLDocument;
-use crate::event_loop::document_loader::DocumentLoader;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrElementCreationOptions;
+use crate::script::dom::bindings::domname::{is_valid_doctype_name, namespace_from_domstring};
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
+use crate::script::dom::documenttype::DocumentType;
+use crate::script::dom::element::{CustomElementCreationMode, ElementCreator};
+use crate::script::dom::node::Node;
+use crate::script::dom::text::Text;
+use crate::script::dom::types::Element;
+use crate::script::dom::xmldocument::XMLDocument;
+use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_traits::DocumentActivity;
 
 // https://dom.spec.whatwg.org/#domimplementation
 #[dom_struct]
@@ -55,7 +55,7 @@ impl DOMImplementation {
 }
 
 // https://dom.spec.whatwg.org/#domimplementation
-impl DOMImplementationMethods<crate::DomTypeHolder> for DOMImplementation {
+impl DOMImplementationMethods<crate::script::DomTypeHolder> for DOMImplementation {
     /// <https://dom.spec.whatwg.org/#dom-domimplementation-createdocumenttype>
     fn CreateDocumentType(
         &self,

@@ -65,13 +65,13 @@ use std::sync::{Arc, Mutex};
 
 use ipc_channel::ipc::IpcSender;
 use ipc_channel::router::ROUTER;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use serde::de::VariantAccess;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::generic_channel::{
+use crate::base::generic_channel::{
     GenericReceiver, GenericReceiverVariants, SendError, SendResult, use_ipc,
 };
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
 /// The callback type of our messages.
 ///
@@ -312,7 +312,7 @@ mod single_process_callback_test {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use crate::generic_channel::{GenericCallback, SendError};
+    use crate::base::generic_channel::{GenericCallback, SendError};
 
     #[test]
     fn generic_callback() {
@@ -334,7 +334,7 @@ mod single_process_callback_test {
         let callback =
             move |msg: Result<usize, SendError>| number_clone.store(msg.unwrap(), Ordering::SeqCst);
         let generic_callback = GenericCallback::new(callback).unwrap();
-        let (tx, rx) = crate::generic_channel::channel().unwrap();
+        let (tx, rx) = crate::base::generic_channel::channel().unwrap();
 
         tx.send(generic_callback).unwrap();
         std::thread::scope(|s| {

@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use webgpu_traits::IdentityManager;
-use webgpu_traits::id::*;
-use webgpu_traits::markers::*;
+use crate::webgpu_traits::IdentityManager;
+use crate::webgpu_traits::id::*;
+use crate::webgpu_traits::markers::*;
 
 #[derive(Debug)]
 pub struct IdentityHub {

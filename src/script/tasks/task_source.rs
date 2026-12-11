@@ -4,18 +4,18 @@
 
 use std::fmt;
 
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::id::PipelineId;
+use crow_macros::MallocSizeOf;
 use strum::VariantArray;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::event::{EventBubbles, EventCancelable, EventTask, SimpleEventTask};
-use crate::dom::eventtarget::EventTarget;
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopSender};
-use crate::runtime::script_runtime::ScriptThreadEventCategory;
-use crate::tasks::task::{TaskCanceller, TaskOnce};
-use crate::tasks::task_manager::TaskManager;
+use crate::base::id::PipelineId;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::event::{EventBubbles, EventCancelable, EventTask, SimpleEventTask};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopSender};
+use crate::script::runtime::script_runtime::ScriptThreadEventCategory;
+use crate::script::tasks::task::{TaskCanceller, TaskOnce};
+use crate::script::tasks::task_manager::TaskManager;
 
 /// The names of all task sources, used to differentiate TaskCancellers. Note: When adding a task
 /// source, update this enum.

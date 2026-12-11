@@ -17,30 +17,30 @@ use taffy::{AvailableSpace, MaybeMath, RequestedAxis, RunMode};
 use super::{
     SpecificTaffyGridInfo, TaffyContainer, TaffyItemBox, TaffyItemBoxInner, TaffyStyloStyle,
 };
-use crate::cell::ArcRefCell;
-use crate::containing_block::{
+use crate::layout::cell::ArcRefCell;
+use crate::layout::containing_block::{
     ConstraintSpace, ContainingBlock, ContainingBlockSize, IndefiniteContainingBlock,
     IndefiniteContainingBlockSize,
 };
-use crate::context::LayoutContext;
-use crate::dom::WeakLayoutBox;
-use crate::formatting_contexts::{Baselines, IndependentFormattingContext};
-use crate::fragment_tree::{
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::WeakLayoutBox;
+use crate::layout::formatting_contexts::{Baselines, IndependentFormattingContext};
+use crate::layout::fragment_tree::{
     BoxFragment, CollapsedBlockMargins, Fragment, FragmentAndLogicalRect, FragmentChildren,
     FragmentFlags, PhysicalBoxSides, SpecificLayoutInfo,
 };
-use crate::geom::{
+use crate::layout::geom::{
     LogicalRect, LogicalVec2, PhysicalPoint, PhysicalRect, PhysicalSides, PhysicalSize, PhysicalVec,
 };
-use crate::layout_box_base::IndependentFormattingContextLayoutResult;
-use crate::positioned::{
+use crate::layout::layout_box_base::IndependentFormattingContextLayoutResult;
+use crate::layout::positioned::{
     AbsolutelyPositionedBox, PositioningContext, PositioningContextLength, StaticPositionRect,
 };
-use crate::sizing::{
+use crate::layout::sizing::{
     ComputeInlineContentSizes, ContentSizes, InlineContentSizesResult, LazySize, Size,
     SizeConstraint, compute_ratio_dependent_block_size,
 };
-use crate::style_ext::{Clamp, ContentBoxSizesAndPBM, LayoutStyle};
+use crate::layout::style_ext::{Clamp, ContentBoxSizesAndPBM, LayoutStyle};
 
 const DUMMY_NODE_ID: taffy::NodeId = taffy::NodeId::new(u64::MAX);
 

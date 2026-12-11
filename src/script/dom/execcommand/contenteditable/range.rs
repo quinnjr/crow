@@ -3,24 +3,24 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use js::context::{JSContext, NoGC};
-use script_bindings::inheritance::Castable;
-use script_bindings::str::DOMString;
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
-use crate::dom::bindings::root::{DomRoot, UnrootedDom};
-use crate::dom::document::Document;
-use crate::dom::execcommand::basecommand::{
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::RangeBinding::RangeMethods;
+use crate::script::dom::bindings::root::{DomRoot, UnrootedDom};
+use crate::script::dom::document::Document;
+use crate::script::dom::execcommand::basecommand::{
     BoolOrOptionalString, CommandName, RecordedStateOfCommand,
 };
-use crate::dom::execcommand::commands::fontsize::legacy_font_size_for;
-use crate::dom::html::htmllielement::HTMLLIElement;
-use crate::dom::iterators::{ShadowIncluding, TreeIterator};
-use crate::dom::node::Node;
-use crate::dom::range::Range;
-use crate::dom::selection::Selection;
-use crate::dom::text::Text;
+use crate::script::dom::execcommand::commands::fontsize::legacy_font_size_for;
+use crate::script::dom::html::htmllielement::HTMLLIElement;
+use crate::script::dom::iterators::{ShadowIncluding, TreeIterator};
+use crate::script::dom::node::Node;
+use crate::script::dom::range::Range;
+use crate::script::dom::selection::Selection;
+use crate::script::dom::text::Text;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::str::DOMString;
 
 pub(crate) struct ContainedNodes<'a> {
     range: &'a Range,

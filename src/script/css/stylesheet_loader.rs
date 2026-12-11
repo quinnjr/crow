@@ -11,15 +11,7 @@ use bytes::{Bytes, BytesMut};
 use cssparser::SourceLocation;
 use encoding_rs::UTF_8;
 use js::context::JSContext;
-use net_traits::mime_classifier::MimeClassifier;
-use net_traits::request::{CorsSettings, Destination, RequestId};
-use net_traits::{
-    FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
-};
-use pixels::CorsStatus;
 use servo_arc::Arc;
-use servo_config::pref;
-use servo_url::ServoUrl;
 use style::context::QuirksMode;
 use style::global_style_data::STYLE_THREAD_POOL;
 use style::media_queries::MediaList;
@@ -30,27 +22,35 @@ use style::stylesheets::{
 };
 use style::values::CssUrl;
 
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::Document;
-use crate::dom::element::Element;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmllinkelement::{HTMLLinkElement, RequestGenerationId};
-use crate::dom::node::NodeTraits;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::window::CSSErrorReporter;
-use crate::event_loop::document_loader::LoadType;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::tasks::task_source::SendableTaskSource;
-use crate::unminify::{
+use crate::config::pref;
+use crate::net_traits::mime_classifier::MimeClassifier;
+use crate::net_traits::request::{CorsSettings, Destination, RequestId};
+use crate::net_traits::{
+    FetchMetadata, LoadContext, Metadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
+use crate::pixels::CorsStatus;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::Element;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmllinkelement::{HTMLLinkElement, RequestGenerationId};
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::window::CSSErrorReporter;
+use crate::script::event_loop::document_loader::LoadType;
+use crate::script::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script::unminify::{
     BeautifyFileType, create_output_file, create_temp_files, execute_js_beautify,
 };
+use crate::url::ServoUrl;
 
 /// An struct which is used to uniquely identify a [`StylesheetContext`] for
 /// tracking the set of script-blocking stylesheets.
@@ -178,7 +178,7 @@ impl StylesheetContext {
             .as_ref()
             .expect("Should never call parse without metadata.");
 
-        let _span = profile_traits::trace_span!("ParseStylesheet").entered();
+        let _span = crate::profile_traits::trace_span!("ParseStylesheet").entered();
         Arc::new(Stylesheet::from_bytes(
             &self.data,
             UrlExtraData(metadata.final_url.get_arc()),
@@ -644,7 +644,7 @@ impl StyleStylesheetLoader for ElementStylesheetLoader<'_> {
             ElementStylesheetLoader::Synchronous { element } => {
                 // TODO: https://github.com/servo/servo/issues/44685
                 #[expect(unsafe_code)]
-                let mut cx = unsafe { script_bindings::script_runtime::temp_cx() };
+                let mut cx = unsafe { crate::script_bindings::script_runtime::temp_cx() };
                 Self::load_with_element(
                     &mut cx,
                     element,

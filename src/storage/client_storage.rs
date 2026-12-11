@@ -8,14 +8,15 @@ use std::{fs, thread};
 
 use log::warn;
 use rusqlite::{Connection, OptionalExtension, Transaction};
-use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
-use servo_base::id::{BrowsingContextId, WebViewId};
-use servo_url::ImmutableOrigin;
-use storage_traits::client_storage::{
+use uuid::Uuid;
+
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
+use crate::base::id::{BrowsingContextId, WebViewId};
+use crate::storage_traits::client_storage::{
     ClientStorageErrorr, ClientStorageThreadHandle, ClientStorageThreadMessage, Mode,
     StorageIdentifier, StorageProxyMap, StorageType,
 };
-use uuid::Uuid;
+use crate::url::ImmutableOrigin;
 
 /// <https://storage.spec.whatwg.org/#storage-quota>
 /// The storage quota of a storage shelf is an implementation-defined conservative estimate of the

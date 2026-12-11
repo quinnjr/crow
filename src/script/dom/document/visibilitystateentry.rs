@@ -4,20 +4,20 @@
 
 use std::ops::Deref;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentVisibilityState;
-use crate::dom::bindings::codegen::Bindings::PerformanceEntryBinding::PerformanceEntryMethods;
-use crate::dom::bindings::codegen::Bindings::VisibilityStateEntryBinding::VisibilityStateEntryMethods;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performanceentry::{EntryType, PerformanceEntry};
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentVisibilityState;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceEntryBinding::PerformanceEntryMethods;
+use crate::script::dom::bindings::codegen::Bindings::VisibilityStateEntryBinding::VisibilityStateEntryMethods;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performanceentry::{EntryType, PerformanceEntry};
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct VisibilityStateEntry {
@@ -57,7 +57,7 @@ impl VisibilityStateEntry {
     }
 }
 
-impl VisibilityStateEntryMethods<crate::DomTypeHolder> for VisibilityStateEntry {
+impl VisibilityStateEntryMethods<crate::script::DomTypeHolder> for VisibilityStateEntry {
     /// <https://html.spec.whatwg.org/multipage/#visibilitystateentry-name>
     fn Name(&self) -> DOMString {
         self.entry.Name()

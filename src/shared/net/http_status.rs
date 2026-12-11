@@ -8,7 +8,7 @@ use std::ops::RangeBounds;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{MallocSizeOf, StatusCode};
+use crate::net_traits::{MallocSizeOf, StatusCode};
 
 /// A representation of a HTTP Status Code and Message that can be used for
 /// DOM Response objects and other cases.

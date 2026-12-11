@@ -4,23 +4,23 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::Reflector;
 
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::FileSystemEntryBinding::{
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::FileSystemEntryBinding::{
     ErrorCallback, FileSystemEntryCallback, FileSystemEntryMethods,
 };
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::USVString;
-use crate::dom::domexception::{DOMErrorName, DOMException};
-use crate::dom::filesystem::FileSystem;
-use crate::dom::filesystem::path::{evaluate_path, resolve_relative_path};
-use crate::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::domexception::{DOMErrorName, DOMException};
+use crate::script::dom::filesystem::FileSystem;
+use crate::script::dom::filesystem::path::{evaluate_path, resolve_relative_path};
+use crate::script::dom::filesystemdirectoryentry::FileSystemDirectoryEntry;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::Reflector;
 
 #[dom_struct]
 pub(crate) struct FileSystemEntry {
@@ -148,7 +148,7 @@ impl FileSystemEntry {
     }
 }
 
-impl FileSystemEntryMethods<crate::DomTypeHolder> for FileSystemEntry {
+impl FileSystemEntryMethods<crate::script::DomTypeHolder> for FileSystemEntry {
     /// <https://wicg.github.io/entries-api/#dom-filesystementry-isfile>
     fn IsFile(&self) -> bool {
         self.is_file

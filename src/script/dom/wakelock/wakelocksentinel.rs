@@ -4,15 +4,15 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
-use script_bindings::reflector::reflect_dom_object;
+use crow_macros::dom_struct;
 
-use crate::dom::bindings::codegen::Bindings::WakeLockBinding::{
+use crate::script::dom::bindings::codegen::Bindings::WakeLockBinding::{
     WakeLockSentinelMethods, WakeLockType,
 };
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// <https://w3c.github.io/screen-wake-lock/#the-wakelocksentinel-interface>
 #[dom_struct]
@@ -40,7 +40,7 @@ impl WakeLockSentinel {
     }
 }
 
-impl WakeLockSentinelMethods<crate::DomTypeHolder> for WakeLockSentinel {
+impl WakeLockSentinelMethods<crate::script::DomTypeHolder> for WakeLockSentinel {
     /// <https://w3c.github.io/screen-wake-lock/#dom-wakelocksentinel-released>
     fn Released(&self) -> bool {
         self.released.get()

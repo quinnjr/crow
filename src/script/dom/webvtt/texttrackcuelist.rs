@@ -4,17 +4,17 @@
 
 use std::ops::Deref;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 
-use crate::dom::bindings::codegen::Bindings::TextTrackCueListBinding::TextTrackCueListMethods;
-use crate::dom::bindings::root::{Dom, DomRoot, MutDom, UnrootedDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::texttrack::TextTrack;
-use crate::dom::texttrackcue::TextTrackCue;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::TextTrackCueListBinding::TextTrackCueListMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutDom, UnrootedDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::texttrack::TextTrack;
+use crate::script::dom::texttrackcue::TextTrackCue;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct TextTrackCueList {
@@ -127,7 +127,7 @@ impl TextTrackCueList {
     }
 }
 
-impl TextTrackCueListMethods<crate::DomTypeHolder> for TextTrackCueList {
+impl TextTrackCueListMethods<crate::script::DomTypeHolder> for TextTrackCueList {
     /// <https://html.spec.whatwg.org/multipage/#dom-texttrackcuelist-length>
     fn Length(&self) -> u32 {
         self.dom_cues.borrow().len() as u32

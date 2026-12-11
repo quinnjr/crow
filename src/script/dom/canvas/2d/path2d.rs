@@ -4,21 +4,21 @@
 
 use std::cell::RefCell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::DOMMatrixBinding::DOMMatrix2DInit;
-use script_bindings::error::ErrorResult;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::str::DOMString;
-use servo_canvas_traits::canvas::Path;
 
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::Path2DMethods;
-use crate::dom::bindings::codegen::UnionTypes::UnrestrictedDoubleOrDOMPointInitOrUnrestrictedDoubleOrDOMPointInitSequence;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
-use crate::dom::globalscope::GlobalScope;
+use crate::canvas_traits::canvas::Path;
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::Path2DMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::UnrestrictedDoubleOrDOMPointInitOrUnrestrictedDoubleOrDOMPointInitSequence;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::dommatrixreadonly::dommatrix2dinit_to_matrix;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::DOMMatrixBinding::DOMMatrix2DInit;
+use crate::script_bindings::error::ErrorResult;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::str::DOMString;
 
 #[dom_struct]
 pub(crate) struct Path2D {
@@ -102,7 +102,7 @@ impl Path2D {
     }
 }
 
-impl Path2DMethods<crate::DomTypeHolder> for Path2D {
+impl Path2DMethods<crate::script::DomTypeHolder> for Path2D {
     /// <https://html.spec.whatwg.org/multipage/#dom-path2d-addpath>
     fn AddPath(&self, other: &Path2D, transform: &DOMMatrix2DInit) -> ErrorResult {
         self.add_path(other, transform)

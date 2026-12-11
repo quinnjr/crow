@@ -5,20 +5,20 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use log::{info, warn};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use rusqlite::{Connection, Error, OptionalExtension, params};
 use sea_query::{Condition, Expr, ExprTrait, IntoCondition, SqliteQueryBuilder};
 use sea_query_rusqlite::RusqliteBinder;
-use servo_base::threadpool::ThreadPool;
-use storage_traits::indexeddb::{
+
+use crate::base::threadpool::ThreadPool;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::storage::indexeddb::IndexedDBDescription;
+use crate::storage::indexeddb::engines::{KvsEngine, KvsTransaction};
+use crate::storage::shared::{DB_INIT_PRAGMAS, DB_PRAGMAS};
+use crate::storage_traits::indexeddb::{
     AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
     BackendError, CreateObjectResult, IndexedDBIndex, IndexedDBKeyRange, IndexedDBKeyType,
     IndexedDBRecord, IndexedDBTxnMode, KeyPath, PutItemResult,
 };
-
-use crate::indexeddb::IndexedDBDescription;
-use crate::indexeddb::engines::{KvsEngine, KvsTransaction};
-use crate::shared::{DB_INIT_PRAGMAS, DB_PRAGMAS};
 
 mod create;
 mod database_model;
@@ -874,25 +874,27 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    use profile_traits::generic_callback::GenericCallback;
     use serde::{Deserialize, Serialize};
-    use servo_base::generic_channel::{self, GenericReceiver, GenericSender};
-    use servo_base::id::{PIPELINE_NAMESPACE, PipelineNamespace, PipelineNamespaceId, WebViewId};
-    use servo_base::threadpool::ThreadPool;
-    use servo_url::ImmutableOrigin;
-    use storage_traits::client_storage::{
+    use url::Host;
+
+    use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
+    use crate::base::id::{PIPELINE_NAMESPACE, PipelineNamespace, PipelineNamespaceId, WebViewId};
+    use crate::base::threadpool::ThreadPool;
+    use crate::profile_traits::generic_callback::GenericCallback;
+    use crate::storage::ClientStorageThreadFactory;
+    use crate::storage::indexeddb::IndexedDBDescription;
+    use crate::storage::indexeddb::engines::sqlite::encoding;
+    use crate::storage::indexeddb::engines::{
+        KvsEngine, KvsOperation, KvsTransaction, SqliteEngine,
+    };
+    use crate::storage_traits::client_storage::{
         ClientStorageThreadHandle, StorageIdentifier, StorageProxyMap, StorageType,
     };
-    use storage_traits::indexeddb::{
+    use crate::storage_traits::indexeddb::{
         AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, CreateObjectResult,
         IndexedDBKeyRange, IndexedDBKeyType, IndexedDBTxnMode, KeyPath, PutItemResult,
     };
-    use url::Host;
-
-    use crate::ClientStorageThreadFactory;
-    use crate::indexeddb::IndexedDBDescription;
-    use crate::indexeddb::engines::sqlite::encoding;
-    use crate::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction, SqliteEngine};
+    use crate::url::ImmutableOrigin;
 
     fn install_test_namespace() {
         PipelineNamespace::install(PipelineNamespaceId(1));
@@ -929,7 +931,7 @@ mod tests {
         let storage_proxy_map = handle
             .obtain_a_storage_bottle_map(
                 StorageType::Local,
-                Some(WebViewId::new(servo_base::id::TEST_PAINTER_ID)),
+                Some(WebViewId::new(crate::base::id::TEST_PAINTER_ID)),
                 StorageIdentifier::IndexedDB,
                 test_origin(),
             )
@@ -969,7 +971,7 @@ mod tests {
                 name: "test_db".to_string(),
                 origin: test_origin(),
             },
-            thread_pool.clone(),
+            thread_pool,
         )
         .unwrap();
         let version = db.version().expect("Failed to get version");
@@ -1321,7 +1323,7 @@ mod tests {
                 let _ = done_tx.send(());
             }),
         );
-        let _ = done_rx.recv().unwrap();
+        done_rx.recv().unwrap();
         put.1.recv().unwrap().unwrap();
         put2.1.recv().unwrap().unwrap();
         put3.1.recv().unwrap().unwrap();

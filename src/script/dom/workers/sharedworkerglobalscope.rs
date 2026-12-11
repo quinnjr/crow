@@ -12,63 +12,69 @@ use std::thread::{self, JoinHandle};
 
 use content_security_policy::Violation;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-#[cfg(feature = "devtools")]
-use devtools_traits::DevtoolScriptControlMsg;
-use dom_struct::dom_struct;
-use fonts::FontContext;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::image_cache::ImageCache;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, PreloadedResources, Referrer,
-    RequestClient,
-};
-use script_bindings::cell::DomRefCell;
-use script_bindings::interfaces::HasOrigin;
-use script_bindings::trace::RootedTraceableBox;
-use servo_base::generic_channel::{GenericReceiver, RoutedReceiver};
-use servo_base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
-use servo_constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit, WorkerScriptLoadOrigin};
-use servo_url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
 use uuid::Uuid;
 
-use crate::dom::abstractworker::{SimpleWorkerErrorHandler, WorkerScriptMsg};
-use crate::dom::abstractworkerglobalscope::{WorkerEventLoopMethods, run_worker_event_loop};
-use crate::dom::bindings::codegen::Bindings::SharedWorkerGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::SharedWorkerGlobalScopeBinding::SharedWorkerGlobalScopeMethods;
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
-use crate::dom::bindings::codegen::UnionTypes::WindowProxyOrMessagePortOrServiceWorker;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::trace::CustomTraceable;
-use crate::dom::dedicatedworkerglobalscope::fetch_a_classic_worker_script;
-use crate::dom::event::Event;
-use crate::dom::event::messageevent::MessageEvent;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlscriptelement::Script;
-use crate::dom::messageport::MessagePort;
-use crate::dom::sharedworker::{SharedWorker, SharedWorkerStorageKey, TrustedSharedWorkerAddress};
 #[cfg(feature = "devtools")]
-use crate::dom::types::DebuggerGlobalScope;
+use crate::base::generic_channel::GenericReceiver;
+use crate::base::generic_channel::RoutedReceiver;
+use crate::base::id::{BrowsingContextId, ScriptEventLoopId, WebViewId};
+use crate::constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit, WorkerScriptLoadOrigin};
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::fonts::FontContext;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::image_cache::ImageCache;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, PreloadedResources, Referrer,
+    RequestClient,
+};
+use crate::script::dom::abstractworker::{SimpleWorkerErrorHandler, WorkerScriptMsg};
+use crate::script::dom::abstractworkerglobalscope::{
+    WorkerEventLoopMethods, run_worker_event_loop,
+};
+use crate::script::dom::bindings::codegen::Bindings::SharedWorkerGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::SharedWorkerGlobalScopeBinding::SharedWorkerGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
+use crate::script::dom::bindings::codegen::UnionTypes::WindowProxyOrMessagePortOrServiceWorker;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::trace::CustomTraceable;
+use crate::script::dom::dedicatedworkerglobalscope::fetch_a_classic_worker_script;
+use crate::script::dom::event::Event;
+use crate::script::dom::event::messageevent::MessageEvent;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlscriptelement::Script;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::sharedworker::{
+    SharedWorker, SharedWorkerStorageKey, TrustedSharedWorkerAddress,
+};
+#[cfg(feature = "devtools")]
+use crate::script::dom::types::DebuggerGlobalScope;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::workerglobalscope::{
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::workerglobalscope::{
     WorkerDebuggerGlobalScope, WorkerDevtoolsControlMsg, WorkerGlobalScope,
 };
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
-use crate::runtime::script_runtime::ScriptThreadEventCategory::WorkerEvent;
-use crate::runtime::script_runtime::{IntroductionType, Runtime};
-use crate::scripting::script_module::fetch_a_module_script_graph;
-use crate::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
-use crate::tasks::task_source::TaskSourceName;
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopReceiver, ScriptEventLoopSender};
+use crate::script::runtime::script_runtime::ScriptThreadEventCategory::WorkerEvent;
+use crate::script::runtime::script_runtime::{IntroductionType, Runtime};
+use crate::script::scripting::script_module::fetch_a_module_script_graph;
+use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script::tasks::task_source::TaskSourceName;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::url::{ImmutableOrigin, MutableOrigin, ServoUrl};
 
 #[derive(MallocSizeOf)]
 pub(crate) enum SharedWorkerScriptMsg {
@@ -102,7 +108,7 @@ impl Drop for SharedWorkerRegistrationCleanup {
 }
 
 impl QueuedTaskConversion for SharedWorkerScriptMsg {
-    fn pipeline_id(&self) -> Option<servo_base::id::PipelineId> {
+    fn pipeline_id(&self) -> Option<crate::base::id::PipelineId> {
         None
     }
 
@@ -202,8 +208,8 @@ impl WorkerEventLoopMethods for SharedWorkerGlobalScope {
 
     fn handle_worker_post_event(
         &self,
-        _worker: &crate::dom::worker::TrustedWorkerAddress,
-    ) -> Option<crate::dom::dedicatedworkerglobalscope::AutoWorkerReset<'_>> {
+        _worker: &crate::script::dom::worker::TrustedWorkerAddress,
+    ) -> Option<crate::script::dom::dedicatedworkerglobalscope::AutoWorkerReset<'_>> {
         None
     }
 
@@ -250,7 +256,9 @@ impl SharedWorkerGlobalScope {
         control_receiver: Receiver<SharedWorkerControlMsg>,
         insecure_requests_policy: InsecureRequestsPolicy,
         font_context: Arc<FontContext>,
-        debugger_global: Option<&WorkerDebuggerGlobalScope>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] debugger_global: Option<
+            &WorkerDebuggerGlobalScope,
+        >,
         storage_key: SharedWorkerStorageKey,
         constructor_origin: ImmutableOrigin,
         constructor_url: ServoUrl,
@@ -352,7 +360,11 @@ impl SharedWorkerGlobalScope {
             extended_lifetime,
             registration_id,
         ));
-        SharedWorkerGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(cx, &scope.origin(), scope)
+        SharedWorkerGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
+            cx,
+            &scope.origin(),
+            scope,
+        )
     }
 
     /// <https://html.spec.whatwg.org/multipage/#run-a-worker>
@@ -412,7 +424,9 @@ impl SharedWorkerGlobalScope {
 
                 let WorkerScriptLoadOrigin {
                     referrer_url,
+                    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
                     pipeline_id,
+                    network_partition_key,
                     ..
                 } = worker_load_origin;
 
@@ -426,7 +440,7 @@ impl SharedWorkerGlobalScope {
                     insecure_requests_policy,
                     upgrade_insecure_navigations_set,
                     has_trustworthy_ancestor_origin: current_global_ancestor_trustworthy,
-                    network_partition_key: None,
+                    network_partition_key: network_partition_key.clone(),
                 };
 
                 let event_loop_sender = ScriptEventLoopSender::SharedWorker(own_sender.clone());
@@ -466,8 +480,7 @@ impl SharedWorkerGlobalScope {
                     )
                 };
                 #[cfg(not(feature = "devtools"))]
-                let (devtools_mpsc_port, debugger_global_for_scope, devtools_enabled) =
-                    (None, None, false);
+                let (devtools_mpsc_port, debugger_global_for_scope) = (None, None);
                 // Step 3. Let origin be a unique opaque origin if worker global scope's url's scheme is "data"; otherwise outside settings's origin.
                 if worker_url.scheme() == "data" {
                     if is_secure_context {
@@ -507,6 +520,9 @@ impl SharedWorkerGlobalScope {
                     registration_id,
                     cx,
                 );
+                global
+                    .upcast::<WorkerGlobalScope>()
+                    .set_network_partition_key(network_partition_key);
 
                 /// A data structure that ensures that a panicking SharedWorker will
                 /// always call `clear_js_runtime` in order to prevent it from leaking.
@@ -816,7 +832,7 @@ impl SharedWorkerGlobalScope {
     }
 }
 
-impl SharedWorkerGlobalScopeMethods<crate::DomTypeHolder> for SharedWorkerGlobalScope {
+impl SharedWorkerGlobalScopeMethods<crate::script::DomTypeHolder> for SharedWorkerGlobalScope {
     /// <https://html.spec.whatwg.org/multipage/#dom-sharedworkerglobalscope-name>
     fn Name(&self) -> DOMString {
         // The name getter steps are to return this's name.

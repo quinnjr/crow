@@ -9,51 +9,52 @@ use std::fmt;
 use std::sync::Arc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-#[cfg(feature = "devtools")]
-use devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
-use embedder_traits::user_contents::UserContentManagerId;
-use embedder_traits::{
-    AnimationState, FocusSequenceNumber, JSValue, JavaScriptEvaluationError,
-    JavaScriptEvaluationId, MediaSessionEvent, ScriptToEmbedderChan, ViewportDetails, WakeLockType,
-};
+use crow_macros::MallocSizeOf;
 use encoding_rs::Encoding;
 use euclid::default::Size2D as UntypedSize2D;
-use fonts_traits::SystemFontServiceProxySender;
 use http::{HeaderMap, Method};
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::pub_domains::Site;
-use net_traits::request::{
-    Destination, InsecureRequestsPolicy, Referrer, RequestBody, UpgradeInsecureNavigations,
-};
-use net_traits::{ReferrerPolicy, ResourceThreads};
-use paint_api::CrossProcessPaintApi;
-use profile_traits::mem::MemoryReportResult;
-use profile_traits::{mem, time as profile_time};
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::Epoch;
-use servo_base::generic_channel::{GenericCallback, GenericReceiver, GenericSender, SendResult};
-use servo_base::id::{
+use strum::IntoStaticStr;
+
+use crate::base::Epoch;
+use crate::base::generic_channel::{GenericCallback, GenericReceiver, GenericSender, SendResult};
+use crate::base::id::{
     BroadcastChannelRouterId, BrowsingContextId, HistoryStateId, MessagePortId,
     MessagePortRouterId, PipelineId, ScriptEventLoopId, ServiceWorkerId,
     ServiceWorkerRegistrationId, WebViewId, WorkerId,
 };
-use servo_canvas_traits::canvas::{CanvasId, CanvasMsg};
+use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
 #[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLChan;
-use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::WebStorageType;
-use strum::IntoStaticStr;
-#[cfg(feature = "webgpu")]
-use webgpu_traits::{WebGPU, WebGPUAdapterResponse};
-
-use crate::structured_data::{BroadcastChannelMsg, StructuredSerializedData};
-use crate::{
+use crate::canvas_traits::webgl::WebGLChan;
+use crate::constellation_traits::structured_data::{BroadcastChannelMsg, StructuredSerializedData};
+use crate::constellation_traits::{
     LogEntry, MessagePortMsg, PortMessageTask, PortTransferInfo, SessionHistoryTraversalRequest,
     WindowSizeType,
 };
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{DevtoolScriptControlMsg, ScriptToDevtoolsControlMsg};
+use crate::embedder_traits::user_contents::UserContentManagerId;
+use crate::embedder_traits::{
+    AnimationState, FocusSequenceNumber, JSValue, JavaScriptEvaluationError,
+    JavaScriptEvaluationId, MediaSessionEvent, ScriptToEmbedderChan, ViewportDetails, WakeLockType,
+};
+use crate::fonts_traits::SystemFontServiceProxySender;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::pub_domains::Site;
+use crate::net_traits::request::{
+    Destination, InsecureRequestsPolicy, NetworkPartitionKey, Referrer, RequestBody,
+    UpgradeInsecureNavigations,
+};
+use crate::net_traits::{ReferrerPolicy, ResourceThreads};
+use crate::paint_api::CrossProcessPaintApi;
+use crate::profile_traits::mem::MemoryReportResult;
+use crate::profile_traits::{mem, time as profile_time};
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::webstorage_thread::WebStorageType;
+use crate::url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
+#[cfg(feature = "webgpu")]
+use crate::webgpu_traits::{WebGPU, WebGPUAdapterResponse};
 
 pub type ScriptToConstellationSender =
     GenericSender<(WebViewId, PipelineId, ScriptToConstellationMessage)>;
@@ -135,14 +136,14 @@ pub struct LoadData {
     pub creator_pipeline_id: Option<PipelineId>,
     /// The method.
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub method: Method,
     /// The headers.
     #[serde(
-        deserialize_with = "::hyper_serde::deserialize",
-        serialize_with = "::hyper_serde::serialize"
+        deserialize_with = "crate::hyper_serde::deserialize",
+        serialize_with = "crate::hyper_serde::serialize"
     )]
     pub headers: HeaderMap,
     /// The data that will be used as the body of the request.
@@ -624,6 +625,9 @@ pub struct WorkerScriptLoadOrigin {
     pub referrer_policy: ReferrerPolicy,
     /// the pipeline id of the entity requesting the load
     pub pipeline_id: PipelineId,
+    /// The network partition key of the entity requesting the load: the site of its
+    /// top-level document, if it has one.
+    pub network_partition_key: NetworkPartitionKey,
 }
 
 /// An iframe sizing operation.

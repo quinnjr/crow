@@ -2,21 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use devtools_traits::BlackboxCoverage;
-use devtools_traits::BlackboxCoverage::{Full, Partial};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::DebuggerBlackboxEventBinding::DebuggerBlackboxEventMethods;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::DebuggerSourceLocation;
-use crate::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::event::Event;
-use crate::dom::types::GlobalScope;
+use crate::devtools_traits::BlackboxCoverage;
+use crate::devtools_traits::BlackboxCoverage::{Full, Partial};
+use crate::script::dom::bindings::codegen::Bindings::DebuggerGlobalScopeBinding::DebuggerSourceLocation;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::event::Event;
+use crate::script::dom::types::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::DebuggerBlackboxEventBinding::DebuggerBlackboxEventMethods;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
-/// Event for Rust → JS calls in [`crate::dom::debugger::DebuggerGlobalScope`].
+/// Event for Rust → JS calls in [`crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope`].
 pub(crate) struct DebuggerBlackboxEvent {
     event: Event,
     spidermonkey_id: u32,
@@ -64,7 +64,7 @@ impl DebuggerBlackboxEvent {
     }
 }
 
-impl DebuggerBlackboxEventMethods<crate::DomTypeHolder> for DebuggerBlackboxEvent {
+impl DebuggerBlackboxEventMethods<crate::script::DomTypeHolder> for DebuggerBlackboxEvent {
     // check-tidy: no specs after this line
     fn SpidermonkeyId(&self) -> u32 {
         self.spidermonkey_id

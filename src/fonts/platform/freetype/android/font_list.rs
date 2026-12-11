@@ -6,7 +6,6 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use log::warn;
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod, is_cjk};
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
 use style::values::computed::{
@@ -14,7 +13,8 @@ use style::values::computed::{
 };
 
 use super::xml::{Attribute, Node};
-use crate::{
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod, is_cjk};
+use crate::fonts::{
     FallbackFontSelectionOptions, FontIdentifier, FontTemplate, FontTemplateDescriptor,
     LocalFontIdentifier, LowercaseFontFamilyName,
 };
@@ -441,7 +441,7 @@ pub(crate) fn for_each_local_font_face<F>(_faces: LocalFontFaces, callback: F)
 where
     F: FnMut(Vec<String>, FontTemplate, Vec<String>),
 {
-    crate::platform::freetype::for_each_local_font_face_in_name_tables(callback)
+    crate::fonts::platform::freetype::for_each_local_font_face_in_name_tables(callback)
 }
 
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)

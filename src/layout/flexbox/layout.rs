@@ -26,28 +26,30 @@ use style::values::specified::align::AlignFlags;
 
 use super::geom::{FlexAxis, FlexRelativeRect, FlexRelativeSides, FlexRelativeVec2};
 use super::{FlexContainer, FlexContainerConfig, FlexItemBox, FlexLevelBox};
-use crate::cell::ArcRefCell;
-use crate::containing_block::{
+use crate::layout::cell::ArcRefCell;
+use crate::layout::containing_block::{
     ConstraintSpace, ContainingBlock, ContainingBlockSize, IndefiniteContainingBlock,
 };
-use crate::context::LayoutContext;
-use crate::dom::WeakLayoutBox;
-use crate::formatting_contexts::Baselines;
-use crate::fragment_tree::{
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::WeakLayoutBox;
+use crate::layout::formatting_contexts::Baselines;
+use crate::layout::fragment_tree::{
     BoxFragment, CollapsedBlockMargins, Fragment, FragmentAndLogicalRect, FragmentChildren,
     FragmentFlags, PhysicalBoxSides, SpecificLayoutInfo,
 };
-use crate::geom::{AuOrAuto, LogicalRect, LogicalSides, LogicalVec2};
-use crate::layout_box_base::IndependentFormattingContextLayoutResult;
-use crate::positioned::{
+use crate::layout::geom::{AuOrAuto, LogicalRect, LogicalSides, LogicalVec2};
+use crate::layout::layout_box_base::IndependentFormattingContextLayoutResult;
+use crate::layout::positioned::{
     AbsolutelyPositionedBox, PositioningContext, PositioningContextLength, StaticPositionRect,
     relative_adjustement,
 };
-use crate::sizing::{
+use crate::layout::sizing::{
     ComputeInlineContentSizes, ContentSizes, InlineContentSizesResult, IntrinsicSizingMode,
     LazySize, Size, SizeConstraint, Sizes, compute_ratio_dependent_block_size,
 };
-use crate::style_ext::{AspectRatio, Clamp, ComputedValuesExt, ContentBoxSizesAndPBM, LayoutStyle};
+use crate::layout::style_ext::{
+    AspectRatio, Clamp, ComputedValuesExt, ContentBoxSizesAndPBM, LayoutStyle,
+};
 
 /// Layout parameters and intermediate results about a flex container,
 /// grouped to avoid passing around many parameters
@@ -411,7 +413,7 @@ struct FlexItemBoxInlineContentSizesInfo {
 }
 
 impl ComputeInlineContentSizes for FlexContainer {
-    #[servo_tracing::instrument(name = "FlexContainer::compute_inline_content_sizes", skip_all)]
+    #[crow_macros::instrument(name = "FlexContainer::compute_inline_content_sizes", skip_all)]
     fn compute_inline_content_sizes(
         &self,
         layout_context: &LayoutContext,
@@ -613,7 +615,7 @@ impl FlexContainer {
     }
 
     /// <https://drafts.csswg.org/css-flexbox/#layout-algorithm>
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         name = "FlexContainer::layout",
         skip_all,
         fields(self_address = self as *const _ as usize)
@@ -1784,7 +1786,7 @@ impl FlexItem<'_> {
     /// From <https://drafts.csswg.org/css-flexbox/#algo-cross-item>:
     /// > performing layout as if it were an in-flow block-level box with the used main
     /// > size and the given available space, treating `auto` as `fit-content`.
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         name = "FlexItem::layout",
         skip_all,
         fields(
@@ -2719,7 +2721,7 @@ impl FlexItemBox {
         }
     }
 
-    #[servo_tracing::instrument(name = "FlexContainer::layout_for_block_content_size", skip_all)]
+    #[crow_macros::instrument(name = "FlexContainer::layout_for_block_content_size", skip_all)]
     fn layout_for_block_content_size(
         &self,
         flex_context: &FlexContext,

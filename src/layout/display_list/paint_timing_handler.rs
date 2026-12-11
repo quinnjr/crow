@@ -6,23 +6,23 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use app_units::Au;
+use crow_macros::MallocSizeOf;
 use euclid::Rect;
-use layout_api::{ContainerTimingRecord, LCPCandidate};
-use malloc_size_of_derive::MallocSizeOf;
-use paint_api::display_list::PaintTimingReport;
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_arc::Arc as ServoArc;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_base::id::{ContainerTimingID, LCPCandidateID};
-use servo_geometry::FastLayoutTransform;
-use servo_url::ServoUrl;
 use style::dom::OpaqueNode;
 use style::properties::ComputedValues;
 use webrender_api::units::{LayoutRect, LayoutSize};
 
 use super::painted_region::PaintedRegion;
-use crate::fragment_tree::{BaseFragment, FragmentFlags, Tag};
-use crate::query::transform_f32_rectangle;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::base::id::{ContainerTimingID, LCPCandidateID};
+use crate::geometry::FastLayoutTransform;
+use crate::layout::fragment_tree::{BaseFragment, FragmentFlags, Tag};
+use crate::layout::query::transform_f32_rectangle;
+use crate::layout_api::{ContainerTimingRecord, LCPCandidate};
+use crate::paint_api::display_list::PaintTimingReport;
+use crate::url::ServoUrl;
 
 /// <https://w3c.github.io/paint-timing/#pending-image-record>
 /// Different struct from spec, but fulfulling the same purpose.
@@ -161,8 +161,12 @@ pub(crate) struct PaintTimingHandler {
     previously_reported_paints: PaintTimingReport,
     /// Counter for generating unique LCP candidate UUIDs.
     lcp_next_uuid: u64,
-    /// The LCP candidate, it may be a image or text.
+    /// The document's current largest contentful paint candidate, it may be a image
+    /// or text.
     lcp_candidate: Option<LCPCandidate>,
+    /// The candidate the last [`Self::mark_paint_timing`] call found, if it found a new
+    /// one. Only a new candidate is reported, so each one yields a single entry.
+    new_lcp_candidate: Option<LCPCandidate>,
     /// The set of image nodes that have been reported as LCP candidates.
     reported_image_nodes: HashSet<OpaqueNode>,
     /// <https://www.w3.org/TR/paint-timing/#images-pending-rendering>
@@ -194,6 +198,7 @@ impl PaintTimingHandler {
             previously_reported_paints: PaintTimingReport::default(),
             lcp_next_uuid: 0,
             lcp_candidate: None,
+            new_lcp_candidate: None,
             viewport_rect: LayoutRect::from_size(viewport_size),
             reported_image_nodes: HashSet::new(),
             images_pending_rendering: Vec::new(),
@@ -388,7 +393,7 @@ impl PaintTimingHandler {
     }
 
     /// <https://www.w3.org/TR/largest-contentful-paint/#compute-a-new-largest-contentful-paint-candidate>
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         name = "Compute New LCP Candidate",
         skip_all,
         fields(
@@ -546,14 +551,17 @@ impl PaintTimingHandler {
         // contentful paint candidate given document, paintedImages,
         // paintedTextNodes, and document’s current largest contentful paint
         // candidate.
-        self.lcp_candidate = self.compute_new_lcp_candidate(painted_images, painted_text_nodes);
-
         // Step 4. If newCandidate is null, return.
+        let Some(new_candidate) =
+            self.compute_new_lcp_candidate(painted_images, painted_text_nodes)
+        else {
+            return;
+        };
+
         // Step 5. Set document’s current largest contentful paint candidate to
         // newCandidate.
-        // Note: Step 4-5 are fulfilled by the assignment above, as the new
-        // candidate wether `None or Some` is computed and assigned to the
-        // current candidate.
+        self.lcp_candidate = Some(new_candidate.clone());
+        self.new_lcp_candidate = Some(new_candidate);
 
         // Step 6. Let entry be the result of creating a LargestContentfulPaint
         // entry with newCandidate, paintTimingInfo, and document.
@@ -570,7 +578,7 @@ impl PaintTimingHandler {
     /// container or it does not, so the work can be done as fragments are visited.
     ///
     /// <https://wicg.github.io/container-timing/#maybe-update-last-new-painted-area>
-    #[servo_tracing::instrument(name = "Update Container Timing", skip_all)]
+    #[crow_macros::instrument(name = "Update Container Timing", skip_all)]
     #[expect(clippy::too_many_arguments)]
     pub(crate) fn update_container_timing(
         &mut self,
@@ -714,12 +722,14 @@ impl PaintTimingHandler {
     /// Note: Step 10 is not in the current version of the specifications.
     /// Refer <https://github.com/w3c/paint-timing/issues/122> for details on
     /// the issue and for the modified steps yet to be merged.
-    #[servo_tracing::instrument(name = "Mark Paint Timing", skip_all, fields(halt_lcp = halt_lcp))]
+    #[crow_macros::instrument(name = "Mark Paint Timing", skip_all, fields(halt_lcp = halt_lcp))]
     pub(crate) fn mark_paint_timing(
         &mut self,
         paint_timing_eligible: bool,
         halt_lcp: bool,
     ) -> PaintTimingReport {
+        self.new_lcp_candidate = None;
+
         // Step 1. If the document's browsing context is not paint-timing
         // eligible, return.
         if !paint_timing_eligible {
@@ -799,7 +809,13 @@ impl PaintTimingHandler {
         paint_timing_report
     }
 
-    pub(crate) fn largest_contentful_paint_candidate(&self) -> Option<LCPCandidate> {
-        self.lcp_candidate.clone()
+    /// The candidate the last [`Self::mark_paint_timing`] call found, if it was new.
+    pub(crate) fn new_largest_contentful_paint_candidate(&self) -> Option<LCPCandidate> {
+        self.new_lcp_candidate.clone()
+    }
+
+    /// Takes the new candidate, so that script stores each candidate once.
+    pub(crate) fn take_new_largest_contentful_paint_candidate(&mut self) -> Option<LCPCandidate> {
+        self.new_lcp_candidate.take()
     }
 }

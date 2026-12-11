@@ -7,8 +7,6 @@
 //! reverse-engineering of Firefox chrome devtool logs and reading of
 //! [code](https://searchfox.org/mozilla-central/source/devtools/server).
 
-#![crate_name = "devtools"]
-#![crate_type = "rlib"]
 #![deny(unsafe_code)]
 
 use std::borrow::ToOwned;
@@ -20,46 +18,48 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use devtools_traits::{
-    ChromeToDevtoolsControlMsg, ConsoleLogLevel, ConsoleMessage, ConsoleMessageFields,
-    DebuggerValue, DevtoolScriptControlMsg, DevtoolsControlMsg, DevtoolsPageInfo, DomMutation,
-    EnvironmentInfo, FrameInfo, FrameOffset, NavigationState, NetworkEvent, PauseReason,
-    ScriptToDevtoolsControlMsg, SourceInfo, WorkerId, get_time_stamp,
-};
-use embedder_traits::{AllowOrDeny, EmbedderMsg, EmbedderProxy};
+use crow_macros::MallocSizeOf;
 use log::{trace, warn};
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
-use profile_traits::path;
 use rand::{Rng, rng};
 use resource::{ResourceArrayType, ResourceAvailable};
 use rustc_hash::FxHashMap;
 use serde::Serialize;
 use serde_json::{Map, Number, Value};
-use servo_base::generic_channel::{self, GenericSender};
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_config::pref;
 use uuid::Uuid;
 
-use crate::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
-use crate::actors::browsing_context::BrowsingContextActor;
-use crate::actors::console::{ConsoleActor, ConsoleResource, DevtoolsConsoleMessage, Root};
-use crate::actors::environment::EnvironmentActor;
-use crate::actors::frame::FrameActor;
-use crate::actors::framerate::FramerateActor;
-use crate::actors::inspector::InspectorActor;
-use crate::actors::inspector::walker::WalkerActor;
-use crate::actors::network_event::NetworkEventActor;
-use crate::actors::object::{ObjectActor, ObjectPropertyDescriptor};
-use crate::actors::pause::PauseActor;
-use crate::actors::root::RootActor;
-use crate::actors::source::SourceActor;
-use crate::actors::thread::{ThreadActor, ThreadInterruptedReply};
-use crate::actors::watcher::WatcherActor;
-use crate::actors::worker::{WorkerTargetActor, WorkerType};
-use crate::id::IdMap;
-use crate::network_handler::handle_network_event;
-use crate::protocol::{DevtoolsConnection, JsonPacketStream};
+use crate::base::generic_channel::{self, GenericSender};
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
+use crate::config::pref;
+use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actors::browsing_context::BrowsingContextActor;
+use crate::devtools::actors::console::{
+    ConsoleActor, ConsoleResource, DevtoolsConsoleMessage, Root,
+};
+use crate::devtools::actors::environment::EnvironmentActor;
+use crate::devtools::actors::frame::FrameActor;
+use crate::devtools::actors::framerate::FramerateActor;
+use crate::devtools::actors::inspector::InspectorActor;
+use crate::devtools::actors::inspector::walker::WalkerActor;
+use crate::devtools::actors::network_event::NetworkEventActor;
+use crate::devtools::actors::object::{ObjectActor, ObjectPropertyDescriptor};
+use crate::devtools::actors::pause::PauseActor;
+use crate::devtools::actors::root::RootActor;
+use crate::devtools::actors::source::SourceActor;
+use crate::devtools::actors::thread::{ThreadActor, ThreadInterruptedReply};
+use crate::devtools::actors::watcher::WatcherActor;
+use crate::devtools::actors::worker::{WorkerTargetActor, WorkerType};
+use crate::devtools::id::IdMap;
+use crate::devtools::network_handler::handle_network_event;
+use crate::devtools::protocol::{DevtoolsConnection, JsonPacketStream};
+use crate::devtools_traits::{
+    ChromeToDevtoolsControlMsg, ConsoleLogLevel, ConsoleMessage, ConsoleMessageFields,
+    DebuggerValue, DevtoolScriptControlMsg, DevtoolsControlMsg, DevtoolsPageInfo, DomMutation,
+    EnvironmentInfo, FrameInfo, FrameOffset, NavigationState, NetworkEvent, PauseReason,
+    ScriptToDevtoolsControlMsg, SourceInfo, WorkerId, get_time_stamp,
+};
+use crate::embedder_traits::{AllowOrDeny, EmbedderMsg, EmbedderProxy};
+use crate::malloc_size_of::MallocSizeOf;
+use crate::profile_traits::path;
 
 mod actor;
 /// <https://searchfox.org/mozilla-central/source/devtools/server/actors>
@@ -97,7 +97,7 @@ mod id;
 mod network_handler;
 mod protocol;
 mod resource;
-use profile_traits::mem::{
+use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan, Report, ReportKind, perform_memory_report,
 };
 

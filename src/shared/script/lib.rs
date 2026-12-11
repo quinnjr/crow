@@ -15,54 +15,56 @@ use std::fmt;
 use accesskit::ActionRequest;
 use bitflags::bitflags;
 use crossbeam_channel::RecvTimeoutError;
-#[cfg(feature = "devtools")]
-use devtools_traits::ScriptToDevtoolsControlMsg;
-use embedder_traits::user_contents::{UserContentManagerId, UserContents};
-use embedder_traits::{
-    EmbedderControlId, EmbedderControlResponse, FocusSequenceNumber, InputEvent, InputEventAndId,
-    JavaScriptEvaluationId, MediaSessionActionType, MouseButton, PaintHitTestResult,
-    ScriptToEmbedderChan, Theme, ViewportDetails, WebDriverScriptCommand,
-};
+use crow_macros::MallocSizeOf;
 use euclid::{Scale, Size2D};
-use fonts_traits::{SystemFontServiceProxySender, WebFontLoadEvent};
 use keyboard_types::Modifiers;
-use malloc_size_of::malloc_size_of_is_0;
-use malloc_size_of_derive::MallocSizeOf;
-use media::WindowGLContext;
-use net_traits::ResourceThreads;
-use paint_api::{CrossProcessPaintApi, PinchZoomInfos};
-use pixels::PixelFormat;
-use profile_traits::mem;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
-use servo_base::Epoch;
+use strum::IntoStaticStr;
+use style_traits::{CSSPixel, SpeculativePainter};
+use stylo_atoms::Atom;
+use webrender_api::ImageKey;
+use webrender_api::units::DevicePixel;
+
+use crate::base::Epoch;
 #[cfg(feature = "devtools")]
-use servo_base::generic_channel::GenericCallback;
-use servo_base::generic_channel::{GenericReceiver, GenericSender};
-use servo_base::id::{
+use crate::base::generic_channel::GenericCallback;
+use crate::base::generic_channel::{GenericReceiver, GenericSender};
+use crate::base::id::{
     BrowsingContextId, HistoryStateId, LCPCandidateID, PipelineId, PipelineNamespaceId,
     PipelineNamespaceRequest, ScriptEventLoopId, ServiceWorkerId, WebViewId,
 };
 #[cfg(feature = "bluetooth")]
-use servo_bluetooth_traits::BluetoothRequest;
+use crate::bluetooth_traits::BluetoothRequest;
 #[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::WebGLPipeline;
-use servo_config::prefs::PrefValue;
-use servo_constellation_traits::{
+use crate::canvas_traits::webgl::WebGLPipeline;
+use crate::config::prefs::PrefValue;
+use crate::constellation_traits::{
     DocumentOriginDetails, KeyboardScroll, LoadData, NavigationHistoryBehavior, PaintMetricEvent,
     RemoteFocusOperation, ScriptToConstellationSender, ScrollStateUpdate, ServiceWorkerState,
     StructuredSerializedData, TargetSnapshotParams, WindowSizeType,
 };
-use servo_url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
-use storage_traits::StorageThreads;
-use storage_traits::webstorage_thread::WebStorageType;
-use strum::IntoStaticStr;
-use style_traits::{CSSPixel, SpeculativePainter};
-use stylo_atoms::Atom;
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::ScriptToDevtoolsControlMsg;
+use crate::embedder_traits::user_contents::{UserContentManagerId, UserContents};
+use crate::embedder_traits::{
+    EmbedderControlId, EmbedderControlResponse, FocusSequenceNumber, InputEvent, InputEventAndId,
+    JavaScriptEvaluationId, MediaSessionActionType, MouseButton, PaintHitTestResult,
+    ScriptToEmbedderChan, Theme, ViewportDetails, WebDriverScriptCommand,
+};
+use crate::fonts_traits::{SystemFontServiceProxySender, WebFontLoadEvent};
+use crate::malloc_size_of::malloc_size_of_is_0;
+use crate::media_thread::WindowGLContext;
+use crate::net_traits::ResourceThreads;
+use crate::net_traits::request::NetworkPartitionKey;
+use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos};
+use crate::pixels::PixelFormat;
+use crate::profile_traits::mem;
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::webstorage_thread::WebStorageType;
+use crate::url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
 #[cfg(feature = "webgpu")]
-use webgpu_traits::WebGPUMsg;
-use webrender_api::ImageKey;
-use webrender_api::units::DevicePixel;
+use crate::webgpu_traits::WebGPUMsg;
 
 /// A representation of the `WebView` state that is kept in each `EventLoop`
 /// and in the `Constellation`.
@@ -101,6 +103,10 @@ pub struct NewPipelineInfo {
     pub target_snapshot_params: TargetSnapshotParams,
     /// Name of this iframe, if any
     pub frame_name: Option<String>,
+    /// The site of the top-level document this pipeline is nested in, used as the
+    /// [network partition key](https://fetch.spec.whatwg.org/#network-partition-keys)
+    /// of its navigation request. `None` for a top-level pipeline.
+    pub network_partition_key: NetworkPartitionKey,
 }
 
 /// When a pipeline is closed, should its browsing context be discarded too?
@@ -495,7 +501,7 @@ pub struct InitialScriptState {
     #[cfg(feature = "bluetooth")]
     pub bluetooth_sender: GenericSender<BluetoothRequest>,
     /// A channel to the time profiler thread.
-    pub time_profiler_sender: profile_traits::time::ProfilerChan,
+    pub time_profiler_sender: crate::profile_traits::time::ProfilerChan,
     /// A channel to the memory profiler thread.
     pub memory_profiler_sender: mem::ProfilerChan,
     /// A channel to the developer tools, if applicable.
@@ -507,7 +513,7 @@ pub struct InitialScriptState {
     #[cfg(feature = "webgl")]
     pub webgl_chan: Option<WebGLPipeline>,
     /// The XR device registry
-    pub webxr_registry: Option<webxr_api::Registry>,
+    pub webxr_registry: Option<crate::webxr_api::Registry>,
     /// Access to `Paint` across a process boundary.
     pub cross_process_paint_api: CrossProcessPaintApi,
     /// Application window's GL Context for Media player

@@ -7,26 +7,27 @@ use std::fmt;
 use std::num::{NonZeroU32, NonZeroU64};
 use std::ops::Deref;
 
+use crow_macros::MallocSizeOf;
 use euclid::default::{Rect, Size2D};
 use glow::{
     self as gl, NativeBuffer, NativeFence, NativeFramebuffer, NativeProgram, NativeQuery,
     NativeRenderbuffer, NativeSampler, NativeShader, NativeTexture, NativeVertexArray,
 };
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use pixels::{PixelFormat, SnapshotAlphaMode};
 use serde::{Deserialize, Serialize};
-/// Receiver type used in WebGLCommands.
-pub use servo_base::generic_channel::GenericReceiver;
-/// Sender type used in WebGLCommands.
-pub use servo_base::generic_channel::GenericSender;
-use servo_base::generic_channel::GenericSharedMemory;
-/// Result type for send()/recv() calls in in WebGLCommands.
-pub use servo_base::generic_channel::SendResult as WebGLSendResult;
-use servo_base::id::PainterId;
-use servo_base::{Epoch, generic_channel};
 use webrender_api::ImageKey;
-use webxr_api::{
+
+/// Receiver type used in WebGLCommands.
+pub use crate::base::generic_channel::GenericReceiver;
+/// Sender type used in WebGLCommands.
+pub use crate::base::generic_channel::GenericSender;
+use crate::base::generic_channel::GenericSharedMemory;
+/// Result type for send()/recv() calls in in WebGLCommands.
+pub use crate::base::generic_channel::SendResult as WebGLSendResult;
+use crate::base::id::PainterId;
+use crate::base::{Epoch, generic_channel};
+use crate::pixels::{PixelFormat, SnapshotAlphaMode};
+use crate::webxr_api::{
     ContextId as WebXRContextId, Error as WebXRError, LayerId as WebXRLayerId,
     LayerInit as WebXRLayerInit, SubImages as WebXRSubImages,
 };
@@ -36,7 +37,7 @@ pub fn webgl_channel<T>() -> Option<(GenericSender<T>, GenericReceiver<T>)>
 where
     T: for<'de> Deserialize<'de> + Serialize,
 {
-    servo_base::generic_channel::channel()
+    crate::base::generic_channel::channel()
 }
 
 /// Entry point channel type used for sending WebGLMsg messages to the WebGL renderer.
@@ -690,8 +691,8 @@ macro_rules! define_resource_id {
             }
         }
 
-        impl ::malloc_size_of::MallocSizeOf for $name {
-            fn size_of(&self, _ops: &mut ::malloc_size_of::MallocSizeOfOps) -> usize {
+        impl $crate::malloc_size_of::MallocSizeOf for $name {
+            fn size_of(&self, _ops: &mut $crate::malloc_size_of::MallocSizeOfOps) -> usize {
                 0
             }
         }
@@ -1007,11 +1008,12 @@ parameters! {
     }
 }
 
+#[doc(hidden)]
 #[macro_export]
 macro_rules! gl_enums {
     ($(pub enum $name:ident { $($variant:ident = $mod:ident::$constant:ident,)+ })*) => {
         $(
-            #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, malloc_size_of_derive::MallocSizeOf)]
+            #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, crow_macros::MallocSizeOf)]
             #[derive(PartialEq, Serialize)]
             #[repr(u32)]
             pub enum $name { $($variant = $mod::$constant,)+ }

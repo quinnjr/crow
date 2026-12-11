@@ -8,75 +8,79 @@ use std::sync::Arc;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
 use bytes::Bytes;
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Point2D;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use layout_api::BoxAreaType;
 use mime::{self, Mime};
-use net_traits::image_cache::{
-    Image, ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
-};
-use net_traits::request::{CorsSettings, Destination, Initiator, RequestId};
-use net_traits::{
-    FetchMetadata, FetchResponseMsg, NetworkError, ReferrerPolicy, ResourceFetchTiming,
-};
 use num_traits::ToPrimitive;
-use pixels::{CorsStatus, ImageMetadata, Snapshot};
-use script_bindings::cell::DomRefCell;
-use servo_base::cross_process_instant::CrossProcessInstant;
-use servo_url::ServoUrl;
-use servo_url::origin::MutableOrigin;
 use style::Atom;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto, parse_unsigned_integer};
 
-use crate::dom::activation::Activatable;
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRect_Binding::DOMRectMethods;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::Element_Binding::ElementMethods;
-use crate::dom::bindings::codegen::Bindings::HTMLImageElementBinding::HTMLImageElementMethods;
-use crate::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRootMethods;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom, ToLayoutOptional};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::layout_api::BoxAreaType;
+use crate::net_traits::image_cache::{
+    Image, ImageCache, ImageCacheResult, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
+};
+use crate::net_traits::request::{CorsSettings, Destination, Initiator, RequestId};
+use crate::net_traits::{
+    FetchMetadata, FetchResponseMsg, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+};
+use crate::pixels::{CorsStatus, ImageMetadata, Snapshot};
+use crate::script::dom::activation::Activatable;
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRect_Binding::DOMRectMethods;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::Element_Binding::ElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::HTMLImageElementBinding::HTMLImageElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::Node_Binding::NodeMethods;
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::ShadowRootMethods;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{
+    Dom, DomRoot, LayoutDom, MutNullableDom, ToLayoutOptional,
+};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{
     AttributeMutation, CustomElementCreationMode, Element, ElementCreator,
     cors_setting_for_element, referrer_policy_for_element, reflect_cross_origin_attribute,
     reflect_referrer_policy_attribute, set_cross_origin_attribute,
 };
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::htmlareaelement::HTMLAreaElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{FormControl, HTMLFormElement};
-use crate::dom::html::htmlmapelement::HTMLMapElement;
-use crate::dom::html::htmlpictureelement::HTMLPictureElement;
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::mouseevent::MouseEvent;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{BindContext, MoveContext, Node, NodeDamage, NodeTraits, UnbindContext};
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::promise::Promise;
-use crate::dom::srcset::SourceSet;
-use crate::dom::window::Window;
-use crate::dom::{RootedPromise, TracedPromise};
-use crate::event_loop::document_loader::{LoadBlocker, LoadType};
-use crate::event_loop::script_thread::ScriptThread;
-use crate::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::realms::enter_auto_realm;
-use crate::runtime::job_queue::MicrotaskRunnable;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::htmlareaelement::HTMLAreaElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{FormControl, HTMLFormElement};
+use crate::script::dom::html::htmlmapelement::HTMLMapElement;
+use crate::script::dom::html::htmlpictureelement::HTMLPictureElement;
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::mouseevent::MouseEvent;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{
+    BindContext, MoveContext, Node, NodeDamage, NodeTraits, UnbindContext,
+};
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::srcset::SourceSet;
+use crate::script::dom::window::Window;
+use crate::script::dom::{RootedPromise, TracedPromise};
+use crate::script::event_loop::document_loader::{LoadBlocker, LoadType};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::fetch::fetch::{RequestWithGlobalScope, create_a_potential_cors_request};
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::job_queue::MicrotaskRunnable;
+use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
+use crate::url::origin::MutableOrigin;
 
 /// <https://html.spec.whatwg.org/multipage/#img-req-state>
 #[derive(Clone, Copy, Default, JSTraceable, MallocSizeOf)]
@@ -370,7 +374,7 @@ impl HTMLImageElement {
         };
 
         // https://html.spec.whatwg.org/multipage/#update-the-image-data steps 17-20
-        // This function is also used to prefetch an image in `script::dom::servoparser::prefetch`.
+        // This function is also used to prefetch an image in `crate::script::dom::servoparser::prefetch`.
         let global = document.global();
         let mut request = create_a_potential_cors_request(
             Some(window.webview_id()),
@@ -1613,7 +1617,7 @@ impl<'dom> LayoutDom<'dom, HTMLImageElement> {
     }
 }
 
-impl HTMLImageElementMethods<crate::DomTypeHolder> for HTMLImageElement {
+impl HTMLImageElementMethods<crate::script::DomTypeHolder> for HTMLImageElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-image>
     fn Image(
         cx: &mut JSContext,

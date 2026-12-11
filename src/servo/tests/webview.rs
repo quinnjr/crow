@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so the
+// tests clone them even where clippy thinks the clone is redundant.
+#![allow(clippy::redundant_clone)]
+
 //! WebView API unit tests.
 mod common;
 
@@ -12,7 +16,12 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex};
 
 use crow::JSValue::Boolean;
+use crow::base::generic_channel::GenericCallback;
+use crow::config::prefs::Preferences;
+use crow::embedder_traits::{RefreshDriver, UrlRequest};
+use crow::net::test_util::{make_body, make_server, replace_host_table};
 use crow::profile_traits::mem::MemoryReportResult;
+use crow::url::ServoUrl;
 use crow::{
     CreateNewWebViewRequest, Cursor, EmbedderControl, InputEvent, InputMethodType, JSValue,
     LoadStatus, MouseButton, MouseLeftViewportEvent, MouseMoveEvent, PrefValue, RenderingContext,
@@ -20,7 +29,6 @@ use crow::{
     WebViewVector,
 };
 use dpi::PhysicalSize;
-use embedder_traits::{RefreshDriver, UrlRequest};
 use euclid::default::Size2D as UntypedSize2D;
 use euclid::{Point2D, Size2D};
 use http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
@@ -29,10 +37,6 @@ use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use image::RgbaImage;
 use itertools::Itertools;
-use net::test_util::{make_body, make_server, replace_host_table};
-use servo_base::generic_channel::GenericCallback;
-use servo_config::prefs::Preferences;
-use servo_url::ServoUrl;
 use surfman::{Error, Surface, SurfaceTexture};
 use url::Url;
 use webrender_api::units::{DeviceIntRect, DeviceIntSize, DevicePoint, DeviceVector2D};
@@ -162,7 +166,7 @@ fn test_create_webview_without_surfman_connection() {
 fn test_create_webview_http() {
     let servo_test = ServoTest::new();
 
-    static MESSAGE: &'static [u8] = b"<!DOCTYPE html>\nHello";
+    static MESSAGE: &[u8] = b"<!DOCTYPE html>\nHello";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -179,7 +183,7 @@ fn test_create_webview_http() {
 
     servo_test.spin(move || !delegate.url_changed.get());
 
-    let _ = server.close();
+    server.close();
 
     let url = webview.url();
     assert!(url.is_some());
@@ -194,7 +198,7 @@ fn test_create_webview_http() {
 fn test_create_webview_http_custom_host() {
     let servo_test = ServoTest::new();
 
-    static MESSAGE: &'static [u8] = b"<!DOCTYPE html>\n<title>Hello</title>";
+    static MESSAGE: &[u8] = b"<!DOCTYPE html>\n<title>Hello</title>";
     let handler =
         move |_: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -220,7 +224,7 @@ fn test_create_webview_http_custom_host() {
 
     servo_test.spin(move || !delegate.load_status_changed.get() || !delegate.url_changed.get());
 
-    let _ = server.close();
+    server.close();
 
     let page_title = webview.page_title();
     assert!(page_title.is_some());
@@ -486,7 +490,7 @@ fn test_negative_resize_to_request() {
         .build();
 
     let load_webview = webview.clone();
-    let _ = servo_test.spin(move || load_webview.load_status() != LoadStatus::Complete);
+    servo_test.spin(move || load_webview.load_status() != LoadStatus::Complete);
 
     let popup = delegate
         .popup
@@ -495,7 +499,7 @@ fn test_negative_resize_to_request() {
         .expect("Should have created popup");
 
     let load_webview = popup.clone();
-    let _ = servo_test.spin(move || load_webview.load_status() != LoadStatus::Complete);
+    servo_test.spin(move || load_webview.load_status() != LoadStatus::Complete);
 
     // Resize requests should be floored to 1.
     assert_eq!(
@@ -520,7 +524,7 @@ fn test_resize_webview_zero() {
     webview.resize(PhysicalSize::new(0, 0));
 
     let load_webview = webview.clone();
-    let _ = servo_test.spin(move || load_webview.load_status() != LoadStatus::Complete);
+    servo_test.spin(move || load_webview.load_status() != LoadStatus::Complete);
 
     // Reset the WebView size for other tests.
     webview.resize(PhysicalSize::new(500, 500));
@@ -593,9 +597,11 @@ fn test_page_zoom() {
 #[test]
 fn test_viewport_meta_tag_initial_scale() {
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut preferences = Preferences::default();
-        preferences.viewport_meta_enabled = true;
-        preferences.dom_visual_viewport_enabled = true;
+        let preferences = Preferences {
+            viewport_meta_enabled: true,
+            dom_visual_viewport_enabled: true,
+            ..Preferences::default()
+        };
         builder.preferences(preferences)
     });
 
@@ -787,8 +793,10 @@ fn test_can_go_forward_and_can_go_back() {
 #[test]
 fn test_pinch_zoom_update_dom_visual_viewport() {
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut preferences = Preferences::default();
-        preferences.dom_visual_viewport_enabled = true;
+        let preferences = Preferences {
+            dom_visual_viewport_enabled: true,
+            ..Preferences::default()
+        };
         builder.preferences(preferences)
     });
 
@@ -853,7 +861,7 @@ fn test_webview_load_with_headers() {
         HeaderName::from_static("accept-encoding"),
         "customzip".parse().unwrap(),
     );
-    static MESSAGE: &'static [u8] = b"<!DOCTYPE html>\nHello";
+    static MESSAGE: &[u8] = b"<!DOCTYPE html>\nHello";
     let handler =
         move |req: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -1239,8 +1247,8 @@ fn test_about_memory_page_loads() {
 #[test]
 fn test_favicon_cleared_and_restored_on_history_traversal() {
     let servo_test = ServoTest::new();
-    static PAGE_WITHOUT_FAVICON: &'static [u8] = b"<!DOCTYPE html>\nPage without favicon";
-    static PAGE_WITH_FAVICON: &'static [u8] = b"<!DOCTYPE html>\
+    static PAGE_WITHOUT_FAVICON: &[u8] = b"<!DOCTYPE html>\nPage without favicon";
+    static PAGE_WITH_FAVICON: &[u8] = b"<!DOCTYPE html>\
         <!-- This is a 2x2 red square image -->
         <link rel=\"icon\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVQIW2P8z8AARAwMjDAGACwBA/+8RVWvAAAAAElFTkSuQmCC\">
         Page with favicon";
@@ -1286,13 +1294,13 @@ fn test_favicon_cleared_and_restored_on_history_traversal() {
     servo_test
         .spin(|| webview.favicon().is_some() || webview.url().as_ref() != Some(&without_icon_url));
 
-    let _ = server.close();
+    server.close();
 }
 
 #[test]
 fn test_favicon_fallback_to_favicon_ico() {
     let servo_test = ServoTest::new();
-    static PAGE_WITHOUT_FAVICON: &'static [u8] = b"<!DOCTYPE html>\nPage without favicon";
+    static PAGE_WITHOUT_FAVICON: &[u8] = b"<!DOCTYPE html>\nPage without favicon";
     static RED_SQUARE_PNG: &[u8] = &[
         0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
         0x52, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x06, 0x00, 0x00, 0x00, 0x72,
@@ -1332,5 +1340,5 @@ fn test_favicon_fallback_to_favicon_ico() {
         .spin(|| webview.favicon().is_none() || webview.url().as_ref() != Some(&without_icon_url));
     assert!(webview.favicon().is_some());
 
-    let _ = server.close();
+    server.close();
 }

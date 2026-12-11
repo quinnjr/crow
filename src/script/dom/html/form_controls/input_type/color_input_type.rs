@@ -4,34 +4,36 @@
 use std::cell::Ref;
 
 use cssparser::Parser;
-use embedder_traits::{EmbedderControlRequest, RgbColor};
 use html5ever::local_name;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use script_bindings::root::{Dom, DomRoot};
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
 use style::selector_parser::PseudoElement;
 use style::stylesheets::CssRuleType;
 use style::values::specified::Color;
 use style_traits::{ParsingMode, ToCss};
 
-use crate::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_document};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::str::{DOMString, FromInputValueString};
-use crate::dom::document::Document;
-use crate::dom::document_embedder_controls::ControlElement;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::{SpecificInputActivationType, SpecificInputType};
-use crate::dom::htmlformelement::HTMLFormElement;
-use crate::dom::input_type::text_input_widget::TextInputWidget;
-use crate::dom::node::{Node, NodeTraits, UnbindContext};
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::embedder_traits::{EmbedderControlRequest, RgbColor};
+use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_document};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::str::{DOMString, FromInputValueString};
+use crate::script::dom::document::Document;
+use crate::script::dom::document_embedder_controls::ControlElement;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::{
+    SpecificInputActivationType, SpecificInputType,
+};
+use crate::script::dom::htmlformelement::HTMLFormElement;
+use crate::script::dom::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::node::{Node, NodeTraits, UnbindContext};
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script_bindings::root::{Dom, DomRoot};
 
 #[derive(Default, JSTraceable, MallocSizeOf, PartialEq)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]

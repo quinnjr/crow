@@ -3,31 +3,31 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 // For compile-fail tests only.
-// pub use script_bindings::cell::DomRefCell;
-// pub use crate::dom::bindings::root::Dom;
-pub use crate::dom::bindings::str::{ByteString, DOMString};
-// pub use crate::dom::node::Node;
+// pub use crate::script_bindings::cell::DomRefCell;
+// pub use crate::script::dom::bindings::root::Dom;
+pub use crate::script::dom::bindings::str::{ByteString, DOMString};
+// pub use crate::script::dom::node::Node;
 
 pub mod area {
-    pub use crate::dom::html::htmlareaelement::{Area, Shape};
+    pub use crate::script::dom::html::htmlareaelement::{Area, Shape};
 }
 
 #[expect(non_snake_case)]
 pub mod size_of {
     use std::mem::size_of;
 
-    use crate::dom::characterdata::CharacterData;
-    use crate::dom::element::Element;
-    use crate::dom::element::storage::ContentAttributeData;
-    use crate::dom::eventtarget::EventTarget;
-    use crate::dom::html::htmldivelement::HTMLDivElement;
-    use crate::dom::html::htmlelement::HTMLElement;
-    use crate::dom::html::htmlimageelement::HTMLImageElement;
-    use crate::dom::html::htmlscriptelement::HTMLScriptElement;
-    use crate::dom::html::htmlspanelement::HTMLSpanElement;
-    use crate::dom::html::htmlvideoelement::HTMLVideoElement;
-    use crate::dom::node::Node;
-    use crate::dom::text::Text;
+    use crate::script::dom::characterdata::CharacterData;
+    use crate::script::dom::element::Element;
+    use crate::script::dom::element::storage::ContentAttributeData;
+    use crate::script::dom::eventtarget::EventTarget;
+    use crate::script::dom::html::htmldivelement::HTMLDivElement;
+    use crate::script::dom::html::htmlelement::HTMLElement;
+    use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+    use crate::script::dom::html::htmlscriptelement::HTMLScriptElement;
+    use crate::script::dom::html::htmlspanelement::HTMLSpanElement;
+    use crate::script::dom::html::htmlvideoelement::HTMLVideoElement;
+    use crate::script::dom::node::Node;
+    use crate::script::dom::text::Text;
 
     pub fn CharacterData() -> usize {
         size_of::<CharacterData>()
@@ -79,32 +79,31 @@ pub mod size_of {
 }
 
 pub mod srcset {
-    pub use crate::dom::srcset::{Descriptor, ImageSource, parse_a_srcset_attribute};
+    pub use crate::script::dom::srcset::{Descriptor, ImageSource, parse_a_srcset_attribute};
 }
 
 pub mod timeranges {
-    pub use crate::dom::timeranges::TimeRangesContainer;
+    pub use crate::script::dom::timeranges::TimeRangesContainer;
 }
 
 pub mod text_input {
-    pub use embedder_traits::EditingDirection;
-
-    pub use crate::dom::html::form_controls::text_input::{
+    pub use crate::embedder_traits::EditingDirection;
+    pub use crate::script::dom::html::form_controls::text_input::{
         ClipboardProvider, Lines, SelectionDirection, TextInput,
     };
 }
 
 pub mod encoding_detection {
-    pub use crate::dom::servoparser::encoding::{
+    pub use crate::script::dom::servoparser::encoding::{
         get_xml_encoding, prescan_the_byte_stream_to_determine_the_encoding,
     };
 }
 
 pub mod unminify {
-    pub use crate::dom::html::htmlscriptelement::substitute_with_local_script;
-    pub use crate::unminify::create_output_file;
+    pub use crate::script::dom::html::htmlscriptelement::substitute_with_local_script;
+    pub use crate::script::unminify::create_output_file;
 }
 
 pub mod console {
-    pub use crate::dom::console::{ConsoleTable, TableRow};
+    pub use crate::script::dom::console::{ConsoleTable, TableRow};
 }

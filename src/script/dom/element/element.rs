@@ -16,9 +16,8 @@ use std::{fmt, mem};
 
 use app_units::Au;
 use atomic_refcell::{AtomicRef, AtomicRefCell};
+use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
-use dom_struct::dom_struct;
-use embedder_traits::EmbedderMsg;
 use euclid::Rect;
 use hashlink::LruCache;
 use html5ever::serialize::TraversalScope;
@@ -29,20 +28,7 @@ use js::jsapi::{Heap, JSObject};
 use js::jsval::JSVal;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
-use layout_api::{
-    ACCESSKIT_ROLE_TO_ARIA_ROLE, AccessibilityDamage, LayoutDamage, QueryMsg,
-    ScrollContainerQueryFlags, StyleData, TextAreaSize, with_layout_state,
-};
-use net_traits::ReferrerPolicy;
-use net_traits::request::{CorsSettings, CredentialsMode};
 use rustc_hash::FxBuildHasher;
-use script_bindings::callback::RootedCallback;
-use script_bindings::cell::{DomRefCell, Ref, RefMut};
-use script_bindings::codegen::GenericBindings::AnimationBinding::AnimationMethods;
-use script_bindings::codegen::GenericBindings::KeyframeEffectBinding::KeyframeEffectMethods;
-use script_bindings::dom::UnrootedDom;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::DomObject;
 use selectors::attr::CaseSensitivity;
 use selectors::matching::ElementSelectorFlags;
 use selectors::parser::SelectorList;
@@ -78,130 +64,151 @@ use xml5ever::serialize::TraversalScope::{
     ChildrenOnly as XmlChildrenOnly, IncludeNode as XmlIncludeNode,
 };
 
-use crate::conversions::Convert;
-use crate::css::stylesheet_loader::StylesheetOwner;
-use crate::dom::accessors::AttrStrRef;
-use crate::dom::activation::Activatable;
-use crate::dom::animation::Animation;
-use crate::dom::animations::keyframeeffect::KeyframeEffect;
-use crate::dom::attr::{Attr, is_relevant_attribute};
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::AttrBinding::AttrMethods;
-use crate::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
-use crate::dom::bindings::codegen::Bindings::ElementBinding::{
+use crate::embedder_traits::EmbedderMsg;
+use crate::layout_api::{
+    ACCESSKIT_ROLE_TO_ARIA_ROLE, AccessibilityDamage, LayoutDamage, QueryMsg,
+    ScrollContainerQueryFlags, StyleData, TextAreaSize, with_layout_state,
+};
+use crate::net_traits::ReferrerPolicy;
+use crate::net_traits::request::{CorsSettings, CredentialsMode};
+use crate::script::conversions::Convert;
+use crate::script::css::stylesheet_loader::StylesheetOwner;
+use crate::script::dom::accessors::AttrStrRef;
+use crate::script::dom::activation::Activatable;
+use crate::script::dom::animation::Animation;
+use crate::script::dom::animations::keyframeeffect::KeyframeEffect;
+use crate::script::dom::attr::{Attr, is_relevant_attribute};
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::AttrBinding::AttrMethods;
+use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
+use crate::script::dom::bindings::codegen::Bindings::ElementBinding::{
     ElementMethods, FullscreenOptions, GetHTMLOptions, ScrollIntoViewContainer,
     ScrollLogicalPosition, ShadowRootInit,
 };
-use crate::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull;
-use crate::dom::bindings::codegen::Bindings::FunctionBinding::Function;
-use crate::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
-use crate::dom::bindings::codegen::Bindings::NodeBinding::{GetRootNodeOptions, NodeMethods};
-use crate::dom::bindings::codegen::Bindings::SanitizerBinding::{
+use crate::script::dom::bindings::codegen::Bindings::EventHandlerBinding::EventHandlerNonNull;
+use crate::script::dom::bindings::codegen::Bindings::FunctionBinding::Function;
+use crate::script::dom::bindings::codegen::Bindings::HTMLTemplateElementBinding::HTMLTemplateElementMethods;
+use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
+    GetRootNodeOptions, NodeMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::SanitizerBinding::{
     SetHTMLOptions, SetHTMLUnsafeOptions,
 };
-use crate::dom::bindings::codegen::Bindings::ShadowRootBinding::{
+use crate::script::dom::bindings::codegen::Bindings::ShadowRootBinding::{
     ShadowRootMethods, ShadowRootMode, SlotAssignmentMode,
 };
-use crate::dom::bindings::codegen::Bindings::WindowBinding::{
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::{
     ScrollBehavior, ScrollToOptions, WindowMethods,
 };
-use crate::dom::bindings::codegen::UnionTypes::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
     BooleanOrScrollIntoViewOptions, NodeOrString, TrustedHTMLOrNullIsEmptyString,
     TrustedHTMLOrString,
     TrustedHTMLOrTrustedScriptOrTrustedScriptURLOrString as TrustedTypeOrString,
     UnrestrictedDoubleOrKeyframeAnimationOptions, UnrestrictedDoubleOrKeyframeEffectOptions,
 };
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::domname::{
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::domname::{
     self, is_valid_attribute_local_name, namespace_from_domstring,
 };
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::{Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId};
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::{Trusted, TrustedPromise};
-use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom, ToLayout};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::csp::{CspReporting, InlineCheckType, SourcePosition};
-use crate::dom::customelementregistry::{
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::{
+    Castable, ElementTypeId, HTMLElementTypeId, NodeTypeId,
+};
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::{Trusted, TrustedPromise};
+use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom, ToLayout};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::csp::{CspReporting, InlineCheckType, SourcePosition};
+use crate::script::dom::customelementregistry::{
     CallbackReaction, CustomElementDefinition, CustomElementReaction, CustomElementRegistry,
     CustomElementState, is_valid_custom_element_name,
 };
-use crate::dom::document::Document;
-use crate::dom::document::focus::FocusableArea;
-use crate::dom::documentfragment::DocumentFragment;
-use crate::dom::domrect::DOMRect;
-use crate::dom::domrectlist::DOMRectList;
-use crate::dom::domtokenlist::DOMTokenList;
-use crate::dom::element::attributes::storage::{
+use crate::script::dom::document::Document;
+use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::documentfragment::DocumentFragment;
+use crate::script::dom::domrect::DOMRect;
+use crate::script::dom::domrectlist::DOMRectList;
+use crate::script::dom::domtokenlist::DOMTokenList;
+use crate::script::dom::element::attributes::storage::{
     AttrName, AttrRef, AttrValueRef, AttributeEntry, AttributeStorage, ContentAttributeData,
 };
-use crate::dom::element::create::create_element;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::htmlanchorelement::HTMLAnchorElement;
-use crate::dom::html::htmlareaelement::HTMLAreaElement;
-use crate::dom::html::htmlbodyelement::HTMLBodyElement;
-use crate::dom::html::htmlbuttonelement::HTMLButtonElement;
-use crate::dom::html::htmlcollection::HTMLCollection;
-use crate::dom::html::htmlelement::{HTMLElement, PopoverState};
-use crate::dom::html::htmlembedelement::HTMLEmbedElement;
-use crate::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
-use crate::dom::html::htmlfontelement::HTMLFontElement;
-use crate::dom::html::htmlformelement::FormControlElementHelpers;
-use crate::dom::html::htmlhrelement::{HTMLHRElement, SizePresentationalHint};
-use crate::dom::html::htmliframeelement::HTMLIFrameElement;
-use crate::dom::html::htmlimageelement::HTMLImageElement;
-use crate::dom::html::htmllabelelement::HTMLLabelElement;
-use crate::dom::html::htmllegendelement::HTMLLegendElement;
-use crate::dom::html::htmllinkelement::HTMLLinkElement;
-use crate::dom::html::htmlmarqueeelement::HTMLMarqueeElement;
-use crate::dom::html::htmlobjectelement::HTMLObjectElement;
-use crate::dom::html::htmloptgroupelement::HTMLOptGroupElement;
-use crate::dom::html::htmloptionelement::HTMLOptionElement;
-use crate::dom::html::htmloutputelement::HTMLOutputElement;
-use crate::dom::html::htmlscriptelement::HTMLScriptElement;
-use crate::dom::html::htmlselectelement::HTMLSelectElement;
-use crate::dom::html::htmlslotelement::{HTMLSlotElement, Slottable};
-use crate::dom::html::htmlstyleelement::HTMLStyleElement;
-use crate::dom::html::htmltablecellelement::HTMLTableCellElement;
-use crate::dom::html::htmltablecolelement::HTMLTableColElement;
-use crate::dom::html::htmltableelement::HTMLTableElement;
-use crate::dom::html::htmltablerowelement::HTMLTableRowElement;
-use crate::dom::html::htmltablesectionelement::HTMLTableSectionElement;
-use crate::dom::html::htmltemplateelement::HTMLTemplateElement;
-use crate::dom::html::htmltextareaelement::HTMLTextAreaElement;
-use crate::dom::html::htmlvideoelement::HTMLVideoElement;
-use crate::dom::html::interactive::htmldialogelement::HTMLDialogElement;
-use crate::dom::html::internals::elementinternals::ElementInternals;
-use crate::dom::intersectionobserver::{IntersectionObserver, IntersectionObserverRegistration};
-use crate::dom::iterators::ShadowIncluding;
-use crate::dom::mathmlelement::MathMLElement;
-use crate::dom::mutationobserver::{Mutation, MutationObserver};
-use crate::dom::namednodemap::NamedNodeMap;
-use crate::dom::node::virtualmethods::{VirtualMethods, vtable_for};
-use crate::dom::node::{
+use crate::script::dom::element::create::create_element;
+use crate::script::dom::eventtarget::EventTarget;
+#[cfg(feature = "devtools")]
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::htmlanchorelement::HTMLAnchorElement;
+use crate::script::dom::html::htmlareaelement::HTMLAreaElement;
+use crate::script::dom::html::htmlbodyelement::HTMLBodyElement;
+use crate::script::dom::html::htmlbuttonelement::HTMLButtonElement;
+use crate::script::dom::html::htmlcollection::HTMLCollection;
+use crate::script::dom::html::htmlelement::{HTMLElement, PopoverState};
+use crate::script::dom::html::htmlembedelement::HTMLEmbedElement;
+use crate::script::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
+use crate::script::dom::html::htmlfontelement::HTMLFontElement;
+use crate::script::dom::html::htmlformelement::FormControlElementHelpers;
+use crate::script::dom::html::htmlhrelement::{HTMLHRElement, SizePresentationalHint};
+use crate::script::dom::html::htmliframeelement::HTMLIFrameElement;
+use crate::script::dom::html::htmlimageelement::HTMLImageElement;
+use crate::script::dom::html::htmllabelelement::HTMLLabelElement;
+use crate::script::dom::html::htmllegendelement::HTMLLegendElement;
+use crate::script::dom::html::htmllinkelement::HTMLLinkElement;
+use crate::script::dom::html::htmlmarqueeelement::HTMLMarqueeElement;
+use crate::script::dom::html::htmlobjectelement::HTMLObjectElement;
+use crate::script::dom::html::htmloptgroupelement::HTMLOptGroupElement;
+use crate::script::dom::html::htmloptionelement::HTMLOptionElement;
+use crate::script::dom::html::htmloutputelement::HTMLOutputElement;
+use crate::script::dom::html::htmlscriptelement::HTMLScriptElement;
+use crate::script::dom::html::htmlselectelement::HTMLSelectElement;
+use crate::script::dom::html::htmlslotelement::{HTMLSlotElement, Slottable};
+use crate::script::dom::html::htmlstyleelement::HTMLStyleElement;
+use crate::script::dom::html::htmltablecellelement::HTMLTableCellElement;
+use crate::script::dom::html::htmltablecolelement::HTMLTableColElement;
+use crate::script::dom::html::htmltableelement::HTMLTableElement;
+use crate::script::dom::html::htmltablerowelement::HTMLTableRowElement;
+use crate::script::dom::html::htmltablesectionelement::HTMLTableSectionElement;
+use crate::script::dom::html::htmltemplateelement::HTMLTemplateElement;
+use crate::script::dom::html::htmltextareaelement::HTMLTextAreaElement;
+use crate::script::dom::html::htmlvideoelement::HTMLVideoElement;
+use crate::script::dom::html::interactive::htmldialogelement::HTMLDialogElement;
+use crate::script::dom::html::internals::elementinternals::ElementInternals;
+use crate::script::dom::intersectionobserver::{
+    IntersectionObserver, IntersectionObserverRegistration,
+};
+use crate::script::dom::iterators::ShadowIncluding;
+use crate::script::dom::mathmlelement::MathMLElement;
+use crate::script::dom::mutationobserver::{Mutation, MutationObserver};
+use crate::script::dom::namednodemap::NamedNodeMap;
+use crate::script::dom::node::virtualmethods::{VirtualMethods, vtable_for};
+use crate::script::dom::node::{
     BindContext, ChildrenMutation, CloneChildrenFlag, IsShadowTree, MoveContext, Node, NodeDamage,
     NodeFlags, NodeTraits, UnbindContext,
 };
-use crate::dom::nodelist::NodeList;
-use crate::dom::range::Range;
-use crate::dom::raredata::ElementRareData;
-use crate::dom::sanitizer::Sanitizer;
-use crate::dom::servoparser::ServoParser;
-use crate::dom::shadowroot::shadowroot::{IsUserAgentWidget, ShadowRoot};
-use crate::dom::svg::svgelement::SVGElement;
-use crate::dom::text::Text;
-use crate::dom::trustedtypes::trustedhtml::TrustedHTML;
-use crate::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
-use crate::dom::validation::Validatable;
-use crate::dom::validitystate::ValidationFlags;
-use crate::dom::window::Window;
-use crate::dom::window::scrolling_box::{ScrollAxisState, ScrollingBox};
-use crate::dom::{Promise, RootedPromise};
-use crate::event_loop::script_thread::ScriptThread;
-use crate::layout_dom::ServoDangerousStyleElement;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::nodelist::NodeList;
+use crate::script::dom::range::Range;
+use crate::script::dom::raredata::ElementRareData;
+use crate::script::dom::sanitizer::Sanitizer;
+use crate::script::dom::servoparser::ServoParser;
+use crate::script::dom::shadowroot::shadowroot::{IsUserAgentWidget, ShadowRoot};
+use crate::script::dom::svg::svgelement::SVGElement;
+use crate::script::dom::text::Text;
+use crate::script::dom::trustedtypes::trustedhtml::TrustedHTML;
+use crate::script::dom::trustedtypes::trustedtypepolicyfactory::TrustedTypePolicyFactory;
+use crate::script::dom::validation::Validatable;
+use crate::script::dom::validitystate::ValidationFlags;
+use crate::script::dom::window::Window;
+use crate::script::dom::window::scrolling_box::{ScrollAxisState, ScrollingBox};
+use crate::script::dom::{Promise, RootedPromise};
+use crate::script::event_loop::script_thread::ScriptThread;
+use crate::script::layout_dom::ServoDangerousStyleElement;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::cell::{DomRefCell, Ref, RefMut};
+use crate::script_bindings::codegen::GenericBindings::AnimationBinding::AnimationMethods;
+use crate::script_bindings::codegen::GenericBindings::KeyframeEffectBinding::KeyframeEffectMethods;
+use crate::script_bindings::dom::UnrootedDom;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::DomObject;
 
 // TODO: Update focus state when the top-level browsing context gains or loses system focus,
 // and when the element enters or leaves a browsing context container.
@@ -2011,7 +2018,7 @@ impl Element {
     }
 
     #[cfg(feature = "devtools")]
-    pub(crate) fn summarize(&self) -> Vec<devtools_traits::AttrInfo> {
+    pub(crate) fn summarize(&self) -> Vec<crate::devtools_traits::AttrInfo> {
         self.attrs
             .borrow()
             .iter()
@@ -3290,7 +3297,7 @@ impl Element {
     }
 }
 
-impl ElementMethods<crate::DomTypeHolder> for Element {
+impl ElementMethods<crate::script::DomTypeHolder> for Element {
     /// <https://dom.spec.whatwg.org/#dom-element-namespaceuri>
     fn GetNamespaceURI(&self) -> Option<DOMString> {
         Node::namespace_to_string(self.namespace.clone())
@@ -5458,9 +5465,9 @@ impl VirtualMethods for Element {
                     let pipeline_id = global.pipeline_id();
                     if ScriptThread::devtools_want_updates_for_node(pipeline_id, self.upcast()) {
                         let devtools_message =
-                            devtools_traits::ScriptToDevtoolsControlMsg::DomMutation(
+                            crate::devtools_traits::ScriptToDevtoolsControlMsg::DomMutation(
                                 pipeline_id,
-                                devtools_traits::DomMutation::AttributeModified {
+                                crate::devtools_traits::DomMutation::AttributeModified {
                                     node: self.upcast::<Node>().unique_id(pipeline_id),
                                     attribute_name: attr.local_name().to_string(),
                                     new_value: mutation
@@ -6310,7 +6317,7 @@ pub(crate) fn is_element_affected_by_legacy_background_presentational_hint(
         )
 }
 
-impl script_bindings::callback::OwnerWindow<crate::DomTypeHolder> for Element {
+impl crate::script_bindings::callback::OwnerWindow<crate::script::DomTypeHolder> for Element {
     fn owner_window(&self) -> Option<DomRoot<Window>> {
         Some(NodeTraits::owner_window(self))
     }

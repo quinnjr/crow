@@ -31,12 +31,10 @@ pub use accessibility::{
 };
 use accesskit::{Action, ActionData, ActionRequest};
 use app_units::Au;
-use background_hang_monitor_api::BackgroundHangMonitorRegister;
 use bitflags::bitflags;
 pub use container_timing_record::ContainerTimingRecord;
-use embedder_traits::{Cursor, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails};
+use crow_macros::MallocSizeOf;
 use euclid::{Point2D, Rect};
-use fonts::{FontContext, WebFontDocumentContext, WebFontSetDifference};
 pub use largest_contentful_paint_candidate::LCPCandidate;
 pub use layout_damage::LayoutDamage;
 pub use layout_dom::{
@@ -46,26 +44,11 @@ pub use layout_dom::{
 pub use layout_element::{DangerousStyleElement, LayoutElement};
 pub use layout_node::{DangerousStyleNode, LayoutNode};
 use libc::c_void;
-use malloc_size_of::{MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps, malloc_size_of_is_0};
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::image_cache::{ImageCache, ImageCacheFactory, PendingImageId};
-use net_traits::request::InternalRequest;
-use paint_api::CrossProcessPaintApi;
-use paint_api::display_list::PaintTimingInfo;
 use parking_lot::RwLock;
-use pixels::{RasterImage, Repeat};
-use profile_traits::mem::Report;
-use profile_traits::time;
 pub use pseudo_element_chain::PseudoElementChain;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script_traits::{InitialScriptState, Painter, ScriptThreadMessage};
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc as ServoArc;
-use servo_base::Epoch;
-use servo_base::generic_channel::GenericSender;
-use servo_base::id::{BrowsingContextId, PipelineId, WebViewId};
-use servo_base::text::{RangeAny, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
-use servo_url::{ImmutableOrigin, ServoUrl};
 use style::Atom;
 use style::animation::DocumentAnimationSet;
 use style::attr::AttrValue;
@@ -88,7 +71,28 @@ use uuid::Uuid;
 use webrender_api::units::{DeviceIntSize, LayoutPoint, LayoutVector2D};
 use webrender_api::{ExternalScrollId, ImageKey};
 
-pub use crate::writing_mode_ext::WritingModeExt;
+use crate::background_hang_monitor_api::BackgroundHangMonitorRegister;
+use crate::base::Epoch;
+use crate::base::generic_channel::GenericSender;
+use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
+use crate::base::text::{RangeAny, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
+use crate::embedder_traits::{
+    Cursor, ScriptToEmbedderChan, Theme, UntrustedNodeAddress, ViewportDetails,
+};
+use crate::fonts::{FontContext, WebFontDocumentContext, WebFontSetDifference};
+pub use crate::layout_api::writing_mode_ext::WritingModeExt;
+use crate::malloc_size_of::{
+    MallocSizeOf as MallocSizeOfTrait, MallocSizeOfOps, malloc_size_of_is_0,
+};
+use crate::net_traits::image_cache::{ImageCache, ImageCacheFactory, PendingImageId};
+use crate::net_traits::request::InternalRequest;
+use crate::paint_api::CrossProcessPaintApi;
+use crate::paint_api::display_list::PaintTimingInfo;
+use crate::pixels::{RasterImage, Repeat};
+use crate::profile_traits::mem::Report;
+use crate::profile_traits::time;
+use crate::script_traits::{InitialScriptState, Painter, ScriptThreadMessage};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 pub trait GenericLayoutDataTrait: Any + MallocSizeOfTrait + Send + Sync + 'static {
     fn as_any(&self) -> &dyn Any;
@@ -1099,9 +1103,8 @@ mod test {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, Repeat};
-
-    use crate::ImageAnimationState;
+    use crate::layout_api::ImageAnimationState;
+    use crate::pixels::{CorsStatus, ImageFrame, ImageMetadata, PixelFormat, RasterImage, Repeat};
 
     #[test]
     fn test_animated_image_update() {
@@ -1131,16 +1134,10 @@ mod test {
 
         assert_eq!(image_animation_state.active_frame, 0);
         assert_eq!(image_animation_state.frame_start_time, 0.0);
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.101),
-            true
-        );
+        assert!(image_animation_state.update_frame_for_animation_timeline_value(0.101));
         assert_eq!(image_animation_state.active_frame, 1);
         assert_eq!(image_animation_state.frame_start_time, 0.101);
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.116),
-            false
-        );
+        assert!(!image_animation_state.update_frame_for_animation_timeline_value(0.116));
         assert_eq!(image_animation_state.active_frame, 1);
         assert_eq!(image_animation_state.frame_start_time, 0.101);
     }
@@ -1173,20 +1170,11 @@ mod test {
 
         assert_eq!(image_animation_state.active_frame, 0);
         assert_eq!(image_animation_state.frame_start_time, 0.0);
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.101),
-            true
-        );
+        assert!(image_animation_state.update_frame_for_animation_timeline_value(0.101));
         assert_eq!(image_animation_state.active_frame, 1);
         assert_eq!(image_animation_state.frame_start_time, 0.101);
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.202),
-            false
-        );
-        assert_eq!(
-            image_animation_state.update_frame_for_animation_timeline_value(0.303),
-            false
-        );
+        assert!(!image_animation_state.update_frame_for_animation_timeline_value(0.202));
+        assert!(!image_animation_state.update_frame_for_animation_timeline_value(0.303));
 
         assert_eq!(image_animation_state.active_frame, 1);
     }

@@ -4,7 +4,7 @@
 
 use std::{panic, process};
 
-use crate::sampler::{NativeStack, Sampler};
+use crate::background_hang_monitor::sampler::{NativeStack, Sampler};
 
 type MonitoredThreadId = mach2::mach_types::thread_act_t;
 
@@ -73,7 +73,11 @@ fn check_kern_return(kret: mach2::kern_return::kern_return_t) -> Result<(), ()> 
     Ok(())
 }
 
+// thread_suspend and thread_resume are deprecated for the token-based
+// thread_suspend2 and thread_resume2. The sampler suspends and resumes the
+// thread in one place, so it keeps the plain calls.
 #[expect(unsafe_code)]
+#[expect(deprecated)]
 unsafe fn suspend_thread(thread_id: MonitoredThreadId) -> Result<(), ()> {
     check_kern_return(unsafe { mach2::thread_act::thread_suspend(thread_id) })
 }
@@ -120,6 +124,7 @@ unsafe fn get_registers(thread_id: MonitoredThreadId) -> Result<Registers, ()> {
     }
 }
 #[expect(unsafe_code)]
+#[expect(deprecated)]
 unsafe fn resume_thread(thread_id: MonitoredThreadId) -> Result<(), ()> {
     check_kern_return(unsafe { mach2::thread_act::thread_resume(thread_id) })
 }

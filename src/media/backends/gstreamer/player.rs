@@ -10,31 +10,33 @@ use std::sync::{Arc, Mutex, Once};
 use std::time;
 
 use byte_slice_cast::AsSliceOf;
+use crow_macros::MallocSizeOf;
 use glib;
 use glib::prelude::*;
 use gstreamer;
 use gstreamer_app;
 use gstreamer_play;
 use gstreamer_play::prelude::*;
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
-use servo_base::generic_channel::{self, GenericCallback, GenericReceiver};
-use servo_media::MediaInstanceError;
-use servo_media_player::audio::AudioRenderer;
-use servo_media_player::context::PlayerGLContext;
-use servo_media_player::metadata::Metadata;
-use servo_media_player::video::VideoFrameRenderer;
-use servo_media_player::{
-    PlaybackState, Player, PlayerError, PlayerEvent, SeekLock, SeekLockMsg, StreamType,
-};
-use servo_media_streams::registry::{MediaStreamId, get_stream};
-use servo_media_traits::{BackendMsg, ClientContextId, MediaInstance};
 
 use super::BACKEND_BASE_TIME;
-use crate::media_stream::GStreamerMediaStream;
-use crate::media_stream_source::{ServoMediaStreamSrc, register_servo_media_stream_src};
-use crate::render::GStreamerRender;
-use crate::source::{ServoSrc, register_servo_src};
+use crate::base::generic_channel::{self, GenericCallback, GenericReceiver};
+use crate::malloc_size_of::MallocSizeOf;
+use crate::media::MediaInstanceError;
+use crate::media_gstreamer::media_stream::GStreamerMediaStream;
+use crate::media_gstreamer::media_stream_source::{
+    ServoMediaStreamSrc, register_servo_media_stream_src,
+};
+use crate::media_gstreamer::render::GStreamerRender;
+use crate::media_gstreamer::source::{ServoSrc, register_servo_src};
+use crate::media_player::audio::AudioRenderer;
+use crate::media_player::context::PlayerGLContext;
+use crate::media_player::metadata::Metadata;
+use crate::media_player::video::VideoFrameRenderer;
+use crate::media_player::{
+    PlaybackState, Player, PlayerError, PlayerEvent, SeekLock, SeekLockMsg, StreamType,
+};
+use crate::media_streams::registry::{MediaStreamId, get_stream};
+use crate::media_traits::{BackendMsg, ClientContextId, MediaInstance};
 
 const DEFAULT_MUTED: bool = false;
 const DEFAULT_PAUSED: bool = true;
@@ -125,7 +127,7 @@ enum PlayerSource {
 }
 
 impl MallocSizeOf for PlayerSource {
-    fn size_of(&self, _ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, _ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         // Currently both are external types
         0
     }

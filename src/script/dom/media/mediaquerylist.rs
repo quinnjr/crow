@@ -5,25 +5,25 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::callback::RootedCallback;
-use script_bindings::reflector::reflect_weak_referenceable_dom_object;
-use script_bindings::trace::RootedTraceableBox;
 use style::media_queries::MediaList;
 use style::stylesheets::CustomMediaEvaluator;
 use style_traits::ToCss;
 
-use crate::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;
-use crate::dom::bindings::codegen::Bindings::EventTargetBinding::{
+use crate::script::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;
+use crate::script::dom::bindings::codegen::Bindings::EventTargetBinding::{
     AddEventListenerOptions, EventListenerOptions,
 };
-use crate::dom::bindings::codegen::Bindings::MediaQueryListBinding::MediaQueryListMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::eventtarget::EventTarget;
+use crate::script::dom::bindings::codegen::Bindings::MediaQueryListBinding::MediaQueryListMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script_bindings::callback::RootedCallback;
+use crate::script_bindings::reflector::reflect_weak_referenceable_dom_object;
+use crate::script_bindings::trace::RootedTraceableBox;
 
 pub(crate) enum MediaQueryListMatchState {
     Same,
@@ -90,7 +90,7 @@ impl MediaQueryList {
     }
 }
 
-impl MediaQueryListMethods<crate::DomTypeHolder> for MediaQueryList {
+impl MediaQueryListMethods<crate::script::DomTypeHolder> for MediaQueryList {
     /// <https://drafts.csswg.org/cssom-view/#dom-mediaquerylist-media>
     fn Media(&self) -> DOMString {
         self.media_query_list.to_css_string().into()

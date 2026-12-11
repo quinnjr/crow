@@ -10,14 +10,16 @@ use servo_arc::Arc as ServoArc;
 use style::attr::AttrValue;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::UnionTypes::{TrustedHTMLOrString, TrustedScriptURLOrUSVString};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::element::Element;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::storage::{
+use crate::script::dom::bindings::codegen::UnionTypes::{
+    TrustedHTMLOrString, TrustedScriptURLOrUSVString,
+};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::element::Element;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::storage::{
     AttrName, AttrValueRef, AttributesBorrow, ContentAttributeData,
 };
-use crate::dom::node::NodeTraits;
+use crate::script::dom::node::NodeTraits;
 
 static EMPTY_CONTENTATTRIBUTE_DATA: LazyLock<ContentAttributeData> =
     LazyLock::new(|| ContentAttributeData {
@@ -43,7 +45,7 @@ pub(crate) struct AttrStrRef<'a>(Option<AttrStrRefInner<'a>>);
 impl<'a> AttrStrRef<'a> {
     /// Create a new [`AttrStrRef`] for the attribute named by `local_name`. Returns None
     /// if the attribute was not found.
-    pub(in crate::dom::element) fn maybe_new(
+    pub(in crate::script::dom::element) fn maybe_new(
         attrs: AttributesBorrow<'a>,
         namespace: &Namespace,
         local_name: &LocalName,

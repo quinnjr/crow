@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use layout_api::{LayoutNode, TextAreaSize};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use servo_arc::Arc;
 use style::properties::ComputedValues;
@@ -15,25 +14,28 @@ use super::OutsideMarker;
 use super::inline::construct::InlineFormattingContextBuilder;
 use super::inline::inline_box::InlineBox;
 use super::inline::{InlineFormattingContext, SharedInlineStyles};
-use crate::PropagatedBoxTreeData;
-use crate::cell::ArcRefCell;
-use crate::context::LayoutContext;
-use crate::dom::{BoxSlot, LayoutBox, NodeExt};
-use crate::dom_traversal::{
+use crate::layout::PropagatedBoxTreeData;
+use crate::layout::cell::ArcRefCell;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{BoxSlot, LayoutBox, NodeExt};
+use crate::layout::dom_traversal::{
     BoxTreeString, Contents, NodeAndStyleInfo, NonReplacedContents, PseudoElementContentItem,
     TraversalHandler,
 };
-use crate::flow::float::FloatBox;
-use crate::flow::same_formatting_context_block::SameFormattingContextBlock;
-use crate::flow::{BlockContainer, BlockFormattingContext, BlockLevelBox};
-use crate::formatting_contexts::{
+use crate::layout::flow::float::FloatBox;
+use crate::layout::flow::same_formatting_context_block::SameFormattingContextBlock;
+use crate::layout::flow::{BlockContainer, BlockFormattingContext, BlockLevelBox};
+use crate::layout::formatting_contexts::{
     IndependentFormattingContext, IndependentFormattingContextContents,
 };
-use crate::fragment_tree::FragmentFlags;
-use crate::layout_box_base::LayoutBoxBase;
-use crate::positioned::AbsolutelyPositionedBox;
-use crate::style_ext::{ComputedValuesExt, DisplayGeneratingBox, DisplayInside, DisplayOutside};
-use crate::table::{AnonymousTableContent, AnonymousTableContentElement, Table};
+use crate::layout::fragment_tree::FragmentFlags;
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::positioned::AbsolutelyPositionedBox;
+use crate::layout::style_ext::{
+    ComputedValuesExt, DisplayGeneratingBox, DisplayInside, DisplayOutside,
+};
+use crate::layout::table::{AnonymousTableContent, AnonymousTableContentElement, Table};
+use crate::layout_api::{LayoutNode, TextAreaSize};
 
 impl BlockFormattingContext {
     pub(crate) fn construct(
@@ -218,7 +220,8 @@ impl BlockContainer {
         let mut builder = BlockContainerBuilder::new(context, info, propagated_data);
 
         if is_list_item &&
-            let Some((marker_info, marker_contents)) = crate::lists::make_marker(context, info)
+            let Some((marker_info, marker_contents)) =
+                crate::layout::lists::make_marker(context, info)
         {
             match marker_info.style.get_list_style_position() {
                 ListStylePosition::Inside => {
@@ -494,7 +497,7 @@ impl<'dom> BlockContainerBuilder<'dom, '_> {
     fn handle_list_item_marker_inside(
         &mut self,
         marker_info: &NodeAndStyleInfo<'dom>,
-        contents: Vec<crate::dom_traversal::PseudoElementContentItem>,
+        contents: Vec<crate::layout::dom_traversal::PseudoElementContentItem>,
     ) {
         let box_slot = marker_info.node.box_slot();
         self.handle_inline_level_element(
@@ -510,7 +513,7 @@ impl<'dom> BlockContainerBuilder<'dom, '_> {
     fn handle_list_item_marker_outside(
         &mut self,
         marker_info: &NodeAndStyleInfo<'dom>,
-        contents: Vec<crate::dom_traversal::PseudoElementContentItem>,
+        contents: Vec<crate::layout::dom_traversal::PseudoElementContentItem>,
         list_item_style: Arc<ComputedValues>,
     ) {
         let box_slot = marker_info.node.box_slot();
@@ -576,7 +579,7 @@ impl<'dom> BlockContainerBuilder<'dom, '_> {
 
         if is_list_item &&
             let Some((marker_info, marker_contents)) =
-                crate::lists::make_marker(self.context, info)
+                crate::layout::lists::make_marker(self.context, info)
         {
             // Ignore `list-style-position` here:
             // “If the list item is an inline box: this value is equivalent to `inside`.”

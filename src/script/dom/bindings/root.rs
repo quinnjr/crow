@@ -31,17 +31,17 @@ use std::mem;
 
 use js::jsapi::{Heap, JSObject, JSTracer, Value};
 use js::rust::HandleValue;
-use layout_api::TrustedNodeAddress;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use script_bindings::assert::{assert_in_layout, assert_in_script};
-pub(crate) use script_bindings::dom::*;
-use script_bindings::reflector::DomObject;
-pub(crate) use script_bindings::root::*;
 
-use crate::dom::bindings::conversions::DerivedFrom;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::trace::JSTraceable;
-use crate::dom::node::Node;
+use crate::layout_api::TrustedNodeAddress;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::script::dom::bindings::conversions::DerivedFrom;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::trace::JSTraceable;
+use crate::script::dom::node::Node;
+use crate::script_bindings::assert::{assert_in_layout, assert_in_script};
+pub(crate) use crate::script_bindings::dom::*;
+use crate::script_bindings::reflector::DomObject;
+pub(crate) use crate::script_bindings::root::*;
 
 /// An unrooted reference to a DOM object for use in layout. `Layout*Helpers`
 /// traits must be implemented on this.

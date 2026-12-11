@@ -2,27 +2,27 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use servo_base::generic_channel::GenericCallback;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
+use crate::base::generic_channel::GenericCallback;
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::PermissionStatusBinding::{
     PermissionName, PermissionState,
 };
-use crate::dom::bindings::codegen::Bindings::StorageManagerBinding::{
+use crate::script::dom::bindings::codegen::Bindings::StorageManagerBinding::{
     StorageEstimate, StorageManagerMethods,
 };
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::refcounted::TrustedPromise;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::permissions::request_permission_to_use;
-use crate::dom::promise::Promise;
-use crate::tasks::task_source::SendableTaskSource;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::refcounted::TrustedPromise;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::permissions::request_permission_to_use;
+use crate::script::dom::promise::Promise;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
 pub(crate) struct StorageManager {
@@ -118,7 +118,7 @@ impl StorageManagerEstimateResponseHandler {
     }
 }
 
-impl StorageManagerMethods<crate::DomTypeHolder> for StorageManager {
+impl StorageManagerMethods<crate::script::DomTypeHolder> for StorageManager {
     /// <https://storage.spec.whatwg.org/#dom-storagemanager-persisted>
     fn Persisted(&self, cx: &mut CurrentRealm) -> RootedPromise {
         // Step 1. Let promise be a new promise.

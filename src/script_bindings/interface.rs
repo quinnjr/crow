@@ -31,19 +31,21 @@ use js::rust::{
     HandleObject, HandleValue, MutableHandleObject, RealmOptions, define_methods,
     define_properties, get_object_class, is_dom_class, maybe_wrap_object,
 };
-use servo_url::MutableOrigin;
 
-use crate::DomTypes;
-use crate::codegen::Globals::Globals;
-use crate::codegen::PrototypeList;
-use crate::constant::{ConstantSpec, define_constants};
-use crate::conversions::{DOM_OBJECT_SLOT, get_dom_class};
-use crate::guard::Guard;
-use crate::js::{JS_DefineProperty, JS_NewObject, JS_NewObjectWithGivenProto, PropertyFlags};
-use crate::principals::ServoJSPrincipals;
-use crate::utils::{
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::Globals::Globals;
+use crate::script_bindings::codegen::PrototypeList;
+use crate::script_bindings::constant::{ConstantSpec, define_constants};
+use crate::script_bindings::conversions::{DOM_OBJECT_SLOT, get_dom_class};
+use crate::script_bindings::guard::Guard;
+use crate::script_bindings::js::{
+    JS_DefineProperty, JS_NewObject, JS_NewObjectWithGivenProto, PropertyFlags,
+};
+use crate::script_bindings::principals::ServoJSPrincipals;
+use crate::script_bindings::utils::{
     DOM_PROTOTYPE_SLOT, DOMJSClass, JSCLASS_DOM_GLOBAL, ProtoOrIfaceArray, get_proto_or_iface_array,
 };
+use crate::url::MutableOrigin;
 
 /// The class of a non-callback interface object.
 #[derive(Clone, Copy)]
@@ -686,7 +688,7 @@ pub fn get_desired_proto(
         // the fallback prototype we determine the fallback based on the proto id we
         // were handed.
         rooted!(&in(cx) let mut proto_val = NullValue());
-        if !crate::js::JS_GetProperty(
+        if !crate::script_bindings::js::JS_GetProperty(
             cx,
             original_new_target.handle(),
             c"prototype",

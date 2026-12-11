@@ -4,31 +4,31 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
-use embedder_traits::MouseButton;
+use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::root::DomSlice;
-use script_traits::MouseButtons;
 use style::Atom;
 use style_traits::CSSPixel;
 
-use crate::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
-use crate::dom::bindings::codegen::Bindings::PointerEventBinding::{
+use crate::embedder_traits::MouseButton;
+use crate::script::dom::bindings::codegen::Bindings::MouseEventBinding::MouseEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::PointerEventBinding::{
     PointerEventInit, PointerEventMethods,
 };
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::{EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::mouseevent::MouseEvent;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::{EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::mouseevent::MouseEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::root::DomSlice;
+use crate::script_traits::MouseButtons;
 
 /// <https://w3c.github.io/pointerevents/#dom-pointerevent-pointerid>
 #[derive(Clone, Copy, MallocSizeOf, PartialEq)]
@@ -224,7 +224,7 @@ impl PointerEvent {
     }
 }
 
-impl PointerEventMethods<crate::DomTypeHolder> for PointerEvent {
+impl PointerEventMethods<crate::script::DomTypeHolder> for PointerEvent {
     /// <https://w3c.github.io/pointerevents/#dom-pointerevent-constructor>
     fn Constructor(
         cx: &mut JSContext,

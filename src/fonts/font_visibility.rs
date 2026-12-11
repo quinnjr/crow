@@ -20,7 +20,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::FxHashSet;
-use servo_config::prefs::{self, PrefValue, Preferences, PreferencesObserver};
+
+use crate::config::prefs::{self, PrefValue, Preferences, PreferencesObserver};
 
 /// The allowlist used when `privacy_font_allowlist` names no family: families
 /// that operating systems or common Linux font packages ship, so allowing them
@@ -143,11 +144,10 @@ pub(crate) fn is_family_visible(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use servo_config::prefs::{self, Preferences};
-
     use super::{
         ALLOWLIST, DEFAULT_ALLOWLIST, allowed_families, is_family_visible, parse, signature,
     };
+    use crate::config::prefs::{self, Preferences};
 
     #[test]
     fn the_parsed_allowlist_is_reused_until_the_preferences_change() {

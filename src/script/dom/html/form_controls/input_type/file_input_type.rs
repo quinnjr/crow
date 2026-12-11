@@ -5,38 +5,40 @@ use std::cell::Ref;
 use std::path::PathBuf;
 use std::str::FromStr;
 
-use embedder_traits::{EmbedderControlRequest, FilePickerRequest, FilterPattern, SelectedFile};
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::FileListBinding::FileListMethods;
-use script_bindings::codegen::GenericBindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
-use script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::domstring::DOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::root::Dom;
 use style::selector_parser::PseudoElement;
 use style::str::split_commas;
 
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::document_embedder_controls::ControlElement;
-use crate::dom::element::Element;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::file::File;
-use crate::dom::filelist::FileList;
-use crate::dom::html::form_controls::htmlinputelement::HTMLInputElement;
-use crate::dom::html::form_controls::input_type::{
+use crate::embedder_traits::{
+    EmbedderControlRequest, FilePickerRequest, FilterPattern, SelectedFile,
+};
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::document_embedder_controls::ControlElement;
+use crate::script::dom::element::Element;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::file::File;
+use crate::script::dom::filelist::FileList;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::form_controls::input_type::{
     SpecificInputActivationType, SpecificInputType, ValueChangeEvents,
 };
-use crate::dom::htmlbuttonelement::HTMLButtonElement;
-use crate::dom::htmlelement::HTMLElement;
-use crate::dom::input_type::text_input_widget::TextInputWidget;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script::dom::htmlbuttonelement::HTMLButtonElement;
+use crate::script::dom::htmlelement::HTMLElement;
+use crate::script::dom::input_type::text_input_widget::TextInputWidget;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::shadowroot::ua_shadowroot::{SpecificShadowTree, UAShadowRoot};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::FileListBinding::FileListMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLElementBinding::HTMLElementMethods;
+use crate::script_bindings::codegen::GenericBindings::HTMLInputElementBinding::HTMLInputElementMethods;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::domstring::DOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::root::Dom;
 
 const DEFAULT_FILE_INPUT_VALUE: &str = "No file chosen";
 const DEFAULT_FILE_INPUT_MULTIPLE_VALUE: &str = "No files chosen";

@@ -4,31 +4,33 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Transform3D;
 use js::context::{JSContext, NoGC};
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Float64Array};
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::serializable::Serializable;
-use script_bindings::str::DOMString;
-use script_bindings::structuredclone::StructuredData;
-use servo_base::id::{DomMatrixId, DomMatrixIndex};
-use servo_constellation_traits::DomMatrix;
 
-use crate::dom::bindings::codegen::Bindings::DOMMatrixBinding::{DOMMatrixInit, DOMMatrixMethods};
-use crate::dom::bindings::codegen::Bindings::DOMMatrixReadOnlyBinding::DOMMatrixReadOnlyMethods;
-use crate::dom::bindings::codegen::UnionTypes::StringOrUnrestrictedDoubleSequence;
-use crate::dom::bindings::error;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::dommatrixreadonly::{
+use crate::base::id::{DomMatrixId, DomMatrixIndex};
+use crate::constellation_traits::DomMatrix;
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixBinding::{
+    DOMMatrixInit, DOMMatrixMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::DOMMatrixReadOnlyBinding::DOMMatrixReadOnlyMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrUnrestrictedDoubleSequence;
+use crate::script::dom::bindings::error;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::dommatrixreadonly::{
     DOMMatrixReadOnly, dommatrixinit_to_matrix, entries_to_matrix, transform_to_matrix,
 };
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::window::Window;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::str::DOMString;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 pub(crate) struct DOMMatrix {
@@ -74,7 +76,7 @@ impl DOMMatrix {
 }
 
 #[expect(non_snake_case)]
-impl DOMMatrixMethods<crate::DomTypeHolder> for DOMMatrix {
+impl DOMMatrixMethods<crate::script::DomTypeHolder> for DOMMatrix {
     /// <https://drafts.csswg.org/geometry-1/#dom-dommatrixreadonly-dommatrixreadonly>
     fn Constructor(
         cx: &mut JSContext,
@@ -501,7 +503,7 @@ impl DOMMatrixMethods<crate::DomTypeHolder> for DOMMatrix {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for DOMMatrix {
+impl Serializable<crate::script::DomTypeHolder> for DOMMatrix {
     type Index = DomMatrixIndex;
     type Data = DomMatrix;
 

@@ -14,18 +14,18 @@ use js::rust::wrappers2::{
     GetRealmErrorPrototype, GetRealmIteratorPrototype, GetRealmObjectPrototype, JS_NewPlainObject,
 };
 
-use crate::DomTypes;
-use crate::codegen::PrototypeList::{self};
-use crate::constant::ConstantSpec;
-use crate::error::throw_constructor_without_new;
-use crate::guard::Guard;
-use crate::interface::{
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::PrototypeList::{self};
+use crate::script_bindings::constant::ConstantSpec;
+use crate::script_bindings::error::throw_constructor_without_new;
+use crate::script_bindings::guard::Guard;
+use crate::script_bindings::interface::{
     create_callback_interface_object, create_interface_prototype_object, get_desired_proto,
 };
-use crate::namespace::{NamespaceObjectClass, create_namespace_object};
-use crate::utils::ProtoOrIfaceArray;
+use crate::script_bindings::namespace::{NamespaceObjectClass, create_namespace_object};
+use crate::script_bindings::utils::ProtoOrIfaceArray;
 
-pub(crate) unsafe fn call_default_constructor<D: crate::DomTypes>(
+pub(crate) unsafe fn call_default_constructor<D: crate::script_bindings::DomTypes>(
     cx: &mut js::context::JSContext,
     args: &CallArgs,
     global: &D::GlobalScope,

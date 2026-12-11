@@ -4,29 +4,29 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;
 use js::typedarray::Float32Array;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use webxr_api::{Frame, LayerId, SubImages};
 
-use crate::dom::bindings::codegen::Bindings::XRFrameBinding::XRFrameMethods;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
-use crate::dom::xrhittestresult::XRHitTestResult;
-use crate::dom::xrhittestsource::XRHitTestSource;
-use crate::dom::xrjointpose::XRJointPose;
-use crate::dom::xrjointspace::XRJointSpace;
-use crate::dom::xrpose::XRPose;
-use crate::dom::xrreferencespace::XRReferenceSpace;
-use crate::dom::xrsession::{ApiPose, XRSession};
-use crate::dom::xrspace::XRSpace;
-use crate::dom::xrviewerpose::XRViewerPose;
+use crate::script::dom::bindings::codegen::Bindings::XRFrameBinding::XRFrameMethods;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script::dom::xrhittestresult::XRHitTestResult;
+use crate::script::dom::xrhittestsource::XRHitTestSource;
+use crate::script::dom::xrjointpose::XRJointPose;
+use crate::script::dom::xrjointspace::XRJointSpace;
+use crate::script::dom::xrpose::XRPose;
+use crate::script::dom::xrreferencespace::XRReferenceSpace;
+use crate::script::dom::xrsession::{ApiPose, XRSession};
+use crate::script::dom::xrspace::XRSpace;
+use crate::script::dom::xrviewerpose::XRViewerPose;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::webxr_api::{Frame, LayerId, SubImages};
 
 #[dom_struct]
 pub(crate) struct XRFrame {
@@ -80,7 +80,7 @@ impl XRFrame {
     }
 }
 
-impl XRFrameMethods<crate::DomTypeHolder> for XRFrame {
+impl XRFrameMethods<crate::script::DomTypeHolder> for XRFrame {
     /// <https://immersive-web.github.io/webxr/#dom-xrframe-session>
     fn Session(&self) -> DomRoot<XRSession> {
         DomRoot::from_ref(&self.session)

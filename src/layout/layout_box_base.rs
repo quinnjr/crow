@@ -8,9 +8,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use app_units::Au;
 use atomic_refcell::{AtomicRef, AtomicRefCell};
+use crow_macros::MallocSizeOf;
 use euclid::Point2D;
-use layout_api::LayoutDamage;
-use malloc_size_of_derive::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::computed_values::position::T as Position;
 use style::logical_geometry::WritingMode;
@@ -18,21 +17,22 @@ use style::properties::ComputedValues;
 use style::values::specified::align::AlignFlags;
 use style_traits::CSSPixel;
 
-use crate::containing_block::{
+use crate::layout::containing_block::{
     ConstraintSpace, ContainingBlock, ContainingBlockSize, HasQuirkyBlockSize,
 };
-use crate::context::LayoutContext;
-use crate::dom::{LayoutBox, WeakLayoutBox};
-use crate::flow::CollapsibleWithParentStartMargin;
-use crate::formatting_contexts::Baselines;
-use crate::fragment_tree::{
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{LayoutBox, WeakLayoutBox};
+use crate::layout::flow::CollapsibleWithParentStartMargin;
+use crate::layout::formatting_contexts::Baselines;
+use crate::layout::fragment_tree::{
     BaseFragmentInfo, BoxFragment, CollapsedBlockMargins, Fragment, FragmentChildren,
     FragmentStatus, SpecificLayoutInfo, WithLogicalRect,
 };
-use crate::geom::{LogicalRect, LogicalSides1D};
-use crate::positioned::{PositioningContext, relative_adjustement};
-use crate::sizing::{ComputeInlineContentSizes, InlineContentSizesResult, SizeConstraint};
-use crate::traversal::ElementDamageSet;
+use crate::layout::geom::{LogicalRect, LogicalSides1D};
+use crate::layout::positioned::{PositioningContext, relative_adjustement};
+use crate::layout::sizing::{ComputeInlineContentSizes, InlineContentSizesResult, SizeConstraint};
+use crate::layout::traversal::ElementDamageSet;
+use crate::layout_api::LayoutDamage;
 
 /// A box tree node that handles containing information about style and the original DOM
 /// node or pseudo-element that it is based on. This also handles caching of layout values

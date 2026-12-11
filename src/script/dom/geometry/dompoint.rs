@@ -2,22 +2,24 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use servo_base::id::{DomPointId, DomPointIndex};
-use servo_constellation_traits::DomPoint;
 
-use crate::dom::bindings::codegen::Bindings::DOMPointBinding::{DOMPointInit, DOMPointMethods};
-use crate::dom::bindings::codegen::Bindings::DOMPointReadOnlyBinding::DOMPointReadOnlyMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::dompointreadonly::{DOMPointReadOnly, DOMPointWriteMethods};
-use crate::dom::globalscope::GlobalScope;
+use crate::base::id::{DomPointId, DomPointIndex};
+use crate::constellation_traits::DomPoint;
+use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::{
+    DOMPointInit, DOMPointMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::DOMPointReadOnlyBinding::DOMPointReadOnlyMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::dompointreadonly::{DOMPointReadOnly, DOMPointWriteMethods};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 // http://dev.w3.org/csswg/geometry/Overview.html#dompoint
 #[dom_struct]
@@ -69,7 +71,7 @@ impl DOMPoint {
     }
 }
 
-impl DOMPointMethods<crate::DomTypeHolder> for DOMPoint {
+impl DOMPointMethods<crate::script::DomTypeHolder> for DOMPoint {
     /// <https://drafts.csswg.org/geometry/#dom-dompointreadonly-dompointreadonly>
     fn Constructor(
         cx: &mut JSContext,
@@ -129,7 +131,7 @@ impl DOMPointMethods<crate::DomTypeHolder> for DOMPoint {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for DOMPoint {
+impl Serializable<crate::script::DomTypeHolder> for DOMPoint {
     type Index = DomPointIndex;
     type Data = DomPoint;
 

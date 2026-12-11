@@ -2,23 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use style::Atom;
 
-use crate::dom::bindings::codegen::Bindings::FocusEventBinding;
-use crate::dom::bindings::codegen::Bindings::FocusEventBinding::FocusEventMethods;
-use crate::dom::bindings::codegen::Bindings::UIEventBinding::UIEventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::uievent::UIEvent;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::FocusEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::FocusEventBinding::FocusEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::UIEventBinding::UIEventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::uievent::UIEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 /// The type of a [`FocusEvent`].
 pub(crate) enum FocusEventType {
@@ -105,7 +105,7 @@ impl FocusEvent {
     }
 }
 
-impl FocusEventMethods<crate::DomTypeHolder> for FocusEvent {
+impl FocusEventMethods<crate::script::DomTypeHolder> for FocusEvent {
     /// <https://w3c.github.io/uievents/#dom-focusevent-focusevent>
     fn Constructor(
         cx: &mut JSContext,

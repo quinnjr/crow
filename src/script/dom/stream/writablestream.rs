@@ -8,7 +8,7 @@ use std::mem;
 use std::ptr::{self};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{Heap, JSObject};
@@ -19,36 +19,38 @@ use js::rust::{
     MutableHandleValue as SafeMutableHandleValue,
 };
 use rustc_hash::FxHashMap;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::MessagePortBinding::MessagePortMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
-use script_bindings::structuredclone::StructuredData;
-use servo_base::id::{MessagePortId, MessagePortIndex};
-use servo_constellation_traits::MessagePortImpl;
 
-use crate::dom::bindings::callback::RootedCallback;
-use crate::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
+use crate::base::id::{MessagePortId, MessagePortIndex};
+use crate::constellation_traits::MessagePortImpl;
+use crate::script::dom::bindings::callback::RootedCallback;
+use crate::script::dom::bindings::codegen::Bindings::QueuingStrategyBinding::{
     QueuingStrategy, QueuingStrategySize,
 };
-use crate::dom::bindings::codegen::Bindings::UnderlyingSinkBinding::UnderlyingSink;
-use crate::dom::bindings::codegen::Bindings::WritableStreamBinding::WritableStreamMethods;
-use crate::dom::bindings::conversions::ConversionResult;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::transferable::Transferable;
-use crate::dom::domexception::{DOMErrorName, DOMException};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageport::MessagePort;
-use crate::dom::promise::{Promise, RootedPromise, TracedPromise};
-use crate::dom::promisenativehandler::{Callback, PromiseNativeHandler};
-use crate::dom::readablestream::{ReadableStream, get_type_and_value_from_message};
-use crate::dom::stream::countqueuingstrategy::{extract_high_water_mark, extract_size_algorithm};
-use crate::dom::stream::writablestreamdefaultcontroller::{
+use crate::script::dom::bindings::codegen::Bindings::UnderlyingSinkBinding::UnderlyingSink;
+use crate::script::dom::bindings::codegen::Bindings::WritableStreamBinding::WritableStreamMethods;
+use crate::script::dom::bindings::conversions::ConversionResult;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::transferable::Transferable;
+use crate::script::dom::domexception::{DOMErrorName, DOMException};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageport::MessagePort;
+use crate::script::dom::promise::{Promise, RootedPromise, TracedPromise};
+use crate::script::dom::promisenativehandler::{Callback, PromiseNativeHandler};
+use crate::script::dom::readablestream::{ReadableStream, get_type_and_value_from_message};
+use crate::script::dom::stream::countqueuingstrategy::{
+    extract_high_water_mark, extract_size_algorithm,
+};
+use crate::script::dom::stream::writablestreamdefaultcontroller::{
     UnderlyingSinkTypeRef, WritableStreamDefaultController,
 };
-use crate::dom::stream::writablestreamdefaultwriter::WritableStreamDefaultWriter;
-use crate::realms::enter_auto_realm;
+use crate::script::dom::stream::writablestreamdefaultwriter::WritableStreamDefaultWriter;
+use crate::script::realms::enter_auto_realm;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::MessagePortBinding::MessagePortMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_proto};
+use crate::script_bindings::structuredclone::StructuredData;
 
 impl js::gc::Rootable for AbortAlgorithmFulfillmentHandler {}
 
@@ -988,7 +990,7 @@ pub(crate) fn create_writable_stream(
     Ok(stream)
 }
 
-impl WritableStreamMethods<crate::DomTypeHolder> for WritableStream {
+impl WritableStreamMethods<crate::script::DomTypeHolder> for WritableStream {
     /// <https://streams.spec.whatwg.org/#ws-constructor>
     fn Constructor(
         cx: &mut JSContext,

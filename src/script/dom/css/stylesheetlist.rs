@@ -2,21 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use servo_arc::Arc;
 use style::stylesheets::Stylesheet;
 
 use super::cssstylesheet::CSSStyleSheet;
 use super::stylesheet::StyleSheet;
-use crate::dom::bindings::codegen::Bindings::StyleSheetListBinding::StyleSheetListMethods;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::document::Document;
-use crate::dom::documentorshadowroot::StylesheetSource;
-use crate::dom::element::Element;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::StyleSheetListBinding::StyleSheetListMethods;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::document::Document;
+use crate::script::dom::documentorshadowroot::StylesheetSource;
+use crate::script::dom::element::Element;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 #[derive(Clone, JSTraceable, MallocSizeOf, PartialEq)]
@@ -122,7 +122,7 @@ impl StyleSheetList {
     }
 }
 
-impl StyleSheetListMethods<crate::DomTypeHolder> for StyleSheetList {
+impl StyleSheetListMethods<crate::script::DomTypeHolder> for StyleSheetList {
     /// <https://drafts.csswg.org/cssom/#dom-stylesheetlist-length>
     fn Length(&self) -> u32 {
         self.document_or_shadow_root.stylesheet_count() as u32

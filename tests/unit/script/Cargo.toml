@@ -12,14 +12,15 @@ name = "script_tests"
 path = "lib.rs"
 
 [dependencies]
-embedder_traits = { workspace = true }
 encoding_rs = { workspace = true }
 euclid = { workspace = true }
 keyboard-types = { workspace = true }
-script = { workspace = true }
-servo-base = { workspace = true }
-servo-url = { workspace = true }
 tempfile = { workspace = true }
+# The tests build crow as an embedder would, with its default features (the
+# JIT and a text shaper among them), whether or not crow itself is tested too.
+# The DOM struct sizes in size_of.rs are those with webgpu, which adds a field
+# to HTMLVideoElement, so it is always on.
+crow = { workspace = true, features = ["default", "webgpu"] }
 
-[dev-dependencies]
-fonts = { workspace = true, features = ["harfrust"] }
+[lints]
+workspace = true

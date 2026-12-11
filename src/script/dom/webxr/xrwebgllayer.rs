@@ -4,36 +4,36 @@
 
 use std::convert::TryInto;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::{Rect, Size2D};
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLTextureId};
-use webxr_api::{ContextId as WebXRContextId, LayerId, LayerInit, Viewport};
 
-use crate::canvas_context::CanvasContext;
-use crate::conversions::Convert;
-use crate::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextMethods;
-use crate::dom::bindings::codegen::Bindings::XRWebGLLayerBinding::{
+use crate::canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLTextureId};
+use crate::script::canvas_context::CanvasContext;
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::codegen::Bindings::WebGL2RenderingContextBinding::WebGL2RenderingContextConstants as constants;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLRenderingContextMethods;
+use crate::script::dom::bindings::codegen::Bindings::XRWebGLLayerBinding::{
     XRWebGLLayerInit, XRWebGLLayerMethods, XRWebGLRenderingContext,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::webgl::webglframebuffer::WebGLFramebuffer;
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
-use crate::dom::webgl::webgltexture::WebGLTexture;
-use crate::dom::window::Window;
-use crate::dom::xrframe::XRFrame;
-use crate::dom::xrlayer::XRLayer;
-use crate::dom::xrsession::XRSession;
-use crate::dom::xrview::XRView;
-use crate::dom::xrviewport::XRViewport;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::webgl::webglframebuffer::WebGLFramebuffer;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::webgl::webgltexture::WebGLTexture;
+use crate::script::dom::window::Window;
+use crate::script::dom::xrframe::XRFrame;
+use crate::script::dom::xrlayer::XRLayer;
+use crate::script::dom::xrsession::XRSession;
+use crate::script::dom::xrview::XRView;
+use crate::script::dom::xrviewport::XRViewport;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::webxr_api::{ContextId as WebXRContextId, LayerId, LayerInit, Viewport};
 
 impl Convert<LayerInit> for XRWebGLLayerInit {
     fn convert(self) -> LayerInit {
@@ -232,7 +232,7 @@ impl XRWebGLLayer {
     }
 }
 
-impl XRWebGLLayerMethods<crate::DomTypeHolder> for XRWebGLLayer {
+impl XRWebGLLayerMethods<crate::script::DomTypeHolder> for XRWebGLLayer {
     /// <https://immersive-web.github.io/webxr/#dom-xrwebgllayer-xrwebgllayer>
     fn Constructor(
         cx: &mut JSContext,

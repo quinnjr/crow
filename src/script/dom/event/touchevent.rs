@@ -4,19 +4,19 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::reflector::reflect_dom_object;
 use style::Atom;
 
-use crate::dom::bindings::codegen::Bindings::TouchEventBinding::TouchEventMethods;
-use crate::dom::bindings::codegen::Bindings::UIEventBinding::UIEventMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutDom};
-use crate::dom::event::{Event, EventBubbles, EventCancelable, EventComposed};
-use crate::dom::touchlist::TouchList;
-use crate::dom::uievent::UIEvent;
-use crate::dom::window::Window;
+use crate::script::dom::bindings::codegen::Bindings::TouchEventBinding::TouchEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::UIEventBinding::UIEventMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutDom};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable, EventComposed};
+use crate::script::dom::touchlist::TouchList;
+use crate::script::dom::uievent::UIEvent;
+use crate::script::dom::window::Window;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 /// <https://w3c.github.io/touch-events/#dom-touchevent>
 #[dom_struct]
@@ -117,7 +117,7 @@ impl TouchEvent {
     }
 }
 
-impl TouchEventMethods<crate::DomTypeHolder> for TouchEvent {
+impl TouchEventMethods<crate::script::DomTypeHolder> for TouchEvent {
     /// <https://w3c.github.io/touch-events/#widl-TouchEvent-ctrlKey>
     fn CtrlKey(&self) -> bool {
         self.ctrl_key.get()

@@ -4,37 +4,39 @@
 
 use app_units::Au;
 use atomic_refcell::AtomicRefCell;
-use layout_api::LayoutNode;
-use malloc_size_of_derive::MallocSizeOf;
-use script::layout_dom::{ServoDangerousStyleElement, ServoLayoutNode};
+use crow_macros::MallocSizeOf;
 use servo_arc::Arc;
 use style::context::SharedStyleContext;
 use style::logical_geometry::LogicalAxis;
 use style::properties::ComputedValues;
 use style::selector_parser::PseudoElement;
 
-use crate::containing_block::{
+use crate::layout::containing_block::{
     ConstraintSpace, ContainingBlock, ContainingBlockSize, IndefiniteContainingBlock,
 };
-use crate::context::LayoutContext;
-use crate::dom::{LayoutBox, NodeExt, WeakLayoutBox};
-use crate::dom_traversal::{Contents, NodeAndStyleInfo, NonReplacedContents};
-use crate::flexbox::FlexContainer;
-use crate::flow::inline::InlineFormattingContext;
-use crate::flow::{BlockFormattingContext, ContentAlignment};
-use crate::fragment_tree::{BaseFragmentInfo, FragmentFlags};
-use crate::geom::LogicalVec2;
-use crate::layout_box_base::{IndependentFormattingContextLayoutResult, LayoutBoxBase};
-use crate::positioned::{LayoutRootLayoutInputs, PositioningContext};
-use crate::replaced::ReplacedContents;
-use crate::sizing::{
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{LayoutBox, NodeExt, WeakLayoutBox};
+use crate::layout::dom_traversal::{Contents, NodeAndStyleInfo, NonReplacedContents};
+use crate::layout::flexbox::FlexContainer;
+use crate::layout::flow::inline::InlineFormattingContext;
+use crate::layout::flow::{BlockFormattingContext, ContentAlignment};
+use crate::layout::fragment_tree::{BaseFragmentInfo, FragmentFlags};
+use crate::layout::geom::LogicalVec2;
+use crate::layout::layout_box_base::{IndependentFormattingContextLayoutResult, LayoutBoxBase};
+use crate::layout::positioned::{LayoutRootLayoutInputs, PositioningContext};
+use crate::layout::replaced::ReplacedContents;
+use crate::layout::sizing::{
     self, ComputeInlineContentSizes, ContentSizes, InlineContentSizesResult, LazySize,
     SizeConstraint,
 };
-use crate::style_ext::{AspectRatio, ComputedValuesExt, Display, DisplayInside, LayoutStyle};
-use crate::table::Table;
-use crate::taffy::TaffyContainer;
-use crate::{ArcRefCell, PropagatedBoxTreeData};
+use crate::layout::style_ext::{
+    AspectRatio, ComputedValuesExt, Display, DisplayInside, LayoutStyle,
+};
+use crate::layout::table::Table;
+use crate::layout::taffy::TaffyContainer;
+use crate::layout::{ArcRefCell, PropagatedBoxTreeData};
+use crate::layout_api::LayoutNode;
+use crate::script::layout_dom::{ServoDangerousStyleElement, ServoLayoutNode};
 
 /// <https://drafts.csswg.org/css-display/#independent-formatting-context>
 #[derive(Debug, MallocSizeOf)]
@@ -87,7 +89,7 @@ impl IndependentFormattingContextContents {
     }
 }
 
-/// The baselines of a layout or a [`crate::fragment_tree::BoxFragment`]. Some layout
+/// The baselines of a layout or a [`crate::layout::fragment_tree::BoxFragment`]. Some layout
 /// uses the first and some layout uses the last.
 #[derive(Clone, Copy, Default, MallocSizeOf)]
 pub(crate) struct Baselines {
@@ -453,7 +455,7 @@ impl IndependentFormattingContext {
         )
     }
 
-    #[servo_tracing::instrument(
+    #[crow_macros::instrument(
         name = "IndependentFormattingContext::layout_without_caching",
         skip_all
     )]

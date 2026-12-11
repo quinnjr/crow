@@ -4,33 +4,33 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::BaseAudioContextBinding::BaseAudioContextMethods;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
-use servo_media::audio::biquad_filter_node::{
+
+use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage, AudioNodeType};
+use crate::media::audio::biquad_filter_node::{
     BiquadFilterNodeMessage, BiquadFilterNodeOptions, FilterType,
 };
-use servo_media::audio::graph::NodeId;
-use servo_media::audio::param::ParamType;
-
-use crate::conversions::Convert;
-use crate::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
-use crate::dom::audio::audioparam::AudioParam;
-use crate::dom::audio::baseaudiocontext::BaseAudioContext;
-use crate::dom::audionode::UnwrappedAudioNodeOptions;
-use crate::dom::bindings::codegen::Bindings::AudioNodeBinding::{
+use crate::media::audio::graph::NodeId;
+use crate::media::audio::param::ParamType;
+use crate::script::conversions::Convert;
+use crate::script::dom::audio::audionode::{AudioNode, AudioNodeOptionsHelper};
+use crate::script::dom::audio::audioparam::AudioParam;
+use crate::script::dom::audio::baseaudiocontext::BaseAudioContext;
+use crate::script::dom::audionode::UnwrappedAudioNodeOptions;
+use crate::script::dom::bindings::codegen::Bindings::AudioNodeBinding::{
     ChannelCountMode, ChannelInterpretation,
 };
-use crate::dom::bindings::codegen::Bindings::AudioParamBinding::AutomationRate;
-use crate::dom::bindings::codegen::Bindings::BiquadFilterNodeBinding::{
+use crate::script::dom::bindings::codegen::Bindings::AudioParamBinding::AutomationRate;
+use crate::script::dom::bindings::codegen::Bindings::BiquadFilterNodeBinding::{
     BiquadFilterNodeMethods, BiquadFilterOptions, BiquadFilterType,
 };
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::window::Window;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::BaseAudioContextBinding::BaseAudioContextMethods;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct BiquadFilterNode {
@@ -67,7 +67,7 @@ impl BiquadFilterNode {
     }
 }
 
-impl BiquadFilterNodeMethods<crate::DomTypeHolder> for BiquadFilterNode {
+impl BiquadFilterNodeMethods<crate::script::DomTypeHolder> for BiquadFilterNode {
     /// <https://webaudio.github.io/web-audio-api/#dom-biquadfilternode-biquadfilternode-context-options>
     fn Constructor(
         cx: &mut JSContext,

@@ -13,15 +13,14 @@ use std::time::{Duration, Instant};
 use atomic_refcell::AtomicRefCell;
 use bytes::{Bytes, BytesMut};
 use crossbeam_channel::RecvTimeoutError;
+use crow_macros::dom_struct;
 use data_url::mime::Mime;
-use dom_struct::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use headers::{ContentLength, ContentType, HeaderMapExt};
 use html5ever::serialize;
 use html5ever::serialize::SerializeOpts;
 use http::Method;
 use http::header::{self, HeaderMap, HeaderName, HeaderValue};
-use hyper_serde::Serde;
 use js::context::{JSContext, NoGC};
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
@@ -29,65 +28,68 @@ use js::jsval::{JSVal, NullValue};
 use js::rust::wrappers2::{JS_ClearPendingException, JS_ParseJSON};
 use js::rust::{HandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::fetch::fetch_controller::FetchController;
-use net_traits::fetch::headers::extract_mime_type_as_dataurl_mime;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::{CredentialsMode, Referrer, RequestBuilder, RequestId, RequestMode};
-use net_traits::{
-    FetchMetadata, FilteredMetadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
-    trim_http_whitespace,
-};
-use script_bindings::cell::DomRefCell;
-use script_bindings::num::Finite;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use script_bindings::trace::RootedTraceableBox;
-use script_traits::DocumentActivity;
-use servo_constellation_traits::BlobImpl;
-use servo_url::ServoUrl;
 use stylo_atoms::Atom;
 use url::Position;
 
-use crate::dom::bindings::buffer_source::{HeapBufferSource, get_buffer_source_copy};
-use crate::dom::bindings::cell::AtomicSafeBorrowMut;
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::Bindings::XMLHttpRequestBinding::{
+use crate::constellation_traits::BlobImpl;
+use crate::hyper_serde::Serde;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::fetch::fetch_controller::FetchController;
+use crate::net_traits::fetch::headers::extract_mime_type_as_dataurl_mime;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::request::{
+    CredentialsMode, Referrer, RequestBuilder, RequestId, RequestMode,
+};
+use crate::net_traits::{
+    FetchMetadata, FilteredMetadata, NetworkError, ReferrerPolicy, ResourceFetchTiming,
+    trim_http_whitespace,
+};
+use crate::script::dom::bindings::buffer_source::{HeapBufferSource, get_buffer_source_copy};
+use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::Bindings::XMLHttpRequestBinding::{
     XMLHttpRequestMethods, XMLHttpRequestResponseType,
 };
-use crate::dom::bindings::codegen::UnionTypes::DocumentOrBlobOrArrayBufferViewOrArrayBufferOrFormDataOrStringOrURLSearchParams as DocumentOrXMLHttpRequestBodyInit;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
-use crate::dom::bindings::str::{ByteString, DOMString, USVString, is_token};
-use crate::dom::blob::{Blob, normalize_type_string};
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::headers::is_forbidden_request_header;
-use crate::dom::node::Node;
-use crate::dom::performance::performanceresourcetiming::InitiatorType;
-use crate::dom::progressevent::ProgressEvent;
-use crate::dom::servoparser::ServoParser;
-use crate::dom::servoparser::html::HtmlSerialize;
-use crate::dom::stream::readablestream::ReadableStream;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::WorkerGlobalScope;
-use crate::dom::xmlhttprequesteventtarget::XMLHttpRequestEventTarget;
-use crate::dom::xmlhttprequestupload::XMLHttpRequestUpload;
-use crate::event_loop::document_loader::DocumentLoader;
-use crate::event_loop::timers::{OneshotTimerCallback, OneshotTimerHandle};
-use crate::fetch::body::{
+use crate::script::dom::bindings::codegen::UnionTypes::DocumentOrBlobOrArrayBufferViewOrArrayBufferOrFormDataOrStringOrURLSearchParams as DocumentOrXMLHttpRequestBodyInit;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::{ByteString, DOMString, USVString, is_token};
+use crate::script::dom::blob::{Blob, normalize_type_string};
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::document::{Document, HasBrowsingContext, IsHTMLDocument};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::headers::is_forbidden_request_header;
+use crate::script::dom::node::Node;
+use crate::script::dom::performance::performanceresourcetiming::InitiatorType;
+use crate::script::dom::progressevent::ProgressEvent;
+use crate::script::dom::servoparser::ServoParser;
+use crate::script::dom::servoparser::html::HtmlSerialize;
+use crate::script::dom::stream::readablestream::ReadableStream;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::WorkerGlobalScope;
+use crate::script::dom::xmlhttprequesteventtarget::XMLHttpRequestEventTarget;
+use crate::script::dom::xmlhttprequestupload::XMLHttpRequestUpload;
+use crate::script::event_loop::document_loader::DocumentLoader;
+use crate::script::event_loop::timers::{OneshotTimerCallback, OneshotTimerHandle};
+use crate::script::fetch::body::{
     BodySource, Extractable, ExtractedBody, decode_to_utf16_with_bom_removal,
 };
-use crate::fetch::fetch::RequestWithGlobalScope;
-use crate::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
-use crate::mime::{APPLICATION, CHARSET, HTML, MimeExt, TEXT, XML};
-use crate::tasks::task_source::{SendableTaskSource, TaskSourceName};
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::fetch::fetch::RequestWithGlobalScope;
+use crate::script::fetch::network_listener::{self, FetchResponseListener, ResourceTimingListener};
+use crate::script::mime::{APPLICATION, CHARSET, HTML, MimeExt, TEXT, XML};
+use crate::script::tasks::task_source::{SendableTaskSource, TaskSourceName};
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::num::Finite;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_traits::DocumentActivity;
+use crate::url::ServoUrl;
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum XMLHttpRequestState {
@@ -313,7 +315,7 @@ impl XMLHttpRequest {
     }
 }
 
-impl XMLHttpRequestMethods<crate::DomTypeHolder> for XMLHttpRequest {
+impl XMLHttpRequestMethods<crate::script::DomTypeHolder> for XMLHttpRequest {
     /// <https://xhr.spec.whatwg.org/#constructors>
     fn Constructor(
         cx: &mut JSContext,

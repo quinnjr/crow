@@ -4,7 +4,7 @@
 
 #![deny(missing_docs)]
 
-use crate::{DangerousStyleElement, DangerousStyleNode, LayoutElement, LayoutNode};
+use crate::layout_api::{DangerousStyleElement, DangerousStyleNode, LayoutElement, LayoutNode};
 
 /// A trait that holds all the concrete implementations of the Layout DOM traits. This is
 /// useful because it means that other types (specifically the implementation of the `Layout`

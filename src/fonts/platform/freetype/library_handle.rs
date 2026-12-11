@@ -10,10 +10,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use freetype_sys::{
     FT_Add_Default_Modules, FT_Done_Library, FT_Library, FT_Memory, FT_MemoryRec, FT_New_Library,
 };
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use parking_lot::ReentrantMutex;
-use servo_allocator::libc_compat::{free, malloc, realloc};
-use servo_allocator::usable_size;
+
+use crate::allocator::libc_compat::{free, malloc, realloc};
+use crate::allocator::usable_size;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 
 static FREETYPE_MEMORY_USAGE: AtomicUsize = AtomicUsize::new(0);
 static FREETYPE_LIBRARY_HANDLE: OnceLock<ReentrantMutex<FreeTypeLibraryHandle>> = OnceLock::new();

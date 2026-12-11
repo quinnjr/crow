@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::domstring::TracedDOMString;
 
-use crate::dom::bindings::codegen::Bindings::DocumentTypeBinding::DocumentTypeMethods;
-use crate::dom::bindings::codegen::UnionTypes::NodeOrString;
-use crate::dom::bindings::error::ErrorResult;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::node::Node;
+use crate::script::dom::bindings::codegen::Bindings::DocumentTypeBinding::DocumentTypeMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::NodeOrString;
+use crate::script::dom::bindings::error::ErrorResult;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::node::Node;
+use crate::script_bindings::domstring::TracedDOMString;
 
 // https://dom.spec.whatwg.org/#documenttype
 /// The `DOCTYPE` tag.
@@ -71,7 +71,7 @@ impl DocumentType {
     }
 }
 
-impl DocumentTypeMethods<crate::DomTypeHolder> for DocumentType {
+impl DocumentTypeMethods<crate::script::DomTypeHolder> for DocumentType {
     /// <https://dom.spec.whatwg.org/#dom-documenttype-name>
     fn Name(&self) -> DOMString {
         self.name.clone().root()

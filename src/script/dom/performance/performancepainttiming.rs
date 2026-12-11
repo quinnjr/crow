@@ -2,20 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use paint_api::display_list::PaintTimingInfo;
-use script_bindings::reflector::reflect_dom_object;
-use script_traits::ProgressiveWebMetricType;
 use time::Duration;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
-use crate::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
-use crate::dom::bindings::codegen::Bindings::PerformancePaintTimingBinding::PerformancePaintTimingMethods;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::globalscope::GlobalScope;
+use crate::paint_api::display_list::PaintTimingInfo;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceBinding::DOMHighResTimeStamp;
+use crate::script::dom::bindings::codegen::Bindings::PerformancePaintTimingBinding::PerformancePaintTimingMethods;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::reflect_dom_object;
+use crate::script_traits::ProgressiveWebMetricType;
 
 #[dom_struct]
 pub(crate) struct PerformancePaintTiming {
@@ -64,7 +64,7 @@ impl PerformancePaintTiming {
     }
 }
 
-impl PerformancePaintTimingMethods<crate::DomTypeHolder> for PerformancePaintTiming {
+impl PerformancePaintTimingMethods<crate::script::DomTypeHolder> for PerformancePaintTiming {
     /// <https://www.w3.org/TR/paint-timing/#dom-painttimingmixin-painttime>
     fn PaintTime(&self, cx: &mut JSContext) -> DOMHighResTimeStamp {
         self.global()

@@ -12,7 +12,8 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 
 use parking_lot::Mutex;
-use servo_config::opts;
+
+use crate::config::opts;
 
 static HOST_TABLE: LazyLock<Mutex<Option<HashMap<String, IpAddr>>>> =
     LazyLock::new(|| Mutex::new(create_host_table()));

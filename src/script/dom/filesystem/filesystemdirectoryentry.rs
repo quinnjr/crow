@@ -2,29 +2,29 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object;
 
-use crate::dom::bindings::callback::RootedCallback;
-use crate::dom::bindings::codegen::Bindings::FileSystemDirectoryEntryBinding::{
+use crate::script::dom::bindings::callback::RootedCallback;
+use crate::script::dom::bindings::codegen::Bindings::FileSystemDirectoryEntryBinding::{
     FileSystemDirectoryEntryMethods, FileSystemFlags,
 };
-use crate::dom::bindings::codegen::Bindings::FileSystemEntryBinding::{
+use crate::script::dom::bindings::codegen::Bindings::FileSystemEntryBinding::{
     ErrorCallback, FileSystemEntryCallback,
 };
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::dom::domexception::DOMErrorName;
-use crate::dom::filesystem::FileSystem;
-use crate::dom::filesystem::path::{evaluate_path, is_valid_path, resolve_relative_path};
-use crate::dom::filesystemdirectoryreader::FileSystemDirectoryReader;
-use crate::dom::filesystementry::FileSystemEntry;
-use crate::dom::filesystemfileentry::FileSystemFileEntry;
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::domexception::DOMErrorName;
+use crate::script::dom::filesystem::FileSystem;
+use crate::script::dom::filesystem::path::{evaluate_path, is_valid_path, resolve_relative_path};
+use crate::script::dom::filesystemdirectoryreader::FileSystemDirectoryReader;
+use crate::script::dom::filesystementry::FileSystemEntry;
+use crate::script::dom::filesystemfileentry::FileSystemFileEntry;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object;
 
 #[dom_struct]
 pub(crate) struct FileSystemDirectoryEntry {
@@ -185,7 +185,7 @@ impl FileSystemDirectoryEntry {
     }
 }
 
-impl FileSystemDirectoryEntryMethods<crate::DomTypeHolder> for FileSystemDirectoryEntry {
+impl FileSystemDirectoryEntryMethods<crate::script::DomTypeHolder> for FileSystemDirectoryEntry {
     /// <https://wicg.github.io/entries-api/#dom-filesystemdirectoryentry-createreader>
     fn CreateReader(&self, cx: &mut JSContext) -> DomRoot<FileSystemDirectoryReader> {
         FileSystemDirectoryReader::new(cx, &self.global(), self)

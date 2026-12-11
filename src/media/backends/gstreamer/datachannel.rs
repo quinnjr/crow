@@ -6,8 +6,9 @@ use std::sync::Mutex;
 
 use glib::prelude::*;
 use gstreamer_webrtc::{WebRTCDataChannel, WebRTCDataChannelState};
-use servo_media_webrtc::thread::InternalEvent;
-use servo_media_webrtc::{
+
+use crate::media_webrtc::thread::InternalEvent;
+use crate::media_webrtc::{
     DataChannelEvent, DataChannelId, DataChannelInit, DataChannelMessage, DataChannelState,
     WebRtcController as WebRtcThread, WebRtcError,
 };

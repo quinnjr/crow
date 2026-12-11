@@ -2,29 +2,28 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::DomTypes;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUComputePassEncoderMethods, GPUComputePassEncoderWrap,
 };
-use script_bindings::interfaces::PromiseHelpers;
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
-use webgpu_traits::{
+use crate::script_bindings::interfaces::PromiseHelpers;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
+use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpubindgroup::GPUBindGroup;
+use crate::script_webgpu::gpubuffer::GPUBuffer;
+use crate::script_webgpu::gpucommandencoder::GPUCommandEncoder;
+use crate::script_webgpu::gpucomputepipeline::GPUComputePipeline;
+use crate::script_webgpu::traits::{Equivalence, WebGPUPromise};
+use crate::webgpu_traits::{
     ComputePassEncoderCommand, DebugCommand, WebGPU, WebGPUComputePass, WebGPURequest,
 };
-
-use crate::JSTraceable;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gpubindgroup::GPUBindGroup;
-use crate::gpubuffer::GPUBuffer;
-use crate::gpucommandencoder::GPUCommandEncoder;
-use crate::gpucomputepipeline::GPUComputePipeline;
-use crate::traits::{Equivalence, WebGPUPromise};
 
 #[derive(MallocSizeOf)]
 struct DroppableGPUComputePassEncoder {
@@ -162,7 +161,7 @@ where
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuprogrammablepassencoder-setbindgroup>
     fn SetBindGroup(&self, index: u32, bind_group: &GPUBindGroup<D>, offsets: Vec<u32>) {
         self.send_command(ComputePassEncoderCommand::BindingCommand(
-            webgpu_traits::BindingCommand::SetBindGroup {
+            crate::webgpu_traits::BindingCommand::SetBindGroup {
                 index,
                 bind_group: Some(bind_group.id().0),
                 dynamic_offsets: offsets,

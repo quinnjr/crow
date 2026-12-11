@@ -9,10 +9,6 @@ use std::sync::Arc;
 
 use app_units::Au;
 use euclid::default::{Point2D, Rect, Size2D};
-use fonts_traits::tag::{CBDT, COLR, SBIX};
-use fonts_traits::{
-    FontIdentifier, FontTemplateDescriptor, FontTemplateRef, LocalFontIdentifier, SkrifaFont,
-};
 use log::debug;
 use objc2_core_foundation::{
     CFData, CFDictionary, CFIndex, CFNumber, CFRange, CFRetained, CFString, CFType, CFURL, CGFloat,
@@ -32,10 +28,14 @@ use style::font_face::{FontStyle, FontWidth};
 use style::values::computed::FontWeight;
 use webrender_api::{FontInstanceFlags, FontVariation};
 
-use crate::font::{FontTableMethods, FractionalPixel, map_platform_values_to_style_values};
-use crate::platform::font_list::font_template_for_local_font_descriptor;
-use crate::{
+use crate::fonts::font::{FontTableMethods, FractionalPixel, map_platform_values_to_style_values};
+use crate::fonts::platform::font_list::font_template_for_local_font_descriptor;
+use crate::fonts::{
     FallbackFontSelectionOptions, Font, FontData, FontMetrics, GlyphId, PlatformFontMethods,
+};
+use crate::fonts_traits::tag::{CBDT, COLR, SBIX};
+use crate::fonts_traits::{
+    FontIdentifier, FontTemplateDescriptor, FontTemplateRef, LocalFontIdentifier, SkrifaFont,
 };
 
 #[derive(Clone)]

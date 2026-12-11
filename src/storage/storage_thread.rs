@@ -4,18 +4,17 @@
 
 use std::path::PathBuf;
 
-use profile_traits::mem::ProfilerChan as MemProfilerChan;
-use servo_base::generic_channel::GenericSender;
-use storage_traits::StorageThreads;
-use storage_traits::cache_storage::CacheStorageThreadHandle;
-use storage_traits::client_storage::ClientStorageThreadHandle;
-use storage_traits::indexeddb::IndexedDBThreadMsg;
-use storage_traits::webstorage_thread::WebStorageThreadMsg;
-
-use crate::{
+use crate::base::generic_channel::GenericSender;
+use crate::profile_traits::mem::ProfilerChan as MemProfilerChan;
+use crate::storage::{
     CacheStorageThreadFactory, ClientStorageThreadFactory, IndexedDBThreadFactory,
     WebStorageThreadFactory,
 };
+use crate::storage_traits::StorageThreads;
+use crate::storage_traits::cache_storage::CacheStorageThreadHandle;
+use crate::storage_traits::client_storage::ClientStorageThreadHandle;
+use crate::storage_traits::indexeddb::IndexedDBThreadMsg;
+use crate::storage_traits::webstorage_thread::WebStorageThreadMsg;
 
 fn new_storage_thread_group(
     mem_profiler_chan: MemProfilerChan,

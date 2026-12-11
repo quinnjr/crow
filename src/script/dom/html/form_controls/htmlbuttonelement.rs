@@ -6,36 +6,36 @@ use std::cell::Cell;
 use std::default::Default;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
 use style::selector_parser::PseudoElement;
 use stylo_dom::ElementState;
 
-use crate::dom::activation::Activatable;
-use crate::dom::bindings::codegen::Bindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{DomRoot, MutNullableDom};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::commandevent::CommandEvent;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::html::form_controls::htmlselectelement::HTMLSelectElement;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{
+use crate::script::dom::activation::Activatable;
+use crate::script::dom::bindings::codegen::Bindings::HTMLButtonElementBinding::HTMLButtonElementMethods;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::commandevent::CommandEvent;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::html::form_controls::htmlselectelement::HTMLSelectElement;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{
     FormControl, FormDatum, FormDatumValue, FormSubmitterElement, HTMLFormElement, ResetFrom,
     SubmittedFrom,
 };
-use crate::dom::node::virtualmethods::{VirtualMethods, vtable_for};
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::nodelist::NodeList;
-use crate::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
-use crate::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script::dom::node::virtualmethods::{VirtualMethods, vtable_for};
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::nodelist::NodeList;
+use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
+use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum ButtonType {
@@ -123,7 +123,7 @@ impl HTMLButtonElement {
     }
 }
 
-impl HTMLButtonElementMethods<crate::DomTypeHolder> for HTMLButtonElement {
+impl HTMLButtonElementMethods<crate::script::DomTypeHolder> for HTMLButtonElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-button-command>
     fn Command(&self) -> DOMString {
         // Step 1. Let command be this's command attribute.

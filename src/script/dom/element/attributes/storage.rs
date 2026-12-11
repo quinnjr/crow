@@ -9,20 +9,20 @@ use std::ops::Deref;
 use html5ever::{LocalName, Namespace, Prefix, ns};
 use itertools::Either;
 use js::context::JSContext;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use script_bindings::cell::DomRefCell;
-use script_bindings::root::{Dom, DomRoot};
-use script_bindings::str::DOMString;
 use servo_arc::{Arc, HeaderSlice, UniqueArc};
 use style::attr::{AttrIdentifier, AttrValue};
 use style::properties::PropertyDeclarationBlock;
 use style::shared_lock::Locked;
 use style::values::GenericAtomIdent;
 
-use crate::dom::attr::Attr;
-use crate::dom::bindings::root::{LayoutDom, ToLayout};
-use crate::dom::element::Element;
-use crate::dom::node::node::NodeTraits;
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::script::dom::attr::Attr;
+use crate::script::dom::bindings::root::{LayoutDom, ToLayout};
+use crate::script::dom::element::Element;
+use crate::script::dom::node::node::NodeTraits;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::root::{Dom, DomRoot};
+use crate::script_bindings::str::DOMString;
 
 /// The empty namespace, so that [`AttrName::namespace`] can hand out a reference
 /// for unqualified attributes without storing one per attribute.
@@ -248,8 +248,8 @@ impl<'a> AttrRef<'a> {
 
     /// Returns a summary for devtools.
     #[cfg(feature = "devtools")]
-    pub(crate) fn summarize(&self) -> devtools_traits::AttrInfo {
-        devtools_traits::AttrInfo {
+    pub(crate) fn summarize(&self) -> crate::devtools_traits::AttrInfo {
+        crate::devtools_traits::AttrInfo {
             namespace: (**self.namespace()).to_owned(),
             name: (**self.name()).to_owned(),
             value: (**self.value()).to_owned(),
@@ -725,7 +725,7 @@ impl Drop for AttributeStorage {
 // Safety: Only Dom entries contain GC-traced Dom<Attr> pointers.
 // Raw entries have no pointers to trace.
 #[expect(unsafe_code)]
-unsafe impl crate::dom::bindings::trace::JSTraceable for AttributeStorage {
+unsafe impl crate::script::dom::bindings::trace::JSTraceable for AttributeStorage {
     unsafe fn trace(&self, trc: *mut js::jsapi::JSTracer) {
         let attributes = self.0.borrow();
         let Some(attributes) = &*attributes else {

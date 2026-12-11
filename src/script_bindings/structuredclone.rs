@@ -5,18 +5,18 @@
 use js::gc::RootedVec;
 use js::jsapi::{Heap, JSObject};
 use rustc_hash::FxHashMap;
-use servo_base::id::{
+
+use crate::base::id::{
     BlobId, CryptoKeyId, DomExceptionId, DomMatrixId, DomPointId, DomQuadId, DomRectId, FileId,
     FileListId, ImageBitmapId, ImageDataId, MessagePortId, OffscreenCanvasId, QuotaExceededErrorId,
 };
-use servo_constellation_traits::{
+use crate::constellation_traits::{
     BlobImpl, DomException, DomMatrix, DomPoint, DomQuad, DomRect, MessagePortImpl,
     SerializableCryptoKey, SerializableFile, SerializableFileList, SerializableImageBitmap,
     SerializableImageData, SerializableQuotaExceededError, TransferableOffscreenCanvas,
     TransformStreamData,
 };
-
-use crate::error::Error;
+use crate::script_bindings::error::Error;
 
 pub enum StructuredData<'a, 'b> {
     Reader(&'a mut StructuredDataReader<'b>),

@@ -2,24 +2,26 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
-use script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use servo_base::id::{DomRectId, DomRectIndex};
-use servo_constellation_traits::DomRect;
 
-use crate::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
-use crate::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::{
+use crate::base::id::{DomRectId, DomRectIndex};
+use crate::constellation_traits::DomRect;
+use crate::script::dom::bindings::codegen::Bindings::DOMRectBinding::DOMRectMethods;
+use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::{
     DOMRectInit, DOMRectReadOnlyMethods,
 };
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::domrectreadonly::{DOMRectReadOnly, create_a_domrectreadonly_from_the_dictionary};
-use crate::dom::globalscope::GlobalScope;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::domrectreadonly::{
+    DOMRectReadOnly, create_a_domrectreadonly_from_the_dictionary,
+};
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::reflector::{reflect_dom_object, reflect_dom_object_with_proto};
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
 
 #[dom_struct]
 pub(crate) struct DOMRect {
@@ -62,7 +64,7 @@ impl DOMRect {
     }
 }
 
-impl DOMRectMethods<crate::DomTypeHolder> for DOMRect {
+impl DOMRectMethods<crate::script::DomTypeHolder> for DOMRect {
     /// <https://drafts.csswg.org/geometry/#dom-domrect-domrect>
     fn Constructor(
         cx: &mut JSContext,
@@ -127,7 +129,7 @@ impl DOMRectMethods<crate::DomTypeHolder> for DOMRect {
     }
 }
 
-impl Serializable<crate::DomTypeHolder> for DOMRect {
+impl Serializable<crate::script::DomTypeHolder> for DOMRect {
     type Index = DomRectIndex;
     type Data = DomRect;
 

@@ -4,16 +4,16 @@
 
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::rust::HandleObject;
 
-use crate::dom::bindings::codegen::Bindings::HTMLUListElementBinding::HTMLUListElementMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::document::Document;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::node::Node;
+use crate::script::dom::bindings::codegen::Bindings::HTMLUListElementBinding::HTMLUListElementMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::document::Document;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::node::Node;
 
 #[dom_struct]
 pub(crate) struct HTMLUListElement {
@@ -49,7 +49,7 @@ impl HTMLUListElement {
     }
 }
 
-impl HTMLUListElementMethods<crate::DomTypeHolder> for HTMLUListElement {
+impl HTMLUListElementMethods<crate::script::DomTypeHolder> for HTMLUListElement {
     // https://html.spec.whatwg.org/multipage/#dom-ul-compact
     make_bool_getter!(Compact, "compact");
 

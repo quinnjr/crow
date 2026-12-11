@@ -4,13 +4,13 @@
 
 use content_security_policy::{CspList, PolicyDisposition};
 use http::header::HeaderMap;
-use hyper_serde::Serde;
-use net_traits::fetch::headers::get_decode_and_split_header_name;
 use rustc_hash::FxHashSet;
-use servo_url::MutableOrigin;
 
-use crate::dom::node::NodeTraits;
-use crate::dom::window::Window;
+use crate::hyper_serde::Serde;
+use crate::net_traits::fetch::headers::get_decode_and_split_header_name;
+use crate::script::dom::node::NodeTraits;
+use crate::script::dom::window::Window;
+use crate::url::MutableOrigin;
 
 /// <https://html.spec.whatwg.org/multipage/#check-a-navigation-response%027s-adherence-to-x-frame-options>
 pub(crate) fn check_a_navigation_response_adherence_to_x_frame_options(

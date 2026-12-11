@@ -2,26 +2,26 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::gc::HandleValue;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue};
 use js::rust::{HandleObject, MutableHandleValue};
-use script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMarkOptions;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-use servo_base::cross_process_instant::CrossProcessInstant;
 use time::Duration;
 
-use crate::dom::PERFORMANCE_TIMING_ATTRIBUTES;
-use crate::dom::bindings::codegen::Bindings::PerformanceMarkBinding::PerformanceMarkMethods;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{AsHandleValue, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::performance::performanceentry::{EntryType, PerformanceEntry};
-use crate::dom::window::Window;
+use crate::base::cross_process_instant::CrossProcessInstant;
+use crate::script::dom::PERFORMANCE_TIMING_ATTRIBUTES;
+use crate::script::dom::bindings::codegen::Bindings::PerformanceMarkBinding::PerformanceMarkMethods;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{AsHandleValue, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::performance::performanceentry::{EntryType, PerformanceEntry};
+use crate::script::dom::window::Window;
+use crate::script_bindings::codegen::GenericBindings::PerformanceBinding::PerformanceMarkOptions;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct PerformanceMark {
@@ -68,7 +68,7 @@ impl PerformanceMark {
     }
 }
 
-impl PerformanceMarkMethods<crate::DomTypeHolder> for PerformanceMark {
+impl PerformanceMarkMethods<crate::script::DomTypeHolder> for PerformanceMark {
     /// <https://w3c.github.io/user-timing/#dom-performancemark-detail>
     fn Detail(&self, mut retval: MutableHandleValue) {
         retval.set(self.detail.get())

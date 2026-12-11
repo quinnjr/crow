@@ -8,20 +8,20 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::cell::DomRefCell;
-use script_bindings::inheritance::Castable;
-use script_bindings::interfaces::HasOrigin;
-use servo_base::id::PipelineId;
-use servo_url::{MutableOrigin, ServoUrl};
 
-use crate::dom::bindings::codegen::Bindings::TestWorkletGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::TestWorkletGlobalScopeBinding::TestWorkletGlobalScopeMethods;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::worklet::WorkletExecutor;
-use crate::dom::workletglobalscope::{WorkletGlobalScope, WorkletGlobalScopeInit};
+use crate::base::id::PipelineId;
+use crate::script::dom::bindings::codegen::Bindings::TestWorkletGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::TestWorkletGlobalScopeBinding::TestWorkletGlobalScopeMethods;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::worklet::WorkletExecutor;
+use crate::script::dom::workletglobalscope::{WorkletGlobalScope, WorkletGlobalScopeInit};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::url::{MutableOrigin, ServoUrl};
 
 // check-tidy: no specs after this line
 
@@ -60,7 +60,11 @@ impl TestWorkletGlobalScope {
             ),
             lookup_table: Default::default(),
         });
-        TestWorkletGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(cx, &global.origin(), global)
+        TestWorkletGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
+            cx,
+            &global.origin(),
+            global,
+        )
     }
 
     /// Get the value associated with the given key.
@@ -69,7 +73,7 @@ impl TestWorkletGlobalScope {
     }
 }
 
-impl TestWorkletGlobalScopeMethods<crate::DomTypeHolder> for TestWorkletGlobalScope {
+impl TestWorkletGlobalScopeMethods<crate::script::DomTypeHolder> for TestWorkletGlobalScope {
     fn RegisterKeyValue(&self, key: DOMString, value: DOMString) {
         debug!("Registering test worklet key/value {}/{}.", key, value);
         self.lookup_table

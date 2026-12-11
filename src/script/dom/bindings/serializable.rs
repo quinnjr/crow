@@ -5,8 +5,8 @@
 //! Trait representing the concept of [serializable objects]
 //! (<https://html.spec.whatwg.org/multipage/#serializable-objects>).
 
-use script_bindings::serializable::Serializable;
-use servo_base::id::{Index, NamespaceIndex, PipelineNamespaceId};
+use crate::base::id::{Index, NamespaceIndex, PipelineNamespaceId};
+use crate::script_bindings::serializable::Serializable;
 
 /// The key corresponding to the storage location
 /// of a serialized platform object stored in a StructuredDataHolder.
@@ -36,4 +36,4 @@ impl<T> From<StorageKey> for NamespaceIndex<T> {
     }
 }
 
-pub(crate) fn assert_serializable<T: Serializable<crate::DomTypeHolder>>() {}
+pub(crate) fn assert_serializable<T: Serializable<crate::script::DomTypeHolder>>() {}

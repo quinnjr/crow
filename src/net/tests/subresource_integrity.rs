@@ -2,17 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use net::subresource_integrity::{
+use crow::net::subresource_integrity::{
     Algorithm, SriEntry, get_strongest_metadata, is_response_integrity_valid, parsed_metadata,
 };
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{ResourceFetchTiming, ResourceTimingType};
-use servo_url::ServoUrl;
+use crow::net_traits::response::{Response, ResponseBody};
+use crow::net_traits::{ResourceFetchTiming, ResourceTimingType};
+use crow::url::ServoUrl;
 
 #[test]
 fn test_parsed_metadata_without_options() {
     let integrity_metadata = "sha384-Hash1";
-    let ref parsed_metadata: SriEntry = parsed_metadata(integrity_metadata)[0];
+    let parsed_metadata: &SriEntry = &parsed_metadata(integrity_metadata)[0];
 
     assert_eq!(parsed_metadata.algorithm, Algorithm::Sha384);
     assert_eq!(parsed_metadata.val, "Hash1");
@@ -22,7 +22,7 @@ fn test_parsed_metadata_without_options() {
 #[test]
 fn test_parsed_metadata_with_options() {
     let integrity_metadata = "sha384-Hash1?opt=23";
-    let ref parsed_metadata: SriEntry = parsed_metadata(integrity_metadata)[0];
+    let parsed_metadata: &SriEntry = &parsed_metadata(integrity_metadata)[0];
 
     assert_eq!(parsed_metadata.algorithm, Algorithm::Sha384);
     assert_eq!(parsed_metadata.val, "Hash1");
@@ -32,7 +32,7 @@ fn test_parsed_metadata_with_options() {
 #[test]
 fn test_parsed_metadata_with_malformed_integrity() {
     let integrity_metadata = "Not a valid integrity";
-    let ref parsed_metadata_list: Vec<SriEntry> = parsed_metadata(integrity_metadata);
+    let parsed_metadata_list: &Vec<SriEntry> = &parsed_metadata(integrity_metadata);
 
     assert!(parsed_metadata_list.is_empty());
 }

@@ -5,21 +5,23 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use fonts_traits::{LocalFontFaceLookup, SystemFontServiceMessage, SystemFontServiceProxySender};
+use crow_macros::MallocSizeOf;
 use hashlink::LruCache;
 use log::debug;
-use malloc_size_of_derive::MallocSizeOf;
 use parking_lot::{Mutex, RwLock};
-use servo_base::generic_channel::{self, GenericSender};
-use servo_base::id::PainterId;
 use style::values::computed::font::SingleFontFamily;
 use webrender_api::units::Au;
 use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
-use crate::font_context::FontCacheKey;
-use crate::{FontDescriptor, FontIdentifier, FontRef, FontTemplateRef, SkrifaFont};
+use crate::base::generic_channel::{self, GenericSender};
+use crate::base::id::PainterId;
+use crate::fonts::font_context::FontCacheKey;
+use crate::fonts::{FontDescriptor, FontIdentifier, FontRef, FontTemplateRef, SkrifaFont};
+use crate::fonts_traits::{
+    LocalFontFaceLookup, SystemFontServiceMessage, SystemFontServiceProxySender,
+};
 
 const SYSTEM_FONT_CACHE_CAPACITY: usize = 256;
 

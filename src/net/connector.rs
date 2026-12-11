@@ -30,12 +30,12 @@ use rustls::client::{ClientConnection, EchStatus};
 use rustls::crypto::CryptoProvider;
 use rustls::{CipherSuite, ClientConfig, NamedGroup, ProtocolVersion};
 use rustls_pki_types::{CertificateDer, ServerName, UnixTime};
-use servo_config::pref;
 use tokio::net::TcpStream;
 use tower::Service;
 
-use crate::async_runtime::spawn_task;
-use crate::hosts::replace_host;
+use crate::config::pref;
+use crate::net::async_runtime::spawn_task;
+use crate::net::hosts::replace_host;
 
 pub const BUF_SIZE: usize = 32768;
 
@@ -363,7 +363,7 @@ pub enum CACertificates<'de> {
 /// FIXME: The `ignore_certificate_errors` argument ignores all certificate errors. This
 /// is used when running the WPT tests, because rustls currently rejects the WPT certificiate.
 /// See <https://github.com/servo/servo/issues/30080>
-#[servo_tracing::instrument(skip_all)]
+#[crow_macros::instrument(skip_all)]
 pub fn create_tls_config(
     ca_certificates: CACertificates<'static>,
     ignore_certificate_errors: bool,
@@ -432,7 +432,7 @@ static RUSTLS_PLATFORM_VERIFIER_CACHE: LazyLock<Arc<rustls_platform_verifier::Ve
 /// the initialization will happen much later, on a tokio runtime thread.
 #[inline]
 pub fn prewarm_tls() {
-    #[servo_tracing::instrument]
+    #[crow_macros::instrument]
     fn prewarm_tls_impl() {
         let mut sink = [0u8; 32];
         // The first access can be slow, if the provider needs to gather entropy.
@@ -620,9 +620,9 @@ pub struct ProxyConnector {
 impl ProxyConnector {
     fn new() -> Self {
         let matcher_builder = hyper_util::client::proxy::matcher::Matcher::builder()
-            .http(servo_config::pref!(network_http_proxy_uri))
-            .https(servo_config::pref!(network_https_proxy_uri))
-            .no(servo_config::pref!(network_http_no_proxy));
+            .http(crate::config::pref!(network_http_proxy_uri))
+            .https(crate::config::pref!(network_https_proxy_uri))
+            .no(crate::config::pref!(network_http_no_proxy));
         ProxyConnector {
             client: ServoHttpConnector::new(),
             matcher: std::sync::Arc::new(matcher_builder.build()),

@@ -6,8 +6,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::string::String;
 
-use embedder_traits::resources::{self, Resource};
 use regex::Regex;
+
+use crate::embedder_traits::resources::{self, Resource};
 
 const EXCLUDE_READS: &str = "exclude-reads";
 const EXCLUDE_WRITES: &str = "exclude-writes";

@@ -13,30 +13,11 @@ use std::{iter, thread};
 
 use app_units::Au;
 use content_security_policy::Violation;
-use fonts_traits::{
-    CSSFontFaceDescriptors, FontDescriptor, FontFaceRuleInfo, FontIdentifier, FontTemplate,
-    FontTemplateDescriptor, FontTemplateRef, FontTemplateRefMethods,
-    StylesheetWebFontLoadFinishedCallback, WebFontLoadEvent, WebFontSetDifference,
-};
+use crow_macros::MallocSizeOf;
 use log::{debug, trace};
-use malloc_size_of::MallocSizeOf;
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::policy_container::PolicyContainer;
-use net_traits::request::{
-    CredentialsMode, Destination, Referrer, RequestBuilder, RequestClient, RequestMode,
-    ServiceWorkersMode,
-};
-use net_traits::{
-    CoreResourceThread, FetchResponseMsg, ResourceFetchTiming, ResourceThreads, fetch_async,
-};
-use paint_api::CrossProcessPaintApi;
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::{FxHashMap, FxHashSet};
 use servo_arc::Arc as ServoArc;
-use servo_base::id::{PainterId, WebViewId};
-use servo_config::pref;
-use servo_url::ServoUrl;
 use skrifa::font::Blob;
 use style::Atom;
 use style::computed_values::font_variant_caps::T as FontVariantCaps;
@@ -57,14 +38,33 @@ use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
-use crate::font::{Font, FontFamilyDescriptor, FontGroup, FontRef, FontSearchScope};
-use crate::font_feature_values::{
+use crate::base::id::{PainterId, WebViewId};
+use crate::config::pref;
+use crate::fonts::font::{Font, FontFamilyDescriptor, FontGroup, FontRef, FontSearchScope};
+use crate::fonts::font_feature_values::{
     AlternateKindRequiringResolution, FontFeatureValue, FontFeatureValueMap,
     ResolvedFontVariantAlternates,
 };
-use crate::font_store::{CrossThreadFontStore, FontStore};
-use crate::system_font_service_proxy::{LocalFace, SystemFontServiceProxy};
-use crate::{FontData, LowercaseFontFamilyName, SkrifaFont, font_visibility};
+use crate::fonts::font_store::{CrossThreadFontStore, FontStore};
+use crate::fonts::system_font_service_proxy::{LocalFace, SystemFontServiceProxy};
+use crate::fonts::{FontData, LowercaseFontFamilyName, SkrifaFont, font_visibility};
+use crate::fonts_traits::{
+    CSSFontFaceDescriptors, FontDescriptor, FontFaceRuleInfo, FontIdentifier, FontTemplate,
+    FontTemplateDescriptor, FontTemplateRef, FontTemplateRefMethods,
+    StylesheetWebFontLoadFinishedCallback, WebFontLoadEvent, WebFontSetDifference,
+};
+use crate::malloc_size_of::MallocSizeOf;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, Referrer, RequestBuilder, RequestClient, RequestMode,
+    ServiceWorkersMode,
+};
+use crate::net_traits::{
+    CoreResourceThread, FetchResponseMsg, ResourceFetchTiming, ResourceThreads, fetch_async,
+};
+use crate::paint_api::CrossProcessPaintApi;
+use crate::url::ServoUrl;
 
 static SMALL_CAPS_SCALE_FACTOR: f32 = 0.8; // Matches FireFox (see gfxFont.h)
 
@@ -508,7 +508,7 @@ impl FontContext {
 
     /// Create a `Font` for use in layout calculations, from a `FontTemplateData` returned by the
     /// cache thread and a `FontDescriptor` which contains the styling parameters.
-    #[servo_tracing::instrument(skip_all)]
+    #[crow_macros::instrument(skip_all)]
     fn create_font(
         &self,
         font_template: FontTemplateRef,

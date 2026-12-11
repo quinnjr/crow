@@ -4,10 +4,9 @@
 
 use std::collections::HashSet;
 
-use net_traits::ResourceThreads;
-use servo_base::generic_channel;
-use servo_constellation_traits::EmbedderToConstellationMessage;
-
+use crate::base::generic_channel;
+use crate::constellation_traits::EmbedderToConstellationMessage;
+use crate::net_traits::ResourceThreads;
 use crate::proxies::ConstellationProxy;
 
 #[derive(Clone, Debug, PartialEq)]

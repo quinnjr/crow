@@ -2,16 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
-use embedder_traits::GeolocationPositionData;
+use crow_macros::dom_struct;
 use js::context::JSContext;
-use script_bindings::codegen::GenericBindings::GeolocationPositionBinding::GeolocationPositionMethods;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::{Dom, DomRoot};
 
-use crate::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
-use crate::dom::geolocationcoordinates::GeolocationCoordinates;
-use crate::dom::globalscope::GlobalScope;
+use crate::embedder_traits::GeolocationPositionData;
+use crate::script::dom::bindings::codegen::DomTypeHolder::DomTypeHolder;
+use crate::script::dom::geolocationcoordinates::GeolocationCoordinates;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script_bindings::codegen::GenericBindings::GeolocationPositionBinding::GeolocationPositionMethods;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::{Dom, DomRoot};
 
 #[dom_struct]
 pub struct GeolocationPosition {

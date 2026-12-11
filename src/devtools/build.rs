@@ -7,7 +7,8 @@ use std::{env, fs};
 
 use jiff::Timestamp;
 
-fn main() {
+/// Writes `build_id.rs`, the build ID that devtools clients see, to `out_dir`.
+pub(crate) fn write_build_id(out_dir: &Path) {
     println!("cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH");
     // Parsing as suggested on <https://reproducible-builds.org/docs/source-date-epoch/>
     let build_id = match env::var("SOURCE_DATE_EPOCH") {
@@ -22,7 +23,8 @@ fn main() {
     .strftime("%Y%m%d%H%M%S")
     .to_string();
 
-    let path = Path::new(&env::var_os("OUT_DIR").unwrap()).join("build_id.rs");
+    std::fs::create_dir_all(out_dir).unwrap();
+    let path = out_dir.join("build_id.rs");
     // The build ID is used in Firefox devtools, `getDateFromBuildID` function:
     // <https://searchfox.org/firefox-main/rev/be31b3948198286e39a9855e414823cb17b6e94c/devtools/client/shared/remote-debugging/version-checker.js#21-24>
     // The expected format is: yyyyMMddHHmmss.

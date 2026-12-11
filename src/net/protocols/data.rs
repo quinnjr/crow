@@ -7,13 +7,13 @@ use std::pin::Pin;
 
 use data_url::DataUrl;
 use http::HeaderValue;
-use net_traits::http_status::HttpStatus;
-use net_traits::request::Request;
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{NetworkError, ResourceFetchTiming};
 
-use crate::fetch::methods::{DoneChannel, FetchContext};
-use crate::protocols::ProtocolHandler;
+use crate::net::fetch::methods::{DoneChannel, FetchContext};
+use crate::net::protocols::ProtocolHandler;
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::request::Request;
+use crate::net_traits::response::{Response, ResponseBody};
+use crate::net_traits::{NetworkError, ResourceFetchTiming};
 
 #[derive(Default)]
 pub struct DataProtocolHander {}

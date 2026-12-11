@@ -8,15 +8,15 @@ use std::pin::Pin;
 use headers::{HeaderMapExt, Range};
 use http::Method;
 use log::debug;
-use net_traits::blob_url_store::{BlobURLStoreError, parse_blob_url};
-use net_traits::http_status::HttpStatus;
-use net_traits::request::Request;
-use net_traits::response::{Response, ResponseBody};
-use net_traits::{NetworkError, ResourceFetchTiming};
 use tokio::sync::mpsc::unbounded_channel;
 
-use crate::fetch::methods::{Data, DoneChannel, FetchContext};
-use crate::protocols::{ProtocolHandler, partial_content, range_not_satisfiable_error};
+use crate::net::fetch::methods::{Data, DoneChannel, FetchContext};
+use crate::net::protocols::{ProtocolHandler, partial_content, range_not_satisfiable_error};
+use crate::net_traits::blob_url_store::{BlobURLStoreError, parse_blob_url};
+use crate::net_traits::http_status::HttpStatus;
+use crate::net_traits::request::Request;
+use crate::net_traits::response::{Response, ResponseBody};
+use crate::net_traits::{NetworkError, ResourceFetchTiming};
 
 #[derive(Default)]
 pub struct BlobProtocolHander {}

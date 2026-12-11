@@ -9,23 +9,23 @@ use std::sync::atomic;
 use std::sync::atomic::AtomicU64;
 
 use accesskit::{ActionRequest, NodeId, Role};
-use layout_api::{
-    AccessibilityActionRequest, AccessibilityDamage, LayoutNode, node_id_from_scroll_id,
-};
-use paint_api::display_list::SpatialTreeNodeInfo;
 use rustc_hash::{FxHashMap, FxHashSet};
-use script::layout_dom::ServoLayoutNode;
-use servo_base::Epoch;
-use servo_base::print_tree::PrintTree;
-use servo_config::opts::{self, DiagnosticsLogging, DiagnosticsLoggingOption};
-use servo_config::pref;
 use style::dom::OpaqueNode;
 use webrender_api::ExternalScrollId;
 use webrender_api::units::LayoutVector2D;
 
 use super::accessibility_node::{AccessibilityNode, DirtyState};
-use crate::ArcRefCell;
-use crate::accessibility::{AccessibilityContext, AccessibilityDamageMap};
+use crate::base::Epoch;
+use crate::base::print_tree::PrintTree;
+use crate::config::opts::{self, DiagnosticsLogging, DiagnosticsLoggingOption};
+use crate::config::pref;
+use crate::layout::ArcRefCell;
+use crate::layout::accessibility::{AccessibilityContext, AccessibilityDamageMap};
+use crate::layout_api::{
+    AccessibilityActionRequest, AccessibilityDamage, LayoutNode, node_id_from_scroll_id,
+};
+use crate::paint_api::display_list::SpatialTreeNodeInfo;
+use crate::script::layout_dom::ServoLayoutNode;
 
 #[derive(Debug, Default)]
 pub struct UpdateCounters {
@@ -88,7 +88,7 @@ pub(super) struct AccessibilityUpdate<'update> {
     /// Sent with the initial [`accesskit::TreeUpdate`], and whenever the root node changes.
     /// This is a property of the update, rather than the tree, because it only needs to exist for
     /// updates where one of those two conditions is true.
-    accesskit_tree: Option<accesskit::Tree>,
+    accesskit_tree: Option<accesskit::TreeInfo>,
     /// Nodes that changed their relation to the tree within the current update.
     tree_changes: FxHashMap<NodeId, TreeChange>,
     /// Whether the tree's focused node has changed in this update.
@@ -217,7 +217,7 @@ impl AccessibilityTree {
             self.populate_pending_scroll_updates_from_scroll_tree(context);
         }
 
-        update.accesskit_tree = Some(accesskit::Tree::new(root_id));
+        update.accesskit_tree = Some(accesskit::TreeInfo::new(root_id));
 
         self.root_node = Some(root_node);
     }

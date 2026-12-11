@@ -7,12 +7,6 @@
     not(target_os = "android"),
     not(target_env = "ohos")
 ))]
-use servo_base::text::{UnicodeBlock, UnicodeBlockMethod};
-#[cfg(all(
-    any(target_os = "linux", target_os = "macos", target_os = "freebsd"),
-    not(target_os = "android"),
-    not(target_env = "ohos")
-))]
 use unicode_script::Script;
 
 #[cfg(all(
@@ -20,13 +14,19 @@ use unicode_script::Script;
     not(target_os = "android"),
     not(target_env = "ohos")
 ))]
-use crate::FallbackFontSelectionOptions;
+use crate::base::text::{UnicodeBlock, UnicodeBlockMethod};
+#[cfg(all(
+    any(target_os = "linux", target_os = "macos", target_os = "freebsd"),
+    not(target_os = "android"),
+    not(target_env = "ohos")
+))]
+use crate::fonts::FallbackFontSelectionOptions;
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
-pub use crate::platform::freetype::{font, font_list};
+pub use crate::fonts::platform::freetype::{font, font_list};
 #[cfg(target_os = "macos")]
-pub use crate::platform::macos::{font, font_list};
+pub use crate::fonts::platform::macos::{font, font_list};
 #[cfg(target_os = "windows")]
-pub use crate::platform::windows::{font, font_list};
+pub use crate::fonts::platform::windows::{font, font_list};
 
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
 pub mod freetype;

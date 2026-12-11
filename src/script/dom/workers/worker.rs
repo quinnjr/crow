@@ -9,47 +9,49 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::{Sender, unbounded};
-#[cfg(feature = "devtools")]
-use devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleObject, HandleValue};
-use net_traits::request::Referrer;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::reflect_dom_object_with_proto;
-#[cfg(feature = "devtools")]
-use servo_base::generic_channel;
-use servo_base::id::WorkerId;
-use servo_constellation_traits::{StructuredSerializedData, WorkerScriptLoadOrigin};
 use uuid::Uuid;
 
-use crate::dom::abstractworker::{MessageData, SimpleWorkerErrorHandler, WorkerScriptMsg};
-use crate::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::{WorkerMethods, WorkerOptions};
-use crate::dom::bindings::codegen::UnionTypes::TrustedScriptURLOrUSVString;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::trace::CustomTraceable;
-use crate::dom::dedicatedworkerglobalscope::{
+#[cfg(feature = "devtools")]
+use crate::base::generic_channel;
+use crate::base::id::WorkerId;
+use crate::constellation_traits::{StructuredSerializedData, WorkerScriptLoadOrigin};
+#[cfg(feature = "devtools")]
+use crate::devtools_traits::{DevtoolsPageInfo, ScriptToDevtoolsControlMsg};
+use crate::net_traits::request::Referrer;
+use crate::script::dom::abstractworker::{MessageData, SimpleWorkerErrorHandler, WorkerScriptMsg};
+use crate::script::dom::bindings::codegen::Bindings::MessagePortBinding::StructuredSerializeOptions;
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::{
+    WorkerMethods, WorkerOptions,
+};
+use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptURLOrUSVString;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::trace::CustomTraceable;
+use crate::script::dom::dedicatedworkerglobalscope::{
     DedicatedWorkerGlobalScope, DedicatedWorkerScriptMsg,
 };
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageevent::MessageEvent;
-use crate::dom::sharedworkerglobalscope::SharedWorkerGlobalScope;
-use crate::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
-use crate::dom::window::Window;
-use crate::dom::workerglobalscope::prepare_workerscope_init;
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::ThreadSafeJSContext;
-use crate::tasks::task::TaskOnce;
-use crate::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageevent::MessageEvent;
+use crate::script::dom::sharedworkerglobalscope::SharedWorkerGlobalScope;
+use crate::script::dom::trustedtypes::trustedscripturl::TrustedScriptURL;
+use crate::script::dom::window::Window;
+use crate::script::dom::workerglobalscope::prepare_workerscope_init;
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::ThreadSafeJSContext;
+use crate::script::tasks::task::TaskOnce;
+use crate::script::url::ensure_blob_referenced_by_url_is_kept_alive;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 pub(crate) type TrustedWorkerAddress = Trusted<Worker>;
 
@@ -162,7 +164,7 @@ impl Worker {
     }
 }
 
-impl WorkerMethods<crate::DomTypeHolder> for Worker {
+impl WorkerMethods<crate::script::DomTypeHolder> for Worker {
     /// <https://html.spec.whatwg.org/multipage/#dom-worker>
     fn Constructor(
         cx: &mut JSContext,
@@ -206,6 +208,7 @@ impl WorkerMethods<crate::DomTypeHolder> for Worker {
             },
             referrer_policy: global.get_referrer_policy(),
             pipeline_id: global.pipeline_id(),
+            network_partition_key: global.network_partition_key(),
         };
 
         let webview_id = global

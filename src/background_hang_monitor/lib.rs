@@ -4,6 +4,8 @@
 
 #![deny(unsafe_code)]
 
+// crow mounts this file as a module of the same name.
+#[allow(clippy::module_inception)]
 pub mod background_hang_monitor;
 mod sampler;
 #[cfg(all(
@@ -39,7 +41,7 @@ pub use self::background_hang_monitor::*;
     all(target_os = "windows", target_arch = "aarch64"),
     target_os = "freebsd"
 ))]
-pub(crate) use crate::sampler::DummySampler as SamplerImpl;
+pub(crate) use crate::background_hang_monitor::sampler::DummySampler as SamplerImpl;
 #[cfg(all(
     feature = "sampler",
     target_os = "linux",
@@ -50,14 +52,14 @@ pub(crate) use crate::sampler::DummySampler as SamplerImpl;
         target_env = "musl"
     ))
 ))]
-pub(crate) use crate::sampler_linux::LinuxSampler as SamplerImpl;
+pub(crate) use crate::background_hang_monitor::sampler_linux::LinuxSampler as SamplerImpl;
 #[cfg(all(feature = "sampler", target_os = "android"))]
-pub(crate) use crate::sampler_linux::LinuxSampler as SamplerImpl;
+pub(crate) use crate::background_hang_monitor::sampler_linux::LinuxSampler as SamplerImpl;
 #[cfg(all(feature = "sampler", target_os = "macos"))]
-pub(crate) use crate::sampler_mac::MacOsSampler as SamplerImpl;
+pub(crate) use crate::background_hang_monitor::sampler_mac::MacOsSampler as SamplerImpl;
 #[cfg(all(
     feature = "sampler",
     target_os = "windows",
     any(target_arch = "x86_64", target_arch = "x86")
 ))]
-pub(crate) use crate::sampler_windows::WindowsSampler as SamplerImpl;
+pub(crate) use crate::background_hang_monitor::sampler_windows::WindowsSampler as SamplerImpl;

@@ -4,10 +4,10 @@
 
 //! <https://drafts.csswg.org/css-flexbox/#box-model>
 
-use malloc_size_of_derive::MallocSizeOf;
+use crow_macros::MallocSizeOf;
 use style::properties::longhands::flex_direction::computed_value::T as FlexDirection;
 
-use crate::geom::{LogicalRect, LogicalSides, LogicalVec2};
+use crate::layout::geom::{LogicalRect, LogicalSides, LogicalVec2};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct FlexRelativeVec2<T> {

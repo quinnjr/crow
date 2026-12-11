@@ -6,18 +6,19 @@ use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use js::jsapi::{HandleObject, Heap, JSObject};
 use js::realm::CurrentRealm;
-use jstraceable_derive::JSTraceable;
 use log::warn;
-use malloc_size_of_derive::MallocSizeOf;
-use script_bindings::callback::CallbackContainer;
-use script_bindings::cell::DomRefCell;
-use script_bindings::codegen::GenericBindings::EventBinding::EventInit;
-use script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull;
-use script_bindings::codegen::GenericBindings::WebGPUBinding::{
+use stylo_atoms::atom;
+
+use super::gpudevicelostinfo::GPUDeviceLostInfo;
+use crate::script_bindings::callback::CallbackContainer;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::codegen::GenericBindings::EventBinding::EventInit;
+use crate::script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull;
+use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUBindGroupDescriptor, GPUBindGroupLayoutDescriptor, GPUBufferDescriptor,
     GPUCommandEncoderDescriptor, GPUComputePipelineDescriptor, GPUDeviceLostReason,
     GPUDeviceMethods, GPUDeviceWrap, GPUErrorFilter, GPUExternalTextureDescriptor,
@@ -26,22 +27,50 @@ use script_bindings::codegen::GenericBindings::WebGPUBinding::{
     GPUShaderModuleDescriptor, GPUTextureDescriptor, GPUTextureFormat, GPUUncapturedErrorEventInit,
     GPUVertexStepMode,
 };
-use script_bindings::codegen::GenericUnionTypes::GPUPipelineLayoutOrGPUAutoLayoutMode;
-use script_bindings::conversions::DerivedFrom;
-use script_bindings::error::Error;
-use script_bindings::inheritance::Castable;
-use script_bindings::interfaces::{
+use crate::script_bindings::codegen::GenericUnionTypes::GPUPipelineLayoutOrGPUAutoLayoutMode;
+use crate::script_bindings::conversions::DerivedFrom;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::interfaces::{
     HeapTracedPromiseHelpers, PromiseHelpers, StackRootPromiseHelpers,
 };
-use script_bindings::reflector::{
+use crate::script_bindings::reflector::{
     DomGlobalGeneric, reflect_weak_referenceable_dom_object_with_wrap,
 };
-use script_bindings::routed_promise::RoutedPromiseListener;
-use script_bindings::trace::RootedTraceableBox;
-use script_bindings::traits::{DomEventTrait, DomExceptionTrait};
-use script_bindings::{DomTypes, cformat, task};
-use stylo_atoms::atom;
-use webgpu_traits::{
+use crate::script_bindings::routed_promise::RoutedPromiseListener;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_bindings::traits::{DomEventTrait, DomExceptionTrait};
+use crate::script_bindings::{DomTypes, cformat};
+use crate::script_webgpu::PipelineLayout;
+use crate::script_webgpu::dom::bindings::error::Fallible;
+use crate::script_webgpu::dom::bindings::refcounted::Trusted;
+use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
+use crate::script_webgpu::dom::bindings::str::USVString;
+use crate::script_webgpu::gpuadapter::GPUAdapter;
+use crate::script_webgpu::gpuadapterinfo::GPUAdapterInfo;
+use crate::script_webgpu::gpubindgroup::GPUBindGroup;
+use crate::script_webgpu::gpubindgrouplayout::GPUBindGroupLayout;
+use crate::script_webgpu::gpubuffer::GPUBuffer;
+use crate::script_webgpu::gpucommandencoder::GPUCommandEncoder;
+use crate::script_webgpu::gpucomputepipeline::GPUComputePipeline;
+use crate::script_webgpu::gpuconvert::WebGPUConvert;
+use crate::script_webgpu::gpuerror::{AsWebGpu, GPUError};
+use crate::script_webgpu::gpuexternaltexture::GPUExternalTexture;
+use crate::script_webgpu::gpupipelineerror::GPUPipelineError;
+use crate::script_webgpu::gpupipelinelayout::GPUPipelineLayout;
+use crate::script_webgpu::gpuqueryset::GPUQuerySet;
+use crate::script_webgpu::gpurenderbundleencoder::GPURenderBundleEncoder;
+use crate::script_webgpu::gpurenderpipeline::GPURenderPipeline;
+use crate::script_webgpu::gpusampler::GPUSampler;
+use crate::script_webgpu::gpushadermodule::GPUShaderModule;
+use crate::script_webgpu::gpusupportedfeatures::GPUSupportedFeatures;
+use crate::script_webgpu::gpusupportedlimits::GPUSupportedLimits;
+use crate::script_webgpu::gputexture::GPUTexture;
+use crate::script_webgpu::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
+use crate::script_webgpu::traits::{
+    Equivalence, EventTargetTrait, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
+};
+use crate::webgpu_traits::{
     BlendState, ColorTargetState, ColorWrites, DepthBiasState, DepthStencilState, Features,
     FragmentState, Limits, MultisampleState, PopError, RenderPipelineDescriptor, StencilFaceState,
     StencilState, TextureFormat, VertexAttribute, VertexBufferLayout, VertexState, VertexStepMode,
@@ -50,41 +79,10 @@ use webgpu_traits::{
     WebGPURenderPipelineResponse, WebGPURequest,
 };
 
-use super::gpudevicelostinfo::GPUDeviceLostInfo;
-use crate::PipelineLayout;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::USVString;
-use crate::gpuadapter::GPUAdapter;
-use crate::gpuadapterinfo::GPUAdapterInfo;
-use crate::gpubindgroup::GPUBindGroup;
-use crate::gpubindgrouplayout::GPUBindGroupLayout;
-use crate::gpubuffer::GPUBuffer;
-use crate::gpucommandencoder::GPUCommandEncoder;
-use crate::gpucomputepipeline::GPUComputePipeline;
-use crate::gpuconvert::WebGPUConvert;
-use crate::gpuerror::{AsWebGpu, GPUError};
-use crate::gpuexternaltexture::GPUExternalTexture;
-use crate::gpupipelineerror::GPUPipelineError;
-use crate::gpupipelinelayout::GPUPipelineLayout;
-use crate::gpuqueryset::GPUQuerySet;
-use crate::gpurenderbundleencoder::GPURenderBundleEncoder;
-use crate::gpurenderpipeline::GPURenderPipeline;
-use crate::gpusampler::GPUSampler;
-use crate::gpushadermodule::GPUShaderModule;
-use crate::gpusupportedfeatures::GPUSupportedFeatures;
-use crate::gpusupportedlimits::GPUSupportedLimits;
-use crate::gputexture::GPUTexture;
-use crate::gpuuncapturederrorevent::GPUUncapturedErrorEvent;
-use crate::traits::{
-    Equivalence, EventTargetTrait, WebGPUGlobalTrait, WebGPUPromise, WebGPUPromiseCallbackTrait,
-};
-
 macro_rules! event_handler(
     ($event_type: ident, $getter: ident, $setter: ident) => (
         define_event_handler!(
-            script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull<D>,
+            crate::script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull<D>,
             $event_type,
             $getter,
             $setter,
@@ -96,14 +94,14 @@ macro_rules! event_handler(
 /// These are used to generate a event handler which has no special case.
 macro_rules! define_event_handler(
     ($handler: ty, $event_type: ident, $getter: ident, $setter: ident, $setter_fn: ident) => (
-        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<script_bindings::callback::RootedCallback<$handler>> {
-            use crate::dom::bindings::inheritance::Castable;
+        fn $getter(&self, cx: &mut js::context::JSContext) -> Option<crate::script_bindings::callback::RootedCallback<$handler>> {
+            use crate::script_webgpu::dom::bindings::inheritance::Castable;
             let eventtarget = self.upcast::<D::EventTarget>();
             D::EventTarget::get_event_handler_common(eventtarget, cx, stringify!($event_type))
         }
 
-        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<script_bindings::callback::RootedCallback<$handler>>) {
-            use crate::dom::bindings::inheritance::Castable;
+        fn $setter(&self, cx: &mut js::context::JSContext, listener: Option<crate::script_bindings::callback::RootedCallback<$handler>>) {
+            use crate::script_webgpu::dom::bindings::inheritance::Castable;
             let eventtarget = self.upcast::<D::EventTarget>();
             eventtarget.$setter_fn(cx, stringify!($event_type), listener)
         }
@@ -233,7 +231,7 @@ where
         self.default_queue.id()
     }
 
-    pub(crate) fn dispatch_error(&self, error: webgpu_traits::Error) {
+    pub(crate) fn dispatch_error(&self, error: crate::webgpu_traits::Error) {
         if let Err(e) = self.droppable.channel.0.send(WebGPURequest::DispatchError {
             device_id: self.id().0,
             error,
@@ -243,7 +241,7 @@ where
     }
 
     /// <https://gpuweb.github.io/gpuweb/#eventdef-gpudevice-uncapturederror>
-    pub fn fire_uncaptured_error(&self, error: webgpu_traits::Error) {
+    pub fn fire_uncaptured_error(&self, error: crate::webgpu_traits::Error) {
         let this = Trusted::new(self);
 
         // Queue a global task, using the webgpu task source, to fire an event named
@@ -485,7 +483,7 @@ where
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpudevice-lost>
-    fn Lost(&self, cx: &JSContext) -> <<D as script_bindings::DomTypes>::Promise as script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
+    fn Lost(&self, cx: &JSContext) -> <<D as crate::script_bindings::DomTypes>::Promise as crate::script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
         self.lost_promise.borrow().root(cx)
     }
 
@@ -555,7 +553,7 @@ where
         &self,
         cx: &mut CurrentRealm<'_>,
         descriptor: &GPUComputePipelineDescriptor<D>,
-    ) -> <<D as script_bindings::DomTypes>::Promise as script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
+    ) -> <<D as crate::script_bindings::DomTypes>::Promise as crate::script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
         let promise = D::Promise::new_in_realm(cx);
         let callback =
             <D::Promise as PromiseHelpers<D>>::StackRoot::callback_promise_dom_manipulation_task_source(&promise, self);
@@ -612,7 +610,7 @@ where
         &self,
         cx: &mut CurrentRealm<'_>,
         descriptor: &GPURenderPipelineDescriptor<D>,
-    ) -> Fallible<<<D as script_bindings::DomTypes>::Promise as script_bindings::interfaces::PromiseHelpers<D>>::StackRoot>{
+    ) -> Fallible<<<D as crate::script_bindings::DomTypes>::Promise as crate::script_bindings::interfaces::PromiseHelpers<D>>::StackRoot>{
         let desc = self.parse_render_pipeline(descriptor)?;
         let promise = D::Promise::new_in_realm(cx);
         let callback = <D::Promise as PromiseHelpers<D>>::StackRoot::callback_promise_dom_manipulation_task_source(
@@ -666,7 +664,7 @@ where
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpudevice-poperrorscope>
-    fn PopErrorScope(&self, cx: &mut CurrentRealm<'_>) -> <<D as script_bindings::DomTypes>::Promise as script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
+    fn PopErrorScope(&self, cx: &mut CurrentRealm<'_>) -> <<D as crate::script_bindings::DomTypes>::Promise as crate::script_bindings::interfaces::PromiseHelpers<D>>::StackRoot{
         let promise = D::Promise::new_in_realm(cx);
         let callback = <D::Promise as PromiseHelpers<D>>::StackRoot::callback_promise_dom_manipulation_task_source(
             &promise, self,
@@ -763,7 +761,7 @@ where
                 );
                 promise.resolve_native(cx, &gpu_compute_pipeline)
             },
-            Err(webgpu_traits::Error::Validation(msg)) => {
+            Err(crate::webgpu_traits::Error::Validation(msg)) => {
                 let gpu_pipeline_error = GPUPipelineError::<D>::new(
                     cx,
                     &self.global_from_reflector(),
@@ -772,7 +770,10 @@ where
                 );
                 promise.reject_native(cx, &gpu_pipeline_error)
             },
-            Err(webgpu_traits::Error::OutOfMemory(msg) | webgpu_traits::Error::Internal(msg)) => {
+            Err(
+                crate::webgpu_traits::Error::OutOfMemory(msg) |
+                crate::webgpu_traits::Error::Internal(msg),
+            ) => {
                 let gpu_pipeline_error = GPUPipelineError::<D>::new(
                     cx,
                     &self.global_from_reflector(),
@@ -811,7 +812,7 @@ where
                 );
                 promise.resolve_native(cx, &gpu_pipeline)
             },
-            Err(webgpu_traits::Error::Validation(msg)) => {
+            Err(crate::webgpu_traits::Error::Validation(msg)) => {
                 let pipeline_error = GPUPipelineError::<D>::new(
                     cx,
                     &self.global_from_reflector(),
@@ -821,7 +822,10 @@ where
 
                 promise.reject_native(cx, &pipeline_error)
             },
-            Err(webgpu_traits::Error::OutOfMemory(msg) | webgpu_traits::Error::Internal(msg)) => {
+            Err(
+                crate::webgpu_traits::Error::OutOfMemory(msg) |
+                crate::webgpu_traits::Error::Internal(msg),
+            ) => {
                 let pipeline_error = GPUPipelineError::<D>::new(
                     cx,
                     &self.global_from_reflector(),

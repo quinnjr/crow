@@ -2,26 +2,26 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
-use script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::inheritance::Castable;
-use script_bindings::reflector::reflect_dom_object_with_proto;
 use stylo_atoms::Atom;
 
-use crate::dom::bindings::codegen::Bindings::CommandEventBinding;
-use crate::dom::bindings::codegen::Bindings::CommandEventBinding::CommandEventMethods;
-use crate::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
-use crate::dom::bindings::error::Fallible;
-use crate::dom::bindings::root::{Dom, DomRoot};
-use crate::dom::bindings::str::DOMString;
-use crate::dom::element::Element;
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::node::Node;
-use crate::dom::types::Window;
+use crate::script::dom::bindings::codegen::Bindings::CommandEventBinding;
+use crate::script::dom::bindings::codegen::Bindings::CommandEventBinding::CommandEventMethods;
+use crate::script::dom::bindings::codegen::Bindings::EventBinding::EventMethods;
+use crate::script::dom::bindings::error::Fallible;
+use crate::script::dom::bindings::root::{Dom, DomRoot};
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::element::Element;
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::node::Node;
+use crate::script::dom::types::Window;
+use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::inheritance::Castable;
+use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 
 #[dom_struct]
 pub(crate) struct CommandEvent {
@@ -76,7 +76,7 @@ impl CommandEvent {
     }
 }
 
-impl CommandEventMethods<crate::DomTypeHolder> for CommandEvent {
+impl CommandEventMethods<crate::script::DomTypeHolder> for CommandEvent {
     /// <https://html.spec.whatwg.org/multipage/#commandevent>
     fn Constructor(
         cx: &mut JSContext,

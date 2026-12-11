@@ -6,15 +6,15 @@ use std::ops::Range;
 
 use icu_segmenter::WordSegmenter;
 use itertools::Either;
-use layout_api::SegmentGranularity;
-use script::layout_dom::ServoLayoutNode;
-use servo_base::text::{AssumeUnder4GB, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
 use style::dom::OpaqueNode;
 
-use crate::ArcRefCell;
-use crate::dom::{LayoutBox, NodeExt};
-use crate::flow::inline::InlineFormattingContext;
-use crate::flow::inline::text_run::TextRun;
+use crate::base::text::{AssumeUnder4GB, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset};
+use crate::layout::ArcRefCell;
+use crate::layout::dom::{LayoutBox, NodeExt};
+use crate::layout::flow::inline::InlineFormattingContext;
+use crate::layout::flow::inline::text_run::TextRun;
+use crate::layout_api::SegmentGranularity;
+use crate::script::layout_dom::ServoLayoutNode;
 
 /// An iterator that turns boundaries in UTF-8 code unit offsets into UTF-32 code unit ranges.
 /// Empty ranges are skipped.

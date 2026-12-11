@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::ptr::{self, NonNull};
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::JSObject;
@@ -14,43 +14,47 @@ use js::jsval::UndefinedValue;
 use js::realm::AutoRealm;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
+
+use crate::base::generic_channel::{LazyCallback, lazy_callback};
+use crate::constellation_traits::BlobImpl;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::request::{
     CacheMode, CredentialsMode, RedirectMode, Referrer, RequestBuilder, RequestMode,
     ServiceWorkersMode,
 };
-use net_traits::{
+use crate::net_traits::{
     CoreResourceMsg, FetchChannels, MessageData, WebSocketDomAction, WebSocketNetworkEvent,
 };
-use profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{DomObject, reflect_weak_referenceable_dom_object_with_proto};
-use servo_base::generic_channel::{LazyCallback, lazy_callback};
-use servo_constellation_traits::BlobImpl;
-use servo_url::{ImmutableOrigin, ServoUrl};
-
-use crate::dom::bindings::buffer_source::create_buffer_source;
-use crate::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
-use crate::dom::bindings::codegen::Bindings::WebSocketBinding::{BinaryType, WebSocketMethods};
-use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
-use crate::dom::bindings::codegen::UnionTypes::StringOrStringSequence;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::{DOMString, USVString, is_token};
-use crate::dom::blob::Blob;
-use crate::dom::closeevent::CloseEvent;
-use crate::dom::csp::{GlobalCspReporting, Violation};
-use crate::dom::event::{Event, EventBubbles, EventCancelable};
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::messageevent::MessageEvent;
-use crate::dom::window::Window;
-use crate::fetch::fetch::RequestWithGlobalScope;
-use crate::tasks::task::TaskOnce;
-use crate::tasks::task_source::SendableTaskSource;
+use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
+use crate::script::dom::bindings::buffer_source::create_buffer_source;
+use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;
+use crate::script::dom::bindings::codegen::Bindings::WebSocketBinding::{
+    BinaryType, WebSocketMethods,
+};
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
+use crate::script::dom::bindings::codegen::UnionTypes::StringOrStringSequence;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::{DOMString, USVString, is_token};
+use crate::script::dom::blob::Blob;
+use crate::script::dom::closeevent::CloseEvent;
+use crate::script::dom::csp::{GlobalCspReporting, Violation};
+use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::messageevent::MessageEvent;
+use crate::script::dom::window::Window;
+use crate::script::fetch::fetch::RequestWithGlobalScope;
+use crate::script::tasks::task::TaskOnce;
+use crate::script::tasks::task_source::SendableTaskSource;
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{
+    DomObject, reflect_weak_referenceable_dom_object_with_proto,
+};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[derive(Clone, Copy, Debug, JSTraceable, MallocSizeOf, PartialEq)]
 enum WebSocketRequestState {
@@ -239,7 +243,7 @@ impl WebSocket {
     }
 }
 
-impl WebSocketMethods<crate::DomTypeHolder> for WebSocket {
+impl WebSocketMethods<crate::script::DomTypeHolder> for WebSocket {
     /// <https://websockets.spec.whatwg.org/#dom-websocket-websocket>
     fn Constructor(
         cx: &mut JSContext,

@@ -10,66 +10,69 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, after};
-#[cfg(feature = "devtools")]
-use devtools_traits::DevtoolScriptControlMsg;
-use dom_struct::dom_struct;
-use fonts::FontContext;
+use crow_macros::dom_struct;
 use js::context::{JSContext, RawJSContext};
 use js::jsapi::JS_AddInterruptCallback;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
-use net_traits::CustomResponseMediator;
-use net_traits::blob_url_store::UrlWithBlobClaim;
-use net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, Referrer, RequestBuilder,
-};
 use rand::random;
-use script_bindings::interfaces::HasOrigin;
-use servo_base::generic_channel::{GenericReceiver, GenericSend, GenericSender, RoutedReceiver};
-use servo_base::id::{PipelineId, ServiceWorkerId};
-use servo_config::pref;
-use servo_constellation_traits::{
-    ScopeThings, ServiceWorkerMsg, WorkerGlobalScopeInit, WorkerScriptLoadOrigin,
-};
-use servo_url::{MutableOrigin, ServoUrl};
 use style::thread_state::{self, ThreadState};
 
-use crate::dom::abstractworker::WorkerScriptMsg;
-use crate::dom::abstractworkerglobalscope::{WorkerEventLoopMethods, run_worker_event_loop};
-use crate::dom::bindings::codegen::Bindings::ClientBinding::FrameType;
-use crate::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBinding;
-use crate::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBinding::ServiceWorkerGlobalScopeMethods;
-use crate::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
-use crate::dom::bindings::codegen::UnionTypes::ClientOrServiceWorkerOrMessagePort;
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::DomRoot;
-use crate::dom::bindings::str::DOMString;
-use crate::dom::bindings::structuredclone;
-use crate::dom::bindings::trace::CustomTraceable;
-use crate::dom::bindings::utils::define_all_exposed_interfaces;
-use crate::dom::client::Client;
-use crate::dom::csp::Violation;
+use crate::base::generic_channel::{GenericReceiver, GenericSend, GenericSender, RoutedReceiver};
+use crate::base::id::{PipelineId, ServiceWorkerId};
+use crate::config::pref;
+use crate::constellation_traits::{
+    ScopeThings, ServiceWorkerMsg, WorkerGlobalScopeInit, WorkerScriptLoadOrigin,
+};
 #[cfg(feature = "devtools")]
-use crate::dom::debugger::debuggerglobalscope::DebuggerGlobalScope;
-use crate::dom::dedicatedworkerglobalscope::AutoWorkerReset;
-use crate::dom::event::Event;
-use crate::dom::eventtarget::EventTarget;
-use crate::dom::extendableevent::ExtendableEvent;
-use crate::dom::extendablemessageevent::ExtendableMessageEvent;
-use crate::dom::globalscope::GlobalScope;
+use crate::devtools_traits::DevtoolScriptControlMsg;
+use crate::fonts::FontContext;
+use crate::net_traits::CustomResponseMediator;
+use crate::net_traits::blob_url_store::UrlWithBlobClaim;
+use crate::net_traits::pub_domains::Site;
+use crate::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, Referrer, RequestBuilder,
+};
+use crate::script::dom::abstractworker::WorkerScriptMsg;
+use crate::script::dom::abstractworkerglobalscope::{
+    WorkerEventLoopMethods, run_worker_event_loop,
+};
+use crate::script::dom::bindings::codegen::Bindings::ClientBinding::FrameType;
+use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBinding;
+use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBinding::ServiceWorkerGlobalScopeMethods;
+use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
+use crate::script::dom::bindings::codegen::UnionTypes::ClientOrServiceWorkerOrMessagePort;
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::bindings::structuredclone;
+use crate::script::dom::bindings::trace::CustomTraceable;
+use crate::script::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::script::dom::client::Client;
+use crate::script::dom::csp::Violation;
+#[cfg(feature = "devtools")]
+use crate::script::dom::debugger::debuggerglobalscope::DebuggerGlobalScope;
+use crate::script::dom::dedicatedworkerglobalscope::AutoWorkerReset;
+use crate::script::dom::event::Event;
+use crate::script::dom::eventtarget::EventTarget;
+use crate::script::dom::extendableevent::ExtendableEvent;
+use crate::script::dom::extendablemessageevent::ExtendableMessageEvent;
+use crate::script::dom::globalscope::GlobalScope;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::identityhub::IdentityHub;
-use crate::dom::worker::TrustedWorkerAddress;
-use crate::dom::workerglobalscope::{
+use crate::script::dom::webgpu::identityhub::IdentityHub;
+use crate::script::dom::worker::TrustedWorkerAddress;
+use crate::script::dom::workerglobalscope::{
     WorkerDebuggerGlobalScope, WorkerDevtoolsControlMsg, WorkerGlobalScope,
 };
-use crate::fetch::fetch::{CspViolationsProcessor, load_whole_resource};
-use crate::messaging::{CommonScriptMsg, ScriptEventLoopSender};
-use crate::realms::enter_auto_realm;
-use crate::runtime::script_runtime::{IntroductionType, Runtime, ThreadSafeJSContext};
-use crate::scripting::fetching_options::ScriptFetchOptions;
-use crate::scripting::script_execution::{RethrowErrors, ScriptOptions};
-use crate::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script::fetch::fetch::{CspViolationsProcessor, load_whole_resource};
+use crate::script::messaging::{CommonScriptMsg, ScriptEventLoopSender};
+use crate::script::realms::enter_auto_realm;
+use crate::script::runtime::script_runtime::{IntroductionType, Runtime, ThreadSafeJSContext};
+use crate::script::scripting::fetching_options::ScriptFetchOptions;
+use crate::script::scripting::script_execution::{RethrowErrors, ScriptOptions};
+use crate::script::tasks::task_queue::{QueuedTask, QueuedTaskConversion, TaskQueue};
+use crate::script_bindings::interfaces::HasOrigin;
+use crate::url::{MutableOrigin, ServoUrl};
 
 /// Messages used to control service worker event loop
 #[derive(MallocSizeOf)]
@@ -285,7 +288,9 @@ impl ServiceWorkerGlobalScope {
         control_receiver: Receiver<ServiceWorkerControlMsg>,
         closing: Arc<AtomicBool>,
         font_context: Arc<FontContext>,
-        debugger_global: Option<&WorkerDebuggerGlobalScope>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] debugger_global: Option<
+            &WorkerDebuggerGlobalScope,
+        >,
         worker_id: ServiceWorkerId,
         cx: &mut JSContext,
     ) -> DomRoot<ServiceWorkerGlobalScope> {
@@ -304,7 +309,7 @@ impl ServiceWorkerGlobalScope {
             font_context,
             worker_id,
         ));
-        let scope = ServiceWorkerGlobalScopeBinding::Wrap::<crate::DomTypeHolder>(
+        let scope = ServiceWorkerGlobalScopeBinding::Wrap::<crate::script::DomTypeHolder>(
             cx,
             &scope.origin(),
             scope,
@@ -324,7 +329,9 @@ impl ServiceWorkerGlobalScope {
         scope_things: ScopeThings,
         own_sender: Sender<ServiceWorkerScriptMsg>,
         receiver: Receiver<ServiceWorkerScriptMsg>,
-        devtools_receiver: Option<GenericReceiver<WorkerDevtoolsControlMsg>>,
+        #[cfg_attr(not(feature = "devtools"), expect(unused_variables))] devtools_receiver: Option<
+            GenericReceiver<WorkerDevtoolsControlMsg>,
+        >,
         swmanager_sender: GenericSender<ServiceWorkerMsg>,
         scope_url: ServoUrl,
         control_receiver: Receiver<ServiceWorkerControlMsg>,
@@ -359,6 +366,7 @@ impl ServiceWorkerGlobalScope {
                     referrer_url,
                     referrer_policy,
                     pipeline_id,
+                    network_partition_key: _,
                 } = worker_load_origin;
 
                 #[cfg(feature = "devtools")]
@@ -379,7 +387,7 @@ impl ServiceWorkerGlobalScope {
 
                 // Service workers are time limited
                 // https://w3c.github.io/ServiceWorker/#service-worker-lifetime
-                let sw_lifetime_timeout = pref!(dom_serviceworker_timeout_seconds) as u64;
+                let sw_lifetime_timeout = pref!(dom_serviceworker_timeout_seconds);
                 let time_out_port = after(Duration::new(sw_lifetime_timeout, 0));
 
                 #[cfg(feature = "devtools")]
@@ -395,6 +403,8 @@ impl ServiceWorkerGlobalScope {
                 let resource_threads_sender = init.resource_threads.sender();
                 #[cfg(feature = "devtools")]
                 let devtools_enabled = init.to_devtools_sender.is_some();
+                // Crow: A service worker's own requests are partitioned by its own site.
+                let own_site = Site::from_origin(&script_url.origin());
                 let service_worker_global_scope = ServiceWorkerGlobalScope::new(
                     init,
                     script_url.clone(),
@@ -414,6 +424,7 @@ impl ServiceWorkerGlobalScope {
                 );
 
                 let worker_global_scope = service_worker_global_scope.upcast::<WorkerGlobalScope>();
+                worker_global_scope.set_network_partition_key(Some(own_site));
                 let global_scope = service_worker_global_scope.upcast::<GlobalScope>();
 
                 #[cfg(feature = "devtools")]
@@ -617,7 +628,7 @@ unsafe extern "C" fn interrupt_callback(cx: *mut RawJSContext) -> bool {
     !worker.is_closing()
 }
 
-impl ServiceWorkerGlobalScopeMethods<crate::DomTypeHolder> for ServiceWorkerGlobalScope {
+impl ServiceWorkerGlobalScopeMethods<crate::script::DomTypeHolder> for ServiceWorkerGlobalScope {
     // https://w3c.github.io/ServiceWorker/#dom-serviceworkerglobalscope-onmessage
     event_handler!(message, GetOnmessage, SetOnmessage);
 

@@ -6,8 +6,9 @@ use std::thread;
 use std::time::Duration;
 
 use euclid::RigidTransform3D;
-use profile_traits::generic_callback::GenericCallback;
-use webxr_api::{
+
+use crate::profile_traits::generic_callback::GenericCallback;
+use crate::webxr_api::{
     ContextId, DeviceAPI, DiscoveryAPI, Error, Event, EventBuffer, Floor, Frame, InputSource,
     LayerId, LayerInit, Native, Quitter, Session, SessionBuilder, SessionInit, SessionMode,
     ViewerPose, Viewports, Views,

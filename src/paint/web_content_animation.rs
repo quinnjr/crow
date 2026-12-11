@@ -8,14 +8,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use embedder_traits::EventLoopWaker;
 use rustc_hash::FxHashMap;
-use servo_base::id::WebViewId;
-use servo_config::prefs;
 use webrender_api::{ColorF, PropertyBindingKey, PropertyValue};
 
-use crate::refresh_driver::TimerRefreshDriver;
-use crate::webview_renderer::WebViewRenderer;
+use crate::base::id::WebViewId;
+use crate::config::prefs;
+use crate::embedder_traits::EventLoopWaker;
+use crate::paint::refresh_driver::TimerRefreshDriver;
+use crate::paint::webview_renderer::WebViewRenderer;
 
 /// The amount of the time the caret blinks before ceasing, in order to preserve power. User
 /// activity (a new display list) will reset this.

@@ -8,19 +8,20 @@ use std::num::NonZeroU64;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-use embedder_traits::resources::{self, Resource, ResourceBytes};
+use crow_macros::MallocSizeOf;
 use fst::{Map, MapBuilder};
 use headers::{HeaderMapExt, StrictTransportSecurity};
 use http::HeaderMap;
 use log::{debug, error, info};
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
-use net_traits::IncludeSubdomains;
-use net_traits::pub_domains::reg_suffix;
 use serde::{Deserialize, Serialize};
-use servo_config::pref;
-use servo_url::{Host, ServoUrl};
 use time::UtcDateTime;
+
+use crate::config::pref;
+use crate::embedder_traits::resources::{self, Resource, ResourceBytes};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::net_traits::IncludeSubdomains;
+use crate::net_traits::pub_domains::reg_suffix;
+use crate::url::{Host, ServoUrl};
 
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct HstsEntry {
@@ -104,7 +105,7 @@ impl HstsPreloadList {
 }
 
 impl MallocSizeOf for HstsPreloadList {
-    fn size_of(&self, ops: &mut malloc_size_of::MallocSizeOfOps) -> usize {
+    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
         self.0.as_fst().as_inner().size_of(ops)
     }
 }

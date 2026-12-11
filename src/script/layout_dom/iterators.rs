@@ -4,10 +4,12 @@
 
 use std::iter::FusedIterator;
 
-use layout_api::{DangerousStyleNode, LayoutElement, LayoutNode};
 use style::dom::{DomChildren, TElement, TShadowRoot};
 
-use crate::layout_dom::{ServoDangerousStyleElement, ServoDangerousStyleNode, ServoLayoutNode};
+use crate::layout_api::{DangerousStyleNode, LayoutElement, LayoutNode};
+use crate::script::layout_dom::{
+    ServoDangerousStyleElement, ServoDangerousStyleNode, ServoLayoutNode,
+};
 
 pub struct ReverseChildrenIterator<'dom> {
     current: Option<ServoLayoutNode<'dom>>,
@@ -92,7 +94,7 @@ impl FusedIterator for ServoLayoutNodeChildrenIterator<'_> {}
 
 pub enum DOMDescendantIterator<'dom> {
     /// Iterating over the children of a node, including children of a potential
-    /// [ShadowRoot](crate::dom::shadow_root::ShadowRoot)
+    /// [ShadowRoot](crate::script::dom::shadowroot::ShadowRoot)
     Children(DomChildren<ServoDangerousStyleNode<'dom>>),
     /// Iterating over the content's of a [`<slot>`](HTMLSlotElement) element.
     Slottables {

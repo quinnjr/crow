@@ -5,34 +5,32 @@
 use std::marker::PhantomData;
 use std::str::FromStr;
 
-use dom_struct::dom_struct;
+use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use itertools::Itertools;
 use js::context::NoGC;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{Heap, JSObject, Value};
 use js::rooted;
 use js::rust::MutableHandleObject;
-use jstraceable_derive::JSTraceable;
-use malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use malloc_size_of_derive::MallocSizeOf;
 use rustc_hash::FxHashMap;
-use script_bindings::DomTypes;
-use script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
-    CryptoKeyMethods, CryptoKeyPair, KeyType, KeyUsage, Wrap as CryptoKeyWrap,
-};
-use script_bindings::error::{Error, ErrorResult};
-use script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
-use script_bindings::root::DomRoot;
-use script_bindings::serializable::Serializable;
-use script_bindings::structuredclone::StructuredData;
-use script_bindings::trace::RootedTraceableBox;
-use servo_base::id::{CryptoKeyId, CryptoKeyIndex};
-use servo_constellation_traits::{SerializableCryptoKey, SerializableCryptoKeyHandle};
 use strum::VariantArray;
 use zeroize::Zeroizing;
 
-use crate::subtlecrypto::KeyAlgorithmAndDerivatives;
-use crate::traits::Equivalence;
+use crate::base::id::{CryptoKeyId, CryptoKeyIndex};
+use crate::constellation_traits::{SerializableCryptoKey, SerializableCryptoKeyHandle};
+use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::GenericBindings::CryptoKeyBinding::{
+    CryptoKeyMethods, CryptoKeyPair, KeyType, KeyUsage, Wrap as CryptoKeyWrap,
+};
+use crate::script_bindings::error::{Error, ErrorResult};
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object_with_wrap};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::serializable::Serializable;
+use crate::script_bindings::structuredclone::StructuredData;
+use crate::script_bindings::trace::RootedTraceableBox;
+use crate::script_webcrypto::subtlecrypto::KeyAlgorithmAndDerivatives;
+use crate::script_webcrypto::traits::Equivalence;
 
 pub(crate) enum CryptoKeyOrCryptoKeyPair<D: DomTypes> {
     CryptoKey(DomRoot<CryptoKey<D>>),

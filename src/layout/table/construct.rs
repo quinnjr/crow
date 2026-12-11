@@ -5,7 +5,6 @@
 use std::iter::repeat_n;
 
 use atomic_refcell::AtomicRef;
-use layout_api::LayoutNode;
 use log::warn;
 use servo_arc::Arc;
 use style::properties::ComputedValues;
@@ -17,21 +16,22 @@ use super::{
     Table, TableCaption, TableLevelBox, TableSlot, TableSlotCell, TableSlotCoordinates,
     TableSlotOffset, TableTrack, TableTrackGroup, TableTrackGroupType,
 };
-use crate::cell::ArcRefCell;
-use crate::context::LayoutContext;
-use crate::dom::{BoxSlot, LayoutBox, NodeExt};
-use crate::dom_traversal::{
+use crate::layout::cell::ArcRefCell;
+use crate::layout::context::LayoutContext;
+use crate::layout::dom::{BoxSlot, LayoutBox, NodeExt};
+use crate::layout::dom_traversal::{
     BoxTreeString, Contents, NodeAndStyleInfo, NonReplacedContents, TraversalHandler,
 };
-use crate::flow::inline::SharedInlineStyles;
-use crate::flow::{BlockContainerBuilder, BlockFormattingContext};
-use crate::formatting_contexts::{
+use crate::layout::flow::inline::SharedInlineStyles;
+use crate::layout::flow::{BlockContainerBuilder, BlockFormattingContext};
+use crate::layout::formatting_contexts::{
     IndependentFormattingContext, IndependentFormattingContextContents,
 };
-use crate::fragment_tree::BaseFragmentInfo;
-use crate::layout_box_base::LayoutBoxBase;
-use crate::style_ext::{DisplayGeneratingBox, DisplayLayoutInternal};
-use crate::{PropagatedBoxTreeData, SharedStyle};
+use crate::layout::fragment_tree::BaseFragmentInfo;
+use crate::layout::layout_box_base::LayoutBoxBase;
+use crate::layout::style_ext::{DisplayGeneratingBox, DisplayLayoutInternal};
+use crate::layout::{PropagatedBoxTreeData, SharedStyle};
+use crate::layout_api::LayoutNode;
 
 /// A reference to a slot and its coordinates in the table
 #[derive(Debug)]

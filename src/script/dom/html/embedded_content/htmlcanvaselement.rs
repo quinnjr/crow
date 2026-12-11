@@ -5,70 +5,70 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::NoGC;
 use js::error::throw_type_error;
 use js::rust::{HandleObject, HandleValue};
-use layout_api::HTMLCanvasData;
-use pixels::{EncodedImageType, Snapshot};
 use rustc_hash::FxHashMap;
-use script_bindings::cell::{DomRefCell, Ref};
-#[cfg(feature = "webgl")]
-use script_bindings::reflector::DomObject;
-use script_bindings::weakref::WeakRef;
-use servo_base::Epoch;
-#[cfg(feature = "webgl")]
-use servo_canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
-use servo_constellation_traits::BlobImpl;
-#[cfg(feature = "webgpu")]
-use servo_constellation_traits::ScriptToConstellationMessage;
-use servo_media::streams::MediaStreamType;
-use servo_media::streams::registry::MediaStreamId;
 use style::attr::AttrValue;
 use webrender_api::ImageKey;
 
-use crate::canvas_context::{CanvasContext, RenderingContext};
+use crate::base::Epoch;
 #[cfg(feature = "webgl")]
-use crate::conversions::Convert;
-use crate::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
-use crate::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasRenderingContext2DSettings;
-use crate::dom::bindings::codegen::Bindings::HTMLCanvasElementBinding::{
+use crate::canvas_traits::webgl::{GLContextAttributes, WebGLVersion};
+use crate::constellation_traits::BlobImpl;
+#[cfg(feature = "webgpu")]
+use crate::constellation_traits::ScriptToConstellationMessage;
+use crate::layout_api::HTMLCanvasData;
+use crate::media::streams::MediaStreamType;
+use crate::media::streams::registry::MediaStreamId;
+use crate::pixels::{EncodedImageType, Snapshot};
+use crate::script::canvas_context::{CanvasContext, RenderingContext};
+#[cfg(feature = "webgl")]
+use crate::script::conversions::Convert;
+use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
+use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::CanvasRenderingContext2DSettings;
+use crate::script::dom::bindings::codegen::Bindings::HTMLCanvasElementBinding::{
     BlobCallback, HTMLCanvasElementMethods, RenderingContext as RootedRenderingContext,
 };
-use crate::dom::bindings::codegen::Bindings::MediaStreamBinding::MediaStreamMethods;
+use crate::script::dom::bindings::codegen::Bindings::MediaStreamBinding::MediaStreamMethods;
 #[cfg(feature = "webgl")]
-use crate::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLContextAttributes;
-use crate::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
-use crate::dom::bindings::conversions::ConversionResult;
-use crate::dom::bindings::error::{Error, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::num::Finite;
-use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::blob::Blob;
-use crate::dom::canvas::fingerprint_protection::protect_readback;
-use crate::dom::canvasrenderingcontext2d::CanvasRenderingContext2D;
-use crate::dom::document::Document;
-use crate::dom::element::attributes::storage::AttrRef;
-use crate::dom::element::{AttributeMutation, Element};
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::imagebitmaprenderingcontext::ImageBitmapRenderingContext;
-use crate::dom::mediastream::MediaStream;
-use crate::dom::mediastreamtrack::MediaStreamTrack;
-use crate::dom::node::virtualmethods::VirtualMethods;
-use crate::dom::node::{Node, NodeDamage, NodeTraits};
-use crate::dom::offscreencanvas::OffscreenCanvas;
-use crate::dom::values::UNSIGNED_LONG_MAX;
+use crate::script::dom::bindings::codegen::Bindings::WebGLRenderingContextBinding::WebGLContextAttributes;
+use crate::script::dom::bindings::codegen::UnionTypes::HTMLCanvasElementOrOffscreenCanvas as RootedHTMLCanvasElementOrOffscreenCanvas;
+use crate::script::dom::bindings::conversions::ConversionResult;
+use crate::script::dom::bindings::error::{Error, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::num::Finite;
+use crate::script::dom::bindings::refcounted::Trusted;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::blob::Blob;
+use crate::script::dom::canvas::fingerprint_protection::protect_readback;
+use crate::script::dom::canvasrenderingcontext2d::CanvasRenderingContext2D;
+use crate::script::dom::document::Document;
+use crate::script::dom::element::attributes::storage::AttrRef;
+use crate::script::dom::element::{AttributeMutation, Element};
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::imagebitmaprenderingcontext::ImageBitmapRenderingContext;
+use crate::script::dom::mediastream::MediaStream;
+use crate::script::dom::mediastreamtrack::MediaStreamTrack;
+use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::node::{Node, NodeDamage, NodeTraits};
+use crate::script::dom::offscreencanvas::OffscreenCanvas;
+use crate::script::dom::values::UNSIGNED_LONG_MAX;
 #[cfg(feature = "webgl")]
-use crate::dom::webgl::webgl2renderingcontext::WebGL2RenderingContext;
+use crate::script::dom::webgl::webgl2renderingcontext::WebGL2RenderingContext;
 #[cfg(feature = "webgl")]
-use crate::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
+use crate::script::dom::webgl::webglrenderingcontext::WebGLRenderingContext;
 #[cfg(feature = "webgpu")]
-use crate::dom::webgpu::gpucanvascontext::GPUCanvasContext;
+use crate::script::dom::webgpu::gpucanvascontext::GPUCanvasContext;
+use crate::script_bindings::cell::{DomRefCell, Ref};
+#[cfg(feature = "webgl")]
+use crate::script_bindings::reflector::DomObject;
+use crate::script_bindings::weakref::WeakRef;
 
 const DEFAULT_WIDTH: u32 = 300;
 const DEFAULT_HEIGHT: u32 = 150;
@@ -346,7 +346,7 @@ impl HTMLCanvasElement {
         &self,
         cx: &mut js::context::JSContext,
     ) -> Option<DomRoot<GPUCanvasContext>> {
-        use servo_base::generic_channel;
+        use crate::base::generic_channel;
 
         if let Some(ctx) = self.context() {
             return match *ctx {
@@ -389,6 +389,7 @@ impl HTMLCanvasElement {
         }
     }
 
+    #[cfg(feature = "webgpu")]
     pub(crate) fn is_valid(&self) -> bool {
         self.Height() != 0 && self.Width() != 0
     }
@@ -399,7 +400,7 @@ impl HTMLCanvasElement {
             None => {
                 let size = self.get_size();
                 if size.is_empty() ||
-                    pixels::compute_rgba8_byte_length_if_within_limit(
+                    crate::pixels::compute_rgba8_byte_length_if_within_limit(
                         size.width as usize,
                         size.height as usize,
                     )
@@ -443,7 +444,7 @@ impl HTMLCanvasElement {
     }
 }
 
-impl HTMLCanvasElementMethods<crate::DomTypeHolder> for HTMLCanvasElement {
+impl HTMLCanvasElementMethods<crate::script::DomTypeHolder> for HTMLCanvasElement {
     // https://html.spec.whatwg.org/multipage/#dom-canvas-width
     make_uint_getter!(Width, "width", DEFAULT_WIDTH);
 

@@ -2,26 +2,26 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
-use script_bindings::cell::DomRefCell;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
-use script_bindings::root::{Dom, DomRoot};
-use servo_url::ServoUrl;
 
-use crate::dom::RootedPromise;
-use crate::dom::bindings::codegen::Bindings::CookieStoreBinding::CookieStoreGetOptions;
-use crate::dom::bindings::codegen::Bindings::CookieStoreManagerBinding::CookieStoreManagerMethods;
-use crate::dom::bindings::error::Error;
-use crate::dom::bindings::reflector::DomGlobal;
-use crate::dom::bindings::str::USVString;
-use crate::dom::cookiestore::cookiestore::CookieStore;
-use crate::dom::globalscope::GlobalScope;
-use crate::dom::promise::Promise;
-use crate::dom::serviceworker::serviceworkerregistration::{
+use crate::script::dom::RootedPromise;
+use crate::script::dom::bindings::codegen::Bindings::CookieStoreBinding::CookieStoreGetOptions;
+use crate::script::dom::bindings::codegen::Bindings::CookieStoreManagerBinding::CookieStoreManagerMethods;
+use crate::script::dom::bindings::error::Error;
+use crate::script::dom::bindings::reflector::DomGlobal;
+use crate::script::dom::bindings::str::USVString;
+use crate::script::dom::cookiestore::cookiestore::CookieStore;
+use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::promise::Promise;
+use crate::script::dom::serviceworker::serviceworkerregistration::{
     ServiceWorkerRegistration, longest_prefix_match,
 };
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
+use crate::script_bindings::root::{Dom, DomRoot};
+use crate::url::ServoUrl;
 
 /// <https://cookiestore.spec.whatwg.org/#cookie-store-manager-interface>
 #[dom_struct]
@@ -98,7 +98,7 @@ impl CookieStoreManager {
     }
 }
 
-impl CookieStoreManagerMethods<crate::DomTypeHolder> for CookieStoreManager {
+impl CookieStoreManagerMethods<crate::script::DomTypeHolder> for CookieStoreManager {
     /// <https://cookiestore.spec.whatwg.org/#dom-cookiestoremanager-subscribe>
     fn Subscribe(
         &self,

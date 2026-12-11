@@ -13,19 +13,19 @@ use js::glue::JSPrincipalsCallbacks;
 use js::jsapi::{CallArgs, JSObject};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, MutableHandleObject};
-use malloc_size_of::MallocSizeOf;
-use servo_base::id::PipelineId;
-use servo_constellation_traits::ScriptToConstellationChan;
-use servo_url::{MutableOrigin, ServoUrl};
 
-use crate::DomTypes;
-use crate::codegen::PrototypeList;
-use crate::conversions::DerivedFrom;
-use crate::error::Error;
-use crate::reflector::{DomObject, DomObjectWrap};
-use crate::root::DomRoot;
-use crate::settings_stack::StackEntry;
-use crate::utils::ProtoOrIfaceArray;
+use crate::base::id::PipelineId;
+use crate::constellation_traits::ScriptToConstellationChan;
+use crate::malloc_size_of::MallocSizeOf;
+use crate::script_bindings::DomTypes;
+use crate::script_bindings::codegen::PrototypeList;
+use crate::script_bindings::conversions::DerivedFrom;
+use crate::script_bindings::error::Error;
+use crate::script_bindings::reflector::{DomObject, DomObjectWrap};
+use crate::script_bindings::root::DomRoot;
+use crate::script_bindings::settings_stack::StackEntry;
+use crate::script_bindings::utils::ProtoOrIfaceArray;
+use crate::url::{MutableOrigin, ServoUrl};
 
 /// Operations that can be invoked for a WebIDL interface against
 /// a global object.
@@ -94,16 +94,19 @@ pub trait GlobalScopeHelpers<D: DomTypes>: DomObject + Sized {
 }
 
 pub trait ThreadTrustedPromiseHelpers<D: DomTypes> {
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]
     type StackRoot;
     fn root(self, cx: &JSContext) -> Self::StackRoot;
 }
 
 pub trait HeapTracedPromiseHelpers<D: DomTypes> {
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]
     type StackRoot;
     fn root(&self, cx: &JSContext) -> Self::StackRoot;
 }
 
 pub trait StackRootPromiseHelpers<D: DomTypes> {
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
     type HeapTraced;
     type ThreadTrusted: Send + ThreadTrustedPromiseHelpers<D, StackRoot = Self>;
     fn to_traced(&self) -> Self::HeapTraced;
@@ -111,10 +114,12 @@ pub trait StackRootPromiseHelpers<D: DomTypes> {
 }
 
 pub trait PromiseHelpers<D: DomTypes> {
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]
     type StackRoot: FromJSValConvertible<Config = ()>
         + ToJSValConvertible
         + Deref<Target = D::Promise>
         + StackRootPromiseHelpers<D, HeapTraced = Self::HeapTraced>;
+    #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
     type HeapTraced: Traceable
         + MallocSizeOf
         + Deref<Target = D::Promise>

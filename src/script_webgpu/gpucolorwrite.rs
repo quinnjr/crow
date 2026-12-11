@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::marker::PhantomData;
 
-use script_bindings::DomTypes;
+use crate::script_bindings::DomTypes;
 
 pub struct GPUColorWrite<D: DomTypes> {
     phantom: PhantomData<D>,

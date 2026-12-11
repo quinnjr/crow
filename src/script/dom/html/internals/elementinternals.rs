@@ -4,34 +4,36 @@
 
 use std::cell::Cell;
 
-use dom_struct::dom_struct;
+use crow_macros::dom_struct;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
-use script_bindings::cell::DomRefCell;
-use script_bindings::domstring::TracedDOMString;
-use script_bindings::reflector::{Reflector, reflect_dom_object};
 use stylo_dom::ElementState;
 
-use crate::dom::bindings::codegen::Bindings::ElementInternalsBinding::{
+use crate::script::dom::bindings::codegen::Bindings::ElementInternalsBinding::{
     ElementInternalsMethods, ValidityStateFlags,
 };
-use crate::dom::bindings::codegen::UnionTypes::FileOrUSVStringOrFormData;
-use crate::dom::bindings::error::{Error, ErrorResult, Fallible};
-use crate::dom::bindings::inheritance::Castable;
-use crate::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom, ToLayoutOptional};
-use crate::dom::bindings::str::{DOMString, USVString};
-use crate::dom::element::Element;
-use crate::dom::file::File;
-use crate::dom::html::htmlelement::HTMLElement;
-use crate::dom::html::htmlformelement::{
+use crate::script::dom::bindings::codegen::UnionTypes::FileOrUSVStringOrFormData;
+use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
+use crate::script::dom::bindings::inheritance::Castable;
+use crate::script::dom::bindings::root::{
+    Dom, DomRoot, LayoutDom, MutNullableDom, ToLayoutOptional,
+};
+use crate::script::dom::bindings::str::{DOMString, USVString};
+use crate::script::dom::element::Element;
+use crate::script::dom::file::File;
+use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::htmlformelement::{
     FormDatum, FormDatumUnrooted, FormDatumValue, HTMLFormElement,
 };
-use crate::dom::html::internals::customstateset::CustomStateSet;
-use crate::dom::node::{Node, NodeTraits};
-use crate::dom::nodelist::NodeList;
-use crate::dom::shadowroot::shadowroot::ShadowRoot;
-use crate::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
-use crate::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script::dom::html::internals::customstateset::CustomStateSet;
+use crate::script::dom::node::{Node, NodeTraits};
+use crate::script::dom::nodelist::NodeList;
+use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
+use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
+use crate::script_bindings::cell::DomRefCell;
+use crate::script_bindings::domstring::TracedDOMString;
+use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[derive(JSTraceable, MallocSizeOf)]
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
@@ -211,7 +213,7 @@ impl ElementInternals {
     }
 }
 
-impl ElementInternalsMethods<crate::DomTypeHolder> for ElementInternals {
+impl ElementInternalsMethods<crate::script::DomTypeHolder> for ElementInternals {
     /// <https://html.spec.whatwg.org/multipage/#dom-elementinternals-shadowroot>
     fn GetShadowRoot(&self) -> Option<DomRoot<ShadowRoot>> {
         // Step 1. Let target be this's target element.
