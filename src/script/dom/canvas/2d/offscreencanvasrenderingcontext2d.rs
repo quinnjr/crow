@@ -4,7 +4,7 @@
 
 use crow_macros::dom_struct;
 use euclid::default::Size2D;
-use js::context::{JSContext, NoGC};
+use js::context::JSContext;
 
 use crate::canvas_traits::canvas::CanvasCommand;
 use crate::pixels::Snapshot;
@@ -446,14 +446,20 @@ impl OffscreenCanvasRenderingContext2DMethods<crate::script::DomTypeHolder>
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-putimagedata>
-    fn PutImageData(&self, no_gc: &NoGC, imagedata: &ImageData, dx: i32, dy: i32) {
-        self.context.PutImageData(no_gc, imagedata, dx, dy)
+    fn PutImageData(
+        &self,
+        cx: &mut JSContext,
+        imagedata: &ImageData,
+        dx: i32,
+        dy: i32,
+    ) -> ErrorResult {
+        self.context.PutImageData(cx, imagedata, dx, dy)
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-putimagedata>
     fn PutImageData_(
         &self,
-        no_gc: &NoGC,
+        cx: &mut JSContext,
         imagedata: &ImageData,
         dx: i32,
         dy: i32,
@@ -461,9 +467,9 @@ impl OffscreenCanvasRenderingContext2DMethods<crate::script::DomTypeHolder>
         dirty_y: i32,
         dirty_width: i32,
         dirty_height: i32,
-    ) {
+    ) -> ErrorResult {
         self.context.PutImageData_(
-            no_gc,
+            cx,
             imagedata,
             dx,
             dy,

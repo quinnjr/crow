@@ -8,8 +8,9 @@ use icu_locale_core::subtags::language;
 use log::debug;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFSet, CFString, CFType, CFURL};
 use objc2_core_text::{
-    CTFontDescriptor, CTFontManagerCopyAvailableFontFamilyNames, kCTFontFamilyNameAttribute,
-    kCTFontNameAttribute, kCTFontTraitsAttribute, kCTFontURLAttribute,
+    CTFont, CTFontCollection, CTFontDescriptor, CTFontManagerCopyAvailableFontFamilyNames,
+    kCTFontDisplayNameAttribute, kCTFontFamilyNameAttribute, kCTFontFamilyNameKey,
+    kCTFontFullNameKey, kCTFontNameAttribute, kCTFontTraitsAttribute, kCTFontURLAttribute,
 };
 use style::Atom;
 use style::values::computed::font::GenericFontFamily;
@@ -65,6 +66,67 @@ pub(crate) fn font_template_for_local_font_descriptor(
         font_template_descriptor_from_ctfont_attributes(traits),
         None,
     ))
+}
+
+/// The installed faces, as `for_each_local_font_face` walks them. Nothing to
+/// take ahead here: it lists them as it walks them.
+pub(crate) struct LocalFontFaces;
+
+/// Take the installed faces for `for_each_local_font_face`.
+pub(crate) fn local_font_faces() -> LocalFontFaces {
+    LocalFontFaces
+}
+
+/// Calls `callback` with the full font names and PostScript names of each
+/// installed face, its template, and the names of its family, for matching
+/// `@font-face` `local()` sources. <https://drafts.csswg.org/css-fonts/#src-desc>
+pub(crate) fn for_each_local_font_face<F>(_faces: LocalFontFaces, mut callback: F)
+where
+    F: FnMut(Vec<String>, FontTemplate, Vec<String>),
+{
+    let string = |descriptor: &CTFontDescriptor, attribute: &CFString| {
+        unsafe { descriptor.attribute(attribute) }
+            .and_then(|value| value.downcast::<CFString>().ok())
+            .map(|value| value.to_string())
+    };
+    let collection = unsafe { CTFontCollection::from_available_fonts(None) };
+    let Some(descriptors) = (unsafe { collection.matching_font_descriptors() }) else {
+        return;
+    };
+    let descriptors = unsafe { descriptors.cast_unchecked::<CTFontDescriptor>() };
+    for descriptor in descriptors.iter() {
+        // The display name is the full font name localized to the user's
+        // language; the font's own full name is the one the specification
+        // matches against, so both count.
+        let font = unsafe { CTFont::with_font_descriptor(&descriptor, 0.0, std::ptr::null()) };
+        let names: Vec<String> = [unsafe { kCTFontDisplayNameAttribute }, unsafe {
+            kCTFontNameAttribute
+        }]
+        .into_iter()
+        .filter_map(|attribute| string(&*descriptor, attribute))
+        .chain(unsafe { font.name(kCTFontFullNameKey) }.map(|name| name.to_string()))
+        .collect();
+        let Some(family_name) = string(&*descriptor, unsafe { kCTFontFamilyNameAttribute }) else {
+            continue;
+        };
+        if names.is_empty() {
+            continue;
+        }
+        // The family name in the user's language too, as the face may be
+        // matched by its localized display name, and family matching sees
+        // the families by the names the font manager lists.
+        let mut family_names = vec![family_name];
+        if let Some(localized) =
+            unsafe { font.localized_name(kCTFontFamilyNameKey, std::ptr::null_mut()) }
+                .map(|name| name.to_string())
+                .filter(|localized| !family_names.contains(localized))
+        {
+            family_names.push(localized);
+        }
+        if let Some(template) = font_template_for_local_font_descriptor(descriptor) {
+            callback(names, template, family_names);
+        }
+    }
 }
 
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)

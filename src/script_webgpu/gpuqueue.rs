@@ -119,6 +119,9 @@ where
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpuqueue-submit>
     fn Submit(&self, command_buffers: Vec<DomRoot<GPUCommandBuffer<D>>>) {
+        for command_buffer in &command_buffers {
+            command_buffer.propagate_gpu_output_marks();
+        }
         let command_buffers = command_buffers.iter().map(|cb| cb.id().0).collect();
         self.channel
             .0

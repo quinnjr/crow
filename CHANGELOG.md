@@ -13,6 +13,46 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Added
 
+- Canvas fingerprinting protection, off by default. The
+  `privacy_canvas_fingerprint_protection` pref selects `off`, `noise`, or
+  `block`. `noise` adds sparse keyed noise to pixels that script reads back
+  (`toDataURL`, `toBlob`, `getImageData`, `OffscreenCanvas.convertToBlob`, and
+  WebGL `readPixels`, including into pixel pack buffers) and scales
+  `measureText` results by small factors keyed by the system fonts that
+  draw the text. `block` returns black pixels
+  instead, transparent unless the surface has no alpha. Results are stable for
+  a site within a session and differ across top-level sites, also for the same
+  third-party frame. The noise
+  depends on each pixel's value, not its position, so shifted or repeated
+  reads of the same content give the same bytes. `noise` stops scripts that
+  hash what they read back; a script written to undo it, by reading back
+  colours it drew itself or by averaging, can remove much of it, so use
+  `block` where that matters. Text is drawn at its exact width, so in
+  `noise` mode a script can also find a text's exact width from where it
+  draws, as with `textAlign` or `fillText`'s `maxWidth`, rather than from
+  `measureText`. Frames whose top-level site is not known get
+  `block` for pixels and text metrics rounded to a sixteenth of the font size,
+  at least a whole pixel, or to six significant bits, whichever is coarser,
+  and WebGL `readPixels` of
+  integer, floating-point, packed 16-bit (such as `UNSIGNED_SHORT_5_6_5`)
+  and two-channel formats reads back as in `block`. In both modes, GPU output
+  read from buffers (WebGL 2 transform feedback via `getBufferSubData`, and
+  WebGPU storage, query, and texture data via `mapAsync`) reads back as
+  zeroes, WebGL 2 occlusion queries always report that samples passed,
+  `WEBGL_debug_renderer_info` reports a masked renderer, and
+  `GPUAdapterInfo` strings are empty and its subgroup sizes span the
+  widest range allowed. The mode can be changed at runtime, also
+  in multiprocess mode.
+- The `privacy_fingerprinting_key` pref, the secret behind fingerprinting
+  protection keys. Setting it to 0 keeps the key in use, or picks a random
+  one if there is none yet; embedders can store their own to keep results
+  stable across restarts, or set a new one to change them.
+- A font allowlist against font fingerprinting, off by default. With
+  `privacy_font_allowlist_enabled`, a font family that a page names in CSS,
+  or the family of a face it names in `@font-face` `local()`, only matches a
+  system font if it is on `privacy_font_allowlist` (comma-separated; empty
+  means a built-in list of common families). Web fonts, generic families, and fallback fonts for
+  missing characters are not affected.
 - A `webdriver` feature of `crow`, off by default, that builds the WebDriver
   server (`crow::webdriver_server`, formerly the servo-webdriver-server package).
 - Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
@@ -111,6 +151,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Changed
 
+- WebGL 2 reports `MAX_COLOR_ATTACHMENTS` as no more than `MAX_DRAW_BUFFERS`,
+  with or without fingerprinting protection, so that every color attachment
+  can be cleared before its first use. On drivers that offer more color
+  attachments than draw buffers, the extra attachments are no longer
+  available.
 - The engine is one crate, `crow`. Each of these packages is a module of it,
   named after its crate without the `servo_` prefix (`crow::url`,
   `crow::script`, ...), and is no longer published or built on its own:
@@ -282,6 +327,69 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Fixed
 
+- WebGL 2 `readPixels` into an array could make the WebGL thread write past
+  its buffer when an earlier `readPixels` into a pixel pack buffer had set
+  `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, or `PACK_SKIP_PIXELS`. Web content could
+  use this to corrupt memory.
+- WebGL 1 `readPixels` with a negative `y` put rows at the wrong offset when
+  `PACK_ALIGNMENT` padded them.
+- `toDataURL` and `toBlob` of a WebGL 2 canvas returned the wrong image while a
+  pixel pack buffer was bound.
+- `toDataURL` and `toBlob` of a WebGL canvas returned the contents of the bound
+  framebuffer object, at its size, instead of the drawing buffer, and
+  failed after `readBuffer(NONE)` on the default framebuffer.
+- WebGL 2 `readPixels` and `copyTexImage2D` checked the framebuffer bound to
+  `DRAW_FRAMEBUFFER` instead of `READ_FRAMEBUFFER`, which they read from.
+- WebGL 2 `getParameter` for `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, and
+  `PACK_SKIP_PIXELS` returned 0 instead of the values the page set.
+- Resizing a WebGL 2 canvas bound the draw framebuffer for reading too, so
+  later reads came from the wrong framebuffer.
+- WebGL 2 `getParameter(DRAW_BUFFER0)` on the default framebuffer returned its
+  read buffer, and `getParameter(IMPLEMENTATION_COLOR_READ_FORMAT)` and
+  `IMPLEMENTATION_COLOR_READ_TYPE` checked the draw framebuffer's completeness.
+- An integer preference above `i64::MAX`, given as JSON or a string, was read
+  as a float and could not be set.
+- A float preference given as an integer, as JSON or a string, could not be
+  set.
+- WebGL 2 `getBufferSubData` now fails with `INVALID_OPERATION` for
+  `TRANSFORM_FEEDBACK_BUFFER` while any transform feedback is active.
+- `@font-face` `local()` sources now match an installed face by its full
+  font name or PostScript name, ignoring ASCII case, as the specification
+  requires, rather than by family name.
+- `getImageData` of a rectangle that runs past the canvas edge returned
+  its pixels packed at the start of the result, and `putImageData` put
+  pixels at the wrong place when the dirty rectangle or the canvas edge
+  clipped them. Each pixel is now at its place.
+- WebGL 2 `copyTexImage2D` and `copyTexSubImage2D` now fail with
+  `INVALID_OPERATION` after `readBuffer(NONE)` on the default framebuffer.
+- `putImageData` now throws an `InvalidStateError` for image data whose
+  buffer is detached, as the specification requires, rather than reading
+  an empty buffer.
+- Shared workers are now partitioned by top-level site also when the
+  top-level document is in another process.
+- WebGL 2 `pauseTransformFeedback` now pauses: it set the wrong flag, so
+  `resumeTransformFeedback` and binding another transform feedback object
+  while paused failed with `INVALID_OPERATION`.
+- WebGL 2 `deleteTransformFeedback` no longer unbinds the current
+  transform feedback object when another one is deleted.
+- WebGL 2 now models the default transform feedback object:
+  `bindTransformFeedback(TRANSFORM_FEEDBACK, null)` and deleting the bound
+  object bind it, and `beginTransformFeedback` works on it rather than
+  failing with `INVALID_OPERATION`. Binding fails while the current object
+  is active and not paused.
+- WebGL 2 `readPixels` could crash the content process when large
+  `PACK_ROW_LENGTH` and `PACK_SKIP_ROWS` values made its offsets overflow,
+  or, with overflow checks on, when `x` or `y` was `-2147483648`. The same
+  origin no longer crashes `getImageData` or WebGL 1 `readPixels` either,
+  nor does a width or height of `-2147483648` crash `getImageData` or
+  `putImageData`.
+- WebGL 2 `readPixels`, `bufferData`, `bufferSubData`, `getBufferSubData`, and
+  texture uploads with a source offset crashed the content process when given
+  a `DataView`. A `DataView` now counts as bytes.
+- WebGL 2 `readPixels`, `copyTexImage2D`, and `copyTexSubImage2D` from a
+  framebuffer with a multisampled renderbuffer now fail with
+  `INVALID_OPERATION`, as the specification requires, instead of sending the
+  read to GL.
 - Largest Contentful Paint reports each candidate once. Every frame rendered
   after a click or scroll halted it reported the last candidate again, and a
   frame that painted nothing larger dropped the current candidate, so a smaller

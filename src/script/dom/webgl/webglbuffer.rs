@@ -118,6 +118,17 @@ pub(crate) struct WebGLBuffer {
     capacity: Cell<usize>,
     /// <https://www.khronos.org/registry/OpenGL-Refpages/es2.0/xhtml/glGetBufferParameteriv.xml>
     usage: Cell<u32>,
+    /// Whether the GPU may have written into this buffer through transform
+    /// feedback or an unprotected `readPixels` into a pixel pack buffer,
+    /// directly or by a copy from such a buffer. Reads of it are
+    /// subject to canvas fingerprinting protection. A full `bufferData`
+    /// clears it, unless the buffer was ever bound for transform feedback.
+    may_hold_gpu_output: Cell<bool>,
+    /// Whether the buffer was ever bound for transform feedback. Such a buffer
+    /// stays marked for good: it may still be bound in a transform feedback
+    /// object that is not current, and capture there would write into it
+    /// unmarked.
+    bound_for_transform_feedback: Cell<bool>,
     droppable: DroppableWebGLBuffer,
 }
 
@@ -128,6 +139,8 @@ impl WebGLBuffer {
             target: Default::default(),
             capacity: Default::default(),
             usage: Cell::new(WebGLRenderingContextConstants::STATIC_DRAW),
+            may_hold_gpu_output: Cell::new(false),
+            bound_for_transform_feedback: Cell::new(false),
             droppable: DroppableWebGLBuffer::new(
                 id,
                 Default::default(),
@@ -181,6 +194,10 @@ impl WebGLBuffer {
             _ => return Err(WebGLError::InvalidEnum),
         }
 
+        // New data replaces whatever the GPU wrote.
+        if !self.bound_for_transform_feedback.get() {
+            self.may_hold_gpu_output.set(false);
+        }
         self.capacity.set(data.len());
         self.reflector()
             .update_memory_size(self, self.capacity.get());
@@ -195,6 +212,19 @@ impl WebGLBuffer {
 
     pub(crate) fn capacity(&self) -> usize {
         self.capacity.get()
+    }
+
+    pub(crate) fn may_hold_gpu_output(&self) -> bool {
+        self.may_hold_gpu_output.get()
+    }
+
+    pub(crate) fn mark_may_hold_gpu_output(&self) {
+        self.may_hold_gpu_output.set(true);
+    }
+
+    pub(crate) fn mark_bound_for_transform_feedback(&self) {
+        self.bound_for_transform_feedback.set(true);
+        self.may_hold_gpu_output.set(true);
     }
 
     pub(crate) fn mark_for_deletion(&self, operation_fallibility: Operation) {

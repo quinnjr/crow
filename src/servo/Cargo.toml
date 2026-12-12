@@ -255,6 +255,7 @@ phf = { workspace = true }
 rayon = { workspace = true }
 selectors = { workspace = true }
 servo_arc = { workspace = true }
+siphasher = { workspace = true }
 smallvec = { workspace = true }
 strum = { workspace = true }
 stylo_atoms = { workspace = true }
@@ -686,3 +687,7 @@ path = "../hyper_serde/tests/tokens.rs"
 [target.'cfg(not(any(windows, target_env = "ohos", sanitizer = "address", sanitizer = "memory", sanitizer = "thread")))'.dependencies]
 tikv-jemalloc-sys = { workspace = true, optional = true, features = ["stats"] }
 tikv-jemallocator = { workspace = true, optional = true }
+
+[[test]]
+name = "multiprocess_canvas_fingerprint_protection"
+harness = false

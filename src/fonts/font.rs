@@ -266,6 +266,10 @@ pub struct Font {
     /// This is the name as it is declared in the `name` table, *not* the name provided by the system
     /// font service.
     family_name: OnceLock<Result<Atom, NoUsableFamilyName>>,
+
+    /// A hash identifying this font for canvas fingerprinting protection,
+    /// kept so that it is computed once.
+    fingerprint_hash: OnceLock<u64>,
 }
 
 /// An error indicating that the `name` table contained no usable family names.
@@ -367,7 +371,23 @@ impl Font {
             synthesized_small_caps,
             has_color_bitmap_or_colr_table: OnceLock::new(),
             family_name: Default::default(),
+            fingerprint_hash: OnceLock::new(),
         })
+    }
+
+    /// A hash identifying this font, computed with `hash` the first time.
+    pub fn fingerprint_hash(&self, hash: impl FnOnce(&Font) -> u64) -> u64 {
+        *self.fingerprint_hash.get_or_init(|| hash(self))
+    }
+
+    /// The PostScript name from the font's `name` table, which identifies one
+    /// face of one font, wherever the font is stored.
+    pub fn postscript_name(&self) -> Option<String> {
+        self.skrifa_font()
+            .names()
+            .get(NameId::POSTSCRIPT_NAME)
+            .and_then(|name| name.english_or_first())
+            .map(|name| name.name().to_string())
     }
 
     /// A unique identifier for the font, allowing comparison.
@@ -705,6 +725,15 @@ impl Font {
             .ok_or(NoUsableFamilyName)
     }
 
+    /// The family name in the font's own `name` table, whatever family a
+    /// `@font-face` rule that loaded it declares.
+    pub fn family_name_in_font_data(&self) -> Option<Atom> {
+        self.family_name
+            .get_or_init(|| self.family_name_from_font_data())
+            .clone()
+            .ok()
+    }
+
     /// Return the font's declared family name:
     ///  - Platform: fonts: A value from OpenType `name` table, or `None` if either the platform
     ///    does not support that query or the font does not have a usable name.
@@ -716,12 +745,7 @@ impl Font {
                 AtomicRef::filter_map(font_face_rule, |rule| rule.descriptors.font_family.as_ref())
             })
             .map(|font_family| font_family.name.clone())
-            .or_else(|| {
-                self.family_name
-                    .get_or_init(|| self.family_name_from_font_data())
-                    .clone()
-                    .ok()
-            })
+            .or_else(|| self.family_name_in_font_data())
     }
 }
 

@@ -27,7 +27,7 @@ use crate::canvas_traits::webgl::{
     webgl_channel,
 };
 use crate::config::pref;
-use crate::pixels::{Alpha, Snapshot};
+use crate::pixels::{Alpha, FingerprintProtection, NoiseLayout, Snapshot};
 use crate::script::canvas_context::CanvasContext;
 #[cfg(feature = "webxr")]
 use crate::script::dom::RootedPromise;
@@ -47,6 +47,7 @@ use crate::script::dom::bindings::error::{ErrorResult, Fallible};
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::canvas::fingerprint_protection::fingerprint_protection;
 use crate::script::dom::globalscope::GlobalScope;
 #[cfg(feature = "webxr")]
 use crate::script::dom::promise::Promise;
@@ -75,30 +76,13 @@ use crate::script::dom::webgl::webglshader::WebGLShader;
 use crate::script::dom::webgl::webglshaderprecisionformat::WebGLShaderPrecisionFormat;
 use crate::script::dom::webgl::webglsync::WebGLSync;
 use crate::script::dom::webgl::webgltexture::WebGLTexture;
-use crate::script::dom::webgl::webgltransformfeedback::WebGLTransformFeedback;
+use crate::script::dom::webgl::webgltransformfeedback::{IndexedBinding, WebGLTransformFeedback};
 use crate::script::dom::webgl::webgluniformlocation::WebGLUniformLocation;
 use crate::script::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
 use crate::script::dom::window::Window;
+use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::interfaces::WebGL2RenderingContextHelpers;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
-
-#[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
-#[derive(JSTraceable, MallocSizeOf)]
-struct IndexedBinding {
-    buffer: MutNullableDom<WebGLBuffer>,
-    start: Cell<i64>,
-    size: Cell<i64>,
-}
-
-impl IndexedBinding {
-    fn new() -> IndexedBinding {
-        IndexedBinding {
-            buffer: MutNullableDom::new(None),
-            start: Cell::new(0),
-            size: Cell::new(0),
-        }
-    }
-}
 
 #[dom_struct] // no need to report size here as it is reported as part of WebGLRenderingContext
 pub(crate) struct WebGL2RenderingContext {
@@ -114,14 +98,18 @@ pub(crate) struct WebGL2RenderingContext {
     bound_transform_feedback_buffer: MutNullableDom<WebGLBuffer>,
     bound_uniform_buffer: MutNullableDom<WebGLBuffer>,
     indexed_uniform_buffer_bindings: Box<[IndexedBinding]>,
-    indexed_transform_feedback_buffer_bindings: Box<[IndexedBinding]>,
+    /// The bound transform feedback object, or `default_transform_feedback`.
     current_transform_feedback: MutNullableDom<WebGLTransformFeedback>,
+    default_transform_feedback: Dom<WebGLTransformFeedback>,
+    /// The transform feedback objects that have begun, paused or not, as one
+    /// that is paused can be active without being current. Holding them keeps
+    /// one that script drops while active from being collected and forgotten:
+    /// it stays active in GL.
+    active_transform_feedbacks: DomRefCell<Vec<Dom<WebGLTransformFeedback>>>,
     texture_pack_row_length: Cell<usize>,
     texture_pack_skip_pixels: Cell<usize>,
     texture_pack_skip_rows: Cell<usize>,
     enable_rasterizer_discard: Cell<bool>,
-    default_fb_readbuffer: Cell<u32>,
-    default_fb_drawbuffer: Cell<u32>,
 }
 
 struct ReadPixelsAllowedFormats<'a> {
@@ -136,7 +124,63 @@ struct ReadPixelsSizes {
 }
 
 impl WebGL2RenderingContext {
-    fn new_inherited(base: &WebGLRenderingContext) -> WebGL2RenderingContext {
+    /// The transform feedback object bound now: the default one if no other is.
+    fn current_transform_feedback(&self) -> DomRoot<WebGLTransformFeedback> {
+        self.current_transform_feedback
+            .get()
+            .unwrap_or_else(|| DomRoot::from_ref(&*self.default_transform_feedback))
+    }
+
+    /// The size of the framebuffer `readPixels` reads from.
+    fn read_framebuffer_size(&self) -> Option<(i32, i32)> {
+        match self.base.get_read_framebuffer_slot().get() {
+            Some(framebuffer) => framebuffer.size(),
+            None => Some((
+                self.base.DrawingBufferWidth(),
+                self.base.DrawingBufferHeight(),
+            )),
+        }
+    }
+}
+
+/// How the pixels that `readPixels` returns for `format` and `pixel_type` are
+/// laid out, for canvas fingerprinting protection.
+fn read_pixels_noise_layout(
+    format: u32,
+    pixel_type: u32,
+    bytes_per_element: usize,
+    elements_per_pixel: usize,
+) -> NoiseLayout {
+    // `accepted_read_pixels_format_types` lets through 8-bit, integer, and
+    // `UNSIGNED_INT_2_10_10_10_REV` reads, whose lowest bit is the lowest bit of
+    // red, and `FLOAT` reads, whose infinities must not become NaN.
+    let special_mask = match pixel_type {
+        constants::FLOAT => 0x7F80_0000,
+        _ => 0,
+    };
+    NoiseLayout {
+        bytes_per_element,
+        elements_per_pixel,
+        flip_bit: 0,
+        swap_red_blue: false,
+        special_mask,
+        // `read_pixels_layout` says whether they are premultiplied.
+        premultiplied: false,
+        integer: matches!(
+            format,
+            constants::RED_INTEGER |
+                constants::RG_INTEGER |
+                constants::RGB_INTEGER |
+                constants::RGBA_INTEGER
+        ),
+    }
+}
+
+impl WebGL2RenderingContext {
+    fn new_inherited(
+        base: &WebGLRenderingContext,
+        default_transform_feedback: &WebGLTransformFeedback,
+    ) -> WebGL2RenderingContext {
         let samplers = (0..base.limits().max_combined_texture_image_units)
             .map(|_| Default::default())
             .collect::<Vec<_>>()
@@ -145,11 +189,6 @@ impl WebGL2RenderingContext {
             .map(|_| IndexedBinding::new())
             .collect::<Vec<_>>()
             .into();
-        let indexed_transform_feedback_buffer_bindings =
-            (0..base.limits().max_transform_feedback_separate_attribs)
-                .map(|_| IndexedBinding::new())
-                .collect::<Vec<_>>()
-                .into();
 
         WebGL2RenderingContext {
             reflector_: Reflector::new(),
@@ -164,14 +203,13 @@ impl WebGL2RenderingContext {
             bound_transform_feedback_buffer: MutNullableDom::new(None),
             bound_uniform_buffer: MutNullableDom::new(None),
             indexed_uniform_buffer_bindings,
-            indexed_transform_feedback_buffer_bindings,
-            current_transform_feedback: MutNullableDom::new(None),
+            current_transform_feedback: MutNullableDom::new(Some(default_transform_feedback)),
+            default_transform_feedback: Dom::from_ref(default_transform_feedback),
+            active_transform_feedbacks: Default::default(),
             texture_pack_row_length: Cell::new(0),
             texture_pack_skip_pixels: Cell::new(0),
             texture_pack_skip_rows: Cell::new(0),
             enable_rasterizer_discard: Cell::new(false),
-            default_fb_readbuffer: Cell::new(constants::BACK),
-            default_fb_drawbuffer: Cell::new(constants::BACK),
         }
     }
 
@@ -184,9 +222,13 @@ impl WebGL2RenderingContext {
     ) -> Option<DomRoot<WebGL2RenderingContext>> {
         let base =
             WebGLRenderingContext::new(cx, window, canvas, WebGLVersion::WebGL2, size, attrs)?;
+        let default_transform_feedback = WebGLTransformFeedback::new_default(cx, &base);
         Some(reflect_dom_object(
             cx,
-            Box::new(WebGL2RenderingContext::new_inherited(&base)),
+            Box::new(WebGL2RenderingContext::new_inherited(
+                &base,
+                &default_transform_feedback,
+            )),
             window,
         ))
     }
@@ -374,8 +416,8 @@ impl WebGL2RenderingContext {
     /// first, the one required by OpenGL ES 3.0.6 section 4.3.2 for its component type, then
     /// the implementation-chosen pair (table 3.15); `InvalidOperation` if it has no image.
     fn accepted_read_pixels_format_types(&self) -> WebGLResult<&'static [(u32, u32)]> {
-        let Some(fb) = self.base.get_draw_framebuffer_slot().get() else {
-            if self.default_fb_readbuffer.get() == constants::NONE {
+        let Some(fb) = self.base.get_read_framebuffer_slot().get() else {
+            if self.base.default_fb_readbuffer() == constants::NONE {
                 return Err(InvalidOperation);
             }
             return Ok(&[(constants::RGBA, constants::UNSIGNED_BYTE)]);
@@ -525,12 +567,13 @@ impl WebGL2RenderingContext {
         dst: &mut ArrayBufferView,
         dst_elem_offset: u32,
     ) {
-        if let Err(error) = self.base.validate_read_framebuffer() {
-            return self.base.webgl_error(error);
-        }
-
+        // Checked first: validating the read framebuffer sends GL commands.
         if self.bound_pixel_pack_buffer.get().is_some() {
             return self.base.webgl_error(InvalidOperation);
+        }
+
+        if let Err(error) = self.base.validate_read_framebuffer() {
+            return self.base.webgl_error(error);
         }
 
         let accepted = match self.accepted_read_pixels_format_types() {
@@ -539,7 +582,7 @@ impl WebGL2RenderingContext {
         };
 
         let dst_byte_offset = {
-            let dst_elem_size = dst.get_array_type().byte_size().unwrap();
+            let dst_elem_size = dst.get_array_type().byte_size().unwrap_or(1);
             dst_elem_offset as usize * dst_elem_size
         };
         if dst_byte_offset > dst.len() {
@@ -561,7 +604,7 @@ impl WebGL2RenderingContext {
             return self.base.webgl_error(InvalidOperation);
         }
 
-        let bytes_per_pixel = dst_array_type.byte_size().unwrap() * elements_per_pixel;
+        let bytes_per_pixel = dst_array_type.byte_size().unwrap_or(1) * elements_per_pixel;
         let ReadPixelsSizes {
             row_stride,
             skipped_bytes,
@@ -570,22 +613,31 @@ impl WebGL2RenderingContext {
             Ok(result) => result,
             Err(error) => return self.base.webgl_error(error),
         };
-        let dst_end = dst_byte_offset + skipped_bytes + size;
+        // Huge pack row lengths and skips can make these sums overflow.
+        let Some(dst_end) = dst_byte_offset
+            .checked_add(skipped_bytes)
+            .and_then(|offset| offset.checked_add(size))
+        else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         let dst_pixels = dst.as_mut_slice_safe(no_gc).unwrap_or(&mut []);
         if dst_pixels.len() < dst_end {
             return self.base.webgl_error(InvalidOperation);
         }
 
+        // The margins are at most the read's width and height, so the offset
+        // stays within `dst_end`; `saturating_sub` keeps `-i32::MIN` from
+        // overflowing.
         let dst_byte_offset = {
-            let margin_left = cmp::max(0, -x) as usize;
-            let margin_top = cmp::max(0, -y) as usize;
+            let margin_left = 0i32.saturating_sub(x).clamp(0, width) as usize;
+            let margin_top = 0i32.saturating_sub(y).clamp(0, height) as usize;
             dst_byte_offset +
                 skipped_bytes +
                 margin_left * bytes_per_pixel +
                 margin_top * row_stride
         };
         let src_rect = {
-            let Some((fb_width, fb_height)) = self.base.get_current_framebuffer_size() else {
+            let Some((fb_width, fb_height)) = self.read_framebuffer_size() else {
                 return self.base.webgl_error(InvalidOperation);
             };
             let src_origin = Point2D::new(x, y);
@@ -604,13 +656,109 @@ impl WebGL2RenderingContext {
         self.base.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
         ));
-        let (src, _) = receiver.recv().unwrap();
+        let Ok((src, alpha_mode)) = receiver.recv() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
+        let src = fingerprint_protection(&self.global()).protect_pixels(
+            &src,
+            self.base.read_pixels_layout(
+                read_pixels_noise_layout(
+                    format,
+                    pixel_type,
+                    dst_array_type.byte_size().unwrap_or(1),
+                    elements_per_pixel,
+                ),
+                alpha_mode,
+            ),
+            self.base.reads_opaque_pixels(alpha_mode),
+        );
 
         for i in 0..src_rect.size.height as usize {
             let src_start = i * src_row_bytes as usize;
             let dst_start = dst_byte_offset + i * row_stride;
             dst_pixels[dst_start..dst_start + src_row_bytes as usize]
                 .copy_from_slice(&src[src_start..src_start + src_row_bytes as usize]);
+        }
+    }
+
+    /// `readPixels` into a pixel pack buffer, when canvas fingerprinting
+    /// protection is on. The protection has to see the pixels, so instead of
+    /// copying them on the GPU, read them into memory, protect them, and write
+    /// the rows into the bound pack buffer where `ReadPixelsPP` would have put
+    /// them.
+    #[expect(clippy::too_many_arguments)]
+    fn read_pixels_into_pack_buffer_with_protection(
+        &self,
+        src_rect: Rect<u32>,
+        format: u32,
+        pixel_type: u32,
+        bytes_per_pixel: usize,
+        layout: NoiseLayout,
+        dst_byte_offset: usize,
+        row_stride: usize,
+        protection: FingerprintProtection,
+    ) {
+        // The WebGL thread reads into memory, with the pack buffer unbound and
+        // the pack row length and skips cleared for the read.
+        let Some((sender, receiver)) = generic_channel::channel() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
+        self.base.send_command(WebGLCommand::ReadPixels(
+            src_rect, format, pixel_type, sender,
+        ));
+        // The WebGL thread may have gone away: report an error rather than
+        // let the page crash the script thread.
+        let Ok((src, alpha_mode)) = receiver.recv() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
+        let mut src = src.to_vec();
+        let opaque = self.base.reads_opaque_pixels(alpha_mode);
+        let layout = self.base.read_pixels_layout(layout, alpha_mode);
+        protection.apply_to_pixels(&mut src, layout, opaque);
+
+        let src_row_bytes = src_rect.size.width as usize * bytes_per_pixel;
+        let rows = src_rect.size.height as usize;
+        if src_row_bytes == 0 || rows == 0 {
+            return;
+        }
+        // Write the region the rows span in one command. Rows padded apart keep
+        // the buffer's bytes between them, so read those first.
+        let region_len = (rows - 1) * row_stride + src_row_bytes;
+        let region = if row_stride == src_row_bytes {
+            src
+        } else {
+            let Some((sender, receiver)) = generic_channel::channel() else {
+                return self.base.webgl_error(InvalidOperation);
+            };
+            self.base.send_command(WebGLCommand::GetBufferSubData(
+                constants::PIXEL_PACK_BUFFER,
+                dst_byte_offset,
+                region_len,
+                sender,
+            ));
+            let Ok(region) = receiver.recv() else {
+                return self.base.webgl_error(InvalidOperation);
+            };
+            let mut region = region.to_vec();
+            if region.len() != region_len {
+                return self.base.webgl_error(InvalidOperation);
+            }
+            for (row_index, row) in src.chunks_exact(src_row_bytes).enumerate() {
+                let start = row_index * row_stride;
+                region[start..start + src_row_bytes].copy_from_slice(row);
+            }
+            region
+        };
+        let Some((sender, receiver)) = generic_channel::channel() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
+        self.base.send_command(WebGLCommand::BufferSubData(
+            constants::PIXEL_PACK_BUFFER,
+            dst_byte_offset as isize,
+            receiver,
+        ));
+        if sender.send(GenericSharedMemory::from_vec(region)).is_err() {
+            self.base.webgl_error(InvalidOperation);
         }
     }
 
@@ -818,7 +966,7 @@ impl WebGL2RenderingContext {
             Some(framebuffer) => framebuffer
                 .attachment_effective_format(framebuffer.draw_buffer_i(draw_buffer as usize))?
                 .component_type(),
-            None if draw_buffer == 0 && self.default_fb_drawbuffer.get() == constants::BACK => {
+            None if draw_buffer == 0 && self.base.default_fb_drawbuffer() == constants::BACK => {
                 Some(TexComponentType::UnsignedNormalized)
             },
             None => None,
@@ -1113,7 +1261,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                 // The WebGL spec makes an incomplete framebuffer INVALID_OPERATION here.
                 let (format, pixel_type) = match self
                     .base
-                    .validate_framebuffer()
+                    .validate_read_framebuffer_status()
                     .and_then(|()| self.accepted_read_pixels_format_types())
                 {
                     Ok(accepted) => accepted[accepted.len() - 1],
@@ -1148,6 +1296,19 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                     constants::UNPACK_SKIP_PIXELS => layout.skip_pixels,
                     constants::UNPACK_SKIP_ROWS => layout.skip_rows,
                     _ => layout.skip_images,
+                };
+                rval.set(Int32Value(value as i32));
+                return;
+            },
+            // The WebGL thread sets these in GL only around reads into a pixel
+            // pack buffer, so GL does not know what the page set.
+            constants::PACK_ROW_LENGTH |
+            constants::PACK_SKIP_PIXELS |
+            constants::PACK_SKIP_ROWS => {
+                let value = match parameter {
+                    constants::PACK_ROW_LENGTH => self.texture_pack_row_length.get(),
+                    constants::PACK_SKIP_PIXELS => self.texture_pack_skip_pixels.get(),
+                    _ => self.texture_pack_skip_rows.get(),
                 };
                 rval.set(Int32Value(value as i32));
                 return;
@@ -1192,7 +1353,10 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                 return;
             },
             constants::TRANSFORM_FEEDBACK_BINDING => {
-                self.current_transform_feedback.get().to_jsval(cx, rval);
+                self.current_transform_feedback
+                    .get()
+                    .filter(|transform_feedback| !transform_feedback.is_default())
+                    .to_jsval(cx, rval);
                 return;
             },
             constants::ELEMENT_ARRAY_BUFFER_BINDING => {
@@ -1217,7 +1381,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             constants::READ_BUFFER => {
                 let buffer = match self.base.get_read_framebuffer_slot().get() {
                     Some(fb) => fb.read_buffer(),
-                    None => self.default_fb_readbuffer.get(),
+                    None => self.base.default_fb_readbuffer(),
                 };
                 rval.set(UInt32Value(buffer));
                 return;
@@ -1229,7 +1393,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                         fb.draw_buffer_i(idx as usize)
                     },
                     None if parameter == constants::DRAW_BUFFER0 => {
-                        self.default_fb_readbuffer.get()
+                        self.base.default_fb_drawbuffer()
                     },
                     None => constants::NONE,
                 };
@@ -1585,7 +1749,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             return self.base.webgl_error(InvalidOperation);
         };
 
-        let elem_size = data.get_array_type().byte_size().unwrap();
+        let elem_size = data.get_array_type().byte_size().unwrap_or(1);
         let elem_count = data.len() / elem_size;
         let elem_offset = elem_offset as usize;
         let byte_offset = elem_offset * elem_size;
@@ -1650,7 +1814,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             return self.base.webgl_error(InvalidOperation);
         };
 
-        let src_elem_size = src_data.get_array_type().byte_size().unwrap();
+        let src_elem_size = src_data.get_array_type().byte_size().unwrap_or(1);
         let src_elem_count = src_data.len() / src_elem_size;
         let src_elem_offset = src_elem_offset as usize;
         let src_byte_offset = src_elem_offset * src_elem_size;
@@ -1670,7 +1834,10 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         let copy_bytes = copy_count * src_elem_size;
 
         let dst_byte_offset = dst_byte_offset as usize;
-        if dst_byte_offset + copy_bytes > bound_buffer.capacity() ||
+        // The offset can be as large as `i64::MAX`, so the sum can overflow.
+        if dst_byte_offset
+            .checked_add(copy_bytes)
+            .is_none_or(|dst_end| dst_end > bound_buffer.capacity()) ||
             src_byte_offset + copy_bytes > src_data.len()
         {
             return self.base.webgl_error(InvalidValue);
@@ -1719,8 +1886,14 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             return self.base.webgl_error(InvalidOperation);
         };
 
-        let read_until = read_offset + size;
-        let write_until = write_offset + size;
+        // The offsets and size can be as large as `i64::MAX`, so the sums
+        // can overflow.
+        let (Some(read_until), Some(write_until)) = (
+            read_offset.checked_add(size),
+            write_offset.checked_add(size),
+        ) else {
+            return self.base.webgl_error(InvalidValue);
+        };
         if read_until as usize > read_buffer.capacity() ||
             write_until as usize > write_buffer.capacity()
         {
@@ -1743,6 +1916,9 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             return self.base.webgl_error(InvalidOperation);
         }
 
+        if read_buffer.may_hold_gpu_output() {
+            write_buffer.mark_may_hold_gpu_output();
+        }
         self.base.send_command(WebGLCommand::CopyBufferSubData(
             read_target,
             write_target,
@@ -1770,7 +1946,8 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             return self.base.webgl_error(InvalidOperation);
         };
 
-        let dst_elem_size = dst_buffer.get_array_type().byte_size().unwrap();
+        // A DataView has no element type; its elements are bytes.
+        let dst_elem_size = dst_buffer.get_array_type().byte_size().unwrap_or(1);
         let dst_elem_count = dst_buffer.len() / dst_elem_size;
         let dst_elem_offset = dst_elem_offset as usize;
         let dst_byte_offset = dst_elem_offset * dst_elem_size;
@@ -1789,15 +1966,28 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         }
         let copy_bytes = copy_count * dst_elem_size;
 
-        // TODO(mmatyas): Transform Feedback
+        // > If target is TRANSFORM_FEEDBACK_BUFFER, and any transform feedback
+        // > object is currently active, an INVALID_OPERATION error is generated.
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER &&
+            self.active_transform_feedbacks
+                .borrow()
+                .iter()
+                .any(|transform_feedback| transform_feedback.is_active())
+        {
+            return self.base.webgl_error(InvalidOperation);
+        }
 
         let src_byte_offset = src_byte_offset as usize;
-        if src_byte_offset + copy_bytes > bound_buffer.capacity() ||
+        // The offset can be as large as `i64::MAX`, so the sum can overflow.
+        if src_byte_offset
+            .checked_add(copy_bytes)
+            .is_none_or(|src_end| src_end > bound_buffer.capacity()) ||
             dst_byte_offset + copy_bytes > dst_buffer.len()
         {
             return self.base.webgl_error(InvalidValue);
         }
 
+        let dst_end = dst_byte_offset + copy_bytes;
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.base.send_command(WebGLCommand::GetBufferSubData(
             target,
@@ -1805,10 +1995,25 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             copy_bytes,
             sender,
         ));
-        let data = receiver.recv().unwrap();
-        let dst_end = dst_byte_offset + copy_bytes;
-        let dst_buffer = dst_buffer.as_mut_slice_safe(cx.no_gc()).unwrap_or(&mut []);
-        dst_buffer[dst_byte_offset..dst_end].copy_from_slice(&data);
+        // The WebGL thread may have gone away.
+        let Ok(data) = receiver.recv() else {
+            return self.base.webgl_error(InvalidOperation);
+        };
+        let Some(dst) = dst_buffer
+            .as_mut_slice_safe(cx.no_gc())
+            .and_then(|dst_buffer| dst_buffer.get_mut(dst_byte_offset..dst_end))
+            .filter(|dst| dst.len() == data.len())
+        else {
+            return self.base.webgl_error(InvalidOperation);
+        };
+        // Canvas fingerprinting protection: transform feedback output, and
+        // copies of it, read back as zeroes. They are read from GL all the
+        // same, so that a read fails as it would without protection.
+        if bound_buffer.may_hold_gpu_output() && !fingerprint_protection(&self.global()).is_off() {
+            dst.fill(0);
+            return;
+        }
+        dst.copy_from_slice(&data);
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.6>
@@ -2043,9 +2248,13 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         for binding in self.indexed_uniform_buffer_bindings.iter() {
             self.unbind_from(&binding.buffer, buffer);
         }
-        for binding in self.indexed_transform_feedback_buffer_bindings.iter() {
+        // As GL does, only from the current transform feedback object, as
+        // from the current vertex array object.
+        let transform_feedback = self.current_transform_feedback();
+        for binding in transform_feedback.indexed_buffer_bindings() {
             self.unbind_from(&binding.buffer, buffer);
         }
+        transform_feedback.note_indexed_buffers();
 
         buffer.mark_for_deletion(Operation::Infallible);
     }
@@ -2214,15 +2423,18 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         index: u32,
         mut retval: MutableHandleValue,
     ) {
+        // Transform feedback buffer bindings belong to the current transform
+        // feedback object.
+        let transform_feedback = self.current_transform_feedback();
         let bindings = match target {
             constants::TRANSFORM_FEEDBACK_BUFFER_BINDING |
             constants::TRANSFORM_FEEDBACK_BUFFER_SIZE |
             constants::TRANSFORM_FEEDBACK_BUFFER_START => {
-                &self.indexed_transform_feedback_buffer_bindings
+                transform_feedback.indexed_buffer_bindings()
             },
             constants::UNIFORM_BUFFER_BINDING |
             constants::UNIFORM_BUFFER_SIZE |
-            constants::UNIFORM_BUFFER_START => &self.indexed_uniform_buffer_bindings,
+            constants::UNIFORM_BUFFER_START => &*self.indexed_uniform_buffer_bindings,
             _ => {
                 self.base.webgl_error(InvalidEnum);
                 return retval.set(NullValue());
@@ -2397,14 +2609,15 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         pixel_type: u32,
         dst_byte_offset: i64,
     ) {
-        if let Err(error) = self.base.validate_read_framebuffer() {
-            return self.base.webgl_error(error);
-        }
-
+        // Checked first: validating the read framebuffer sends GL commands.
         let dst = match self.bound_pixel_pack_buffer.get() {
             Some(buffer) => buffer,
             None => return self.base.webgl_error(InvalidOperation),
         };
+
+        if let Err(error) = self.base.validate_read_framebuffer() {
+            return self.base.webgl_error(error);
+        }
         let accepted = match self.accepted_read_pixels_format_types() {
             Ok(accepted) => accepted,
             Err(error) => return self.base.webgl_error(error),
@@ -2432,32 +2645,81 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         if !accepted.contains(&(format, pixel_type)) {
             return self.base.webgl_error(InvalidOperation);
         }
+        // > If offset is not a multiple of the size of the type, an
+        // > INVALID_OPERATION error is generated. GL would reject the read, but
+        // > the protected path writes with `bufferSubData`, which has no such
+        // > rule, so check here for both.
+        if !dst_byte_offset.is_multiple_of(
+            array_types[0]
+                .byte_size()
+                .expect("readPixels pixel types map to scalar array types"),
+        ) {
+            return self.base.webgl_error(InvalidOperation);
+        }
 
         let ReadPixelsSizes {
-            row_stride: _,
+            row_stride,
             skipped_bytes,
             size,
         } = match self.calc_read_pixel_sizes(width, height, bytes_per_pixel) {
             Ok(result) => result,
             Err(error) => return self.base.webgl_error(error),
         };
-        let dst_end = dst_byte_offset + skipped_bytes + size;
+        // Huge pack row lengths and skips can make these sums overflow.
+        let Some(dst_end) = dst_byte_offset
+            .checked_add(skipped_bytes)
+            .and_then(|offset| offset.checked_add(size))
+        else {
+            return self.base.webgl_error(InvalidOperation);
+        };
         if dst.capacity() < dst_end {
             return self.base.webgl_error(InvalidOperation);
         }
 
-        {
-            let Some((fb_width, fb_height)) = self.base.get_current_framebuffer_size() else {
+        let clipped_rect = {
+            let Some((fb_width, fb_height)) = self.read_framebuffer_size() else {
                 return self.base.webgl_error(InvalidOperation);
             };
             let src_origin = Point2D::new(x, y);
             let src_size = Size2D::new(width as u32, height as u32);
             let fb_size = Size2D::new(fb_width as u32, fb_height as u32);
-            if crate::pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()).is_none() {
-                return;
+            match crate::pixels::clip(src_origin, src_size.to_u32(), fb_size.to_u32()) {
+                Some(rect) => rect.to_u32(),
+                None => return,
             }
+        };
+
+        let protection = fingerprint_protection(&self.global());
+        if !protection.is_off() {
+            let dst_byte_offset = dst_byte_offset +
+                skipped_bytes +
+                0i32.saturating_sub(x).clamp(0, width) as usize * bytes_per_pixel +
+                0i32.saturating_sub(y).clamp(0, height) as usize * row_stride;
+            let layout = read_pixels_noise_layout(
+                format,
+                pixel_type,
+                array_types[0]
+                    .byte_size()
+                    .expect("readPixels pixel types map to scalar array types"),
+                elements_per_pixel,
+            );
+            return self.read_pixels_into_pack_buffer_with_protection(
+                clipped_rect,
+                format,
+                pixel_type,
+                bytes_per_pixel,
+                layout,
+                dst_byte_offset,
+                row_stride,
+                protection,
+            );
         }
+
         let src_rect = Rect::new(Point2D::new(x, y), Size2D::new(width, height));
+
+        // The buffer now holds unprotected pixels; if protection is turned on
+        // later, `getBufferSubData` must not return them.
+        dst.mark_may_hold_gpu_output();
 
         self.base.send_command(WebGLCommand::PixelStorei(
             constants::PACK_ALIGNMENT,
@@ -3739,7 +4001,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
 
         let unpacking_alignment = self.base.texture_unpacking_alignment();
 
-        let src_elem_size = src_data.get_array_type().byte_size().unwrap();
+        let src_elem_size = src_data.get_array_type().byte_size().unwrap_or(1);
         let src_byte_offset = src_offset as usize * src_elem_size;
 
         if src_data.len() <= src_byte_offset {
@@ -4310,6 +4572,21 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         }
         match query.get_parameter(&self.base, pname) {
             Ok(value) => match pname {
+                // Canvas fingerprinting protection: whether any sample passed
+                // tells script one bit a shader computed, which could rebuild
+                // what readPixels hides. Always say some did; occlusion culling
+                // then draws more, but still draws correctly.
+                constants::QUERY_RESULT
+                    if matches!(
+                        query.target(),
+                        Some(
+                            constants::ANY_SAMPLES_PASSED |
+                                constants::ANY_SAMPLES_PASSED_CONSERVATIVE
+                        )
+                    ) && !fingerprint_protection(&self.global()).is_off() =>
+                {
+                    retval.set(UInt32Value(1))
+                },
                 constants::QUERY_RESULT => retval.set(UInt32Value(value)),
                 constants::QUERY_RESULT_AVAILABLE => retval.set(BooleanValue(value != 0)),
                 _ => unreachable!(),
@@ -4538,7 +4815,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         &self,
         cx: &mut JSContext,
     ) -> Option<DomRoot<WebGLTransformFeedback>> {
-        Some(WebGLTransformFeedback::new(cx, &self.base))
+        WebGLTransformFeedback::maybe_new(cx, &self.base)
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.15>
@@ -4552,7 +4829,16 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                 return;
             }
             tf.delete(Operation::Infallible);
-            self.current_transform_feedback.set(None);
+            // Deleting the current object binds the default one; deleting
+            // another leaves the current one bound.
+            if self
+                .current_transform_feedback
+                .get()
+                .is_some_and(|current| &*current == tf)
+            {
+                self.current_transform_feedback
+                    .set(Some(&self.default_transform_feedback));
+            }
         }
     }
 
@@ -4571,15 +4857,11 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                     return false;
                 }
 
-                // Return true if the passed WebGLTransformFeedback is valid and false otherwise.
-                if let Err(error) = self.base.validate_ownership(tf) {
-                    self.base.webgl_error(error);
-                    return false;
-                }
                 let (sender, receiver) = webgl_channel().unwrap();
                 self.base
                     .send_command(WebGLCommand::IsTransformFeedback(tf.id(), sender));
-                receiver.recv().unwrap()
+                // The WebGL thread may be gone.
+                receiver.recv().unwrap_or(false)
             },
             // Returns false if `transformFeedback` is null.
             None => false,
@@ -4592,6 +4874,15 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             self.base.webgl_error(InvalidEnum);
             return;
         }
+        // Binding another object, or the default one, is an error while the
+        // current one is active and not paused.
+        if let Some(current_tf) = self.current_transform_feedback.get() &&
+            current_tf.is_active() &&
+            !current_tf.is_paused()
+        {
+            self.base.webgl_error(InvalidOperation);
+            return;
+        }
         match tf {
             Some(transform_feedback) => {
                 if let Err(error) = self.base.validate_ownership(transform_feedback) {
@@ -4601,20 +4892,15 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                     self.base.webgl_error(InvalidOperation);
                     return;
                 }
-                if let Some(current_tf) = self.current_transform_feedback.get() &&
-                    current_tf.is_active() &&
-                    !current_tf.is_paused()
-                {
-                    self.base.webgl_error(InvalidOperation);
-                    return;
-                }
                 transform_feedback.bind(&self.base, target);
                 self.current_transform_feedback
                     .set(Some(transform_feedback));
             },
-            None => self
-                .base
-                .send_command(WebGLCommand::BindTransformFeedback(target, 0)),
+            None => {
+                self.default_transform_feedback.bind(&self.base, target);
+                self.current_transform_feedback
+                    .set(Some(&self.default_transform_feedback));
+            },
         }
     }
 
@@ -4651,6 +4937,11 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             return;
         };
         current_tf.begin(&self.base, primitiveMode);
+        if current_tf.is_active() {
+            self.active_transform_feedbacks
+                .borrow_mut()
+                .push(Dom::from_ref(&*current_tf));
+        }
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.15>
@@ -4661,6 +4952,9 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                 return;
             }
             current_tf.end(&self.base);
+            self.active_transform_feedbacks
+                .borrow_mut()
+                .retain(|transform_feedback| transform_feedback.is_active());
         }
     }
 
@@ -4777,14 +5071,15 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.16>
     fn BindBufferBase(&self, target: u32, index: u32, buffer: Option<&WebGLBuffer>) {
+        let transform_feedback = self.current_transform_feedback();
         let (generic_slot, indexed_bindings) = match target {
             constants::TRANSFORM_FEEDBACK_BUFFER => (
                 &self.bound_transform_feedback_buffer,
-                &self.indexed_transform_feedback_buffer_bindings,
+                transform_feedback.indexed_buffer_bindings(),
             ),
             constants::UNIFORM_BUFFER => (
                 &self.bound_uniform_buffer,
-                &self.indexed_uniform_buffer_bindings,
+                &*self.indexed_uniform_buffer_bindings,
             ),
             _ => return self.base.webgl_error(InvalidEnum),
         };
@@ -4792,6 +5087,10 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             Some(slot) => slot,
             None => return self.base.webgl_error(InvalidValue),
         };
+        // The bindings of an object capturing transform feedback are fixed.
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER && transform_feedback.is_active() {
+            return self.base.webgl_error(InvalidOperation);
+        }
 
         if let Some(buffer) = buffer {
             if let Err(error) = self.base.validate_ownership(buffer) {
@@ -4803,6 +5102,13 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             }
             if let Err(error) = buffer.set_target_maybe(target) {
                 return self.base.webgl_error(error);
+            }
+            // Canvas fingerprinting protection: transform feedback may write GPU
+            // output into any buffer bound for it, through whichever transform
+            // feedback object is current when it runs, so the mark is kept for
+            // good.
+            if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+                buffer.mark_bound_for_transform_feedback();
             }
 
             // for both the generic and the indexed bindings
@@ -4824,6 +5130,9 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         }
         indexed_binding.start.set(0);
         indexed_binding.size.set(0);
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+            transform_feedback.note_indexed_buffers();
+        }
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.16>
@@ -4835,14 +5144,15 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         offset: i64,
         size: i64,
     ) {
+        let transform_feedback = self.current_transform_feedback();
         let (generic_slot, indexed_bindings) = match target {
             constants::TRANSFORM_FEEDBACK_BUFFER => (
                 &self.bound_transform_feedback_buffer,
-                &self.indexed_transform_feedback_buffer_bindings,
+                transform_feedback.indexed_buffer_bindings(),
             ),
             constants::UNIFORM_BUFFER => (
                 &self.bound_uniform_buffer,
-                &self.indexed_uniform_buffer_bindings,
+                &*self.indexed_uniform_buffer_bindings,
             ),
             _ => return self.base.webgl_error(InvalidEnum),
         };
@@ -4850,6 +5160,10 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             Some(slot) => slot,
             None => return self.base.webgl_error(InvalidValue),
         };
+        // The bindings of an object capturing transform feedback are fixed.
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER && transform_feedback.is_active() {
+            return self.base.webgl_error(InvalidOperation);
+        }
 
         if offset < 0 || size < 0 {
             return self.base.webgl_error(InvalidValue);
@@ -4860,7 +5174,10 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
 
         match target {
             constants::TRANSFORM_FEEDBACK_BUFFER => {
-                if size % 4 != 0 && offset % 4 != 0 {
+                // > If target is TRANSFORM_FEEDBACK_BUFFER and either size or
+                // > offset is not a multiple of 4, an INVALID_VALUE error is
+                // > generated.
+                if size % 4 != 0 || offset % 4 != 0 {
                     return self.base.webgl_error(InvalidValue);
                 }
             },
@@ -4884,6 +5201,13 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             if let Err(error) = buffer.set_target_maybe(target) {
                 return self.base.webgl_error(error);
             }
+            // Canvas fingerprinting protection: transform feedback may write GPU
+            // output into any buffer bound for it, through whichever transform
+            // feedback object is current when it runs, so the mark is kept for
+            // good.
+            if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+                buffer.mark_bound_for_transform_feedback();
+            }
 
             // for both the generic and the indexed bindings
             buffer.increment_attached_counter();
@@ -4906,6 +5230,9 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         }
         indexed_binding.start.set(offset);
         indexed_binding.size.set(size);
+        if target == constants::TRANSFORM_FEEDBACK_BUFFER {
+            transform_feedback.note_indexed_buffers();
+        }
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.16>
@@ -5295,7 +5622,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                 _ => return self.base.webgl_error(InvalidOperation),
             }
 
-            self.default_fb_readbuffer.set(src);
+            self.base.set_default_fb_readbuffer(src);
             self.base.send_command(WebGLCommand::ReadBuffer(src));
         }
     }
@@ -5316,7 +5643,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
                 _ => return self.base.webgl_error(InvalidOperation),
             }
 
-            self.default_fb_drawbuffer.set(buffers[0]);
+            self.base.set_default_fb_drawbuffer(buffers[0]);
             self.base.send_command(WebGLCommand::DrawBuffers(buffers));
         }
     }

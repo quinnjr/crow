@@ -833,6 +833,12 @@ pub(crate) struct Document {
     #[no_trace]
     navigable_network_partition_key: RefCell<Option<Site>>,
 
+    /// The top-level origin, unmasked by referrer policy, as the parent
+    /// document gave it when the internal ancestor origin objects list was
+    /// created, for a document in another event loop from its top-level one.
+    #[no_trace]
+    parent_top_level_origin: RefCell<Option<ImmutableOrigin>>,
+
     /// A vector of weak references to Range instances that are live on
     /// this document.
     live_ranges: WeakRangeVec,
@@ -4476,6 +4482,7 @@ impl Document {
             target_base_element: Default::default(),
             ancestor_origins_list: Default::default(),
             internal_ancestor_origin_objects_list: Default::default(),
+            parent_top_level_origin: Default::default(),
             navigable_network_partition_key: Default::default(),
             appropriate_template_contents_owner_document: Default::default(),
             pending_restyles: DomRefCell::new(FxHashMap::default()),
@@ -5586,30 +5593,60 @@ impl Document {
             Some(self.origin().immutable().clone())
         } else if let Some(top_level_document) = self.window().top_level_document_if_local() {
             Some(top_level_document.origin().immutable().clone())
-        } else if let Ok(ancestor_origins) = self.internal_ancestor_origin_objects_list.try_borrow()
-        {
-            ancestor_origins
+        } else if let Some(origin) = self.parent_top_level_origin.borrow().clone() {
+            // Given by the parent, trusted as its origin and ancestor origins
+            // given with it are: the constellation records no origins to
+            // check it against. Taken from the parent rather than from the internal
+            // ancestor origin objects list, whose last entry is a new opaque
+            // origin for each frame whose container or ancestors set a
+            // `no-referrer` policy, which would give two such frames of one
+            // page different top-level origins.
+            Some(origin)
+        } else {
+            // Only `set_internal_ancestor_origin_objects_list` borrows the list
+            // mutably, for a single assignment, so this borrow cannot fail.
+            self.internal_ancestor_origin_objects_list
+                .borrow()
                 .as_ref()
                 .and_then(|ancestors| ancestors.last().cloned())
-        } else {
-            None
         }
+    }
+
+    /// Record the top-level origin that the parent document gave.
+    pub(crate) fn set_parent_top_level_origin(&self, origin: Option<ImmutableOrigin>) {
+        *self.parent_top_level_origin.borrow_mut() = origin;
     }
 
     pub(crate) fn set_navigable_network_partition_key(&self, key: Option<Site>) {
         *self.navigable_network_partition_key.borrow_mut() = key;
     }
 
+    /// The site of a top-level document in another script thread, as the constellation
+    /// gave it with this document's navigation.
+    ///
+    /// Crow: A nested document's top-level document may live in another script thread,
+    /// where `top_level_origin` can only see the internal ancestor origin objects list,
+    /// and the referrer policy may have replaced its entries with opaque origins. The
+    /// key the constellation gave this document's navigation is never masked.
+    fn remote_top_level_site(&self) -> Option<Site> {
+        if self.window().is_top_level() || self.window().top_level_document_if_local().is_some() {
+            return None;
+        }
+        self.navigable_network_partition_key.borrow().clone()
+    }
+
+    /// The site of the top-level document, if it is known, without the top-level
+    /// creation URL that [`Self::determine_the_network_partition_key`] falls back to.
+    pub(crate) fn top_level_site(&self) -> Option<Site> {
+        self.remote_top_level_site().or_else(|| {
+            self.top_level_origin()
+                .map(|origin| Site::from_origin(&origin))
+        })
+    }
+
     /// <https://fetch.spec.whatwg.org/#determine-the-network-partition-key>
     pub(crate) fn determine_the_network_partition_key(&self) -> Option<Site> {
-        // Crow: A nested document's top-level document may live in another script thread,
-        // where `top_level_origin` can only see the internal ancestor origin objects list,
-        // and the referrer policy may have replaced its entries with opaque origins. The
-        // key the constellation gave this document's navigation is never masked.
-        if !self.window().is_top_level() &&
-            self.window().top_level_document_if_local().is_none() &&
-            let Some(key) = self.navigable_network_partition_key.borrow().clone()
-        {
+        if let Some(key) = self.remote_top_level_site() {
             return Some(key);
         }
 

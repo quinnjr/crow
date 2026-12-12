@@ -145,6 +145,9 @@ pub trait WebGPUGlobalTrait<D: DomTypes>: Sized + DomObject {
     fn global_wgpu_id_hub(&self) -> Arc<IdentityHub>;
     fn queue_webgpu_task_source(&self, task: impl TaskOnce + 'static);
     fn add_webgpu_device(&self, device: &GPUDevice<D>);
+    /// The canvas fingerprinting protection that applies to GPU buffer contents
+    /// this global reads back.
+    fn fingerprint_protection(&self) -> crate::pixels::FingerprintProtection;
 }
 
 #[expect(clippy::type_complexity)]

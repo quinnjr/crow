@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 mod decoding;
+mod fingerprint;
 mod snapshot;
 
 use std::borrow::Cow;
@@ -14,6 +15,10 @@ use std::time::Duration;
 
 use crow_macros::MallocSizeOf;
 use euclid::default::{Point2D, Rect, Size2D};
+pub use fingerprint::{
+    FingerprintProtection, NoiseLayout, add_fingerprint_noise, keyed_fingerprint_hash,
+    stable_fingerprint_hash, text_metrics_noise_scale,
+};
 use image::imageops::{self, FilterType};
 use image::{ImageBuffer, ImageFormat, Rgba};
 use log::{debug, error};
@@ -264,11 +269,11 @@ pub fn clip(
     surface: Size2D<u32>,
 ) -> Option<Rect<u32>> {
     if origin.x < 0 {
-        size.width = size.width.saturating_sub(-origin.x as u32);
+        size.width = size.width.saturating_sub(origin.x.unsigned_abs());
         origin.x = 0;
     }
     if origin.y < 0 {
-        size.height = size.height.saturating_sub(-origin.y as u32);
+        size.height = size.height.saturating_sub(origin.y.unsigned_abs());
         origin.y = 0;
     }
     let origin = Point2D::new(origin.x as u32, origin.y as u32);

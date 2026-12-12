@@ -35,6 +35,7 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::bindings::transferable::Transferable;
 use crate::script::dom::blob::Blob;
+use crate::script::dom::canvas::fingerprint_protection::protect_readback;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::html::htmlcanvaselement::HTMLCanvasElement;
@@ -572,6 +573,7 @@ impl OffscreenCanvasMethods<crate::script::DomTypeHolder> for OffscreenCanvas {
             promise.reject_error(cx, Error::InvalidState(None));
             return promise;
         };
+        protect_readback(&self.global(), &mut snapshot);
 
         // Step 7. Run these steps in parallel:
         // Step 7.1. Let file be a serialization of bitmap as a file, with

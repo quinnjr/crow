@@ -15,7 +15,7 @@ use cssparser::color::clamp_unit_f32;
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use euclid::{Vector2D, vec2};
 use icu_locale_core::LanguageIdentifier;
-use js::context::{JSContext, NoGC};
+use js::context::JSContext;
 use servo_arc::Arc as ServoArc;
 use style::color::{AbsoluteColor, ColorFlags, ColorSpace};
 use style::computed_values::font_variant_position::T as FontVariantPosition;
@@ -55,7 +55,7 @@ use crate::fonts::{
 };
 use crate::net_traits::image_cache::{ImageCache, ImageResponse};
 use crate::net_traits::request::CorsSettings;
-use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat};
+use crate::pixels::{Snapshot, SnapshotAlphaMode, SnapshotPixelFormat, stable_fingerprint_hash};
 use crate::script::canvas_context::{CanvasContext, OffscreenRenderingContext, RenderingContext};
 use crate::script::conversions::Convert;
 use crate::script::css::css::{ANONYMOUS_CONTENT_URL_DATA, parser_context_for_anonymous_content};
@@ -73,6 +73,9 @@ use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::num::Finite;
 use crate::script::dom::bindings::root::{Dom, DomRoot};
 use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::canvas::fingerprint_protection::{
+    protect_readback, text_metrics_protection,
+};
 use crate::script::dom::canvasgradient::{
     CanvasGradient, CanvasGradientStyle, ToFillOrStrokeStyle,
 };
@@ -1568,17 +1571,17 @@ impl CanvasState {
         }
         let size = self.font_style().font_size.computed_size().px() as f64;
 
-        let Some((bounds, text_run)) = self.text_with_size(
+        let Some(text_run) = self.text_with_size(
             global_scope,
             &text.str(),
             Point2D::new(x, y),
             size,
             max_width,
+            self.is_rtl(canvas),
         ) else {
             return;
         };
         self.send_canvas_command(CanvasCommand::FillText(
-            bounds,
             text_run,
             self.state.borrow().fill_style.to_fill_or_stroke_style(),
             self.state.borrow().shadow_options(),
@@ -1617,17 +1620,17 @@ impl CanvasState {
         }
         let size = self.font_style().font_size.computed_size().px() as f64;
 
-        let Some((bounds, text_run)) = self.text_with_size(
+        let Some(text_run) = self.text_with_size(
             global_scope,
             &text.str(),
             Point2D::new(x, y),
             size,
             max_width,
+            self.is_rtl(canvas),
         ) else {
             return;
         };
         self.send_canvas_command(CanvasCommand::StrokeText(
-            bounds,
             text_run,
             self.state.borrow().stroke_style.to_fill_or_stroke_style(),
             self.state.borrow().line_options(),
@@ -1675,59 +1678,214 @@ impl CanvasState {
         let descent = font.metrics().descent.to_f64_px();
         let runs = self.build_unshaped_text_runs(font_context, &text, &font_group);
 
-        let mut total_advance = 0.0;
-        let shaped_runs: Vec<_> = runs
-            .into_iter()
-            .filter_map(|unshaped_text_run| {
-                let text_run = unshaped_text_run.into_shaped_text_run(total_advance)?;
-                total_advance += text_run.advance;
-                Some(text_run)
-            })
-            .collect();
+        // Canvas fingerprinting protection: scale every metric by small factors
+        // keyed by the system fonts that draw the text, the text, and the
+        // metric, so exact values cannot be hashed into a cross-site identifier.
+        // Keying by the fonts used, rather than the `font` string or the first
+        // font, means a page cannot get many factors for the same system font by
+        // naming it differently or falling back to it from many web fonts. Web
+        // fonts are left out: their metrics come from their files, not the
+        // machine, and a page can make as many of them, with whatever names, as
+        // it likes. The first font counts only if it draws some of the text,
+        // or there is none; the ascent, descent and baselines come from it and
+        // have their own factors keyed by it. The fonts are only looked at
+        // with protection on, as measuring text is a hot path.
+        let protection = text_metrics_protection(global, &text, font.descriptor.pt_size.0, || {
+            let system_font_hash = |font: &FontRef| {
+                if !matches!(*font.identifier(), FontIdentifier::Local(_)) {
+                    return None;
+                }
+                // The PostScript name, or failing that the family name, is
+                // stable across builds and font paths, so an embedder that
+                // stores the fingerprinting key keeps its results. Both come
+                // from the font itself, not from a `@font-face` rule that
+                // loads it with `local()`, whose family the page names, so
+                // that aliases of one font share its factor. A font with
+                // neither is told apart by its identifier, its file and face
+                // where it has one, so that such fonts do not share a factor,
+                // at the cost of a new one if the file moves or a later build
+                // prints identifiers differently.
+                Some(font.fingerprint_hash(|font| {
+                    let identity = font
+                        .postscript_name()
+                        .or_else(|| font.family_name_in_font_data().map(|name| name.to_string()))
+                        .unwrap_or_else(|| {
+                            let identifier = font.identifier();
+                            format!("{:?}#{}", *identifier, identifier.index())
+                        });
+                    stable_fingerprint_hash(0, identity.as_bytes())
+                }))
+            };
+            // The fonts that draw the runs, or the first font if there are
+            // none: counting the first font when it draws nothing would let a
+            // page get a new factor for the same text by naming another
+            // system font first.
+            let run_fonts: Vec<&FontRef> =
+                runs.iter().filter_map(|run| run.font.as_ref()).collect();
+            let text_fonts_drawn = if run_fonts.is_empty() {
+                vec![&font]
+            } else {
+                run_fonts.clone()
+            };
+            let mut hashes: Vec<u64> = text_fonts_drawn
+                .into_iter()
+                .filter_map(system_font_hash)
+                .collect();
+            hashes.sort_unstable();
+            hashes.dedup();
+            let text_fonts = hashes.iter().fold(0, |key, hash| {
+                stable_fingerprint_hash(key, &hash.to_le_bytes())
+            });
+            // The descriptor of each run's font, in order: its size, weight,
+            // width, style, variant and variations. A face drawn at another
+            // size, as for synthesized small caps, with synthesized bold, or at
+            // another point of its variation axes, has the same PostScript
+            // name but other metrics, and would otherwise share the factor.
+            let run_sizes = run_fonts.iter().fold(0, |key, font| {
+                stable_fingerprint_hash(key, &font.descriptor.stable_bytes())
+            });
+            // The first font sets the ascent, descent and baselines. Its
+            // identity alone sets the bias of their factors, which must stay
+            // the same at every weight and size, or a page could average it
+            // away over many; its whole descriptor keys the rest, so that the
+            // same face at two weights or variations does not share them and
+            // let a page divide one result by the other.
+            (
+                text_fonts,
+                system_font_hash(&font).unwrap_or(0),
+                stable_fingerprint_hash(0, &font.descriptor.stable_bytes()),
+                run_sizes,
+            )
+        });
 
-        let bounding_box = shaped_runs
-            .iter()
-            .map(|text_run| text_run.bounds)
-            .reduce(|a, b| a.union(&b))
-            .unwrap_or_default();
+        // Protection scales what system fonts draw: the advance and the
+        // bounding box of each run in a system font, relative to the run's
+        // start, each by its own factor. What web fonts draw is left exact: a
+        // page makes them, and scaling them by the factor of the system fonts
+        // in the same text would let it solve for that factor, by measuring
+        // the same text with two web fonts of known, different advances.
+        let mut shaping_advance = 0.0;
+        let mut total_advance = 0.0;
+        let mut edges: Option<[f64; 4]> = None;
+        // The edges of the first run, used only if no run has ink: of two
+        // empty rectangles, `Rect::union` keeps the first, as it returns
+        // itself when the other is empty before checking whether it is.
+        let mut empty_edges: Option<[f64; 4]> = None;
+        for unshaped_text_run in runs {
+            let system_font = unshaped_text_run
+                .font
+                .as_ref()
+                .is_some_and(|font| matches!(*font.identifier(), FontIdentifier::Local(_)));
+            let Some(text_run) = unshaped_text_run.into_shaped_text_run(shaping_advance) else {
+                continue;
+            };
+            let start = shaping_advance as f64;
+            shaping_advance += text_run.advance;
+            let scale = |metric, value| {
+                if system_font {
+                    protection.apply(metric, value)
+                } else {
+                    value
+                }
+            };
+            let bounds = text_run.bounds;
+            // Left, right, bottom and top: y grows upwards, as the ascent
+            // below is the top edge less the anchor.
+            let run_edges = [
+                total_advance + scale(1, bounds.min_x() - start),
+                total_advance + scale(2, bounds.max_x() - start),
+                scale(3, bounds.min_y()),
+                scale(4, bounds.max_y()),
+            ];
+            total_advance += scale(0, text_run.advance as f64);
+            // A run with no ink, such as one of only spaces, has an empty
+            // rectangle at its start, which does not count towards the
+            // bounding box, as `Rect::union` skips empty rectangles.
+            if bounds.is_empty() {
+                empty_edges.get_or_insert(run_edges);
+                continue;
+            }
+            edges = Some(match edges {
+                None => run_edges,
+                Some(edges) => [
+                    edges[0].min(run_edges[0]),
+                    edges[1].max(run_edges[1]),
+                    edges[2].min(run_edges[2]),
+                    edges[3].max(run_edges[3]),
+                ],
+            });
+        }
+        let [min_x, max_x, min_y, max_y] = edges.or(empty_edges).unwrap_or_default();
 
         let baseline = font.baseline().unwrap_or_else(|| FontBaseline {
             hanging_baseline: (ascent * HANGING_BASELINE_DEFAULT) as f32,
             ideographic_baseline: (-descent * IDEOGRAPHIC_BASELINE_DEFAULT) as f32,
             alphabetic_baseline: 0.,
         });
-        let ideographic_baseline = baseline.ideographic_baseline as f64;
-        let alphabetic_baseline = baseline.alphabetic_baseline as f64;
-        let hanging_baseline = baseline.hanging_baseline as f64;
+
+        // Protection scales the measured quantities, each by its own factor,
+        // before they are taken relative to the anchor. Scaling the
+        // anchor-relative values instead would multiply values the page can
+        // choose, by measuring with another `textAlign` or `textBaseline`, by
+        // one factor, which dividing would cancel.
+        // The ascent, descent and baselines come from the first font. A web
+        // font's are left exact, as its runs are: the page knows them, and
+        // scaling them would show it the factors.
+        let first_font_is_system = matches!(*font.identifier(), FontIdentifier::Local(_));
+        let scale_first_font = |metric, value| {
+            if first_font_is_system {
+                protection.apply(metric, value)
+            } else {
+                value
+            }
+        };
+        let ascent = scale_first_font(5, ascent);
+        let descent = scale_first_font(6, descent);
+        let hanging_baseline = scale_first_font(9, baseline.hanging_baseline as f64);
+        let alphabetic_baseline = scale_first_font(10, baseline.alphabetic_baseline as f64);
+        let ideographic_baseline = scale_first_font(11, baseline.ideographic_baseline as f64);
+
+        // The em square, split at the baseline as the font's ascent and
+        // descent are, and scaled so that it is the font size high. It comes
+        // from the ascent and descent as protected, so tells a page no more
+        // than they do.
+        let (em_ascent, em_descent) =
+            em_square(font.metrics().em_size.to_f64_px(), ascent, descent);
 
         let state = self.state.borrow();
+        // Start and end follow the direction, as when drawing the text.
+        let is_rtl = self.is_rtl(canvas);
         let anchor_x = match state.text_align {
-            CanvasTextAlign::End => total_advance,
+            CanvasTextAlign::Start if is_rtl => total_advance,
+            CanvasTextAlign::End if !is_rtl => total_advance,
             CanvasTextAlign::Center => total_advance / 2.,
             CanvasTextAlign::Right => total_advance,
             _ => 0.,
-        } as f64;
+        };
+        // Top, middle and bottom are on the em square, as when drawing.
         let anchor_y = match state.text_baseline {
-            CanvasTextBaseline::Top => ascent,
+            CanvasTextBaseline::Top => em_ascent,
             CanvasTextBaseline::Hanging => hanging_baseline,
             CanvasTextBaseline::Ideographic => ideographic_baseline,
-            CanvasTextBaseline::Middle => (ascent - descent) / 2.,
+            CanvasTextBaseline::Middle => (em_ascent - em_descent) / 2.,
             CanvasTextBaseline::Alphabetic => alphabetic_baseline,
-            CanvasTextBaseline::Bottom => -descent,
+            CanvasTextBaseline::Bottom => -em_descent,
         };
 
         TextMetrics::new(
             global,
             cx,
-            total_advance as f64,
-            anchor_x - bounding_box.min_x(),
-            bounding_box.max_x() - anchor_x,
-            bounding_box.max_y() - anchor_y,
-            anchor_y - bounding_box.min_y(),
+            total_advance,
+            anchor_x - min_x,
+            max_x - anchor_x,
+            // The font bounding box comes before the actual one, in the order
+            // `TextMetrics::new` takes them.
             ascent - anchor_y,
             descent + anchor_y,
-            ascent - anchor_y,
-            descent + anchor_y,
+            max_y - anchor_y,
+            anchor_y - min_y,
+            em_ascent - anchor_y,
+            em_descent + anchor_y,
             hanging_baseline - anchor_y,
             alphabetic_baseline - anchor_y,
             ideographic_baseline - anchor_y,
@@ -1777,6 +1935,31 @@ impl CanvasState {
                 DOMString::from(result)
             },
         )
+    }
+
+    /// Whether text is laid out right to left, for placing text aligned to its
+    /// start or end: as `direction` says, or for `inherit`, as the canvas
+    /// element's directionality is. A canvas without an element, such as an
+    /// `OffscreenCanvas`, is left to right. Finding an element's
+    /// directionality can walk its ancestors, so it is looked up at most once
+    /// per call, and not at all for left, right or centre alignment, which do
+    /// not depend on it; the defaults, `start` and `inherit`, do.
+    /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-direction>
+    fn is_rtl(&self, canvas: Option<&HTMLCanvasElement>) -> bool {
+        let state = self.state.borrow();
+        if !matches!(
+            state.text_align,
+            CanvasTextAlign::Start | CanvasTextAlign::End
+        ) {
+            return false;
+        }
+        match state.direction {
+            CanvasDirection::Ltr => false,
+            CanvasDirection::Rtl => true,
+            CanvasDirection::Inherit => {
+                canvas.is_some_and(|canvas| canvas.upcast::<Element>().directionality() == "rtl")
+            },
+        }
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-textalign>
@@ -1958,9 +2141,6 @@ impl CanvasState {
         sw: i32,
         sh: i32,
     ) -> Fallible<DomRoot<ImageData>> {
-        // FIXME(nox): There are many arithmetic operations here that can
-        // overflow or underflow, this should probably be audited.
-
         if sw == 0 || sh == 0 {
             return Err(Error::IndexSize(None));
         }
@@ -1970,7 +2150,18 @@ impl CanvasState {
         }
 
         let (origin, size) = adjust_size_sign(Point2D::new(sx, sy), Size2D::new(sw, sh));
-        let read_rect = match crate::pixels::clip(origin, size.to_u32(), canvas_size) {
+        // Before laying out the pixels read in a buffer of this size.
+        if crate::pixels::compute_rgba8_byte_length_if_within_limit(
+            size.width as usize,
+            size.height as usize,
+        )
+        .is_none()
+        {
+            return Err(Error::Range(
+                c"The requested image size exceeds the supported range".to_owned(),
+            ));
+        }
+        let read_rect = match crate::pixels::clip(origin, size, canvas_size) {
             Some(rect) => rect,
             None => {
                 // All the pixels are outside the canvas surface.
@@ -1985,14 +2176,22 @@ impl CanvasState {
                 sender,
             ));
 
-            let mut snapshot = receiver.recv().unwrap().to_owned();
+            // The canvas thread may be gone: read back nothing, then.
+            let Ok(snapshot) = receiver.recv() else {
+                return ImageData::new(cx, global, size.width, size.height, None);
+            };
+            let mut snapshot = snapshot.to_owned();
+            // Protect before converting, while the snapshot still says whether
+            // the canvas is opaque.
+            protect_readback(global, &mut snapshot);
             snapshot.transform(
                 SnapshotAlphaMode::Transparent {
                     premultiplied: false,
                 },
                 SnapshotPixelFormat::RGBA,
             );
-            Some(snapshot.into())
+            let pixels: Vec<u8> = snapshot.into();
+            Some(place_in_rect(pixels, read_rect, origin, size))
         } else {
             None
         };
@@ -2003,14 +2202,14 @@ impl CanvasState {
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-putimagedata>
     pub(super) fn put_image_data(
         &self,
-        no_gc: &NoGC,
+        cx: &mut JSContext,
         canvas_size: Size2D<u32>,
         imagedata: &ImageData,
         dx: i32,
         dy: i32,
-    ) {
+    ) -> ErrorResult {
         self.put_image_data_(
-            no_gc,
+            cx,
             canvas_size,
             imagedata,
             dx,
@@ -2026,7 +2225,7 @@ impl CanvasState {
     #[expect(clippy::too_many_arguments)]
     pub(super) fn put_image_data_(
         &self,
-        no_gc: &NoGC,
+        cx: &mut JSContext,
         canvas_size: Size2D<u32>,
         imagedata: &ImageData,
         dx: i32,
@@ -2035,54 +2234,64 @@ impl CanvasState {
         dirty_y: i32,
         dirty_width: i32,
         dirty_height: i32,
-    ) {
-        if !self.is_paintable() {
-            return;
-        }
-
-        // FIXME(nox): There are many arithmetic operations here that can
-        // overflow or underflow, this should probably be audited.
-
-        let imagedata_size = Size2D::new(imagedata.Width(), imagedata.Height());
-        if imagedata_size.area() == 0 {
-            return;
-        }
-
+    ) -> ErrorResult {
         // Step 1.
         // Done later.
 
-        // Step 2.
-        // TODO: throw InvalidState if buffer is detached.
+        // Step 2. If imagedata's data attribute value's [[ViewedArrayBuffer]]
+        // internal slot's [[IsDetached]] value is true, then throw an
+        // "InvalidStateError" DOMException.
+        if imagedata.is_detached(cx) {
+            return Err(Error::InvalidState(None));
+        }
+        let no_gc = cx.no_gc();
+
+        if !self.is_paintable() {
+            return Ok(());
+        }
+
+        let imagedata_size = Size2D::new(imagedata.Width(), imagedata.Height());
+        if imagedata_size.area() == 0 {
+            return Ok(());
+        }
 
         // Steps 3-6.
         let (src_origin, src_size) = adjust_size_sign(
             Point2D::new(dirty_x, dirty_y),
             Size2D::new(dirty_width, dirty_height),
         );
-        let src_rect =
-            match crate::pixels::clip(src_origin, src_size.to_u32(), imagedata_size.to_u32()) {
-                Some(rect) => rect,
-                None => return,
-            };
-        let (dst_origin, _) = adjust_size_sign(
-            Point2D::new(dirty_x.saturating_add(dx), dirty_y.saturating_add(dy)),
-            Size2D::new(dirty_width, dirty_height),
-        );
-        // By clipping to the canvas surface, we avoid sending any pixel
-        // that would fall outside it.
-        let dst_rect = match crate::pixels::clip(dst_origin, src_rect.size, canvas_size) {
+        let src_rect = match crate::pixels::clip(src_origin, src_size, imagedata_size.to_u32()) {
             Some(rect) => rect,
-            None => return,
+            None => return Ok(()),
         };
+        // Step 7: the image data pixel at (x, y) goes to (dx + x, dy + y). By
+        // clipping to the canvas surface, we avoid sending any pixel that would
+        // fall outside it, and move the source by as much as was clipped.
+        let to_i32 = |value: i64| value.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+        let dst_x = i64::from(dx) + i64::from(src_rect.origin.x);
+        let dst_y = i64::from(dy) + i64::from(src_rect.origin.y);
+        let dst_rect = match crate::pixels::clip(
+            Point2D::new(to_i32(dst_x), to_i32(dst_y)),
+            src_rect.size,
+            canvas_size,
+        ) {
+            Some(rect) => rect,
+            None => return Ok(()),
+        };
+        // Within `src_rect`, as the destination was clipped within the
+        // translated source.
+        let src_origin = Point2D::new(
+            (i64::from(src_rect.origin.x) + i64::from(dst_rect.origin.x) - dst_x) as u32,
+            (i64::from(src_rect.origin.y) + i64::from(dst_rect.origin.y) - dst_y) as u32,
+        );
 
-        // Step 7.
-        let snapshot =
-            imagedata.get_snapshot_rect(no_gc, Rect::new(src_rect.origin, dst_rect.size));
+        let snapshot = imagedata.get_snapshot_rect(no_gc, Rect::new(src_origin, dst_rect.size));
         // Flushing is not required for correctness, but optimization heuristics for heavy command.
         self.send_canvas_command_immediate(CanvasCommand::PutImageData(
             dst_rect,
             snapshot.into_shared(),
         ));
+        Ok(())
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-context-2d-drawimage>
@@ -2469,7 +2678,8 @@ impl CanvasState {
         origin: Point2D<f64>,
         size: f64,
         max_width: Option<f64>,
-    ) -> Option<(Rect<f64>, Vec<TextRun>)> {
+        is_rtl: bool,
+    ) -> Option<Vec<TextRun>> {
         let font_context = &global_scope.font_context();
 
         // Step 1: If maxWidth was provided but is less than or equal to zero or equal to NaN, then return an empty array.
@@ -2516,34 +2726,43 @@ impl CanvasState {
         if let Some(max_width) = max_width {
             let new_size = (max_width / total_advance * size).floor().max(5.);
             if total_advance > max_width && new_size != size {
-                return self.text_with_size(global_scope, &text, origin, new_size, Some(max_width));
+                return self.text_with_size(
+                    global_scope,
+                    &text,
+                    origin,
+                    new_size,
+                    Some(max_width),
+                    is_rtl,
+                );
             }
         }
 
         // > Step 7: Find the anchor point for the line of text.
-        let start =
-            self.find_anchor_point_for_line_of_text(origin, first_font.metrics(), total_advance);
+        let start = self.find_anchor_point_for_line_of_text(
+            origin,
+            first_font.metrics(),
+            first_font.baseline(),
+            total_advance,
+            is_rtl,
+        );
 
         // > Step 8: Let result be an array constructed by iterating over each glyph in the inline box
         // > from left to right (if any), adding to the array, for each glyph, the shape of the glyph
         // > as it is in the inline box, positioned on a coordinate space using CSS pixels with its
         // > origin is at the anchor point.
-        let mut bounds = None;
         for text_run in shaped_runs.iter_mut() {
             for glyph_and_position in text_run.glyphs_and_positions.iter_mut() {
                 glyph_and_position.point += Vector2D::new(start.x as f32, start.y as f32);
             }
-            bounds
-                .get_or_insert(text_run.bounds)
-                .union(&text_run.bounds);
+            // Its bounds too, so that they are where it is drawn, for its
+            // shadow. They grow upwards from the baseline, and the canvas
+            // grows downwards, so flip them first.
+            let bounds = text_run.bounds;
+            text_run.bounds = Rect::new(Point2D::new(bounds.min_x(), -bounds.max_y()), bounds.size)
+                .translate(start.to_vector().cast_unit());
         }
 
-        Some((
-            bounds
-                .unwrap_or_default()
-                .translate(start.to_vector().cast_unit()),
-            shaped_runs,
-        ))
+        Some(shaped_runs)
     }
 
     fn build_unshaped_text_runs<'text>(
@@ -2614,15 +2833,10 @@ impl CanvasState {
         &self,
         origin: Point2D<f64>,
         metrics: &FontMetrics,
+        baseline: Option<FontBaseline>,
         width: f64,
+        is_rtl: bool,
     ) -> Point2D<f64> {
-        let state = self.state.borrow();
-        let is_rtl = match state.direction {
-            CanvasDirection::Ltr => false,
-            CanvasDirection::Rtl => true,
-            CanvasDirection::Inherit => false, // TODO: resolve direction wrt to canvas element
-        };
-
         let text_align = match self.text_align() {
             CanvasTextAlign::Start if is_rtl => CanvasTextAlign::Right,
             CanvasTextAlign::Start => CanvasTextAlign::Left,
@@ -2638,16 +2852,38 @@ impl CanvasState {
 
         let ascent = metrics.ascent.to_f64_px();
         let descent = metrics.descent.to_f64_px();
+        let (em_ascent, em_descent) = em_square(metrics.em_size.to_f64_px(), ascent, descent);
         let anchor_y = match self.text_baseline() {
-            CanvasTextBaseline::Top => ascent,
-            CanvasTextBaseline::Hanging => ascent * HANGING_BASELINE_DEFAULT,
-            CanvasTextBaseline::Ideographic => -descent * IDEOGRAPHIC_BASELINE_DEFAULT,
-            CanvasTextBaseline::Middle => (ascent - descent) / 2.,
-            CanvasTextBaseline::Alphabetic => 0.,
-            CanvasTextBaseline::Bottom => -descent,
+            CanvasTextBaseline::Top => em_ascent,
+            // Hanging, ideographic and alphabetic come from the font's
+            // baseline table where it has one, as measureText reports them.
+            CanvasTextBaseline::Hanging => baseline
+                .map_or(ascent * HANGING_BASELINE_DEFAULT, |b| {
+                    b.hanging_baseline as f64
+                }),
+            CanvasTextBaseline::Ideographic => baseline
+                .map_or(-descent * IDEOGRAPHIC_BASELINE_DEFAULT, |b| {
+                    b.ideographic_baseline as f64
+                }),
+            CanvasTextBaseline::Middle => (em_ascent - em_descent) / 2.,
+            CanvasTextBaseline::Alphabetic => baseline.map_or(0., |b| b.alphabetic_baseline as f64),
+            CanvasTextBaseline::Bottom => -em_descent,
         };
 
         origin + Vector2D::new(anchor_x, anchor_y)
+    }
+}
+
+/// The em square's extent above and below the baseline: `em_size` high, and
+/// split at the baseline as the font's `ascent` and `descent` are. The `top`,
+/// `middle` and `bottom` text baselines are on it.
+/// <https://html.spec.whatwg.org/multipage/#dom-context-2d-textbaseline-top>
+fn em_square(em_size: f64, ascent: f64, descent: f64) -> (f64, f64) {
+    if ascent + descent > 0.0 {
+        let em_ascent = em_size * ascent / (ascent + descent);
+        (em_ascent, em_size - em_ascent)
+    } else {
+        (em_size, 0.0)
     }
 }
 
@@ -2845,19 +3081,52 @@ where
     }
 }
 
+/// Lays out the RGBA `pixels` of `read`, a part of the `size` rectangle at
+/// `origin`, at their place in it, leaving the rest transparent black.
+fn place_in_rect(
+    pixels: Vec<u8>,
+    read: Rect<u32>,
+    origin: Point2D<i32>,
+    size: Size2D<u32>,
+) -> Vec<u8> {
+    if read.size == size {
+        return pixels;
+    }
+    let row = read.size.width as usize * 4;
+    let stride = size.width as usize * 4;
+    // `read` lies within the rectangle, so these offsets are not negative.
+    let left = (i64::from(read.origin.x) - i64::from(origin.x)) as usize * 4;
+    let top = (i64::from(read.origin.y) - i64::from(origin.y)) as usize;
+    let mut placed = vec![0; stride * size.height as usize];
+    for (index, source) in pixels
+        .chunks_exact(row)
+        .take(read.size.height as usize)
+        .enumerate()
+    {
+        let start = (top + index) * stride + left;
+        placed[start..start + row].copy_from_slice(source);
+    }
+    placed
+}
+
 pub(super) fn adjust_size_sign(
-    mut origin: Point2D<i32>,
-    mut size: Size2D<i32>,
+    origin: Point2D<i32>,
+    size: Size2D<i32>,
 ) -> (Point2D<i32>, Size2D<u32>) {
-    if size.width < 0 {
-        size.width = -size.width;
-        origin.x = origin.x.saturating_sub(size.width);
-    }
-    if size.height < 0 {
-        size.height = -size.height;
-        origin.y = origin.y.saturating_sub(size.height);
-    }
-    (origin, size.to_u32())
+    // `unsigned_abs` and the clamped origin keep a size of `i32::MIN` from
+    // overflowing.
+    let adjust = |origin: i32, size: i32| {
+        let origin = if size < 0 {
+            (i64::from(origin) + i64::from(size)).clamp(i64::from(i32::MIN), i64::from(i32::MAX))
+                as i32
+        } else {
+            origin
+        };
+        (origin, size.unsigned_abs())
+    };
+    let (x, width) = adjust(origin.x, size.width);
+    let (y, height) = adjust(origin.y, size.height);
+    (Point2D::new(x, y), Size2D::new(width, height))
 }
 
 fn serialize_font<W>(style: &Font, dest: &mut W) -> fmt::Result

@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::cell::Cell;
 use std::ops::Range;
 
 use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
@@ -125,6 +126,20 @@ pub struct GPUBuffer<D: DomTypes> {
     pending_map: DomRefCell<Option<<D::Promise as PromiseHelpers<D>>::HeapTraced>>,
     /// <https://gpuweb.github.io/gpuweb/#dom-gpubuffer-mapping-slot>
     mapping: DomRefCell<Option<ActiveBufferMapping>>,
+    /// Whether this buffer may hold data the GPU produced: shader or query
+    /// output, texels copied from a texture, or a copy of such a buffer. Reads
+    /// of it are subject to canvas fingerprinting protection.
+    may_hold_gpu_output: Cell<bool>,
+}
+
+impl<D: DomTypes> GPUBuffer<D> {
+    pub(crate) fn may_hold_gpu_output(&self) -> bool {
+        self.may_hold_gpu_output.get()
+    }
+
+    pub(crate) fn mark_may_hold_gpu_output(&self) {
+        self.may_hold_gpu_output.set(true);
+    }
 }
 
 impl<D> GPUBuffer<D>
@@ -150,6 +165,10 @@ where
             size,
             usage,
             mapping: DomRefCell::new(mapping.map(|mapping| *mapping.into_box())),
+            may_hold_gpu_output: Cell::new(
+                BufferUsages::from_bits_retain(usage)
+                    .intersects(BufferUsages::STORAGE | BufferUsages::QUERY_RESOLVE),
+            ),
         }
     }
 
@@ -539,6 +558,31 @@ where
 
         // Step 2
         assert!(p.is_pending());
+
+        // Canvas fingerprinting protection: GPU output read back through a
+        // mapping is protected like pixels read back from a canvas. `data` holds
+        // the whole buffer, with the mapped bytes at `range`.
+        let data = match mode {
+            HostMap::Read if self.may_hold_gpu_output() => {
+                let protection =
+                    <D::GPUDevice as DomGlobalGeneric<D>>::global_from_reflector(&*self.device)
+                        .fingerprint_protection();
+                if protection.is_off() {
+                    data
+                } else {
+                    let mut bytes = data.to_vec();
+                    let mapped = range.start as usize..range.end as usize;
+                    if let Some(mapped) = bytes.get_mut(mapped) {
+                        protection.apply_to_buffer(mapped);
+                    } else {
+                        // Not expected: protect everything rather than nothing.
+                        protection.apply_to_buffer(&mut bytes);
+                    }
+                    GenericSharedMemory::from_vec(bytes)
+                }
+            },
+            _ => data,
+        };
 
         // Step 4
         let mapping = ActiveBufferMapping::new(

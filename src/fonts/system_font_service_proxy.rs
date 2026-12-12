@@ -19,7 +19,9 @@ use crate::base::generic_channel::{self, GenericSender};
 use crate::base::id::PainterId;
 use crate::fonts::font_context::FontCacheKey;
 use crate::fonts::{FontDescriptor, FontIdentifier, FontRef, FontTemplateRef, SkrifaFont};
-use crate::fonts_traits::{SystemFontServiceMessage, SystemFontServiceProxySender};
+use crate::fonts_traits::{
+    LocalFontFaceLookup, SystemFontServiceMessage, SystemFontServiceProxySender,
+};
 
 const SYSTEM_FONT_CACHE_CAPACITY: usize = 256;
 
@@ -64,12 +66,22 @@ impl From<Option<&Arc<SkrifaFont>>> for SkrifaFontCacheEntry {
     }
 }
 
+/// A system font face found for a `@font-face` `local()` source, with the
+/// names of its family.
+pub type LocalFace = (FontTemplateRef, Vec<String>);
+
 /// The public interface to the [`SystemFontService`], used by per-Document
 /// `FontContext` instances.
 #[derive(MallocSizeOf)]
 pub struct SystemFontServiceProxy {
     sender: GenericSender<SystemFontServiceMessage>,
     templates: RwLock<HashMap<FontTemplateCacheKey, Vec<FontTemplateRef>>>,
+    /// The faces found for `local()` names, keyed by the name in ASCII
+    /// lowercase, with the name of each face's family. Bounded, as a page can
+    /// name as many faces as it likes. Misses are kept too: the service reads
+    /// the font list once, when it starts, so its answer for a name never
+    /// changes.
+    local_font_faces: Mutex<LruCache<String, Option<LocalFace>>>,
     system_font_cache: Mutex<LruCache<FontCacheKey, Option<FontRef>>>,
     skrifa_fonts: RwLock<HashMap<FontIdentifier, SkrifaFontCacheEntry>>,
 }
@@ -79,6 +91,7 @@ impl SystemFontServiceProxy {
         Self {
             sender: sender.0.clone(),
             templates: Default::default(),
+            local_font_faces: Mutex::new(LruCache::new(SYSTEM_FONT_CACHE_CAPACITY)),
             system_font_cache: Mutex::new(LruCache::new(SYSTEM_FONT_CACHE_CAPACITY)),
             skrifa_fonts: Default::default(),
         }
@@ -132,6 +145,49 @@ impl SystemFontServiceProxy {
             panic!("SystemFontService has already exited.");
         }
         instance_key.unwrap()
+    }
+
+    /// The system font face whose full name or PostScript name is `name`, ignoring
+    /// ASCII case, as a `@font-face` `local()` source names it, with the names
+    /// of its family.
+    ///
+    /// `None` if the installed faces are still being indexed and none named
+    /// `name` has been found yet, unless `wait`, in which case this waits for
+    /// the final answer.
+    pub fn find_local_font_face(&self, name: &str, wait: bool) -> Option<Option<LocalFace>> {
+        let key = name.to_ascii_lowercase();
+        if let Some(face) = self.local_font_faces.lock().get(&key).cloned() {
+            return Some(face);
+        }
+
+        let (response_chan, response_port) =
+            generic_channel::channel().expect("failed to create IPC channel");
+        self.sender
+            .send(SystemFontServiceMessage::GetLocalFontFace(
+                name.to_owned(),
+                wait,
+                response_chan,
+            ))
+            .expect("failed to send message to system font service");
+
+        let Ok(LocalFontFaceLookup { face, complete }) = response_port.recv() else {
+            let font_thread_has_closed = self.sender.send(SystemFontServiceMessage::Ping).is_err();
+            if font_thread_has_closed {
+                panic!("SystemFontService has already exited.");
+            }
+            // The service is alive, so the thread that indexes local faces
+            // ended without answering, as it would if reading a face panicked.
+            // No face can be found then, now or later; that is not worth
+            // crashing for.
+            return Some(None);
+        };
+
+        let face = face.map(|face| (FontTemplateRef::new(face.template), face.family_names));
+        if !complete {
+            return None;
+        }
+        self.local_font_faces.lock().insert(key, face.clone());
+        Some(face)
     }
 
     pub fn find_matching_font_templates(

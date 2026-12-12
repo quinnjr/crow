@@ -18,8 +18,8 @@ mod font_context {
     use crow::fonts::{
         FallbackFontSelectionOptions, FontContext, FontDescriptor, FontFamilyDescriptor,
         FontIdentifier, FontSearchScope, FontTemplate, FontTemplateDescriptor, FontTemplates,
-        LocalFontIdentifier, SkrifaFont, SystemFontServiceMessage, SystemFontServiceProxy,
-        SystemFontServiceProxySender, fallback_font_families,
+        LocalFontFaceLookup, LocalFontIdentifier, SkrifaFont, SystemFontServiceMessage,
+        SystemFontServiceProxy, SystemFontServiceProxySender, fallback_font_families,
     };
     use crow::net_traits::ResourceThreads;
     use crow::paint_api::CrossProcessPaintApi;
@@ -139,6 +139,13 @@ mod font_context {
                     SystemFontServiceMessage::Exit(result_sender) => {
                         let _ = result_sender.send(());
                         break;
+                    },
+                    // The mock has no system fonts to name.
+                    SystemFontServiceMessage::GetLocalFontFace(_, _, result_sender) => {
+                        let _ = result_sender.send(LocalFontFaceLookup {
+                            face: None,
+                            complete: true,
+                        });
                     },
                     SystemFontServiceMessage::PrefetchFontKeys(_) => {},
                     SystemFontServiceMessage::Ping => {},

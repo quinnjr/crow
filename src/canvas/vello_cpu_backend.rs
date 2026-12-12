@@ -44,33 +44,63 @@ pub(crate) struct VelloCPUDrawTarget {
     /// Because this is stateful context
     /// caller cannot assume anything about transform, paint, stroke,
     /// so it should provide it's own used by each command
-    /// but it can assume paint_transform to be identity
-    /// and fill rule to be `peniko::Fill::NonZero`
-    ///
-    /// This is because paint_transform is rarely set,
-    /// so it's cheaper to always reset it after use.
+    /// and fill rule to be `peniko::Fill::NonZero`. Each command that sets a
+    /// paint sets its paint transform too.
     ctx: vello_cpu::RenderContext,
     resources: vello_cpu::Resources,
     pixmap: vello_cpu::Pixmap,
     clips: Vec<(Path, kurbo::Affine)>,
+    /// What drawing commands draw is clipped to, before it is composited.
+    source_clip: Option<(Path, kurbo::Affine)>,
     state: State,
 }
 
 impl VelloCPUDrawTarget {
+    /// Paint with `style`, and for a pattern, through the pattern's own
+    /// transform, from `CanvasPattern.setTransform`.
+    fn set_style(&mut self, style: FillOrStrokeStyle, alpha: f64) {
+        let paint_transform = match &style {
+            FillOrStrokeStyle::Surface(pattern) => pattern.transform.cast().into(),
+            _ => kurbo::Affine::IDENTITY,
+        };
+        self.ctx.set_paint(paint(style, alpha));
+        self.ctx.set_paint_transform(paint_transform);
+    }
+
     fn with_composition(
         &mut self,
         composition_operation: CompositionOrBlending,
         f: impl FnOnce(&mut Self),
     ) {
+        let source_over = composition_operation ==
+            CompositionOrBlending::Composition(CompositionStyle::SourceOver);
         // Fast-path for default and most common composition operation
-        if composition_operation == CompositionOrBlending::Composition(CompositionStyle::SourceOver)
-        {
+        if source_over && self.source_clip.is_none() {
             f(self);
             return;
         }
-        self.ctx.push_blend_layer(composition_operation.convert());
+        if !source_over {
+            self.ctx.push_blend_layer(composition_operation.convert());
+        }
+        // The source clip goes inside the blend layer, so that the operation
+        // composites what is outside it as transparent.
+        let source_clip = self.source_clip.clone();
+        if let Some((path, affine)) = &source_clip {
+            let transform = *self.ctx.transform();
+            let fill_rule = *self.ctx.fill_rule();
+            self.ctx.set_transform(*affine);
+            self.ctx.set_fill_rule(peniko::Fill::NonZero);
+            self.ctx.push_clip_layer(&path.0);
+            self.ctx.set_transform(transform);
+            self.ctx.set_fill_rule(fill_rule);
+        }
         f(self);
-        self.ctx.pop_layer();
+        if source_clip.is_some() {
+            self.ctx.pop_layer();
+        }
+        if !source_over {
+            self.ctx.pop_layer();
+        }
     }
 
     fn ignore_clips(&mut self, f: impl FnOnce(&mut Self)) {
@@ -92,6 +122,8 @@ impl VelloCPUDrawTarget {
             State::Rendered => {
                 self.ignore_clips(|self_| {
                     self_.ctx.set_transform(kurbo::Affine::IDENTITY);
+                    // Not the transform of a pattern painted before.
+                    self_.ctx.reset_paint_transform();
                     self_.ctx.set_paint(vello_cpu::Image {
                         image: vello_cpu::ImageSource::Pixmap(Arc::new(self_.pixmap.clone())),
                         sampler: peniko::ImageSampler {
@@ -175,6 +207,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
             resources: vello_cpu::Resources::new(),
             pixmap: vello_cpu::Pixmap::new(size.width, size.height),
             clips: Vec::new(),
+            source_clip: None,
             state: State::Rendered,
         }
     }
@@ -283,14 +316,16 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         })
     }
 
-    fn draw_surface_with_shadow(
-        &self,
-        _surface: Self::SourceSurface,
-        _dest: &Point2D<f32>,
+    fn draw_shadow(
+        &mut self,
+        _rect: &Rect<f32>,
+        _transform: Transform2D<f64>,
         _shadow_options: ShadowOptions,
         _composition_options: CompositionOptions,
     ) {
-        log::warn!("no support for drawing shadows");
+        // Once, not on every shadowed draw.
+        static WARNED: std::sync::Once = std::sync::Once::new();
+        WARNED.call_once(|| log::warn!("no support for drawing shadows"));
         /*
         We will need to do some changes to support drawing shadows with vello, as current abstraction is made for azure.
         In vello we do not need new draw target (we will use layers) and we need to pass whole rect.
@@ -311,7 +346,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.ctx.set_transform(transform.cast().into());
             self_.ctx.set_fill_rule(fill_rule.convert());
-            self_.ctx.set_paint(paint(style, composition_options.alpha));
+            self_.set_style(style, composition_options.alpha);
             self_.ctx.fill_path(&path.0);
         });
         self.ctx.set_fill_rule(peniko::Fill::NonZero);
@@ -325,7 +360,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
-        self.ctx.set_paint(paint(style, composition_options.alpha));
+        self.set_style(style, composition_options.alpha);
         self.ctx.set_transform(transform.cast().into());
         self.with_composition(composition_options.composition_operation, |self_| {
             for text_run in text_runs.iter() {
@@ -373,7 +408,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.ensure_drawing();
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.ctx.set_transform(transform.cast().into());
-            self_.ctx.set_paint(paint(style, composition_options.alpha));
+            self_.set_style(style, composition_options.alpha);
             self_.ctx.fill_rect(&rect.cast().into());
         })
     }
@@ -388,6 +423,10 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         }
     }
 
+    fn set_source_clip(&mut self, clip: Option<(Path, Transform2D<f64>)>) {
+        self.source_clip = clip.map(|(path, transform)| (path, transform.cast().into()));
+    }
+
     fn push_clip(&mut self, path: &Path, fill_rule: FillRule, transform: Transform2D<f64>) {
         let affine = transform.cast().into();
         self.ctx.set_transform(affine);
@@ -395,18 +434,6 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.ctx.push_clip_layer(&path.0);
         self.clips.push((path.clone(), affine));
         self.ctx.set_fill_rule(peniko::Fill::NonZero);
-    }
-
-    fn push_clip_rect(&mut self, rect: &Rect<i32>) {
-        let mut path = Path::new();
-        let rect = rect.cast();
-        path.rect(
-            rect.origin.x,
-            rect.origin.y,
-            rect.size.width,
-            rect.size.height,
-        );
-        self.push_clip(&path, FillRule::Nonzero, Transform2D::identity());
     }
 
     fn stroke(
@@ -420,7 +447,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.ensure_drawing();
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.ctx.set_transform(transform.cast().into());
-            self_.ctx.set_paint(paint(style, composition_options.alpha));
+            self_.set_style(style, composition_options.alpha);
             self_.ctx.set_stroke(line_options.convert());
             self_.ctx.stroke_path(&path.0);
         })
@@ -435,7 +462,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         transform: Transform2D<f64>,
     ) {
         self.ensure_drawing();
-        self.ctx.set_paint(paint(style, composition_options.alpha));
+        self.set_style(style, composition_options.alpha);
         self.ctx.set_stroke(line_options.convert());
         self.ctx.set_transform(transform.cast().into());
         self.with_composition(composition_options.composition_operation, |self_| {
@@ -485,7 +512,7 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
         self.ensure_drawing();
         self.with_composition(composition_options.composition_operation, |self_| {
             self_.ctx.set_transform(transform.cast().into());
-            self_.ctx.set_paint(paint(style, composition_options.alpha));
+            self_.set_style(style, composition_options.alpha);
             self_.ctx.set_stroke(line_options.convert());
             self_.ctx.stroke_rect(&rect.cast().into());
         })
@@ -514,11 +541,6 @@ impl GenericDrawTarget for VelloCPUDrawTarget {
             },
             self.pixmap().to_vec(),
         )
-    }
-
-    fn surface(&mut self) -> Self::SourceSurface {
-        self.pixmap(); // sync pixmap
-        Arc::new(self.pixmap.clone())
     }
 
     fn create_source_surface_from_data(&self, data: Snapshot) -> Option<Self::SourceSurface> {
