@@ -18,9 +18,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   oblique fonts, `FontFaceSet.check()`, `CSSPositionTryRule`,
   `CacheStorage.keys()`, `<a>` in SVG, `SVGElement.ownerSVGElement`, the Cookie
   Store API in service workers, WebGL 2 in workers, WebGL canvases as a
-  `drawImage` source, a stub of the Speech Synthesis API, a shared worker
-  manager in the constellation, and C API functions to evaluate JavaScript, send
-  input events and serve custom URL schemes.
+  `drawImage` source, a stub of the Speech Synthesis API (behind
+  `dom_speech_synthesis_enabled`), CSS anchor positioning (behind
+  `layout_css_anchor_positioning_enabled`), a GStreamer WebRTC backend, a shared
+  worker manager in the constellation, and C API functions to evaluate
+  JavaScript, send input events and serve custom URL schemes.
 - A `webdriver` feature of `crow`, off by default, that builds the WebDriver
   server (`crow::webdriver_server`, formerly the servo-webdriver-server package).
 - Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
@@ -128,9 +130,21 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   - `Opts::local_script_source` is now `Opts::local_script_source_override`,
     and unminified sources go to the new `Opts::unminification_output_directory`
     (a temporary directory when unset).
-  - The encrypted cookie jar is kept in the storage directory, and only when
-    that directory is persistent. Cookies of a session with a temporary
-    directory are not written to disk.
+  - The encrypted cookie jar, the HTTP authentication cache and the HSTS list
+    are kept in the storage directory, and only when that directory is
+    persistent: a session with a temporary directory writes none of them to
+    disk. To keep the data saved under a former `config_dir`, set
+    `storage_directory` to that same directory: the cookie jar's key in the
+    credential store is tied to the directory's path.
+  - The C API follows: `servo_options_set_config_dir` and
+    `servo_options_set_temporary_storage` are replaced by
+    `servo_options_set_storage_dir` and `servo_options_set_cache_dir`.
+  - Preferences: `dom_cookiestore_enabled` is gone and the Cookie Store API is
+    always exposed. `network_http_cache_disabled` is now
+    `network_http_cache_enabled` (inverted), and `network_http_disk_cache`
+    (a path) is now `network_http_disk_cache_enabled`, off by default; the disk
+    cache lives in the cache directory. New: `dom_speech_synthesis_enabled` and
+    `layout_css_anchor_positioning_enabled`.
   - Stylo, selectors and servo_arc come from a git revision of
     `servo/stylo` until its next crates.io release.
   - New modules: `crow::speech_traits`, `crow::vedro`, `crow::vedro_types` and

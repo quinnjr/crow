@@ -49,12 +49,12 @@ impl DataDirectory {
         }
     }
 
-    /// Return a [`PathBuf`] to a subdirectory of the root of this data directory.
     /// Whether this directory outlives this session.
     pub fn is_persistent(&self) -> bool {
         matches!(self, DataDirectory::Persistent(_))
     }
 
+    /// Return a [`PathBuf`] to a subdirectory of the root of this data directory.
     pub fn subdirectory(&self, name: &str) -> PathBuf {
         self.path().join(name)
     }

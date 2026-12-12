@@ -204,10 +204,11 @@ pub fn new_core_resource_thread(
 struct ResourceChannelManager {
     resource_manager: CoreResourceManager,
     storage_directory: PathBuf,
-    /// Whether `storage_directory` outlives this session. The cookie jar is
-    /// encrypted with a key kept in the platform credential store, so it is
-    /// only saved to a persistent directory: a key for a temporary directory
-    /// would be left behind in the credential store.
+    /// Whether `storage_directory` outlives this session. Network state (the
+    /// cookie jar, HTTP authentication cache and HSTS list) is only saved to a
+    /// persistent directory. The cookie jar is encrypted with a key kept in the
+    /// platform credential store, and a key for a temporary directory would be
+    /// left behind there.
     storage_is_persistent: bool,
     ca_certificates: CACertificates<'static>,
     ignore_certificate_errors: bool,
@@ -728,13 +729,16 @@ impl ResourceChannelManager {
                 sender.send_or_ignore(total);
             },
             CoreResourceMsg::Exit(sender) => {
-                let auth_cache = http_state.auth_cache.read();
-                crate::base::write_json_to_file(
-                    &*auth_cache,
-                    &self.storage_directory,
-                    "auth_cache.json",
-                );
+                // Crow: Nothing is saved to a temporary storage directory. It is deleted
+                // when the session ends, and the HTTP authentication cache holds
+                // credentials in plain text.
                 if self.storage_is_persistent {
+                    let auth_cache = http_state.auth_cache.read();
+                    crate::base::write_json_to_file(
+                        &*auth_cache,
+                        &self.storage_directory,
+                        "auth_cache.json",
+                    );
                     let jar = http_state.cookie_jar.read();
                     if let Err(error) = crate::net::cookie_jar_crypto::write_jar(
                         crate::net::cookie_jar_crypto::system_store().as_ref(),
@@ -743,9 +747,13 @@ impl ResourceChannelManager {
                     ) {
                         log::warn!("Could not write encrypted cookie jar: {error:?}");
                     }
+                    let hsts = http_state.hsts_list.read();
+                    crate::base::write_json_to_file(
+                        &*hsts,
+                        &self.storage_directory,
+                        "hsts_list.json",
+                    );
                 }
-                let hsts = http_state.hsts_list.read();
-                crate::base::write_json_to_file(&*hsts, &self.storage_directory, "hsts_list.json");
 
                 self.resource_manager.exit();
 
