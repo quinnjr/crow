@@ -22,6 +22,7 @@
 
 mod chrome;
 mod keyutils;
+mod report;
 mod tabs;
 
 use std::cell::{Cell, RefCell};
@@ -554,7 +555,11 @@ impl Running {
                 ChromeCommand::Reload => self.active_webview().reload(),
                 ChromeCommand::Load(url) => self.active_webview().load(url),
                 ChromeCommand::FocusWebView => self.active_webview().set_focused(true),
-                ChromeCommand::NewTab => self.add_tab(),
+                ChromeCommand::ReportPage(url) => self.report_page(&url),
+                ChromeCommand::NewTab => {
+                    self.add_tab(blank_url());
+                    self.chrome.focus_location();
+                },
                 ChromeCommand::CloseTab(index) => self.close_tab(index),
                 ChromeCommand::SelectTab(index) => self.select_tab(index),
             }
@@ -572,18 +577,31 @@ impl Running {
         self.window.set_title(&title);
     }
 
-    fn add_tab(&mut self) {
+    /// Open a GitHub issue form for a page that doesn't work. It opens in the system's
+    /// browser, where the user is more likely to be signed in to GitHub and which doesn't
+    /// depend on the engine being reported, or in a new tab if there is none.
+    fn report_page(&mut self, page: &Url) {
+        let Some(issue) = report::issue_url(page) else {
+            return;
+        };
+        if let Err(error) = webbrowser::open(issue.as_str()) {
+            warn!("Could not open the system's browser, using a tab instead: {error}");
+            self.chrome.reset_location();
+            self.add_tab(issue);
+        }
+    }
+
+    fn add_tab(&mut self, url: Url) {
         let tab = new_tab(
             &self.servo,
             &self.window,
             &self.window_context,
             &self.pointer_in_webview,
-            blank_url(),
+            url,
             self.window.inner_size(),
         );
         self.tabs.push(tab);
         self.select_tab(self.tabs.len() - 1);
-        self.chrome.focus_location();
     }
 
     fn close_tab(&mut self, index: usize) {

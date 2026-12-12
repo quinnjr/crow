@@ -120,6 +120,11 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   release build) next to it. `cargo run` finds them
   without the copy. Release builds have no console window, so startup
   errors don't show: run a debug build to see them.
+- A Report button in the `satellite-chrome` toolbar, for pages that don't work
+  correctly. It opens a new GitHub issue form, "Broken web page", in the
+  system's browser, with the page's address, the Satellite version and the platform
+  filled in. Nothing is filed until you submit the form. The address leaves out
+  any credentials, query and fragment, because issues are public.
 - The `network_cookies_block_third_party` preference, off by default. When it
   is set, cookies are not sent with or stored from requests to a site other
   than the one in the address bar, including requests from workers and
