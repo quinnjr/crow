@@ -16,7 +16,7 @@ use crossbeam_channel::{Sender, select, unbounded};
 
 use crate::base::generic_channel::{self, GenericCallback, GenericSender, RoutedReceiver};
 use crate::base::id::{PipelineNamespace, ServiceWorkerId, ServiceWorkerRegistrationId};
-use crate::config::pref;
+use crate::config::{pref, prefs};
 use crate::constellation_traits::{
     DOMMessage, Job, JobError, JobResult, JobResultValue, JobType, SWManagerSenders, ScopeThings,
     ServiceWorkerAlgorithm, ServiceWorkerAlgorithmResult, ServiceWorkerManagerFactory,
@@ -467,6 +467,7 @@ impl ServiceWorkerManager {
                     self.handle_match_registration(storage_key, client_url, result_handler);
                 },
             },
+            ServiceWorkerMsg::PreferencesUpdated(updates) => prefs::apply_updates(updates),
             ServiceWorkerMsg::Exit => return false,
             ServiceWorkerMsg::SetNetworkOnlineState(online) => {
                 for registration in self.registrations.values() {

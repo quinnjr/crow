@@ -12,6 +12,7 @@ use crate::base::generic_channel::{GenericCallback, GenericReceiver, GenericSend
 use crate::base::id::{
     BrowsingContextId, MessagePortId, PipelineId, PipelineNamespaceRequest, WebViewId,
 };
+use crate::config::prefs::PrefValue;
 use crate::constellation_traits::{MessagePortImpl, WorkerGlobalScopeInit};
 use crate::fonts_traits::SystemFontServiceProxySender;
 use crate::net_traits::ResourceThreads;
@@ -74,6 +75,8 @@ pub enum SharedWorkerManagerMessage {
     },
     RemoveOwner(PipelineId),
     SetNetworkOnlineState(bool),
+    /// Preferences were updated in the parent process.
+    PreferencesUpdated(Vec<(String, PrefValue)>),
     Exit,
 }
 

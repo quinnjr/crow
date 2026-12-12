@@ -259,9 +259,6 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   so `LlmProcess::start` no longer restarts the child on the CPU.
   `LlmProcess::wait_until_ready` returns the name of the backend that runs
   inference, such as `cuda`, `metal` or `cpu`.
-- Stylo (`stylo`, `selectors`, `servo_arc` and the other `stylo_*` crates)
-  now comes from crates.io (stylo 0.25.0) instead of a pinned
-  `servo/stylo` git revision.
 - Dependencies are upgraded to their latest releases, including semver-major
   updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
   accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind until their dependents catch up:

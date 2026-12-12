@@ -12,7 +12,7 @@ use crossbeam_channel::{Receiver, Sender, select, unbounded};
 
 use crate::base::generic_channel::{GenericCallback, RoutedReceiver};
 use crate::base::id::{MessagePortId, PipelineId, PipelineNamespace, ScriptEventLoopId, WorkerId};
-use crate::config::pref;
+use crate::config::{pref, prefs};
 use crate::constellation_traits::{
     MessagePortImpl, ScriptToConstellationChan, ScriptToConstellationMessage,
     SharedWorkerClientMessage, SharedWorkerConnect, SharedWorkerManagerMessage,
@@ -176,6 +176,9 @@ impl SharedWorkerManager {
                         for worker in self.workers.values() {
                             worker.thread.set_online(online);
                         }
+                    },
+                    Ok(Ok(SharedWorkerManagerMessage::PreferencesUpdated(updates))) => {
+                        prefs::apply_updates(updates);
                     },
                     Ok(Ok(SharedWorkerManagerMessage::Exit)) | Err(_) => break,
                     Ok(Err(error)) => {

@@ -27,6 +27,7 @@ use crate::base::id::{
 use crate::canvas_traits::canvas::{CanvasId, CanvasMsg};
 #[cfg(feature = "webgl")]
 use crate::canvas_traits::webgl::WebGLChan;
+use crate::config::prefs::PrefValue;
 use crate::constellation_traits::structured_data::{BroadcastChannelMsg, StructuredSerializedData};
 use crate::constellation_traits::{
     LogEntry, MessagePortMsg, PortMessageTask, PortTransferInfo, SessionHistoryTraversalRequest,
@@ -340,6 +341,8 @@ pub enum ServiceWorkerMsg {
     HandleAlgorithm(ServiceWorkerAlgorithm),
     FinishInstall(ServiceWorkerId),
     SetNetworkOnlineState(bool),
+    /// Preferences were updated in the parent process.
+    PreferencesUpdated(Vec<(String, PrefValue)>),
     /// Exit the service worker manager
     Exit,
 }

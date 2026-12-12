@@ -155,6 +155,15 @@ pub fn set(mut preferences: Preferences) {
     }
 }
 
+/// Apply updates made to the preferences of the parent process to those of this one.
+pub fn apply_updates(updates: Vec<(String, PrefValue)>) {
+    let mut preferences = get().clone();
+    for (name, value) in updates {
+        preferences.set_value(&name, value);
+    }
+    set(preferences);
+}
+
 /// A convenience macro for accessing a preference value using its static path.
 /// Passing an invalid path is a compile-time error.
 #[macro_export]

@@ -1561,17 +1561,29 @@ where
                 }
             },
             EmbedderToConstellationMessage::PreferencesUpdated(updates) => {
+                let updates: Vec<_> = updates
+                    .iter()
+                    .map(|(name, value)| (String::from(*name), value.clone()))
+                    .collect();
                 let event_loops = self
                     .pipelines
                     .values()
                     .map(|pipeline| pipeline.event_loop.clone());
                 for event_loop in event_loops {
-                    let _ = event_loop.send(ScriptThreadMessage::PreferencesUpdated(
-                        updates
-                            .iter()
-                            .map(|(name, value)| (String::from(*name), value.clone()))
-                            .collect(),
-                    ));
+                    let _ =
+                        event_loop.send(ScriptThreadMessage::PreferencesUpdated(updates.clone()));
+                }
+                // In multiprocess mode, the managers of shared and service workers run in
+                // processes of their own, with their own copy of the preferences.
+                if opts::get().multiprocess {
+                    for (_, manager) in self.shared_worker_managers.values() {
+                        let _ = manager.send(SharedWorkerManagerMessage::PreferencesUpdated(
+                            updates.clone(),
+                        ));
+                    }
+                    for manager in self.sw_managers.values() {
+                        let _ = manager.send(ServiceWorkerMsg::PreferencesUpdated(updates.clone()));
+                    }
                 }
             },
             EmbedderToConstellationMessage::RequestScreenshotReadiness(webview_id) => {

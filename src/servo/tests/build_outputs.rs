@@ -7,11 +7,38 @@
 //! The build script writes each former crate's generated files into its own
 //! directory of `OUT_DIR`, so files with the same name cannot overwrite each other.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn generated(module: &str, file: &str) -> String {
     let path = Path::new(env!("OUT_DIR")).join(module).join(file);
     std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
+/// Runs `check` on the path and text of each of `files`, and returns the sum of its
+/// results. There are tens of megabytes of generated code, and searching them without
+/// optimizations is slow, so this uses every core.
+fn check_files(files: &[PathBuf], check: impl Fn(&Path, &str) -> usize + Sync) -> usize {
+    let threads = std::thread::available_parallelism().map_or(1, |threads| threads.get());
+    let next_file = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut sum = 0;
+                    while let Some(path) = files.get(next_file.fetch_add(1, Ordering::Relaxed)) {
+                        let text = std::fs::read_to_string(path).expect("read");
+                        sum += check(path, &text);
+                    }
+                    sum
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|worker| worker.join().expect("a check failed"))
+            .sum()
+    })
 }
 
 #[test]
@@ -43,22 +70,24 @@ fn script_bindings_code_is_generated_for_its_module() {
 
 #[test]
 fn script_copies_name_script_bindings_by_its_module_path() {
+    let out_dir = Path::new(env!("OUT_DIR"));
+    let mut paths = 0;
     for module in copied_modules() {
-        let directory = Path::new(env!("OUT_DIR"))
-            .join(module)
-            .join("ConcreteBindings");
-        for entry in std::fs::read_dir(&directory).expect("read ConcreteBindings") {
-            let path = entry.expect("entry").path();
-            let text = std::fs::read_to_string(&path).expect("read");
+        let files = files_in(&out_dir.join(module).join("ConcreteBindings"));
+        paths += check_files(&files, |path, text| {
             // Every path to the module is `crate::`-qualified.
-            assert_eq!(
-                text.matches("script_bindings::").count(),
-                text.matches("crate::script_bindings::").count(),
-                "{}",
-                path.display()
-            );
-        }
+            text.match_indices("script_bindings::")
+                .inspect(|(index, _)| {
+                    assert!(
+                        text[..*index].ends_with("crate::"),
+                        "{} at byte {index}",
+                        path.display()
+                    );
+                })
+                .count()
+        });
     }
+    assert!(paths > 0, "no copy names script_bindings");
 }
 
 /// The modules whose generated files are copies made for them.
@@ -70,7 +99,7 @@ fn copied_modules() -> Vec<&'static str> {
     modules
 }
 
-fn files_in(directory: &Path) -> Vec<std::path::PathBuf> {
+fn files_in(directory: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for entry in std::fs::read_dir(directory).expect("read generated directory") {
         let path = entry.expect("entry").path();
@@ -88,24 +117,25 @@ fn copies_include_files_from_their_own_module_directory() {
     let out_dir = Path::new(env!("OUT_DIR"));
     let mut includes = 0;
     for module in copied_modules() {
-        for path in files_in(&out_dir.join(module)) {
-            let text = std::fs::read_to_string(&path).expect("read");
-            for (index, _) in text.match_indices("env!(\"OUT_DIR\"), \"/") {
-                let rest = &text[index + "env!(\"OUT_DIR\"), \"/".len()..];
-                let included = &rest[..rest.find('"').expect("end of the included path")];
-                assert!(
-                    included.starts_with(&format!("{module}/")),
-                    "{} includes {included}, outside {module}/",
-                    path.display()
-                );
-                assert!(
-                    out_dir.join(included).is_file(),
-                    "{} includes {included}, which does not exist",
-                    path.display()
-                );
-                includes += 1;
-            }
-        }
+        includes += check_files(&files_in(&out_dir.join(module)), |path, text| {
+            let start = "env!(\"OUT_DIR\"), \"/";
+            text.match_indices(start)
+                .inspect(|(index, _)| {
+                    let rest = &text[index + start.len()..];
+                    let included = &rest[..rest.find('"').expect("end of the included path")];
+                    assert!(
+                        included.starts_with(&format!("{module}/")),
+                        "{} includes {included}, outside {module}/",
+                        path.display()
+                    );
+                    assert!(
+                        out_dir.join(included).is_file(),
+                        "{} includes {included}, which does not exist",
+                        path.display()
+                    );
+                })
+                .count()
+        });
     }
     assert!(includes > 0, "no copy includes an OUT_DIR file");
 }
