@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use crow_macros::dom_struct;
+use satellite_macros::dom_struct;
 
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::TrustedHTMLBinding::TrustedHTMLMethods;

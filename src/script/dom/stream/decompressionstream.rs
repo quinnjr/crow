@@ -8,12 +8,12 @@ use std::ptr;
 
 #[cfg(feature = "brotli-compression-stream")]
 use brotli::DecompressorWriter as BrotliDecoder;
-use crow_macros::dom_struct;
 use flate2::write::{DeflateDecoder, GzDecoder, ZlibDecoder};
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::Uint8;
+use satellite_macros::dom_struct;
 
 #[cfg(feature = "brotli-compression-stream")]
 use crate::malloc_size_of::MallocShallowSizeOf;

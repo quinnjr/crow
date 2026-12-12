@@ -10,13 +10,13 @@ use std::sync::{Arc, Mutex, Once};
 use std::time;
 
 use byte_slice_cast::AsSliceOf;
-use crow_macros::MallocSizeOf;
 use glib;
 use glib::prelude::*;
 use gstreamer;
 use gstreamer_app;
 use gstreamer_play;
 use gstreamer_play::prelude::*;
+use satellite_macros::MallocSizeOf;
 
 use super::BACKEND_BASE_TIME;
 use crate::base::generic_channel::{self, GenericCallback, GenericReceiver};

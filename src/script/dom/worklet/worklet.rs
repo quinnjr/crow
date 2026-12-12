@@ -21,12 +21,12 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::thread;
 
 use crossbeam_channel::{Receiver, SendError, Sender, unbounded};
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{GCReason, JSGCParamKey, JSTracer};
 use js::realm::CurrentRealm;
 use js::rust::wrappers2::{JS_GC, JS_GetGCParameter};
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 use style::thread_state::{self, ThreadState};
 use swapper::{Swapper, swapper};
 use uuid::Uuid;
@@ -944,7 +944,7 @@ impl WorkletThread {
                     global_type,
                     base_url,
                 );
-                // Crow: Every request the worklet makes, not only this one, is partitioned
+                // Satellite: Every request the worklet makes, not only this one, is partitioned
                 // by the owning window's top-level site.
                 global.set_network_partition_key(network_partition_key.clone());
                 self.fetch_and_invoke_a_worklet_script(

@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow::net_traits::pub_domains::{
+use satellite::net_traits::pub_domains::{
     is_pub_domain, is_reg_domain, is_same_site, pub_suffix, reg_suffix,
 };
-use crow::url::ServoUrl;
+use satellite::url::ServoUrl;
 
 // These tests may need to be updated if the PSL changes.
 

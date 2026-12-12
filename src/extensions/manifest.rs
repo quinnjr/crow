@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! `manifest.json`, Manifest V3 with Crow's additions.
+//! `manifest.json`, Manifest V3 with Satellite's additions.
 //!
 //! <https://developer.chrome.com/docs/extensions/reference/manifest>
 
@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 use crate::match_pattern::{InvalidMatchPattern, MatchPattern};
 
-/// A permission from the manifest's `permissions` list that Crow acts on.
+/// A permission from the manifest's `permissions` list that Satellite acts on.
 /// Others are kept as [`Permission::Other`] and do nothing yet.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Permission {
@@ -23,7 +23,7 @@ pub enum Permission {
     WebRequest,
     /// Lets a `webRequest` listener cancel or redirect a request. Chrome
     /// refuses it in Manifest V3 for extensions not installed by policy;
-    /// Crow honours it, so content blockers keep working.
+    /// Satellite honours it, so content blockers keep working.
     WebRequestBlocking,
     Other(String),
 }
@@ -134,7 +134,7 @@ pub struct Manifest {
 #[derive(Debug)]
 pub enum ManifestError {
     Json(serde_json::Error),
-    /// Crow loads Manifest V3 only.
+    /// Satellite loads Manifest V3 only.
     UnsupportedVersion(u32),
     HostPermission(InvalidMatchPattern),
     /// `declarative_net_request` without either DNR permission.

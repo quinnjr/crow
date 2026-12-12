@@ -62,7 +62,7 @@ jobs:
     needs: targets
     name: Fuzz ${{ matrix.target }}
     runs-on: ubuntu-24.04
-    # The targets link the whole crow crate, so the sanitized build takes up to
+    # The targets link the whole satellite crate, so the sanitized build takes up to
     # about an hour and a half on these runners, and fuzzing at most an hour.
     timeout-minutes: 180
     strategy:

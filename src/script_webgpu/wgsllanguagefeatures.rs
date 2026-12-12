@@ -6,10 +6,10 @@
 
 use std::marker::PhantomData;
 
-use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::gc::HandleObject;
+use satellite_macros::{JSTraceable, MallocSizeOf, dom_struct};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;

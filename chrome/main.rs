@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! A spike of an egui browser chrome for Crow on Windows, macOS and Linux.
+//! A spike of an egui browser chrome for Satellite on Windows, macOS and Linux.
 //!
 //! One window, one webview per tab, and a toolbar with back, forward, reload
 //! and a location bar. The tabs run across the top or down the left side. The
@@ -14,7 +14,7 @@
 //! On Windows the engine renders through ANGLE, whose `libEGL.dll` and
 //! `libGLESv2.dll` are built by `mozangle` into its build directory,
 //! `target/debug/build/mozangle-*/out/` (or `target/release/...`). They must be next to
-//! `crow-chrome.exe` to run it directly; `cargo run` finds them without that.
+//! `satellite-chrome.exe` to run it directly; `cargo run` finds them without that.
 
 // Release builds on Windows are GUI programs, without a console window, so their
 // startup errors are not shown. Debug builds keep the console.
@@ -22,6 +22,7 @@
 
 mod chrome;
 mod keyutils;
+mod report;
 mod tabs;
 
 use std::cell::{Cell, RefCell};
@@ -30,14 +31,14 @@ use std::error::Error;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crow::{
+use euclid::Scale;
+use log::warn;
+use satellite::{
     Cursor, DevicePoint, EventLoopWaker, InputEvent, KeyState, KeyboardEvent, LoadStatus,
     MouseButton, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent,
     OffscreenRenderingContext, RenderingContext, Servo, ServoBuilder, WebView, WebViewBuilder,
     WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
-use euclid::Scale;
-use log::warn;
 use url::Url;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
@@ -190,7 +191,7 @@ impl ApplicationHandler<WakerEvent> for App {
         match Running::new(event_loop, waker.clone(), initial_url.clone()) {
             Ok(running) => *self = App::Running(Box::new(running)),
             Err(error) => {
-                eprintln!("Failed to start Crow: {error}");
+                eprintln!("Failed to start Satellite: {error}");
                 *self = App::Exiting;
                 event_loop.exit();
             },
@@ -243,7 +244,7 @@ impl Running {
         let window = Rc::new(
             event_loop.create_window(
                 Window::default_attributes()
-                    .with_title("Crow")
+                    .with_title("Satellite")
                     .with_inner_size(LogicalSize::new(1024.0, 768.0)),
             )?,
         );
@@ -554,7 +555,11 @@ impl Running {
                 ChromeCommand::Reload => self.active_webview().reload(),
                 ChromeCommand::Load(url) => self.active_webview().load(url),
                 ChromeCommand::FocusWebView => self.active_webview().set_focused(true),
-                ChromeCommand::NewTab => self.add_tab(),
+                ChromeCommand::ReportPage(url) => self.report_page(&url),
+                ChromeCommand::NewTab => {
+                    self.add_tab(blank_url());
+                    self.chrome.focus_location();
+                },
                 ChromeCommand::CloseTab(index) => self.close_tab(index),
                 ChromeCommand::SelectTab(index) => self.select_tab(index),
             }
@@ -565,25 +570,38 @@ impl Running {
     fn sync_window_title(&self) {
         let page = self.tabs[self.active].page.borrow();
         let title = match page.title.as_deref() {
-            Some(title) => format!("{title} - Crow"),
-            None => "Crow".to_owned(),
+            Some(title) => format!("{title} - Satellite"),
+            None => "Satellite".to_owned(),
         };
         drop(page);
         self.window.set_title(&title);
     }
 
-    fn add_tab(&mut self) {
+    /// Open a GitHub issue form for a page that doesn't work. It opens in the system's
+    /// browser, where the user is more likely to be signed in to GitHub and which doesn't
+    /// depend on the engine being reported, or in a new tab if there is none.
+    fn report_page(&mut self, page: &Url) {
+        let Some(issue) = report::issue_url(page) else {
+            return;
+        };
+        if let Err(error) = webbrowser::open(issue.as_str()) {
+            warn!("Could not open the system's browser, using a tab instead: {error}");
+            self.chrome.reset_location();
+            self.add_tab(issue);
+        }
+    }
+
+    fn add_tab(&mut self, url: Url) {
         let tab = new_tab(
             &self.servo,
             &self.window,
             &self.window_context,
             &self.pointer_in_webview,
-            blank_url(),
+            url,
             self.window.inner_size(),
         );
         self.tabs.push(tab);
         self.select_tab(self.tabs.len() - 1);
-        self.chrome.focus_location();
     }
 
     fn close_tab(&mut self, index: usize) {

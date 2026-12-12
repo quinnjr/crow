@@ -13,10 +13,10 @@ use std::{iter, thread};
 
 use app_units::Au;
 use content_security_policy::Violation;
-use crow_macros::MallocSizeOf;
 use log::{debug, trace};
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::{FxHashMap, FxHashSet};
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use skrifa::font::Blob;
 use style::Atom;
@@ -508,7 +508,7 @@ impl FontContext {
 
     /// Create a `Font` for use in layout calculations, from a `FontTemplateData` returned by the
     /// cache thread and a `FontDescriptor` which contains the styling parameters.
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     fn create_font(
         &self,
         font_template: FontTemplateRef,

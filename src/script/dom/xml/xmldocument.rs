@@ -5,9 +5,9 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crow_macros::dom_struct;
 use data_url::mime::Mime;
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 
 use crate::net_traits::image_cache::ImageCache;
 use crate::net_traits::request::InsecureRequestsPolicy;

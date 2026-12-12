@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::GenericSender;
 use crate::base::id::ServiceWorkerId;

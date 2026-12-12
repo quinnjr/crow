@@ -6,9 +6,9 @@
 //! resulting from a [fetch operation](https://fetch.spec.whatwg.org/#concept-fetch)
 use std::sync::atomic::AtomicBool;
 
-use crow_macros::MallocSizeOf;
 use http::HeaderMap;
 use parking_lot::Mutex;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
 

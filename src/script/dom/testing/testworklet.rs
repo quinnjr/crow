@@ -6,10 +6,10 @@
 use std::rc::Rc;
 
 use crossbeam_channel::unbounded;
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TestWorkletBinding::TestWorkletMethods;
 use crate::script::dom::bindings::codegen::Bindings::WorkletBinding::Worklet_Binding::WorkletMethods;

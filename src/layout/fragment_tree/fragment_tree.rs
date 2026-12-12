@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use style::computed_values::position::T as Position;
 
 use super::{BoxFragment, Fragment};

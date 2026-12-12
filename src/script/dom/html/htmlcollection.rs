@@ -4,9 +4,9 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, QualName, local_name, namespace_url, ns};
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 use style::str::split_html_space_chars;
 use stylo_atoms::Atom;
 

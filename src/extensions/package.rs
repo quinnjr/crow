@@ -355,11 +355,12 @@ mod tests {
     }
 
     /// Loads a real package, such as one downloaded from the Chrome Web
-    /// Store, named by `CROW_TEST_CRX`.
+    /// Store, named by `SATELLITE_TEST_CRX`.
     #[test]
-    #[ignore = "needs CROW_TEST_CRX"]
+    #[ignore = "needs SATELLITE_TEST_CRX"]
     fn loads_a_real_crx() {
-        let path = std::env::var("CROW_TEST_CRX").expect("CROW_TEST_CRX names a .crx file");
+        let path =
+            std::env::var("SATELLITE_TEST_CRX").expect("SATELLITE_TEST_CRX names a .crx file");
         let bytes = std::fs::read(path).unwrap();
         let start = std::time::Instant::now();
         let package = ExtensionPackage::from_crx(&bytes, None).unwrap();

@@ -4,10 +4,10 @@
 
 use std::sync::{Arc, OnceLock};
 
-use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Uint8Array};
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::GenericCallback;
 use crate::media::audio::analyser_node::AnalysisEngine;

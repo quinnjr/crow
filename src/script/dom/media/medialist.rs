@@ -4,9 +4,9 @@
 
 use std::cell::RefCell;
 
-use crow_macros::dom_struct;
 use cssparser::Parser;
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 use servo_arc::Arc;
 use style::media_queries::{MediaList as StyleMediaList, MediaQuery};
 use style::parser::ParserContext;

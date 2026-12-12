@@ -1,6 +1,6 @@
 # Goal: load Gmail on Spacey
 
-Crow, running JavaScript on [Spacey](https://github.com/quinnjr/spacey) rather
+Satellite, running JavaScript on [Spacey](https://github.com/quinnjr/spacey) rather
 than SpiderMonkey, should be able to sign in to Google and use Gmail (read,
 search, compose and send mail) with no uncaught errors in the console.
 
@@ -13,8 +13,8 @@ fixed record and is not updated as features land.
 
 ## Definition of done
 
-1. Spacey is Crow's only JavaScript engine: `js_spacey_enabled` is on by
-   default or removed, and Crow no longer depends on mozjs.
+1. Spacey is Satellite's only JavaScript engine: `js_spacey_enabled` is on by
+   default or removed, and Satellite no longer depends on mozjs.
 2. A headless run loads `https://mail.google.com/` while signed in and finishes
    with no uncaught exceptions and no unhandled promise rejections. Syntax
    errors and calls to APIs that are not implemented count as failures.
@@ -62,7 +62,7 @@ ignores `cookies.txt` and `*.cookies.txt` as a safety net.
       credentials (`--cookies`).
 - [x] A record of the first measured run against Gmail, signed out (below).
 - [ ] A measured run signed in, with an exported `cookies.txt`.
-- [ ] Find out whether Google's user-agent check blocks Crow at sign-in
+- [ ] Find out whether Google's user-agent check blocks Satellite at sign-in
       ("This browser may not be secure"), and decide what user agent to send.
 
 ### First run, signed out (2026-12-11)
@@ -87,12 +87,12 @@ Google did not reject the user agent on this page. Its "This browser may not be
 secure" check comes after the email address is entered, which this run doesn't
 reach.
 
-## Milestone 2: Spacey runs Crow's DOM (stage D)
+## Milestone 2: Spacey runs Satellite's DOM (stage D)
 
-Today `spacey-crow-js` still re-exports SpiderMonkey's JSAPI for the DOM
-bindings, and Spacey only runs scripts when `js_spacey_enabled` is set. Gmail
-can't touch the DOM from Spacey until the bindings are ported. The detailed
-list is stage D part 2 in Spacey's `TODO.md`:
+SpiderMonkey is removed. `src/js` keeps its JSAPI-shaped interface for the DOM
+bindings, with a `todo!()` for every engine function, so no page loads until
+the bindings are ported to Spacey. The detailed list is stage D part 2 in
+Spacey's `TODO.md`:
 
 - [ ] `src/script_bindings` vocabulary modules (`root`, `reflector`, `trace`,
       `JSContext`) rewritten over `spacey_crow::bindings`.
@@ -105,7 +105,7 @@ list is stage D part 2 in Spacey's `TODO.md`:
 - [ ] Async and deferred script loading with Spacey on
       (`htmlscriptelement.rs` turns async off today).
 - [ ] Workers, shared workers and service workers running on Spacey.
-- [ ] Spacey's `console` goes through Crow's `Console`. Today it prints to
+- [ ] Spacey's `console` goes through Satellite's `Console`. Today it prints to
       standard output, so the embedder, and `scripts/page-errors.sh`, never
       see `console.error` or `console.warn` from a page running on Spacey.
 - [ ] `js` (mozjs) removed from `Cargo.toml`, with unit tests green.
@@ -122,11 +122,11 @@ needs them:
 - [ ] `const` that can't be reassigned, and block scoping that is correct in
       loops.
 - [ ] Iterators, `Symbol.iterator`, `for…of`, and generators.
-- [ ] Promise and job queues tied to Crow's microtask checkpoint, then `async`
+- [ ] Promise and job queues tied to Satellite's microtask checkpoint, then `async`
       and `await`.
 - [ ] Map, Set, WeakMap, WeakSet, WeakRef, FinalizationRegistry.
 - [ ] Proxy and Reflect.
-- [ ] ArrayBuffer, DataView, and typed arrays, which Crow's `BufferSource`
+- [ ] ArrayBuffer, DataView, and typed arrays, which Satellite's `BufferSource`
       bindings, `TextEncoder`, `fetch` and `crypto` need too.
 - [ ] RegExp: the `u`, `y` and `s` flags, named groups, lookbehind.
 - [ ] The ES2015 to ES2023 library methods (`Object.assign`, `Object.entries`,
@@ -154,7 +154,7 @@ interpreter may be too slow to use.
 
 ## Milestone 5: platform gaps (both engines)
 
-These are missing in Crow whichever engine runs the script. They can be worked
+These are missing in Satellite whichever engine runs the script. They can be worked
 on in parallel with milestones 2 to 4.
 
 ### Crashes and features that are off by default

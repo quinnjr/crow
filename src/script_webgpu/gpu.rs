@@ -4,11 +4,11 @@
 
 use std::marker::PhantomData;
 
-use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::JSContext;
 use js::jsapi::HandleObject;
 use js::realm::CurrentRealm;
 use log::warn;
+use satellite_macros::{JSTraceable, MallocSizeOf, dom_struct};
 
 use super::wgsllanguagefeatures::WGSLLanguageFeatures;
 use crate::constellation_traits::ScriptToConstellationMessage;

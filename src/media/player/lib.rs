@@ -12,7 +12,7 @@ pub mod context;
 pub mod metadata;
 pub mod video;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use streams::registry::MediaStreamId;
 

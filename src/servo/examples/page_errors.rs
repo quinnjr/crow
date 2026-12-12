@@ -29,12 +29,12 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use cookie::{Cookie, Expiration, SameSite};
-use crow::paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
-use crow::{
+use dpi::PhysicalSize;
+use satellite::paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
+use satellite::{
     ConsoleLogLevel, EventLoopWaker, LoadStatus, Preferences, RgbaImage, ServoBuilder,
     ServoDelegate, ServoError, WebView, WebViewBuilder, WebViewDelegate,
 };
-use dpi::PhysicalSize;
 use serde_json::json;
 use url::Url;
 

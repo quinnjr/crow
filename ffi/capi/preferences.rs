@@ -5,7 +5,7 @@
 use std::ffi::{CStr, c_char};
 use std::{ptr, slice};
 
-use crow::{PrefValue, Preferences};
+use satellite::{PrefValue, Preferences};
 
 /// An opaque struct representing a Servo preferences object.
 /// Refer to the documentation of the corresponding
@@ -19,7 +19,7 @@ use crow::{PrefValue, Preferences};
 /// `ServoPreferences` has no internal synchronization, so the embedder is
 /// responsible for serializing access if the handle is shared between threads.
 // cbindgen:no-export
-pub type ServoPreferences = crow::Preferences;
+pub type ServoPreferences = satellite::Preferences;
 
 const INVALID_PREFERENCE_NAME_MSG: &str = "Preference name must be a valid UTF8 string";
 
@@ -27,7 +27,7 @@ const INVALID_PREFERENCE_NAME_MSG: &str = "Preference name must be a valid UTF8 
 /// the default values.
 #[unsafe(no_mangle)]
 pub extern "C" fn servo_preferences_create() -> *mut ServoPreferences {
-    let preferences = Box::new(crow::Preferences::default());
+    let preferences = Box::new(satellite::Preferences::default());
     Box::into_raw(preferences)
 }
 

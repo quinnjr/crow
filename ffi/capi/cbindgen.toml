@@ -6,7 +6,7 @@ language = "C"
 
 [parse]
 parse_deps = true
-include = ["crow"]
+include = ["satellite"]
 
 [enum]
 rename_variants = "ScreamingSnakeCase"

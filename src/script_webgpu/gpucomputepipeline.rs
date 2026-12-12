@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
+use satellite_macros::{MallocSizeOf, dom_struct};
 
 use crate::base::generic_channel::GenericCallback;
 use crate::script_bindings::DomTypes;

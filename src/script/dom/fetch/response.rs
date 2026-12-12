@@ -6,9 +6,9 @@ use std::cell::Cell;
 use std::str::FromStr;
 
 use bytes::Bytes;
-use crow_macros::dom_struct;
 use http::header::HeaderMap as HyperHeaders;
 use js::rust::{HandleObject, HandleValue};
+use satellite_macros::dom_struct;
 use url::Position;
 
 use crate::hyper_serde::Serde;

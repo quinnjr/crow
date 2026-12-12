@@ -27,14 +27,14 @@ Options:
 
 is_self_contained() {
     local crate
-    for crate in "${CROW_SELF_CONTAINED_TESTS[@]}"; do
+    for crate in "${SATELLITE_SELF_CONTAINED_TESTS[@]}"; do
         [[ "$crate" == "$1" ]] && return 0
     done
     return 1
 }
 
-crow_parse_args "$@"
-crow_setup_env
+satellite_parse_args "$@"
+satellite_setup_env
 
 mode="nextest"
 nextest_profile=""
@@ -43,14 +43,14 @@ no_run=0
 requested=()
 rest=()
 
-set -- ${CROW_CARGO_ARGS[@]+"${CROW_CARGO_ARGS[@]}"}
+set -- ${SATELLITE_CARGO_ARGS[@]+"${SATELLITE_CARGO_ARGS[@]}"}
 while (($# > 0)); do
     case "$1" in
         --doc) mode="doc" ;;
         --bench) mode="bench" ;;
         --nocapture) nocapture=1 ;;
         --nextest-profile)
-            (($# >= 2)) || crow_die "--nextest-profile needs a profile name"
+            (($# >= 2)) || satellite_die "--nextest-profile needs a profile name"
             nextest_profile="$2"
             shift
             ;;
@@ -84,10 +84,10 @@ if ((${#requested[@]} > 0)); then
         fi
     done
 else
-    for directory in "$CROW_ROOT"/tests/unit/*/; do
+    for directory in "$SATELLITE_ROOT"/tests/unit/*/; do
         packages+=(-p "$(basename "$directory")_tests")
     done
-    for crate in "${CROW_SELF_CONTAINED_TESTS[@]}"; do
+    for crate in "${SATELLITE_SELF_CONTAINED_TESTS[@]}"; do
         packages+=(-p "$crate")
     done
 fi
@@ -98,27 +98,27 @@ case "$mode" in
         command+=(nextest run)
         # nextest's own --profile selects a nextest profile, so the cargo
         # profile has a different name there.
-        case "$CROW_PROFILE_NAME" in
+        case "$SATELLITE_PROFILE_NAME" in
             dev) ;;
             release) command+=(--release) ;;
-            *) command+=(--cargo-profile "$CROW_PROFILE_NAME") ;;
+            *) command+=(--cargo-profile "$SATELLITE_PROFILE_NAME") ;;
         esac
         if [[ -n "$nextest_profile" ]]; then
             command+=(--profile "$nextest_profile")
         fi
         ;;
-    doc) command+=(test --doc ${CROW_PROFILE_ARGS[@]+"${CROW_PROFILE_ARGS[@]}"}) ;;
-    bench) command+=(bench ${CROW_PROFILE_ARGS[@]+"${CROW_PROFILE_ARGS[@]}"}) ;;
+    doc) command+=(test --doc ${SATELLITE_PROFILE_ARGS[@]+"${SATELLITE_PROFILE_ARGS[@]}"}) ;;
+    bench) command+=(bench ${SATELLITE_PROFILE_ARGS[@]+"${SATELLITE_PROFILE_ARGS[@]}"}) ;;
 esac
 
 command+=("${packages[@]}")
-# Features can only be given for the `crow` crate, as crow/<feature>. When it is
+# Features can only be given for the `satellite` crate, as satellite/<feature>. When it is
 # tested, it gets the engine features, as in a build. Otherwise only the
 # caller's features are passed on.
-if ((${#requested[@]} == 0)) || crow_has_crow "${requested[@]}"; then
-    command+=(--features "${CROW_ENGINE_FEATURES[*]/#/crow/}")
-elif ((${#CROW_EXTRA_FEATURES[@]} > 0)); then
-    command+=(--features "${CROW_EXTRA_FEATURES[*]}")
+if ((${#requested[@]} == 0)) || satellite_has_satellite "${requested[@]}"; then
+    command+=(--features "${SATELLITE_ENGINE_FEATURES[*]/#/satellite/}")
+elif ((${#SATELLITE_EXTRA_FEATURES[@]} > 0)); then
+    command+=(--features "${SATELLITE_EXTRA_FEATURES[*]}")
 fi
 if ((no_run == 0)); then
     command+=(--no-fail-fast)
@@ -131,5 +131,5 @@ if ((nocapture == 1)) && [[ "$mode" != "nextest" ]]; then
     command+=(-- --nocapture)
 fi
 
-cd "$CROW_ROOT"
-crow_run "${command[@]}"
+cd "$SATELLITE_ROOT"
+satellite_run "${command[@]}"

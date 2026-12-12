@@ -1,6 +1,6 @@
 # Security Policy
 
-This policy covers [quinnjr/crow](https://github.com/quinnjr/crow), a fork of
+This policy covers [quinnjr/satellite](https://github.com/quinnjr/satellite), a fork of
 [Servo](https://github.com/servo/servo).
 
 ## Reporting a vulnerability
@@ -10,7 +10,7 @@ discussions.**
 
 Report them privately through GitHub's private vulnerability reporting:
 
-- [Report a vulnerability](https://github.com/quinnjr/crow/security/advisories/new)
+- [Report a vulnerability](https://github.com/quinnjr/satellite/security/advisories/new)
 
 Include as much of the following as you can:
 

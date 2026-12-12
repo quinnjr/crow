@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! The `js` crate that Crow's DOM is written against, with no engine behind it.
+//! The `js` crate that Satellite's DOM is written against, with no engine behind it.
 //!
 //! This is a spike: SpiderMonkey (`mozjs`) is gone, and every function that
 //! used to call into it is a `todo!()` named after the JSAPI entry point. What
@@ -61,11 +61,11 @@ pub use crate::consts::*;
 pub use crate::sys::jsval::{JS_ARGV, JS_CALLEE};
 pub use crate::sys::{glue, jsid, jsval};
 
-/// The Spacey engine and its Crow integration layer.
+/// The Spacey engine and its Satellite integration layer.
 pub mod spacey {
     pub use spacey_crow as engine;
     pub use spacey_crow::bindings::*;
 
-    /// The name Crow reports for this engine in logs and diagnostics.
+    /// The name Satellite reports for this engine in logs and diagnostics.
     pub const ENGINE_NAME: &str = "Spacey";
 }

@@ -4,10 +4,10 @@
 
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLOutputElementBinding::HTMLOutputElementMethods;
 use crate::script::dom::bindings::inheritance::Castable;

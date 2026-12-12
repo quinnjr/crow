@@ -7,7 +7,7 @@ use std::cell::{Ref, RefCell};
 use std::net::IpAddr;
 use std::rc::Rc;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use url::{Host, Origin, Url};
 use uuid::Uuid;

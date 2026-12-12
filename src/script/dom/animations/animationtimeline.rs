@@ -4,7 +4,7 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
+use satellite_macros::dom_struct;
 use time::Duration;
 
 use crate::script::dom::bindings::codegen::Bindings::AnimationTimelineBinding::AnimationTimelineMethods;

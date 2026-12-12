@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI coding agents working in the Crow repository.
+Guidance for AI coding agents working in the Satellite repository.
 
 > **Project policy:** Servo's contribution guidelines in the
 > [Servo Book](https://book.servo.org/contributing/getting-started) restrict
@@ -10,18 +10,18 @@ Guidance for AI coding agents working in the Crow repository.
 
 ## Overview
 
-Crow is a web browser engine written in Rust, forked from
+Satellite is a web browser engine written in Rust, forked from
 [Servo](https://github.com/servo/servo). This fork builds it as a
-library only: the whole engine is one crate, `crow` in `src/servo`. Each crate
+library only: the whole engine is one crate, `satellite` in `src/servo`. Each crate
 that upstream splits the engine into is a module of it, named after the crate
-without its `servo_` prefix (`crow::script`, `crow::net`, `crow::url`, ...) and
+without its `servo_` prefix (`satellite::script`, `satellite::net`, `satellite::url`, ...) and
 mounted with `#[path]` from its directory under `src/`. The procedural macros
-are a package of their own, `crow-macros` in `src/macros`, because a proc macro
+are a package of their own, `satellite-macros` in `src/macros`, because a proc macro
 must be a crate of its own, and so are the browser extension support in
-`src/extensions` (`crow-extensions`) and the C API in `ffi/capi` (`crow-capi`). The `Servo` Rust types keep their upstream names.
+`src/extensions` (`satellite-extensions`) and the C API in `ffi/capi` (`satellite-capi`). The `Servo` Rust types keep their upstream names.
 **servoshell, the
 browser application, has been removed**, so there is no way to run the Web
-Platform Tests. `crow-chrome` in `chrome/` is an experimental egui browser
+Platform Tests. `satellite-chrome` in `chrome/` is an experimental egui browser
 window for Windows, macOS and Linux. Most documentation lives in the
 [Servo Book](https://book.servo.org); the files in `docs/` mostly redirect there.
 
@@ -29,7 +29,7 @@ window for Windows, macOS and Linux. Most documentation lives in the
 
 | Path | Contents |
 |------|----------|
-| `src/` | The engine's modules, one directory per crate of upstream Servo, all compiled into the `crow` crate. Upstream Servo calls this directory `components/`. |
+| `src/` | The engine's modules, one directory per crate of upstream Servo, all compiled into the `satellite` crate. Upstream Servo calls this directory `components/`. |
 | `src/script/` | DOM implementation, JS integration, event loop (`dom/` holds the DOM interfaces) |
 | `src/script_bindings/` | WebIDL bindings, codegen, and `webidls/*.webidl` |
 | `src/layout/` | Layout engine |
@@ -37,11 +37,11 @@ window for Windows, macOS and Linux. Most documentation lives in the
 | `src/net/` | Networking, fetch, caching, cookies |
 | `src/paint/`, `canvas/`, `webgl/`, `webgpu/` | Rendering and graphics |
 | `src/shared/` | Shared types and traits used across components |
-| `src/servo/` | The `crow` crate: its `lib.rs` mounts every engine module, and holds the embedding API (upstream `libservo`) |
-| `src/macros/` | `crow-macros`: the procedural macros (`#[dom_struct]`, `#[derive(JSTraceable)]`, `#[derive(MallocSizeOf)]`, the tracing attributes, ...) |
-| `src/js/` | `crow-js`: the JSAPI-shaped interface the DOM is written against, linked as `js`. There is no engine behind it. Every engine entry point in `sys/` is a `todo!()`, so any page load panics |
+| `src/servo/` | The `satellite` crate: its `lib.rs` mounts every engine module, and holds the embedding API (upstream `libservo`) |
+| `src/macros/` | `satellite-macros`: the procedural macros (`#[dom_struct]`, `#[derive(JSTraceable)]`, `#[derive(MallocSizeOf)]`, the tracing attributes, ...) |
+| `src/js/` | `satellite-js`: the JSAPI-shaped interface the DOM is written against, linked as `js`. There is no engine behind it. Every engine entry point in `sys/` is a `todo!()`, so any page load panics |
 | `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. `src/js` links its `spacey-crow` crate. Make changes in the Spacey repository, not here. |
-| `chrome/` | `crow-chrome`, an experimental egui browser window around the `crow` crate. Build it with `scripts/build.sh -p crow-chrome` |
+| `chrome/` | `satellite-chrome`, an experimental egui browser window around the `satellite` crate. Build it with `scripts/build.sh -p satellite-chrome` |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
 | `support/` | Platform packaging, `crown` (custom lint plugin), `git-hooks` (installs `.cargo-husky/hooks` with cargo-husky) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |
@@ -52,21 +52,21 @@ window for Windows, macOS and Linux. Most documentation lives in the
 ## Building and running
 
 Use the scripts in `scripts/` rather than invoking `cargo` directly. They pass
-the manifest path of the `crow` crate and the feature set it is built with.
+the manifest path of the `satellite` crate and the feature set it is built with.
 The toolchain is pinned in `rust-toolchain.toml`.
 
 ```sh
 scripts/bootstrap.sh           # install system dependencies (first time)
-scripts/build.sh --dev         # debug build of the `crow` library (-d)
+scripts/build.sh --dev         # debug build of the `satellite` library (-d)
 scripts/build.sh --release     # optimized build (-r)
 scripts/check.sh               # fast type check without producing build artifacts
-scripts/bench.sh               # Criterion benchmarks of the `crow` crate
+scripts/bench.sh               # Criterion benchmarks of the `satellite` crate
 ```
 
 Other build profiles: `--profile checked-release`, `production`, `profiling`.
 A full build is slow, so prefer `scripts/check.sh` for quick iteration and
 build only what you need. Arguments the scripts don't know go to cargo, and
-`CROW_DRY_RUN=1` prints the cargo command instead of running it.
+`SATELLITE_DRY_RUN=1` prints the cargo command instead of running it.
 
 The scripts are bash, for Linux, macOS, and WSL. Each one has a PowerShell
 version with the same name and flags (`scripts\build.ps1` and so on) for
@@ -80,7 +80,7 @@ WebIDL bindings generator in `src/script_bindings/codegen` and Stylo's
 build script both run it.
 
 There is no script to package a browser or run the Web Platform Tests.
-`crow-chrome` opens a window, so it can't be used to check a change here. Don't
+`satellite-chrome` opens a window, so it can't be used to check a change here. Don't
 try to launch it. Verify with
 `scripts/check.sh`, unit tests, and the embedding tests in
 `src/servo/tests`.
@@ -113,7 +113,7 @@ scripts/fuzz.sh smoke                  # fuzz every target for 60 seconds
 
 ### Benchmarks
 
-The `crow` crate has [Criterion](https://docs.rs/criterion) benchmarks in
+The `satellite` crate has [Criterion](https://docs.rs/criterion) benchmarks in
 `src/servo/benches` that drive the whole engine headless: `page_load`,
 `javascript`, `layout`, and `paint`. Run them with `scripts/bench.sh`. See
 `docs/benchmarking.md` for baselines and filters. To check that they still
@@ -135,7 +135,7 @@ scripts/lint.sh     # checks formatting, then runs clippy
 
 The git hooks in `.cargo-husky/hooks` check formatting on commit, the commit
 message (sign-off and commitlint) and `scripts/check.sh` on push. They are
-installed by `cargo test -p crow-git-hooks` in the main checkout (see
+installed by `cargo test -p satellite-git-hooks` in the main checkout (see
 CONTRIBUTING.md, "Git hooks"). Don't bypass a failing hook with `--no-verify`;
 fix what it reports.
 
@@ -189,10 +189,10 @@ exclusively. Do not use any other branching model.
   into both `main` and `develop`, then tag the hotfix.
 
 Pull requests for `feature/*` and `bugfix/*` branches target `develop` on
-`quinnjr/crow`. Only `release/*` and `hotfix/*` branches merge into `main`.
+`quinnjr/satellite`. Only `release/*` and `hotfix/*` branches merge into `main`.
 To sync with `servo/servo`, fetch `upstream` and port its changes into
 `develop` on a feature branch. They no longer merge on their own: upstream's
-crates are modules of `crow` here, so their paths (`servo_url::ServoUrl`,
+crates are modules of `satellite` here, so their paths (`servo_url::ServoUrl`,
 `crate::dom::...`) become `crate::url::ServoUrl` and
 `crate::script::dom::...`. Never push it straight to `main`.
 
@@ -238,11 +238,11 @@ uncommitted changes with yours.
 
 ## Commits and pull requests
 
-- **Upstream for this checkout is `quinnjr/crow`.** Push branches and open
-  pull requests only against `quinnjr/crow`. **Never** push to or open pull
+- **Upstream for this checkout is `quinnjr/satellite`.** Push branches and open
+  pull requests only against `quinnjr/satellite`. **Never** push to or open pull
   requests against `servo/servo`. When using `gh`, pass
-  `--repo quinnjr/crow` explicitly.
-- Git remotes: `origin` is `quinnjr/crow` (push here). The remote named
+  `--repo quinnjr/satellite` explicitly.
+- Git remotes: `origin` is `quinnjr/satellite` (push here). The remote named
   `upstream` points to `servo/servo` and is **fetch-only**: you may fetch or
   rebase from it, but never `git push upstream`. Its push URL is set to
   `DISABLED` on purpose. Do not change it.

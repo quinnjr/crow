@@ -3,9 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use criterion::*;
-use crow::pixels::Multiply;
 use rand::rngs::SmallRng;
 use rand::{RngExt, SeedableRng};
+use satellite::pixels::Multiply;
 
 const PIXELS: usize = 1_000_000;
 
@@ -44,7 +44,7 @@ fn bench(c: &mut Criterion) {
         group.bench_function(*name, |b| {
             b.iter_batched_ref(
                 || data.clone(),
-                |data| crow::pixels::unmultiply_inplace::<false>(data),
+                |data| satellite::pixels::unmultiply_inplace::<false>(data),
                 BatchSize::LargeInput,
             )
         });
@@ -56,7 +56,9 @@ fn bench(c: &mut Criterion) {
         group.bench_function(*name, |b| {
             b.iter_batched_ref(
                 || data.clone(),
-                |data| crow::pixels::transform_inplace(data, Multiply::UnMultiply, false, false),
+                |data| {
+                    satellite::pixels::transform_inplace(data, Multiply::UnMultiply, false, false)
+                },
                 BatchSize::LargeInput,
             )
         });

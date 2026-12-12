@@ -5,13 +5,13 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 [package]
-name = "crow-js"
+name = "satellite-js"
 version = "0.1.0"
 # The bindings are written for edition 2021.
 edition = "2021"
 license = "MPL-2.0"
 publish = false
-description = "The JavaScript engine interface of Crow's DOM"
+description = "The JavaScript engine interface of Satellite's DOM"
 
 [lib]
 name = "js"

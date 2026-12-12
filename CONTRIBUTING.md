@@ -1,16 +1,16 @@
-# Contributing to Crow
+# Contributing to Satellite
 
-Crow, developed in [quinnjr/crow](https://github.com/quinnjr/crow), is a
+Satellite, developed in [quinnjr/satellite](https://github.com/quinnjr/satellite), is a
 **fork** of [Servo](https://github.com/servo/servo), a web
 browser engine written in Rust. It is developed separately from the Servo
-project and isn't affiliated with or endorsed by it. Crow is an AI-assisted
+project and isn't affiliated with or endorsed by it. Satellite is an AI-assisted
 fork: much of its code is written with AI coding agents (see
 [AI-assisted contributions](#ai-assisted-contributions)).
 
 ## Where contributions go
 
 - Open issues and pull requests **only** on
-  [quinnjr/crow](https://github.com/quinnjr/crow).
+  [quinnjr/satellite](https://github.com/quinnjr/satellite).
 - **Do not** open issues or pull requests on `servo/servo` for work done in this
   fork. Upstream has its own process and policies. See the
   [Servo Book](https://book.servo.org/contributing/getting-started) if you
@@ -21,13 +21,13 @@ fork: much of its code is written with AI coding agents (see
 ## Getting set up
 
 ```sh
-git clone --recurse-submodules https://github.com/quinnjr/crow.git
-cd crow
+git clone --recurse-submodules https://github.com/quinnjr/satellite.git
+cd satellite
 git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
 git flow init -d                               # main / develop, default prefixes
 scripts/bootstrap.sh
-cargo test -p crow-git-hooks                   # installs the git hooks
+cargo test -p satellite-git-hooks                   # installs the git hooks
 ```
 
 Leave this main checkout on `develop` and don't edit files in it. All work
@@ -92,7 +92,7 @@ are in.
 scripts/build.sh --dev
 # ...edit, test, commit...
 git push -u origin feature/my-change
-# open a PR against develop on quinnjr/crow
+# open a PR against develop on quinnjr/satellite
 ```
 
 Each worktree has its own `target/` directory, so the first build in a new
@@ -151,16 +151,16 @@ Install them from the main checkout, which holds the `.git` directory every
 worktree shares, so one install covers all of them:
 
 ```sh
-cargo test -p crow-git-hooks
+cargo test -p satellite-git-hooks
 ```
 
-`crow-git-hooks` (`support/git-hooks`) is an empty crate that depends on
+`satellite-git-hooks` (`support/git-hooks`) is an empty crate that depends on
 cargo-husky, so this builds almost nothing. Running it in a worktree only
 prints a cargo-husky warning: cargo-husky does not follow a worktree's `.git`
 file. cargo-husky copies the hooks once, when its build script runs, so after
 the files in `.cargo-husky/hooks` change, reinstall from an up-to-date main
 checkout with
-`cargo clean -p cargo-husky && cargo test -p crow-git-hooks`.
+`cargo clean -p cargo-husky && cargo test -p satellite-git-hooks`.
 
 Skip the hooks for one command with `--no-verify`.
 
@@ -177,7 +177,7 @@ take the same flags. If you change a script, change both versions, and run
 `bash scripts/tests/run.sh` and `pwsh scripts/tests/run.ps1`.
 
 - This fork builds the engine as a library. servoshell has been removed, so the
-  Web Platform Tests can't be run here. `crow-chrome` in `chrome/` is an
+  Web Platform Tests can't be run here. `satellite-chrome` in `chrome/` is an
   experimental egui browser window for trying the engine by hand.
 - Don't edit `tests/wpt/tests/`. It mirrors upstream WPT. Put fork-specific
   tests in `tests/wpt/mozilla/tests/`.
@@ -197,7 +197,7 @@ git worktree add -b feature/sync-upstream-YYYY-MM-DD \
 cd .worktrees/sync-upstream-YYYY-MM-DD
 git merge upstream/main          # resolve conflicts, build, test
 git push -u origin feature/sync-upstream-YYYY-MM-DD
-# open a PR against develop on quinnjr/crow
+# open a PR against develop on quinnjr/satellite
 ```
 
 Upstream keeps the engine crates in `components/`. This fork keeps them in
@@ -217,7 +217,7 @@ understanding every change in it.
   [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made.
 - This fork follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security issues in this fork privately through
-  [GitHub security advisories](https://github.com/quinnjr/crow/security/advisories/new).
+  [GitHub security advisories](https://github.com/quinnjr/satellite/security/advisories/new).
   Don't file public issues for them.
 
 ## License

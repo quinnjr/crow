@@ -7,11 +7,11 @@
 //! SPIKE: tests for running an LLM in a child process.
 //!
 //! This binary is its own child: `LlmProcess::spawn` re-runs it with
-//! `--llm-process <token>`. Set `CROW_LLM_TEST_MODEL` to a small GGUF model to
-//! also run a real generation, and `CROW_LLM_TEST_BACKEND` to require the
+//! `--llm-process <token>`. Set `SATELLITE_LLM_TEST_MODEL` to a small GGUF model to
+//! also run a real generation, and `SATELLITE_LLM_TEST_BACKEND` to require the
 //! backend it runs on.
 
-use crow::{LLM_PROCESS_FLAG, LlmConfig, LlmEvent, LlmLoadError, LlmProcess, run_llm_process};
+use satellite::{LLM_PROCESS_FLAG, LlmConfig, LlmEvent, LlmLoadError, LlmProcess, run_llm_process};
 
 /// The child starts and talks to the parent, and reports a model that can't
 /// be loaded instead of crashing.
@@ -32,8 +32,8 @@ fn test_llm_process_reports_missing_model() -> Result<(), String> {
 }
 
 fn test_llm_process_generates() -> Result<(), String> {
-    let Ok(model) = std::env::var("CROW_LLM_TEST_MODEL") else {
-        println!("CROW_LLM_TEST_MODEL not set; skipping generation");
+    let Ok(model) = std::env::var("SATELLITE_LLM_TEST_MODEL") else {
+        println!("SATELLITE_LLM_TEST_MODEL not set; skipping generation");
         return Ok(());
     };
     let mut config = LlmConfig::new(model);
@@ -44,8 +44,8 @@ fn test_llm_process_generates() -> Result<(), String> {
         .wait_until_ready()
         .map_err(|error| error.to_string())?;
     println!("LLM process running on: {backend}");
-    // Set CROW_LLM_TEST_BACKEND (for example to `cuda`) to require a backend.
-    if let Ok(expected) = std::env::var("CROW_LLM_TEST_BACKEND") &&
+    // Set SATELLITE_LLM_TEST_BACKEND (for example to `cuda`) to require a backend.
+    if let Ok(expected) = std::env::var("SATELLITE_LLM_TEST_BACKEND") &&
         backend != expected
     {
         return Err(format!("expected the {expected} backend, got {backend}"));

@@ -4,11 +4,11 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue, MutableHandleValue};
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel;
 use crate::base::id::PipelineId;

@@ -12,8 +12,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use crow_macros::MallocSizeOf;
 use gstreamer_gl::prelude::*;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_gstreamer_render::Render;
 use crate::media_player::PlayerError;

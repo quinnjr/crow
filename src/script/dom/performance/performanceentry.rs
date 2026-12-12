@@ -4,9 +4,9 @@
 
 use std::cell::RefCell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::Trace;
+use satellite_macros::dom_struct;
 use strum::VariantArray;
 use time::Duration;
 

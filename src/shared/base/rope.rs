@@ -5,8 +5,8 @@
 use std::iter::once;
 use std::ops::Range;
 
-use crow_macros::MallocSizeOf;
 use rayon::iter::Either;
+use satellite_macros::MallocSizeOf;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::base::text::{AssumeUnder4GB, Utf8CodeUnits, Utf16CodeUnits, Utf32CodeUnits};

@@ -7,8 +7,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
 use euclid::{Point2D, Rect, SideOffsets2D, Size2D};
+use satellite_macros::MallocSizeOf;
 use style::Zero;
 use style::color::AbsoluteColor;
 use style::computed_values::overflow_x::T as ComputedOverflow;

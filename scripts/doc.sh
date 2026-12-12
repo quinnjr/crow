@@ -5,7 +5,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Builds the API documentation for the `crow` crate and its dependencies.
+# Builds the API documentation for the `satellite` crate and its dependencies.
 
 set -euo pipefail
 
@@ -16,17 +16,17 @@ USAGE="Usage: scripts/doc.sh [options] [cargo arguments]
 
 Build the API documentation with \`cargo doc\` into target/doc."
 
-crow_parse_args "$@"
-crow_setup_env
+satellite_parse_args "$@"
+satellite_setup_env
 
 # Documentation errors in one crate shouldn't stop the others from being
 # documented, at the cost of hiding documentation problems.
-RUSTC=rustc crow_cargo doc --lib --keep-going
+RUSTC=rustc satellite_cargo doc --lib --keep-going
 
-if [[ "${CROW_DRY_RUN:-0}" != "1" ]]; then
-    docs="${CARGO_TARGET_DIR:-$CROW_ROOT/target}/doc"
+if [[ "${SATELLITE_DRY_RUN:-0}" != "1" ]]; then
+    docs="${CARGO_TARGET_DIR:-$SATELLITE_ROOT/target}/doc"
     mkdir -p "$docs"
     # Copy the directory's contents, including `.nojekyll`, which a `*` glob
     # would miss.
-    cp -R "$CROW_ROOT/etc/doc.servo.org/." "$docs/"
+    cp -R "$SATELLITE_ROOT/etc/doc.servo.org/." "$docs/"
 fi

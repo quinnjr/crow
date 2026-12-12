@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::iter::once;
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
 

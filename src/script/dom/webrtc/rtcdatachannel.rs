@@ -5,7 +5,6 @@
 use std::cell::Cell;
 use std::ptr;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::JSObject;
@@ -13,6 +12,7 @@ use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
+use satellite_macros::dom_struct;
 
 use crate::constellation_traits::BlobImpl;
 use crate::media::webrtc::{

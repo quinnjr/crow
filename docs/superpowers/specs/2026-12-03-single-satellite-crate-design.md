@@ -1,23 +1,23 @@
-# Merge the engine into a single `crow` crate
+# Merge the engine into a single `satellite` crate
 
-Date: 2026-12-03. Branch: `feature/single-crow-crate` (worktree `../servo-worktrees/single-crow-crate`).
+Date: 2026-12-03. Branch: `feature/single-satellite-crate` (worktree `../servo-worktrees/single-satellite-crate`).
 
 ## Intent
 
-Crow should not carry Servo branding in its packages. Today the engine is about
+Satellite should not carry Servo branding in its packages. Today the engine is about
 68 workspace packages: ~45 named `servo-*` (`servo-script`, `servo-url`,
-`servo-media-webrtc`, …) plus `crow` (`src/servo`), which is the embedding API.
+`servo-media-webrtc`, …) plus `satellite` (`src/servo`), which is the embedding API.
 Their library names (`servo_url`, `script`, `layout_api`, …) appear in `use`
 paths throughout the tree.
 
-The owner wants **one `crow` package**, with each former crate as a sub-module
-(`crow::script`, `crow::layout`, `crow::url`, …). This is the first step of a
+The owner wants **one `satellite` package**, with each former crate as a sub-module
+(`satellite::script`, `satellite::layout`, `satellite::url`, …). This is the first step of a
 longer security-hardening effort whose next stage is replacing SpiderMonkey with
 the Spacey engine; this project does not touch the JS engine.
 
 ## Goals
 
-- One library package, `crow`, holds all engine code that is a regular library
+- One library package, `satellite`, holds all engine code that is a regular library
   crate today. Each former crate becomes a module named after its function,
   without a `servo` prefix.
 - No workspace package or library name contains `servo`.
@@ -25,7 +25,7 @@ the Spacey engine; this project does not touch the JS engine.
   `scripts/test-unit.sh`, `bash scripts/tests/run.sh`, `pwsh scripts/tests/run.ps1`
   and the embedding tests in `src/servo/tests` all pass, with the same feature
   sets they use today.
-- The embedding API seen by embedders (`crow::Servo`, `crow::WebView`, …) keeps
+- The embedding API seen by embedders (`satellite::Servo`, `satellite::WebView`, …) keeps
   its current paths.
 - `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `docs/` and `CHANGELOG.md` describe
   the new layout.
@@ -44,7 +44,7 @@ the Spacey engine; this project does not touch the JS engine.
 ## Anti-goals
 
 - A tree that compiles only with a feature combination different from today's.
-  Every feature of today's `crow` crate keeps its name and its effect.
+  Every feature of today's `satellite` crate keeps its name and its effect.
 - Hiding breakage with blanket `#![allow(...)]` at the crate root. Lint
   attributes that existed per crate (for example `#![deny(unsafe_code)]` in `net`
   and several `shared/*` crates, the `crown` attributes in `script`) move onto the
@@ -58,9 +58,9 @@ the Spacey engine; this project does not touch the JS engine.
   `servo-config-macro`, `servo-deny-public-fields`, `servo-dom-struct`,
   `servo-jstraceable-derive`, `servo-tracing`, `servo-media-derive`. They emit
   paths such as `::js::conversions::…`; any emitted path that names a merged crate
-  must be rewritten to `::crow::<module>::…` (or `crate::…` where the macro is
-  only used inside `crow`).
-- **Eight build scripts** must become one `build.rs` for `crow`:
+  must be rewritten to `::satellite::<module>::…` (or `crate::…` where the macro is
+  only used inside `satellite`).
+- **Eight build scripts** must become one `build.rs` for `satellite`:
   `allocator`, `devtools`, `script` (57 lines), `script_bindings` (138 lines, runs
   the Python WebIDL codegen), `script_webcrypto`, `script_webgpu`,
   `shared/embedder`, `media/backends/ohos`. Generated files go to distinct
@@ -70,19 +70,19 @@ the Spacey engine; this project does not touch the JS engine.
   `super::` at a former crate root needs rewriting.
 - **`#[macro_export]` macros** (about 14, in `config`, `malloc_size_of`,
   `media/audio`, `script`, `script_bindings`, `shared/canvas`, `shared/embedder`,
-  `shared/profile`, `webxr/openxr`) all land at the `crow` root and may collide.
+  `shared/profile`, `webxr/openxr`) all land at the `satellite` root and may collide.
 - **Crate-level attributes** (`#![feature(register_tool)]`,
   `#![register_tool(crown)]`, `#![recursion_limit]`) can only be set at the
-  `crow` root.
+  `satellite` root.
 - **Features**: each sub-crate's features (`net/aws-lc-rs`, `fonts/harfrust`,
-  `script/brotli-compression-stream`, …) become `crow` features or `cfg`s.
+  `script/brotli-compression-stream`, …) become `satellite` features or `cfg`s.
   Optional crates (`bluetooth`, `webgpu`, `webxr`, `media` backends,
   `default-resources`) become `#[cfg(feature = "…")]` modules.
 - **Platform crates** (`media-gstreamer-render-android`, `-render-unix`,
   `media-ohos`, platform font backends) become `#[cfg(target_os = …)]` modules
-  with target-specific dependencies in `crow`'s `Cargo.toml`.
+  with target-specific dependencies in `satellite`'s `Cargo.toml`.
 - **Other workspace members that depend on the engine crates** build against
-  `crow` afterwards: `tests/unit/*` (`malloc_size_of`, `profile`, `script`,
+  `satellite` afterwards: `tests/unit/*` (`malloc_size_of`, `profile`, `script`,
   `style`), `ffi/capi`, `tests/capi`, `src/media/examples`. `servo-xpath` cannot
   stay outside: `script` depends on it, so it must be merged.
 - **Two module names collide with external crates** (`url`, `tracing`); see
@@ -101,68 +101,68 @@ the Spacey engine; this project does not touch the JS engine.
 
 ## Approaches considered
 
-1. **Rename packages to `crow-*`, keep separate crates.** Mechanical, scriptable,
+1. **Rename packages to `satellite-*`, keep separate crates.** Mechanical, scriptable,
    re-runnable after upstream merges, no compile-time cost. Not chosen: the owner
    wants one package.
 2. **Rename packages but keep old library names via `package =` aliases.** Small
    diff. Not chosen: the owner wants the module names changed too.
-3. **One `crow` package with sub-modules (chosen).** What the owner asked for.
+3. **One `satellite` package with sub-modules (chosen).** What the owner asked for.
    Done as a scripted move plus hand fixes, landed in stages so the tree builds
    after each stage.
 
 ## Decisions
 
-- **Module names are flat at the `crow` root**: the crate's current extern name
+- **Module names are flat at the `satellite` root**: the crate's current extern name
   (the dependency key other crates use) with any `servo_` prefix removed:
-  `servo_url` → `crow::url`, `net_traits` → `crow::net_traits`,
-  `servo_media` → `crow::media`, `servo_media_audio` → `crow::media_audio`.
-  Exceptions: `media` (package `servo-media-thread`) → `crow::media_thread`;
-  `fonts`/`servo_fonts` (one package, two keys) → `crow::fonts`.
-  Inside `crow`'s root `lib.rs`, the external `url` and `tracing` crates are
+  `servo_url` → `satellite::url`, `net_traits` → `satellite::net_traits`,
+  `servo_media` → `satellite::media`, `servo_media_audio` → `satellite::media_audio`.
+  Exceptions: `media` (package `servo-media-thread`) → `satellite::media_thread`;
+  `fonts`/`servo_fonts` (one package, two keys) → `satellite::fonts`.
+  Inside `satellite`'s root `lib.rs`, the external `url` and `tracing` crates are
   written `::url` and `::tracing` to stay unambiguous. *(My call, replacing the
-  nested `crow::net::traits` idea: flat names make every rewrite a one-to-one
+  nested `satellite::net::traits` idea: flat names make every rewrite a one-to-one
   path substitution and avoid collisions with existing sub-modules.)*
 - **Every engine library crate is merged**, including `servo-xpath`, `servo-svg`,
   `servo-webvtt`, `servo-webdriver-server`, the media backends and
   `servo-default-resources`. Optional and platform crates become modules gated by
   the same `cfg` that gates the dependency today.
-- **The six proc-macro crates merge into one package, `crow-macros`** (lib
-  `crow_macros`, directory `src/macros`). `#[servo_tracing::instrument]` becomes
-  `#[crow_macros::instrument]`, and so on. *(My call.)*
+- **The six proc-macro crates merge into one package, `satellite-macros`** (lib
+  `satellite_macros`, directory `src/macros`). `#[servo_tracing::instrument]` becomes
+  `#[satellite_macros::instrument]`, and so on. *(My call.)*
 - **Visibility:** each former crate is `#[doc(hidden)] pub mod`. This keeps the
   code compiling without a `dead_code` storm, keeps `tests/unit/*` and doc tests
   able to reach internals, and keeps them out of the documented API.
   *(My call.)*
 - **Embedding API paths:** everything embedders import today stays at its
-  `crow::…` path, except re-exports whose name contains `servo`:
-  `crow::servo_tracing` → `crow::tracing_macros` (re-export of `crow_macros`).
+  `satellite::…` path, except re-exports whose name contains `servo`:
+  `satellite::servo_tracing` → `satellite::tracing_macros` (re-export of `satellite_macros`).
   The `pub use embedder_traits::*` root glob stays; a check (plan task) proves
   that no new root module shadows a glob-imported name.
-- **C API:** package `servo-capi` → `crow-capi`, library `servo_capi` →
-  `crow_capi`, installed header directory `servo/` → `crow/`;
-  `servo-capi-tests` → `crow-capi-tests`. It stays a separate package (it builds
+- **C API:** package `servo-capi` → `satellite-capi`, library `servo_capi` →
+  `satellite_capi`, installed header directory `servo/` → `satellite/`;
+  `servo-capi-tests` → `satellite-capi-tests`. It stays a separate package (it builds
   a `cdylib`). *(Owner's decision.)*
-- **Other packages:** `servo-media-examples` → `crow-media-examples` (stays a
+- **Other packages:** `servo-media-examples` → `satellite-media-examples` (stays a
   separate binary package). The `tests/unit/*_tests` packages keep their names
-  and depend on `crow`.
+  and depend on `satellite`.
 - **Order of work: top-down** through the dependency graph — `layout`, `script`
   and `constellation` first, leaf crates (`config`, `malloc_size_of`, …) last —
-  so that every stage leaves `crow` depending only on crates not yet merged and
+  so that every stage leaves `satellite` depending only on crates not yet merged and
   `scripts/check.sh` passes after each stage. The whole project merges to
   `develop` as one PR. *(Corrected from bottom-up, which creates a cycle.)*
-- **Scripts:** `scripts/lib/unit-test-crates.txt` lists `crow` and `crow-macros`;
-  `test-unit.sh -p` accepts `crow`, `crow-macros` and the `*_tests` packages.
+- **Scripts:** `scripts/lib/unit-test-crates.txt` lists `satellite` and `satellite-macros`;
+  `test-unit.sh -p` accepts `satellite`, `satellite-macros` and the `*_tests` packages.
   Tests for one former crate are selected with a nextest filter
   (`scripts/test-unit.sh -- 'net::'`). Both script suites' expectations are
   rewritten to the new package names, in bash and PowerShell. *(My call.)*
 - **Platforms:** the work must pass the existing CI — Linux x86-64, Linux arm64,
   macOS, and the lint workflow — before it merges. *(Owner's decision.)* There is
   no Windows CI; the `[profile.dev.package.servo-script] codegen-units = 16`
-  workaround moves to `[profile.dev.package.crow]` and Windows is best-effort.
+  workaround moves to `[profile.dev.package.satellite]` and Windows is best-effort.
 - **Documentation:** `AGENTS.md` drops "the internal `servo-*` crates … keep their
   upstream names", its layout table describes modules, and it explains that
   upstream merges are manual ports; `CHANGELOG.md` gets a *Changed* entry under
-  Unreleased covering the module layout, `crow-macros`, and the C library rename.
+  Unreleased covering the module layout, `satellite-macros`, and the C library rename.
 
 ## Left to the builder
 

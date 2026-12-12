@@ -4187,7 +4187,7 @@ pub mod root {
         errorCallback: root::JSErrorCallback,
         userRef: *mut ::std::os::raw::c_void,
         errorNumber: ::std::os::raw::c_uint,
-        // Variadic in C++. Crow only ever passes the message.
+        // Variadic in C++. Satellite only ever passes the message.
         message: *const ::std::os::raw::c_char,
     ) {
         todo!("JS_ReportErrorNumberUTF8")

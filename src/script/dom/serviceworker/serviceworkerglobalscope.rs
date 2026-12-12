@@ -10,12 +10,12 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, after};
-use crow_macros::dom_struct;
 use js::context::{JSContext, RawJSContext};
 use js::jsapi::JS_AddInterruptCallback;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use rand::random;
+use satellite_macros::dom_struct;
 use style::thread_state::{self, ThreadState};
 
 use crate::base::generic_channel::{GenericReceiver, GenericSend, GenericSender, RoutedReceiver};
@@ -403,7 +403,7 @@ impl ServiceWorkerGlobalScope {
                 let resource_threads_sender = init.resource_threads.sender();
                 #[cfg(feature = "devtools")]
                 let devtools_enabled = init.to_devtools_sender.is_some();
-                // Crow: A service worker's own requests are partitioned by its own site.
+                // Satellite: A service worker's own requests are partitioned by its own site.
                 let own_site = Site::from_origin(&script_url.origin());
                 let service_worker_global_scope = ServiceWorkerGlobalScope::new(
                     init,

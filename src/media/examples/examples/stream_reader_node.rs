@@ -5,8 +5,8 @@
 use std::sync::Arc;
 use std::{thread, time};
 
-use crow::media::audio::audio_node::AudioNodeInit;
-use crow::media::{ClientContextId, ServoMedia};
+use satellite::media::audio::audio_node::AudioNodeInit;
+use satellite::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context =
@@ -29,7 +29,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<crow::media_auto::Backend>();
+    ServoMedia::init::<satellite::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

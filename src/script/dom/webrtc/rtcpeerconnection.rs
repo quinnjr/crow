@@ -5,11 +5,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 
 use crate::media::ServoMedia;
 use crate::media::streams::MediaStreamType;

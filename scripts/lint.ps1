@@ -20,32 +20,32 @@ if ($args.Count -gt 0 -and ($args[0] -eq '-h' -or $args[0] -eq '--help')) {
 
 $results = [ordered]@{ rustfmt = 'ok'; taplo = 'ok'; clippy = 'ok' }
 
-Push-Location $CrowRoot
+Push-Location $SatelliteRoot
 try {
-    Write-CrowMessage '==> rustfmt'
-    Invoke-CrowCommand 'cargo' (@('fmt', '--') + $CrowRustfmtArgs + @('--check'))
+    Write-SatelliteMessage '==> rustfmt'
+    Invoke-SatelliteCommand 'cargo' (@('fmt', '--') + $SatelliteRustfmtArgs + @('--check'))
     if ($LASTEXITCODE -ne 0) { $results.rustfmt = 'FAILED' }
 
-    Write-CrowMessage '==> taplo'
-    if ((Test-CrowCommand 'taplo') -or (Test-CrowDryRun)) {
-        Set-CrowEnv 'RUST_LOG' 'error'
-        Invoke-CrowCommand 'taplo' (@('fmt', '--check') + $CrowTomlGlobs)
+    Write-SatelliteMessage '==> taplo'
+    if ((Test-SatelliteCommand 'taplo') -or (Test-SatelliteDryRun)) {
+        Set-SatelliteEnv 'RUST_LOG' 'error'
+        Invoke-SatelliteCommand 'taplo' (@('fmt', '--check') + $SatelliteTomlGlobs)
         if ($LASTEXITCODE -ne 0) { $results.taplo = 'FAILED' }
-        Restore-CrowEnv
+        Restore-SatelliteEnv
     } else {
-        Write-CrowMessage 'taplo not found. Run scripts\bootstrap.ps1'
+        Write-SatelliteMessage 'taplo not found. Run scripts\bootstrap.ps1'
         $results.taplo = 'FAILED'
     }
 
-    Write-CrowMessage '==> clippy'
+    Write-SatelliteMessage '==> clippy'
     & (Join-Path $PSScriptRoot 'clippy.ps1') @args
     if ($LASTEXITCODE -ne 0) { $results.clippy = 'FAILED' }
 } finally {
-    Restore-CrowEnv
+    Restore-SatelliteEnv
     Pop-Location
 }
 
-Write-CrowMessage ''
-foreach ($step in $results.Keys) { Write-CrowMessage "$($step): $($results[$step])" }
+Write-SatelliteMessage ''
+foreach ($step in $results.Keys) { Write-SatelliteMessage "$($step): $($results[$step])" }
 if ($results.Values -contains 'FAILED') { exit 1 }
 exit 0
