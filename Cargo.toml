@@ -211,7 +211,7 @@ selectors = "0.43.0"
 serde = "1.0.229"
 serde_bytes = "0.11"
 serde_core = "1.0.229"
-serde_json = "1.0"
+serde_json = "1.0.157"
 serde_test = "1.0"
 serde_with = "3.25"
 servo_arc = "0.6.0"
@@ -288,7 +288,7 @@ x448 = { version = "=0.14.0-pre.12", features = ["static_secrets"] }
 xml = "1.4"
 xml5ever = "0.40"
 yuv = { version = "0.8.21", features = ["rayon"] }
-zbus = "5.19"
+zbus = "6.6"
 zeroize = "1.9"
 
 ############################################################################################

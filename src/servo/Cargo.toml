@@ -441,7 +441,9 @@ windows-native-keyring-store = { workspace = true }
 windows-sys = { workspace = true, features = ["Win32_System_Performance"] }
 
 # The cookie jar's key lives in the Secret Service; geoclue support also uses zbus.
+# The Secret Service client drives zbus with the futures executor.
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_env = "ohos"))))'.dependencies]
+futures = { workspace = true, features = ["executor"] }
 zbus = { workspace = true }
 
 # Used for the geoclue support on Linux

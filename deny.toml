@@ -15,18 +15,6 @@ feature-depth = 1
 # quickly, which could be abused by supply-chain attacks that yank old versions.
 yanked = "allow"
 ignore = [
-    # The crate `paste` is no longer maintained.
-    "RUSTSEC-2024-0436",
-    # The crate `unic-char-range` is unmaintained.
-    "RUSTSEC-2025-0075",
-    # The crate `unic-common` is unmaintained.
-    "RUSTSEC-2025-0080",
-    # The crate `unic-char-property` is unmaintained.
-    "RUSTSEC-2025-0081",
-    # The crate `unic-ucd-version` is unmaintained.
-    "RUSTSEC-2025-0098",
-    # The crate `unic-ucd-ident` is unmaintained.
-    "RUSTSEC-2025-0100",
     # The crate `bincode` is unmaintained. This crate is now pinned in Servo.
     # See the comment above `bincode` entry in Cargo.toml.
     "RUSTSEC-2025-0141",
@@ -34,17 +22,9 @@ ignore = [
     # This is a dependency of `skia-rs-text`.
     # We will need to wait for upstream actions.
     "RUSTSEC-2026-0192",
-    # The crate `zvariant` is unmaintained. Wait for `atspi-common` to start
-    # using `zbus`.
-    "RUSTSEC-2026-0370",
-    # The crate `zbus_names` is unmaintained. Wait for `atspi-common` to start
-    # using `zbus`.
-    "RUSTSEC-2026-0371",
-    # The crate `zvariant_derive` is unmaintained. Wait for `atspi-common` to start
-    # using `zbus`.
-    "RUSTSEC-2026-0372",
-    # The crate `cookie` 0.16 is used by `webdriver` 0.54.0,
-    # which still requires `cookie` 0.16 and has no patched version.
+    # `webdriver` 0.54.0 (the latest) still requires `cookie` 0.16. The
+    # advisory is in `PrivateJar`, which needs cookie's `private` feature, and
+    # nothing enables that feature for cookie 0.16, so the code is not built.
     "RUSTSEC-2026-0594",
 ]
 
@@ -130,11 +110,6 @@ skip = [
     "rand",
     "rand_core",
     "sha1",
-    # getrandom 0.3 and 0.4 use different r-efi versions
-    "r-efi",
-
-    # duplicated by blurz/blurmock
-    "hex",
 
     # duplicated by sea-query
     "heck",
