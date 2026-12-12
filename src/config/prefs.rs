@@ -32,11 +32,11 @@ pub fn get() -> RwLockReadGuard<'static, Preferences> {
     PREFERENCES.read().unwrap()
 }
 
-/// A random, non-zero secret for `privacy_fingerprinting_key`. `RandomState` is
-/// seeded from the operating system's random source.
+/// A random, non-zero secret for `privacy_fingerprinting_key`, from a
+/// cryptographically secure generator seeded by the operating system. Not from
+/// `RandomState`, whose keys std only promises are good enough for hash maps.
 fn random_fingerprinting_key() -> u64 {
-    use std::hash::{BuildHasher, RandomState};
-    RandomState::new().hash_one(0u64).max(1)
+    rand::random::<u64>().max(1)
 }
 
 /// Subscribe to notifications about changes to the global preferences for the current process.
