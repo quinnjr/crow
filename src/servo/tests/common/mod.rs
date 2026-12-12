@@ -78,9 +78,19 @@ impl ServoTest {
         &self.servo
     }
 
-    /// Spin the Servo event loop until the provided callback returns `false`.
+    /// Spins the event loop while `callback` returns true. Panics if one call spins for
+    /// more than 18 seconds, which is just under the 20 seconds nextest allows a whole
+    /// test (see `.config/nextest.toml`), so that a wait that never ends fails with a
+    /// location rather than a kill, and doesn't spin forever under plain `cargo test`.
+    /// The location is the first caller up the stack without `#[track_caller]`.
+    #[track_caller]
     pub fn spin(&self, callback: impl Fn() -> bool) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(18);
         while callback() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "timed out spinning the event loop"
+            );
             self.servo.spin_event_loop();
             std::thread::sleep(Duration::from_millis(1));
         }
@@ -233,6 +243,7 @@ pub(crate) fn click_at_point(webview: &WebView, point: DevicePoint, button: Mous
 // Used by some unit tests only. Since they compile into different binaries,
 // it will be flagged as unused for certain unit tests.
 #[allow(dead_code)]
+#[track_caller]
 pub(crate) fn evaluate_javascript(
     servo_test: &ServoTest,
     webview: WebView,
@@ -261,6 +272,7 @@ pub(crate) fn evaluate_javascript(
 // Used by some unit tests only. Since they compile into different binaries,
 // it will be flagged as unused for certain unit tests.
 #[allow(dead_code)]
+#[track_caller]
 pub(crate) fn show_webview_and_wait_for_rendering_to_be_ready(
     servo_test: &ServoTest,
     webview: &WebView,
@@ -296,6 +308,7 @@ pub(crate) fn show_webview_and_wait_for_rendering_to_be_ready(
 // Used by some unit tests only. Since they compile into different binaries,
 // it will be flagged as unused for certain unit tests.
 #[allow(dead_code)]
+#[track_caller]
 pub fn wait_for_webview_scene_to_be_up_to_date(servo_test: &ServoTest, webview: &WebView) {
     let waiting = Rc::new(Cell::new(true));
     let callback_waiting = waiting.clone();

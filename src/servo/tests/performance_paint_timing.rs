@@ -11,7 +11,7 @@ mod common;
 
 use std::rc::Rc;
 use std::thread::sleep;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crow::config::prefs::Preferences;
 use crow::{JSValue, WebViewBuilder};
@@ -44,7 +44,12 @@ fn test_paint_timing_js_api() {
 
     // Paint sends the paint timings to script once the frame is presented, which can be
     // after rendering is ready.
+    let deadline = Instant::now() + Duration::from_secs(10);
     let paint_entries = loop {
+        assert!(
+            Instant::now() < deadline,
+            "timed out waiting for the paint entries"
+        );
         let paint_entries = evaluate_javascript(
             &servo_test,
             webview.clone(),

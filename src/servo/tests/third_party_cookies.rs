@@ -52,10 +52,12 @@ fn test_cross_site_iframe_cookies_are_blocked() {
     let tracker_handler =
         move |request: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
-            // Only the document request counts: the tracker's own top-level page also
-            // fetches /favicon.ico, first-party and with the cookie, and under load that
-            // request can arrive after the iframe check starts.
-            if request.uri().path() == "/" && request.headers().contains_key(http::header::COOKIE) {
+            // The tracker's own top-level page also fetches /favicon.ico, first-party and
+            // with the cookie, and under load that request can arrive after the iframe
+            // check starts. Every other request counts.
+            if request.uri().path() != "/favicon.ico" &&
+                request.headers().contains_key(http::header::COOKIE)
+            {
                 tracker_got_cookie_in_handler.store(true, Ordering::SeqCst);
             }
             *response.body_mut() = make_body(

@@ -94,13 +94,14 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
     fn PreferenceList(&self) -> Vec<USVString> {
         Preferences::all_fields()
             .into_iter()
+            .filter(|name| *name != FINGERPRINTING_SECRET)
             .map(|s| USVString::from(s.to_string()))
             .collect()
     }
 
     /// <https://servo.org/internal-no-spec>
     fn PreferenceType(&self, name: USVString) -> Fallible<USVString> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         let type_name = Preferences::type_of(&name).split("::").last().unwrap();
@@ -114,7 +115,7 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
         name: USVString,
         rval: MutableHandleValue,
     ) -> Fallible<()> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         let pref = Preferences::default().get_value(&name);
@@ -132,6 +133,9 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
         if !Preferences::exists(&name) {
             return Err(Error::NotFound(None));
         }
+        if is_fingerprinting_secret(&name) {
+            return Err(Error::NotFound(None));
+        }
         let pref = prefs::get().get_value(&name);
         pref_to_jsval(cx, &pref, rval);
         Ok(())
@@ -139,7 +143,7 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn GetBoolPreference(&self, name: USVString) -> Fallible<bool> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         if let PrefValue::Bool(b) = prefs::get().get_value(&name) {
@@ -150,7 +154,7 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn GetIntPreference(&self, name: USVString) -> Fallible<i64> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         if let PrefValue::Int(i) = prefs::get().get_value(&name) {
@@ -161,7 +165,7 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn GetStringPreference(&self, name: USVString) -> Fallible<USVString> {
-        if !Preferences::exists(&name) {
+        if !Preferences::exists(&name) || is_fingerprinting_secret(&name) {
             return Err(Error::NotFound(None));
         }
         if let PrefValue::Str(s) = prefs::get().get_value(&name) {
@@ -172,6 +176,9 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn SetBoolPreference(&self, name: USVString, value: bool) {
+        if is_fingerprinting_secret(&name) {
+            return;
+        }
         let mut current_prefs = prefs::get().clone();
         current_prefs.set_value(&name, value.into());
         prefs::set(current_prefs);
@@ -179,6 +186,9 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn SetIntPreference(&self, name: USVString, value: i64) {
+        if is_fingerprinting_secret(&name) {
+            return;
+        }
         let mut current_prefs = prefs::get().clone();
         current_prefs.set_value(&name, value.into());
         prefs::set(current_prefs);
@@ -186,10 +196,22 @@ impl ServoInternalsMethods<crate::script::DomTypeHolder> for ServoInternals {
 
     /// <https://servo.org/internal-no-spec>
     fn SetStringPreference(&self, name: USVString, value: USVString) {
+        if is_fingerprinting_secret(&name) {
+            return;
+        }
         let mut current_prefs = prefs::get().clone();
         current_prefs.set_value(&name, value.0.into());
         prefs::set(current_prefs);
     }
+}
+
+/// The secret behind every site's fingerprinting key. A page that read it
+/// could work out the keys of other sites, and one that set it could choose
+/// them, so here it is neither listed, read nor set, and reads as not existing.
+const FINGERPRINTING_SECRET: &str = "privacy_fingerprinting_key";
+
+fn is_fingerprinting_secret(name: &USVString) -> bool {
+    name.0 == FINGERPRINTING_SECRET
 }
 
 impl RoutedPromiseListener<crate::script::DomTypeHolder, MemoryReportResult> for ServoInternals {

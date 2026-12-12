@@ -100,10 +100,13 @@ impl GLLimitsDetect for GLLimits {
             max_program_texel_offset = gl.get_integer(gl::MAX_PROGRAM_TEXEL_OFFSET);
             max_transform_feedback_separate_attribs =
                 gl.get_integer(gl::MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS);
-            max_color_attachments = gl.get_integer(gl::MAX_COLOR_ATTACHMENTS);
             max_draw_buffers = gl
                 .get_integer(gl::MAX_DRAW_BUFFERS)
-                .min(max_color_attachments);
+                .min(gl.get_integer(gl::MAX_COLOR_ATTACHMENTS));
+            // No more color attachments than draw buffers: an attachment that
+            // no draw buffer can select could not be cleared before its first
+            // use, so would read back whatever its memory held.
+            max_color_attachments = max_draw_buffers;
             max_combined_uniform_blocks = gl.get_integer(gl::MAX_COMBINED_UNIFORM_BLOCKS);
             max_combined_vertex_uniform_components =
                 gl.get_integer64(gl::MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS);

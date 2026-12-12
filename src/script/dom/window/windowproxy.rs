@@ -43,8 +43,8 @@ use crate::base::generic_channel;
 use crate::base::generic_channel::GenericSend;
 use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation_traits::{
-    AuxiliaryWebViewCreationRequest, LoadData, LoadOrigin, NavigationHistoryBehavior,
-    ScriptToConstellationMessage,
+    AuxiliaryWebViewCreationRequest, DocumentOriginDetails, LoadData, LoadOrigin,
+    NavigationHistoryBehavior, ScriptToConstellationMessage,
 };
 use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net_traits::ReferrerPolicy;
@@ -94,7 +94,7 @@ use crate::script_bindings::proxyhandler::{
 use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
 use crate::script_traits::WebViewState;
 use crate::storage_traits::webstorage_thread::WebStorageThreadMsg;
-use crate::url::{ImmutableOrigin, OriginSnapshot, ServoUrl};
+use crate::url::{ImmutableOrigin, ServoUrl};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum WindowOpenType {
@@ -1009,7 +1009,7 @@ impl WindowProxy {
 
     pub(crate) fn document_origin_and_internal_ancestor_origin_objects_list(
         &self,
-    ) -> Option<(OriginSnapshot, Vec<ImmutableOrigin>)> {
+    ) -> Option<DocumentOriginDetails> {
         let pipeline_id = self.currently_active()?;
         let (result_sender, result_receiver) = generic_channel::channel().unwrap();
         self.global()
@@ -1023,9 +1023,12 @@ impl WindowProxy {
     }
 
     /// <https://html.spec.whatwg.org/multipage/#internal-ancestor-origin-objects-list-creation-steps>
+    /// Also the parent's top-level origin, unmasked by referrer policy, if
+    /// known: a document in another event loop from its top-level document
+    /// learns it this way, as its parent did.
     pub(crate) fn parent_origin_and_internal_ancestor_origin_objects_list(
         &self,
-    ) -> Option<(OriginSnapshot, Vec<ImmutableOrigin>)> {
+    ) -> Option<DocumentOriginDetails> {
         if let Some(frame_element) = self.frame_element() {
             let parent_document = frame_element.owner_document();
             // Step 4. Assert: parentDoc is fully active.
@@ -1039,6 +1042,7 @@ impl WindowProxy {
                     .internal_ancestor_origin_objects_list()
                     .clone()
                     .expect("Must always be fully active"),
+                parent_document.top_level_origin(),
             ))
         } else if let Some(parent_proxy) = self.parent() {
             // Step 4. Assert: parentDoc is fully active.

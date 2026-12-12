@@ -300,6 +300,9 @@ pub struct Font {
 
     /// Whether or not synthetic oblique is applied to this font.
     synthetic_oblique: bool,
+    /// A hash identifying this font for canvas fingerprinting protection,
+    /// kept so that it is computed once.
+    fingerprint_hash: OnceLock<u64>,
 }
 
 /// An error indicating that the `name` table contained no usable family names.
@@ -414,6 +417,7 @@ impl Font {
             has_color_bitmap_or_colr_table: OnceLock::new(),
             family_name: Default::default(),
             synthetic_oblique,
+            fingerprint_hash: OnceLock::new(),
         })
     }
 
@@ -501,6 +505,21 @@ impl Font {
             None => variation_axes.intersects(VariationAxes::SLNT | VariationAxes::ITAL),
         };
         !style_is_variable
+    }
+
+    /// A hash identifying this font, computed with `hash` the first time.
+    pub fn fingerprint_hash(&self, hash: impl FnOnce(&Font) -> u64) -> u64 {
+        *self.fingerprint_hash.get_or_init(|| hash(self))
+    }
+
+    /// The PostScript name from the font's `name` table, which identifies one
+    /// face of one font, wherever the font is stored.
+    pub fn postscript_name(&self) -> Option<String> {
+        self.skrifa_font()
+            .names()
+            .get(NameId::POSTSCRIPT_NAME)
+            .and_then(|name| name.english_or_first())
+            .map(|name| name.name().to_string())
     }
 
     /// A unique identifier for the font, allowing comparison.
@@ -1095,6 +1114,15 @@ impl Font {
             .ok_or(NoUsableFamilyName)
     }
 
+    /// The family name in the font's own `name` table, whatever family a
+    /// `@font-face` rule that loaded it declares.
+    pub fn family_name_in_font_data(&self) -> Option<Atom> {
+        self.family_name
+            .get_or_init(|| self.family_name_from_font_data())
+            .clone()
+            .ok()
+    }
+
     /// Return the font's declared family name:
     ///  - Platform: fonts: A value from OpenType `name` table, or `None` if either the platform
     ///    does not support that query or the font does not have a usable name.
@@ -1106,12 +1134,7 @@ impl Font {
                 AtomicRef::filter_map(font_face_rule, |rule| rule.descriptors.font_family.as_ref())
             })
             .map(|font_family| font_family.name.clone())
-            .or_else(|| {
-                self.family_name
-                    .get_or_init(|| self.family_name_from_font_data())
-                    .clone()
-                    .ok()
-            })
+            .or_else(|| self.family_name_in_font_data())
     }
 }
 

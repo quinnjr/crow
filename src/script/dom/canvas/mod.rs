@@ -6,6 +6,7 @@
 mod canvas2d;
 pub(crate) use canvas2d::*;
 pub(crate) mod canvas_context;
+pub(crate) mod fingerprint_protection;
 pub(crate) mod imagebitmap;
 pub(crate) mod imagebitmaprenderingcontext;
 pub(crate) mod imagedata;

@@ -207,7 +207,10 @@ bitflags! {
         /// animating image. This flag is never cleared once it is set.
         const HAS_EVER_ANIMATED = 1 << 3;
 
-        // There is one free bit here.
+        /// Whether layout has ever given this node layout data. Paint timing remembers
+        /// only nodes that were laid out, so only those need forgetting when they leave
+        /// the flat tree. This flag is never cleared once it is set.
+        const HAS_BEEN_LAID_OUT = 1 << 4;
 
         /// Whether the style declarations mapped from attributes (presentational hints)
         /// have been resolved already and are up-to-date.

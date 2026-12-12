@@ -39,6 +39,7 @@ use crate::constellation_traits::WorkerGlobalScopeInit;
 use crate::devtools_traits::DevtoolScriptControlMsg;
 use crate::fonts::FontContext;
 use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::pub_domains::Site;
 use crate::net_traits::request::{
     CredentialsMode, Destination, InsecureRequestsPolicy, NetworkPartitionKey, ParserMetadata,
     RequestBuilder, RequestId,
@@ -68,6 +69,7 @@ use crate::script::dom::bindings::root::{Dom, DomRoot, MutNullableDom};
 use crate::script::dom::bindings::str::{DOMString, USVString};
 use crate::script::dom::bindings::trace::HashMapTracedValues;
 use crate::script::dom::bindings::utils::define_all_exposed_interfaces;
+use crate::script::dom::canvas::fingerprint_protection::top_level_site;
 use crate::script::dom::crypto::Crypto;
 use crate::script::dom::csp::{GlobalCspReporting, Violation, parse_csp_list_from_metadata};
 use crate::script::dom::css::fontfaceset::FontFaceSet;
@@ -171,6 +173,10 @@ pub(crate) fn prepare_workerscope_init(
         animation_frame_provider_supported,
         pipeline_id: global.pipeline_id(),
         origin,
+        // Final: a document's ancestor origins are set when it is initialized,
+        // before any of its script runs, so a creator whose top-level site is
+        // unknown here never learns it.
+        top_level_site: top_level_site(global),
         inherited_secure_context: Some(caller_is_secure_context),
         inherited_upgrade_insecure_navigations_set: global
             .upgrade_insecure_navigations_set()
@@ -340,6 +346,9 @@ pub(crate) struct WorkerGlobalScope {
     #[no_trace]
     #[ignore_malloc_size_of = "Shared worker execution control"]
     shared_worker_control: DomRefCell<Option<SharedWorkerContext>>,
+    /// See `WorkerGlobalScopeInit::top_level_site`.
+    #[no_trace]
+    top_level_site: Option<Site>,
     #[no_trace]
     worker_url: DomRefCell<ServoUrl>,
     /// The site of the top-level document of the document that created this worker.
@@ -477,6 +486,7 @@ impl WorkerGlobalScope {
             #[cfg(feature = "webgl")]
             webgl_chan: init.webgl_chan,
             shared_worker_control: Default::default(),
+            top_level_site: init.top_level_site,
             worker_name: worker_name.traced(),
             worker_type,
             worker_url: DomRefCell::new(worker_url),
@@ -644,6 +654,11 @@ impl WorkerGlobalScope {
 
     pub(crate) fn worker_name(&self) -> DOMString {
         self.worker_name.clone().root()
+    }
+
+    /// The top-level site of the global that created this worker.
+    pub(crate) fn top_level_site(&self) -> Option<&Site> {
+        self.top_level_site.as_ref()
     }
 
     pub(crate) fn worker_id(&self) -> WorkerId {

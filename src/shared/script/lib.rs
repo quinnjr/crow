@@ -40,9 +40,9 @@ use crate::bluetooth_traits::BluetoothRequest;
 use crate::canvas_traits::webgl::WebGLPipeline;
 use crate::config::prefs::PrefValue;
 use crate::constellation_traits::{
-    KeyboardScroll, LoadData, NavigationHistoryBehavior, PaintMetricEvent, RemoteFocusOperation,
-    ScriptToConstellationSender, ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData,
-    TargetSnapshotParams, WindowSizeType,
+    DocumentOriginDetails, KeyboardScroll, LoadData, NavigationHistoryBehavior, PaintMetricEvent,
+    RemoteFocusOperation, ScriptToConstellationSender, ScrollStateUpdate, ServiceWorkerState,
+    StructuredSerializedData, TargetSnapshotParams, WindowSizeType,
 };
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
@@ -206,13 +206,10 @@ pub enum ScriptThreadMessage {
     /// Retrieve the origin of a document for a pipeline, in case a child needs to retrieve the
     /// origin of a parent in a different script thread.
     GetDocumentOrigin(PipelineId, GenericSender<Option<OriginSnapshot>>),
-    /// Retrieve the origin and internal ancestor origin objects list of a
-    /// `Document` for a given `PipelineId`, in case a child needs to retrieve
-    /// the origin of a parent in a different event loop.
-    GetDocumentOriginDetails(
-        PipelineId,
-        GenericSender<Option<(OriginSnapshot, Vec<ImmutableOrigin>)>>,
-    ),
+    /// Retrieve the origin, internal ancestor origin objects list and
+    /// top-level origin of a `Document` for a given `PipelineId`, in case a
+    /// child needs to retrieve the origin of a parent in a different event loop.
+    GetDocumentOriginDetails(PipelineId, GenericSender<Option<DocumentOriginDetails>>),
     /// Notifies script thread of a change to one of its document's activity
     SetDocumentActivity(PipelineId, DocumentActivity),
     /// Set whether to use less resources by running timers at a heavily limited rate.

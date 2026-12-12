@@ -137,7 +137,6 @@ impl CanvasPaintThread {
                 self.canvas(canvas_id).set_image_key(image_key);
             },
             CanvasCommand::FillText(
-                text_bounds,
                 text_runs,
                 fill_or_stroke_style,
                 shadow_options,
@@ -145,7 +144,6 @@ impl CanvasPaintThread {
                 transform,
             ) => {
                 self.canvas(canvas_id).fill_text(
-                    text_bounds,
                     text_runs,
                     fill_or_stroke_style,
                     shadow_options,
@@ -154,7 +152,6 @@ impl CanvasPaintThread {
                 );
             },
             CanvasCommand::StrokeText(
-                text_bounds,
                 text_runs,
                 fill_or_stroke_style,
                 line_options,
@@ -163,7 +160,6 @@ impl CanvasPaintThread {
                 transform,
             ) => {
                 self.canvas(canvas_id).stroke_text(
-                    text_bounds,
                     text_runs,
                     fill_or_stroke_style,
                     line_options,
@@ -368,7 +364,6 @@ impl Canvas {
 
     fn stroke_text(
         &mut self,
-        text_bounds: Rect<f64>,
         text_runs: Vec<TextRun>,
         fill_or_stroke_style: FillOrStrokeStyle,
         line_options: LineOptions,
@@ -378,7 +373,6 @@ impl Canvas {
     ) {
         match self {
             Canvas::VelloCPU(canvas_data) => canvas_data.stroke_text(
-                text_bounds,
                 text_runs,
                 fill_or_stroke_style,
                 line_options,
@@ -391,7 +385,6 @@ impl Canvas {
 
     fn fill_text(
         &mut self,
-        text_bounds: Rect<f64>,
         text_runs: Vec<TextRun>,
         fill_or_stroke_style: FillOrStrokeStyle,
         shadow_options: ShadowOptions,
@@ -400,7 +393,6 @@ impl Canvas {
     ) {
         match self {
             Canvas::VelloCPU(canvas_data) => canvas_data.fill_text(
-                text_bounds,
                 text_runs,
                 fill_or_stroke_style,
                 shadow_options,

@@ -115,32 +115,52 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
                 Point2D::new(dest_rect.origin.x as f32, dest_rect.origin.y as f32),
                 Size2D::new(dest_rect.size.width as f32, dest_rect.size.height as f32),
             );
-
-            self.draw_with_shadow(
-                &rect,
-                shadow_options,
-                composition_options,
-                transform,
-                writer,
-            );
-        } else {
-            writer(&mut self.draw_target, transform);
+            self.draw_target
+                .draw_shadow(&rect, transform, shadow_options, composition_options);
         }
+        // Then the image itself, over its shadow.
+        writer(&mut self.draw_target, transform);
+    }
+
+    /// Draw the shadow of text drawn as `text_runs`, as rectangles do theirs.
+    fn draw_text_shadow(
+        &mut self,
+        text_runs: &[TextRun],
+        shadow_options: ShadowOptions,
+        composition_options: CompositionOptions,
+        transform: Transform2D<f64>,
+    ) {
+        if !shadow_options.need_to_draw_shadow() {
+            return;
+        }
+        let Some(bounds) = text_runs
+            .iter()
+            .map(|run| run.bounds)
+            .reduce(|bounds, run_bounds| bounds.union(&run_bounds))
+        else {
+            return;
+        };
+        self.draw_target.draw_shadow(
+            &bounds.cast(),
+            transform,
+            shadow_options,
+            composition_options,
+        );
     }
 
     pub(crate) fn fill_text(
         &mut self,
-        text_bounds: Rect<f64>,
         text_runs: Vec<TextRun>,
         fill_or_stroke_style: FillOrStrokeStyle,
-        _shadow_options: ShadowOptions,
+        shadow_options: ShadowOptions,
         composition_options: CompositionOptions,
         transform: Transform2D<f64>,
     ) {
+        self.draw_text_shadow(&text_runs, shadow_options, composition_options, transform);
+        // Then the text itself, over its shadow.
         self.maybe_bound_shape_with_pattern(
             fill_or_stroke_style,
             composition_options,
-            &text_bounds,
             transform,
             |self_, style| {
                 self_
@@ -152,18 +172,18 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
 
     pub(crate) fn stroke_text(
         &mut self,
-        text_bounds: Rect<f64>,
         text_runs: Vec<TextRun>,
         fill_or_stroke_style: FillOrStrokeStyle,
         line_options: LineOptions,
-        _shadow_options: ShadowOptions,
+        shadow_options: ShadowOptions,
         composition_options: CompositionOptions,
         transform: Transform2D<f64>,
     ) {
+        self.draw_text_shadow(&text_runs, shadow_options, composition_options, transform);
+        // Then the text itself, over its shadow.
         self.maybe_bound_shape_with_pattern(
             fill_or_stroke_style,
             composition_options,
-            &text_bounds,
             transform,
             |self_, style| {
                 self_.draw_target.stroke_text(
@@ -190,28 +210,20 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         }
 
         if shadow_options.need_to_draw_shadow() {
-            self.draw_with_shadow(
-                rect,
-                shadow_options,
-                composition_options,
-                transform,
-                |new_draw_target, transform| {
-                    new_draw_target.fill_rect(rect, style, composition_options, transform);
-                },
-            );
-        } else {
-            self.maybe_bound_shape_with_pattern(
-                style,
-                composition_options,
-                &rect.cast(),
-                transform,
-                |self_, style| {
-                    self_
-                        .draw_target
-                        .fill_rect(rect, style, composition_options, transform);
-                },
-            );
+            self.draw_target
+                .draw_shadow(rect, transform, shadow_options, composition_options);
         }
+        // Then the shape itself, over its shadow.
+        self.maybe_bound_shape_with_pattern(
+            style,
+            composition_options,
+            transform,
+            |self_, style| {
+                self_
+                    .draw_target
+                    .fill_rect(rect, style, composition_options, transform);
+            },
+        );
     }
 
     pub(crate) fn clear_rect(&mut self, rect: &Rect<f32>, transform: Transform2D<f64>) {
@@ -232,38 +244,32 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         }
 
         if shadow_options.need_to_draw_shadow() {
-            self.draw_with_shadow(
-                rect,
-                shadow_options,
-                composition_options,
-                transform,
-                |new_draw_target, transform| {
-                    new_draw_target.stroke_rect(
-                        rect,
-                        style,
-                        line_options,
-                        composition_options,
-                        transform,
-                    );
-                },
-            );
-        } else {
-            self.maybe_bound_shape_with_pattern(
-                style,
-                composition_options,
-                &rect.cast(),
-                transform,
-                |self_, style| {
-                    self_.draw_target.stroke_rect(
-                        rect,
-                        style,
-                        line_options,
-                        composition_options,
-                        transform,
-                    );
-                },
-            )
+            // As far as the stroke reaches: half the line width, and at a
+            // miter join as far as the miter limit lets it.
+            let reach = line_options.width / 2. *
+                match line_options.join_style {
+                    LineJoinStyle::Miter => line_options.miter_limit.max(1.),
+                    LineJoinStyle::Round | LineJoinStyle::Bevel => 1.,
+                };
+            let stroked = rect.inflate(reach as f32, reach as f32);
+            self.draw_target
+                .draw_shadow(&stroked, transform, shadow_options, composition_options);
         }
+        // Then the shape itself, over its shadow.
+        self.maybe_bound_shape_with_pattern(
+            style,
+            composition_options,
+            transform,
+            |self_, style| {
+                self_.draw_target.stroke_rect(
+                    rect,
+                    style,
+                    line_options,
+                    composition_options,
+                    transform,
+                );
+            },
+        )
     }
 
     pub(crate) fn fill_path(
@@ -282,7 +288,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         self.maybe_bound_shape_with_pattern(
             style,
             composition_options,
-            &path.bounding_box(),
             transform,
             |self_, style| {
                 self_
@@ -308,7 +313,6 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         self.maybe_bound_shape_with_pattern(
             style,
             composition_options,
-            &path.bounding_box(),
             transform,
             |self_, style| {
                 self_
@@ -372,72 +376,101 @@ impl<DrawTarget: GenericDrawTarget> CanvasData<DrawTarget> {
         );
     }
 
-    fn create_draw_target_for_shadow(&self, source_rect: &Rect<f32>) -> DrawTarget {
-        self.draw_target.create_similar_draw_target(&Size2D::new(
-            source_rect.size.width as i32,
-            source_rect.size.height as i32,
-        ))
-    }
-
-    fn draw_with_shadow<F>(
-        &self,
-        rect: &Rect<f32>,
-        shadow_options: ShadowOptions,
-        composition_options: CompositionOptions,
-        transform: Transform2D<f64>,
-        draw_shadow_source: F,
-    ) where
-        F: FnOnce(&mut DrawTarget, Transform2D<f64>),
-    {
-        let shadow_src_rect = transform.outer_transformed_rect(&rect.cast());
-        // Because this comes from the rect on f32 precision, casting it down should be ok.
-        let mut new_draw_target = self.create_draw_target_for_shadow(&shadow_src_rect.cast());
-        let shadow_transform = transform
-            .then(&Transform2D::identity().pre_translate(-shadow_src_rect.origin.to_vector()));
-        draw_shadow_source(&mut new_draw_target, shadow_transform);
-        self.draw_target.draw_surface_with_shadow(
-            new_draw_target.surface(),
-            &Point2D::new(
-                shadow_src_rect.origin.x as f32,
-                shadow_src_rect.origin.y as f32,
-            ),
-            shadow_options,
-            composition_options,
-        );
-    }
-
-    /// Push a clip to the draw target to respect the non-repeating bound (either x, y, or both)
-    /// of the given pattern.
+    /// Draw a shape with `style`, clipped to the pattern's extent along the
+    /// axes along which a pattern style does not repeat, as the pattern's
+    /// own transform and then `transform` place it. Shapes are not clipped
+    /// along the axes along which it repeats.
     fn maybe_bound_shape_with_pattern<F>(
         &mut self,
         style: FillOrStrokeStyle,
         composition_options: CompositionOptions,
-        path_bound_box: &Rect<f64>,
         transform: Transform2D<f64>,
         draw_shape: F,
     ) where
         F: FnOnce(&mut Self, FillOrStrokeStyle),
     {
-        let x_bound = style.x_bound();
-        let y_bound = style.y_bound();
+        let FillOrStrokeStyle::Surface(ref pattern) = style else {
+            draw_shape(self, style);
+            return;
+        };
         // Clear operations are also unbounded.
         if matches!(
             composition_options.composition_operation,
             CompositionOrBlending::Composition(CompositionStyle::Clear)
-        ) || (x_bound.is_none() && y_bound.is_none())
-        {
+        ) {
             draw_shape(self, style);
             return;
         }
-        let rect = Rect::from_size(Size2D::new(
-            x_bound.unwrap_or(path_bound_box.size.width.ceil() as u32),
-            y_bound.unwrap_or(path_bound_box.size.height.ceil() as u32),
-        ))
-        .cast();
-        let rect = transform.outer_transformed_rect(&rect);
-        self.draw_target.push_clip_rect(&rect.cast());
+        // The clip is where the pattern's rectangle, which the pattern's
+        // transform and then `transform` place on the canvas, covers the
+        // canvas, along the axes along which it does not repeat: the canvas,
+        // a pixel larger, cut by the lines the rectangle's edges lie on. Being
+        // within the canvas, it stays finite however extreme the transforms
+        // are, and the lines keep it exact when they rotate or skew it.
+        let to_canvas = pattern.transform.cast::<f64>().then(&transform);
+        let Some(to_pattern) = to_canvas
+            .inverse()
+            .filter(|to_pattern| to_pattern.to_array().iter().all(|value| value.is_finite()))
+        else {
+            // A pattern squashed flat, or a shape that is, or one whose
+            // transform overflows, paints nothing, whether it repeats or not:
+            // it is transparent everywhere, which some operations leave the
+            // whole canvas.
+            self.draw_target
+                .set_source_clip(Some((Path::new(), Transform2D::identity())));
+            draw_shape(self, style);
+            self.draw_target.set_source_clip(None);
+            return;
+        };
+        if pattern.repeat_x && pattern.repeat_y {
+            draw_shape(self, style);
+            return;
+        }
+        let canvas = Rect::from_size(self.draw_target.get_size().cast::<f64>()).inflate(1., 1.);
+        let mut polygon = vec![
+            Point2D::new(canvas.min_x(), canvas.min_y()),
+            Point2D::new(canvas.max_x(), canvas.min_y()),
+            Point2D::new(canvas.max_x(), canvas.max_y()),
+            Point2D::new(canvas.min_x(), canvas.max_y()),
+        ];
+        // Each axis's pattern coordinate is `a * x + b * y + c` at canvas
+        // point (x, y), and the pattern spans 0 to `size` along it.
+        let axes = [
+            (
+                pattern.repeat_x,
+                (to_pattern.m11, to_pattern.m21, to_pattern.m31),
+                pattern.surface_size.width,
+            ),
+            (
+                pattern.repeat_y,
+                (to_pattern.m12, to_pattern.m22, to_pattern.m32),
+                pattern.surface_size.height,
+            ),
+        ];
+        for (repeats, (a, b, c), size) in axes {
+            if repeats {
+                continue;
+            }
+            // Scaled so that no coefficient is larger than 1, for the values
+            // at the canvas's corners to stay finite.
+            let scale = a.abs().max(b.abs()).max(1.);
+            let (a, b, c, size) = (a / scale, b / scale, c / scale, f64::from(size) / scale);
+            let coordinate = move |point: Point2D<f64>| a * point.x + b * point.y + c;
+            polygon = clip_to_half_plane(&polygon, coordinate);
+            polygon = clip_to_half_plane(&polygon, |point| size - coordinate(point));
+        }
+        let mut clip = Path::new();
+        if let Some((first, rest)) = polygon.split_first() {
+            clip.move_to(first.x, first.y);
+            for point in rest {
+                clip.line_to(point.x, point.y);
+            }
+            clip.close_path();
+        }
+        self.draw_target
+            .set_source_clip(Some((clip, Transform2D::identity())));
         draw_shape(self, style);
-        self.draw_target.pop_clip();
+        self.draw_target.set_source_clip(None);
     }
 
     /// It reads image data from the canvas
@@ -533,4 +566,24 @@ impl RectToi32 for Rect<f64> {
             Size2D::new(self.size.width.ceil(), self.size.height.ceil()),
         )
     }
+}
+
+/// The part of the convex `polygon` where `inside` is at least 0, `inside`
+/// being linear: the Sutherland-Hodgman algorithm, for one edge.
+fn clip_to_half_plane(
+    polygon: &[Point2D<f64>],
+    inside: impl Fn(Point2D<f64>) -> f64,
+) -> Vec<Point2D<f64>> {
+    let mut clipped = Vec::with_capacity(polygon.len() + 1);
+    for (index, &from) in polygon.iter().enumerate() {
+        let to = polygon[(index + 1) % polygon.len()];
+        let (from_inside, to_inside) = (inside(from), inside(to));
+        if from_inside >= 0. {
+            clipped.push(from);
+        }
+        if (from_inside >= 0.) != (to_inside >= 0.) {
+            clipped.push(from.lerp(to, from_inside / (from_inside - to_inside)));
+        }
+    }
+    clipped
 }

@@ -46,6 +46,7 @@ use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom};
 use crate::script::dom::bindings::str::{DOMString, USVString};
 use crate::script::dom::blob::Blob;
+use crate::script::dom::canvas::fingerprint_protection::protect_readback;
 use crate::script::dom::canvasrenderingcontext2d::CanvasRenderingContext2D;
 use crate::script::dom::document::Document;
 use crate::script::dom::element::attributes::storage::AttrRef;
@@ -557,6 +558,7 @@ impl HTMLCanvasElementMethods<crate::script::DomTypeHolder> for HTMLCanvasElemen
         let Some(mut snapshot) = self.get_image_data() else {
             return Ok(USVString("data:,".into()));
         };
+        protect_readback(&self.global(), &mut snapshot);
 
         let image_type = EncodedImageType::from(&mime_type.str() as &str);
 
@@ -601,7 +603,10 @@ impl HTMLCanvasElementMethods<crate::script::DomTypeHolder> for HTMLCanvasElemen
         let result = if self.Width() == 0 || self.Height() == 0 {
             None
         } else {
-            self.get_image_data()
+            self.get_image_data().map(|mut snapshot| {
+                protect_readback(&self.global(), &mut snapshot);
+                snapshot
+            })
         };
 
         let this = Trusted::new(self);

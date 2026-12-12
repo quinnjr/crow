@@ -48,10 +48,12 @@ pub(crate) trait GenericDrawTarget {
         composition_options: CompositionOptions,
         transform: Transform2D<f64>,
     );
-    fn draw_surface_with_shadow(
-        &self,
-        surface: Self::SourceSurface,
-        dest: &Point2D<f32>,
+    /// Draw the shadow of a shape whose bounds are `rect` under `transform`,
+    /// before the shape itself is drawn.
+    fn draw_shadow(
+        &mut self,
+        rect: &Rect<f32>,
+        transform: Transform2D<f64>,
         shadow_options: ShadowOptions,
         composition_options: CompositionOptions,
     );
@@ -80,7 +82,11 @@ pub(crate) trait GenericDrawTarget {
     fn get_size(&self) -> Size2D<i32>;
     fn pop_clip(&mut self);
     fn push_clip(&mut self, path: &Path, fill_rule: FillRule, transform: Transform2D<f64>);
-    fn push_clip_rect(&mut self, rect: &Rect<i32>);
+    /// Clip what the following drawing commands draw to `clip`, a path and
+    /// its transform, before it is composited, so that the composition
+    /// operation treats what is outside the clip as transparent, rather than
+    /// leave the canvas there as it was; `None` to stop.
+    fn set_source_clip(&mut self, clip: Option<(Path, Transform2D<f64>)>);
     fn stroke(
         &mut self,
         path: &Path,
@@ -105,7 +111,6 @@ pub(crate) trait GenericDrawTarget {
         composition_options: CompositionOptions,
         transform: Transform2D<f64>,
     );
-    fn surface(&mut self) -> Self::SourceSurface;
     fn image_descriptor_and_serializable_data(
         &mut self,
     ) -> (ImageDescriptor, SerializableImageData);
