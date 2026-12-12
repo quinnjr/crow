@@ -89,13 +89,13 @@ reach.
 
 ## Milestone 2: Spacey runs Satellite's DOM (stage D)
 
-Today `spacey-crow-js` still re-exports SpiderMonkey's JSAPI for the DOM
+Today `spacey-satellite-js` still re-exports SpiderMonkey's JSAPI for the DOM
 bindings, and Spacey only runs scripts when `js_spacey_enabled` is set. Gmail
 can't touch the DOM from Spacey until the bindings are ported. The detailed
 list is stage D part 2 in Spacey's `TODO.md`:
 
 - [ ] `src/script_bindings` vocabulary modules (`root`, `reflector`, `trace`,
-      `JSContext`) rewritten over `spacey_crow::bindings`.
+      `JSContext`) rewritten over `spacey_satellite::bindings`.
 - [ ] `codegen/codegen.py` emitting bindings against Spacey for every kind of
       interface.
 - [ ] The remaining `js::` users in `src/script_bindings` ported or removed.
