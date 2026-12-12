@@ -207,7 +207,10 @@ bitflags! {
         /// animating image. This flag is never cleared once it is set.
         const HAS_EVER_ANIMATED = 1 << 3;
 
-        // There is one free bit here.
+        /// Whether layout has ever given this node layout data. Paint timing remembers
+        /// only nodes that were laid out, so only those need forgetting when they leave
+        /// the flat tree. This flag is never cleared once it is set.
+        const HAS_BEEN_LAID_OUT = 1 << 4;
 
         /// Whether the style declarations mapped from attributes (presentational hints)
         /// have been resolved already and are up-to-date.
@@ -455,7 +458,7 @@ impl Node {
         let cleanup_node = |cx: &mut JSContext, node: &Node| {
             let document = node.owner_document_unrooted(cx.no_gc());
             document.cancel_animations_for_node(node);
-            document.clean_up_style_and_layout_data_for_node(cx.no_gc(), node);
+            document.clean_up_style_and_layout_data_for_node(node);
 
             // Step 11 & 14.1. Run the removing steps.
             // This needs to be in its own loop, because unbind_from_tree may
@@ -523,7 +526,7 @@ impl Node {
             let node_was_in_tree = node.is_in_a_document_tree() || node.is_in_a_shadow_tree();
 
             node.set_flag(RESET_FLAGS | NodeFlags::IS_IN_SHADOW_TREE, false);
-            document.clean_up_style_and_layout_data_for_node(cx.no_gc(), &node);
+            document.clean_up_style_and_layout_data_for_node(&node);
 
             // Unregister the `id` and `name` attributes for this node. Note that they
             // will be re-registered when added to the tree again.
@@ -550,7 +553,7 @@ impl Node {
                     // Moving can never change the shadow-including root of a node, so IS_CONNECTED
                     // will maintain the value that it had before the move.
                     node.set_flag(RESET_FLAGS, false);
-                    document.clean_up_style_and_layout_data_for_node(cx.no_gc(), &node);
+                    document.clean_up_style_and_layout_data_for_node(&node);
                 }
             }
         }

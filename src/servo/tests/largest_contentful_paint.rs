@@ -621,11 +621,10 @@ fn test_largest_contentful_paint_with_an_initial_scale() {
     assert_eq!(lcp_entry_sizes(&servo_test, &webview), "100");
 }
 
-/// Like `test_container_timing_ignores_elements_that_stay_slotted`, with more slotted
-/// elements than a document keeps before it hands them to layout in the middle of the
-/// slot change, when those still slotted must not be forgotten.
+/// A container moved to another parent never left the page, so Container Timing doesn't
+/// report it again.
 #[test]
-fn test_container_timing_ignores_elements_that_stay_slotted_past_the_limit() {
+fn test_container_timing_ignores_a_moved_container() {
     let servo_test = ServoTest::new_with_builder(|builder| {
         let preferences = Preferences {
             container_timing_enabled: true,
@@ -635,9 +634,10 @@ fn test_container_timing_ignores_elements_that_stay_slotted_past_the_limit() {
     });
 
     let page = format!(
-        "data:text/html,<!DOCTYPE html><body style='margin: 0'><div id='host'>\
-        <div containertiming='slotted'><img src='{TEN_PIXEL_IMAGE}' \
-        style='display: block; width: 100px; height: 100px'></div></div>"
+        "data:text/html,<!DOCTYPE html><body style='margin: 0'><div id='first'>\
+        <div id='container' containertiming='moved'><img src='{TEN_PIXEL_IMAGE}' \
+        style='display: block; width: 100px; height: 100px'></div></div>\
+        <div id='second'></div>"
     );
     let delegate = Rc::new(WebViewDelegateImpl::default());
     let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
@@ -650,12 +650,7 @@ fn test_container_timing_ignores_elements_that_stay_slotted_past_the_limit() {
     if let Err(err) = evaluate_javascript(
         &servo_test,
         webview.clone(),
-        "const host = document.getElementById('host');
-        for (let i = 0; i < 1500; i++) {
-            host.append(document.createElement('span'));
-        }
-        host.attachShadow({mode: 'open'}).innerHTML = '<slot></slot>';
-        window.containerEntries = [];
+        "window.containerEntries = [];
         new PerformanceObserver(list => {
             window.containerEntries.push(...list.getEntries());
         }).observe({type: 'container', buffered: true});",
@@ -674,14 +669,79 @@ fn test_container_timing_ignores_elements_that_stay_slotted_past_the_limit() {
     wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(entry_count(), Ok(JSValue::Number(1.0)));
 
-    // The slot change clears the layout data of all 1501 slotted elements.
     if let Err(err) = evaluate_javascript(
         &servo_test,
         webview.clone(),
-        "document.getElementById('host').append(document.createElement('span'));",
+        "document.getElementById('second').append(document.getElementById('container'));",
     ) {
-        panic!("Failed to evaluate the slot change script: {:?}", err);
+        panic!("Failed to evaluate the move script: {:?}", err);
     }
     wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(entry_count(), Ok(JSValue::Number(1.0)));
+}
+
+/// A container removed from the page is forgotten once the page lays out without it, so
+/// Container Timing reports it again when it comes back, as Chromium does.
+#[test]
+fn test_container_timing_reports_a_reinserted_container() {
+    let servo_test = ServoTest::new_with_builder(|builder| {
+        let preferences = Preferences {
+            container_timing_enabled: true,
+            ..Preferences::default()
+        };
+        builder.preferences(preferences)
+    });
+
+    let page = format!(
+        "data:text/html,<!DOCTYPE html><body style='margin: 0'>\
+        <div id='container' containertiming='reinserted'><img src='{TEN_PIXEL_IMAGE}' \
+        style='display: block; width: 100px; height: 100px'></div>"
+    );
+    let delegate = Rc::new(WebViewDelegateImpl::default());
+    let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
+        .delegate(delegate.clone())
+        .url(Url::parse(&page).unwrap())
+        .build();
+
+    show_webview_and_wait_for_rendering_to_be_ready(&servo_test, &webview, &delegate);
+
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "window.containerEntries = [];
+        new PerformanceObserver(list => {
+            window.containerEntries.push(...list.getEntries());
+        }).observe({type: 'container', buffered: true});",
+    ) {
+        panic!("Failed to evaluate the container timing script: {:?}", err);
+    }
+
+    let entry_count = || {
+        evaluate_javascript(
+            &servo_test,
+            webview.clone(),
+            "window.containerEntries.length;",
+        )
+    };
+    wait_until!(entry_count() != Ok(JSValue::Number(0.0)));
+    wait_for_frames(&servo_test, &webview, 2);
+    assert_eq!(entry_count(), Ok(JSValue::Number(1.0)));
+
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "window.container = document.getElementById('container');
+        window.container.remove();",
+    ) {
+        panic!("Failed to evaluate the removal script: {:?}", err);
+    }
+    wait_for_frames(&servo_test, &webview, 2);
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "document.body.append(window.container);",
+    ) {
+        panic!("Failed to evaluate the reinsertion script: {:?}", err);
+    }
+    wait_until!(entry_count() == Ok(JSValue::Number(2.0)));
 }
