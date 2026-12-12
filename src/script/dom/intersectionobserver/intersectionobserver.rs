@@ -6,11 +6,11 @@ use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 use app_units::Au;
-use crow_macros::dom_struct;
 use cssparser::Parser;
 use euclid::{Rect, SideOffsets2D, Size2D, Vector2D};
 use js::context::{JSContext, NoGC};
 use js::rust::{HandleObject, MutableHandleValue};
+use satellite_macros::dom_struct;
 use style::parser::Parse;
 use style::stylesheets::CssRuleType;
 use style::values::computed::Overflow;

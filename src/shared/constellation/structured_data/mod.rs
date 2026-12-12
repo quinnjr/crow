@@ -8,9 +8,9 @@
 mod serializable;
 mod transferable;
 
-use crow_macros::MallocSizeOf;
 use log::warn;
 use rustc_hash::{FxBuildHasher, FxHashMap};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 pub use serializable::*;
 use strum::IntoEnumIterator;

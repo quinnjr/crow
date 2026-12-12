@@ -5,7 +5,6 @@
 use std::cell::Cell;
 use std::ptr;
 
-use crow_macros::dom_struct;
 use cssparser::Parser;
 use euclid::Angle;
 use euclid::default::{Transform2D, Transform3D};
@@ -15,6 +14,7 @@ use js::jsval;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32Array, Float64Array, HeapFloat32Array, HeapFloat64Array};
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 use style::stylesheets::CssRuleType;
 use style_traits::ParsingMode;
 

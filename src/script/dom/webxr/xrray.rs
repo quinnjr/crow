@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::dom_struct;
 use euclid::{Angle, RigidTransform3D, Rotation3D, Vector3D};
 use js::context::JSContext;
 use js::rust::HandleObject;
 use js::typedarray::{Float32, HeapFloat32Array};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
 use crate::script::dom::bindings::codegen::Bindings::DOMPointBinding::DOMPointInit;

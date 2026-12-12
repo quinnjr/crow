@@ -4,10 +4,10 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
 use js::typedarray::{Float32, HeapFloat32Array};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
 use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::{XREye, XRViewMethods};

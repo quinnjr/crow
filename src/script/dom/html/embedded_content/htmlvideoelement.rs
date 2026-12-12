@@ -8,11 +8,11 @@ use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
 use bytes::Bytes;
-use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 
 use crate::layout_api::{HTMLMediaData, MediaMetadata};

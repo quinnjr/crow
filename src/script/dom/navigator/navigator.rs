@@ -9,12 +9,12 @@ use std::ops::Deref;
 use std::sync::LazyLock;
 
 use bytes::Bytes;
-use crow_macros::dom_struct;
 use headers::HeaderMap;
 use http::header::{self, HeaderValue};
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
 use regex::Regex;
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel;
 use crate::config::pref;

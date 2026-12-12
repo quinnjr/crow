@@ -5,9 +5,9 @@
 use std::f32::consts::PI as PI32;
 use std::f64::consts::PI;
 
-use crow_macros::MallocSizeOf;
 use euclid::default::Vector3D;
 use num_traits::{Float, Zero};
+use satellite_macros::MallocSizeOf;
 
 use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeMessage, AudioNodeType, BlockInfo, ChannelInfo,

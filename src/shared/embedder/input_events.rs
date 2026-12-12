@@ -5,8 +5,8 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bitflags::bitflags;
-use crow_macros::MallocSizeOf;
 use keyboard_types::{Code, Key, KeyState, Location, Modifiers};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::embedder_traits::WebViewPoint;

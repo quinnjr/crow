@@ -13,13 +13,13 @@ use std::sync::{Arc, Weak};
 use std::thread;
 
 use cookie::Cookie;
-use crow_macros::MallocSizeOf;
 use extensions::ExtensionRegistry;
 use log::{debug, trace};
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::FxHashMap;
 use rustls_pki_types::CertificateDer;
 use rustls_pki_types::pem::PemObject;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as TokioMutex;
 

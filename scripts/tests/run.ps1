@@ -6,9 +6,9 @@
 
 # Tests for the PowerShell scripts in `scripts/`. Run with `pwsh scripts/tests/run.ps1`.
 #
-# Most tests run a script in a child PowerShell with `CROW_DRY_RUN=1`, which
+# Most tests run a script in a child PowerShell with `SATELLITE_DRY_RUN=1`, which
 # prints the commands instead of running them, and check what was printed.
-# `CROW_PLATFORM` makes the scripts behave as they would on another system.
+# `SATELLITE_PLATFORM` makes the scripts behave as they would on another system.
 
 #Requires -Version 5.1
 Set-StrictMode -Version 3
@@ -70,8 +70,8 @@ function Set-TestEnv([string]$Name, $Value) {
 # the run; a $null value removes the variable.
 function Invoke-Script([string]$Name, [string[]]$Arguments = @(), [hashtable]$Env = @{}, [switch]$Real) {
     $saved = @{}
-    $all = @{ CROW_DRY_RUN = '1'; CARGO_BUILD_RUSTC = $null; CROW_PLATFORM = $null }
-    if ($Real) { $all['CROW_DRY_RUN'] = $null }
+    $all = @{ SATELLITE_DRY_RUN = '1'; CARGO_BUILD_RUSTC = $null; SATELLITE_PLATFORM = $null }
+    if ($Real) { $all['SATELLITE_DRY_RUN'] = $null }
     foreach ($key in $Env.Keys) { $all[$key] = $Env[$key] }
     foreach ($key in $all.Keys) {
         $saved[$key] = [Environment]::GetEnvironmentVariable($key)
@@ -95,58 +95,58 @@ $DefaultFeatures = "--features 'background_hang_monitor bluetooth default_web_fe
 try {
     # --- check.ps1 ----------------------------------------------------------
 
-    Invoke-Script 'check.ps1' -Env @{ CROW_PLATFORM = 'linux' }
+    Invoke-Script 'check.ps1' -Env @{ SATELLITE_PLATFORM = 'linux' }
     Expect-Contains 'check: runs cargo check' $Out 'cargo check --manifest-path'
-    Expect-Contains 'check: uses the crow manifest' $Out $Manifest
+    Expect-Contains 'check: uses the satellite manifest' $Out $Manifest
     Expect-Contains 'check: default features' $Out $DefaultFeatures
 
-    Invoke-Script 'check.ps1' -Env @{ CROW_PLATFORM = 'windows' }
+    Invoke-Script 'check.ps1' -Env @{ SATELLITE_PLATFORM = 'windows' }
     Expect-Contains 'check on Windows: adds no-wgl' $Out "media-gstreamer no-wgl'"
     Expect-NotContains 'check on Windows: does not ask for MozTools' $Err 'MozTools'
 
-    Invoke-Script 'check.ps1' @('--no-media') -Env @{ CROW_PLATFORM = 'linux' }
+    Invoke-Script 'check.ps1' @('--no-media') -Env @{ SATELLITE_PLATFORM = 'linux' }
     Expect-NotContains 'check --no-media: drops media-gstreamer' $Out 'media-gstreamer'
     Expect-Contains 'check --no-media: keeps the other features' $Out 'gamepad testbinding'
 
-    Invoke-Script 'check.ps1' @('--features', 'a b') -Env @{ CROW_PLATFORM = 'linux' }
+    Invoke-Script 'check.ps1' @('--features', 'a b') -Env @{ SATELLITE_PLATFORM = 'linux' }
     Expect-Contains 'check --features: appends to the defaults' $Out "testbinding media-gstreamer a b'"
 
-    Invoke-Script 'check.ps1' @('--features=c') -Env @{ CROW_PLATFORM = 'linux' }
+    Invoke-Script 'check.ps1' @('--features=c') -Env @{ SATELLITE_PLATFORM = 'linux' }
     Expect-Contains 'check --features=: appends to the defaults' $Out "media-gstreamer c'"
 
-    Invoke-Script 'check.ps1' @('-p', 'crow-macros')
-    Expect-Contains 'check -p: passes the package' $Out '-p crow-macros'
+    Invoke-Script 'check.ps1' @('-p', 'satellite-macros')
+    Expect-Contains 'check -p: passes the package' $Out '-p satellite-macros'
     Expect-NotContains 'check -p: no default features' $Out '--features'
 
-    # With -p, features can only be given for the crow crate, so when crow is
-    # one of the packages its features are named crow/<feature>.
-    Invoke-Script 'check.ps1' @('-p', 'crow', '-p', 'crow-macros') -Env @{ CROW_PLATFORM = 'linux' }
-    Expect-Contains 'check -p crow: the engine features, for crow' $Out "--features 'crow/background_hang_monitor crow/bluetooth"
-    Expect-Contains 'check -p crow: all the default features' $Out 'crow/media-gstreamer'
+    # With -p, features can only be given for the satellite crate, so when satellite is
+    # one of the packages its features are named satellite/<feature>.
+    Invoke-Script 'check.ps1' @('-p', 'satellite', '-p', 'satellite-macros') -Env @{ SATELLITE_PLATFORM = 'linux' }
+    Expect-Contains 'check -p satellite: the engine features, for satellite' $Out "--features 'satellite/background_hang_monitor satellite/bluetooth"
+    Expect-Contains 'check -p satellite: all the default features' $Out 'satellite/media-gstreamer'
 
-    Invoke-Script 'check.ps1' @('-p', 'crow-macros', '--package=crow', '--no-media', '--features', 'foo') -Env @{ CROW_PLATFORM = 'linux' }
-    Expect-Contains 'check --package=crow: the caller''s features, for crow' $Out 'crow/foo'
-    Expect-NotContains 'check -p crow --no-media: no media feature' $Out 'media-gstreamer'
+    Invoke-Script 'check.ps1' @('-p', 'satellite-macros', '--package=satellite', '--no-media', '--features', 'foo') -Env @{ SATELLITE_PLATFORM = 'linux' }
+    Expect-Contains 'check --package=satellite: the caller''s features, for satellite' $Out 'satellite/foo'
+    Expect-NotContains 'check -p satellite --no-media: no media feature' $Out 'media-gstreamer'
 
     # Cargo's -pNAME form selects a package too.
-    Invoke-Script 'check.ps1' @('-pcrow') -Env @{ CROW_PLATFORM = 'linux' }
-    Expect-Contains 'check -pcrow: the engine features, for crow' $Out 'crow/bluetooth'
-    Expect-Contains 'check -pcrow: passed to cargo as -p crow' $Out '-p crow'
+    Invoke-Script 'check.ps1' @('-psatellite') -Env @{ SATELLITE_PLATFORM = 'linux' }
+    Expect-Contains 'check -psatellite: the engine features, for satellite' $Out 'satellite/bluetooth'
+    Expect-Contains 'check -psatellite: passed to cargo as -p satellite' $Out '-p satellite'
 
     # A feature that already names its crate keeps its name.
-    Invoke-Script 'check.ps1' @('-p', 'crow', '--features', 'stylo/foo') -Env @{ CROW_PLATFORM = 'linux' }
-    Expect-Contains 'check -p crow --features crate/feature: kept as it is' $Out ' stylo/foo'
-    Expect-NotContains 'check -p crow --features crate/feature: no crow/ prefix' $Out 'crow/stylo/foo'
+    Invoke-Script 'check.ps1' @('-p', 'satellite', '--features', 'stylo/foo') -Env @{ SATELLITE_PLATFORM = 'linux' }
+    Expect-Contains 'check -p satellite --features crate/feature: kept as it is' $Out ' stylo/foo'
+    Expect-NotContains 'check -p satellite --features crate/feature: no satellite/ prefix' $Out 'satellite/stylo/foo'
 
-    # crown is a feature of crow only, so with -p and no
-    # crow --use-crown adds no feature, as mach did.
-    Invoke-Script 'check.ps1' @('--use-crown', '-p', 'crow-macros')
+    # crown is a feature of satellite only, so with -p and no
+    # satellite --use-crown adds no feature, as mach did.
+    Invoke-Script 'check.ps1' @('--use-crown', '-p', 'satellite-macros')
     Expect-NotContains 'check --use-crown -p: no crown feature for another crate' $Out '--features'
 
-    Invoke-Script 'test-unit.ps1' @('-p', 'crow-macros', '--use-crown')
+    Invoke-Script 'test-unit.ps1' @('-p', 'satellite-macros', '--use-crown')
     Expect-NotContains 'test-unit --use-crown -p: no crown feature for another crate' $Out '--features'
 
-    Invoke-Script 'check.ps1' @('-p', 'crow-macros', '--features', 'x')
+    Invoke-Script 'check.ps1' @('-p', 'satellite-macros', '--features', 'x')
     Expect-Contains 'check -p --features: keeps the given feature' $Out '--features x'
     Expect-NotContains 'check -p --features: no default features' $Out 'bluetooth'
 
@@ -169,7 +169,7 @@ try {
     $unset = @('CARGO_BUILD_RUSTC', 'LSAN_OPTIONS', 'RUSTC', 'RUST_LOG', 'PYTHON3')
     Set-Content -Path $probe -Value (@(
         ('foreach ($name in @(''' + ($unset -join "', '") + ''')) { Remove-Item -Path "env:$name" -ErrorAction SilentlyContinue }'),
-        '$env:CROW_DRY_RUN = "1"',
+        '$env:SATELLITE_DRY_RUN = "1"',
         '$before = $env:PATH',
         "& '$(Join-Path $Scripts 'build.ps1')' --use-crown | Out-Null",
         "& '$(Join-Path $Scripts 'doc.ps1')' | Out-Null",
@@ -211,7 +211,7 @@ try {
     Invoke-Script 'build.ps1' @('--profile=production')
     Expect-Contains 'build --profile=: named profile' $Out '--profile production'
 
-    Invoke-Script 'build.ps1' @('--use-crown') -Env @{ CROW_PLATFORM = 'linux' }
+    Invoke-Script 'build.ps1' @('--use-crown') -Env @{ SATELLITE_PLATFORM = 'linux' }
     Expect-Contains 'build --use-crown: adds the crown feature' $Out "media-gstreamer crown'"
     Expect-Contains 'build --use-crown: says crown is enabled' $Err 'crown enabled'
 
@@ -340,11 +340,11 @@ try {
 
     # --- test-unit.ps1 ------------------------------------------------------
 
-    Invoke-Script 'test-unit.ps1' @('-p', 'crow-macros')
+    Invoke-Script 'test-unit.ps1' @('-p', 'satellite-macros')
     Expect-Contains 'test-unit -p: runs nextest' $Out 'cargo nextest run'
-    Expect-Contains 'test-unit -p: self-contained crate keeps its name' $Out '-p crow-macros '
+    Expect-Contains 'test-unit -p: self-contained crate keeps its name' $Out '-p satellite-macros '
     Expect-Contains 'test-unit -p: does not stop at the first failure' $Out '--no-fail-fast'
-    Expect-NotContains 'test-unit -p: no _tests suffix' $Out 'crow-macros_tests'
+    Expect-NotContains 'test-unit -p: no _tests suffix' $Out 'satellite-macros_tests'
     Expect-NotContains 'test-unit -p: no features' $Out '--features'
 
     Invoke-Script 'test-unit.ps1' @('-p', 'script')
@@ -355,15 +355,15 @@ try {
 
     Invoke-Script 'test-unit.ps1' @('-pscript')
     Expect-Contains 'test-unit -pNAME: tests/unit crate gets the _tests suffix' $Out '-p script_tests'
-    Expect-NotContains 'test-unit -pNAME: only that package' $Out '-p crow '
+    Expect-NotContains 'test-unit -pNAME: only that package' $Out '-p satellite '
 
     Invoke-Script 'test-unit.ps1'
-    Expect-Contains 'test-unit: includes the crow crate' $Out '-p crow '
+    Expect-Contains 'test-unit: includes the satellite crate' $Out '-p satellite '
     Expect-Contains 'test-unit: includes self-contained crates' $Out '-p selectors '
     Expect-Contains 'test-unit: includes tests/unit crates' $Out '-p style_tests'
-    Expect-Contains 'test-unit: the engine features, for crow' $Out "--features 'crow/background_hang_monitor"
+    Expect-Contains 'test-unit: the engine features, for satellite' $Out "--features 'satellite/background_hang_monitor"
 
-    Invoke-Script 'test-unit.ps1' @('--doc', '-p', 'crow-macros')
+    Invoke-Script 'test-unit.ps1' @('--doc', '-p', 'satellite-macros')
     Expect-Contains 'test-unit --doc: runs cargo test --doc' $Out 'cargo test --doc'
     Expect-NotContains 'test-unit --doc: does not use nextest' $Out 'nextest'
 
@@ -374,27 +374,27 @@ try {
     Invoke-Script 'test-unit.ps1' @('--profile', 'checked-release', '--doc')
     Expect-Contains 'test-unit --doc --profile: cargo profile' $Out '--profile checked-release'
 
-    Invoke-Script 'test-unit.ps1' @('-r', '-p', 'crow-macros')
+    Invoke-Script 'test-unit.ps1' @('-r', '-p', 'satellite-macros')
     Expect-Contains 'test-unit -r: release profile' $Out '--release'
 
-    Invoke-Script 'test-unit.ps1' @('-p', 'crow', '--features', 'foo bar')
-    Expect-Contains 'test-unit --features: passes the caller''s features' $Out 'crow/foo crow/bar'
+    Invoke-Script 'test-unit.ps1' @('-p', 'satellite', '--features', 'foo bar')
+    Expect-Contains 'test-unit --features: passes the caller''s features' $Out 'satellite/foo satellite/bar'
 
-    Invoke-Script 'test-unit.ps1' @('-p', 'crow', '--use-crown')
-    Expect-Contains 'test-unit --use-crown: adds the crown feature' $Out 'crow/crown'
+    Invoke-Script 'test-unit.ps1' @('-p', 'satellite', '--use-crown')
+    Expect-Contains 'test-unit --use-crown: adds the crown feature' $Out 'satellite/crown'
 
-    Invoke-Script 'test-unit.ps1' @('-p', 'crow-macros', '--features', 'foo')
-    Expect-Contains 'test-unit -p without crow: the caller''s features' $Out '--features foo'
-    Expect-NotContains 'test-unit -p without crow: no engine features' $Out 'bluetooth'
+    Invoke-Script 'test-unit.ps1' @('-p', 'satellite-macros', '--features', 'foo')
+    Expect-Contains 'test-unit -p without satellite: the caller''s features' $Out '--features foo'
+    Expect-NotContains 'test-unit -p without satellite: no engine features' $Out 'bluetooth'
 
     Invoke-Script 'test-unit.ps1' @('--no-run')
     Expect-NotContains 'test-unit --no-run: no --no-fail-fast' $Out '--no-fail-fast'
 
     # --- bench.ps1 ----------------------------------------------------------
 
-    Invoke-Script 'bench.ps1' -Env @{ CROW_PLATFORM = 'linux' }
+    Invoke-Script 'bench.ps1' -Env @{ SATELLITE_PLATFORM = 'linux' }
     Expect-Contains 'bench: runs cargo bench' $Out 'cargo bench --manifest-path'
-    Expect-Contains 'bench: uses the crow manifest' $Out $Manifest
+    Expect-Contains 'bench: uses the satellite manifest' $Out $Manifest
     Expect-Contains 'bench: default features' $Out $DefaultFeatures
     Expect-Contains 'bench: does not stop at the first failure' $Out '--no-fail-fast'
     Expect-NotContains 'bench: cargo''s bench profile by default' $Out '--profile'
@@ -431,9 +431,9 @@ try {
     Expect-NotContains 'bench --no-run: no --no-fail-fast' $Out '--no-fail-fast'
     Expect-NotContains 'bench --no-run: no Criterion arguments' $Out '--quick'
 
-    Invoke-Script 'bench.ps1' @('-p', 'crow-macros', '--quick')
-    Expect-Contains 'bench -p: passes the package' $Out '-p crow-macros'
-    Expect-NotContains 'bench -p without crow: no engine features' $Out '--features'
+    Invoke-Script 'bench.ps1' @('-p', 'satellite-macros', '--quick')
+    Expect-Contains 'bench -p: passes the package' $Out '-p satellite-macros'
+    Expect-NotContains 'bench -p without satellite: no engine features' $Out '--features'
     # The library's libtest harness rejects --quick, so only bench targets run.
     Expect-Contains 'bench -p --quick: only the bench targets' $Out '--bench * '
     Expect-EndsWith 'bench -p --quick: --quick goes to Criterion' $Out.TrimEnd() '-- --quick'
@@ -457,6 +457,33 @@ try {
     Expect-Contains 'bench --help: prints usage' $Out 'Usage: scripts\bench.ps1'
     Expect-NotContains 'bench --help: does not run cargo' $Out '--manifest-path'
 
+    # --- page-errors.ps1 ----------------------------------------------------
+
+    Invoke-Script 'page-errors.ps1' @('https://example.com/') -Env @{ SATELLITE_PLATFORM = 'linux' }
+    Expect-Contains 'page-errors: runs the example' $Out 'cargo run --manifest-path'
+    Expect-Contains 'page-errors: uses the satellite manifest' $Out $Manifest
+    Expect-Contains 'page-errors: default features' $Out $DefaultFeatures
+    Expect-EndsWith 'page-errors: the URL goes to the harness' $Out.TrimEnd() '--example page_errors -- https://example.com/'
+
+    Invoke-Script 'page-errors.ps1' @('-r', '--engine', 'spidermonkey', '--wait=5', '--cookies', '/tmp/c.txt', '--json', '--all-messages', '--user-agent', 'A B', '--timeout', '60', '--screenshot', 'out.png', 'https://example.com/')
+    Expect-Contains 'page-errors -r: the release profile' $Out '--release'
+    Expect-EndsWith 'page-errors: harness options go to the harness, in order' $Out.TrimEnd() "-- --engine spidermonkey --wait=5 --cookies /tmp/c.txt --json --all-messages --user-agent 'A B' --timeout 60 --screenshot out.png https://example.com/"
+
+    Invoke-Script 'page-errors.ps1' @('--locked', 'https://example.com/')
+    Expect-Contains 'page-errors: other flags go to cargo' $Out '--locked --example page_errors'
+
+    Invoke-Script 'page-errors.ps1' @('--', '--help')
+    Expect-EndsWith 'page-errors: arguments after -- go to the harness' $Out.TrimEnd() 'page_errors -- --help'
+
+    Invoke-Script 'page-errors.ps1' @('--engine')
+    Expect-Status 'page-errors --engine without a value: fails' 1
+    Expect-Contains 'page-errors --engine without a value: says why' $Err '--engine needs a value'
+
+    Invoke-Script 'page-errors.ps1' @('--help')
+    Expect-Status 'page-errors --help: exits 0' 0
+    Expect-Contains 'page-errors --help: prints usage' $Out 'Usage: scripts\page-errors.ps1'
+    Expect-NotContains 'page-errors --help: does not run cargo' $Out '--manifest-path'
+
     # --- bootstrap.ps1 ------------------------------------------------------
 
     # New-FakePath NAME... makes a directory holding fake commands that succeed
@@ -475,7 +502,7 @@ try {
     }
 
     $winTools = @('winget', 'rustup', 'cargo', 'python')
-    $winEnv = @{ CROW_PLATFORM = 'windows'; PATH = (New-FakePath $winTools) }
+    $winEnv = @{ SATELLITE_PLATFORM = 'windows'; PATH = (New-FakePath $winTools) }
 
     Invoke-Script 'bootstrap.ps1' @('--yes') -Env $winEnv
     Expect-Status 'bootstrap windows: succeeds' 0
@@ -494,7 +521,7 @@ try {
     Expect-Contains 'bootstrap windows: names the --yes flag' $Err '--yes'
     Expect-NotContains 'bootstrap windows: installs nothing unconfirmed' $Out 'winget import'
 
-    Invoke-Script 'bootstrap.ps1' @('--yes') -Env @{ CROW_PLATFORM = 'linux'; PATH = (New-FakePath @('cargo', 'python3')) }
+    Invoke-Script 'bootstrap.ps1' @('--yes') -Env @{ SATELLITE_PLATFORM = 'linux'; PATH = (New-FakePath @('cargo', 'python3')) }
     Expect-Status 'bootstrap linux: platform packages are not handled here' 1
     Expect-Contains 'bootstrap linux: points at bootstrap.sh' $Err 'bootstrap.sh'
 
@@ -505,7 +532,7 @@ try {
     Expect-NotContains 'bootstrap --skip-lints: no crown' $Out 'crown'
     Expect-NotContains 'bootstrap --skip-nextest: no nextest' $Out 'nextest'
 
-    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = (New-FakePath @('rustup', 'cargo', 'python', 'cargo-binstall', 'cargo-nextest', 'taplo')) }
+    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ SATELLITE_PLATFORM = 'windows'; PATH = (New-FakePath @('rustup', 'cargo', 'python', 'cargo-binstall', 'cargo-nextest', 'taplo')) }
     Expect-NotContains 'bootstrap: keeps an installed cargo-binstall' $Out 'cargo-binstall@'
     Expect-NotContains 'bootstrap: keeps an installed nextest' $Out 'cargo-nextest'
     Expect-NotContains 'bootstrap: keeps an installed taplo' $Out 'taplo-cli'
@@ -517,7 +544,7 @@ try {
     Add-LoggingCargo $crownBin $crownLog
     Push-Location $crownBin
     try {
-        Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform', '--skip-nextest') -Real -Env @{ CROW_PLATFORM = 'windows'; PATH = $crownBin; PYTHON3 = $null }
+        Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform', '--skip-nextest') -Real -Env @{ SATELLITE_PLATFORM = 'windows'; PATH = $crownBin; PYTHON3 = $null }
     } finally {
         Pop-Location
     }
@@ -525,7 +552,7 @@ try {
     if (Test-Path $crownLog) { $crownText = Get-Content -Raw $crownLog }
     Expect-Contains 'bootstrap: installs crown from the repository root' $crownText "$Root install --path $([IO.Path]::Combine($Root, 'support', 'crown'))"
 
-    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = (New-FakePath @('rustup', 'cargo')) }
+    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ SATELLITE_PLATFORM = 'windows'; PATH = (New-FakePath @('rustup', 'cargo')) }
     Expect-Status 'bootstrap: fails without Python' 1
     Expect-Contains 'bootstrap: explains why Python is needed' $Err 'required at build time'
 
@@ -538,7 +565,7 @@ try {
         Set-Content -Path (Join-Path $storeStub 'python3') -Value "#!/bin/sh`nexit 9009"
         & chmod +x (Join-Path $storeStub 'python3')
     }
-    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = $storeStub }
+    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ SATELLITE_PLATFORM = 'windows'; PATH = $storeStub }
     Expect-Status 'bootstrap: a python3 that does not run is not Python' 1
 
     # A fake Python 3.9: it runs, but fails the version test, which is run
@@ -554,14 +581,14 @@ try {
     $oldPy = New-FakePath @('rustup', 'cargo')
     Add-OldPython $oldPy 'python3'
     Add-OldPython $oldPy 'python'
-    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = $oldPy; PYTHON3 = $null }
+    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ SATELLITE_PLATFORM = 'windows'; PATH = $oldPy; PYTHON3 = $null }
     Expect-Status 'bootstrap: fails with Python older than 3.10' 1
     Expect-Contains 'bootstrap: asks for Python 3.10 or newer' $Err '3.10 or newer'
     Expect-Contains 'bootstrap: says which Python is too old' $Err 'Python 3.9.6'
     Expect-NotContains 'bootstrap: checks Python before installing the toolchain' $Out 'rustup'
 
     $goodPy = New-FakePath @('my-python')
-    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ CROW_PLATFORM = 'windows'; PATH = $oldPy; PYTHON3 = (Join-Path $goodPy 'my-python') }
+    Invoke-Script 'bootstrap.ps1' @('--yes', '--skip-platform') -Env @{ SATELLITE_PLATFORM = 'windows'; PATH = $oldPy; PYTHON3 = (Join-Path $goodPy 'my-python') }
     Expect-Status 'bootstrap: uses the Python that PYTHON3 names' 0
 
     # When `python3` doesn't run but `python` does, the build uses `python`.
@@ -577,7 +604,7 @@ try {
         Set-Content -Path (Join-Path $pyBin 'cargo') -Value "#!/bin/sh`necho `"PYTHON3=`$PYTHON3`" >> '$pyLog'"
         & chmod +x (Join-Path $pyBin 'python3') (Join-Path $pyBin 'python') (Join-Path $pyBin 'cargo')
     }
-    Invoke-Script 'check.ps1' @('-p', 'crow-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
+    Invoke-Script 'check.ps1' @('-p', 'satellite-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
     $pyText = ''
     if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
     Expect-Contains 'check: uses python when python3 does not run' $pyText 'PYTHON3=python'
@@ -586,7 +613,7 @@ try {
     Remove-Item -Force (Join-Path $pyBin ('python3' + $(if ($Sep -eq '\') { '.cmd' } else { '' })))
     Add-OldPython $pyBin 'python3'
     Remove-Item -Force -ErrorAction SilentlyContinue $pyLog
-    Invoke-Script 'check.ps1' @('-p', 'crow-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
+    Invoke-Script 'check.ps1' @('-p', 'satellite-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null }
     $pyText = ''
     if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
     Expect-Contains 'check: uses python when python3 is too old' $pyText 'PYTHON3=python'
@@ -595,7 +622,7 @@ try {
     # PYTHON3 is left alone. Setting it would make cargo rerun the bindings
     # generator whenever the build alternates with plain cargo or rust-analyzer.
     Remove-Item -Force -ErrorAction SilentlyContinue $pyLog
-    Invoke-Script 'check.ps1' @('-p', 'crow-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null; CROW_PLATFORM = 'windows' }
+    Invoke-Script 'check.ps1' @('-p', 'satellite-macros') -Real -Env @{ PATH = $pyBin; PYTHON3 = $null; SATELLITE_PLATFORM = 'windows' }
     $pyText = ''
     if (Test-Path $pyLog) { $pyText = Get-Content -Raw $pyLog }
     Expect-Contains 'check on Windows: runs cargo' $pyText 'PYTHON3='
@@ -639,8 +666,8 @@ try {
     Expect-Contains 'fuzz run --no-debug-assertions: asks for --release' $Out '--sanitizer none --release url_parse'
     Expect-NotContains 'fuzz run --no-debug-assertions: no debug assertions' $Out '--debug-assertions'
 
-    Invoke-Script 'fuzz.ps1' @('build') -Env @{ CROW_FUZZ_TOOLCHAIN = 'nightly-2026-01-01' }
-    Expect-Contains 'fuzz CROW_FUZZ_TOOLCHAIN: picks the toolchain' $Out 'cargo +nightly-2026-01-01 fuzz build'
+    Invoke-Script 'fuzz.ps1' @('build') -Env @{ SATELLITE_FUZZ_TOOLCHAIN = 'nightly-2026-01-01' }
+    Expect-Contains 'fuzz SATELLITE_FUZZ_TOOLCHAIN: picks the toolchain' $Out 'cargo +nightly-2026-01-01 fuzz build'
     Expect-Equal 'fuzz build: builds every target at once' ([regex]::Matches($Out, 'fuzz build').Count) '1'
 
     Invoke-Script 'fuzz.ps1' @('build', 'url_parse', 'xpath_parse')
@@ -704,16 +731,16 @@ try {
     # --- The PowerShell and bash scripts agree ------------------------------
 
     if (Get-Command bash -ErrorAction SilentlyContinue) {
-        $env:CROW_DRY_RUN = '1'
+        $env:SATELLITE_DRY_RUN = '1'
         try {
             $bashCheck = (& bash (Join-Path $Scripts 'check.sh') 2>$null | Out-String)
             $bashLint = (& bash (Join-Path $Scripts 'lint.sh') 2>$null | Out-String)
             $bashUnit = (& bash (Join-Path $Scripts 'test-unit.sh') 2>$null | Out-String)
         } finally {
-            $env:CROW_DRY_RUN = $null
+            $env:SATELLITE_DRY_RUN = $null
         }
         $features = [regex]::Match($bashCheck, '--features ((?:\\ |\S)+)').Groups[1].Value -replace '\\ ', ' '
-        Invoke-Script 'check.ps1' -Env @{ CROW_PLATFORM = 'linux' }
+        Invoke-Script 'check.ps1' -Env @{ SATELLITE_PLATFORM = 'linux' }
         Expect-Contains 'parity: same default features as check.sh' $Out "--features '$features'"
 
         $rustfmt = [regex]::Match($bashLint, 'cargo fmt -- (.*) --check').Groups[1].Value
@@ -726,11 +753,11 @@ try {
         Expect-Equal 'parity: same unit test crates as test-unit.sh' ($psCrates -join ' ') ($bashCrates -join ' ')
 
         # The libFuzzer flags and the cargo-fuzz options are the same.
-        $env:CROW_DRY_RUN = '1'
+        $env:SATELLITE_DRY_RUN = '1'
         try {
             $bashFuzz = (& bash (Join-Path $Scripts 'fuzz.sh') run url_parse --time 5 2>$null | Out-String)
         } finally {
-            $env:CROW_DRY_RUN = $null
+            $env:SATELLITE_DRY_RUN = $null
         }
         Invoke-Script 'fuzz.ps1' @('run', 'url_parse', '--time', '5')
         $bashFlags = [regex]::Match($bashFuzz, ' -- (.*)').Groups[1].Value.Trim()
@@ -739,6 +766,17 @@ try {
         $bashOptions = [regex]::Match($bashFuzz, 'fuzz run (.*?) url_parse ').Groups[1].Value
         $psOptions = [regex]::Match($Out, 'fuzz run (.*?) url_parse ').Groups[1].Value
         Expect-Equal 'parity: same cargo-fuzz options as fuzz.sh' $psOptions $bashOptions
+        # The two versions send the same options to the harness.
+        $env:SATELLITE_DRY_RUN = '1'
+        try {
+            $bashPageErrors = (& bash (Join-Path $Scripts 'page-errors.sh') --engine spidermonkey --wait=5 --json --locked https://example.com/ 2>$null | Out-String)
+        } finally {
+            $env:SATELLITE_DRY_RUN = $null
+        }
+        Invoke-Script 'page-errors.ps1' @('--engine', 'spidermonkey', '--wait=5', '--json', '--locked', 'https://example.com/')
+        $bashHarness = [regex]::Match($bashPageErrors, 'page_errors -- (.*)').Groups[1].Value.Trim()
+        $psHarness = [regex]::Match($Out, 'page_errors -- (.*)').Groups[1].Value.Trim()
+        Expect-Equal 'parity: same harness options as page-errors.sh' $psHarness $bashHarness
     } else {
         Write-Output 'Skipping the bash parity tests: bash not found.'
     }

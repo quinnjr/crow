@@ -17,7 +17,6 @@ use std::time::{Duration, Instant};
 
 use content_security_policy::CspList;
 use crossbeam_channel::Sender;
-use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::jsapi::{GetNonCCWObjectGlobal, HandleObject, Heap, JSObject};
 use js::jsval::UndefinedValue;
@@ -29,6 +28,7 @@ use js::rust::{
 };
 use js::{JSCLASS_IS_DOMJSCLASS, JSCLASS_IS_GLOBAL};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use satellite_macros::dom_struct;
 use strum::VariantArray;
 use uuid::Uuid;
 

@@ -5,7 +5,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 [package]
-name = "crow-extensions"
+name = "satellite-extensions"
 version.workspace = true
 authors.workspace = true
 license.workspace = true

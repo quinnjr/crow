@@ -3,10 +3,10 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::fmt;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::CompilationType;
 use js::rust::HandleValue;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TrustedScriptBinding::TrustedScriptMethods;
 use crate::script::dom::bindings::codegen::UnionTypes::TrustedScriptOrString;

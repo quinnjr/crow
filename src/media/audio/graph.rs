@@ -5,13 +5,13 @@
 use std::cell::{RefCell, RefMut};
 use std::{cmp, fmt, hash};
 
-use crow_macros::MallocSizeOf;
 use petgraph::Direction;
 use petgraph::algo::tarjan_scc;
 use petgraph::graph::DefaultIx;
 use petgraph::stable_graph::{NodeIndex, StableGraph};
 use petgraph::visit::{DfsPostOrder, EdgeRef, Reversed};
 use rustc_hash::FxHashSet;
+use satellite_macros::MallocSizeOf;
 use smallvec::SmallVec;
 
 use crate::malloc_size_of::MallocSizeOf as MallocSizeOfTrait;

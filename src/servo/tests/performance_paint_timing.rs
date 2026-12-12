@@ -13,8 +13,8 @@ use std::rc::Rc;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use crow::config::prefs::Preferences;
-use crow::{JSValue, WebViewBuilder};
+use satellite::config::prefs::Preferences;
+use satellite::{JSValue, WebViewBuilder};
 use url::Url;
 
 use crate::common::{

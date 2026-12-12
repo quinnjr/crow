@@ -1,5 +1,5 @@
 [package]
-name = "crow"
+name = "satellite"
 version.workspace = true
 authors.workspace = true
 # BSD-3-Clause comes from script_bindings' third_party/ply, which doesn't end up in any
@@ -13,7 +13,7 @@ description.workspace = true
 readme = "../../README.md"
 
 [lib]
-name = "crow"
+name = "satellite"
 path = "lib.rs"
 crate-type = ["rlib"]
 # The library has no benchmarks. Without this, `cargo bench` also runs its
@@ -57,8 +57,8 @@ brotli-compression-stream = ["dep:brotli"]
 harfrust = ["dep:harfrust"]
 harfbuzz = ["dep:harfbuzz-sys"]
 
-# Builds the resources into crow and registers a reader for them. It is a no-op
-# on OHOS, where crow does not mount the default_resources module and resources
+# Builds the resources into satellite and registers a reader for them. It is a no-op
+# on OHOS, where satellite does not mount the default_resources module and resources
 # are read from the filesystem. Without it, the embedder must register a
 # resource reader with `submit_resource_reader!`.
 baked-in-resources = []
@@ -210,7 +210,7 @@ use-jemalloc = ["dep:tikv-jemalloc-sys", "dep:tikv-jemallocator"]
 accesskit = { workspace = true }
 bitflags = { workspace = true }
 cookie = { workspace = true }
-crow_macros = { workspace = true }
+satellite_macros = { workspace = true }
 crossbeam-channel = { workspace = true }
 dpi = { workspace = true }
 env_logger = { workspace = true }
@@ -368,7 +368,6 @@ rustls-pki-types = { workspace = true }
 rustls-platform-verifier = { workspace = true }
 rusqlite = { workspace = true }
 sea-query = { workspace = true }
-sea-query-rusqlite = { workspace = true }
 tokio-rustls = { workspace = true }
 tokio-stream = { workspace = true }
 tokio-util = { workspace = true, features = ["codec", "io"] }
@@ -442,7 +441,9 @@ windows-native-keyring-store = { workspace = true }
 windows-sys = { workspace = true, features = ["Win32_System_Performance"] }
 
 # The cookie jar's key lives in the Secret Service; geoclue support also uses zbus.
+# The Secret Service client drives zbus with the futures executor.
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android", target_env = "ohos"))))'.dependencies]
+futures = { workspace = true, features = ["executor"] }
 zbus = { workspace = true }
 
 # Used for the geoclue support on Linux
@@ -470,7 +471,7 @@ itertools = { workspace = true }
 rustls = { workspace = true, features = ["aws-lc-rs"] }
 # This must always be a path dependency, we don't want to add a dependency on a
 # crates.io version of ourselves - we want to enable a feature of ourselves.
-crow = { path = ".", features = ["devtools", "harfrust", "test-util", "testbinding", "tracing", "webgl"] }
+satellite = { path = ".", features = ["devtools", "harfrust", "test-util", "testbinding", "tracing", "webgl"] }
 tracing = { workspace = true }
 winit = { workspace = true }
 quickcheck = { workspace = true }

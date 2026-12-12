@@ -4,8 +4,8 @@
 
 use std::fmt::Debug;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::DebuggerGetPossibleBreakpointsEventBinding::DebuggerGetPossibleBreakpointsEventMethods;
 use crate::script::dom::bindings::codegen::Bindings::EventBinding::Event_Binding::EventMethods;

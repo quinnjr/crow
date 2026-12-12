@@ -24,6 +24,9 @@ servo.pftrace
 /glfw
 webrender-captures/
 /screenshots
+# Exported browser cookies for scripts/page-errors.sh. They hold credentials.
+cookies.txt
+*.cookies.txt
 /etc/notarization/
 
 # Allow CSV files to be used as resources in tests

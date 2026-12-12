@@ -4,12 +4,12 @@
 
 use std::cell::Cell;
 
-use crow::base::id::ScrollTreeNodeId;
-use crow::paint_api::display_list::{
+use euclid::Size2D;
+use satellite::base::id::ScrollTreeNodeId;
+use satellite::paint_api::display_list::{
     AxesScrollSensitivity, ScrollTree, ScrollType, ScrollableNodeInfo, SpatialTreeNodeInfo,
     TouchAction,
 };
-use euclid::Size2D;
 use webrender_api::units::LayoutVector2D;
 use webrender_api::{ExternalScrollId, PipelineId, ScrollLocation};
 

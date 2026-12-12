@@ -16,10 +16,10 @@ pub(crate) enum Placement {
 }
 
 impl Placement {
-    /// Read the starting placement from `CROW_TABS=side`, for trying both
+    /// Read the starting placement from `SATELLITE_TABS=side`, for trying both
     /// layouts without clicking.
     pub(crate) fn initial() -> Self {
-        match std::env::var("CROW_TABS").as_deref() {
+        match std::env::var("SATELLITE_TABS").as_deref() {
             Ok("side" | "vertical") => Self::Side,
             _ => Self::Top,
         }

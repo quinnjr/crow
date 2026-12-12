@@ -4,8 +4,8 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use super::canvas_state::parse_color;
 use crate::canvas_traits::canvas::{

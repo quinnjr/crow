@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
 use log::debug;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use webrender_api::ImageKey;

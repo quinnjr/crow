@@ -4,15 +4,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Fuzz targets for Crow. Build and run them with scripts/fuzz.sh; see
+# Fuzz targets for Satellite. Build and run them with scripts/fuzz.sh; see
 # fuzz/README.md. This crate is a workspace of its own, because cargo-fuzz
 # needs a nightly toolchain and sanitizer flags that the engine is not built
 # with.
 
 [package]
-name = "crow-fuzz"
+name = "satellite-fuzz"
 version = "0.0.0"
-authors = ["The Crow Developers"]
+authors = ["The Satellite Developers"]
 license = "MPL-2.0"
 edition = "2024"
 publish = false
@@ -24,7 +24,7 @@ cargo-fuzz = true
 members = ["."]
 
 [dependencies]
-crow = { path = "../src/servo", default-features = false, features = ["harfrust", "js_jit"] }
+satellite = { path = "../src/servo", default-features = false, features = ["harfrust", "js_jit"] }
 libfuzzer-sys = "0.4.13"
 
 # Line tables give readable stack traces in crash reports without slowing the

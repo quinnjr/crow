@@ -7,9 +7,11 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::{self, PathBuf};
 
-use crow::net_traits::LoadContext;
-use crow::net_traits::mime_classifier::{ApacheBugFlag, MimeClassifier, Mp4Matcher, NoSniffFlag};
 use mime::{self, Mime};
+use satellite::net_traits::LoadContext;
+use satellite::net_traits::mime_classifier::{
+    ApacheBugFlag, MimeClassifier, Mp4Matcher, NoSniffFlag,
+};
 
 fn read_file(path: &path::Path) -> io::Result<Vec<u8>> {
     let mut file = File::open(path)?;

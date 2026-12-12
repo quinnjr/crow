@@ -11,11 +11,11 @@
 use std::time::Duration;
 
 use cookie::{Cookie, CookieBuilder};
-use crow::hyper_serde::{De, Ser};
 use headers::ContentType;
 use http::StatusCode;
 use http::header::{self, HeaderMap, HeaderValue};
 use hyper::{Method, Uri};
+use satellite::hyper_serde::{De, Ser};
 use serde_test::{Token, assert_de_tokens, assert_ser_tokens};
 
 #[test]

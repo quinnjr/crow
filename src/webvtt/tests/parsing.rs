@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow::webvtt::WebVttParserError;
-use crow::webvtt::cue::settings::{
+use satellite::webvtt::WebVttParserError;
+use satellite::webvtt::cue::settings::{
     WebVttCue, WebVttCueSize, WebVttLineAndPositionSetting, WebVttSnapToLines, WebVttTextAlignment,
     WebVttWritingDirection,
 };
-use crow::webvtt::shared_test_setup::{compute_result_in_seconds, parser_with_dummy_sink};
+use satellite::webvtt::shared_test_setup::{compute_result_in_seconds, parser_with_dummy_sink};
 
 macro_rules! include_vtt_file {
     ($file:expr $(,)?) => {

@@ -4,8 +4,8 @@
 
 use std::cell::{Cell, Ref};
 
-use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLTrackElementBinding::HTMLTrackElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::TextTrackBinding::{

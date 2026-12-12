@@ -13,11 +13,11 @@ mod common;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crow::net::test_util::{Server, make_body, make_server, replace_host_table};
-use crow::{JSValue, LoadStatus, PrefValue, Preferences, WebView, WebViewBuilder};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
+use satellite::net::test_util::{Server, make_body, make_server, replace_host_table};
+use satellite::{JSValue, LoadStatus, PrefValue, Preferences, WebView, WebViewBuilder};
 use url::Url;
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
@@ -40,7 +40,7 @@ window.fp = {
     ctx.fillRect(2, 2, 40, 20);
     ctx.fillStyle = "rgba(0, 102, 153, 0.7)";
     ctx.font = "14px sans-serif";
-    ctx.fillText("Crow fp", 4, 20);
+    ctx.fillText("Satellite fp", 4, 20);
     ctx.beginPath();
     ctx.arc(48, 16, 10, 0, Math.PI * 2);
     ctx.fill();
@@ -96,7 +96,7 @@ window.fp = {
     const b = ctx.getImageData(77, 41, 64, 32).data;
     return a.every((v, i) => v === b[i]);
   },
-  textWidth() { return fp.draw().measureText("Crow fingerprinting").width; },
+  textWidth() { return fp.draw().measureText("Satellite fingerprinting").width; },
   // The font bounding box is the font's, whatever the text; the actual one
   // is the text's ink.
   fontBoxIgnoresText() {
@@ -207,7 +207,7 @@ window.fp = {
     const measure = (align, baseline) => {
       ctx.textAlign = align;
       ctx.textBaseline = baseline;
-      return ctx.measureText("Crow fingerprinting");
+      return ctx.measureText("Satellite fingerprinting");
     };
     const a = measure("left", "alphabetic");
     const b = measure("right", "bottom");

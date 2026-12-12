@@ -4,9 +4,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! Build script of the `crow` crate.
+//! Build script of the `satellite` crate.
 //!
-//! The engine's former crates are modules of `crow` now, so their build
+//! The engine's former crates are modules of `satellite` now, so their build
 //! scripts run here. Each module's generated files go to `OUT_DIR/<module>/`,
 //! where files with the same name cannot overwrite each other.
 
@@ -127,7 +127,7 @@ fn copy_generated_dir(from: &Path, to: &Path, module: &str) {
     }
 }
 
-/// Crates that are now modules of crow, as the bindings generator names them,
+/// Crates that are now modules of satellite, as the bindings generator names them,
 /// and the module each became.
 const MERGED_CRATE_PATHS: &[(&str, &str)] = &[
     ("malloc_size_of::", "malloc_size_of::"),

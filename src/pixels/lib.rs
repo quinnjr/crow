@@ -13,7 +13,6 @@ use std::ops::Range;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crow_macros::MallocSizeOf;
 use euclid::default::{Point2D, Rect, Size2D};
 pub use fingerprint::{
     FingerprintProtection, NoiseLayout, add_fingerprint_noise, keyed_fingerprint_hash,
@@ -22,6 +21,7 @@ pub use fingerprint::{
 use image::imageops::{self, FilterType};
 use image::{ImageBuffer, ImageFormat, Rgba};
 use log::{debug, error};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 pub use snapshot::*;
 use webrender_api::units::DeviceIntSize;

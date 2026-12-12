@@ -5,13 +5,13 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::JSObject;
 use js::jsval::UndefinedValue;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 
 use crate::base::id::{MessagePortId, MessagePortIndex};
 use crate::constellation_traits::{MessagePortImpl, PortMessageTask};

@@ -7,7 +7,6 @@ use std::ops::ControlFlow;
 use std::ptr::NonNull;
 use std::sync::LazyLock;
 
-use crow_macros::dom_struct;
 use cssparser::Parser;
 use js::context::JSContext;
 use js::conversions::{
@@ -20,6 +19,7 @@ use js::rust::{
     ForOfIterationFailure, HandleObject, IdVector, IntoHandle, IntoMutableHandle, for_of,
 };
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 use style::parser::ParserContext;
 use style::properties::generated::PropertyDeclaration;
 use style::properties::{

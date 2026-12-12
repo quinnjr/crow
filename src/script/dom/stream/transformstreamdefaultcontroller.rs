@@ -5,12 +5,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{ExceptionStackBehavior, Heap, JSObject};
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::callback::{ExceptionHandling, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::TransformStreamDefaultControllerBinding::TransformStreamDefaultControllerMethods;

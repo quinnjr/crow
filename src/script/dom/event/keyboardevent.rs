@@ -5,10 +5,10 @@
 use std::cell::Cell;
 use std::str::FromStr;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::{Code, Key, Modifiers, NamedKey};
+use satellite_macros::dom_struct;
 use style::Atom;
 
 use crate::script::dom::bindings::codegen::Bindings::KeyboardEventBinding;

@@ -3,9 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::marker::PhantomData;
 
-use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
+use satellite_macros::{MallocSizeOf, dom_struct};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;

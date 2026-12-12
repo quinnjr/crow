@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
 use fft_convolver::FFTConvolver;
 use log::error;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo, ChannelInterpretation,

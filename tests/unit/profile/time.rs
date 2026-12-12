@@ -5,11 +5,11 @@
 use std::thread;
 
 use ::time::Duration;
-use crow::base::generic_channel;
-use crow::config::opts::OutputOptions;
-use crow::profile::time;
-use crow::profile_traits::ipc as ProfiledIpc;
-use crow::profile_traits::time::{ProfilerCategory, ProfilerData, ProfilerMsg};
+use satellite::base::generic_channel;
+use satellite::config::opts::OutputOptions;
+use satellite::profile::time;
+use satellite::profile_traits::ipc as ProfiledIpc;
+use satellite::profile_traits::time::{ProfilerCategory, ProfilerData, ProfilerMsg};
 
 #[test]
 fn time_profiler_smoke_test() {

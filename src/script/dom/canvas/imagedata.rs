@@ -5,7 +5,6 @@
 use std::borrow::Cow;
 use std::vec::Vec;
 
-use crow_macros::dom_struct;
 use euclid::default::{Rect, Size2D};
 use js::context::{JSContext, NoGC};
 use js::gc::CustomAutoRooterGuard;
@@ -13,6 +12,7 @@ use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray::{ClampedU8, HeapUint8ClampedArray, TypedArray, Uint8ClampedArray};
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 
 #[cfg(feature = "webgl")]
 use crate::base::generic_channel::GenericSharedMemory;

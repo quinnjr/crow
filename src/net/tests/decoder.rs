@@ -4,7 +4,7 @@
 
 use std::io;
 
-use crow::net::test::{BodyStreamError, map_decode_error};
+use satellite::net::test::{BodyStreamError, map_decode_error};
 
 #[test]
 fn test_map_decode_error_wraps_decoder_errors_as_invalid_data() {

@@ -4,9 +4,9 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use crow_macros::dom_struct;
 use euclid::default::{Size2D, Transform2D};
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::canvas_traits::canvas::{FillOrStrokeStyle, RepetitionStyle, SurfaceStyle};
 use crate::pixels::{SharedSnapshot, Snapshot};

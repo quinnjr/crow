@@ -7,13 +7,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crow_macros::MallocSizeOf;
 use log::error;
 use rusqlite::Row;
+use satellite_macros::MallocSizeOf;
 use sea_query::{ColumnDef, Expr, ExprTrait, Iden, OnConflict, Query, SqliteQueryBuilder, Table};
-use sea_query_rusqlite::RusqliteBinder;
 use tokio::sync::{Mutex as TokioMutex, RwLock as TokioRwLock};
 
+use crate::base::sqlite::RusqliteBinder;
 use crate::config::pref;
 use crate::net::http_cache::{
     CacheEntry, CacheKey, CachedResource, HttpCacheAssignment, MemoryCacheLifecycle,
@@ -193,7 +193,7 @@ impl DiskCache {
 
     /// Restores a cache entry from the disk if it exists.
     /// Deletes the entry from the disk cache
-    #[crow_macros::instrument(skip(self))]
+    #[satellite_macros::instrument(skip(self))]
     pub(crate) async fn get(&self, key: CacheKey) -> Option<Arc<TokioRwLock<Vec<CachedResource>>>> {
         let bytes = {
             // we lock the metadata before we update the sqlite database so that
@@ -256,7 +256,7 @@ impl DiskCache {
     }
 
     /// Stores a [`CacheEntry`]` to disk.
-    #[crow_macros::instrument(skip(self))]
+    #[satellite_macros::instrument(skip(self))]
     pub(crate) async fn store(&self, key: CacheKey, entry: CacheEntry) {
         let entry = entry.read().await;
         let data_to_serialize: Vec<&CachedResource> = entry
@@ -317,7 +317,7 @@ impl DiskCache {
     }
 
     /// Deletes data from the cache until the size is <= max_size
-    #[crow_macros::instrument(skip(self))]
+    #[satellite_macros::instrument(skip(self))]
     async fn delete_until_cache_size(&self) {
         let mut inner = self.inner.lock().await;
         let mut keys_to_delete = vec![];
@@ -344,7 +344,7 @@ impl DiskCache {
     }
 
     /// Queries the current disk cache size from the sql database.
-    #[crow_macros::instrument(skip(self))]
+    #[satellite_macros::instrument(skip(self))]
     fn get_disk_cache_total_size(&self, conn: &rusqlite::Connection) -> Option<usize> {
         let (size, size_values) = Query::select()
             .expr(Expr::col(DiskCacheTable::Size).sum())
@@ -367,7 +367,7 @@ impl DiskCache {
 
     /// Clears the disk cache.
     /// Should only be called in sync context and will panic.
-    #[crow_macros::instrument(skip(self))]
+    #[satellite_macros::instrument(skip(self))]
     pub(crate) fn clear(&self) {
         let mut inner = self.inner.blocking_lock();
         let (query, params) = Query::delete()

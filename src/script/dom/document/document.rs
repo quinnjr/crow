@@ -24,7 +24,7 @@ use cookie::Cookie;
 use data_url::mime::Mime;
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::ScriptToDevtoolsControlMsg;
-use crow_macros::dom_struct;
+use satellite_macros::dom_struct;
 use crate::embedder_traits::{
     AllowOrDeny, AnimationState, CustomHandlersAutomationMode, EmbedderMsg, Image, LoadStatus,
     Theme,
@@ -838,7 +838,7 @@ pub(crate) struct Document {
     /// <https://html.spec.whatwg.org/multipage/#concept-document-internal-ancestor-origin-objects-list>
     #[no_trace]
     internal_ancestor_origin_objects_list: RefCell<Option<Vec<ImmutableOrigin>>>,
-    /// Crow: The site of the top-level document of this document's navigable, as the
+    /// Satellite: The site of the top-level document of this document's navigable, as the
     /// constellation computed it for the navigation request. Unlike the internal ancestor
     /// origin objects list, the referrer policy never masks it.
     #[no_trace]
@@ -5706,7 +5706,7 @@ impl Document {
     /// The site of a top-level document in another script thread, as the constellation
     /// gave it with this document's navigation.
     ///
-    /// Crow: A nested document's top-level document may live in another script thread,
+    /// Satellite: A nested document's top-level document may live in another script thread,
     /// where `top_level_origin` can only see the internal ancestor origin objects list,
     /// and the referrer policy may have replaced its entries with opaque origins. The
     /// key the constellation gave this document's navigation is never masked.
@@ -7118,7 +7118,7 @@ impl DocumentMethods<crate::script::DomTypeHolder> for Document {
             return Err(Error::Security(Some("Document's origin is opaque".into())));
         }
 
-        // Crow: A third-party document whose cookies are blocked behaves as if it had none.
+        // Satellite: A third-party document whose cookies are blocked behaves as if it had none.
         if self.blocks_third_party_cookies() {
             return Ok(DOMString::new());
         }
@@ -7145,7 +7145,7 @@ impl DocumentMethods<crate::script::DomTypeHolder> for Document {
             return Err(Error::Security(Some("Document's origin is opaque".into())));
         }
 
-        // Crow: A third-party document whose cookies are blocked behaves as if it had none.
+        // Satellite: A third-party document whose cookies are blocked behaves as if it had none.
         if self.blocks_third_party_cookies() {
             return Ok(());
         }

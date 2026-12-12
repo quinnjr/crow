@@ -5,10 +5,10 @@
 use std::cell::Cell;
 use std::str::{self, FromStr};
 
-use crow_macros::dom_struct;
 use http::header::{HeaderMap as HyperHeaders, HeaderName, HeaderValue};
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::str::starts_with_ignore_ascii_case;
 
 use crate::net_traits::fetch::headers::{

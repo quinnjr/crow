@@ -5,11 +5,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use app_units::Au;
-use crow_macros::dom_struct;
 use euclid::Point2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use stylo_dom::ElementState;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLDialogElementBinding::HTMLDialogElementMethods;

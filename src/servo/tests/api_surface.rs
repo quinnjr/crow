@@ -4,1496 +4,1548 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! The public paths of `crow` that embedders could name before the engine's
-//! crates were merged into it: every `crow::<path>` must still compile.
+//! The public paths of `satellite` that embedders could name before the engine's
+//! crates were merged into it: every `satellite::<path>` must still compile.
 //!
 //! Generated from `src/servo/lib.rs` and the `embedder_traits` glob it
 //! re-exported, at the commit before the merge. One path changed on purpose:
-//! `crow::servo_tracing` is `crow::tracing_macros`.
+//! `satellite::servo_tracing` is `satellite::tracing_macros`.
 
 #![allow(unused_imports)]
 
 mod path_0 {
-    use crow::accesskit;
+    use satellite::accesskit;
 }
 
 mod path_1 {
-    use crow::UserScript;
+    use satellite::UserScript;
 }
 
 mod path_2 {
-    use crow::submit_resource_reader;
+    use satellite::submit_resource_reader;
 }
 
 mod path_3 {
-    use crow::CrxError;
+    use satellite::CrxError;
 }
 
 mod path_4 {
-    use crow::ExtensionId;
+    use satellite::ExtensionId;
 }
 
 mod path_5 {
-    use crow::ExtensionInstallError;
+    use satellite::ExtensionInstallError;
 }
 
 mod path_6 {
-    use crow::ExtensionManager;
+    use satellite::ExtensionManager;
 }
 
 mod path_7 {
-    use crow::ExtensionSummary;
+    use satellite::ExtensionSummary;
 }
 
 mod path_8 {
-    use crow::ManifestError;
+    use satellite::ManifestError;
 }
 
 mod path_9 {
-    use crow::PackageError;
+    use satellite::PackageError;
 }
 
 mod path_10 {
-    use crow::RegistryError;
+    use satellite::RegistryError;
 }
 
 mod path_11 {
-    use crow::RulesetError;
+    use satellite::RulesetError;
 }
 
 mod path_12 {
-    use crow::ZipError;
+    use satellite::ZipError;
 }
 
 mod path_13 {
-    use crow::RgbaImage;
+    use satellite::RgbaImage;
 }
 
 mod path_14 {
-    use crow::Code;
+    use satellite::Code;
 }
 
 mod path_15 {
-    use crow::Key;
+    use satellite::Key;
 }
 
 mod path_16 {
-    use crow::KeyState;
+    use satellite::KeyState;
 }
 
 mod path_17 {
-    use crow::Location;
+    use satellite::Location;
 }
 
 mod path_18 {
-    use crow::Modifiers;
+    use satellite::Modifiers;
 }
 
 mod path_19 {
-    use crow::NamedKey;
+    use satellite::NamedKey;
 }
 
 mod path_20 {
-    use crow::MediaGlApi;
+    use satellite::MediaGlApi;
 }
 
 mod path_21 {
-    use crow::MediaGlContext;
+    use satellite::MediaGlContext;
 }
 
 mod path_22 {
-    use crow::MediaNativeDisplay;
+    use satellite::MediaNativeDisplay;
 }
 
 mod path_23 {
-    use crow::should_panic_hook_suppress_termination;
+    use satellite::should_panic_hook_suppress_termination;
 }
 
 mod path_24 {
-    use crow::CookieSource;
+    use satellite::CookieSource;
 }
 
 mod path_25 {
-    use crow::is_reg_domain;
+    use satellite::is_reg_domain;
 }
 
 mod path_26 {
-    use crow::WebRenderDebugOption;
+    use satellite::WebRenderDebugOption;
 }
 
 mod path_27 {
-    use crow::OffscreenRenderingContext;
+    use satellite::OffscreenRenderingContext;
 }
 
 mod path_28 {
-    use crow::RenderingContext;
+    use satellite::RenderingContext;
 }
 
 mod path_29 {
-    use crow::SoftwareRenderingContext;
+    use satellite::SoftwareRenderingContext;
 }
 
 mod path_30 {
-    use crow::WindowRenderingContext;
+    use satellite::WindowRenderingContext;
 }
 
 mod path_31 {
-    use crow::profile_traits;
+    use satellite::profile_traits;
 }
 
 mod path_32 {
-    use crow::resources;
+    use satellite::resources;
 }
 
 mod path_33 {
-    use crow::GenericSender;
+    use satellite::GenericSender;
 }
 
 mod path_34 {
-    use crow::WebViewId;
+    use satellite::WebViewId;
 }
 
 mod path_35 {
-    use crow::DiagnosticsLogging;
+    use satellite::DiagnosticsLogging;
 }
 
 mod path_36 {
-    use crow::DiagnosticsLoggingOption;
+    use satellite::DiagnosticsLoggingOption;
 }
 
 mod path_37 {
-    use crow::Opts;
+    use satellite::Opts;
 }
 
 mod path_38 {
-    use crow::OutputOptions;
+    use satellite::OutputOptions;
 }
 
 mod path_39 {
-    use crow::PrefValue;
+    use satellite::PrefValue;
 }
 
 mod path_40 {
-    use crow::Preferences;
+    use satellite::Preferences;
 }
 
 mod path_41 {
-    use crow::UserAgentPlatform;
+    use satellite::UserAgentPlatform;
 }
 
 mod path_42 {
-    use crow::opts;
+    use satellite::opts;
 }
 
 mod path_43 {
-    use crow::pref;
+    use satellite::pref;
 }
 
 mod path_44 {
-    use crow::prefs;
+    use satellite::prefs;
 }
 
 mod path_45 {
-    use crow::DeviceIndependentIntRect;
+    use satellite::DeviceIndependentIntRect;
 }
 
 mod path_46 {
-    use crow::DeviceIndependentPixel;
+    use satellite::DeviceIndependentPixel;
 }
 
 mod path_47 {
-    use crow::convert_rect_to_css_pixel;
+    use satellite::convert_rect_to_css_pixel;
 }
 
 mod path_48 {
-    use crow::tracing_macros;
+    use satellite::tracing_macros;
 }
 
 mod path_49 {
-    use crow::ServoUrl;
+    use satellite::ServoUrl;
 }
 
 mod path_50 {
-    use crow::Zero;
+    use satellite::Zero;
 }
 
 mod path_51 {
-    use crow::CSSPixel;
+    use satellite::CSSPixel;
 }
 
 mod path_52 {
-    use crow::DeviceIntPoint;
+    use satellite::DeviceIntPoint;
 }
 
 mod path_53 {
-    use crow::DeviceIntRect;
+    use satellite::DeviceIntRect;
 }
 
 mod path_54 {
-    use crow::DeviceIntSize;
+    use satellite::DeviceIntSize;
 }
 
 mod path_55 {
-    use crow::DevicePixel;
+    use satellite::DevicePixel;
 }
 
 mod path_56 {
-    use crow::DevicePoint;
+    use satellite::DevicePoint;
 }
 
 mod path_57 {
-    use crow::DeviceVector2D;
+    use satellite::DeviceVector2D;
 }
 
 mod path_58 {
-    use crow::ClipboardDelegate;
+    use satellite::ClipboardDelegate;
 }
 
 mod path_59 {
-    use crow::StringRequest;
+    use satellite::StringRequest;
 }
 
 #[cfg(feature = "gamepad")]
 mod path_60 {
-    use crow::GamepadDelegate;
+    use satellite::GamepadDelegate;
 }
 
 #[cfg(feature = "gamepad")]
 mod path_61 {
-    use crow::GamepadHapticEffectRequest;
+    use satellite::GamepadHapticEffectRequest;
 }
 
 #[cfg(feature = "gamepad")]
 mod path_62 {
-    use crow::GamepadHapticEffectRequestType;
+    use satellite::GamepadHapticEffectRequestType;
 }
 
 mod path_63 {
-    use crow::GeolocationDelegate;
+    use satellite::GeolocationDelegate;
 }
 
 mod path_64 {
-    use crow::PositionRequest;
+    use satellite::PositionRequest;
 }
 
 mod path_65 {
-    use crow::PositionWatch;
+    use satellite::PositionWatch;
 }
 
 #[cfg(feature = "llm")]
 mod path_66 {
-    use crow::LLM_PROCESS_FLAG;
+    use satellite::LLM_PROCESS_FLAG;
 }
 
 #[cfg(feature = "llm")]
 mod path_67 {
-    use crow::LlmConfig;
+    use satellite::LlmConfig;
 }
 
 #[cfg(feature = "llm")]
 mod path_68 {
-    use crow::LlmEvent;
+    use satellite::LlmEvent;
 }
 
 #[cfg(feature = "llm")]
 mod path_69 {
-    use crow::LlmLoadError;
+    use satellite::LlmLoadError;
 }
 
 #[cfg(feature = "llm")]
 mod path_70 {
-    use crow::LlmProcess;
+    use satellite::LlmProcess;
 }
 
 #[cfg(feature = "llm")]
 mod path_71 {
-    use crow::run_llm_process;
+    use satellite::run_llm_process;
 }
 
 mod path_72 {
-    use crow::CacheEntry;
+    use satellite::CacheEntry;
 }
 
 mod path_73 {
-    use crow::NetworkManager;
+    use satellite::NetworkManager;
 }
 
 #[cfg(feature = "multiprocess")]
 mod path_74 {
-    use crow::run_content_process;
+    use satellite::run_content_process;
 }
 
 mod path_75 {
-    use crow::Servo;
+    use satellite::Servo;
 }
 
 mod path_76 {
-    use crow::ServoBuilder;
+    use satellite::ServoBuilder;
 }
 
 mod path_77 {
-    use crow::ServoDelegate;
+    use satellite::ServoDelegate;
 }
 
 mod path_78 {
-    use crow::ServoError;
+    use satellite::ServoError;
 }
 
 mod path_79 {
-    use crow::SiteData;
+    use satellite::SiteData;
 }
 
 mod path_80 {
-    use crow::SiteDataManager;
+    use satellite::SiteDataManager;
 }
 
 mod path_81 {
-    use crow::StorageType;
+    use satellite::StorageType;
 }
 
 mod path_82 {
-    use crow::UserContentManager;
+    use satellite::UserContentManager;
 }
 
 mod path_83 {
-    use crow::WebView;
+    use satellite::WebView;
 }
 
 mod path_84 {
-    use crow::WebViewBuilder;
+    use satellite::WebViewBuilder;
 }
 
 mod path_85 {
-    use crow::AlertDialog;
+    use satellite::AlertDialog;
 }
 
 mod path_86 {
-    use crow::AllowOrDenyRequest;
+    use satellite::AllowOrDenyRequest;
 }
 
 mod path_87 {
-    use crow::AuthenticationRequest;
+    use satellite::AuthenticationRequest;
 }
 
 mod path_88 {
-    use crow::BluetoothDeviceSelectionRequest;
+    use satellite::BluetoothDeviceSelectionRequest;
 }
 
 mod path_89 {
-    use crow::ColorPicker;
+    use satellite::ColorPicker;
 }
 
 mod path_90 {
-    use crow::ConfirmDialog;
+    use satellite::ConfirmDialog;
 }
 
 mod path_91 {
-    use crow::ContextMenu;
+    use satellite::ContextMenu;
 }
 
 mod path_92 {
-    use crow::CreateNewWebViewRequest;
+    use satellite::CreateNewWebViewRequest;
 }
 
 mod path_93 {
-    use crow::EmbedderControl;
+    use satellite::EmbedderControl;
 }
 
 mod path_94 {
-    use crow::FilePicker;
+    use satellite::FilePicker;
 }
 
 mod path_95 {
-    use crow::InputMethodControl;
+    use satellite::InputMethodControl;
 }
 
 mod path_96 {
-    use crow::NavigationRequest;
+    use satellite::NavigationRequest;
 }
 
 mod path_97 {
-    use crow::PermissionRequest;
+    use satellite::PermissionRequest;
 }
 
 mod path_98 {
-    use crow::PromptDialog;
+    use satellite::PromptDialog;
 }
 
 mod path_99 {
-    use crow::SelectElement;
+    use satellite::SelectElement;
 }
 
 mod path_100 {
-    use crow::SimpleDialog;
+    use satellite::SimpleDialog;
 }
 
 mod path_101 {
-    use crow::TooltipControl;
+    use satellite::TooltipControl;
 }
 
 mod path_102 {
-    use crow::WebResourceLoad;
+    use satellite::WebResourceLoad;
 }
 
 mod path_103 {
-    use crow::WebViewDelegate;
+    use satellite::WebViewDelegate;
 }
 
 #[cfg(feature = "webxr")]
 #[cfg(not(any(target_os = "android", target_env = "ohos")))]
 mod path_104 {
-    use crow::webxr::GlWindow;
+    use satellite::webxr::GlWindow;
 }
 
 #[cfg(feature = "webxr")]
 #[cfg(not(any(target_os = "android", target_env = "ohos")))]
 mod path_105 {
-    use crow::webxr::GlWindowDiscovery;
+    use satellite::webxr::GlWindowDiscovery;
 }
 
 #[cfg(feature = "webxr")]
 #[cfg(not(any(target_os = "android", target_env = "ohos")))]
 mod path_106 {
-    use crow::webxr::GlWindowMode;
+    use satellite::webxr::GlWindowMode;
 }
 
 #[cfg(feature = "webxr")]
 #[cfg(not(any(target_os = "android", target_env = "ohos")))]
 mod path_107 {
-    use crow::webxr::GlWindowRenderTarget;
+    use satellite::webxr::GlWindowRenderTarget;
 }
 
 #[cfg(feature = "webxr")]
 #[cfg(not(any(target_os = "android", target_env = "ohos")))]
 mod path_108 {
-    use crow::webxr::HeadlessMockDiscovery;
+    use satellite::webxr::HeadlessMockDiscovery;
 }
 
 #[cfg(feature = "webxr")]
 #[cfg(target_os = "windows")]
 mod path_109 {
-    use crow::webxr::OpenXrAppInfo;
+    use satellite::webxr::OpenXrAppInfo;
 }
 
 #[cfg(feature = "webxr")]
 #[cfg(target_os = "windows")]
 mod path_110 {
-    use crow::webxr::OpenXrDiscovery;
+    use satellite::webxr::OpenXrDiscovery;
 }
 
 #[cfg(feature = "webxr")]
 mod path_111 {
-    use crow::webxr::Discovery;
+    use satellite::webxr::Discovery;
 }
 
 #[cfg(feature = "webxr")]
 mod path_112 {
-    use crow::webxr::MainThreadRegistry;
+    use satellite::webxr::MainThreadRegistry;
 }
 
 #[cfg(feature = "webxr")]
 mod path_113 {
-    use crow::webxr::WebXrRegistry;
+    use satellite::webxr::WebXrRegistry;
 }
 
 mod path_114 {
-    use crow::protocol_handler::DoneChannel;
+    use satellite::protocol_handler::DoneChannel;
 }
 
 mod path_115 {
-    use crow::protocol_handler::FetchContext;
+    use satellite::protocol_handler::FetchContext;
 }
 
 mod path_116 {
-    use crow::protocol_handler::FILE_CHUNK_SIZE;
+    use satellite::protocol_handler::FILE_CHUNK_SIZE;
 }
 
 mod path_117 {
-    use crow::protocol_handler::ProtocolHandler;
+    use satellite::protocol_handler::ProtocolHandler;
 }
 
 mod path_118 {
-    use crow::protocol_handler::ProtocolRegistry;
+    use satellite::protocol_handler::ProtocolRegistry;
 }
 
 mod path_119 {
-    use crow::protocol_handler::RelativePos;
+    use satellite::protocol_handler::RelativePos;
 }
 
 mod path_120 {
-    use crow::protocol_handler::HttpStatus;
+    use satellite::protocol_handler::HttpStatus;
 }
 
 mod path_121 {
-    use crow::protocol_handler::Request;
+    use satellite::protocol_handler::Request;
 }
 
 mod path_122 {
-    use crow::protocol_handler::Response;
+    use satellite::protocol_handler::Response;
 }
 
 mod path_123 {
-    use crow::protocol_handler::ResponseBody;
+    use satellite::protocol_handler::ResponseBody;
 }
 
 mod path_124 {
-    use crow::protocol_handler::NetworkError;
+    use satellite::protocol_handler::NetworkError;
 }
 
 mod path_125 {
-    use crow::protocol_handler::ResourceFetchTiming;
+    use satellite::protocol_handler::ResourceFetchTiming;
 }
 
 mod path_126 {
-    use crow::protocol_handler::ProtocolHandlerRegistration;
+    use satellite::protocol_handler::ProtocolHandlerRegistration;
 }
 
 mod path_127 {
-    use crow::embedder_controls;
+    use satellite::embedder_controls;
 }
 
 mod path_128 {
-    use crow::geolocation;
+    use satellite::geolocation;
 }
 
 mod path_129 {
-    use crow::input_events;
+    use satellite::input_events;
 }
 
 mod path_130 {
-    use crow::user_contents;
+    use satellite::user_contents;
 }
 
 mod path_131 {
-    use crow::webdriver;
+    use satellite::webdriver;
 }
 
 mod path_132 {
-    use crow::WebViewPoint;
+    use satellite::WebViewPoint;
 }
 
 mod path_133 {
-    use crow::WebViewRect;
+    use satellite::WebViewRect;
 }
 
 mod path_134 {
-    use crow::WebViewVector;
+    use satellite::WebViewVector;
 }
 
 mod path_135 {
-    use crow::Scroll;
+    use satellite::Scroll;
 }
 
 mod path_136 {
-    use crow::ShutdownState;
+    use satellite::ShutdownState;
 }
 
 mod path_137 {
-    use crow::Cursor;
+    use satellite::Cursor;
 }
 
 mod path_138 {
-    use crow::EventLoopWaker;
+    use satellite::EventLoopWaker;
 }
 
 mod path_139 {
-    use crow::GenericEmbedderProxy;
+    use satellite::GenericEmbedderProxy;
 }
 
 mod path_140 {
-    use crow::EmbedderProxy;
+    use satellite::EmbedderProxy;
 }
 
 mod path_141 {
-    use crow::RefreshDriver;
+    use satellite::RefreshDriver;
 }
 
 mod path_142 {
-    use crow::AuthenticationResponse;
+    use satellite::AuthenticationResponse;
 }
 
 mod path_143 {
-    use crow::AllowOrDeny;
+    use satellite::AllowOrDeny;
 }
 
 mod path_144 {
-    use crow::RegisterOrUnregister;
+    use satellite::RegisterOrUnregister;
 }
 
 mod path_145 {
-    use crow::ProtocolHandlerUpdateRegistration;
+    use satellite::ProtocolHandlerUpdateRegistration;
 }
 
 mod path_146 {
-    use crow::ViewportDetails;
+    use satellite::ViewportDetails;
 }
 
 mod path_147 {
-    use crow::ScreenMetrics;
+    use satellite::ScreenMetrics;
 }
 
 mod path_148 {
-    use crow::TraversalId;
+    use satellite::TraversalId;
 }
 
 mod path_149 {
-    use crow::PixelFormat;
+    use satellite::PixelFormat;
 }
 
 mod path_150 {
-    use crow::Image;
+    use satellite::Image;
 }
 
 mod path_151 {
-    use crow::ConsoleLogLevel;
+    use satellite::ConsoleLogLevel;
 }
 
 mod path_152 {
-    use crow::BluetoothDeviceDescription;
+    use satellite::BluetoothDeviceDescription;
 }
 
 mod path_153 {
-    use crow::PipelineRect;
+    use satellite::PipelineRect;
 }
 
 mod path_154 {
-    use crow::EmbedderMsg;
+    use satellite::EmbedderMsg;
 }
 
 mod path_155 {
-    use crow::MediaMetadata;
+    use satellite::MediaMetadata;
 }
 
 mod path_156 {
-    use crow::MediaSessionPlaybackState;
+    use satellite::MediaSessionPlaybackState;
 }
 
 mod path_157 {
-    use crow::MediaPositionState;
+    use satellite::MediaPositionState;
 }
 
 mod path_158 {
-    use crow::MediaSessionEvent;
+    use satellite::MediaSessionEvent;
 }
 
 mod path_159 {
-    use crow::PermissionFeature;
+    use satellite::PermissionFeature;
 }
 
 mod path_160 {
-    use crow::InputMethodType;
+    use satellite::InputMethodType;
 }
 
 mod path_161 {
-    use crow::DualRumbleEffectParams;
+    use satellite::DualRumbleEffectParams;
 }
 
 mod path_162 {
-    use crow::GamepadHapticEffectType;
+    use satellite::GamepadHapticEffectType;
 }
 
 mod path_163 {
-    use crow::WebResourceRequest;
+    use satellite::WebResourceRequest;
 }
 
 mod path_164 {
-    use crow::WebResourceResponseMsg;
+    use satellite::WebResourceResponseMsg;
 }
 
 mod path_165 {
-    use crow::WebResourceResponse;
+    use satellite::WebResourceResponse;
 }
 
 mod path_166 {
-    use crow::Theme;
+    use satellite::Theme;
 }
 
 mod path_167 {
-    use crow::MediaSessionActionType;
+    use satellite::MediaSessionActionType;
 }
 
 mod path_168 {
-    use crow::LoadStatus;
+    use satellite::LoadStatus;
 }
 
 mod path_169 {
-    use crow::Notification;
+    use satellite::Notification;
 }
 
 mod path_170 {
-    use crow::NotificationAction;
+    use satellite::NotificationAction;
 }
 
 mod path_171 {
-    use crow::ScreenGeometry;
+    use satellite::ScreenGeometry;
 }
 
 mod path_172 {
-    use crow::UntrustedNodeAddress;
+    use satellite::UntrustedNodeAddress;
 }
 
 mod path_173 {
-    use crow::PaintHitTestResult;
+    use satellite::PaintHitTestResult;
 }
 
 mod path_174 {
-    use crow::AnimationState;
+    use satellite::AnimationState;
 }
 
 mod path_175 {
-    use crow::FocusSequenceNumber;
+    use satellite::FocusSequenceNumber;
 }
 
 mod path_176 {
-    use crow::JavaScriptEvaluationId;
+    use satellite::JavaScriptEvaluationId;
 }
 
 mod path_177 {
-    use crow::JSValue;
+    use satellite::JSValue;
 }
 
 mod path_178 {
-    use crow::JavaScriptErrorInfo;
+    use satellite::JavaScriptErrorInfo;
 }
 
 mod path_179 {
-    use crow::JavaScriptEvaluationResultSerializationError;
+    use satellite::JavaScriptEvaluationResultSerializationError;
 }
 
 mod path_180 {
-    use crow::JavaScriptEvaluationError;
+    use satellite::JavaScriptEvaluationError;
 }
 
 mod path_181 {
-    use crow::ScreenshotCaptureError;
+    use satellite::ScreenshotCaptureError;
 }
 
 mod path_182 {
-    use crow::RgbColor;
+    use satellite::RgbColor;
 }
 
 mod path_183 {
-    use crow::ScriptToEmbedderChan;
+    use satellite::ScriptToEmbedderChan;
 }
 
 mod path_184 {
-    use crow::NewWebViewDetails;
+    use satellite::NewWebViewDetails;
 }
 
 mod path_185 {
-    use crow::UrlRequest;
+    use satellite::UrlRequest;
 }
 
 mod path_186 {
-    use crow::WakeLockType;
+    use satellite::WakeLockType;
 }
 
 mod path_187 {
-    use crow::WakeLockDelegate;
+    use satellite::WakeLockDelegate;
 }
 
 mod path_188 {
-    use crow::EmbedderControlId;
+    use satellite::EmbedderControlId;
 }
 
 mod path_189 {
-    use crow::EmbedderControlRequest;
+    use satellite::EmbedderControlRequest;
 }
 
 mod path_190 {
-    use crow::TooltipRequest;
+    use satellite::TooltipRequest;
 }
 
 mod path_191 {
-    use crow::SelectElementOption;
+    use satellite::SelectElementOption;
 }
 
 mod path_192 {
-    use crow::SelectElementOptionOrOptgroup;
+    use satellite::SelectElementOptionOrOptgroup;
 }
 
 mod path_193 {
-    use crow::ContextMenuRequest;
+    use satellite::ContextMenuRequest;
 }
 
 mod path_194 {
-    use crow::ContextMenuItem;
+    use satellite::ContextMenuItem;
 }
 
 mod path_195 {
-    use crow::ContextMenuAction;
+    use satellite::ContextMenuAction;
 }
 
 mod path_196 {
-    use crow::ContextMenuElementInformation;
+    use satellite::ContextMenuElementInformation;
 }
 
 mod path_197 {
-    use crow::InputMethodRequest;
+    use satellite::InputMethodRequest;
 }
 
 mod path_198 {
-    use crow::FilterPattern;
+    use satellite::FilterPattern;
 }
 
 mod path_199 {
-    use crow::FilePickerRequest;
+    use satellite::FilePickerRequest;
 }
 
 mod path_200 {
-    use crow::SelectElementRequest;
+    use satellite::SelectElementRequest;
 }
 
 mod path_201 {
-    use crow::EmbedderControlResponse;
+    use satellite::EmbedderControlResponse;
 }
 
 mod path_202 {
-    use crow::SelectedFile;
+    use satellite::SelectedFile;
 }
 
 mod path_203 {
-    use crow::SimpleDialogRequest;
+    use satellite::SimpleDialogRequest;
 }
 
 mod path_204 {
-    use crow::AlertResponse;
+    use satellite::AlertResponse;
 }
 
 mod path_205 {
-    use crow::ConfirmResponse;
+    use satellite::ConfirmResponse;
 }
 
 mod path_206 {
-    use crow::PromptResponse;
+    use satellite::PromptResponse;
 }
 
 mod path_207 {
-    use crow::GeolocationWatchId;
+    use satellite::GeolocationWatchId;
 }
 
 mod path_208 {
-    use crow::GeolocationRequestOptions;
+    use satellite::GeolocationRequestOptions;
 }
 
 mod path_209 {
-    use crow::GeolocationPositionData;
+    use satellite::GeolocationPositionData;
 }
 
 mod path_210 {
-    use crow::GeolocationErrorKind;
+    use satellite::GeolocationErrorKind;
 }
 
 mod path_211 {
-    use crow::GeolocationError;
+    use satellite::GeolocationError;
 }
 
 mod path_212 {
-    use crow::GeolocationResult;
+    use satellite::GeolocationResult;
 }
 
 mod path_213 {
-    use crow::InputEventId;
+    use satellite::InputEventId;
 }
 
 mod path_214 {
-    use crow::InputEventOutcome;
+    use satellite::InputEventOutcome;
 }
 
 mod path_215 {
-    use crow::InputEvent;
+    use satellite::InputEvent;
 }
 
 mod path_216 {
-    use crow::InputEventAndId;
+    use satellite::InputEventAndId;
 }
 
 mod path_217 {
-    use crow::EditingDirection;
+    use satellite::EditingDirection;
 }
 
 mod path_218 {
-    use crow::EditingMotion;
+    use satellite::EditingMotion;
 }
 
 mod path_219 {
-    use crow::ModifySelection;
+    use satellite::ModifySelection;
 }
 
 mod path_220 {
-    use crow::ClipboardAction;
+    use satellite::ClipboardAction;
 }
 
 mod path_221 {
-    use crow::EditingAction;
+    use satellite::EditingAction;
 }
 
 mod path_222 {
-    use crow::KeyboardEvent;
+    use satellite::KeyboardEvent;
 }
 
 mod path_223 {
-    use crow::MouseButtonEvent;
+    use satellite::MouseButtonEvent;
 }
 
 mod path_224 {
-    use crow::MouseButton;
+    use satellite::MouseButton;
 }
 
 mod path_225 {
-    use crow::MouseButtonAction;
+    use satellite::MouseButtonAction;
 }
 
 mod path_226 {
-    use crow::MouseMoveEvent;
+    use satellite::MouseMoveEvent;
 }
 
 mod path_227 {
-    use crow::MouseLeftViewportEvent;
+    use satellite::MouseLeftViewportEvent;
 }
 
 mod path_228 {
-    use crow::TouchEventType;
+    use satellite::TouchEventType;
 }
 
 mod path_229 {
-    use crow::TouchId;
+    use satellite::TouchId;
 }
 
 mod path_230 {
-    use crow::TouchPointerType;
+    use satellite::TouchPointerType;
 }
 
 mod path_231 {
-    use crow::TouchEvent;
+    use satellite::TouchEvent;
 }
 
 mod path_232 {
-    use crow::WheelMode;
+    use satellite::WheelMode;
 }
 
 mod path_233 {
-    use crow::WheelDelta;
+    use satellite::WheelDelta;
 }
 
 mod path_234 {
-    use crow::WheelEvent;
+    use satellite::WheelEvent;
 }
 
 mod path_235 {
-    use crow::ImeEvent;
+    use satellite::ImeEvent;
 }
 
 mod path_236 {
-    use crow::GamepadIndex;
+    use satellite::GamepadIndex;
 }
 
 mod path_237 {
-    use crow::GamepadInputBounds;
+    use satellite::GamepadInputBounds;
 }
 
 mod path_238 {
-    use crow::GamepadSupportedHapticEffects;
+    use satellite::GamepadSupportedHapticEffects;
 }
 
 mod path_239 {
-    use crow::GamepadEvent;
+    use satellite::GamepadEvent;
 }
 
 mod path_240 {
-    use crow::GamepadUpdateType;
+    use satellite::GamepadUpdateType;
 }
 
 mod path_241 {
-    use crow::WebDriverUserPrompt;
+    use satellite::WebDriverUserPrompt;
 }
 
 mod path_242 {
-    use crow::WebDriverUserPromptAction;
+    use satellite::WebDriverUserPromptAction;
 }
 
 mod path_243 {
-    use crow::CustomHandlersAutomationMode;
+    use satellite::CustomHandlersAutomationMode;
 }
 
 mod path_244 {
-    use crow::NewWindowTypeHint;
+    use satellite::NewWindowTypeHint;
 }
 
 mod path_245 {
-    use crow::WebDriverCommandMsg;
+    use satellite::WebDriverCommandMsg;
 }
 
 mod path_246 {
-    use crow::WebDriverScriptCommand;
+    use satellite::WebDriverScriptCommand;
 }
 
 mod path_247 {
-    use crow::WebDriverJSResult;
+    use satellite::WebDriverJSResult;
 }
 
 mod path_248 {
-    use crow::WebDriverFrameId;
+    use satellite::WebDriverFrameId;
 }
 
 mod path_249 {
-    use crow::WebDriverLoadStatus;
+    use satellite::WebDriverLoadStatus;
 }
 
 mod path_250 {
-    use crow::WebDriverLoadStatusMessage;
+    use satellite::WebDriverLoadStatusMessage;
 }
 
 mod path_251 {
-    use crow::WebDriverSenders;
+    use satellite::WebDriverSenders;
 }
 
-/// Each type the embedder_traits glob brings to the crow root is that type, and
+/// Each type the embedder_traits glob brings to the satellite root is that type, and
 /// not another one a root item or import of the same name put in its place.
 #[allow(dead_code)]
 mod same_types {
-    fn webviewpoint_(x: crow::embedder_traits::WebViewPoint) -> crow::WebViewPoint {
+    fn webviewpoint_(x: satellite::embedder_traits::WebViewPoint) -> satellite::WebViewPoint {
         x
     }
-    fn webviewrect_(x: crow::embedder_traits::WebViewRect) -> crow::WebViewRect {
+    fn webviewrect_(x: satellite::embedder_traits::WebViewRect) -> satellite::WebViewRect {
         x
     }
-    fn webviewvector_(x: crow::embedder_traits::WebViewVector) -> crow::WebViewVector {
+    fn webviewvector_(x: satellite::embedder_traits::WebViewVector) -> satellite::WebViewVector {
         x
     }
-    fn scroll_(x: crow::embedder_traits::Scroll) -> crow::Scroll {
+    fn scroll_(x: satellite::embedder_traits::Scroll) -> satellite::Scroll {
         x
     }
-    fn shutdownstate_(x: crow::embedder_traits::ShutdownState) -> crow::ShutdownState {
+    fn shutdownstate_(x: satellite::embedder_traits::ShutdownState) -> satellite::ShutdownState {
         x
     }
-    fn cursor_(x: crow::embedder_traits::Cursor) -> crow::Cursor {
+    fn cursor_(x: satellite::embedder_traits::Cursor) -> satellite::Cursor {
         x
     }
-    fn embedderproxy_(x: crow::embedder_traits::EmbedderProxy) -> crow::EmbedderProxy {
+    fn embedderproxy_(x: satellite::embedder_traits::EmbedderProxy) -> satellite::EmbedderProxy {
         x
     }
     fn authenticationresponse_(
-        x: crow::embedder_traits::AuthenticationResponse,
-    ) -> crow::AuthenticationResponse {
+        x: satellite::embedder_traits::AuthenticationResponse,
+    ) -> satellite::AuthenticationResponse {
         x
     }
-    fn allowordeny_(x: crow::embedder_traits::AllowOrDeny) -> crow::AllowOrDeny {
+    fn allowordeny_(x: satellite::embedder_traits::AllowOrDeny) -> satellite::AllowOrDeny {
         x
     }
     fn registerorunregister_(
-        x: crow::embedder_traits::RegisterOrUnregister,
-    ) -> crow::RegisterOrUnregister {
+        x: satellite::embedder_traits::RegisterOrUnregister,
+    ) -> satellite::RegisterOrUnregister {
         x
     }
     fn protocolhandlerupdateregistration_(
-        x: crow::embedder_traits::ProtocolHandlerUpdateRegistration,
-    ) -> crow::ProtocolHandlerUpdateRegistration {
+        x: satellite::embedder_traits::ProtocolHandlerUpdateRegistration,
+    ) -> satellite::ProtocolHandlerUpdateRegistration {
         x
     }
-    fn viewportdetails_(x: crow::embedder_traits::ViewportDetails) -> crow::ViewportDetails {
+    fn viewportdetails_(
+        x: satellite::embedder_traits::ViewportDetails,
+    ) -> satellite::ViewportDetails {
         x
     }
-    fn screenmetrics_(x: crow::embedder_traits::ScreenMetrics) -> crow::ScreenMetrics {
+    fn screenmetrics_(x: satellite::embedder_traits::ScreenMetrics) -> satellite::ScreenMetrics {
         x
     }
-    fn traversalid_(x: crow::embedder_traits::TraversalId) -> crow::TraversalId {
+    fn traversalid_(x: satellite::embedder_traits::TraversalId) -> satellite::TraversalId {
         x
     }
-    fn pixelformat_(x: crow::embedder_traits::PixelFormat) -> crow::PixelFormat {
+    fn pixelformat_(x: satellite::embedder_traits::PixelFormat) -> satellite::PixelFormat {
         x
     }
-    fn image_(x: crow::embedder_traits::Image) -> crow::Image {
+    fn image_(x: satellite::embedder_traits::Image) -> satellite::Image {
         x
     }
-    fn consoleloglevel_(x: crow::embedder_traits::ConsoleLogLevel) -> crow::ConsoleLogLevel {
+    fn consoleloglevel_(
+        x: satellite::embedder_traits::ConsoleLogLevel,
+    ) -> satellite::ConsoleLogLevel {
         x
     }
     fn bluetoothdevicedescription_(
-        x: crow::embedder_traits::BluetoothDeviceDescription,
-    ) -> crow::BluetoothDeviceDescription {
+        x: satellite::embedder_traits::BluetoothDeviceDescription,
+    ) -> satellite::BluetoothDeviceDescription {
         x
     }
-    fn pipelinerect_(x: crow::embedder_traits::PipelineRect) -> crow::PipelineRect {
+    fn pipelinerect_(x: satellite::embedder_traits::PipelineRect) -> satellite::PipelineRect {
         x
     }
-    fn embeddermsg_(x: crow::embedder_traits::EmbedderMsg) -> crow::EmbedderMsg {
+    fn embeddermsg_(x: satellite::embedder_traits::EmbedderMsg) -> satellite::EmbedderMsg {
         x
     }
-    fn mediametadata_(x: crow::embedder_traits::MediaMetadata) -> crow::MediaMetadata {
+    fn mediametadata_(x: satellite::embedder_traits::MediaMetadata) -> satellite::MediaMetadata {
         x
     }
     fn mediasessionplaybackstate_(
-        x: crow::embedder_traits::MediaSessionPlaybackState,
-    ) -> crow::MediaSessionPlaybackState {
+        x: satellite::embedder_traits::MediaSessionPlaybackState,
+    ) -> satellite::MediaSessionPlaybackState {
         x
     }
     fn mediapositionstate_(
-        x: crow::embedder_traits::MediaPositionState,
-    ) -> crow::MediaPositionState {
+        x: satellite::embedder_traits::MediaPositionState,
+    ) -> satellite::MediaPositionState {
         x
     }
-    fn mediasessionevent_(x: crow::embedder_traits::MediaSessionEvent) -> crow::MediaSessionEvent {
+    fn mediasessionevent_(
+        x: satellite::embedder_traits::MediaSessionEvent,
+    ) -> satellite::MediaSessionEvent {
         x
     }
-    fn permissionfeature_(x: crow::embedder_traits::PermissionFeature) -> crow::PermissionFeature {
+    fn permissionfeature_(
+        x: satellite::embedder_traits::PermissionFeature,
+    ) -> satellite::PermissionFeature {
         x
     }
-    fn inputmethodtype_(x: crow::embedder_traits::InputMethodType) -> crow::InputMethodType {
+    fn inputmethodtype_(
+        x: satellite::embedder_traits::InputMethodType,
+    ) -> satellite::InputMethodType {
         x
     }
     fn dualrumbleeffectparams_(
-        x: crow::embedder_traits::DualRumbleEffectParams,
-    ) -> crow::DualRumbleEffectParams {
+        x: satellite::embedder_traits::DualRumbleEffectParams,
+    ) -> satellite::DualRumbleEffectParams {
         x
     }
     fn gamepadhapticeffecttype_(
-        x: crow::embedder_traits::GamepadHapticEffectType,
-    ) -> crow::GamepadHapticEffectType {
+        x: satellite::embedder_traits::GamepadHapticEffectType,
+    ) -> satellite::GamepadHapticEffectType {
         x
     }
     fn webresourcerequest_(
-        x: crow::embedder_traits::WebResourceRequest,
-    ) -> crow::WebResourceRequest {
+        x: satellite::embedder_traits::WebResourceRequest,
+    ) -> satellite::WebResourceRequest {
         x
     }
     fn webresourceresponsemsg_(
-        x: crow::embedder_traits::WebResourceResponseMsg,
-    ) -> crow::WebResourceResponseMsg {
+        x: satellite::embedder_traits::WebResourceResponseMsg,
+    ) -> satellite::WebResourceResponseMsg {
         x
     }
     fn webresourceresponse_(
-        x: crow::embedder_traits::WebResourceResponse,
-    ) -> crow::WebResourceResponse {
+        x: satellite::embedder_traits::WebResourceResponse,
+    ) -> satellite::WebResourceResponse {
         x
     }
-    fn theme_(x: crow::embedder_traits::Theme) -> crow::Theme {
+    fn theme_(x: satellite::embedder_traits::Theme) -> satellite::Theme {
         x
     }
     fn mediasessionactiontype_(
-        x: crow::embedder_traits::MediaSessionActionType,
-    ) -> crow::MediaSessionActionType {
+        x: satellite::embedder_traits::MediaSessionActionType,
+    ) -> satellite::MediaSessionActionType {
         x
     }
-    fn loadstatus_(x: crow::embedder_traits::LoadStatus) -> crow::LoadStatus {
+    fn loadstatus_(x: satellite::embedder_traits::LoadStatus) -> satellite::LoadStatus {
         x
     }
-    fn notification_(x: crow::embedder_traits::Notification) -> crow::Notification {
+    fn notification_(x: satellite::embedder_traits::Notification) -> satellite::Notification {
         x
     }
     fn notificationaction_(
-        x: crow::embedder_traits::NotificationAction,
-    ) -> crow::NotificationAction {
+        x: satellite::embedder_traits::NotificationAction,
+    ) -> satellite::NotificationAction {
         x
     }
-    fn screengeometry_(x: crow::embedder_traits::ScreenGeometry) -> crow::ScreenGeometry {
+    fn screengeometry_(x: satellite::embedder_traits::ScreenGeometry) -> satellite::ScreenGeometry {
         x
     }
     fn untrustednodeaddress_(
-        x: crow::embedder_traits::UntrustedNodeAddress,
-    ) -> crow::UntrustedNodeAddress {
+        x: satellite::embedder_traits::UntrustedNodeAddress,
+    ) -> satellite::UntrustedNodeAddress {
         x
     }
     fn painthittestresult_(
-        x: crow::embedder_traits::PaintHitTestResult,
-    ) -> crow::PaintHitTestResult {
+        x: satellite::embedder_traits::PaintHitTestResult,
+    ) -> satellite::PaintHitTestResult {
         x
     }
-    fn animationstate_(x: crow::embedder_traits::AnimationState) -> crow::AnimationState {
+    fn animationstate_(x: satellite::embedder_traits::AnimationState) -> satellite::AnimationState {
         x
     }
     fn focussequencenumber_(
-        x: crow::embedder_traits::FocusSequenceNumber,
-    ) -> crow::FocusSequenceNumber {
+        x: satellite::embedder_traits::FocusSequenceNumber,
+    ) -> satellite::FocusSequenceNumber {
         x
     }
     fn javascriptevaluationid_(
-        x: crow::embedder_traits::JavaScriptEvaluationId,
-    ) -> crow::JavaScriptEvaluationId {
+        x: satellite::embedder_traits::JavaScriptEvaluationId,
+    ) -> satellite::JavaScriptEvaluationId {
         x
     }
-    fn jsvalue_(x: crow::embedder_traits::JSValue) -> crow::JSValue {
+    fn jsvalue_(x: satellite::embedder_traits::JSValue) -> satellite::JSValue {
         x
     }
     fn javascripterrorinfo_(
-        x: crow::embedder_traits::JavaScriptErrorInfo,
-    ) -> crow::JavaScriptErrorInfo {
+        x: satellite::embedder_traits::JavaScriptErrorInfo,
+    ) -> satellite::JavaScriptErrorInfo {
         x
     }
     fn javascriptevaluationresultserializationerror_(
-        x: crow::embedder_traits::JavaScriptEvaluationResultSerializationError,
-    ) -> crow::JavaScriptEvaluationResultSerializationError {
+        x: satellite::embedder_traits::JavaScriptEvaluationResultSerializationError,
+    ) -> satellite::JavaScriptEvaluationResultSerializationError {
         x
     }
     fn javascriptevaluationerror_(
-        x: crow::embedder_traits::JavaScriptEvaluationError,
-    ) -> crow::JavaScriptEvaluationError {
+        x: satellite::embedder_traits::JavaScriptEvaluationError,
+    ) -> satellite::JavaScriptEvaluationError {
         x
     }
     fn screenshotcaptureerror_(
-        x: crow::embedder_traits::ScreenshotCaptureError,
-    ) -> crow::ScreenshotCaptureError {
+        x: satellite::embedder_traits::ScreenshotCaptureError,
+    ) -> satellite::ScreenshotCaptureError {
         x
     }
-    fn rgbcolor_(x: crow::embedder_traits::RgbColor) -> crow::RgbColor {
+    fn rgbcolor_(x: satellite::embedder_traits::RgbColor) -> satellite::RgbColor {
         x
     }
     fn scripttoembedderchan_(
-        x: crow::embedder_traits::ScriptToEmbedderChan,
-    ) -> crow::ScriptToEmbedderChan {
+        x: satellite::embedder_traits::ScriptToEmbedderChan,
+    ) -> satellite::ScriptToEmbedderChan {
         x
     }
-    fn newwebviewdetails_(x: crow::embedder_traits::NewWebViewDetails) -> crow::NewWebViewDetails {
+    fn newwebviewdetails_(
+        x: satellite::embedder_traits::NewWebViewDetails,
+    ) -> satellite::NewWebViewDetails {
         x
     }
-    fn urlrequest_(x: crow::embedder_traits::UrlRequest) -> crow::UrlRequest {
+    fn urlrequest_(x: satellite::embedder_traits::UrlRequest) -> satellite::UrlRequest {
         x
     }
-    fn wakelocktype_(x: crow::embedder_traits::WakeLockType) -> crow::WakeLockType {
+    fn wakelocktype_(x: satellite::embedder_traits::WakeLockType) -> satellite::WakeLockType {
         x
     }
-    fn embeddercontrolid_(x: crow::embedder_traits::EmbedderControlId) -> crow::EmbedderControlId {
+    fn embeddercontrolid_(
+        x: satellite::embedder_traits::EmbedderControlId,
+    ) -> satellite::EmbedderControlId {
         x
     }
     fn embeddercontrolrequest_(
-        x: crow::embedder_traits::EmbedderControlRequest,
-    ) -> crow::EmbedderControlRequest {
+        x: satellite::embedder_traits::EmbedderControlRequest,
+    ) -> satellite::EmbedderControlRequest {
         x
     }
-    fn tooltiprequest_(x: crow::embedder_traits::TooltipRequest) -> crow::TooltipRequest {
+    fn tooltiprequest_(x: satellite::embedder_traits::TooltipRequest) -> satellite::TooltipRequest {
         x
     }
     fn selectelementoption_(
-        x: crow::embedder_traits::SelectElementOption,
-    ) -> crow::SelectElementOption {
+        x: satellite::embedder_traits::SelectElementOption,
+    ) -> satellite::SelectElementOption {
         x
     }
     fn selectelementoptionoroptgroup_(
-        x: crow::embedder_traits::SelectElementOptionOrOptgroup,
-    ) -> crow::SelectElementOptionOrOptgroup {
+        x: satellite::embedder_traits::SelectElementOptionOrOptgroup,
+    ) -> satellite::SelectElementOptionOrOptgroup {
         x
     }
     fn contextmenurequest_(
-        x: crow::embedder_traits::ContextMenuRequest,
-    ) -> crow::ContextMenuRequest {
+        x: satellite::embedder_traits::ContextMenuRequest,
+    ) -> satellite::ContextMenuRequest {
         x
     }
-    fn contextmenuitem_(x: crow::embedder_traits::ContextMenuItem) -> crow::ContextMenuItem {
+    fn contextmenuitem_(
+        x: satellite::embedder_traits::ContextMenuItem,
+    ) -> satellite::ContextMenuItem {
         x
     }
-    fn contextmenuaction_(x: crow::embedder_traits::ContextMenuAction) -> crow::ContextMenuAction {
+    fn contextmenuaction_(
+        x: satellite::embedder_traits::ContextMenuAction,
+    ) -> satellite::ContextMenuAction {
         x
     }
     fn contextmenuelementinformation_(
-        x: crow::embedder_traits::ContextMenuElementInformation,
-    ) -> crow::ContextMenuElementInformation {
+        x: satellite::embedder_traits::ContextMenuElementInformation,
+    ) -> satellite::ContextMenuElementInformation {
         x
     }
     fn inputmethodrequest_(
-        x: crow::embedder_traits::InputMethodRequest,
-    ) -> crow::InputMethodRequest {
+        x: satellite::embedder_traits::InputMethodRequest,
+    ) -> satellite::InputMethodRequest {
         x
     }
-    fn filterpattern_(x: crow::embedder_traits::FilterPattern) -> crow::FilterPattern {
+    fn filterpattern_(x: satellite::embedder_traits::FilterPattern) -> satellite::FilterPattern {
         x
     }
-    fn filepickerrequest_(x: crow::embedder_traits::FilePickerRequest) -> crow::FilePickerRequest {
+    fn filepickerrequest_(
+        x: satellite::embedder_traits::FilePickerRequest,
+    ) -> satellite::FilePickerRequest {
         x
     }
     fn selectelementrequest_(
-        x: crow::embedder_traits::SelectElementRequest,
-    ) -> crow::SelectElementRequest {
+        x: satellite::embedder_traits::SelectElementRequest,
+    ) -> satellite::SelectElementRequest {
         x
     }
     fn embeddercontrolresponse_(
-        x: crow::embedder_traits::EmbedderControlResponse,
-    ) -> crow::EmbedderControlResponse {
+        x: satellite::embedder_traits::EmbedderControlResponse,
+    ) -> satellite::EmbedderControlResponse {
         x
     }
-    fn selectedfile_(x: crow::embedder_traits::SelectedFile) -> crow::SelectedFile {
+    fn selectedfile_(x: satellite::embedder_traits::SelectedFile) -> satellite::SelectedFile {
         x
     }
     fn simpledialogrequest_(
-        x: crow::embedder_traits::SimpleDialogRequest,
-    ) -> crow::SimpleDialogRequest {
+        x: satellite::embedder_traits::SimpleDialogRequest,
+    ) -> satellite::SimpleDialogRequest {
         x
     }
-    fn alertresponse_(x: crow::embedder_traits::AlertResponse) -> crow::AlertResponse {
+    fn alertresponse_(x: satellite::embedder_traits::AlertResponse) -> satellite::AlertResponse {
         x
     }
-    fn confirmresponse_(x: crow::embedder_traits::ConfirmResponse) -> crow::ConfirmResponse {
+    fn confirmresponse_(
+        x: satellite::embedder_traits::ConfirmResponse,
+    ) -> satellite::ConfirmResponse {
         x
     }
-    fn promptresponse_(x: crow::embedder_traits::PromptResponse) -> crow::PromptResponse {
+    fn promptresponse_(x: satellite::embedder_traits::PromptResponse) -> satellite::PromptResponse {
         x
     }
     fn geolocationwatchid_(
-        x: crow::embedder_traits::GeolocationWatchId,
-    ) -> crow::GeolocationWatchId {
+        x: satellite::embedder_traits::GeolocationWatchId,
+    ) -> satellite::GeolocationWatchId {
         x
     }
     fn geolocationrequestoptions_(
-        x: crow::embedder_traits::GeolocationRequestOptions,
-    ) -> crow::GeolocationRequestOptions {
+        x: satellite::embedder_traits::GeolocationRequestOptions,
+    ) -> satellite::GeolocationRequestOptions {
         x
     }
     fn geolocationpositiondata_(
-        x: crow::embedder_traits::GeolocationPositionData,
-    ) -> crow::GeolocationPositionData {
+        x: satellite::embedder_traits::GeolocationPositionData,
+    ) -> satellite::GeolocationPositionData {
         x
     }
     fn geolocationerrorkind_(
-        x: crow::embedder_traits::GeolocationErrorKind,
-    ) -> crow::GeolocationErrorKind {
+        x: satellite::embedder_traits::GeolocationErrorKind,
+    ) -> satellite::GeolocationErrorKind {
         x
     }
-    fn geolocationerror_(x: crow::embedder_traits::GeolocationError) -> crow::GeolocationError {
+    fn geolocationerror_(
+        x: satellite::embedder_traits::GeolocationError,
+    ) -> satellite::GeolocationError {
         x
     }
-    fn geolocationresult_(x: crow::embedder_traits::GeolocationResult) -> crow::GeolocationResult {
+    fn geolocationresult_(
+        x: satellite::embedder_traits::GeolocationResult,
+    ) -> satellite::GeolocationResult {
         x
     }
-    fn inputeventid_(x: crow::embedder_traits::InputEventId) -> crow::InputEventId {
+    fn inputeventid_(x: satellite::embedder_traits::InputEventId) -> satellite::InputEventId {
         x
     }
-    fn inputeventoutcome_(x: crow::embedder_traits::InputEventOutcome) -> crow::InputEventOutcome {
+    fn inputeventoutcome_(
+        x: satellite::embedder_traits::InputEventOutcome,
+    ) -> satellite::InputEventOutcome {
         x
     }
-    fn inputevent_(x: crow::embedder_traits::InputEvent) -> crow::InputEvent {
+    fn inputevent_(x: satellite::embedder_traits::InputEvent) -> satellite::InputEvent {
         x
     }
-    fn inputeventandid_(x: crow::embedder_traits::InputEventAndId) -> crow::InputEventAndId {
+    fn inputeventandid_(
+        x: satellite::embedder_traits::InputEventAndId,
+    ) -> satellite::InputEventAndId {
         x
     }
-    fn editingdirection_(x: crow::embedder_traits::EditingDirection) -> crow::EditingDirection {
+    fn editingdirection_(
+        x: satellite::embedder_traits::EditingDirection,
+    ) -> satellite::EditingDirection {
         x
     }
-    fn editingmotion_(x: crow::embedder_traits::EditingMotion) -> crow::EditingMotion {
+    fn editingmotion_(x: satellite::embedder_traits::EditingMotion) -> satellite::EditingMotion {
         x
     }
-    fn modifyselection_(x: crow::embedder_traits::ModifySelection) -> crow::ModifySelection {
+    fn modifyselection_(
+        x: satellite::embedder_traits::ModifySelection,
+    ) -> satellite::ModifySelection {
         x
     }
-    fn clipboardaction_(x: crow::embedder_traits::ClipboardAction) -> crow::ClipboardAction {
+    fn clipboardaction_(
+        x: satellite::embedder_traits::ClipboardAction,
+    ) -> satellite::ClipboardAction {
         x
     }
-    fn editingaction_(x: crow::embedder_traits::EditingAction) -> crow::EditingAction {
+    fn editingaction_(x: satellite::embedder_traits::EditingAction) -> satellite::EditingAction {
         x
     }
-    fn keyboardevent_(x: crow::embedder_traits::KeyboardEvent) -> crow::KeyboardEvent {
+    fn keyboardevent_(x: satellite::embedder_traits::KeyboardEvent) -> satellite::KeyboardEvent {
         x
     }
-    fn mousebuttonevent_(x: crow::embedder_traits::MouseButtonEvent) -> crow::MouseButtonEvent {
+    fn mousebuttonevent_(
+        x: satellite::embedder_traits::MouseButtonEvent,
+    ) -> satellite::MouseButtonEvent {
         x
     }
-    fn mousebutton_(x: crow::embedder_traits::MouseButton) -> crow::MouseButton {
+    fn mousebutton_(x: satellite::embedder_traits::MouseButton) -> satellite::MouseButton {
         x
     }
-    fn mousebuttonaction_(x: crow::embedder_traits::MouseButtonAction) -> crow::MouseButtonAction {
+    fn mousebuttonaction_(
+        x: satellite::embedder_traits::MouseButtonAction,
+    ) -> satellite::MouseButtonAction {
         x
     }
-    fn mousemoveevent_(x: crow::embedder_traits::MouseMoveEvent) -> crow::MouseMoveEvent {
+    fn mousemoveevent_(x: satellite::embedder_traits::MouseMoveEvent) -> satellite::MouseMoveEvent {
         x
     }
     fn mouseleftviewportevent_(
-        x: crow::embedder_traits::MouseLeftViewportEvent,
-    ) -> crow::MouseLeftViewportEvent {
+        x: satellite::embedder_traits::MouseLeftViewportEvent,
+    ) -> satellite::MouseLeftViewportEvent {
         x
     }
-    fn toucheventtype_(x: crow::embedder_traits::TouchEventType) -> crow::TouchEventType {
+    fn toucheventtype_(x: satellite::embedder_traits::TouchEventType) -> satellite::TouchEventType {
         x
     }
-    fn touchid_(x: crow::embedder_traits::TouchId) -> crow::TouchId {
+    fn touchid_(x: satellite::embedder_traits::TouchId) -> satellite::TouchId {
         x
     }
-    fn touchpointertype_(x: crow::embedder_traits::TouchPointerType) -> crow::TouchPointerType {
+    fn touchpointertype_(
+        x: satellite::embedder_traits::TouchPointerType,
+    ) -> satellite::TouchPointerType {
         x
     }
-    fn touchevent_(x: crow::embedder_traits::TouchEvent) -> crow::TouchEvent {
+    fn touchevent_(x: satellite::embedder_traits::TouchEvent) -> satellite::TouchEvent {
         x
     }
-    fn wheelmode_(x: crow::embedder_traits::WheelMode) -> crow::WheelMode {
+    fn wheelmode_(x: satellite::embedder_traits::WheelMode) -> satellite::WheelMode {
         x
     }
-    fn wheeldelta_(x: crow::embedder_traits::WheelDelta) -> crow::WheelDelta {
+    fn wheeldelta_(x: satellite::embedder_traits::WheelDelta) -> satellite::WheelDelta {
         x
     }
-    fn wheelevent_(x: crow::embedder_traits::WheelEvent) -> crow::WheelEvent {
+    fn wheelevent_(x: satellite::embedder_traits::WheelEvent) -> satellite::WheelEvent {
         x
     }
-    fn imeevent_(x: crow::embedder_traits::ImeEvent) -> crow::ImeEvent {
+    fn imeevent_(x: satellite::embedder_traits::ImeEvent) -> satellite::ImeEvent {
         x
     }
-    fn gamepadindex_(x: crow::embedder_traits::GamepadIndex) -> crow::GamepadIndex {
+    fn gamepadindex_(x: satellite::embedder_traits::GamepadIndex) -> satellite::GamepadIndex {
         x
     }
     fn gamepadinputbounds_(
-        x: crow::embedder_traits::GamepadInputBounds,
-    ) -> crow::GamepadInputBounds {
+        x: satellite::embedder_traits::GamepadInputBounds,
+    ) -> satellite::GamepadInputBounds {
         x
     }
     fn gamepadsupportedhapticeffects_(
-        x: crow::embedder_traits::GamepadSupportedHapticEffects,
-    ) -> crow::GamepadSupportedHapticEffects {
+        x: satellite::embedder_traits::GamepadSupportedHapticEffects,
+    ) -> satellite::GamepadSupportedHapticEffects {
         x
     }
-    fn gamepadevent_(x: crow::embedder_traits::GamepadEvent) -> crow::GamepadEvent {
+    fn gamepadevent_(x: satellite::embedder_traits::GamepadEvent) -> satellite::GamepadEvent {
         x
     }
-    fn gamepadupdatetype_(x: crow::embedder_traits::GamepadUpdateType) -> crow::GamepadUpdateType {
+    fn gamepadupdatetype_(
+        x: satellite::embedder_traits::GamepadUpdateType,
+    ) -> satellite::GamepadUpdateType {
         x
     }
     fn webdriveruserprompt_(
-        x: crow::embedder_traits::WebDriverUserPrompt,
-    ) -> crow::WebDriverUserPrompt {
+        x: satellite::embedder_traits::WebDriverUserPrompt,
+    ) -> satellite::WebDriverUserPrompt {
         x
     }
     fn webdriveruserpromptaction_(
-        x: crow::embedder_traits::WebDriverUserPromptAction,
-    ) -> crow::WebDriverUserPromptAction {
+        x: satellite::embedder_traits::WebDriverUserPromptAction,
+    ) -> satellite::WebDriverUserPromptAction {
         x
     }
     fn customhandlersautomationmode_(
-        x: crow::embedder_traits::CustomHandlersAutomationMode,
-    ) -> crow::CustomHandlersAutomationMode {
+        x: satellite::embedder_traits::CustomHandlersAutomationMode,
+    ) -> satellite::CustomHandlersAutomationMode {
         x
     }
-    fn newwindowtypehint_(x: crow::embedder_traits::NewWindowTypeHint) -> crow::NewWindowTypeHint {
+    fn newwindowtypehint_(
+        x: satellite::embedder_traits::NewWindowTypeHint,
+    ) -> satellite::NewWindowTypeHint {
         x
     }
     fn webdrivercommandmsg_(
-        x: crow::embedder_traits::WebDriverCommandMsg,
-    ) -> crow::WebDriverCommandMsg {
+        x: satellite::embedder_traits::WebDriverCommandMsg,
+    ) -> satellite::WebDriverCommandMsg {
         x
     }
     fn webdriverscriptcommand_(
-        x: crow::embedder_traits::WebDriverScriptCommand,
-    ) -> crow::WebDriverScriptCommand {
+        x: satellite::embedder_traits::WebDriverScriptCommand,
+    ) -> satellite::WebDriverScriptCommand {
         x
     }
-    fn webdriverjsresult_(x: crow::embedder_traits::WebDriverJSResult) -> crow::WebDriverJSResult {
+    fn webdriverjsresult_(
+        x: satellite::embedder_traits::WebDriverJSResult,
+    ) -> satellite::WebDriverJSResult {
         x
     }
-    fn webdriverframeid_(x: crow::embedder_traits::WebDriverFrameId) -> crow::WebDriverFrameId {
+    fn webdriverframeid_(
+        x: satellite::embedder_traits::WebDriverFrameId,
+    ) -> satellite::WebDriverFrameId {
         x
     }
     fn webdriverloadstatus_(
-        x: crow::embedder_traits::WebDriverLoadStatus,
-    ) -> crow::WebDriverLoadStatus {
+        x: satellite::embedder_traits::WebDriverLoadStatus,
+    ) -> satellite::WebDriverLoadStatus {
         x
     }
     fn webdriverloadstatusmessage_(
-        x: crow::embedder_traits::WebDriverLoadStatusMessage,
-    ) -> crow::WebDriverLoadStatusMessage {
+        x: satellite::embedder_traits::WebDriverLoadStatusMessage,
+    ) -> satellite::WebDriverLoadStatusMessage {
         x
     }
-    fn webdriversenders_(x: crow::embedder_traits::WebDriverSenders) -> crow::WebDriverSenders {
+    fn webdriversenders_(
+        x: satellite::embedder_traits::WebDriverSenders,
+    ) -> satellite::WebDriverSenders {
         x
     }
 }
 
-/// Names that `pub use embedder_traits::*` brought to the crow root. A module
-/// of crow with one of these names would hide it without an error, because an
+/// Names that `pub use embedder_traits::*` brought to the satellite root. A module
+/// of satellite with one of these names would hide it without an error, because an
 /// item declared in a module wins over one a glob imports.
 const GLOB_NAMES: &[&str] = &[
     "AlertResponse",
@@ -1632,6 +1684,6 @@ fn no_module_hides_a_name_from_the_embedder_traits_glob() {
         .collect();
     assert!(
         hidden.is_empty(),
-        "crow modules hide names embedders use: {hidden:?}"
+        "satellite modules hide names embedders use: {hidden:?}"
     );
 }

@@ -5,11 +5,11 @@
 use std::cell::Cell;
 use std::cmp::Ordering;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue, UndefinedValue};
 use js::rust::{HandleValue, MutableHandleValue};
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::GenericSend;
 use crate::base::id::HistoryStateId;

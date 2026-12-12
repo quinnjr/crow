@@ -6,11 +6,11 @@ use std::cell::Cell;
 use std::default::Default;
 use std::f64::consts::PI;
 
-use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
+use satellite_macros::dom_struct;
 use style::Atom;
 use style_traits::CSSPixel;
 

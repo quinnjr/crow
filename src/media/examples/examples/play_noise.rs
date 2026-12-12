@@ -7,11 +7,11 @@ extern crate rand;
 use std::sync::Arc;
 use std::{thread, time};
 
-use crow::media::audio::audio_node::{
+use satellite::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage, OnEndedCallback,
 };
-use crow::media::audio::buffer_source_node::{AudioBuffer, AudioBufferSourceNodeMessage};
-use crow::media::{ClientContextId, ServoMedia};
+use satellite::media::audio::buffer_source_node::{AudioBuffer, AudioBufferSourceNodeMessage};
+use satellite::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context = servo_media
@@ -56,7 +56,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<crow::media_auto::Backend>();
+    ServoMedia::init::<satellite::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

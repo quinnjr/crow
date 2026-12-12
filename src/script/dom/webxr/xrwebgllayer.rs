@@ -4,10 +4,10 @@
 
 use std::convert::TryInto;
 
-use crow_macros::dom_struct;
 use euclid::{Rect, Size2D};
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::canvas_traits::webgl::{WebGLCommand, WebGLContextId, WebGLTextureId};
 use crate::script::canvas_context::CanvasContext;

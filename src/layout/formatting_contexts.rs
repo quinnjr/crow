@@ -4,7 +4,7 @@
 
 use app_units::Au;
 use atomic_refcell::AtomicRefCell;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc;
 use style::context::SharedStyleContext;
 use style::logical_geometry::LogicalAxis;
@@ -455,7 +455,7 @@ impl IndependentFormattingContext {
         )
     }
 
-    #[crow_macros::instrument(
+    #[satellite_macros::instrument(
         name = "IndependentFormattingContext::layout_without_caching",
         skip_all
     )]

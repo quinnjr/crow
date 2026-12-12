@@ -11,7 +11,6 @@ use std::{iter, str};
 use app_units::Au;
 use atomic_refcell::AtomicRef;
 use bitflags::bitflags;
-use crow_macros::MallocSizeOf;
 use euclid::default::Rect;
 use euclid::num::Zero;
 use font_types::{BigEndian, NameId};
@@ -24,6 +23,7 @@ use read_fonts::TableProvider;
 use read_fonts::collections::int_set::Domain;
 use read_fonts::types::Tag;
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use skrifa::font::Variation;
 use skrifa::font::attribute::Weight;
@@ -77,7 +77,7 @@ const MAXIMUM_SHAPE_CACHE_ENTRIES: usize = 4096;
 // resources needed by the graphics layer to draw glyphs.
 
 pub trait PlatformFontMethods: Sized {
-    #[crow_macros::instrument(name = "PlatformFontMethods::new_from_template", skip_all)]
+    #[satellite_macros::instrument(name = "PlatformFontMethods::new_from_template", skip_all)]
     fn new_from_template(
         template: FontTemplateRef,
         pt_size: Option<Au>,
@@ -525,7 +525,7 @@ struct ShapeCacheEntry {
 }
 
 impl Font {
-    #[crow_macros::instrument(name = "Font::shape_text", skip_all)]
+    #[satellite_macros::instrument(name = "Font::shape_text", skip_all)]
     pub fn shape_text(&self, text: &str, options: &ShapingOptions) -> Arc<ShapedText> {
         let font_features: Box<[(Tag, u32)]> =
             compute_used_font_features(options, self.template.borrow().font_face_rule.as_deref())

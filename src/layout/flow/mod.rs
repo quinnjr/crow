@@ -8,9 +8,9 @@
 use std::sync::Arc;
 
 use app_units::{Au, MAX_AU};
-use crow_macros::MallocSizeOf;
 use inline::InlineFormattingContext;
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator};
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
 use style::computed_values::clear::T as StyleClear;

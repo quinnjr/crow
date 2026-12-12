@@ -7,13 +7,13 @@ use std::ptr;
 use std::rc::Rc;
 
 use base64::Engine;
-use crow_macros::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{self, JSVal};
 use js::rust::HandleObject;
 use js::typedarray::ArrayBufferU8;
 use mime::{self, Mime};
+use satellite_macros::dom_struct;
 use stylo_atoms::Atom;
 
 use crate::script::dom::bindings::buffer_source::create_buffer_source;

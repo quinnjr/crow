@@ -5,8 +5,8 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::{GenericCallback, GenericSend};
 use crate::script::dom::bindings::codegen::Bindings::CacheBinding::CacheMethods;

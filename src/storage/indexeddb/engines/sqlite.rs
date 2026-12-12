@@ -7,8 +7,8 @@ use std::sync::Arc;
 use log::{info, warn};
 use rusqlite::{Connection, Error, OptionalExtension, params};
 use sea_query::{Condition, Expr, ExprTrait, IntoCondition, SqliteQueryBuilder};
-use sea_query_rusqlite::RusqliteBinder;
 
+use crate::base::sqlite::RusqliteBinder;
 use crate::base::threadpool::ThreadPool;
 use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::storage::indexeddb::IndexedDBDescription;

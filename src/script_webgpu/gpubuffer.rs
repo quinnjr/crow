@@ -5,11 +5,11 @@
 use std::cell::Cell;
 use std::ops::Range;
 
-use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use js::typedarray::HeapArrayBuffer;
 use log::{error, warn};
+use satellite_macros::{JSTraceable, MallocSizeOf, dom_struct};
 
 use crate::base::generic_channel::GenericSharedMemory;
 use crate::script_bindings::DomTypes;

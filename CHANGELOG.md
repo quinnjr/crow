@@ -1,15 +1,15 @@
 # Changelog
 
-All notable changes to Crow are recorded in this file. It covers changes made
+All notable changes to Satellite are recorded in this file. It covers changes made
 in this fork only. For the history of the engine before the fork, see
 [Servo's releases](https://github.com/servo/servo/releases).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Crow has not made a release yet, so everything so far is under "Unreleased".
+Satellite has not made a release yet, so everything so far is under "Unreleased".
 
 ## [Unreleased]
 
-Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01).
+Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01).
 
 ### Added
 
@@ -53,18 +53,24 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   system font if it is on `privacy_font_allowlist` (comma-separated; empty
   means a built-in list of common families). Web fonts, generic families, and fallback fonts for
   missing characters are not affected.
-- A `webdriver` feature of `crow`, off by default, that builds the WebDriver
-  server (`crow::webdriver_server`, formerly the servo-webdriver-server package).
-- Git hooks installed with cargo-husky by `cargo test -p crow-git-hooks`:
+- A `webdriver` feature of `satellite`, off by default, that builds the WebDriver
+  server (`satellite::webdriver_server`, formerly the servo-webdriver-server package).
+- Git hooks installed with cargo-husky by `cargo test -p satellite-git-hooks`:
   `pre-commit` checks formatting, `commit-msg` checks the sign-off and runs
   commitlint, and `pre-push` runs `scripts/check.sh`.
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
   features recorded before AI-assisted development began.
+- `docs/goals/gmail.md`, a roadmap toward loading Gmail without errors on the
+  Spacey JavaScript engine.
+- `scripts/page-errors.sh` and `scripts/page-errors.ps1`, which load a page
+  headless with the `page_errors` example of the `satellite` crate and report the
+  syntax errors, uncaught exceptions, unhandled rejections and console errors
+  it raises, on Spacey or SpiderMonkey.
 - A Credits section in the README that attributes the engine to the Servo
   Project Developers.
 - This changelog.
-- `GOVERNANCE.md`, which states that Crow is run by a single maintainer acting
+- `GOVERNANCE.md`, which states that Satellite is run by a single maintainer acting
   as benevolent dictator, with no committees, voting, or public comment
   periods. Optional RFCs can be filed as GitHub issues.
 - The [Spacey](https://github.com/quinnjr/spacey) JavaScript engine, as a git
@@ -79,7 +85,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   its types erased by Spacey. Nothing is type-checked. An external script is
   still blocked when it is served with a media type such as `video/mp2t` or
   with `X-Content-Type-Options: nosniff`.
-- An experimental `llm` feature on the `crow` crate that runs a small language
+- An experimental `llm` feature on the `satellite` crate that runs a small language
   model, through the [llama-rs](https://crates.io/crates/llama-rs) crate, in a
   child process of the embedder. `LlmProcess::start` re-runs the embedder's
   executable with `--llm-process <token>`, and the embedder's `main` passes
@@ -87,7 +93,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   Metal on macOS and DX12 on Windows come with `llm`, and the `llm-cuda` and
   `llm-vulkan` features add CUDA and Vulkan. It is not yet sandboxed, wired
   into `Servo`, or reachable from web content.
-- Criterion benchmarks for the `crow` crate in `src/servo/benches`. They drive
+- Criterion benchmarks for the `satellite` crate in `src/servo/benches`. They drive
   the whole engine through the embedding API, headless, and measure page
   loads, JavaScript and DOM operations, style and layout, and painting. See
   `docs/benchmarking.md`.
@@ -101,19 +107,24 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   minute. A nightly workflow, `.github/workflows/fuzz.yml`, fuzzes each
   target for 30 minutes and keeps the corpus between runs. See
   `fuzz/README.md`.
-- `crow-chrome`, an experimental browser window for Windows, macOS and Linux
+- `satellite-chrome`, an experimental browser window for Windows, macOS and Linux
   in `chrome/`, with an [egui](https://github.com/emilk/egui) toolbar: back,
   forward, reload and a location bar over a tabbed webview. The tabs run across
   the top or down the left side, and each tab has its own webview. Build it with
-  `scripts/build.sh -p crow-chrome`. It is a spike, not a replacement for
+  `scripts/build.sh -p satellite-chrome`. It is a spike, not a replacement for
   servoshell: it has no dialogs, context menus, IME, accessibility or
   media playback yet.
-  On Windows it renders through ANGLE: before running `crow-chrome.exe`
+  On Windows it renders through ANGLE: before running `satellite-chrome.exe`
   directly, copy `libEGL.dll` and `libGLESv2.dll` from
   `target/debug/build/mozangle-*/out/` (or `target/release/...` for a
   release build) next to it. `cargo run` finds them
   without the copy. Release builds have no console window, so startup
   errors don't show: run a debug build to see them.
+- A Report button in the `satellite-chrome` toolbar, for pages that don't work
+  correctly. It opens a new GitHub issue form, "Broken web page", in the
+  system's browser, with the page's address, the Satellite version and the platform
+  filled in. Nothing is filed until you submit the form. The address leaves out
+  any credentials, query and fragment, because issues are public.
 - The `network_cookies_block_third_party` preference, off by default. When it
   is set, cookies are not sent with or stored from requests to a site other
   than the one in the address bar, including requests from workers and
@@ -124,7 +135,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   only: third-party frames still share an unpartitioned HTTP cache,
   `localStorage`, IndexedDB, HTTP authentication and service workers.
 - A spike of WebExtensions support for content blockers, in the new
-  `crow-extensions` crate. It parses Manifest V3 manifests and
+  `satellite-extensions` crate. It parses Manifest V3 manifests and
   `declarativeNetRequest` rulesets, and it accepts the `webRequestBlocking`
   permission, which Chrome refuses in Manifest V3, with no limit on the
   number of rules other than Chrome's 1,000 `regexFilter` rules per
@@ -141,7 +152,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   a request takes under a microsecond.
 - Installing extensions from the Chrome Web Store, through the new
   `Servo::extension_manager()`. `install_from_chrome_web_store` takes an
-  extension id or store page, downloads the CRX3 package through Crow's own
+  extension id or store page, downloads the CRX3 package through Satellite's own
   network stack, checks its RSA and ECDSA signatures and the store's
   publisher signature, and installs its `declarativeNetRequest` rules.
   Installed extensions do not see the download, as in Chrome.
@@ -156,9 +167,9 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   can be cleared before its first use. On drivers that offer more color
   attachments than draw buffers, the extra attachments are no longer
   available.
-- The engine is one crate, `crow`. Each of these packages is a module of it,
-  named after its crate without the `servo_` prefix (`crow::url`,
-  `crow::script`, ...), and is no longer published or built on its own:
+- The engine is one crate, `satellite`. Each of these packages is a module of it,
+  named after its crate without the `servo_` prefix (`satellite::url`,
+  `satellite::script`, ...), and is no longer published or built on its own:
   servo-layout, servo-layout-api, servo-script, servo-script-traits,
   servo-script-bindings, servo-script-webcrypto, servo-script-webgpu,
   servo-constellation, servo-constellation-traits, servo-metrics, servo-net,
@@ -175,32 +186,32 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   servo-media-streams, servo-media-traits, servo-geometry, servo-base,
   servo-config, servo-malloc-size-of, servo-webvtt, servo-svg,
   servo-hyper-serde, servo-allocator and the servo-media backends (auto,
-  dummy, GStreamer, OHOS, thread). `crow`'s
+  dummy, GStreamer, OHOS, thread). `satellite`'s
   features and public API keep their names and effects, with these exceptions:
   - The implicit `servo-bluetooth-traits` feature is gone. Use `bluetooth`.
   - servo-allocator's `use-jemalloc` and `allocation-tracking` features are
-    `crow` features of the same names. servo-webvtt's test helpers are behind
-    `crow`'s `test-util` feature.
-  - `crow::media_auto` picks the GStreamer backend only when `media-gstreamer`
+    `satellite` features of the same names. servo-webvtt's test helpers are behind
+    `satellite`'s `test-util` feature.
+  - `satellite::media_auto` picks the GStreamer backend only when `media-gstreamer`
     is on, including on Android, and the dummy backend otherwise.
-  - Log targets of engine code gain a `crow::` prefix, for example
-    `crow::net::http_loader` in place of `net::http_loader`. Update
+  - Log targets of engine code gain a `satellite::` prefix, for example
+    `satellite::net::http_loader` in place of `net::http_loader`. Update
     `RUST_LOG` filters.
 - The media examples package is renamed from `servo-media-examples` to
-  `crow-media-examples`.
-- The C API package is renamed from `servo-capi` to `crow-capi`. Its library
-  is `crow_capi` (`libcrow_capi.so`, `crow_capi.dll`, `libcrow_capi.dylib`) and
-  its header is installed as `crow/crow_capi.h`, in place of `servo_capi` and
+  `satellite-media-examples`.
+- The C API package is renamed from `servo-capi` to `satellite-capi`. Its library
+  is `satellite_capi` (`libsatellite_capi.so`, `satellite_capi.dll`, `libsatellite_capi.dylib`) and
+  its header is installed as `satellite/satellite_capi.h`, in place of `servo_capi` and
   `servo/servo_capi.h`. The C functions and types keep their names. Its test
-  package is `crow-capi-tests`.
+  package is `satellite-capi-tests`.
 - The procedural macro packages servo-dom-struct, servo-jstraceable-derive,
   servo-deny-public-fields, servo-config-macro, servo-media-derive and
-  servo-tracing are merged into one `crow-macros` package. `crow::servo_tracing`
-  is now `crow::tracing_macros`, and its attributes are written
-  `#[crow_macros::instrument]` in place of `#[servo_tracing::instrument]`.
-- `#[derive(MallocSizeOf)]` comes from `crow-macros` in place of the
-  malloc_size_of_derive crate, and implements `crow::malloc_size_of`'s traits.
-  A crate outside `crow` that derives it must have `use crow::malloc_size_of;`
+  servo-tracing are merged into one `satellite-macros` package. `satellite::servo_tracing`
+  is now `satellite::tracing_macros`, and its attributes are written
+  `#[satellite_macros::instrument]` in place of `#[servo_tracing::instrument]`.
+- `#[derive(MallocSizeOf)]` comes from `satellite-macros` in place of the
+  malloc_size_of_derive crate, and implements `satellite::malloc_size_of`'s traits.
+  A crate outside `satellite` that derives it must have `use satellite::malloc_size_of;`
   at its root.
 - The lint CI job runs clippy on tests, benchmarks and examples too
   (`scripts/lint.sh --all-targets`), and the existing lints in them are fixed.
@@ -217,12 +228,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   `servo/stylo` git revision.
 - Dependencies are upgraded to their latest releases, including semver-major
   updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
-  accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind until their dependents catch up:
-  rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
-  num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61. zbus stays
-  on 5 because the Secret Service cookie-jar key store uses its blocking API,
-  which zbus 6 removed.
-- The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
+  zbus 6, accesskit 0.25 and egui 0.38 (for satellite-chrome). A few stay behind
+  until their dependents catch up: icu 2.1, glow 0.17, gleam 0.15,
+  parking_lot 0.12, num-derive 0.4, uuid 1.26 and windows-sys 0.61.
+- The `satellite` crate re-exports accesskit, which is now 0.25. Embedders need an
   AccessKit platform adapter built for accesskit 0.25, and should use
   `accesskit::TreeInfo` (`accesskit::Tree` is now a deprecated alias).
 - The persistent cookie jar is now stored encrypted, as `cookie_jar.pq` in the
@@ -238,14 +247,19 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - Commit messages follow Conventional Commits (`type(scope): summary`) in
   place of Servo's `component: Summary` style, checked by commitlint on every
   pull request.
-- The project is now called Crow. The embedding crate `servo` is renamed to
-  `crow`, so embedders write `use crow::{...}`. The internal `servo-*` crates,
-  the `Servo` and `ServoBuilder` types, and the C API symbols keep their names.
-- The default user-agent string reports `Crow/<version>` in place of
-  `Servo/<version>`, and devtools reports the brand name `Crow`.
-- The GitHub repository moved from `quinnjr/servo` to `quinnjr/crow`, and its
+- The project is now called Satellite, after the Satellite of Love. It was
+  called Crow for a short time after the fork, and everything named `crow` is
+  renamed with no compatibility aliases: the crates, the C header
+  (`satellite/satellite_capi.h`), the `SATELLITE_*` environment variables, the
+  log target prefix, and the cookie jar's file marker and keyring entry.
+- The embedding crate `servo` is renamed to `satellite`, so embedders write
+  `use satellite::{...}`. The internal `servo-*` crates, the `Servo` and
+  `ServoBuilder` types, and the C API symbols keep their names.
+- The default user-agent string reports `Satellite/<version>` in place of
+  `Servo/<version>`, and devtools reports the brand name `Satellite`.
+- The GitHub repository moved from `quinnjr/servo` to `quinnjr/satellite`, and its
   default branch is `develop`.
-- The README and `CONTRIBUTING.md` describe Crow as an AI-assisted fork of
+- The README and `CONTRIBUTING.md` describe Satellite as an AI-assisted fork of
   Servo that is not intended to be upstreamed.
 - Contributor documentation is rewritten for the fork: git-flow branching,
   one git worktree per branch, and pull requests against `develop`.
@@ -254,7 +268,7 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - The `js` dependency is Spacey's `spacey-crow-js` crate in place of `mozjs`.
   It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
   engine.
-- The build scripts build the `crow` crate with the engine features that
+- The build scripts build the `satellite` crate with the engine features that
   servoshell used to enable (`background_hang_monitor`, `bluetooth`,
   `default_web_features`, `gamepad`, `testbinding`, and `media-gstreamer`).
 - Builds, checks, lints, and tests run through bash scripts in `scripts/`
@@ -435,12 +449,30 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   installs `libgstreamer-plugins-extra1.0-dev`, which replaces it, where that
   exists. Any other apt problem, such as a dependency conflict, still stops
   the install with apt's own error.
-- Unit tests pass the engine features when the `crow` crate is among the
+- Unit tests pass the engine features when the `satellite` crate is among the
   packages under test, so they cover WebGL, WebGPU and the other optional
   features again. The other scripts do the same: with `-p`, the features go to
-  the `crow` crate as `crow/<feature>` when it is one of the packages.
+  the `satellite` crate as `satellite/<feature>` when it is one of the packages.
 - Code that clippy rejects under Rust 1.100.1: redundant clones, `if` blocks
   that only return `true` or `false`, two index loops, and lint expectations
   that no longer apply. Behaviour is unchanged.
 
-[Unreleased]: https://github.com/quinnjr/crow/compare/main...develop
+### Security
+
+- serde_json is raised to 1.0.157, which fixes RUSTSEC-2026-0649 (a
+  `RawValue` deserialized from a map skips JSON validation) and
+  RUSTSEC-2026-0650 (parsing a `Value` from untrusted input can overflow the
+  stack).
+- zbus 6 drops `zvariant`, `zvariant_derive` and `zbus_names`, which are
+  unmaintained (RUSTSEC-2026-0370, -0371 and -0372).
+- p521 is raised to 0.14.1, with ecdsa 0.17.1, which fixes RUSTSEC-2026-0662:
+  signing with a P-521 key through the digest or prehash signing APIs could
+  leak the private key.
+- rusqlite is raised to 0.43, which bundles SQLite 3.54. Older bundled
+  SQLite could return uninitialized memory when it opened a database whose
+  `-wal` file has a different page size (RUSTSEC-2026-0459). The HTTP disk
+  cache and IndexedDB open such files from the profile directory. The
+  `sea-query-rusqlite` crate, which held rusqlite at 0.38, is replaced by a
+  small binder in `crate::base::sqlite`.
+
+[Unreleased]: https://github.com/quinnjr/satellite/compare/main...develop

@@ -5,13 +5,13 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::jsapi::{ExceptionStackBehavior, Heap};
 use js::jsval::{JSVal, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue, MutableHandleValue};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::AbortSignalBinding::AbortSignalMethods;
 use crate::script::dom::bindings::codegen::Bindings::EventListenerBinding::EventListener;

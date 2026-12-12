@@ -13,7 +13,7 @@
 
 use std::ops::{Add, Sub};
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use time::Duration;
 
