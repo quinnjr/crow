@@ -4,10 +4,10 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
+use satellite_macros::dom_struct;
 
 use crate::base::id::ServiceWorkerId;
 use crate::constellation_traits::{
@@ -122,7 +122,7 @@ impl ServiceWorker {
         if let ServiceWorkerState::Redundant = self.state.get() {
             return Err(Error::InvalidState(None));
         }
-        // Crow: A document that may not use service workers can't message one.
+        // Satellite: A document that may not use service workers can't message one.
         if blocks_third_party_service_workers(&self.global()) {
             return Err(Error::Security(Some(
                 "Cannot message a ServiceWorker from a third-party context".into(),

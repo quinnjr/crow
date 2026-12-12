@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! Crow, a web browser engine forked from [Servo](https://servo.org).
+//! Satellite, a web browser engine forked from [Servo](https://servo.org).
 //!
 //! This crate wires all of the engine's components together as type [`Servo`], along with
 //! a Webview implementation, [`WebView`], to create a working web engine.
@@ -39,7 +39,7 @@
 //!
 //! For a minimal working example, refer to the [`winit_minimal`] code.
 //!
-//! [`winit_minimal`]: https://github.com/quinnjr/crow/blob/main/src/servo/examples/winit_minimal.rs
+//! [`winit_minimal`]: https://github.com/quinnjr/satellite/blob/main/src/servo/examples/winit_minimal.rs
 
 #![cfg_attr(crown, feature(register_tool))]
 #![cfg_attr(crown, register_tool(crown))]
@@ -49,7 +49,7 @@ extern crate js as mozjs;
 extern crate js;
 #[doc(hidden)]
 #[macro_use]
-pub extern crate crow_macros as tracing_macros;
+pub extern crate satellite_macros as tracing_macros;
 #[macro_use]
 extern crate log;
 #[macro_use]
@@ -343,7 +343,7 @@ pub mod media_gstreamer_render_unix;
 pub mod media;
 
 // OHOS embedders read resources themselves, so the baked-in reader is not
-// registered there, as before it was a module of crow.
+// registered there, as before it was a module of satellite.
 #[cfg(any(
     all(feature = "baked-in-resources", not(target_env = "ohos")),
     feature = "test-util"

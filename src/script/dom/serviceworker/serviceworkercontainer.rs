@@ -5,10 +5,10 @@
 use std::collections::VecDeque;
 use std::default::Default;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::GenericCallback;
 use crate::constellation_traits::{
@@ -203,7 +203,7 @@ impl ServiceWorkerContainer {
                 // that represents contextObject’s relevant global object’s service worker in targetClient.
                 let global = self.global();
 
-                // Crow: Drop messages to a document that may not use service workers.
+                // Satellite: Drop messages to a document that may not use service workers.
                 if blocks_third_party_service_workers(&global) {
                     return;
                 }
@@ -330,7 +330,7 @@ impl ServiceWorkerContainer {
     }
 }
 
-/// Crow: Service workers are partitioned like cookies. A document in a third-party context,
+/// Satellite: Service workers are partitioned like cookies. A document in a third-party context,
 /// when third-party cookies are blocked, can neither register a service worker nor reach
 /// one: a service worker of its site is first-party to that site, and could hand the
 /// document the site's cookies (through the Cookie Store API or its own fetches). This is
@@ -365,7 +365,7 @@ impl ServiceWorkerContainerMethods<crate::script::DomTypeHolder> for ServiceWork
         let promise = Promise::new_in_realm(realm);
         let USVString(ref script_url) = script_url;
 
-        // Crow: Reject in a third-party context when third-party cookies are blocked.
+        // Satellite: Reject in a third-party context when third-party cookies are blocked.
         if blocks_third_party_service_workers(&global) {
             promise.reject_error(
                 realm,
@@ -537,7 +537,7 @@ impl ServiceWorkerContainerMethods<crate::script::DomTypeHolder> for ServiceWork
             return promise;
         }
 
-        // Crow: In a third-party context when third-party cookies are blocked, the
+        // Satellite: In a third-party context when third-party cookies are blocked, the
         // document's partition has no registrations.
         if blocks_third_party_service_workers(&global) {
             promise.resolve_native(realm, &());

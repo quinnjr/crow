@@ -4,7 +4,7 @@
 
 use std::any::Any;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use speexdsp_resampler::State as SpeexResamplerState;
 
 use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};

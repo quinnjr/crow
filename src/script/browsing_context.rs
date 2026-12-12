@@ -194,7 +194,7 @@ pub(crate) fn create_a_new_browsing_context_and_document(
         details.new_pipeline_id,
         image_cache,
     );
-    // Crow: A nested document's top-level document may live in another script thread, so
+    // Satellite: A nested document's top-level document may live in another script thread, so
     // give it the network partition key of the document that embeds it, which is local.
     if let Some(embedder) = embedder {
         document.set_navigable_network_partition_key(

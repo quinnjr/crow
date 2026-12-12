@@ -5,8 +5,8 @@
 use std::cmp::Ordering;
 use std::iter::Iterator;
 
-use crow_macros::dom_struct;
 use rustc_hash::FxBuildHasher;
+use satellite_macros::dom_struct;
 use style::custom_properties;
 use stylo_atoms::Atom;
 

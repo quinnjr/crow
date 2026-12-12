@@ -6,9 +6,9 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
 use euclid::{Rect, Size2D};
 use rustc_hash::{FxHashMap, FxHashSet};
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::dom::OpaqueNode;
 use style::properties::ComputedValues;
@@ -172,7 +172,7 @@ pub(crate) struct PaintTimingHandler {
     lcp_next_uuid: u64,
     /// <https://www.w3.org/TR/largest-contentful-paint/#current-largest-contentful-paint-candidate>
     current_lcp_candidate: Option<LCPCandidate>,
-    /// Crow: The candidate the last [`Self::mark_paint_timing`] call found, if it found a
+    /// Satellite: The candidate the last [`Self::mark_paint_timing`] call found, if it found a
     /// new one. Script takes it, so that each candidate yields a single entry.
     new_lcp_candidate: Option<LCPCandidate>,
     /// The set of image nodes that have been reported as LCP candidates.
@@ -457,7 +457,7 @@ impl PaintTimingHandler {
     }
 
     /// <https://www.w3.org/TR/largest-contentful-paint/#compute-a-new-largest-contentful-paint-candidate>
-    #[crow_macros::instrument(
+    #[satellite_macros::instrument(
         name = "Compute New LCP Candidate",
         skip_all,
         fields(
@@ -639,7 +639,7 @@ impl PaintTimingHandler {
     /// container or it does not, so the work can be done as fragments are visited.
     ///
     /// <https://wicg.github.io/container-timing/#maybe-update-last-new-painted-area>
-    #[crow_macros::instrument(name = "Update Container Timing", skip_all)]
+    #[satellite_macros::instrument(name = "Update Container Timing", skip_all)]
     #[expect(clippy::too_many_arguments)]
     pub(crate) fn update_container_timing(
         &mut self,
@@ -790,7 +790,7 @@ impl PaintTimingHandler {
     }
 
     /// <https://www.w3.org/TR/paint-timing/#mark-paint-timing>
-    #[crow_macros::instrument(name = "Mark Paint Timing", skip_all, fields(halt_lcp = halt_lcp))]
+    #[satellite_macros::instrument(name = "Mark Paint Timing", skip_all, fields(halt_lcp = halt_lcp))]
     pub(crate) fn mark_paint_timing(
         &mut self,
         paint_timing_eligible: bool,

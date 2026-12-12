@@ -5,13 +5,13 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::NoGC;
 use js::error::throw_type_error;
 use js::rust::{HandleObject, HandleValue};
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 use style::attr::AttrValue;
 use webrender_api::ImageKey;
 

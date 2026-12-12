@@ -9,7 +9,7 @@ use std::thread;
 use std::time::Duration;
 
 use atomic_refcell::AtomicRefCell;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
 

@@ -12,30 +12,6 @@ use std::time::{Duration, SystemTime};
 
 use content_security_policy as csp;
 use crossbeam_channel::{Sender, unbounded};
-use crow::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use crow::devtools_traits::{
-    HttpRequest as DevtoolsHttpRequest, HttpResponse as DevtoolsHttpResponse,
-    HttpResponseBody as DevtoolsHttpResponseBody,
-};
-use crow::net::async_runtime::spawn_blocking_task;
-use crow::net::connector::CACertificates;
-use crow::net::fetch::cors_cache::CorsCache;
-use crow::net::fetch::methods::{self, FetchContext};
-use crow::net::filemanager_thread::FileManager;
-use crow::net::hsts::HstsEntry;
-use crow::net::protocols::ProtocolRegistry;
-use crow::net::request_interceptor::RequestInterceptor;
-use crow::net_traits::blob_url_store::{BlobTokenCommunicator, UrlWithBlobClaim};
-use crow::net_traits::filemanager_thread::FileTokenCheck;
-use crow::net_traits::http_status::HttpStatus;
-use crow::net_traits::request::{
-    Destination, RedirectMode, Referrer, Request, RequestBuilder, RequestMode,
-};
-use crow::net_traits::response::{CacheState, Response, ResponseBody, ResponseType};
-use crow::net_traits::{
-    FetchTaskTarget, IncludeSubdomains, NetworkError, ReferrerPolicy, get_current_locale,
-};
-use crow::url::{ImmutableOrigin, ServoUrl};
 use headers::{
     AccessControlAllowCredentials, AccessControlAllowHeaders, AccessControlAllowMethods,
     AccessControlAllowOrigin, AccessControlMaxAge, CacheControl, ContentLength, ContentType, ETag,
@@ -47,6 +23,30 @@ use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use mime::{self, Mime};
+use satellite::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use satellite::devtools_traits::{
+    HttpRequest as DevtoolsHttpRequest, HttpResponse as DevtoolsHttpResponse,
+    HttpResponseBody as DevtoolsHttpResponseBody,
+};
+use satellite::net::async_runtime::spawn_blocking_task;
+use satellite::net::connector::CACertificates;
+use satellite::net::fetch::cors_cache::CorsCache;
+use satellite::net::fetch::methods::{self, FetchContext};
+use satellite::net::filemanager_thread::FileManager;
+use satellite::net::hsts::HstsEntry;
+use satellite::net::protocols::ProtocolRegistry;
+use satellite::net::request_interceptor::RequestInterceptor;
+use satellite::net_traits::blob_url_store::{BlobTokenCommunicator, UrlWithBlobClaim};
+use satellite::net_traits::filemanager_thread::FileTokenCheck;
+use satellite::net_traits::http_status::HttpStatus;
+use satellite::net_traits::request::{
+    Destination, RedirectMode, Referrer, Request, RequestBuilder, RequestMode,
+};
+use satellite::net_traits::response::{CacheState, Response, ResponseBody, ResponseType};
+use satellite::net_traits::{
+    FetchTaskTarget, IncludeSubdomains, NetworkError, ReferrerPolicy, get_current_locale,
+};
+use satellite::url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 use uuid::Uuid;
 
@@ -156,7 +156,7 @@ fn test_fetch_aboutblank() {
 
 #[test]
 fn test_fetch_blob() {
-    use crow::net_traits::blob_url_store::BlobBuf;
+    use satellite::net_traits::blob_url_store::BlobBuf;
 
     struct FetchResponseCollector {
         sender: Sender<Response>,
@@ -1533,7 +1533,7 @@ fn test_fetch_request_intercepted() {
     std::thread::spawn(move || {
         let embedder_msg = embedder_receiver.recv().unwrap();
         match embedder_msg {
-            crow::net::embedder::NetToEmbedderMsg::WebResourceRequested(
+            satellite::net::embedder::NetToEmbedderMsg::WebResourceRequested(
                 _,
                 web_resource_request,
                 response_sender,
@@ -1543,24 +1543,24 @@ fn test_fetch_request_intercepted() {
                     HeaderName::from_static(HEADERNAME),
                     HeaderValue::from_static(HEADERVALUE),
                 );
-                let response = crow::embedder_traits::WebResourceResponse::new(
+                let response = satellite::embedder_traits::WebResourceResponse::new(
                     web_resource_request.url.into_url(),
                 )
                 .headers(headers)
                 .status_code(StatusCode::FOUND)
                 .status_message(STATUS_MESSAGE.to_vec());
-                let msg = crow::embedder_traits::WebResourceResponseMsg::Start(response);
+                let msg = satellite::embedder_traits::WebResourceResponseMsg::Start(response);
                 let _ = response_sender.send(msg);
-                let msg2 = crow::embedder_traits::WebResourceResponseMsg::SendBodyData(
+                let msg2 = satellite::embedder_traits::WebResourceResponseMsg::SendBodyData(
                     BODY_PART1.to_vec(),
                 );
                 let _ = response_sender.send(msg2);
-                let msg3 = crow::embedder_traits::WebResourceResponseMsg::SendBodyData(
+                let msg3 = satellite::embedder_traits::WebResourceResponseMsg::SendBodyData(
                     BODY_PART2.to_vec(),
                 );
                 let _ = response_sender.send(msg3);
-                let _ =
-                    response_sender.send(crow::embedder_traits::WebResourceResponseMsg::FinishLoad);
+                let _ = response_sender
+                    .send(satellite::embedder_traits::WebResourceResponseMsg::FinishLoad);
             },
             _ => unreachable!(),
         }

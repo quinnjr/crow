@@ -5,14 +5,14 @@
 use std::sync::Arc;
 use std::{thread, time};
 
-use crow::media::audio::audio_node::{
+use satellite::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use crow::media::audio::oscillator_node::OscillatorNodeOptions;
-use crow::media::audio::wave_shaper_node::{
+use satellite::media::audio::oscillator_node::OscillatorNodeOptions;
+use satellite::media::audio::wave_shaper_node::{
     OverSampleType, WaveShaperNodeMessage, WaveShaperNodeOptions,
 };
-use crow::media::{ClientContextId, ServoMedia};
+use satellite::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let id = ClientContextId::build(1, 1);
@@ -105,7 +105,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<crow::media_auto::Backend>();
+    ServoMedia::init::<satellite::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

@@ -7,7 +7,7 @@ use std::marker::PhantomData;
 use std::sync::atomic::Ordering;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use smallvec::SmallVec;
 use style::context::SharedStyleContext;

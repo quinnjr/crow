@@ -3,9 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
 use euclid::Rect;
 use euclid::default::Size2D as UntypedSize2D;
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::context::SharedStyleContext;
 use style::logical_geometry::WritingMode;
@@ -44,7 +44,7 @@ pub struct BoxTree {
 }
 
 impl BoxTree {
-    #[crow_macros::instrument(name = "Box Tree Construction", skip_all)]
+    #[satellite_macros::instrument(name = "Box Tree Construction", skip_all)]
     pub(crate) fn construct(context: &LayoutContext, root_element: ServoLayoutNode<'_>) -> Self {
         let style_for_writing_mode =
             Self::writing_mode_source_style(&context.style_context, root_element);
@@ -274,7 +274,7 @@ fn construct_for_root_element(
 }
 
 impl BoxTree {
-    #[crow_macros::instrument(name = "Fragment Tree Construction", skip_all)]
+    #[satellite_macros::instrument(name = "Fragment Tree Construction", skip_all)]
     pub(crate) fn layout(
         &self,
         layout_context: &LayoutContext,

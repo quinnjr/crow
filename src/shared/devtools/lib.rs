@@ -19,8 +19,8 @@ use std::collections::HashMap;
 use std::net::TcpStream;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use crow_macros::MallocSizeOf;
 use http::{HeaderMap, Method};
+use satellite_macros::MallocSizeOf;
 use serde::de::{Error, Visitor};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

@@ -8,8 +8,8 @@ pub mod registry;
 
 use std::any::Any;
 
-use crow_macros::MallocSizeOf;
 pub use registry::*;
+use satellite_macros::MallocSizeOf;
 
 use crate::malloc_size_of::MallocSizeOf;
 

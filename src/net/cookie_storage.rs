@@ -12,9 +12,9 @@ use std::net::IpAddr;
 use std::time::SystemTime;
 
 use cookie::Cookie;
-use crow_macros::MallocSizeOf;
 use itertools::Itertools;
 use log::{info, warn};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::base::generic_channel::GenericCallback;

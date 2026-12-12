@@ -4,7 +4,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Loads a page headless with the `page_errors` example of the `crow` crate and
+# Loads a page headless with the `page_errors` example of the `satellite` crate and
 # reports the errors the page raises. The PowerShell version of page-errors.sh.
 
 #Requires -Version 5.1
@@ -13,7 +13,7 @@
 $usage = @'
 Usage: scripts\page-errors.ps1 [options] [cargo arguments] <url>
 
-Build the page_errors example of the crow crate, load <url> headless, and
+Build the page_errors example of the satellite crate, load <url> headless, and
 report the errors the page raises: syntax errors, calls to APIs that don't
 exist, other uncaught exceptions, unhandled promise rejections, and
 console.error and console.warn messages. See docs\goals\gmail.md.
@@ -44,20 +44,20 @@ root.
 '@
 
 try {
-    ConvertFrom-CrowArgs $args $usage
-    Initialize-CrowEnv
+    ConvertFrom-SatelliteArgs $args $usage
+    Initialize-SatelliteEnv
 
     $cargoArgs = @()
     $harnessArgs = @()
 
     $i = 0
-    while ($i -lt $CrowCargoArgs.Count) {
-        $arg = $CrowCargoArgs[$i]
+    while ($i -lt $SatelliteCargoArgs.Count) {
+        $arg = $SatelliteCargoArgs[$i]
         switch -CaseSensitive -Regex ($arg) {
             '^(--engine|--cookies|--user-agent|--wait|--timeout|--screenshot)$' {
-                if ($i + 1 -ge $CrowCargoArgs.Count) { Stop-Crow "$arg needs a value" }
+                if ($i + 1 -ge $SatelliteCargoArgs.Count) { Stop-Satellite "$arg needs a value" }
                 $i++
-                $harnessArgs += @($arg, $CrowCargoArgs[$i])
+                $harnessArgs += @($arg, $SatelliteCargoArgs[$i])
                 break
             }
             '^(--engine|--cookies|--user-agent|--wait|--timeout|--screenshot)=' {
@@ -66,10 +66,10 @@ try {
             }
             '^(--json|--all-messages)$' { $harnessArgs += $arg; break }
             '^--$' {
-                if ($i + 1 -lt $CrowCargoArgs.Count) {
-                    $harnessArgs += @($CrowCargoArgs[($i + 1)..($CrowCargoArgs.Count - 1)])
+                if ($i + 1 -lt $SatelliteCargoArgs.Count) {
+                    $harnessArgs += @($SatelliteCargoArgs[($i + 1)..($SatelliteCargoArgs.Count - 1)])
                 }
-                $i = $CrowCargoArgs.Count
+                $i = $SatelliteCargoArgs.Count
                 break
             }
             '^-' { $cargoArgs += $arg; break }
@@ -78,10 +78,10 @@ try {
         $i++
     }
 
-    $script:CrowCargoArgs = $cargoArgs
-    Invoke-CrowCargo 'run' (@('--example', 'page_errors', '--') + $harnessArgs)
+    $script:SatelliteCargoArgs = $cargoArgs
+    Invoke-SatelliteCargo 'run' (@('--example', 'page_errors', '--') + $harnessArgs)
     $status = $LASTEXITCODE
 } finally {
-    Restore-CrowEnv
+    Restore-SatelliteEnv
 }
 exit $status

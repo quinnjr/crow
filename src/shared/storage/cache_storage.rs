@@ -4,7 +4,7 @@
 
 use std::ops::{Deref, DerefMut};
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::base::generic_channel::{GenericCallback, GenericSender};

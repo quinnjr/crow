@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! Shared setup for the `crow` benchmarks.
+//! Shared setup for the `satellite` benchmarks.
 //!
 //! Servo can be initialized only once per process, so each benchmark binary
 //! makes one [`BenchHarness`] in `main` and passes it to every benchmark it
@@ -21,12 +21,12 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use criterion::{Bencher, Criterion};
-use crow::embedder_traits::EventLoopWaker;
-use crow::paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
-use crow::{
+use dpi::PhysicalSize;
+use satellite::embedder_traits::EventLoopWaker;
+use satellite::paint_api::rendering_context::{RenderingContext, SoftwareRenderingContext};
+use satellite::{
     JSValue, LoadStatus, Preferences, Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate,
 };
-use dpi::PhysicalSize;
 use url::Url;
 
 /// The size of the rendering context that every benchmark starts with.

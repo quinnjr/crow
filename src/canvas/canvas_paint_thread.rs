@@ -101,7 +101,7 @@ impl CanvasPaintThread {
         (create_sender, ipc_sender)
     }
 
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     pub fn create_canvas(&mut self, size: Size2D<u64>) -> Option<CanvasId> {
         let canvas_id = self.next_canvas_id;
         self.next_canvas_id.0 += 1;
@@ -123,7 +123,7 @@ impl CanvasPaintThread {
         });
     }
 
-    #[crow_macros::instrument(
+    #[satellite_macros::instrument(
         skip_all,
         fields(message = message.to_string())
     )]

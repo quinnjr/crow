@@ -14,17 +14,17 @@ mod font_context {
     use std::thread;
 
     use app_units::Au;
-    use crow::base::generic_channel::{self, GenericReceiver};
-    use crow::fonts::{
+    use icu_locale_core::subtags::Language;
+    use parking_lot::Mutex;
+    use satellite::base::generic_channel::{self, GenericReceiver};
+    use satellite::fonts::{
         FallbackFontSelectionOptions, FontContext, FontDescriptor, FontFamilyDescriptor,
         FontIdentifier, FontSearchScope, FontTemplate, FontTemplateDescriptor, FontTemplates,
         LocalFontFaceLookup, LocalFontIdentifier, SkrifaFont, SystemFontServiceMessage,
         SystemFontServiceProxy, SystemFontServiceProxySender, fallback_font_families,
     };
-    use crow::net_traits::ResourceThreads;
-    use crow::paint_api::CrossProcessPaintApi;
-    use icu_locale_core::subtags::Language;
-    use parking_lot::Mutex;
+    use satellite::net_traits::ResourceThreads;
+    use satellite::paint_api::CrossProcessPaintApi;
     use servo_arc::Arc as ServoArc;
     use skrifa::font::Blob;
     use style::ArcSlice;

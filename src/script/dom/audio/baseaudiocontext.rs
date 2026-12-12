@@ -7,11 +7,11 @@ use std::collections::hash_map::Entry;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::CustomAutoRooterGuard;
 use js::typedarray::{ArrayBuffer, ArrayBufferU8};
+use satellite_macros::dom_struct;
 use uuid::Uuid;
 
 use crate::base::id::PipelineId;

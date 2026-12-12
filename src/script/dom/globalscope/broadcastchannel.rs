@@ -4,9 +4,9 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, HandleValue};
+use satellite_macros::dom_struct;
 use uuid::Uuid;
 
 use crate::constellation_traits::BroadcastChannelMsg;

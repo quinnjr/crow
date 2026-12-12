@@ -4,7 +4,7 @@
 
 use std::cmp::Ordering;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_audio::audio_node::BlockInfo;
 use crate::media_audio::block::{Block, FRAMES_PER_BLOCK_USIZE, Tick};

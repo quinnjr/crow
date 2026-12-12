@@ -7,10 +7,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use app_units::{Au, MAX_AU, MIN_AU};
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use crow_macros::MallocSizeOf;
 use euclid::Rect;
 use itertools::Itertools;
 use once_cell::race::OnceBox;
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
 use style::computed_values::baseline_source::T as BaselineSource;

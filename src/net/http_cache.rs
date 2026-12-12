@@ -13,7 +13,6 @@ use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
-use crow_macros::MallocSizeOf;
 use headers::{
     CacheControl, ContentRange, ContentType, Expires, HeaderMapExt, LastModified, Pragma, Range,
     Vary,
@@ -23,6 +22,7 @@ use log::{debug, error, info};
 use parking_lot::{Mutex as ParkingLotMutex, RwLock as ParkingLotRwLock};
 use quick_cache::sync::{Cache, PlaceholderGuard};
 use quick_cache::{DefaultHashBuilder, Lifecycle, UnitWeighter};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
 use tokio::sync::mpsc::{UnboundedSender as TokioSender, unbounded_channel as unbounded};
@@ -1169,7 +1169,7 @@ impl HttpCache {
 
     /// If the value exist in the cache, return it. If the value does not exist, return a guard you can use to insert values in the cache.
     /// If the guard is alive, all other accesses to this function will block.
-    #[crow_macros::instrument(skip(self))]
+    #[satellite_macros::instrument(skip(self))]
     pub async fn get_or_guard(&self, entry_key: CacheKey) -> CachedResourcesOrGuard<'_> {
         let guard_or_value = self.entries.get_value_or_guard_async(&entry_key).await;
         if let Ok(value) = guard_or_value {

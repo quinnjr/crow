@@ -8,9 +8,9 @@ use std::os::raw::c_int;
 use std::rc::Rc;
 use std::sync::Once;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use mozangle::shaders::{BuiltInResources, CompileOptions, Output, ShaderValidator};
+use satellite_macros::dom_struct;
 #[cfg(feature = "webgl")]
 use {
     crate::script::dom::webgl::extensions::WebGLExtensions,

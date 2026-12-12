@@ -17,5 +17,5 @@ if ($args.Count -gt 0 -and ($args[0] -eq '-h' -or $args[0] -eq '--help')) {
     exit 0
 }
 
-Invoke-CrowCommand 'cargo' (@('clean', '--manifest-path', (Join-Path $CrowRoot 'Cargo.toml')) + @($args))
+Invoke-SatelliteCommand 'cargo' (@('clean', '--manifest-path', (Join-Path $SatelliteRoot 'Cargo.toml')) + @($args))
 exit $LASTEXITCODE

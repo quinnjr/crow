@@ -8,7 +8,7 @@ pub mod messages;
 
 use std::ops::Range;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use webrender_api::euclid::default::Size2D;
 use webrender_api::{ImageDescriptor, ImageDescriptorFlags, ImageFormat};

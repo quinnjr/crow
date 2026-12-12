@@ -1,4 +1,4 @@
-# Packages needed to build Crow on Void Linux. One package per line.
+# Packages needed to build Satellite on Void Linux. One package per line.
 libtool
 gcc
 libXi-devel

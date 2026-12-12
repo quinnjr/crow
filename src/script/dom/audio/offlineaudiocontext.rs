@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::sync::{Mutex, mpsc};
 use std::thread::Builder;
 
-use crow_macros::dom_struct;
+use satellite_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;

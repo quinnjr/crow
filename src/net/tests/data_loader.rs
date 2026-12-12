@@ -2,15 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow::base::id::TEST_WEBVIEW_ID;
-use crow::hyper_serde::Serde;
-use crow::net_traits::blob_url_store::UrlWithBlobClaim;
-use crow::net_traits::request::Referrer;
-use crow::net_traits::response::ResponseBody;
-use crow::net_traits::{FetchMetadata, FilteredMetadata, NetworkError};
-use crow::url::ServoUrl;
 use headers::{ContentType, HeaderMapExt};
 use mime::{self, Mime};
+use satellite::base::id::TEST_WEBVIEW_ID;
+use satellite::hyper_serde::Serde;
+use satellite::net_traits::blob_url_store::UrlWithBlobClaim;
+use satellite::net_traits::request::Referrer;
+use satellite::net_traits::response::ResponseBody;
+use satellite::net_traits::{FetchMetadata, FilteredMetadata, NetworkError};
+use satellite::url::ServoUrl;
 
 use crate::fetch;
 
@@ -21,7 +21,7 @@ fn assert_parse(
     charset: Option<&str>,
     data: Option<&[u8]>,
 ) {
-    use crow::net_traits::request::RequestBuilder;
+    use satellite::net_traits::request::RequestBuilder;
 
     let url = UrlWithBlobClaim::new(ServoUrl::parse(url).unwrap(), None);
     let request = RequestBuilder::new(Some(TEST_WEBVIEW_ID), url.clone(), Referrer::NoReferrer)

@@ -4,12 +4,12 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use js::error::throw_type_error;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue};
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 
 use crate::base::id::{OffscreenCanvasId, OffscreenCanvasIndex};
 #[cfg(feature = "webgl")]

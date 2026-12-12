@@ -5,7 +5,7 @@
 use std::sync::LazyLock;
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use style::Zero;
 use style::color::AbsoluteColor;
 use style::computed_values::direction::T as Direction;

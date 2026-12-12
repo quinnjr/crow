@@ -16,9 +16,9 @@ use std::collections::VecDeque;
 use std::fmt;
 
 use accesskit::ActionRequest;
-use crow_macros::MallocSizeOf;
 pub use from_script_message::*;
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 pub use sharedworker::*;
 pub use structured_data::*;

@@ -10,9 +10,9 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use style::values::computed::font::{GenericFontFamily, SingleFontFamily};
 use webrender_api::{
     FontInstanceKey, FontInstanceOptions, FontInstancePlatformOptions, FontKey, FontVariation,
@@ -297,7 +297,7 @@ impl SystemFontService {
         });
     }
 
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     fn fetch_font_keys_if_needed(&mut self, painter_id: PainterId) {
         let free_font_keys = self.free_font_keys.entry(painter_id).or_default();
         let free_font_instance_keys = self.free_font_instance_keys.entry(painter_id).or_default();
@@ -317,7 +317,7 @@ impl SystemFontService {
         free_font_instance_keys.append(&mut new_font_instance_keys);
     }
 
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     fn get_font_templates(
         &mut self,
         font_descriptor: Option<FontDescriptor>,
@@ -360,7 +360,7 @@ impl SystemFontService {
         }
     }
 
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     fn refresh_local_families(&mut self) {
         self.local_families.clear();
         // If indexing cannot start, `local()` finds nothing.
@@ -373,7 +373,7 @@ impl SystemFontService {
         });
     }
 
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     fn find_font_templates(
         &mut self,
         descriptor_to_match: Option<&FontDescriptor>,
@@ -397,7 +397,7 @@ impl SystemFontService {
             .unwrap_or_default()
     }
 
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     fn get_font_instance(
         &mut self,
         painter_id: PainterId,

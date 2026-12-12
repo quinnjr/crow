@@ -9,7 +9,7 @@
 use std::sync::Arc;
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
 use style::context::SharedStyleContext;

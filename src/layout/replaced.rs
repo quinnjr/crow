@@ -6,9 +6,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use app_units::{Au, MAX_AU};
-use crow_macros::MallocSizeOf;
 use data_url::DataUrl;
 use euclid::{Scale, Size2D};
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
 use style::attr::AttrValue;

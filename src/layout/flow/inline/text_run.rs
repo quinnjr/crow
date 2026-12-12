@@ -9,11 +9,11 @@ use std::sync::{Arc, OnceLock};
 
 use app_units::Au;
 use atomic_refcell::AtomicRefCell;
-use crow_macros::MallocSizeOf;
 use font_types::Tag;
 use icu_locale_core::LanguageIdentifier;
 use icu_properties::props::{EnumeratedProperty, LineBreak};
 use log::warn;
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use smallvec::SmallVec;
 use style::computed_values::font_kerning::T as FontKerning;

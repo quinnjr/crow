@@ -7,7 +7,7 @@ use std::io::prelude::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crow::fonts::{FontTemplateDescriptor, SkrifaFont};
+use satellite::fonts::{FontTemplateDescriptor, SkrifaFont};
 use skrifa::font::Blob;
 use style::values::computed::font::{FontStyle, FontWeight, FontWidth};
 

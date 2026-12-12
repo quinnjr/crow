@@ -18,11 +18,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use crow::net::test_util::{make_body, make_server, replace_host_table};
-use crow::{JSValue, PrefValue, Preferences, ServoUrl, WebView, WebViewBuilder};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
+use satellite::net::test_util::{make_body, make_server, replace_host_table};
+use satellite::{JSValue, PrefValue, Preferences, ServoUrl, WebView, WebViewBuilder};
 
 use crate::common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 

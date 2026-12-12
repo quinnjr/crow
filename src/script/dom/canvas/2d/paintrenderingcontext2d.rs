@@ -4,9 +4,9 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use euclid::{Scale, Size2D};
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use style_traits::CSSPixel;
 use webrender_api::ImageKey;
 use webrender_api::units::DevicePixel;

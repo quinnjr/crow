@@ -18,7 +18,6 @@ use std::rc::{Rc, Weak};
 use std::time::Instant;
 use std::{os, ptr};
 
-use crow_macros::MallocSizeOf;
 use js::context::JSContext;
 use js::gc::StackGCVector;
 use js::glue::{
@@ -50,6 +49,7 @@ use js::rust::{
     Handle, HandleObject as RustHandleObject, HandleValue, IntoHandle, ParentRuntime,
     Runtime as RustRuntime, Trace,
 };
+use satellite_macros::MallocSizeOf;
 use style::thread_state::{self, ThreadState};
 
 use crate::background_hang_monitor_api::ScriptHangAnnotation;

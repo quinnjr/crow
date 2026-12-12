@@ -21,12 +21,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
-use crow::config::opts;
-use crow::net::test_util::{make_body, make_server, replace_host_table};
-use crow::{JSValue, LoadStatus, PrefValue, Preferences, WebViewBuilder, run_content_process};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
+use satellite::config::opts;
+use satellite::net::test_util::{make_body, make_server, replace_host_table};
+use satellite::{JSValue, LoadStatus, PrefValue, Preferences, WebViewBuilder, run_content_process};
 use url::Url;
 
 const IMAGE_HASH: &str = r##"
@@ -41,7 +41,7 @@ const IMAGE_HASH: &str = r##"
   ctx.fillStyle = "#f60";
   ctx.fillRect(2, 12, 40, 10);
   ctx.fillStyle = "rgba(0, 102, 153, 0.7)";
-  ctx.fillText("Crow fp", 4, 20);
+  ctx.fillText("Satellite fp", 4, 20);
   let h = 2166136261;
   for (const b of ctx.getImageData(0, 0, 64, 32).data) {
     h ^= b;

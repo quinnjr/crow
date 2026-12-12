@@ -10,10 +10,10 @@ use std::sync::atomic::AtomicBool;
 
 use content_security_policy::Violation;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
+use satellite_macros::dom_struct;
 use style::thread_state::{self, ThreadState};
 use stylo_atoms::Atom;
 
@@ -365,7 +365,7 @@ impl SharedWorkerGlobalScope {
             debugger_global_for_scope,
             cx,
         );
-        // Crow: The worker's own fetches are partitioned by the top-level site of the
+        // Satellite: The worker's own fetches are partitioned by the top-level site of the
         // document that created it.
         global
             .upcast::<WorkerGlobalScope>()

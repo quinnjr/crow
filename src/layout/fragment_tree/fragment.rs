@@ -8,8 +8,8 @@ use std::sync::atomic::AtomicBool;
 
 use app_units::Au;
 use atomic_refcell::AtomicRef;
-use crow_macros::MallocSizeOf;
 use euclid::{Point2D, Rect, Size2D};
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
 use style::logical_geometry::{LogicalPoint, WritingMode};

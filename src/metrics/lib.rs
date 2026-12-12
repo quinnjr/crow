@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::cmp::Ordering;
 use std::time::Duration;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::base::id::LCPCandidateID;

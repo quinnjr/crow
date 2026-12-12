@@ -1,7 +1,7 @@
 # System packages
 
 The packages that `scripts/bootstrap.sh` and `scripts/bootstrap.ps1` install
-before Crow can be built, one file per package manager:
+before Satellite can be built, one file per package manager:
 
 | File | Package manager | Systems |
 |------|-----------------|---------|

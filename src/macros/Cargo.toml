@@ -5,7 +5,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 [package]
-name = "crow-macros"
+name = "satellite-macros"
 version.workspace = true
 authors.workspace = true
 # malloc_size_of_derive.rs is a copy of malloc_size_of_derive, which is
@@ -15,10 +15,10 @@ edition.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 repository.workspace = true
-description = "The procedural macros of the Crow web engine."
+description = "The procedural macros of the Satellite web engine."
 
 [lib]
-name = "crow_macros"
+name = "satellite_macros"
 path = "lib.rs"
 proc-macro = true
 # The examples in the macros' documentation are sketches, not compilable code.

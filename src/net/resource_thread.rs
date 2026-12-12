@@ -13,13 +13,13 @@ use std::sync::{Arc, Weak};
 use std::thread;
 
 use cookie::Cookie;
-use crow_macros::MallocSizeOf;
 use extensions::ExtensionRegistry;
 use log::{debug, trace};
 use parking_lot::{Mutex, RwLock};
 use rustc_hash::FxHashMap;
 use rustls_pki_types::CertificateDer;
 use rustls_pki_types::pem::PemObject;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex as TokioMutex, watch};
 
@@ -729,7 +729,7 @@ impl ResourceChannelManager {
                 sender.send_or_ignore(total);
             },
             CoreResourceMsg::Exit(sender) => {
-                // Crow: Nothing is saved to a temporary storage directory. It is deleted
+                // Satellite: Nothing is saved to a temporary storage directory. It is deleted
                 // when the session ends, and the HTTP authentication cache holds
                 // credentials in plain text.
                 if self.storage_is_persistent {

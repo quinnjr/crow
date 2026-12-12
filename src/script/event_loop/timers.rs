@@ -11,13 +11,13 @@ use std::default::Default;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use crow_macros::DenyPublicFields;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::HandleValue;
 use js::rust::wrappers2::JS_GetScriptedCallerPrivate;
 use rustc_hash::FxHashMap;
+use satellite_macros::DenyPublicFields;
 use serde::{Deserialize, Serialize};
 
 use crate::base::id::PipelineId;

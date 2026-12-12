@@ -11,21 +11,21 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
-use crow::{
-    LoadStatus, OffscreenRenderingContext, RenderingContext, WebView, WindowRenderingContext,
-};
 use egui::{Key, LayerId, PaintCallback, Panel};
 use egui_glow::{CallbackFn, EguiGlow};
 use egui_winit::EventResponse;
 use euclid::{Point2D, Rect, Size2D};
+use satellite::{
+    LoadStatus, OffscreenRenderingContext, RenderingContext, WebView, WindowRenderingContext,
+};
 use url::Url;
 use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::Window;
 
-use crate::PageState;
 use crate::tabs::{self, Placement, TabInfo};
+use crate::{PageState, report};
 
 /// The egui id of the location bar.
 const LOCATION_ID: &str = "location";
@@ -39,6 +39,8 @@ pub(crate) enum ChromeCommand {
     Forward,
     Reload,
     Load(Url),
+    /// Report that the page at this URL doesn't work.
+    ReportPage(Url),
     FocusWebView,
     NewTab,
     CloseTab(usize),
@@ -125,6 +127,12 @@ impl Chrome {
             .egui_ctx
             .memory_mut(|memory| memory.request_focus(id));
         select_all(&self.egui.egui_ctx, id, &self.location);
+    }
+
+    /// Drop what the user typed in the location bar, so that it shows the page's URL.
+    pub(crate) fn reset_location(&mut self) {
+        self.location_dirty = false;
+        self.location.clear();
     }
 
     /// Take egui's next repaint deadline. Returns whether it has passed, and when it
@@ -262,6 +270,19 @@ impl Chrome {
                     };
                     if ui.add(toolbar_button(label)).on_hover_text(hint).clicked() {
                         *tab_placement = tab_placement.other();
+                    }
+
+                    let report = ui
+                        .add_enabled(
+                            report::can_report(page.url.as_ref()),
+                            toolbar_button("Report"),
+                        )
+                        .on_hover_text("Report that this page doesn't work, as a GitHub issue")
+                        .on_disabled_hover_text("Only web pages can be reported");
+                    if report.clicked() &&
+                        let Some(url) = &page.url
+                    {
+                        commands.push(ChromeCommand::ReportPage(url.clone()));
                     }
 
                     let location_id = egui::Id::unique(LOCATION_ID);

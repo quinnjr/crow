@@ -4,12 +4,12 @@
 
 use std::sync::Arc;
 
-use crow_macros::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;
 use js::rust::HandleObject;
 use js::typedarray::Float32Array;
+use satellite_macros::dom_struct;
 
 use crate::media::audio::audio_node::AudioNodeInit;
 use crate::media::audio::graph::NodeId;

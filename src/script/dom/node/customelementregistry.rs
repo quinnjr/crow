@@ -9,7 +9,6 @@ use std::ptr::NonNull;
 use std::rc::Rc;
 use std::{mem, ptr};
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, Prefix, ns};
 use js::context::JSContext;
 use js::conversions::{FromJSValConvertible, ToJSValConvertible};
@@ -20,6 +19,7 @@ use js::realm::{AutoRealm, CurrentRealm};
 use js::rust::wrappers2::{Construct1, SameValue};
 use js::rust::{HandleObject, MutableHandleValue};
 use rustc_hash::{FxBuildHasher, FxHashSet};
+use satellite_macros::dom_struct;
 use style::attr::AttrValue;
 
 use crate::script::DomTypeHolder;

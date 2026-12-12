@@ -11,7 +11,6 @@ use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 use std::sync::LazyLock;
 
-use crow_macros::{DenyPublicFields, dom_struct};
 use js::context::JSContext;
 use js::jsapi::{JS_GetFunctionObject, SupportUnscopables};
 use js::jsval::JSVal;
@@ -19,6 +18,7 @@ use js::rust::wrappers2::CompileFunction;
 use js::rust::{CompileOptionsWrapper, HandleObject, transform_u16_to_source_text};
 use libc::c_char;
 use rustc_hash::{FxBuildHasher, FxHashSet};
+use satellite_macros::{DenyPublicFields, dom_struct};
 use style::str::HTML_SPACE_CHARACTERS;
 use stylo_atoms::Atom;
 

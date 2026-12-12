@@ -5,7 +5,7 @@
 use std::mem;
 
 use atomic_refcell::AtomicRefCell;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::base::generic_channel::GenericSender;
 use crate::base::id::PipelineId;

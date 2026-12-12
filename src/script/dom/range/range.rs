@@ -8,11 +8,11 @@ use std::iter;
 use std::rc::Rc;
 
 use app_units::Au;
-use crow_macros::dom_struct;
 use euclid::Rect;
 use js::context::{JSContext, NoGC};
 use js::jsapi::JSTracer;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use smallvec::SmallVec;
 use style_traits::CSSPixel;
 

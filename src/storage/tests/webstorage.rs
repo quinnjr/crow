@@ -2,14 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow::base::generic_channel as base_channel;
-use crow::base::generic_channel::GenericSend;
-use crow::base::id::TEST_WEBVIEW_ID;
-use crow::profile::mem as profile_mem;
-use crow::storage::DataDirectory;
-use crow::storage_traits::StorageThreads;
-use crow::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
-use crow::url::{ImmutableOrigin, ServoUrl};
+use satellite::base::generic_channel as base_channel;
+use satellite::base::generic_channel::GenericSend;
+use satellite::base::id::TEST_WEBVIEW_ID;
+use satellite::profile::mem as profile_mem;
+use satellite::storage::DataDirectory;
+use satellite::storage_traits::StorageThreads;
+use satellite::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use satellite::url::{ImmutableOrigin, ServoUrl};
 
 pub(crate) struct WebStorageTest {
     data_directory: Option<DataDirectory>,
@@ -27,7 +27,7 @@ impl WebStorageTest {
         let mem_profiler_chan = profile_mem::Profiler::create();
         let data_directory = DataDirectory::temporary_with_fallback(None);
         let private_data_directory = DataDirectory::temporary_with_fallback(None);
-        let threads = crow::storage::new_storage_threads(
+        let threads = satellite::storage::new_storage_threads(
             mem_profiler_chan,
             &data_directory,
             &private_data_directory,
@@ -59,7 +59,7 @@ impl WebStorageTest {
         let data_directory = self.data_directory.take().unwrap();
         let private_data_directory = self.private_data_directory.take().unwrap();
         let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = crow::storage::new_storage_threads(
+        let threads = satellite::storage::new_storage_threads(
             mem_profiler_chan,
             &data_directory,
             &private_data_directory,

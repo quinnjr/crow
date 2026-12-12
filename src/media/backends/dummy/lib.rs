@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::base::generic_channel::GenericCallback;
 use crate::media::{Backend, BackendInit, MediaInstanceError, SupportsMediaType};

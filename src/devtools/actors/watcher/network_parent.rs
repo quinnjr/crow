@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde_json::{Map, Value};
 
 use crate::devtools::actor::{

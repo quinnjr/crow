@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::convert::TryInto;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
+use satellite_macros::dom_struct;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;

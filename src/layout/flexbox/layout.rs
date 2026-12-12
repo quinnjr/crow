@@ -414,7 +414,7 @@ struct FlexItemBoxInlineContentSizesInfo {
 }
 
 impl ComputeInlineContentSizes for FlexContainer {
-    #[crow_macros::instrument(name = "FlexContainer::compute_inline_content_sizes", skip_all)]
+    #[satellite_macros::instrument(name = "FlexContainer::compute_inline_content_sizes", skip_all)]
     fn compute_inline_content_sizes(
         &self,
         layout_context: &LayoutContext,
@@ -616,7 +616,7 @@ impl FlexContainer {
     }
 
     /// <https://drafts.csswg.org/css-flexbox/#layout-algorithm>
-    #[crow_macros::instrument(
+    #[satellite_macros::instrument(
         name = "FlexContainer::layout",
         skip_all,
         fields(self_address = self as *const _ as usize)
@@ -1791,7 +1791,7 @@ impl FlexItem<'_> {
     /// From <https://drafts.csswg.org/css-flexbox/#algo-cross-item>:
     /// > performing layout as if it were an in-flow block-level box with the used main
     /// > size and the given available space, treating `auto` as `fit-content`.
-    #[crow_macros::instrument(
+    #[satellite_macros::instrument(
         name = "FlexItem::layout",
         skip_all,
         fields(
@@ -2726,7 +2726,7 @@ impl FlexItemBox {
         }
     }
 
-    #[crow_macros::instrument(name = "FlexContainer::layout_for_block_content_size", skip_all)]
+    #[satellite_macros::instrument(name = "FlexContainer::layout_for_block_content_size", skip_all)]
     fn layout_for_block_content_size(
         &self,
         flex_context: &FlexContext,

@@ -8,13 +8,13 @@
 
 use std::rc::Rc;
 
-use crow::config::opts;
-use crow::net::test_util::{make_body, make_server};
-use crow::{JSValue, WebViewBuilder};
 use http::{HeaderName, HeaderValue};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
+use satellite::config::opts;
+use satellite::net::test_util::{make_body, make_server};
+use satellite::{JSValue, WebViewBuilder};
 use tempfile::TempDir;
 
 #[expect(dead_code)]

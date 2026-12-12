@@ -7,7 +7,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use crow_macros::dom_struct;
 use encoding_rs::{Encoding, UTF_8};
 use headers::{ContentType, HeaderMapExt};
 use html5ever::{LocalName, Prefix, local_name};
@@ -17,6 +16,7 @@ use js::rust::HandleObject;
 use mime::{self, Mime};
 use rand::random;
 use rustc_hash::FxBuildHasher;
+use satellite_macros::dom_struct;
 use style::attr::AttrValue;
 use style::str::split_html_space_chars;
 use stylo_atoms::Atom;

@@ -7,19 +7,19 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
-use crow::base::id::TEST_PIPELINE_ID;
-use crow::config::prefs::Preferences;
-use crow::net::async_runtime::{self, spawn_task};
-use crow::net::http_cache::CacheKey;
-use crow::net::test_util::{make_body, make_server};
-use crow::net_traits::request::{CacheMode, Referrer, RequestBuilder};
-use crow::net_traits::response::ResponseBody;
 use http::header::CACHE_CONTROL;
 use http::{HeaderValue, Method, StatusCode};
 use http_body_util::combinators::BoxBody;
 use hyper::body::Incoming;
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use parking_lot::Mutex;
+use satellite::base::id::TEST_PIPELINE_ID;
+use satellite::config::prefs::Preferences;
+use satellite::net::async_runtime::{self, spawn_task};
+use satellite::net::http_cache::CacheKey;
+use satellite::net::test_util::{make_body, make_server};
+use satellite::net_traits::request::{CacheMode, Referrer, RequestBuilder};
+use satellite::net_traits::response::ResponseBody;
 
 use crate::{fetch_with_context, new_fetch_context_with_cache};
 
@@ -29,7 +29,7 @@ fn simple_disk_restore() {
     let disk_cache_folder = tempfile::tempdir().unwrap();
     let disk_cache_path = disk_cache_folder.path().to_owned();
 
-    crow::config::prefs::set(Preferences {
+    satellite::config::prefs::set(Preferences {
         network_http_cache_size: 1,
         network_http_disk_cache_enabled: true,
         ..Default::default()

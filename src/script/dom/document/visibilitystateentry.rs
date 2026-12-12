@@ -4,8 +4,8 @@
 
 use std::ops::Deref;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use time::Duration;
 
 use crate::base::cross_process_instant::CrossProcessInstant;

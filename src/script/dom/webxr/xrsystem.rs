@@ -4,9 +4,9 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
+use satellite_macros::dom_struct;
 use stylo_atoms::Atom;
 
 use crate::base::generic_channel::GenericCallback;

@@ -7,8 +7,8 @@
 # The crates whose unit tests live in the crate itself, one per line. Other
 # unit tests are in `tests/unit/<name>`, in a crate called `<name>_tests`.
 # Read by scripts/test-unit.sh and scripts/test-unit.ps1.
-crow
-crow-chrome
+satellite
+satellite-chrome
 selectors
-crow-extensions
-crow-macros
+satellite-extensions
+satellite-macros

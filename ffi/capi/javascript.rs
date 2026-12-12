@@ -9,8 +9,8 @@ use servo_api::{JSValue, JavaScriptEvaluationError};
 /// An opaque struct representing a JavaScript value produced by
 /// evaluating a script with `servo_webview_evaluate_javascript`.
 /// Refer to the documentation of the corresponding
-/// [crow::JSValue] enum in Rust API for more information.
-/// [crow::JSValue]: https://doc.servo.org/servo/enum.JSValue.html
+/// [satellite::JSValue] enum in Rust API for more information.
+/// [satellite::JSValue]: https://doc.servo.org/servo/enum.JSValue.html
 ///
 /// Handles to values are only passed to the callback of
 /// `servo_webview_evaluate_javascript` and are valid only for the

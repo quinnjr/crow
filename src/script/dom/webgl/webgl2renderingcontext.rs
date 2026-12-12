@@ -7,7 +7,6 @@ use std::cell::Cell;
 use std::{cmp, ptr};
 
 use bitflags::bitflags;
-use crow_macros::dom_struct;
 use euclid::default::{Point2D, Rect, Size2D};
 use js::context::{JSContext, NoGC};
 use js::conversions::ToJSValConvertible;
@@ -15,6 +14,7 @@ use js::jsapi::{JSObject, Type};
 use js::jsval::{BooleanValue, DoubleValue, Int32Value, NullValue, ObjectValue, UInt32Value};
 use js::rust::{CustomAutoRooterGuard, HandleObject, MutableHandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferView, Float32, Int32, Uint32};
+use satellite_macros::dom_struct;
 use url::Host;
 use webrender_api::ImageKey;
 

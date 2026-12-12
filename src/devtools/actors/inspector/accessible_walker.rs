@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::devtools::actor::{Actor, ActorRegistry, ActorScope, MemoryCategory, new_actor_name};
 

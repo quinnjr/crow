@@ -3,10 +3,10 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
 use euclid::default::Point2D as UntypedPoint2D;
 use euclid::{Point2D, Vector2D};
 use icu_properties::props::{EnumeratedProperty, VerticalOrientation};
+use satellite_macros::MallocSizeOf;
 use style::Zero;
 use style::logical_geometry::WritingMode;
 use style::properties::ComputedValues;

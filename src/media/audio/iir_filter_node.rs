@@ -6,9 +6,9 @@ use std::any::Any;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
 use log::warn;
 use num_complex::Complex64;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_audio::audio_node::{AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo};
 use crate::media_audio::block::Chunk;

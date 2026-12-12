@@ -4,8 +4,8 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use uuid::Uuid;
 
 use crate::base::id::{ServiceWorkerRegistrationId, WorkerId};
@@ -221,7 +221,7 @@ impl ServiceWorkerRegistrationMethods<crate::script::DomTypeHolder> for ServiceW
         // Step 2: Let promise be a new promise.
         let promise = Promise::new(cx, &self.global());
 
-        // Crow: A document that may not use service workers can't unregister one.
+        // Satellite: A document that may not use service workers can't unregister one.
         let global = self.global();
         if blocks_third_party_service_workers(&global) {
             promise.reject_error(

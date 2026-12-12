@@ -67,7 +67,7 @@ impl ProcessManager {
         receiver
     }
 
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     pub fn remove(&mut self, index: usize) {
         let (process, _) = self.processes.swap_remove(index);
         self.reap(process);

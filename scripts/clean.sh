@@ -19,4 +19,4 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     exit 0
 fi
 
-crow_run cargo clean --manifest-path "$CROW_ROOT/Cargo.toml" "$@"
+satellite_run cargo clean --manifest-path "$SATELLITE_ROOT/Cargo.toml" "$@"

@@ -5,9 +5,9 @@
 use std::collections::HashMap;
 use std::marker::PhantomData;
 
-use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
+use satellite_macros::{JSTraceable, MallocSizeOf, dom_struct};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;

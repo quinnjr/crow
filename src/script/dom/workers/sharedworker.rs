@@ -4,9 +4,9 @@
 
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use uuid::Uuid;
 
 use crate::base::generic_channel::GenericCallback;

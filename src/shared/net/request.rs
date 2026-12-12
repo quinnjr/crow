@@ -5,7 +5,6 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use content_security_policy::{self as csp};
-use crow_macros::MallocSizeOf;
 use http::header::{AUTHORIZATION, HeaderName};
 use http::{HeaderMap, Method};
 use ipc_channel::ipc::{self, IpcReceiver, IpcSender};
@@ -14,6 +13,7 @@ use log::error;
 use mime::Mime;
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot::Sender as TokioSender;
 use url::Position;
@@ -524,7 +524,7 @@ pub struct RequestBuilder {
     /// <https://fetch.spec.whatwg.org/#request-keepalive-flag>
     pub keep_alive: bool,
 
-    /// Crow: whether this is a `navigator.sendBeacon()` request, which
+    /// Satellite: whether this is a `navigator.sendBeacon()` request, which
     /// extensions see as a `ping`.
     pub beacon: bool,
 
@@ -686,7 +686,7 @@ impl RequestBuilder {
         self
     }
 
-    /// Crow: marks a `navigator.sendBeacon()` request.
+    /// Satellite: marks a `navigator.sendBeacon()` request.
     pub fn beacon(mut self, beacon: bool) -> RequestBuilder {
         self.beacon = beacon;
         self
@@ -890,7 +890,7 @@ pub struct Request {
     pub target_webview_id: Option<WebViewId>,
     /// <https://fetch.spec.whatwg.org/#request-keepalive-flag>
     pub keep_alive: bool,
-    /// Crow: whether this is a `navigator.sendBeacon()` request.
+    /// Satellite: whether this is a `navigator.sendBeacon()` request.
     pub beacon: bool,
     /// <https://fetch.spec.whatwg.org/#request-service-workers-mode>
     pub service_workers_mode: ServiceWorkersMode,

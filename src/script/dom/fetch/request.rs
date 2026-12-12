@@ -6,7 +6,6 @@ use std::cell::Ref;
 use std::str::FromStr;
 
 use bytes::Bytes;
-use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
 use http::Method as HttpMethod;
 use http::header::{CONTENT_TYPE, HeaderValue};
@@ -14,6 +13,7 @@ use http::method::InvalidMethod;
 use js::context::JSContext;
 use js::gc::HandleValue;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::net_traits::fetch::headers::is_forbidden_method;
 use crate::net_traits::request::{

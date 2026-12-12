@@ -3,9 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
 use crate::media::audio::convolver_node::{ConvolverNodeMessage, ConvolverNodeOptions};

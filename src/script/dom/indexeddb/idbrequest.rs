@@ -6,12 +6,12 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{DoubleValue, JSVal, NullValue, ObjectValue, UndefinedValue};
 use js::rust::HandleValue;
+use satellite_macros::dom_struct;
 use serde::{Deserialize, Serialize};
 use stylo_atoms::Atom;
 

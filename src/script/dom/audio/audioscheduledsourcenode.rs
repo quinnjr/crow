@@ -4,7 +4,7 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
+use satellite_macros::dom_struct;
 
 use crate::media::audio::audio_node::{
     AudioNodeMessage, AudioScheduledSourceNodeMessage, OnEndedCallback,

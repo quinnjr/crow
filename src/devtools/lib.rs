@@ -18,11 +18,11 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use crow_macros::MallocSizeOf;
 use log::{trace, warn};
 use rand::{Rng, rng};
 use resource::{ResourceArrayType, ResourceAvailable};
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Number, Value};
 use uuid::Uuid;

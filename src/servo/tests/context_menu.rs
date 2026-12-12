@@ -12,7 +12,7 @@ mod common;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crow::{
+use satellite::{
     ClipboardDelegate, ContextMenu, ContextMenuAction, ContextMenuElementInformation,
     ContextMenuElementInformationFlags, ContextMenuItem, EmbedderControl, JSValue, MouseButton,
     StringRequest, WebView, WebViewBuilder,

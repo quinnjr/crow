@@ -4,8 +4,8 @@
 
 use std::ops::Deref;
 
-use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TextTrackCueListBinding::TextTrackCueListMethods;
 use crate::script::dom::bindings::root::{Dom, DomRoot, MutDom, UnrootedDom};

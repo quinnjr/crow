@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use atomic_refcell::AtomicRefCell;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{self, Map, Value};
 
@@ -26,7 +26,7 @@ use crate::devtools_traits::{
 };
 
 /// Text node type constant. This is defined again to avoid depending on `script`, where it is defined originally.
-/// See `crow::script::dom::bindings::codegen::Bindings::NodeBinding::NodeConstants`.
+/// See `satellite::script::dom::bindings::codegen::Bindings::NodeBinding::NodeConstants`.
 const TEXT_NODE: u16 = 3;
 
 /// The maximum length of a text node for it to appear as an inline child in the inspector.

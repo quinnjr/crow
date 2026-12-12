@@ -1,5 +1,5 @@
 [package]
-name = "crow-media-examples"
+name = "satellite-media-examples"
 version.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -14,7 +14,7 @@ euclid = { workspace = true }
 rand = { workspace = true }
 serde = { workspace = true }
 freetype-sys = { workspace = true, features = ["bundled"] } # used only to force bundled to make it standalone for CI
-crow = { workspace = true, features = ["harfrust", "media-gstreamer"] }
+satellite = { workspace = true, features = ["harfrust", "media-gstreamer"] }
 
 [lints]
 workspace = true

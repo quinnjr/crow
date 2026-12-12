@@ -17,10 +17,10 @@ use servo_api::{
 /// `notify_input_event_handled` callback of the `ServoWebViewDelegate` once
 /// Servo has handled the event.
 ///
-/// Refer to the documentation of the corresponding [`crow::InputEventId`]
+/// Refer to the documentation of the corresponding [`satellite::InputEventId`]
 /// struct in the Rust API for more information.
 ///
-/// [`crow::InputEventId`]: https://doc.servo.org/servo/struct.InputEventId.html
+/// [`satellite::InputEventId`]: https://doc.servo.org/servo/struct.InputEventId.html
 pub type ServoInputEventId = u64;
 
 /// The `ServoInputEventId` returned when an input event was not sent to the
@@ -31,9 +31,9 @@ pub const SERVO_INPUT_EVENT_ID_INVALID: ServoInputEventId = u64::MAX;
 /// that can be combined.
 ///
 /// Refer to the documentation of the corresponding
-/// [`crow::InputEventResult`] struct in the Rust API for more information.
+/// [`satellite::InputEventResult`] struct in the Rust API for more information.
 ///
-/// [`crow::InputEventResult`]: https://doc.servo.org/servo/struct.InputEventResult.html
+/// [`satellite::InputEventResult`]: https://doc.servo.org/servo/struct.InputEventResult.html
 #[derive(Clone, Copy)]
 #[repr(u32)]
 pub enum ServoInputEventResult {

@@ -4,8 +4,8 @@
 
 //! Definitions for the largest-contentful-paint candidate.
 
-use crow_macros::MallocSizeOf;
 use euclid::Size2D;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use style::dom::OpaqueNode;
 use webrender_api::units::LayoutPixel;

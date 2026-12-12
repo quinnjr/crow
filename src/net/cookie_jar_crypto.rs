@@ -62,10 +62,10 @@ use zeroize::Zeroizing;
 ))]
 pub mod secret_service;
 
-const MAGIC: &[u8; 8] = b"CROWPQ1\0";
+const MAGIC: &[u8; 8] = b"SATLPQ1\0";
 const KEM_CIPHERTEXT_LEN: usize = 1088;
-const HKDF_INFO: &[u8] = b"crow cookie jar v1";
-pub const KEYRING_SERVICE: &str = "org.crow.cookie-jar";
+const HKDF_INFO: &[u8] = b"satellite cookie jar v1";
+pub const KEYRING_SERVICE: &str = "org.satellite.cookie-jar";
 pub const JAR_FILE: &str = "cookie_jar.pq";
 pub const LEGACY_JAR_FILE: &str = "cookie_jar.json";
 

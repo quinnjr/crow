@@ -2,8 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::MallocSizeOf;
 use euclid::Box2D;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use style::dom::OpaqueNode;
 use webrender_api::units::LayoutPixel;

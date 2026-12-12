@@ -8,11 +8,11 @@ use std::sync::Arc;
 use std::vec::Vec;
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
 use euclid::default::Point2D;
 use euclid::num::Zero;
 use itertools::Either;
 use log::{debug, error};
+use satellite_macros::MallocSizeOf;
 
 use crate::base::text::Utf32CodeUnits;
 use crate::fonts::{GlyphShapingResult, ShapedGlyph, ShapingOptions};

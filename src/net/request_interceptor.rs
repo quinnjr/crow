@@ -25,7 +25,7 @@ use crate::url::ServoUrl;
 #[derive(Clone)]
 pub struct RequestInterceptor {
     embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
-    /// Crow: the installed extensions, which may block or redirect requests.
+    /// Satellite: the installed extensions, which may block or redirect requests.
     extensions: Arc<RwLock<ExtensionRegistry>>,
 }
 
@@ -45,7 +45,7 @@ impl RequestInterceptor {
         }
     }
 
-    /// Crow: the installed extensions.
+    /// Satellite: the installed extensions.
     pub(crate) fn extensions(&self) -> Arc<RwLock<ExtensionRegistry>> {
         self.extensions.clone()
     }
@@ -118,7 +118,7 @@ impl RequestInterceptor {
 /// The most redirects a request may go through, as in Fetch.
 const MAX_REDIRECTS: u32 = 20;
 
-/// Crow: asks the installed extensions about `request`, before Fetch's
+/// Satellite: asks the installed extensions about `request`, before Fetch's
 /// checks run, so they apply to wherever an extension sends it. Returns a
 /// network error if an extension blocks the request.
 ///
@@ -133,7 +133,7 @@ const MAX_REDIRECTS: u32 = 20;
 /// WebSocket requests may be blocked but not redirected yet: the WebSocket
 /// loader connects to the request's first URL, so a redirect is ignored.
 ///
-/// Crow's own requests, such as downloads from the Chrome Web Store, are
+/// Satellite's own requests, such as downloads from the Chrome Web Store, are
 /// internal and not seen, as in Chrome.
 ///
 /// The registry lock is held only while the rules are applied. Blocking

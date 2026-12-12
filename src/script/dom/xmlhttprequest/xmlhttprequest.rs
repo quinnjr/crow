@@ -13,7 +13,6 @@ use std::time::{Duration, Instant};
 use atomic_refcell::AtomicRefCell;
 use bytes::{Bytes, BytesMut};
 use crossbeam_channel::RecvTimeoutError;
-use crow_macros::dom_struct;
 use data_url::mime::Mime;
 use encoding_rs::{Encoding, UTF_8};
 use headers::{ContentLength, ContentType, HeaderMapExt};
@@ -28,6 +27,7 @@ use js::jsval::{JSVal, NullValue};
 use js::rust::wrappers2::{JS_ClearPendingException, JS_ParseJSON};
 use js::rust::{HandleObject, MutableHandleValue};
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
+use satellite_macros::dom_struct;
 use stylo_atoms::Atom;
 use url::Position;
 

@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use strum::VariantArray;
 use stylo_atoms::Atom;
 

@@ -4,9 +4,9 @@
 
 use std::marker::PhantomData;
 
-use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::JSContext;
 use num_traits::bounds::UpperBounded;
+use satellite_macros::{MallocSizeOf, dom_struct};
 
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{

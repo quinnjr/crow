@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use crate::base::id::ScriptEventLoopId;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
-/// The equivalent of crow::script::script_runtime::ScriptEventCategory
+/// The equivalent of satellite::script::script_runtime::ScriptEventCategory
 pub enum ScriptHangAnnotation {
     SpawnPipeline,
     ConstellationMsg,

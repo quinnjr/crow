@@ -7,13 +7,13 @@ use std::fmt;
 use std::num::{NonZeroU32, NonZeroU64};
 use std::ops::Deref;
 
-use crow_macros::MallocSizeOf;
 use euclid::default::{Rect, Size2D};
 use glow::{
     self as gl, NativeBuffer, NativeFence, NativeFramebuffer, NativeProgram, NativeQuery,
     NativeRenderbuffer, NativeSampler, NativeShader, NativeTexture, NativeVertexArray,
 };
 use log::warn;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use webrender_api::ImageKey;
 
@@ -1022,7 +1022,7 @@ parameters! {
 macro_rules! gl_enums {
     ($(pub enum $name:ident { $($variant:ident = $mod:ident::$constant:ident,)+ })*) => {
         $(
-            #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, crow_macros::MallocSizeOf)]
+            #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, satellite_macros::MallocSizeOf)]
             #[derive(PartialEq, Serialize)]
             #[repr(u32)]
             pub enum $name { $($variant = $mod::$constant,)+ }

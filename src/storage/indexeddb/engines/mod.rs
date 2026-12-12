@@ -4,7 +4,7 @@
 
 use std::collections::VecDeque;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 pub use self::sqlite::SqliteEngine;
 use crate::malloc_size_of::MallocSizeOf;

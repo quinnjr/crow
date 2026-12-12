@@ -5,9 +5,9 @@
 use std::collections::HashMap;
 
 use bytes::Bytes;
-use crow_macros::MallocSizeOf;
 use headers::{ContentType, HeaderMapExt};
 use http::HeaderMap;
+use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 
 use crate::hyper_serde::Serde;

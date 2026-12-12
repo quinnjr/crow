@@ -5,10 +5,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use crow_macros::MallocSizeOf;
 use hashlink::LruCache;
 use log::debug;
 use parking_lot::{Mutex, RwLock};
+use satellite_macros::MallocSizeOf;
 use style::values::computed::font::SingleFontFamily;
 use webrender_api::units::Au;
 use webrender_api::{

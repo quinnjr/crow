@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::dom_struct;
 use html5ever::LocalName;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use style::str::HTML_SPACE_CHARACTERS;
 use stylo_atoms::Atom;
 

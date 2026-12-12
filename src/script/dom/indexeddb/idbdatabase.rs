@@ -4,8 +4,8 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use stylo_atoms::Atom;
 use uuid::Uuid;
 

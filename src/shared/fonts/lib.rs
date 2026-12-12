@@ -14,13 +14,13 @@ use std::ops::Deref;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 
-use crow_macros::MallocSizeOf;
 pub use font_descriptor::*;
 pub use font_identifier::*;
 pub use font_template::*;
 use fontsan::TableAction;
 pub use memmap2::Mmap;
 use read_fonts::{FontRef, ReadError};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc as ServoArc;
 use skrifa::font::Source;

@@ -5,7 +5,6 @@
 use std::marker::PhantomData;
 use std::str::FromStr;
 
-use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use itertools::Itertools;
 use js::context::NoGC;
 use js::conversions::ToJSValConvertible;
@@ -13,6 +12,7 @@ use js::jsapi::{Heap, JSObject, Value};
 use js::rooted;
 use js::rust::MutableHandleObject;
 use rustc_hash::FxHashMap;
+use satellite_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use strum::VariantArray;
 use zeroize::Zeroizing;
 

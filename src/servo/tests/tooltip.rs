@@ -11,7 +11,7 @@ mod common;
 
 use std::rc::Rc;
 
-use crow::{
+use satellite::{
     EmbedderControl, InputEvent, MouseLeftViewportEvent, MouseMoveEvent, TooltipControl, WebView,
     WebViewBuilder, WebViewPoint,
 };

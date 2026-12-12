@@ -13,9 +13,9 @@ use std::time::Duration;
 use std::{fmt, io};
 
 use crossbeam_channel::RecvTimeoutError;
-use crow_macros::MallocSizeOf;
 use ipc_channel::router::ROUTER;
 use ipc_channel::{IpcError, SerDeError};
+use satellite_macros::MallocSizeOf;
 use serde::de::VariantAccess;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
