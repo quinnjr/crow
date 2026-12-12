@@ -997,11 +997,13 @@ fn set_mode(servo_test: &ServoTest, mode: &str) {
 #[test]
 fn test_canvas_fingerprint_protection() {
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut preferences = Preferences::default();
-        preferences.network_http_proxy_uri = String::new();
-        preferences.network_https_proxy_uri = String::new();
-        preferences.dom_webgl2_enabled = true;
-        preferences.dom_webgpu_enabled = true;
+        let preferences = Preferences {
+            network_http_proxy_uri: String::new(),
+            network_https_proxy_uri: String::new(),
+            dom_webgl2_enabled: true,
+            dom_webgpu_enabled: true,
+            ..Default::default()
+        };
         builder.preferences(preferences)
     });
     // Two top-level sites. (A data: URL page would have an opaque origin,

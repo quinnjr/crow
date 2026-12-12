@@ -637,7 +637,12 @@ mod test {
         let changed = changed_pixels(&original, &noised, 4);
         // About 1 in 16; allow wide bounds.
         assert!((100..600).contains(&changed), "{changed}");
-        for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
+        for (before, after) in original
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(noised.as_chunks::<4>().0.iter())
+        {
             let deltas: Vec<i16> = before
                 .iter()
                 .zip(after)
@@ -658,7 +663,7 @@ mod test {
         let mut noised = original.clone();
         noise(&mut noised, 11);
         assert_ne!(original, noised);
-        for pixel in noised.chunks_exact(4) {
+        for pixel in noised.as_chunks::<4>().0.iter() {
             assert_eq!(pixel[1..], [0, 0, 255], "{pixel:?}");
         }
     }
@@ -687,7 +692,7 @@ mod test {
         let mut noised = original.clone();
         noise(&mut noised, 31);
         assert_ne!(original, noised);
-        for pixel in noised.chunks_exact(4) {
+        for pixel in noised.as_chunks::<4>().0.iter() {
             assert!(pixel[0] == pixel[1] && pixel[1] == pixel[2], "{pixel:?}");
         }
     }
@@ -710,14 +715,18 @@ mod test {
         noise(&mut shifted, 5);
         assert_eq!(shifted, [&noised[4 * 17..], &noised[..4 * 17]].concat());
         let mut reversed: Vec<u8> = image
-            .chunks_exact(64 * 4)
+            .as_chunks::<256>()
+            .0
+            .iter()
             .rev()
             .flatten()
             .copied()
             .collect();
         noise(&mut reversed, 5);
         let expected: Vec<u8> = noised
-            .chunks_exact(64 * 4)
+            .as_chunks::<256>()
+            .0
+            .iter()
             .rev()
             .flatten()
             .copied()
@@ -729,14 +738,18 @@ mod test {
     fn bgra_and_rgba_reads_of_a_pixel_agree() {
         let rgba = opaque_canvas(4096);
         let mut bgra: Vec<u8> = rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|p| [p[2], p[1], p[0], p[3]])
             .collect();
-        let mut noised_rgba = rgba.clone();
+        let mut noised_rgba = rgba;
         noise(&mut noised_rgba, 9);
         add_fingerprint_noise(&mut bgra, NoiseLayout::BGRA8, 9);
         let back: Vec<u8> = bgra
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|p| [p[2], p[1], p[0], p[3]])
             .collect();
         assert_eq!(back, noised_rgba);
@@ -769,7 +782,12 @@ mod test {
             "translucent alpha must be noised"
         );
         assert_ne!(zero_alpha, noised_zero_alpha);
-        for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
+        for (before, after) in original
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(noised.as_chunks::<4>().0.iter())
+        {
             // Alpha never becomes 0 or 255, nor leaves either.
             assert_eq!(before[3] == 0, after[3] == 0);
             assert_eq!(before[3] == 255, after[3] == 255);
@@ -792,7 +810,12 @@ mod test {
         };
         add_fingerprint_noise(&mut noised, layout, 23);
         assert_ne!(original, noised);
-        for (before, pixel) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
+        for (before, pixel) in original
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(noised.as_chunks::<4>().0.iter())
+        {
             assert!(pixel[..3].iter().all(|&c| c <= pixel[3]), "{pixel:?}");
             // Colour moves as a whole: every element moves by the same step,
             // except one at 0 that stays there.
@@ -820,7 +843,12 @@ mod test {
         let mut noised = original.clone();
         noise(&mut noised, 31);
         assert_ne!(original, noised);
-        for (before, after) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
+        for (before, after) in original
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(noised.as_chunks::<4>().0.iter())
+        {
             let steps: Vec<i16> = (0..3)
                 .map(|index| i16::from(after[index]) - i16::from(before[index]))
                 .collect();
@@ -844,10 +872,12 @@ mod test {
             integer: false,
         };
         FingerprintProtection::Block { key: 1 }.apply_to_pixels(&mut bytes, layout, true);
-        for pixel in bytes.chunks_exact(16) {
+        for pixel in bytes.as_chunks::<16>().0.iter() {
             let values: Vec<f32> = pixel
-                .chunks_exact(4)
-                .map(|value| f32::from_ne_bytes(value.try_into().unwrap()))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|value| f32::from_ne_bytes(*value))
                 .collect();
             assert_eq!(values, [0.0, 0.0, 0.0, 1.0]);
         }
@@ -911,7 +941,13 @@ mod test {
         };
         let opaque = pixels(255);
         assert_eq!(pixels(9), opaque);
-        assert!(opaque.chunks_exact(4).all(|pixel| pixel[3] == 255));
+        assert!(
+            opaque
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel[3] == 255)
+        );
     }
 
     #[test]
@@ -956,8 +992,8 @@ mod test {
             integer: false,
         };
         add_fingerprint_noise(&mut bytes, layout, 29);
-        for (before, after) in floats.iter().zip(bytes.chunks_exact(4)) {
-            let after = f32::from_ne_bytes(after.try_into().unwrap());
+        for (before, after) in floats.iter().zip(bytes.as_chunks::<4>().0.iter()) {
+            let after = f32::from_ne_bytes(*after);
             if before.is_infinite() {
                 assert_eq!(*before, after);
             }
@@ -982,9 +1018,14 @@ mod test {
         add_fingerprint_noise(&mut noised, layout, 17);
         let changed = changed_pixels(&original, &noised, 16);
         assert!((100..600).contains(&changed), "{changed}");
-        for (a, b) in original.chunks_exact(4).zip(noised.chunks_exact(4)) {
-            let a = u32::from_ne_bytes(a.try_into().unwrap());
-            let b = u32::from_ne_bytes(b.try_into().unwrap());
+        for (a, b) in original
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(noised.as_chunks::<4>().0.iter())
+        {
+            let a = u32::from_ne_bytes(*a);
+            let b = u32::from_ne_bytes(*b);
             assert!(a == b || a ^ b == 1);
         }
     }
@@ -1074,9 +1115,14 @@ mod test {
         };
         add_fingerprint_noise(&mut noised, layout, 19);
         assert_ne!(original, noised);
-        for (a, b) in original.chunks_exact(2).zip(noised.chunks_exact(2)) {
-            let a = u16::from_ne_bytes(a.try_into().unwrap());
-            let b = u16::from_ne_bytes(b.try_into().unwrap());
+        for (a, b) in original
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .zip(noised.as_chunks::<2>().0.iter())
+        {
+            let a = u16::from_ne_bytes(*a);
+            let b = u16::from_ne_bytes(*b);
             assert!(a == b || a ^ b == 2);
         }
     }

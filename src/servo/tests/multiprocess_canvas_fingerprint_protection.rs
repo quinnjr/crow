@@ -4,6 +4,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+// Dropping the last `WebView` or delegate handle closes the webview, so a clone
+// clippy calls redundant can keep the test's webview alive.
+#![allow(clippy::redundant_clone)]
+
 //! Canvas fingerprinting protection with multiprocess mode enabled: changing
 //! the mode at runtime must reach pages running in content processes.
 //!
@@ -60,8 +64,10 @@ const PAGE: &str = r#"<!DOCTYPE html><title>fp</title>
 
 fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut opts = opts::Opts::default();
-        opts.multiprocess = true;
+        let opts = opts::Opts {
+            multiprocess: true,
+            ..Default::default()
+        };
         builder.opts(opts)
     });
 
