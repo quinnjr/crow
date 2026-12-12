@@ -88,11 +88,14 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   is set, cookies are not sent with or stored from requests to a site other
   than the one in the address bar, including requests from workers and
   WebSocket connections, and frames from other sites can't use
-  `document.cookie` or the Cookie Store API. This stops trackers embedded
-  across many sites, such as ad pixels and social media buttons, from using
-  their cookies to follow you from one site to the next. It covers cookies
-  only: third-party frames still share an unpartitioned HTTP cache,
-  `localStorage`, IndexedDB, HTTP authentication and service workers.
+  `document.cookie` or the Cookie Store API. Such frames also can't register
+  a service worker or find their site's registrations, since a service worker
+  is first-party to its site and could pass them its cookies. This stops
+  trackers embedded across many sites, such as ad pixels and social media
+  buttons, from using their cookies to follow you from one site to the next.
+  It covers cookies and service workers only: third-party frames still share
+  an unpartitioned HTTP cache, `localStorage`, IndexedDB and HTTP
+  authentication.
 - A spike of WebExtensions support for content blockers, in the new
   `crow-extensions` crate. It parses Manifest V3 manifests and
   `declarativeNetRequest` rulesets, and it accepts the `webRequestBlocking`
@@ -124,8 +127,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - Merged upstream Servo `main` up to commit `8866150d6dc` (dated 2026-12-11).
   Embedders will notice:
   - `Opts::config_dir` and `Opts::temporary_storage` are replaced by
-    `Opts::storage_directory` (local storage, cookies, HSTS and HTTP
-    authentication) and `Opts::cache_directory` (the HTTP disk cache). When
+    `Opts::storage_directory` (local storage, IndexedDB, cookies, HSTS and
+    HTTP authentication) and `Opts::cache_directory` (the HTTP disk cache). When
     either is `None`, a temporary directory is used for the session.
   - `Opts::local_script_source` is now `Opts::local_script_source_override`,
     and unminified sources go to the new `Opts::unminification_output_directory`
@@ -133,9 +136,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   - The encrypted cookie jar, the HTTP authentication cache and the HSTS list
     are kept in the storage directory, and only when that directory is
     persistent: a session with a temporary directory writes none of them to
-    disk. To keep the data saved under a former `config_dir`, set
-    `storage_directory` to that same directory: the cookie jar's key in the
-    credential store is tied to the directory's path.
+    disk. Setting `storage_directory` to a former `config_dir` keeps its
+    cookies, HTTP authentication cache, HSTS list and `localStorage` (the
+    cookie jar's key in the credential store is tied to the directory's
+    path). IndexedDB data is not carried over: it moved from
+    `clientstorage/default_v1` to `client-storage-v1`.
   - The C API follows: `servo_options_set_config_dir` and
     `servo_options_set_temporary_storage` are replaced by
     `servo_options_set_storage_dir` and `servo_options_set_cache_dir`.
