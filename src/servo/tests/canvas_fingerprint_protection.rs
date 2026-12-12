@@ -108,9 +108,12 @@ window.fp = {
       x.fontBoundingBoxDescent === tall.fontBoundingBoxDescent &&
       x.actualBoundingBoxAscent < tall.actualBoundingBoxAscent &&
       x.actualBoundingBoxAscent < x.fontBoundingBoxAscent &&
-      // The em square is the font size high.
+      // The em square is the font size high, and split at the baseline as
+      // the font box is. The two are the same height in some fonts, such as
+      // Helvetica, the default on macOS.
       Math.abs(x.emHeightAscent + x.emHeightDescent - 48) < 1e-9 &&
-      x.emHeightAscent < x.fontBoundingBoxAscent;
+      Math.abs(x.emHeightAscent * x.fontBoundingBoxDescent -
+        x.emHeightDescent * x.fontBoundingBoxAscent) < 1e-6;
   },
   // With right-to-left text, "start" is the right edge, as when drawing.
   rtlStartIsRight() {
