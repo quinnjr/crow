@@ -41,6 +41,7 @@ use crate::embedder_traits::{
 };
 use crate::fonts_traits::SystemFontServiceProxySender;
 use crate::net_traits::policy_container::PolicyContainer;
+use crate::net_traits::pub_domains::Site;
 use crate::net_traits::request::{
     Destination, InsecureRequestsPolicy, NetworkPartitionKey, Referrer, RequestBody,
     UpgradeInsecureNavigations,
@@ -187,6 +188,14 @@ pub struct LoadData {
     /// <https://html.spec.whatwg.org/multipage/#source-snapshot-params-activation>
     pub has_transient_activation: bool,
 }
+
+/// A document's origin, its internal ancestor origin objects list, and its
+/// top-level origin, unmasked by referrer policy, if known.
+pub type DocumentOriginDetails = (
+    OriginSnapshot,
+    Vec<ImmutableOrigin>,
+    Option<ImmutableOrigin>,
+);
 
 impl LoadData {
     /// Create a new `LoadData` object.
@@ -586,6 +595,10 @@ pub struct WorkerGlobalScopeInit {
     pub pipeline_id: PipelineId,
     /// The origin
     pub origin: ImmutableOrigin,
+    /// The top-level site of the global that created the worker, which keys
+    /// fingerprinting protection, so that a worker started by a third-party
+    /// frame on two sites cannot link them.
+    pub top_level_site: Option<Site>,
     /// True if secure context
     pub inherited_secure_context: Option<bool>,
     /// <https://w3c.github.io/webappsec-upgrade-insecure-requests/#upgrade-insecure-navigations-set>
@@ -788,12 +801,9 @@ pub enum ScriptToConstellationMessage {
     GetDocumentOrigin(PipelineId, GenericSender<Option<OriginSnapshot>>),
     /// If the document corresponding to the given pipeline is fully active
     IsCurrentlyFullyActive(PipelineId, GenericSender<bool>),
-    /// Get the origin and internal ancestor origin objects list of the `Document`
-    /// corresponding to the given `PipelineId`.
-    GetDocumentOriginDetails(
-        PipelineId,
-        GenericSender<Option<(OriginSnapshot, Vec<ImmutableOrigin>)>>,
-    ),
+    /// Get the origin, internal ancestor origin objects list and top-level
+    /// origin of the `Document` corresponding to the given `PipelineId`.
+    GetDocumentOriginDetails(PipelineId, GenericSender<Option<DocumentOriginDetails>>),
     /// Inform the constellation that this pipeline's pending loads are finished, either because
     /// they were completed or because the load has been aborted. In the case it has not been
     /// aborted this indicates that the pipeline's `load` event has already been dispatched.

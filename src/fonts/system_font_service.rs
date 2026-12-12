@@ -5,26 +5,31 @@
 use std::borrow::ToOwned;
 use std::cell::OnceCell;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
 use std::thread;
 
 use app_units::Au;
 use crow_macros::MallocSizeOf;
+use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
 use style::values::computed::font::{GenericFontFamily, SingleFontFamily};
 use webrender_api::{
     FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
-use crate::base::generic_channel::{self, GenericReceiver};
+use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
 use crate::base::id::PainterId;
 use crate::config::pref;
 use crate::fonts::font_store::FontStore;
 use crate::fonts::platform::font_list::{
-    default_system_generic_font_family, for_each_available_family, for_each_variation,
+    default_system_generic_font_family, for_each_available_family, for_each_local_font_face,
+    for_each_variation, local_font_faces,
 };
 use crate::fonts_traits::{
-    FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LowercaseFontFamilyName,
-    SystemFontServiceMessage, SystemFontServiceProxySender,
+    FontDescriptor, FontIdentifier, FontTemplate, FontTemplateRef, LocalFontFace,
+    LocalFontFaceLookup, LowercaseFontFamilyName, SystemFontServiceMessage,
+    SystemFontServiceProxySender,
 };
 use crate::malloc_size_of::MallocSizeOf as MallocSizeOfTrait;
 use crate::paint_api::CrossProcessPaintApi;
@@ -32,6 +37,85 @@ use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan, Report, ReportKind, ReportsChan, perform_memory_report,
 };
 use crate::profile_traits::path;
+
+/// A `local()` name, and where to send the face it names once that is final.
+type LocalFontFaceRequest = (String, GenericSender<LocalFontFaceLookup>);
+
+/// The installed faces by full font name and PostScript name, in ASCII
+/// lowercase, as `local()` matching ignores ASCII case, filled in by the thread
+/// that indexes them.
+#[derive(Default)]
+struct LocalFontFaceIndex {
+    faces: RwLock<FxHashMap<String, LocalFontFace>>,
+    /// Whether every installed face has been indexed.
+    complete: AtomicBool,
+}
+
+impl LocalFontFaceIndex {
+    /// The answer to a lookup of `name`, from the faces indexed so far. A face
+    /// found is final, as the first face with a name keeps it; finding none is
+    /// final only once every face has been indexed.
+    fn look_up(&self, name: &str) -> LocalFontFaceLookup {
+        // Read `complete` first: if it was set, every face was indexed before.
+        let complete = self.complete.load(Ordering::Acquire);
+        let face = self.faces.read().get(&name.to_ascii_lowercase()).cloned();
+        LocalFontFaceLookup {
+            complete: complete || face.is_some(),
+            face,
+        }
+    }
+}
+
+/// Spawn a thread that indexes the installed faces into the returned index,
+/// so that a `local()` name that matches nothing costs a hash lookup, not a
+/// pass over every face. The service thread answers lookups from the index;
+/// one that waits for a final answer while indexing goes on is sent to the
+/// returned sender, and answered when its face is indexed or indexing ends.
+/// The thread ends once it has indexed every face and the sender is dropped.
+/// `None` if the thread could not be started.
+fn spawn_local_font_face_index()
+-> Option<(mpsc::Sender<LocalFontFaceRequest>, Arc<LocalFontFaceIndex>)> {
+    let (sender, receiver) = mpsc::channel::<LocalFontFaceRequest>();
+    let index = Arc::new(LocalFontFaceIndex::default());
+    let thread_index = index.clone();
+    // Taken here, on the font service thread, which also matches families.
+    let faces = local_font_faces();
+    thread::Builder::new()
+        .name("LocalFontFaces".to_owned())
+        .spawn(move || {
+            let index = thread_index;
+            let mut waiting: Vec<LocalFontFaceRequest> = Vec::new();
+            for_each_local_font_face(faces, |names, template, family_names| {
+                {
+                    let mut faces = index.faces.write();
+                    for name in names {
+                        // The first face with a name keeps it.
+                        faces
+                            .entry(name.to_ascii_lowercase())
+                            .or_insert_with(|| LocalFontFace {
+                                template: template.clone(),
+                                family_names: family_names.clone(),
+                            });
+                    }
+                }
+                waiting.extend(receiver.try_iter());
+                waiting.retain(|(name, result_sender)| {
+                    let lookup = index.look_up(name);
+                    if !lookup.complete {
+                        return true;
+                    }
+                    let _ = result_sender.send(lookup);
+                    false
+                });
+            });
+            index.complete.store(true, Ordering::Release);
+            for (name, result_sender) in waiting.into_iter().chain(receiver) {
+                let _ = result_sender.send(index.look_up(&name));
+            }
+        })
+        .ok()?;
+    Some((sender, index))
+}
 
 #[derive(Default, MallocSizeOf)]
 struct ResolvedGenericFontFamilies {
@@ -79,6 +163,19 @@ pub struct SystemFontService {
     /// instance key for the instance. Once the free keys are exhausted, the
     /// [`SystemFontService`] will fetch a new batch.
     free_font_instance_keys: FxHashMap<PainterId, Vec<FontInstanceKey>>,
+
+    /// Where to send `local()` lookups: the thread that indexes the installed
+    /// faces by name and answers them. Indexing reads every face, and on some
+    /// platforms every font file, so it runs on its own thread, not holding up
+    /// other requests here, and starts when the font list is read, so that the
+    /// index is usually ready before a page asks, and covers the same fonts as
+    /// that list; one that asks sooner need not be kept waiting. It is not left
+    /// until the first `local()` lookup: that page would wait for every face
+    /// before trying its next source. `None` once that thread has ended
+    /// without answering, as when reading a face panicked; it is not started
+    /// again, as it would fail the same way, and `local()` then finds nothing.
+    #[ignore_malloc_size_of = "A channel and an index of the installed faces"]
+    local_font_faces: Option<(mpsc::Sender<LocalFontFaceRequest>, Arc<LocalFontFaceIndex>)>,
 }
 
 impl SystemFontService {
@@ -101,6 +198,7 @@ impl SystemFontService {
                     generic_fonts: Default::default(),
                     free_font_keys: Default::default(),
                     free_font_instance_keys: Default::default(),
+                    local_font_faces: None,
                 };
 
                 cache.refresh_local_families();
@@ -130,6 +228,9 @@ impl SystemFontService {
                 ) => {
                     let _ =
                         result_sender.send(self.get_font_templates(font_descriptor, font_family));
+                },
+                SystemFontServiceMessage::GetLocalFontFace(name, wait, result_sender) => {
+                    self.find_local_font_face(name, wait, result_sender);
                 },
                 SystemFontServiceMessage::GetFontInstance(
                     painter_id,
@@ -224,9 +325,41 @@ impl SystemFontService {
             .collect()
     }
 
+    /// <https://drafts.csswg.org/css-fonts/#src-desc>: a `local()` name is
+    /// matched against the full font name and the PostScript name of each
+    /// installed face, ignoring ASCII case.
+    fn find_local_font_face(
+        &mut self,
+        name: String,
+        wait: bool,
+        result_sender: GenericSender<LocalFontFaceLookup>,
+    ) {
+        let none = LocalFontFaceLookup {
+            face: None,
+            complete: true,
+        };
+        let Some((waiting_sender, index)) = &self.local_font_faces else {
+            let _ = result_sender.send(none);
+            return;
+        };
+        let lookup = index.look_up(&name);
+        if lookup.complete || !wait {
+            let _ = result_sender.send(lookup);
+            return;
+        }
+        if let Err(mpsc::SendError((_, result_sender))) = waiting_sender.send((name, result_sender))
+        {
+            // The indexing thread is gone, so no face can be found.
+            self.local_font_faces = None;
+            let _ = result_sender.send(none);
+        }
+    }
+
     #[crow_macros::instrument(skip_all)]
     fn refresh_local_families(&mut self) {
         self.local_families.clear();
+        // If indexing cannot start, `local()` finds nothing.
+        self.local_font_faces = spawn_local_font_face_index();
         for_each_available_family(|family_name| {
             self.local_families
                 .families

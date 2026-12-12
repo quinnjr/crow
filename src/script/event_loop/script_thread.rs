@@ -76,15 +76,15 @@ use crate::base::{Epoch, generic_channel};
 use crate::canvas_traits::webgl::WebGLPipeline;
 use crate::config::opts::{self, DiagnosticsLoggingOption};
 use crate::config::{pref, prefs};
+use crate::constellation_traits::{
+    DocumentOriginDetails, LoadData, LoadOrigin, NavigationHistoryBehavior, PaintMetricEvent,
+    RemoteFocusOperation, ScreenshotReadinessResponse, ScriptToConstellationChan,
+    ScriptToConstellationMessage, ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData,
+    TargetSnapshotParams, WindowSizeType,
+};
 #[cfg(feature = "devtools")]
 use crate::constellation_traits::{
     HistoryTraversalSource, SessionHistoryTraversalRequest, TraversalDirection,
-};
-use crate::constellation_traits::{
-    LoadData, LoadOrigin, NavigationHistoryBehavior, PaintMetricEvent, RemoteFocusOperation,
-    ScreenshotReadinessResponse, ScriptToConstellationChan, ScriptToConstellationMessage,
-    ScrollStateUpdate, ServiceWorkerState, StructuredSerializedData, TargetSnapshotParams,
-    WindowSizeType,
 };
 #[cfg(feature = "devtools")]
 use crate::devtools_traits::{
@@ -2834,7 +2834,7 @@ impl ScriptThread {
     fn handle_get_origin_details(
         &self,
         id: PipelineId,
-        result_sender: GenericSender<Option<(OriginSnapshot, Vec<ImmutableOrigin>)>>,
+        result_sender: GenericSender<Option<DocumentOriginDetails>>,
     ) {
         let origin_details = self.documents.borrow().find_document(id).map(|document| {
             (
@@ -2843,6 +2843,7 @@ impl ScriptThread {
                     .internal_ancestor_origin_objects_list()
                     .clone()
                     .unwrap_or_default(),
+                document.top_level_origin(),
             )
         });
         let _ = result_sender.send(origin_details);

@@ -425,6 +425,25 @@ where
     }
 }
 
+/// The installed faces, as `for_each_local_font_face` walks them. Nothing to
+/// take ahead here: it lists them as it walks them.
+pub(crate) struct LocalFontFaces;
+
+/// Take the installed faces for `for_each_local_font_face`.
+pub(crate) fn local_font_faces() -> LocalFontFaces {
+    LocalFontFaces
+}
+
+/// Calls `callback` with the full font names and PostScript names of each
+/// listed face, its template, and the names of its family, for matching
+/// `@font-face` `local()` sources.
+pub(crate) fn for_each_local_font_face<F>(_faces: LocalFontFaces, callback: F)
+where
+    F: FnMut(Vec<String>, FontTemplate, Vec<String>),
+{
+    crate::fonts::platform::freetype::for_each_local_font_face_in_name_tables(callback)
+}
+
 pub(crate) fn for_each_variation<F>(family_name: &str, mut callback: F)
 where
     F: FnMut(FontTemplate),

@@ -87,7 +87,7 @@ pub(crate) struct GLContextData {
 #[derive(Debug)]
 pub struct GLState {
     webgl_version: WebGLVersion,
-    _gl_version: GLVersion,
+    gl_version: GLVersion,
     requested_flags: ContextAttributeFlags,
     // This is the WebGL view of the color mask
     // The GL view may be different: if the GL context supports alpha
@@ -109,6 +109,18 @@ pub struct GLState {
     // True when the default framebuffer is bound to DRAW_FRAMEBUFFER
     drawing_to_default_framebuffer: bool,
     default_vao: Option<NativeVertexArray>,
+    /// The buffer bound to `PIXEL_PACK_BUFFER`, kept here so that reading
+    /// pixels into memory need not ask the driver for it every time.
+    pixel_pack_buffer: Option<gl::NativeBuffer>,
+    /// The read and draw buffers that WebGL 2 set on the default framebuffer,
+    /// as `BACK` or `NONE`. GL keeps them per framebuffer object, and each
+    /// swap gives the default framebuffer another, so they are set on it
+    /// again then.
+    default_read_buffer: u32,
+    default_draw_buffer: u32,
+    /// How many draw buffers, and so color attachments, WebGL offers: see
+    /// `GLLimits::detect`.
+    max_draw_buffers: u32,
 }
 
 impl GLState {
@@ -203,7 +215,7 @@ impl GLState {
 impl Default for GLState {
     fn default() -> GLState {
         GLState {
-            _gl_version: GLVersion { major: 1, minor: 0 },
+            gl_version: GLVersion { major: 1, minor: 0 },
             webgl_version: WebGLVersion::WebGL1,
             requested_flags: ContextAttributeFlags::empty(),
             color_write_mask: [true, true, true, true],
@@ -218,7 +230,11 @@ impl Default for GLState {
             depth_test_enabled: false,
             depth_clear_value: 1.,
             default_vao: None,
+            pixel_pack_buffer: None,
             drawing_to_default_framebuffer: true,
+            default_read_buffer: gl::BACK,
+            default_draw_buffer: gl::BACK,
+            max_draw_buffers: 1,
         }
     }
 }
@@ -678,10 +694,11 @@ impl WebGLThread {
         debug_assert_eq!(unsafe { gl.get_error() }, gl::NO_ERROR);
 
         let state = GLState {
-            _gl_version: gl_version,
+            gl_version,
             webgl_version,
             requested_flags,
             default_vao,
+            max_draw_buffers: limits.max_draw_buffers,
             ..Default::default()
         };
         debug!("Created state {:?}", state);
@@ -870,6 +887,20 @@ impl WebGLThread {
                 FramebufferRebindingInfo::detect(&data.device, &data.ctx, &data.gl);
             debug_assert_eq!(unsafe { data.gl.get_error() }, gl::NO_ERROR);
 
+            // Back buffers are reused, and keep the read and draw buffers set
+            // on them. Put the outgoing one back to the defaults, so that
+            // every back buffer starts with them, and so can be cleared or
+            // have the preserved frame copied onto it as it is swapped in;
+            // the page's are set on it after that.
+            let reset = |buffer| (buffer != gl::BACK).then_some(gl::BACK);
+            WebGLImpl::set_default_framebuffer_buffers(
+                &data.device,
+                &data.ctx,
+                &data.gl,
+                reset(data.state.default_read_buffer),
+                reset(data.state.default_draw_buffer),
+            );
+
             debug!("Getting swap chain for {:?}", context_id);
             let swap_chain = self
                 .webrender_swap_chains
@@ -906,6 +937,15 @@ impl WebGLThread {
             // Rebind framebuffers as appropriate.
             debug!("Rebinding {:?}", context_id);
             framebuffer_rebinding_info.apply(&data.device, &data.ctx, &data.gl);
+            // Set the page's read and draw buffers on the new back buffer.
+            let changed = |buffer| (buffer != gl::BACK).then_some(buffer);
+            WebGLImpl::set_default_framebuffer_buffers(
+                &data.device,
+                &data.ctx,
+                &data.gl,
+                changed(data.state.default_read_buffer),
+                changed(data.state.default_draw_buffer),
+            );
             debug_assert_eq!(unsafe { data.gl.get_error() }, gl::NO_ERROR);
 
             let SurfaceInfo {
@@ -1132,10 +1172,16 @@ impl WebGLImpl {
                     length as i32,
                     gl::MAP_READ_BIT,
                 );
-                let data: &[u8] = slice::from_raw_parts(ptr as _, length);
-                let buffer = GenericSharedMemory::from_bytes(data);
-                sender.send(buffer).unwrap();
-                gl.unmap_buffer(buffer_type);
+                // A failed mapping returns null: reply with no data, which the
+                // script thread reports as an error, rather than read through it.
+                if ptr.is_null() {
+                    sender.send(GenericSharedMemory::from_bytes(&[])).unwrap();
+                } else {
+                    let data: &[u8] = slice::from_raw_parts(ptr as _, length);
+                    let buffer = GenericSharedMemory::from_bytes(data);
+                    sender.send(buffer).unwrap();
+                    gl.unmap_buffer(buffer_type);
+                }
             },
             WebGLCommand::Clear(mask) => {
                 unsafe { gl.clear(mask) };
@@ -1279,6 +1325,22 @@ impl WebGLImpl {
                 unsafe {
                     // We don't want any alignment padding on pixel rows.
                     gl.pixel_store_i32(glow::PACK_ALIGNMENT, 1);
+                    // `pixels` holds exactly the tightly packed rows. A row length or
+                    // skip left over from a `ReadPixelsPP` would make GL write past it,
+                    // and a bound pixel pack buffer would make GL write into it.
+                    let webgl2 = state.webgl_version == WebGLVersion::WebGL2;
+                    let pack_buffer = if webgl2 {
+                        gl.pixel_store_i32(glow::PACK_ROW_LENGTH, 0);
+                        gl.pixel_store_i32(glow::PACK_SKIP_ROWS, 0);
+                        gl.pixel_store_i32(glow::PACK_SKIP_PIXELS, 0);
+                        let buffer = state.pixel_pack_buffer;
+                        if buffer.is_some() {
+                            gl.bind_buffer(gl::PIXEL_PACK_BUFFER, None);
+                        }
+                        buffer
+                    } else {
+                        None
+                    };
                     gl.read_pixels(
                         rect.origin.x as i32,
                         rect.origin.y as i32,
@@ -1287,7 +1349,10 @@ impl WebGLImpl {
                         format,
                         pixel_type,
                         glow::PixelPackData::Slice(Some(&mut pixels)),
-                    )
+                    );
+                    if pack_buffer.is_some() {
+                        gl.bind_buffer(gl::PIXEL_PACK_BUFFER, pack_buffer);
+                    }
                 };
                 let alpha_mode = match (attributes.alpha, attributes.premultiplied_alpha) {
                     (true, premultiplied) => SnapshotAlphaMode::Transparent { premultiplied },
@@ -1461,14 +1526,23 @@ impl WebGLImpl {
             WebGLCommand::CreateShader(shader_type, ref chan) => {
                 Self::create_shader(gl, shader_type, chan)
             },
-            WebGLCommand::DeleteBuffer(id) => unsafe { gl.delete_buffer(id.glow()) },
+            WebGLCommand::DeleteBuffer(id) => {
+                // Deleting a bound buffer unbinds it.
+                if state.pixel_pack_buffer == Some(id.glow()) {
+                    state.pixel_pack_buffer = None;
+                }
+                unsafe { gl.delete_buffer(id.glow()) }
+            },
             WebGLCommand::DeleteFramebuffer(id) => unsafe { gl.delete_framebuffer(id.glow()) },
             WebGLCommand::DeleteRenderbuffer(id) => unsafe { gl.delete_renderbuffer(id.glow()) },
             WebGLCommand::DeleteTexture(id) => unsafe { gl.delete_texture(id.glow()) },
             WebGLCommand::DeleteProgram(id) => unsafe { gl.delete_program(id.glow()) },
             WebGLCommand::DeleteShader(id) => unsafe { gl.delete_shader(id.glow()) },
-            WebGLCommand::BindBuffer(target, id) => unsafe {
-                gl.bind_buffer(target, id.map(WebGLBufferId::glow))
+            WebGLCommand::BindBuffer(target, id) => {
+                if target == gl::PIXEL_PACK_BUFFER {
+                    state.pixel_pack_buffer = id.map(WebGLBufferId::glow);
+                }
+                unsafe { gl.bind_buffer(target, id.map(WebGLBufferId::glow)) }
             },
             WebGLCommand::BindFramebuffer(target, request) => {
                 Self::bind_framebuffer(gl, target, request, ctx, device, state)
@@ -2485,10 +2559,10 @@ impl WebGLImpl {
                 gl.uniform_block_binding(program_id.glow(), block_idx, block_binding)
             },
             WebGLCommand::InitializeFramebuffer {
-                color,
+                colors,
                 depth,
                 stencil,
-            } => Self::initialize_framebuffer(gl, state, color, depth, stencil),
+            } => Self::initialize_framebuffer(gl, state, colors, depth, stencil),
             WebGLCommand::BeginQuery(target, query_id) => {
                 unsafe { gl.begin_query(target, query_id.glow()) };
             },
@@ -2587,9 +2661,23 @@ impl WebGLImpl {
                 }
             },
             WebGLCommand::ReadBuffer(buffer) => unsafe {
+                let surface_framebuffer = device
+                    .context_surface_info(ctx)
+                    .ok()
+                    .flatten()
+                    .and_then(|info| info.framebuffer_object);
+                if gl.get_parameter_framebuffer(gl::READ_FRAMEBUFFER_BINDING) == surface_framebuffer
+                {
+                    state.default_read_buffer = buffer;
+                }
                 gl.read_buffer(Self::default_framebuffer_color_buffer(buffer, ctx, device))
             },
             WebGLCommand::DrawBuffers(ref buffers) => {
+                if state.drawing_to_default_framebuffer &&
+                    let [buffer] = buffers[..]
+                {
+                    state.default_draw_buffer = buffer;
+                }
                 let buffers: Vec<_> = buffers
                     .iter()
                     .map(|&buffer| Self::default_framebuffer_color_buffer(buffer, ctx, device))
@@ -2760,7 +2848,11 @@ impl WebGLImpl {
         }
     }
 
-    fn initialize_framebuffer(gl: &Gl, state: &GLState, color: bool, depth: bool, stencil: bool) {
+    /// Clear the bound draw framebuffer's color attachments in `colors`, bit
+    /// `i` for `COLOR_ATTACHMENTi`, and its depth and stencil buffers if
+    /// asked, to the initial values.
+    fn initialize_framebuffer(gl: &Gl, state: &GLState, colors: u32, depth: bool, stencil: bool) {
+        let color = colors != 0;
         let bits = [
             (color, gl::COLOR_BUFFER_BIT),
             (depth, gl::DEPTH_BUFFER_BIT),
@@ -2770,6 +2862,30 @@ impl WebGLImpl {
         .fold(0, |bits, &(enabled, bit)| {
             bits | if enabled { bit } else { 0 }
         });
+
+        // A framebuffer object's draw buffers may leave out color attachments
+        // to clear, and include ones that already hold content: draw to just
+        // those to clear, and put the page's draw buffers back after.
+        let draw_buffers = (color &&
+            !state.drawing_to_default_framebuffer &&
+            state.gl_version.major >= 3)
+            .then(|| unsafe {
+                let count = state.max_draw_buffers;
+                let previous: Vec<u32> = (0..count)
+                    .map(|index| gl.get_parameter_i32(gl::DRAW_BUFFER0 + index) as u32)
+                    .collect();
+                let to_clear: Vec<u32> = (0..count)
+                    .map(|index| {
+                        if colors & (1 << index) != 0 {
+                            gl::COLOR_ATTACHMENT0 + index
+                        } else {
+                            gl::NONE
+                        }
+                    })
+                    .collect();
+                gl.draw_buffers(&to_clear);
+                previous
+            });
 
         unsafe {
             gl.disable(gl::SCISSOR_TEST);
@@ -2781,6 +2897,9 @@ impl WebGLImpl {
             gl.stencil_mask_separate(gl::BACK, 0xFFFFFFFF);
             gl.clear_stencil(0);
             gl.clear(bits);
+            if let Some(draw_buffers) = draw_buffers {
+                gl.draw_buffers(&draw_buffers);
+            }
         }
 
         state.restore_invariant(gl);
@@ -3050,6 +3169,43 @@ impl WebGLImpl {
             state.drawing_to_default_framebuffer =
                 request == WebGLFramebufferBindingRequest::Default;
             state.restore_invariant(gl);
+        }
+    }
+
+    /// Set `read` and `draw`, where given, as the read and draw buffers of
+    /// the default framebuffer's current framebuffer object, leaving the
+    /// framebuffer bindings as they were.
+    fn set_default_framebuffer_buffers(
+        device: &Device,
+        ctx: &Context,
+        gl: &Gl,
+        read: Option<u32>,
+        draw: Option<u32>,
+    ) {
+        if read.is_none() && draw.is_none() {
+            return;
+        }
+        let Some(surface_framebuffer) = device
+            .context_surface_info(ctx)
+            .ok()
+            .flatten()
+            .map(|info| info.framebuffer_object)
+        else {
+            return;
+        };
+        unsafe {
+            if let Some(read) = read {
+                let bound = gl.get_parameter_framebuffer(gl::READ_FRAMEBUFFER_BINDING);
+                gl.bind_framebuffer(gl::READ_FRAMEBUFFER, surface_framebuffer);
+                gl.read_buffer(Self::default_framebuffer_color_buffer(read, ctx, device));
+                gl.bind_framebuffer(gl::READ_FRAMEBUFFER, bound);
+            }
+            if let Some(draw) = draw {
+                let bound = gl.get_parameter_framebuffer(gl::DRAW_FRAMEBUFFER_BINDING);
+                gl.bind_framebuffer(gl::DRAW_FRAMEBUFFER, surface_framebuffer);
+                gl.draw_buffers(&[Self::default_framebuffer_color_buffer(draw, ctx, device)]);
+                gl.bind_framebuffer(gl::DRAW_FRAMEBUFFER, bound);
+            }
         }
     }
 

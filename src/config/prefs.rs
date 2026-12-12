@@ -5,7 +5,7 @@
 //! Preferences are the global configuration options that can be changed at runtime.
 
 use std::env::consts::ARCH;
-use std::sync::{RwLock, RwLockReadGuard};
+use std::sync::{Arc, RwLock, RwLockReadGuard};
 use std::time::Duration;
 
 use crow_macros::ServoPreferences;
@@ -24,7 +24,7 @@ pub trait PreferencesObserver: Send + Sync {
     fn prefs_changed(&self, _changes: &[(&'static str, PrefValue)]) {}
 }
 
-static OBSERVERS: RwLock<Vec<Box<dyn PreferencesObserver>>> = RwLock::new(Vec::new());
+static OBSERVERS: RwLock<Vec<Arc<dyn PreferencesObserver>>> = RwLock::new(Vec::new());
 
 #[inline]
 /// Get the current set of global preferences for Servo.
@@ -32,16 +32,65 @@ pub fn get() -> RwLockReadGuard<'static, Preferences> {
     PREFERENCES.read().unwrap()
 }
 
+/// A random, non-zero secret for `privacy_fingerprinting_key`, from a
+/// cryptographically secure generator seeded by the operating system. Not from
+/// `RandomState`, whose keys std only promises are good enough for hash maps.
+fn random_fingerprinting_key() -> u64 {
+    rand::random::<u64>().max(1)
+}
+
 /// Subscribe to notifications about changes to the global preferences for the current process.
 pub fn add_observer(observer: Box<dyn PreferencesObserver>) {
-    OBSERVERS.write().unwrap().push(observer);
+    OBSERVERS.write().unwrap().push(Arc::from(observer));
 }
 
 /// Update the values of the global preferences for the current process. This also notifies the
 /// observers previously added using [`add_observer`].
-pub fn set(preferences: Preferences) {
+pub fn set(mut preferences: Preferences) {
+    // 0 asks for a random fingerprinting key. Choosing it here, in the process
+    // that sets the preferences, means content processes receive it with the
+    // rest of them, so all of them share it, whoever wrote the preferences.
+    // A key already chosen is kept, so that setting preferences built before it
+    // was chosen (such as defaults) does not change it within the session.
+    //
+    // First, return under a read lock if nothing would change, so that a
+    // caller still holding a `get()` guard does not deadlock on a no-op.
+    let key_requested = preferences.privacy_fingerprinting_key;
+    let key_seen;
+    {
+        let current = PREFERENCES.read().unwrap();
+        key_seen = current.privacy_fingerprinting_key;
+        // As below, a key already chosen is kept.
+        if preferences.privacy_fingerprinting_key == 0 {
+            preferences.privacy_fingerprinting_key = current.privacy_fingerprinting_key;
+        }
+        if preferences.privacy_fingerprinting_key != 0 && preferences.diff(&current).is_empty() {
+            return;
+        }
+    }
+    // Holding the write lock from here until the preferences are stored means
+    // two threads setting preferences at once cannot each choose a key.
+    let mut current = PREFERENCES.write().unwrap();
+    // The key copied under the read lock may be stale by now, as when another
+    // thread rotated it in between, so copy it again; and a caller that set
+    // the key that was current then, not a new one, keeps a key rotated since
+    // rather than set it back. Preferences cloned before a rotation and set
+    // after it do set the old key back, as they do any other preference.
+    preferences.privacy_fingerprinting_key = key_requested;
+    if key_requested != 0 &&
+        key_requested == key_seen &&
+        current.privacy_fingerprinting_key != key_seen
+    {
+        preferences.privacy_fingerprinting_key = current.privacy_fingerprinting_key;
+    }
+    if preferences.privacy_fingerprinting_key == 0 {
+        preferences.privacy_fingerprinting_key = match current.privacy_fingerprinting_key {
+            0 => random_fingerprinting_key(),
+            key => key,
+        };
+    }
     // Get list of changes, returning early if the preferences haven't changed.
-    let changed = preferences.diff(&PREFERENCES.read().unwrap());
+    let changed = preferences.diff(&current);
     if changed.is_empty() {
         return;
     }
@@ -77,9 +126,14 @@ pub fn set(preferences: Preferences) {
         preferences.layout_css_writing_mode_enabled
     );
 
-    *PREFERENCES.write().unwrap() = preferences;
+    *current = preferences;
+    drop(current);
 
-    for observer in &*OBSERVERS.read().unwrap() {
+    // Notify a copy of the list, without holding its lock, so that an
+    // observer that adds another, directly or through code that registers
+    // one on first use, does not deadlock.
+    let observers = OBSERVERS.read().unwrap().clone();
+    for observer in &observers {
         observer.prefs_changed(&changed);
     }
 }
@@ -413,6 +467,65 @@ pub struct Preferences {
     /// and/or priority of critical servo threads to optimize performance.
     #[doc(hidden)]
     pub perf_thread_boost_enabled: bool,
+    /// Canvas fingerprinting protection mode. Applies to pixels that script reads
+    /// back from a canvas (`toDataURL`, `toBlob`, `getImageData`,
+    /// `convertToBlob`, WebGL `readPixels`), to GPU buffers that may hold GPU
+    /// output, and to `measureText` results.
+    ///
+    /// Available values:
+    /// - `off` or empty: no protection.
+    /// - `noise`: add sparse keyed noise to pixels, read GPU buffers back as
+    ///   zeroes, and scale text metrics by small keyed factors. Stable for a
+    ///   site within a session, different across sites. This stops scripts
+    ///   that hash what they read, but not one written to undo the noise: as
+    ///   the noise of a pixel depends only on its value, a script can draw the
+    ///   colours it read, read them back, and map the noise back out, or
+    ///   average several reads.
+    /// - `block`: pixels read back are black, transparent unless the surface
+    ///   has no alpha, and GPU buffers are zeroes. Text metrics are scaled as
+    ///   in `noise`. This is the robust choice.
+    /// - Any other value is treated as `noise`. Values are case-insensitive.
+    ///
+    /// The key is per top-level site, shared by every frame on a page. Where
+    /// the top-level site is not known, or is an opaque origin, which is new on
+    /// every load, pixels are treated as in `block` and text metrics are
+    /// rounded to a sixteenth of the font size, at least a whole pixel, or to
+    /// six significant bits, whichever is coarser: no key there is both
+    /// stable and unshared.
+    /// WebGL `readPixels` of integer formats, 8-bit ones included, of
+    /// floating-point and other formats wider than 8 bits per channel, of
+    /// packed 16-bit types such as `UNSIGNED_SHORT_5_6_5`, and of
+    /// two-channel formats are treated as in `block` in both modes. A WebGL buffer ever bound for transform
+    /// feedback reads back as zeroes for good; one that an unprotected
+    /// `readPixels` or a copy filled does so until `bufferData` replaces its
+    /// data.
+    pub privacy_canvas_fingerprint_protection: String,
+    /// Secret mixed into the keys of fingerprinting protections such as
+    /// `privacy_canvas_fingerprint_protection`. When 0, setting the preferences
+    /// replaces it with the key in use, or with a random value if there is none
+    /// yet, so results change on every start. An embedder can
+    /// set a stored value instead to keep them stable across restarts, and change
+    /// it to rotate them. Page script can neither read nor set it, not even
+    /// through `ServoInternals`, which can, however, change other preferences,
+    /// including turning protection off, where an embedder exposes it. Content
+    /// processes receive it with the other preferences, to derive each site's
+    /// key, so a compromised content process could read it.
+    pub privacy_fingerprinting_key: u64,
+    /// Restrict the system fonts pages can name, against font fingerprinting.
+    /// When on, a font family named in CSS, or the family of a face named in
+    /// `@font-face` `local()`, only matches a system font if it is on
+    /// `privacy_font_allowlist`; other names behave as if the font were not
+    /// installed. Web fonts, generic families, and
+    /// fallback fonts for characters the page's fonts lack are not affected.
+    /// Turning it on hides fonts from font lookups made afterwards; text that
+    /// is already laid out keeps its fonts until it is laid out again. A `local()` source
+    /// that failed to load while hidden stays failed until the page reloads,
+    /// as loading it later would tell the page the font is installed.
+    pub privacy_font_allowlist_enabled: bool,
+    /// Comma-separated, case-insensitive font family names that pages may use
+    /// when `privacy_font_allowlist_enabled` is on. Empty means a built-in list of
+    /// families common across desktop and mobile systems.
+    pub privacy_font_allowlist: String,
     /// The length of the session history, in navigations, for each `WebView. Back-forward
     /// cache entries that are more than `session_history_max_length` steps in the future or
     /// `session_history_max_length` steps in the past will be discarded. Navigating forward
@@ -631,6 +744,10 @@ impl Preferences {
             network_use_webpki_roots: false,
             network_max_content_length: 5 * 1024 * 1024,
             perf_thread_boost_enabled: true,
+            privacy_canvas_fingerprint_protection: String::new(),
+            privacy_fingerprinting_key: 0,
+            privacy_font_allowlist_enabled: false,
+            privacy_font_allowlist: String::new(),
             session_history_max_length: 20,
             shell_background_color_rgba: [1.0, 1.0, 1.0, 1.0],
             log_filter: String::new(),
@@ -741,5 +858,45 @@ impl UserAgentPlatform {
                 "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X; rv:153.0) Crow/{CROW_VERSION} Firefox/153.0"
             ),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use super::{PrefValue, PreferencesObserver, add_observer, get, set};
+
+    #[test]
+    fn an_observer_can_add_an_observer_while_notified() {
+        static NOTIFIED: AtomicUsize = AtomicUsize::new(0);
+        struct Nothing;
+        impl PreferencesObserver for Nothing {}
+        struct AddsAnother;
+        impl PreferencesObserver for AddsAnother {
+            fn prefs_changed(&self, _: &[(&'static str, PrefValue)]) {
+                // Only the first time, as this observer stays for every
+                // later change in the process. Holding the observers' lock
+                // while notifying would deadlock here.
+                if NOTIFIED.fetch_add(1, Ordering::SeqCst) == 0 {
+                    add_observer(Box::new(Nothing));
+                }
+            }
+        }
+        // Preferences are global: put them back however the test ends. The
+        // observers cannot be removed, and do nothing after this test.
+        struct RestorePreferences(super::Preferences);
+        impl Drop for RestorePreferences {
+            fn drop(&mut self) {
+                set(self.0.clone());
+            }
+        }
+        let _restore = RestorePreferences(get().clone());
+        add_observer(Box::new(AddsAnother));
+        let mut preferences = get().clone();
+        preferences.layout_threads += 1;
+        set(preferences);
+        // Other tests in this process may change preferences too.
+        assert!(NOTIFIED.load(Ordering::SeqCst) >= 1);
     }
 }

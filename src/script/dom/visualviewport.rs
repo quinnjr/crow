@@ -82,6 +82,11 @@ impl VisualViewport {
         )
     }
 
+    /// The size of the visual viewport, as `width` and `height` report it.
+    pub(crate) fn size(&self) -> Size2D<f32, CSSPixel> {
+        self.viewport_rect.get().size
+    }
+
     /// Update just the scale of the [`VisualViewport`] without modifying the rect.
     /// Used to eagerly apply the initial-scale from a viewport meta tag
     /// before the paint thread round-trip completes.

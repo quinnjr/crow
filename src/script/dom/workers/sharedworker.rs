@@ -100,7 +100,8 @@ impl SharedWorkerStorageKey {
         let origin = global.obtain_storage_key_for_non_storage_purposes();
 
         // Crow: The network partition key also covers a top-level document in another
-        // script thread, so frames under different top-level sites don't share a worker.
+        // script thread, so frames under different top-level sites don't share a worker,
+        // whose canvas fingerprinting key is that of the site that created it.
         let top_level_site = window.Document().determine_the_network_partition_key();
 
         SharedWorkerStorageKey {

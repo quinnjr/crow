@@ -245,6 +245,13 @@ pub(crate) struct GlobalScope {
     #[no_trace]
     top_level_creation_url: DomRefCell<Option<ServoUrl>>,
 
+    /// The secret the canvas fingerprinting protection key was derived from (0
+    /// before the first use), the key, and whether the top-level site was
+    /// known, so the key is not derived again for every readback or
+    /// `measureText`.
+    #[ignore_malloc_size_of = "Plain integers"]
+    fingerprinting_key: Cell<(u64, u64, bool)>,
+
     /// A map for storing the previous permission state read results.
     permission_state_invocation_results: DomRefCell<HashMap<PermissionName, PermissionState>>,
 
@@ -446,6 +453,7 @@ impl GlobalScope {
             storage_threads,
             creation_url: DomRefCell::new(creation_url),
             top_level_creation_url: DomRefCell::new(top_level_creation_url),
+            fingerprinting_key: Cell::new((0, 0, false)),
             permission_state_invocation_results: Default::default(),
             list_auto_close_worker: Default::default(),
             event_source_tracker: DOMTracker::new(),
@@ -2302,6 +2310,26 @@ impl GlobalScope {
 
     pub(crate) fn set_creation_url(&self, creation_url: ServoUrl) {
         *self.creation_url.borrow_mut() = creation_url;
+    }
+
+    /// The canvas fingerprinting protection key for `secret`, derived with
+    /// `derive` the first time and whenever the secret changes.
+    pub(crate) fn fingerprinting_key(
+        &self,
+        secret: u64,
+        derive: impl FnOnce() -> (u64, bool),
+    ) -> (u64, bool) {
+        match self.fingerprinting_key.get() {
+            (cached_secret, key, site_known) if cached_secret == secret => (key, site_known),
+            _ => {
+                // A document's ancestor origins are set before its script
+                // runs, so a site unknown here stays unknown, and caching that
+                // spares measuring text from looking it up on every call.
+                let (key, site_known) = derive();
+                self.fingerprinting_key.set((secret, key, site_known));
+                (key, site_known)
+            },
+        }
     }
 
     /// Get the top_level_creation_url for this global scope

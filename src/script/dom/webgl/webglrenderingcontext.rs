@@ -32,7 +32,9 @@ use crate::canvas_traits::webgl::{
     webgl_channel,
 };
 use crate::config::pref;
-use crate::pixels::{Alpha, PixelFormat, Snapshot, SnapshotPixelFormat};
+use crate::pixels::{
+    Alpha, NoiseLayout, PixelFormat, Snapshot, SnapshotAlphaMode, SnapshotPixelFormat,
+};
 use crate::script::canvas_context::{CanvasContext, HTMLCanvasElementOrOffscreenCanvas};
 #[cfg(feature = "webxr")]
 use crate::script::dom::RootedPromise;
@@ -57,6 +59,7 @@ use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::reflector::DomGlobal;
 use crate::script::dom::bindings::root::{DomOnceCell, DomRoot, MutNullableDom};
 use crate::script::dom::bindings::str::DOMString;
+use crate::script::dom::canvas::fingerprint_protection::fingerprint_protection;
 use crate::script::dom::event::{Event, EventBubbles, EventCancelable};
 #[cfg(feature = "webgl_backtrace")]
 use crate::script::dom::globalscope::GlobalScope;
@@ -187,6 +190,10 @@ pub(crate) struct WebGLRenderingContext {
     #[no_trace]
     last_error: Cell<Option<WebGLError>>,
     texture_packing_alignment: Cell<u8>,
+    /// The read buffer of the default framebuffer, which WebGL 2 can set.
+    default_fb_readbuffer: Cell<u32>,
+    /// The draw buffer of the default framebuffer, which WebGL 2 can set.
+    default_fb_drawbuffer: Cell<u32>,
     texture_unpacking_settings: Cell<TextureUnpacking>,
     // TODO(nox): Should be Cell<u8>.
     texture_unpacking_alignment: Cell<u32>,
@@ -256,6 +263,8 @@ impl WebGLRenderingContext {
                 canvas,
                 last_error: Cell::new(None),
                 texture_packing_alignment: Cell::new(4),
+                default_fb_readbuffer: Cell::new(constants::BACK),
+                default_fb_drawbuffer: Cell::new(constants::BACK),
                 texture_unpacking_settings: Cell::new(TextureUnpacking::CONVERT_COLORSPACE),
                 texture_unpacking_alignment: Cell::new(4),
                 texture_unpack_layout: Cell::default(),
@@ -574,11 +583,132 @@ impl WebGLRenderingContext {
     /// `INVALID_OPERATION` when the framebuffer has no color attachment.
     ///
     /// <https://registry.khronos.org/webgl/specs/latest/1.0/#READING_FROM_MISSING_ATTACHMENT>
-    pub(crate) fn validate_read_framebuffer(&self) -> WebGLResult<()> {
-        self.validate_framebuffer()?;
-        match self.bound_draw_framebuffer.get() {
+    /// In WebGL 2 that is the framebuffer bound to `READ_FRAMEBUFFER`, which
+    /// reads come from; WebGL 1 has one binding. For an operation that reads
+    /// pixels, use [`Self::validate_read_framebuffer`], which also prepares the
+    /// framebuffer for reading.
+    pub(crate) fn validate_read_framebuffer_status(&self) -> WebGLResult<()> {
+        let framebuffer = match self.webgl_version() {
+            WebGLVersion::WebGL1 => {
+                self.validate_framebuffer()?;
+                self.bound_draw_framebuffer.get()
+            },
+            WebGLVersion::WebGL2 => {
+                let framebuffer = self.read_framebuffer();
+                if framebuffer.as_ref().is_some_and(|framebuffer| {
+                    framebuffer.check_status() != constants::FRAMEBUFFER_COMPLETE
+                }) {
+                    return Err(InvalidFramebufferOperation);
+                }
+                framebuffer
+            },
+        };
+        match framebuffer {
             Some(framebuffer) if !framebuffer.has_color_attachment() => Err(InvalidOperation),
             _ => Ok(()),
+        }
+    }
+
+    /// Validates the bound framebuffer for an operation that reads its pixels,
+    /// such as `readPixels` or `copyTexImage2D`, and prepares it for reading.
+    pub(crate) fn validate_read_framebuffer(&self) -> WebGLResult<()> {
+        self.validate_read_framebuffer_status()?;
+        // With `readBuffer(NONE)`, or a read buffer that selects an attachment
+        // with no image, there is nothing to read, and GL would reject the
+        // read only after it was sent.
+        if self.webgl_version() == WebGLVersion::WebGL2 {
+            let nothing_to_read = match self.read_framebuffer() {
+                None => self.default_fb_readbuffer() == constants::NONE,
+                Some(framebuffer) => framebuffer.attachment(framebuffer.read_buffer()).is_none(),
+            };
+            if nothing_to_read {
+                return Err(InvalidOperation);
+            }
+        }
+        if self.webgl_version() == WebGLVersion::WebGL2 &&
+            let Some(framebuffer) = self.read_framebuffer()
+        {
+            // <https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.10>:
+            // reading from a multisampled framebuffer, with `readPixels` or
+            // `copyTex*Image2D`, is `INVALID_OPERATION`. GL would reject it
+            // too, but only after the read was sent.
+            if framebuffer.is_multisampled() {
+                return Err(InvalidOperation);
+            }
+            // As `blitFramebuffer` does: clear the read framebuffer's
+            // uninitialized attachments while it is bound for drawing, rather
+            // than clear whatever is bound for drawing.
+            framebuffer.initialize_for_reading(self.bound_draw_framebuffer.get().as_deref());
+        }
+        Ok(())
+    }
+
+    pub(crate) fn default_fb_readbuffer(&self) -> u32 {
+        self.default_fb_readbuffer.get()
+    }
+
+    pub(crate) fn set_default_fb_readbuffer(&self, buffer: u32) {
+        self.default_fb_readbuffer.set(buffer);
+    }
+
+    pub(crate) fn default_fb_drawbuffer(&self) -> u32 {
+        self.default_fb_drawbuffer.get()
+    }
+
+    pub(crate) fn set_default_fb_drawbuffer(&self, buffer: u32) {
+        self.default_fb_drawbuffer.set(buffer);
+    }
+
+    /// The layout `layout` of pixels read back with `alpha_mode`, marked
+    /// premultiplied when they come from a premultiplied drawing buffer. A
+    /// framebuffer object holds whatever its shaders wrote.
+    pub(crate) fn read_pixels_layout(
+        &self,
+        layout: NoiseLayout,
+        alpha_mode: SnapshotAlphaMode,
+    ) -> NoiseLayout {
+        let premultiplied = self.read_framebuffer().is_none() &&
+            matches!(
+                alpha_mode,
+                SnapshotAlphaMode::Transparent {
+                    premultiplied: true
+                } | SnapshotAlphaMode::AsOpaque {
+                    premultiplied: true
+                }
+            );
+        NoiseLayout {
+            premultiplied,
+            ..layout
+        }
+    }
+
+    /// Whether `readPixels` reads from a surface without alpha: the drawing
+    /// buffer of a context created with `alpha: false`, as `alpha_mode` from
+    /// the WebGL thread says, or a framebuffer object whose read attachment
+    /// has no alpha channel.
+    pub(crate) fn reads_opaque_pixels(&self, alpha_mode: SnapshotAlphaMode) -> bool {
+        match self.read_framebuffer() {
+            None => alpha_mode == SnapshotAlphaMode::Opaque,
+            Some(framebuffer) => framebuffer
+                .attachment_effective_format(framebuffer.read_buffer())
+                .is_some_and(|format| {
+                    !matches!(
+                        format.to_unsized(),
+                        TexFormat::RGBA |
+                            TexFormat::RGBAInteger |
+                            TexFormat::LuminanceAlpha |
+                            TexFormat::Alpha
+                    )
+                }),
+        }
+    }
+
+    /// The framebuffer object that reads come from, if any: the one bound to
+    /// `READ_FRAMEBUFFER` in WebGL 2, and the only binding in WebGL 1.
+    pub(crate) fn read_framebuffer(&self) -> Option<DomRoot<WebGLFramebuffer>> {
+        match self.webgl_version() {
+            WebGLVersion::WebGL1 => self.bound_draw_framebuffer.get(),
+            WebGLVersion::WebGL2 => self.bound_read_framebuffer.get(),
         }
     }
 
@@ -1461,12 +1591,15 @@ impl WebGLRenderingContext {
         }
     }
 
-    pub(crate) fn initialize_framebuffer(&self, clear_bits: u32) {
-        if clear_bits == 0 {
+    /// Clear the bound draw framebuffer's color attachments in `colors`, bit
+    /// `i` for `COLOR_ATTACHMENTi`, and its depth and stencil buffers as
+    /// `clear_bits` says.
+    pub(crate) fn initialize_framebuffer(&self, colors: u32, clear_bits: u32) {
+        if colors == 0 && clear_bits == 0 {
             return;
         }
         self.send_command(WebGLCommand::InitializeFramebuffer {
-            color: clear_bits & constants::COLOR_BUFFER_BIT != 0,
+            colors,
             depth: clear_bits & constants::DEPTH_BUFFER_BIT != 0,
             stencil: clear_bits & constants::STENCIL_BUFFER_BIT != 0,
         });
@@ -2213,12 +2346,58 @@ impl CanvasContext for WebGLRenderingContext {
             ));
         }
 
+        // The default framebuffer's read and draw buffers must not change
+        // either, but GL keeps them per framebuffer object, so a new one
+        // starts with the defaults. Bind it to set them, as a framebuffer of
+        // the page's may be bound instead; the page's framebuffers are bound
+        // again below.
+        if self.default_fb_readbuffer.get() != constants::BACK {
+            self.send_command(WebGLCommand::BindFramebuffer(
+                WebGL2RenderingContextConstants::READ_FRAMEBUFFER,
+                WebGLFramebufferBindingRequest::Default,
+            ));
+            self.send_command(WebGLCommand::ReadBuffer(self.default_fb_readbuffer.get()));
+        }
+        if self.default_fb_drawbuffer.get() != constants::BACK {
+            self.send_command(WebGLCommand::BindFramebuffer(
+                WebGL2RenderingContextConstants::DRAW_FRAMEBUFFER,
+                WebGLFramebufferBindingRequest::Default,
+            ));
+            self.send_command(WebGLCommand::DrawBuffers(vec![
+                self.default_fb_drawbuffer.get(),
+            ]));
+        }
+
         // Bound framebuffer must not change when the canvas is resized.
         // Right now surfman generates a new FBO on resize.
         // Send a command to re-bind the framebuffer, if any.
-        if let Some(fbo) = self.bound_draw_framebuffer.get() {
-            let id = WebGLFramebufferBindingRequest::Explicit(fbo.id());
-            self.send_command(WebGLCommand::BindFramebuffer(constants::FRAMEBUFFER, id));
+        // WebGL 2 binds the draw and read framebuffers separately; binding to
+        // FRAMEBUFFER would replace both.
+        match self.webgl_version() {
+            WebGLVersion::WebGL1 => {
+                if let Some(fbo) = self.bound_draw_framebuffer.get() {
+                    let id = WebGLFramebufferBindingRequest::Explicit(fbo.id());
+                    self.send_command(WebGLCommand::BindFramebuffer(constants::FRAMEBUFFER, id));
+                }
+            },
+            WebGLVersion::WebGL2 => {
+                let bindings = [
+                    (
+                        WebGL2RenderingContextConstants::DRAW_FRAMEBUFFER,
+                        self.bound_draw_framebuffer.get(),
+                    ),
+                    (
+                        WebGL2RenderingContextConstants::READ_FRAMEBUFFER,
+                        self.bound_read_framebuffer.get(),
+                    ),
+                ];
+                for (target, fbo) in bindings {
+                    if let Some(fbo) = fbo {
+                        let id = WebGLFramebufferBindingRequest::Explicit(fbo.id());
+                        self.send_command(WebGLCommand::BindFramebuffer(target, id));
+                    }
+                }
+            },
         }
     }
 
@@ -2232,22 +2411,38 @@ impl CanvasContext for WebGLRenderingContext {
     // can fail and that it is UB what happens in that case.
     //
     /// <https://www.khronos.org/registry/webgl/specs/latest/1.0/#2.2>
+    /// The contents of the drawing buffer, for `toDataURL`, `toBlob` and
+    /// painting. They come from the default framebuffer even while the page
+    /// has a framebuffer object bound, which is bound back afterwards.
     fn get_image_data(&self) -> Option<Snapshot> {
-        if let Err(error) = self.validate_read_framebuffer() {
-            self.webgl_error(error);
-            return None;
-        }
+        // The canvas size, unless the drawing buffer is smaller, as when it is
+        // clamped to the maximum renderbuffer size.
+        let canvas_size = self.size();
+        let size = Size2D::new(
+            canvas_size.width.min(self.DrawingBufferWidth() as u32),
+            canvas_size.height.min(self.DrawingBufferHeight() as u32),
+        );
 
-        let mut size = self.size().cast();
-
-        let Some((fb_width, fb_height)) = self.get_current_framebuffer_size() else {
-            self.webgl_error(InvalidOperation);
-            return None;
+        // WebGL 1 has one binding; WebGL 2 reads through READ_FRAMEBUFFER.
+        let (target, bound) = match self.webgl_version() {
+            WebGLVersion::WebGL1 => (constants::FRAMEBUFFER, self.bound_draw_framebuffer.get()),
+            WebGLVersion::WebGL2 => (
+                WebGL2RenderingContextConstants::READ_FRAMEBUFFER,
+                self.bound_read_framebuffer.get(),
+            ),
         };
-
-        size.width = cmp::min(size.width, fb_width as u32);
-        size.height = cmp::min(size.height, fb_height as u32);
-
+        if bound.is_some() {
+            self.send_command(WebGLCommand::BindFramebuffer(
+                target,
+                WebGLFramebufferBindingRequest::Default,
+            ));
+        }
+        // A WebGL 2 page can set the default framebuffer's read buffer to NONE,
+        // which GL cannot read; read its color buffer for this read only.
+        let no_read_buffer = self.default_fb_readbuffer.get() == constants::NONE;
+        if no_read_buffer {
+            self.send_command(WebGLCommand::ReadBuffer(constants::BACK));
+        }
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.send_command(WebGLCommand::ReadPixels(
             Rect::from_size(size),
@@ -2255,7 +2450,17 @@ impl CanvasContext for WebGLRenderingContext {
             constants::UNSIGNED_BYTE,
             sender,
         ));
-        let (data, alpha_mode) = receiver.recv().unwrap();
+        if no_read_buffer {
+            self.send_command(WebGLCommand::ReadBuffer(constants::NONE));
+        }
+        if let Some(framebuffer) = bound {
+            self.send_command(WebGLCommand::BindFramebuffer(
+                target,
+                WebGLFramebufferBindingRequest::Explicit(framebuffer.id()),
+            ));
+        }
+        // The WebGL thread may be gone.
+        let (data, alpha_mode) = receiver.recv().ok()?;
         Some(Snapshot::from_vec(
             size.cast(),
             SnapshotPixelFormat::RGBA,
@@ -2454,6 +2659,12 @@ impl WebGLRenderingContextMethods<crate::script::DomTypeHolder> for WebGLRenderi
             },
             WEBGLDebugRendererInfoConstants::UNMASKED_VENDOR_WEBGL |
             WEBGLDebugRendererInfoConstants::UNMASKED_RENDERER_WEBGL => {
+                // The real GPU vendor and renderer are a strong fingerprint, so
+                // canvas fingerprinting protection reports the masked value.
+                if !fingerprint_protection(&self.global()).is_off() {
+                    "Mozilla/Servo".to_jsval(cx, retval);
+                    return;
+                }
                 let param = if parameter == WEBGLDebugRendererInfoConstants::UNMASKED_VENDOR_WEBGL {
                     ParameterString::UnmaskedVendor
                 } else {
@@ -3085,7 +3296,7 @@ impl WebGLRenderingContextMethods<crate::script::DomTypeHolder> for WebGLRenderi
             return self.webgl_error(InvalidOperation);
         }
 
-        let source_format = match self.bound_draw_framebuffer.get() {
+        let source_format = match self.read_framebuffer() {
             Some(fb) => fb.attachment_effective_format(fb.read_buffer()),
             None => {
                 let attrs = self.GetContextAttributes().unwrap();
@@ -3124,7 +3335,14 @@ impl WebGLRenderingContextMethods<crate::script::DomTypeHolder> for WebGLRenderi
 
         self.send_command(msg);
 
-        if let Some(framebuffer) = self.bound_draw_framebuffer.get() {
+        // The texture may be attached to either binding.
+        let draw_framebuffer = self.bound_draw_framebuffer.get();
+        if let Some(framebuffer) = &draw_framebuffer {
+            framebuffer.invalidate_texture(&texture);
+        }
+        if let Some(framebuffer) = self.bound_read_framebuffer.get() &&
+            draw_framebuffer.as_ref() != Some(&framebuffer)
+        {
             framebuffer.invalidate_texture(&texture);
         }
     }
@@ -4244,14 +4462,21 @@ impl WebGLRenderingContextMethods<crate::script::DomTypeHolder> for WebGLRenderi
             dest_offset += -x * bytes_per_pixel;
         }
         if y < 0 {
-            dest_offset += -y * row_len;
+            dest_offset += -y * dest_stride;
         }
 
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.send_command(WebGLCommand::ReadPixels(
             src_rect, format, pixel_type, sender,
         ));
-        let (src, _) = receiver.recv().unwrap();
+        let Ok((src, alpha_mode)) = receiver.recv() else {
+            return self.webgl_error(InvalidOperation);
+        };
+        let src = fingerprint_protection(&self.global()).protect_pixels(
+            &src,
+            self.read_pixels_layout(NoiseLayout::RGBA8, alpha_mode),
+            self.reads_opaque_pixels(alpha_mode),
+        );
 
         let src_row_len = src_rect.size.width as usize * bytes_per_pixel as usize;
         for i in 0..src_rect.size.height {

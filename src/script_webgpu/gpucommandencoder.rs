@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::collections::HashSet;
+
 use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::{JSContext, NoGC};
 use log::warn;
@@ -23,7 +25,7 @@ use crate::script_webgpu::dom::bindings::error::Fallible;
 use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
 use crate::script_webgpu::dom::bindings::str::USVString;
 use crate::script_webgpu::gpubuffer::GPUBuffer;
-use crate::script_webgpu::gpucommandbuffer::GPUCommandBuffer;
+use crate::script_webgpu::gpucommandbuffer::{BufferCopy, GPUCommandBuffer};
 use crate::script_webgpu::gpucomputepassencoder::GPUComputePassEncoder;
 use crate::script_webgpu::gpuconvert::{
     WebGPUConvert, WebGPUTryConvert, convert_load_op, convert_texture_for_wgpu_with_cx,
@@ -52,6 +54,14 @@ pub struct GPUCommandEncoder<D: DomTypes> {
     droppable: DroppableGPUCommandEncoder,
     label: DomRefCell<USVString>,
     device: Dom<D::GPUDevice>,
+    /// The source and destination of each `copyBufferToBuffer`, in order, for
+    /// canvas fingerprinting protection. Whether a destination may receive GPU
+    /// output depends on its source when the copy runs, which is when the
+    /// command buffer is submitted, not when the copy is encoded.
+    buffer_copies: DomRefCell<Vec<BufferCopy<D>>>,
+    /// The pairs of buffers in `buffer_copies`, to find one without a pass
+    /// over them.
+    buffer_copy_pairs: DomRefCell<HashSet<(usize, usize)>>,
 }
 
 impl Drop for DroppableGPUCommandEncoder {
@@ -78,6 +88,8 @@ impl<D: Equivalence> GPUCommandEncoder<D> {
             reflector_: Reflector::new(),
             label: DomRefCell::new(label),
             device: Dom::from_ref(device),
+            buffer_copies: Default::default(),
+            buffer_copy_pairs: Default::default(),
         }
     }
 
@@ -315,6 +327,19 @@ where
         destination_offset: GPUSize64,
         size: GPUSize64,
     ) {
+        // Each pair once, however many copies between them an encoder
+        // records, so that its list stays as short as its distinct pairs;
+        // the marks are spread over them until they settle, whatever the
+        // order the copies ran in.
+        if self
+            .buffer_copy_pairs
+            .borrow_mut()
+            .insert(BufferCopy::<D>::key(source, destination))
+        {
+            self.buffer_copies
+                .borrow_mut()
+                .push(BufferCopy::new(source, destination));
+        }
         self.send_command(CommandEncoderCommand::CopyBufferToBuffer {
             source: source.id().0,
             source_offset,
@@ -347,11 +372,14 @@ where
         destination: &GPUTexelCopyBufferInfo<D>,
         copy_size: GPUExtent3D,
     ) -> Fallible<()> {
-        self.send_command(CommandEncoderCommand::CopyTextureToBuffer {
+        let command = CommandEncoderCommand::CopyTextureToBuffer {
             source: source.try_convert()?,
             destination: destination.convert(),
             copy_size: (&copy_size).try_convert()?,
-        });
+        };
+        // Textures may hold rendered pixels.
+        destination.buffer.mark_may_hold_gpu_output();
+        self.send_command(command);
 
         Ok(())
     }
@@ -396,13 +424,18 @@ where
             .expect("Failed to send Finish");
 
         let buffer = WebGPUCommandBuffer(command_buffer_id);
-        GPUCommandBuffer::new(
+        let command_buffer = GPUCommandBuffer::new(
             cx,
             &*self.global_from_reflector(),
             self.droppable.channel.clone(),
             buffer,
             descriptor.parent.label.clone(),
-        )
+        );
+        // Move the copies straight from one traced cell to the other, with no
+        // allocation (and so no GC) while they are held anywhere else.
+        command_buffer.take_buffer_copies_from(&self.buffer_copies);
+        self.buffer_copy_pairs.borrow_mut().clear();
+        command_buffer
     }
 
     /// <https://gpuweb.github.io/gpuweb/#dom-gpudebugcommandsmixin-pushdebuggroup>

@@ -34,7 +34,7 @@ use app_units::Au;
 use bitflags::bitflags;
 pub use container_timing_record::ContainerTimingRecord;
 use crow_macros::MallocSizeOf;
-use euclid::{Point2D, Rect};
+use euclid::{Point2D, Rect, Size2D};
 pub use largest_contentful_paint_candidate::LCPCandidate;
 pub use layout_damage::LayoutDamage;
 pub use layout_dom::{
@@ -330,6 +330,10 @@ pub trait Layout {
 
     /// Requests a reflow.
     fn reflow(&mut self, reflow_request: ReflowRequest) -> Option<ReflowResult>;
+
+    /// Forgets nodes that left the document. Paint timing remembers the nodes it has
+    /// reported by address, and a new node can reuse the address of a freed one.
+    fn forget_removed_nodes(&mut self, nodes: Vec<OpaqueNode>);
 
     /// Do not request a reflow, but ensure that any previous reflow completes building a stacking
     /// context tree so that it is ready to query the final size of any elements in script.
@@ -790,6 +794,10 @@ pub struct ReflowRequest {
     /// Whether the document's browsing context is paint-timing eligible.
     /// <https://www.w3.org/TR/paint-timing/#paint-timing-eligible>
     pub paint_timing_eligible: bool,
+    /// The size of the top-level page's visual viewport, which Largest Contentful Paint
+    /// compares candidates with.
+    /// <https://www.w3.org/TR/largest-contentful-paint/#sec-effective-visual-size>
+    pub root_visual_viewport_size: Size2D<f32, CSSPixel>,
     /// The [`PaintTimingInfo`] for this reflow.
     /// <https://www.w3.org/TR/paint-timing/#paint-timing-info>
     pub paint_timing_info: PaintTimingInfo,
