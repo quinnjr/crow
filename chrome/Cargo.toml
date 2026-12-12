@@ -32,6 +32,7 @@ keyboard-types = { workspace = true }
 log = { workspace = true }
 rustls = { workspace = true, features = ["aws_lc_rs"] }
 url = { workspace = true }
+webbrowser = { workspace = true }
 winit = { workspace = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]

@@ -1,0 +1,50 @@
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# The Report button in crow-chrome (chrome/report.rs) opens this form and fills in
+# fields by their id. Keep this file's name and the ids in step with it.
+name: Broken web page
+description: Report a web page that doesn't work correctly in Crow
+title: "Broken page: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Remove anything private, such as account names or tokens, before you submit.
+  - type: input
+    id: url
+    attributes:
+      label: Page address
+      description: The Report button leaves out everything after `?` or `#`, because it can be private. Add it back if the problem needs it.
+      placeholder: https://example.com/
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: What you did, what you expected, and what happened instead. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: other-browsers
+    attributes:
+      label: Does it work in another browser?
+      placeholder: Works in Firefox 150
+  - type: input
+    id: version
+    attributes:
+      label: Crow version
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system and architecture.
+    validations:
+      required: true
