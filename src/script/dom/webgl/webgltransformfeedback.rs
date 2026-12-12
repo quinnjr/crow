@@ -153,9 +153,13 @@ impl WebGLTransformFeedback {
         cx: &mut JSContext,
         context: &WebGLRenderingContext,
     ) -> DomRoot<Self> {
-        let default = WebGLTransformFeedback::new_inherited(context, 0);
+        let default = reflect_dom_object(
+            cx,
+            Box::new(WebGLTransformFeedback::new_inherited(context, 0)),
+            &*context.global(),
+        );
         default.has_been_bound.set(true);
-        reflect_dom_object(cx, Box::new(default), &*context.global())
+        default
     }
 
     pub(crate) fn is_default(&self) -> bool {
