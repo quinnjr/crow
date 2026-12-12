@@ -6,10 +6,10 @@ use std::cell::Cell;
 use std::default::Default;
 
 use bitflags::bitflags;
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
 use keyboard_types::{Key, NamedKey};
+use satellite_macros::dom_struct;
 use smallvec::SmallVec;
 use stylo_atoms::Atom;
 

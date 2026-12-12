@@ -4,9 +4,9 @@
 
 use std::cell::{Cell, RefCell};
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
+use satellite_macros::dom_struct;
 
 use super::gamepadbutton::GamepadButton;
 use super::gamepadhapticactuator::GamepadHapticActuator;

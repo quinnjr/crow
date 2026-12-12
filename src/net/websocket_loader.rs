@@ -101,7 +101,7 @@ pub fn create_handshake_request(
         headers.insert("Sec-WebSocket-Protocol", HeaderValue::from_str(&protocols)?);
     }
 
-    // Crow: The URL's scheme is already http or https here, so it compares with the
+    // Satellite: The URL's scheme is already http or https here, so it compares with the
     // top-level site.
     if !should_block_third_party_cookies(request.client.as_ref(), &request.url) {
         let mut cookie_jar = http_state.cookie_jar.write();
@@ -143,7 +143,7 @@ fn process_ws_response(
         protocol_in_use = Some(protocol_name.to_string());
     }
 
-    // Crow: Don't store third-party cookies when they are blocked.
+    // Satellite: Don't store third-party cookies when they are blocked.
     if !block_cookies {
         let mut jar = http_state.cookie_jar.write();
         // TODO(eijebong): Replace thise once typed headers settled on a cookie impl

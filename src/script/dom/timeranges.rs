@@ -4,8 +4,8 @@
 
 use std::fmt;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TimeRangesBinding::TimeRangesMethods;
 use crate::script::dom::bindings::error::{Error, Fallible};

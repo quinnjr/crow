@@ -9,7 +9,7 @@
 # called `<name>_tests`.
 
 # shellcheck shell=bash
-CROW_SELF_CONTAINED_TESTS=()
+SATELLITE_SELF_CONTAINED_TESTS=()
 while IFS= read -r crate; do
-    CROW_SELF_CONTAINED_TESTS+=("$crate")
+    SATELLITE_SELF_CONTAINED_TESTS+=("$crate")
 done < <(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$(dirname "${BASH_SOURCE[0]}")/unit-test-crates.txt")

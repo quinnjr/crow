@@ -28,8 +28,8 @@
 //! ```
 //! #[derive(serde::Deserialize, serde::Serialize)]
 //! struct MyStruct {
-//!     #[serde(deserialize_with = "crow::hyper_serde::deserialize",
-//!             serialize_with = "crow::hyper_serde::serialize")]
+//!     #[serde(deserialize_with = "satellite::hyper_serde::deserialize",
+//!             serialize_with = "satellite::hyper_serde::serialize")]
 //!     headers: http::header::HeaderMap,
 //! }
 //! ```
@@ -39,7 +39,7 @@
 //! Use the `Ser` wrapper.
 //!
 //! ```
-//! use crow::hyper_serde::Ser;
+//! use satellite::hyper_serde::Ser;
 //! let headers = http::header::HeaderMap::new();
 //! serde_json::to_string(&Ser::new(&headers));
 //! ```
@@ -49,7 +49,7 @@
 //! Use the `De` wrapper.
 //!
 //! ```
-//! use crow::hyper_serde::De;
+//! use satellite::hyper_serde::De;
 //! use hyper::Method;
 //! serde_json::from_str::<De<Method>>("\"PUT\"").map(De::into_inner);
 //! ```
@@ -60,7 +60,7 @@
 //! convenience.
 //!
 //! ```
-//! use crow::hyper_serde::Serde;
+//! use satellite::hyper_serde::Serde;
 //! use cookie::Cookie;
 //! ipc_channel::ipc::channel::<Serde<Cookie>>();
 //! ```

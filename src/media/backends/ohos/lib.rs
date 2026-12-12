@@ -9,9 +9,9 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, Weak};
 use std::thread;
 
-use crow_macros::MallocSizeOf;
 use log::{debug, warn};
 use mime::Mime;
+use satellite_macros::MallocSizeOf;
 
 use crate::base::generic_channel::GenericCallback;
 use crate::media::player::StreamType;

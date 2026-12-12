@@ -11,13 +11,13 @@ use std::time::{Duration, Instant};
 use atomic_refcell::AtomicRefCell;
 use bytes::Bytes;
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use crow_macros::dom_struct;
 use headers::{ContentLength, ContentRange, HeaderMapExt, Range as RangeHeader};
 use html5ever::{LocalName, Prefix, local_name};
 use http::StatusCode;
 use http::header::HeaderMap;
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
+use satellite_macros::dom_struct;
 use stylo_atoms::Atom;
 use uuid::Uuid;
 

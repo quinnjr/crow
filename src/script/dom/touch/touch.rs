@@ -4,10 +4,10 @@
 
 use std::f64::consts::PI;
 
-use crow_macros::dom_struct;
 use euclid::Point2D;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::embedder_traits::MouseButton;
 use crate::script::dom::bindings::codegen::Bindings::TouchBinding::{TouchInit, TouchMethods};

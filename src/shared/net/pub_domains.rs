@@ -16,8 +16,8 @@
 use std::iter::FromIterator;
 use std::sync::LazyLock;
 
-use crow_macros::MallocSizeOf;
 use rustc_hash::FxHashSet;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::embedder_traits::resources::{self, Resource};

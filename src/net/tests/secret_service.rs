@@ -16,9 +16,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crow::net::cookie_jar_crypto::secret_service::{BUS_NAME, Store, wait};
-use crow::net::cookie_jar_crypto::*;
 use keyring_core::{CredentialStore, Entry, Error};
+use satellite::net::cookie_jar_crypto::secret_service::{BUS_NAME, Store, wait};
+use satellite::net::cookie_jar_crypto::*;
 use zbus::connection::Builder;
 use zbus::object_server::SignalEmitter;
 use zbus::{
@@ -333,7 +333,7 @@ macro_rules! fake_bus {
 fn set_get_update_delete() {
     let bus = fake_bus!(true, PromptMode::None);
     let store = bus.store();
-    let entry = Entry::new_in_store(&store, "org.crow.test", "/profile").unwrap();
+    let entry = Entry::new_in_store(&store, "org.satellite.test", "/profile").unwrap();
 
     assert!(matches!(entry.get_secret(), Err(Error::NoEntry)));
     entry.set_secret(b"first").unwrap();
@@ -342,7 +342,7 @@ fn set_get_update_delete() {
     assert_eq!(entry.get_secret().unwrap(), b"second");
     assert_eq!(bus.item_count(), 1, "set updates the existing item");
 
-    let other = Entry::new_in_store(&store, "org.crow.test", "/other").unwrap();
+    let other = Entry::new_in_store(&store, "org.satellite.test", "/other").unwrap();
     assert!(matches!(other.get_secret(), Err(Error::NoEntry)));
 
     entry.delete_credential().unwrap();
@@ -354,7 +354,7 @@ fn set_get_update_delete() {
 fn creates_default_collection_when_missing() {
     let bus = fake_bus!(false, PromptMode::None);
     let store = bus.store();
-    let entry = Entry::new_in_store(&store, "org.crow.test", "/profile").unwrap();
+    let entry = Entry::new_in_store(&store, "org.satellite.test", "/profile").unwrap();
     entry.set_secret(b"seed").unwrap();
     assert!(*bus.state.has_default.lock().unwrap());
     assert_eq!(entry.get_secret().unwrap(), b"seed");
@@ -364,9 +364,9 @@ fn creates_default_collection_when_missing() {
 fn several_matches_are_ambiguous() {
     let bus = fake_bus!(true, PromptMode::None);
     let attributes = HashMap::from([
-        ("service".to_owned(), "org.crow.test".to_owned()),
+        ("service".to_owned(), "org.satellite.test".to_owned()),
         ("username".to_owned(), "/profile".to_owned()),
-        ("application".to_owned(), "crow".to_owned()),
+        ("application".to_owned(), "satellite".to_owned()),
     ]);
     {
         let mut items = bus.state.items.lock().unwrap();
@@ -377,7 +377,7 @@ fn several_matches_are_ambiguous() {
         items.insert(format!("{COLLECTION}/b"), (attributes, b"b".to_vec()));
     }
     let store = bus.store();
-    let entry = Entry::new_in_store(&store, "org.crow.test", "/profile").unwrap();
+    let entry = Entry::new_in_store(&store, "org.satellite.test", "/profile").unwrap();
     match entry.get_secret() {
         Err(Error::Ambiguous(entries)) => assert_eq!(entries.len(), 2),
         other => panic!("expected Ambiguous, got {other:?}"),
@@ -388,7 +388,7 @@ fn several_matches_are_ambiguous() {
 fn accepted_prompt_unlocks() {
     let bus = fake_bus!(true, PromptMode::Accept);
     let store = bus.store();
-    let entry = Entry::new_in_store(&store, "org.crow.test", "/profile").unwrap();
+    let entry = Entry::new_in_store(&store, "org.satellite.test", "/profile").unwrap();
     entry.set_secret(b"seed").unwrap();
     assert_eq!(entry.get_secret().unwrap(), b"seed");
     assert!(bus.state.prompts_shown.load(Ordering::SeqCst) > 0);
@@ -398,7 +398,7 @@ fn accepted_prompt_unlocks() {
 fn dismissed_prompt_is_no_storage_access() {
     let bus = fake_bus!(true, PromptMode::Dismiss);
     let store = bus.store();
-    let entry = Entry::new_in_store(&store, "org.crow.test", "/profile").unwrap();
+    let entry = Entry::new_in_store(&store, "org.satellite.test", "/profile").unwrap();
     assert!(matches!(
         entry.set_secret(b"seed"),
         Err(Error::NoStorageAccess(_))
@@ -409,7 +409,7 @@ fn dismissed_prompt_is_no_storage_access() {
 fn unanswered_prompt_times_out() {
     let bus = fake_bus!(true, PromptMode::Ignore);
     let store = bus.store_with_prompt_timeout(Duration::from_millis(300));
-    let entry = Entry::new_in_store(&store, "org.crow.test", "/profile").unwrap();
+    let entry = Entry::new_in_store(&store, "org.satellite.test", "/profile").unwrap();
     let start = Instant::now();
     assert!(matches!(
         entry.set_secret(b"seed"),
@@ -429,7 +429,7 @@ fn cookie_jar_round_trip_through_secret_service() {
     let (attributes, seed) = items.values().next().unwrap();
     assert_eq!(attributes["service"], KEYRING_SERVICE);
     assert_eq!(attributes["username"], keyring_account(dir.path()));
-    assert_eq!(attributes["application"], "crow");
+    assert_eq!(attributes["application"], "satellite");
     assert_eq!(seed.len(), 64);
 
     let jar: Vec<u8> = read_jar(Some(&store), dir.path()).unwrap();

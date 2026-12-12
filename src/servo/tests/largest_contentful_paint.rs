@@ -13,10 +13,10 @@ use std::rc::Rc;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use crow::config::prefs::Preferences;
-use crow::{InputEvent, JSValue, MouseButton, MouseMoveEvent, WebView, WebViewBuilder};
 use dpi::PhysicalSize;
 use euclid::Point2D;
+use satellite::config::prefs::Preferences;
+use satellite::{InputEvent, JSValue, MouseButton, MouseMoveEvent, WebView, WebViewBuilder};
 use url::Url;
 use webrender_api::units::DevicePoint;
 

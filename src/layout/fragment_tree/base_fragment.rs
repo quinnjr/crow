@@ -7,9 +7,9 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use app_units::Au;
 use bitflags::bitflags;
-use crow_macros::MallocSizeOf;
 use num_derive::FromPrimitive;
 use num_traits::FromPrimitive;
+use satellite_macros::MallocSizeOf;
 use style::dom::OpaqueNode;
 use style::selector_parser::PseudoElement;
 use stylo_atoms::atom;

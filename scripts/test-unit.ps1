@@ -27,8 +27,8 @@ $selfContained = @(Get-Content (Join-Path $PSScriptRoot 'lib/unit-test-crates.tx
     Where-Object { $_ -notmatch '^\s*(#|$)' } | ForEach-Object { $_.Trim() })
 
 try {
-    ConvertFrom-CrowArgs $args $usage
-    Initialize-CrowEnv
+    ConvertFrom-SatelliteArgs $args $usage
+    Initialize-SatelliteEnv
 
     $mode = 'nextest'
     $nextestProfile = ''
@@ -38,25 +38,25 @@ try {
     $rest = @()
 
     $i = 0
-    while ($i -lt $CrowCargoArgs.Count) {
-        $arg = $CrowCargoArgs[$i]
+    while ($i -lt $SatelliteCargoArgs.Count) {
+        $arg = $SatelliteCargoArgs[$i]
         switch -CaseSensitive -Regex ($arg) {
             '^--doc$' { $mode = 'doc'; break }
             '^--bench$' { $mode = 'bench'; break }
             '^--nocapture$' { $nocapture = $true; break }
             '^--nextest-profile$' {
-                if ($i + 1 -ge $CrowCargoArgs.Count) { Stop-Crow '--nextest-profile needs a profile name' }
+                if ($i + 1 -ge $SatelliteCargoArgs.Count) { Stop-Satellite '--nextest-profile needs a profile name' }
                 $i++
-                $nextestProfile = $CrowCargoArgs[$i]
+                $nextestProfile = $SatelliteCargoArgs[$i]
                 break
             }
             '^--nextest-profile=' { $nextestProfile = $arg.Substring('--nextest-profile='.Length); break }
-            '^(-p|--package)$' { $i++; $requested += $CrowCargoArgs[$i]; break }
+            '^(-p|--package)$' { $i++; $requested += $SatelliteCargoArgs[$i]; break }
             '^--package=' { $requested += $arg.Substring('--package='.Length); break }
             '^--no-run$' { $noRun = $true; $rest += $arg; break }
             '^--$' {
-                $rest += @($CrowCargoArgs[$i..($CrowCargoArgs.Count - 1)])
-                $i = $CrowCargoArgs.Count
+                $rest += @($SatelliteCargoArgs[$i..($SatelliteCargoArgs.Count - 1)])
+                $i = $SatelliteCargoArgs.Count
                 break
             }
             default { $rest += $arg }
@@ -75,7 +75,7 @@ try {
             }
         }
     } else {
-        foreach ($directory in (Get-ChildItem -Directory -Path ([IO.Path]::Combine($CrowRoot, 'tests', 'unit')) | Sort-Object Name)) {
+        foreach ($directory in (Get-ChildItem -Directory -Path ([IO.Path]::Combine($SatelliteRoot, 'tests', 'unit')) | Sort-Object Name)) {
             $packages += @('-p', "$($directory.Name)_tests")
         }
         foreach ($crate in $selfContained) { $packages += @('-p', $crate) }
@@ -87,39 +87,39 @@ try {
             $arguments += @('nextest', 'run')
             # nextest's own --profile selects a nextest profile, so the cargo
             # profile has a different name there.
-            if ($CrowProfileName -eq 'release') {
+            if ($SatelliteProfileName -eq 'release') {
                 $arguments += '--release'
-            } elseif ($CrowProfileName -ne 'dev') {
-                $arguments += @('--cargo-profile', $CrowProfileName)
+            } elseif ($SatelliteProfileName -ne 'dev') {
+                $arguments += @('--cargo-profile', $SatelliteProfileName)
             }
             if ($nextestProfile) { $arguments += @('--profile', $nextestProfile) }
         }
-        'doc' { $arguments += @('test', '--doc') + $CrowProfileArgs }
-        'bench' { $arguments += @('bench') + $CrowProfileArgs }
+        'doc' { $arguments += @('test', '--doc') + $SatelliteProfileArgs }
+        'bench' { $arguments += @('bench') + $SatelliteProfileArgs }
     }
 
     $arguments += $packages
-    # Features can only be given for the `crow` crate, as crow/<feature>. When
+    # Features can only be given for the `satellite` crate, as satellite/<feature>. When
     # it is tested, it gets the engine features, as in a build. Otherwise only
     # the caller's features are passed on.
-    if ($requested.Count -eq 0 -or $requested -contains 'crow') {
-        $arguments += @('--features', (($CrowEngineFeatures | ForEach-Object { "crow/$_" }) -join ' '))
-    } elseif ($CrowExtraFeatures.Count -gt 0) {
-        $arguments += @('--features', ($CrowExtraFeatures -join ' '))
+    if ($requested.Count -eq 0 -or $requested -contains 'satellite') {
+        $arguments += @('--features', (($SatelliteEngineFeatures | ForEach-Object { "satellite/$_" }) -join ' '))
+    } elseif ($SatelliteExtraFeatures.Count -gt 0) {
+        $arguments += @('--features', ($SatelliteExtraFeatures -join ' '))
     }
     if (-not $noRun) { $arguments += '--no-fail-fast' }
     if ($nocapture -and $mode -eq 'nextest') { $arguments += '--nocapture' }
     $arguments += $rest
     if ($nocapture -and $mode -ne 'nextest') { $arguments += @('--', '--nocapture') }
 
-    Push-Location $CrowRoot
+    Push-Location $SatelliteRoot
     try {
-        Invoke-CrowCommand 'cargo' $arguments
+        Invoke-SatelliteCommand 'cargo' $arguments
         $status = $LASTEXITCODE
     } finally {
         Pop-Location
     }
 } finally {
-    Restore-CrowEnv
+    Restore-SatelliteEnv
 }
 exit $status

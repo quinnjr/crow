@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::dom_struct;
 use euclid::Box2D;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use time::Duration;
 use webrender_api::units::LayoutPixel;
 

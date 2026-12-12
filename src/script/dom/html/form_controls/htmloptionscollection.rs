@@ -4,9 +4,9 @@
 
 use std::cmp::Ordering;
 
-use crow_macros::dom_struct;
 use html5ever::{QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLCollectionBinding::HTMLCollectionMethods;

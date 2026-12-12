@@ -21,25 +21,25 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     exit 0
 fi
 
-cd "$CROW_ROOT" || exit 1
+cd "$SATELLITE_ROOT" || exit 1
 
 rustfmt_result="ok"
 taplo_result="ok"
 clippy_result="ok"
 
 echo "==> rustfmt" >&2
-crow_run cargo fmt -- "${CROW_RUSTFMT_ARGS[@]}" --check || rustfmt_result="FAILED"
+satellite_run cargo fmt -- "${SATELLITE_RUSTFMT_ARGS[@]}" --check || rustfmt_result="FAILED"
 
 echo "==> taplo" >&2
-if command -v taplo >/dev/null 2>&1 || [[ "${CROW_DRY_RUN:-0}" == "1" ]]; then
-    RUST_LOG=error crow_run taplo fmt --check "${CROW_TOML_GLOBS[@]}" || taplo_result="FAILED"
+if command -v taplo >/dev/null 2>&1 || [[ "${SATELLITE_DRY_RUN:-0}" == "1" ]]; then
+    RUST_LOG=error satellite_run taplo fmt --check "${SATELLITE_TOML_GLOBS[@]}" || taplo_result="FAILED"
 else
     echo "taplo not found. Run scripts/bootstrap.sh" >&2
     taplo_result="FAILED"
 fi
 
 echo "==> clippy" >&2
-"$CROW_ROOT/scripts/clippy.sh" "$@" || clippy_result="FAILED"
+"$SATELLITE_ROOT/scripts/clippy.sh" "$@" || clippy_result="FAILED"
 
 {
     echo

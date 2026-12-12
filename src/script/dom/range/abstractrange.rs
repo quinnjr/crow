@@ -5,8 +5,8 @@
 use std::cell::Cell;
 use std::cmp::{Ord, Ordering, PartialEq};
 
-use crow_macros::{DenyPublicFields, dom_struct};
 use js::context::NoGC;
+use satellite_macros::{DenyPublicFields, dom_struct};
 
 use crate::base::text::Utf16CodeUnits;
 use crate::script::dom::bindings::codegen::Bindings::AbstractRangeBinding::AbstractRangeMethods;

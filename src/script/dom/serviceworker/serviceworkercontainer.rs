@@ -5,10 +5,10 @@
 use std::collections::VecDeque;
 use std::default::Default;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::GenericCallback;
 use crate::constellation_traits::{

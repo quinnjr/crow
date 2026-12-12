@@ -4,7 +4,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Installs what is needed to build, lint and test Crow on Windows: the system
+# Installs what is needed to build, lint and test Satellite on Windows: the system
 # packages, GStreamer, the Rust toolchain, and the cargo tools the
 # other scripts use. The PowerShell version of bootstrap.sh, which handles
 # Linux and macOS.
@@ -36,7 +36,7 @@ foreach ($arg in $args) {
 Usage: scripts\bootstrap.ps1 [options]
 
 Install the system packages, GStreamer, the Rust toolchain and the
-cargo tools that are needed to build, lint and test Crow on Windows. On Linux
+cargo tools that are needed to build, lint and test Satellite on Windows. On Linux
 and macOS, use scripts/bootstrap.sh.
 
 Options:
@@ -46,36 +46,36 @@ Options:
       --skip-nextest Don't install cargo-nextest
   -h, --help         Show this help
 
-Set CROW_DRY_RUN=1 to print the commands instead of running them.
+Set SATELLITE_DRY_RUN=1 to print the commands instead of running them.
 '@
             exit 0
         }
-        default { Stop-Crow "unknown option: $arg" }
+        default { Stop-Satellite "unknown option: $arg" }
     }
 }
 
-# Confirm-Crow asks before changing the system, unless --yes was given.
-function Confirm-Crow([string]$What) {
+# Confirm-Satellite asks before changing the system, unless --yes was given.
+function Confirm-Satellite([string]$What) {
     if ($assumeYes) { return }
     if ([Console]::IsInputRedirected -or -not [Environment]::UserInteractive) {
-        Stop-Crow ('refusing to install system packages without asking. ' +
+        Stop-Satellite ('refusing to install system packages without asking. ' +
             'Pass --yes to install them, or --skip-platform to skip them.')
     }
     $answer = Read-Host "About to $What. Proceed? [y/N]"
-    if ($answer -ne 'y' -and $answer -ne 'Y') { Stop-Crow 'stopped; no system packages were installed.' }
+    if ($answer -ne 'y' -and $answer -ne 'Y') { Stop-Satellite 'stopped; no system packages were installed.' }
 }
 
-# Get-CrowDownload URL DESTINATION downloads a file.
-function Get-CrowDownload([string]$Url, [string]$Destination) {
-    Invoke-CrowStep "download $Url -> $Destination" {
+# Get-SatelliteDownload URL DESTINATION downloads a file.
+function Get-SatelliteDownload([string]$Url, [string]$Destination) {
+    Invoke-SatelliteStep "download $Url -> $Destination" {
         $ProgressPreference = 'SilentlyContinue'
         Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $Destination
     }
 }
 
 function Install-WingetPackages {
-    if (-not (Test-CrowCommand 'winget')) {
-        Stop-Crow ('winget not found. Install App Installer from the Microsoft Store, ' +
+    if (-not (Test-SatelliteCommand 'winget')) {
+        Stop-Satellite ('winget not found. Install App Installer from the Microsoft Store, ' +
             'or install CMake, LLVM, Ninja and the WiX Toolset yourself.')
     }
     # Tools like LLVM and CMake may already be installed by the user, so they
@@ -84,7 +84,7 @@ function Install-WingetPackages {
     if ($assumeYes) {
         $arguments += @('--disable-interactivity', '--accept-package-agreements', '--accept-source-agreements')
     }
-    Invoke-CrowCommand 'winget' $arguments
+    Invoke-SatelliteCommand 'winget' $arguments
     # winget returns an error when every package is already installed, so
     # the result is not checked. A missing tool shows up in the build.
 }
@@ -97,8 +97,8 @@ function Add-LlvmToPath {
     $llvmBin = [IO.Path]::Combine($programFiles, 'LLVM', 'bin')
     $userPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
     if (-not $userPath) { $userPath = '' }
-    if ((Test-CrowDryRun) -or ((Test-Path $llvmBin) -and -not ($userPath.Split(';') -contains $llvmBin))) {
-        Invoke-CrowStep "add $llvmBin to the user's PATH" {
+    if ((Test-SatelliteDryRun) -or ((Test-Path $llvmBin) -and -not ($userPath.Split(';') -contains $llvmBin))) {
+        Invoke-SatelliteStep "add $llvmBin to the user's PATH" {
             [Environment]::SetEnvironmentVariable('PATH', ($userPath.TrimEnd(';') + ';' + $llvmBin), 'User')
             $env:PATH = $env:PATH + ';' + $llvmBin
         }
@@ -108,32 +108,32 @@ function Add-LlvmToPath {
 # Installs GStreamer's libraries and development files into
 # <target>\dependencies, where the other scripts look for it first.
 function Install-GStreamer {
-    $root = Get-CrowWindowsGStreamerRoot
-    if ($root -and (Test-Path ([IO.Path]::Combine($root, 'lib', 'pkgconfig', 'gobject-2.0.pc'))) -and -not (Test-CrowDryRun)) {
+    $root = Get-SatelliteWindowsGStreamerRoot
+    if ($root -and (Test-Path ([IO.Path]::Combine($root, 'lib', 'pkgconfig', 'gobject-2.0.pc'))) -and -not (Test-SatelliteDryRun)) {
         return
     }
-    if ((Get-CrowGStreamerArch) -ne 'X86_64') {
-        Write-CrowMessage ('warning: GStreamer can only be installed automatically on x86-64. ' +
+    if ((Get-SatelliteGStreamerArch) -ne 'X86_64') {
+        Write-SatelliteMessage ('warning: GStreamer can only be installed automatically on x86-64. ' +
             'Install it yourself, or build with --no-media.')
         return
     }
 
-    $dependencies = Join-Path (Get-CrowTargetDir) 'dependencies'
+    $dependencies = Join-Path (Get-SatelliteTargetDir) 'dependencies'
     $temp = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
-    Invoke-CrowStep "create $dependencies and $temp" {
+    Invoke-SatelliteStep "create $dependencies and $temp" {
         New-Item -ItemType Directory -Force -Path $dependencies | Out-Null
         New-Item -ItemType Directory -Force -Path $temp | Out-Null
     }
     try {
         foreach ($package in @("gstreamer-1.0-msvc-x86_64-$GStreamerVersion.msi", "gstreamer-1.0-devel-msvc-x86_64-$GStreamerVersion.msi")) {
             $msi = Join-Path $temp $package
-            Get-CrowDownload "$DepsUrl/$package" $msi
+            Get-SatelliteDownload "$DepsUrl/$package" $msi
             # An administrative install unpacks the package into TARGETDIR. It
             # needs elevation, so Windows asks for permission.
-            Invoke-CrowStep "msiexec /a $msi TARGETDIR=$dependencies /qn (elevated)" {
+            Invoke-SatelliteStep "msiexec /a $msi TARGETDIR=$dependencies /qn (elevated)" {
                 $process = Start-Process -FilePath 'msiexec.exe' -Verb RunAs -Wait -PassThru `
                     -ArgumentList @('/a', "`"$msi`"", "TARGETDIR=`"$dependencies`"", '/qn')
-                if ($process.ExitCode -ne 0) { Stop-Crow "installing $package failed with exit code $($process.ExitCode)" }
+                if ($process.ExitCode -ne 0) { Stop-Satellite "installing $package failed with exit code $($process.ExitCode)" }
             }
         }
     } finally {
@@ -142,35 +142,35 @@ function Install-GStreamer {
 }
 
 function Install-PlatformPackages {
-    if ((Get-CrowPlatform) -ne 'windows') {
-        Stop-Crow ('bootstrap.ps1 installs system packages on Windows only. ' +
+    if ((Get-SatellitePlatform) -ne 'windows') {
+        Stop-Satellite ('bootstrap.ps1 installs system packages on Windows only. ' +
             'On Linux and macOS, run scripts/bootstrap.sh, or pass --skip-platform.')
     }
-    Confirm-Crow 'install CMake, LLVM, Ninja and the WiX Toolset with winget, and GStreamer'
+    Confirm-Satellite 'install CMake, LLVM, Ninja and the WiX Toolset with winget, and GStreamer'
     Install-WingetPackages
     Add-LlvmToPath
     Install-GStreamer
 }
 
 function Install-RustToolchain {
-    if (-not (Test-CrowCommand 'rustup')) {
-        Write-CrowMessage 'warning: rustup not found. Make sure the toolchain in rust-toolchain.toml is installed.'
+    if (-not (Test-SatelliteCommand 'rustup')) {
+        Write-SatelliteMessage 'warning: rustup not found. Make sure the toolchain in rust-toolchain.toml is installed.'
         return
     }
-    Push-Location $CrowRoot
+    Push-Location $SatelliteRoot
     try {
         # Newer versions of rustup don't install the toolchain on their own.
         $installed = $false
-        if (-not (Test-CrowDryRun)) {
-            # See Invoke-CrowCommand: stderr must not end the script.
+        if (-not (Test-SatelliteDryRun)) {
+            # See Invoke-SatelliteCommand: stderr must not end the script.
             $ErrorActionPreference = 'Continue'
             & rustup show active-toolchain *> $null
             $ErrorActionPreference = 'Stop'
             $installed = ($LASTEXITCODE -eq 0)
         }
         if (-not $installed) {
-            Invoke-CrowCommand 'rustup' @('toolchain', 'install')
-            if ($LASTEXITCODE -ne 0) { Stop-Crow 'installing the Rust toolchain failed.' }
+            Invoke-SatelliteCommand 'rustup' @('toolchain', 'install')
+            if ($LASTEXITCODE -ne 0) { Stop-Satellite 'installing the Rust toolchain failed.' }
         }
     } finally {
         Pop-Location
@@ -178,37 +178,37 @@ function Install-RustToolchain {
 }
 
 function Install-CargoBinstall {
-    if (-not (Test-CrowCommand 'cargo-binstall')) {
-        Invoke-CrowCommand 'cargo' @('install', '--locked', "cargo-binstall@$CargoBinstallVersion")
-        if ($LASTEXITCODE -ne 0) { Stop-Crow 'installing cargo-binstall failed.' }
+    if (-not (Test-SatelliteCommand 'cargo-binstall')) {
+        Invoke-SatelliteCommand 'cargo' @('install', '--locked', "cargo-binstall@$CargoBinstallVersion")
+        if ($LASTEXITCODE -ne 0) { Stop-Satellite 'installing cargo-binstall failed.' }
     }
 }
 
 function Install-CargoTools {
-    if (-not (Test-CrowCommand 'cargo') -and -not (Test-CrowDryRun)) {
-        Stop-Crow 'cargo not found. Install Rust with rustup: https://rustup.rs'
+    if (-not (Test-SatelliteCommand 'cargo') -and -not (Test-SatelliteDryRun)) {
+        Stop-Satellite 'cargo not found. Install Rust with rustup: https://rustup.rs'
     }
-    if (-not $skipNextest -and -not (Test-CrowCommand 'cargo-nextest')) {
+    if (-not $skipNextest -and -not (Test-SatelliteCommand 'cargo-nextest')) {
         Install-CargoBinstall
-        Invoke-CrowCommand 'cargo' @('binstall', '--no-confirm', "cargo-nextest@$CargoNextestVersion")
-        if ($LASTEXITCODE -ne 0) { Stop-Crow 'installing cargo-nextest failed.' }
+        Invoke-SatelliteCommand 'cargo' @('binstall', '--no-confirm', "cargo-nextest@$CargoNextestVersion")
+        if ($LASTEXITCODE -ne 0) { Stop-Satellite 'installing cargo-nextest failed.' }
     }
     if (-not $skipLints) {
-        if (-not (Test-CrowCommand 'taplo')) {
+        if (-not (Test-SatelliteCommand 'taplo')) {
             Install-CargoBinstall
-            Invoke-CrowCommand 'cargo' @('binstall', '--no-confirm', 'taplo-cli')
-            if ($LASTEXITCODE -ne 0) { Stop-Crow 'installing taplo failed.' }
+            Invoke-SatelliteCommand 'cargo' @('binstall', '--no-confirm', 'taplo-cli')
+            if ($LASTEXITCODE -ne 0) { Stop-Satellite 'installing taplo failed.' }
         }
         # crown is always reinstalled, because it has to match the toolchain.
         # Installing from the repository root builds it with the pinned
         # toolchain, which has rustc-dev.
-        Push-Location $CrowRoot
+        Push-Location $SatelliteRoot
         try {
-            Invoke-CrowCommand 'cargo' @('install', '--path', [IO.Path]::Combine($CrowRoot, 'support', 'crown'))
+            Invoke-SatelliteCommand 'cargo' @('install', '--path', [IO.Path]::Combine($SatelliteRoot, 'support', 'crown'))
         } finally {
             Pop-Location
         }
-        if ($LASTEXITCODE -ne 0) { Stop-Crow 'installing crown failed.' }
+        if ($LASTEXITCODE -ne 0) { Stop-Satellite 'installing crown failed.' }
     }
 }
 
@@ -218,20 +218,20 @@ function Test-Python {
     $candidates = @('python3', 'python')
     if ($env:PYTHON3) { $candidates = @($env:PYTHON3) }
     foreach ($python in $candidates) {
-        if (Test-CrowPython $python) { return }
+        if (Test-SatellitePython $python) { return }
     }
     foreach ($python in $candidates) {
-        if (-not (Test-CrowCommand $python)) { continue }
+        if (-not (Test-SatelliteCommand $python)) { continue }
         $ErrorActionPreference = 'Continue'
         $version = (& $python --version 2>&1 | Out-String).Trim()
         $ran = ($LASTEXITCODE -eq 0)
         $ErrorActionPreference = 'Stop'
         if ($ran -and $version) {
-            Stop-Crow ("$python is $version, which is too old for the build. " +
+            Stop-Satellite ("$python is $version, which is too old for the build. " +
                 'Install Python 3.10 or newer, or set PYTHON3.')
         }
     }
-    Stop-Crow ('Python is required at build time by the WebIDL bindings generator and Stylo. ' +
+    Stop-Satellite ('Python is required at build time by the WebIDL bindings generator and Stylo. ' +
         'Install Python 3.10 or newer, or set PYTHON3.')
 }
 
@@ -241,5 +241,5 @@ Test-Python
 Install-RustToolchain
 Install-CargoTools
 
-Write-CrowMessage 'Bootstrap finished.'
+Write-SatelliteMessage 'Bootstrap finished.'
 exit 0

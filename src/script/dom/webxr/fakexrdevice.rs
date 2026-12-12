@@ -4,10 +4,10 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use euclid::{Point2D, Point3D, Rect, RigidTransform3D, Rotation3D, Size2D, Transform3D, Vector3D};
 use js::context::JSContext;
 use js::realm::CurrentRealm;
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::GenericSender;
 use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;

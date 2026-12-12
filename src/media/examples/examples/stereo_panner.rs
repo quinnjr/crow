@@ -5,12 +5,12 @@
 use std::sync::Arc;
 use std::{thread, time};
 
-use crow::media::audio::audio_node::{
+use satellite::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use crow::media::audio::param::{ParamType, RampKind, UserAutomationEvent};
-use crow::media::audio::stereo_panner::StereoPannerOptions;
-use crow::media::{ClientContextId, ServoMedia};
+use satellite::media::audio::param::{ParamType, RampKind, UserAutomationEvent};
+use satellite::media::audio::stereo_panner::StereoPannerOptions;
+use satellite::media::{ClientContextId, ServoMedia};
 
 fn run_example(servo_media: Arc<ServoMedia>) {
     let context = servo_media
@@ -60,7 +60,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<crow::media_auto::Backend>();
+    ServoMedia::init::<satellite::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

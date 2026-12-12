@@ -9,13 +9,13 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use crow::background_hang_monitor::HangMonitorRegister;
-use crow::background_hang_monitor_api::{
+use satellite::background_hang_monitor::HangMonitorRegister;
+use satellite::background_hang_monitor_api::{
     BackgroundHangMonitorControlMsg, BackgroundHangMonitorExitSignal, HangAlert, HangAnnotation,
     MonitoredComponentId, MonitoredComponentType, ScriptHangAnnotation,
 };
-use crow::base::generic_channel;
-use crow::base::id::TEST_SCRIPT_EVENT_LOOP_ID;
+use satellite::base::generic_channel;
+use satellite::base::id::TEST_SCRIPT_EVENT_LOOP_ID;
 
 static SERIAL: Mutex<()> = Mutex::new(());
 

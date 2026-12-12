@@ -13,7 +13,7 @@
 # The libFuzzer flags every target gets. A test input that runs for more than
 # 10 seconds or takes more than 4 GiB is reported as a bug: web content must
 # not be able to hang the engine or exhaust its memory.
-$CrowFuzzDefaultFlags = @(
+$SatelliteFuzzDefaultFlags = @(
     '-timeout=10'
     '-rss_limit_mb=4096'
     '-malloc_limit_mb=4096'
@@ -41,19 +41,19 @@ Options:
   -h, --help                Show this help
 
 Flags after -- go to libFuzzer, after the defaults, so they win. The defaults
-are $($CrowFuzzDefaultFlags -join ' '),
+are $($SatelliteFuzzDefaultFlags -join ' '),
 then the target's dictionary in fuzz\dictionaries and its flags in fuzz\options.
 
 New inputs go to fuzz\corpus\TARGET, and crashes to fuzz\artifacts\TARGET. The
 seeds in fuzz\seeds\TARGET are read but never changed.
 
-cargo-fuzz needs a nightly toolchain: set CROW_FUZZ_TOOLCHAIN to use another
+cargo-fuzz needs a nightly toolchain: set SATELLITE_FUZZ_TOOLCHAIN to use another
 one than ``nightly``. Install it with ``cargo +nightly install cargo-fuzz``. Set
-CROW_DRY_RUN=1 to print the commands instead of running them.
+SATELLITE_DRY_RUN=1 to print the commands instead of running them.
 "@
 
-$FuzzDir = Join-Path $CrowRoot 'fuzz'
-$Toolchain = if ($env:CROW_FUZZ_TOOLCHAIN) { $env:CROW_FUZZ_TOOLCHAIN } else { 'nightly' }
+$FuzzDir = Join-Path $SatelliteRoot 'fuzz'
+$Toolchain = if ($env:SATELLITE_FUZZ_TOOLCHAIN) { $env:SATELLITE_FUZZ_TOOLCHAIN } else { 'nightly' }
 $SmokeSeconds = 60
 
 $command = ''
@@ -77,7 +77,7 @@ function Get-FuzzTarget {
 
 function Assert-FuzzTarget([string]$Target) {
     if (-not (Test-Path -PathType Leaf -Path ([IO.Path]::Combine($FuzzDir, 'fuzz_targets', "$Target.rs")))) {
-        Stop-Crow "no fuzz target named ``$Target``. Run ``scripts\fuzz.ps1 list`` to see them."
+        Stop-Satellite "no fuzz target named ``$Target``. Run ``scripts\fuzz.ps1 list`` to see them."
     }
 }
 
@@ -85,7 +85,7 @@ function Assert-FuzzTarget([string]$Target) {
 # its dictionary, the flags in its options file, the time limit, and last the
 # flags given after --.
 function Get-FuzzFlag([string]$Target) {
-    $flags = @($CrowFuzzDefaultFlags)
+    $flags = @($SatelliteFuzzDefaultFlags)
     $dictionary = [IO.Path]::Combine($FuzzDir, 'dictionaries', "$Target.dict")
     if (Test-Path -PathType Leaf -Path $dictionary) { $flags += "-dict=$dictionary" }
     $options = [IO.Path]::Combine($FuzzDir, 'options', "$Target.options")
@@ -118,21 +118,21 @@ function Invoke-CargoFuzz([string]$Subcommand, [string[]]$Arguments = @()) {
     # cargo-fuzz builds with optimizations either way. --release is how it is
     # told to leave out the debug assertions and overflow checks.
     if ($debugAssertions) { $cargoArgs += '--debug-assertions' } else { $cargoArgs += '--release' }
-    Invoke-CrowCommand 'cargo' (@($cargoArgs) + @($Arguments))
+    Invoke-SatelliteCommand 'cargo' (@($cargoArgs) + @($Arguments))
 }
 
 # Invoke-Fuzz TARGET runs libFuzzer on TARGET with its corpus, seeds and flags.
 function Invoke-Fuzz([string]$Target) {
     $dirs = @(Get-CorpusDir $Target)
     $flags = @(Get-FuzzFlag $Target)
-    if (-not (Test-CrowDryRun)) { New-Item -ItemType Directory -Force -Path $dirs[0] | Out-Null }
+    if (-not (Test-SatelliteDryRun)) { New-Item -ItemType Directory -Force -Path $dirs[0] | Out-Null }
     Invoke-CargoFuzz 'run' (@($jobsArgs) + @($Target) + $dirs + @('--') + $flags)
 }
 
 # Assert-ArgCount COUNT WHAT stops unless exactly COUNT arguments follow the
 # command, and checks that the first one names a target.
 function Assert-ArgCount([int]$Count, [string]$What) {
-    if ($positional.Count -ne $Count) { Stop-Crow "$command needs $What. Run ``scripts\fuzz.ps1 --help``." }
+    if ($positional.Count -ne $Count) { Stop-Satellite "$command needs $What. Run ``scripts\fuzz.ps1 --help``." }
     Assert-FuzzTarget $positional[0]
 }
 
@@ -146,21 +146,21 @@ while ($i -lt $arguments.Count) {
             exit 0
         }
         '^--time$' {
-            if ($i + 1 -ge $arguments.Count) { Stop-Crow '--time needs a number of seconds' }
+            if ($i + 1 -ge $arguments.Count) { Stop-Satellite '--time needs a number of seconds' }
             $i++
             $time = [string]$arguments[$i]
             break
         }
         '^--time=' { $time = $arg.Substring('--time='.Length); break }
         '^(-j|--jobs)$' {
-            if ($i + 1 -ge $arguments.Count) { Stop-Crow "$arg needs a number of processes" }
+            if ($i + 1 -ge $arguments.Count) { Stop-Satellite "$arg needs a number of processes" }
             $i++
             $jobsArgs = @('--jobs', [string]$arguments[$i])
             break
         }
         '^--jobs=' { $jobsArgs = @('--jobs', $arg.Substring('--jobs='.Length)); break }
         '^(-s|--sanitizer)$' {
-            if ($i + 1 -ge $arguments.Count) { Stop-Crow "$arg needs a sanitizer name" }
+            if ($i + 1 -ge $arguments.Count) { Stop-Satellite "$arg needs a sanitizer name" }
             $i++
             $sanitizer = [string]$arguments[$i]
             break
@@ -174,7 +174,7 @@ while ($i -lt $arguments.Count) {
             $i = $arguments.Count
             break
         }
-        '^-' { Stop-Crow "unknown option ``$arg``. Pass libFuzzer flags after --." }
+        '^-' { Stop-Satellite "unknown option ``$arg``. Pass libFuzzer flags after --." }
         default {
             if ($command -eq '') { $command = $arg } else { $positional += $arg }
         }
@@ -183,19 +183,19 @@ while ($i -lt $arguments.Count) {
 }
 
 if ($time -ne '' -and $time -notmatch '^[0-9]+$') {
-    Stop-Crow "--time needs a whole number of seconds, not ``$time``"
+    Stop-Satellite "--time needs a whole number of seconds, not ``$time``"
 }
 if (@('address', 'leak', 'memory', 'thread', 'none') -notcontains $sanitizer) {
-    Stop-Crow "unknown sanitizer ``$sanitizer``: use address, leak, memory, thread or none"
+    Stop-Satellite "unknown sanitizer ``$sanitizer``: use address, leak, memory, thread or none"
 }
-if (@('list', '') -notcontains $command -and -not (Test-CrowDryRun) -and -not (Test-CrowCommand 'cargo-fuzz')) {
-    Stop-Crow "cargo-fuzz not found. Install it with ``cargo +$Toolchain install cargo-fuzz --locked``."
+if (@('list', '') -notcontains $command -and -not (Test-SatelliteDryRun) -and -not (Test-SatelliteCommand 'cargo-fuzz')) {
+    Stop-Satellite "cargo-fuzz not found. Install it with ``cargo +$Toolchain install cargo-fuzz --locked``."
 }
 
 $status = 0
 try {
     # Leak reports go through the same suppressions as for the unit tests.
-    Initialize-CrowEnv
+    Initialize-SatelliteEnv
 
     switch -CaseSensitive ($command) {
         'list' {
@@ -221,12 +221,12 @@ try {
             if ($time -eq '') { $time = [string]$SmokeSeconds }
             $failed = @()
             foreach ($target in (Get-FuzzTarget)) {
-                Write-CrowMessage "=== $target, for $time seconds"
+                Write-SatelliteMessage "=== $target, for $time seconds"
                 Invoke-Fuzz $target
                 if ($LASTEXITCODE -ne 0) { $failed += $target }
             }
             if ($failed.Count -gt 0) {
-                Stop-Crow "fuzzing found a problem in: $($failed -join ' '). The inputs are in fuzz\artifacts."
+                Stop-Satellite "fuzzing found a problem in: $($failed -join ' '). The inputs are in fuzz\artifacts."
             }
         }
         'cmin' {
@@ -251,14 +251,14 @@ try {
             $status = $LASTEXITCODE
         }
         '' {
-            Write-CrowMessage $usage
+            Write-SatelliteMessage $usage
             $status = 1
         }
         default {
-            Stop-Crow "unknown command ``$command``. Run ``scripts\fuzz.ps1 --help``."
+            Stop-Satellite "unknown command ``$command``. Run ``scripts\fuzz.ps1 --help``."
         }
     }
 } finally {
-    Restore-CrowEnv
+    Restore-SatelliteEnv
 }
 exit $status

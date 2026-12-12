@@ -4,13 +4,13 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use cssparser::{Parser, UnicodeRange};
 use js::context::JSContext;
 use js::gc::Handle;
 use js::jsapi::Value;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use servo_arc::Arc as ServoArc;
 use style::font_face::FamilyName;
 use style::properties::shorthands::font;

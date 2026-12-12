@@ -6,10 +6,10 @@ use std::rc::Rc;
 use std::str::FromStr;
 
 use content_security_policy::{Policy, PolicyDisposition, PolicySource};
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::str::HTML_SPACE_CHARACTERS;
 
 use crate::config::pref;

@@ -129,7 +129,7 @@ impl<T: Serialize + for<'de> Deserialize<'de>> GenericReceiverSet<T> {
     /// # Examples
     ///
     /// ```no_run
-    ///  use crow::base::generic_channel::{self, GenericReceiverSet};
+    ///  use satellite::base::generic_channel::{self, GenericReceiverSet};
     ///
     ///  let (_, receiver_one) = generic_channel::channel::<()>().unwrap();
     ///  let (_, receiver_two) = generic_channel::channel::<()>().unwrap();

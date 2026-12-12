@@ -6,11 +6,11 @@ use std::f32::consts::PI as PI_32;
 use std::f64::consts::PI;
 use std::iter::zip;
 
-use crow_macros::MallocSizeOf;
 use log::error;
 use num_complex::Complex32;
 use num_traits::Zero;
 use realfft::RealFftPlanner;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_audio::oscillator_node::OscillatorType;
 

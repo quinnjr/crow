@@ -7,7 +7,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::Builder;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_audio::AudioBackend;
 use crate::media_audio::audio_node::{AudioNodeInit, AudioNodeMessage, ChannelInfo};

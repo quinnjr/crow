@@ -6,7 +6,6 @@ use std::cell::Cell;
 use std::ptr::{self, NonNull};
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::JSObject;
@@ -14,6 +13,7 @@ use js::jsval::UndefinedValue;
 use js::realm::AutoRealm;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{ArrayBuffer, ArrayBufferU8, ArrayBufferView};
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::{LazyCallback, lazy_callback};
 use crate::constellation_traits::BlobImpl;

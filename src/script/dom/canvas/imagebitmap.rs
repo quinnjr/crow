@@ -4,11 +4,11 @@
 
 use std::cell::{Cell, Ref};
 
-use crow_macros::dom_struct;
 use euclid::default::{Point2D, Rect, Size2D};
 use js::context::{JSContext, NoGC};
 use js::realm::CurrentRealm;
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 
 use crate::base::id::{ImageBitmapId, ImageBitmapIndex};
 use crate::constellation_traits::SerializableImageBitmap;

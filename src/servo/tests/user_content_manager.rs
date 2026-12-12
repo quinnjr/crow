@@ -12,9 +12,9 @@ mod common;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crow::net::test_util::{make_body, make_server};
-use crow::user_contents::UserStyleSheet;
-use crow::{
+use satellite::net::test_util::{make_body, make_server};
+use satellite::user_contents::UserStyleSheet;
+use satellite::{
     CreateNewWebViewRequest, JSValue, LoadStatus, RenderingContext, Servo, UserContentManager,
     UserScript, WebView, WebViewBuilder, WebViewDelegate,
 };

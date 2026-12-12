@@ -5,8 +5,8 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 [package]
-name = "crow-git-hooks"
-description = "Installs Crow's git hooks from `.cargo-husky/hooks` with cargo-husky."
+name = "satellite-git-hooks"
+description = "Installs Satellite's git hooks from `.cargo-husky/hooks` with cargo-husky."
 version.workspace = true
 authors.workspace = true
 repository.workspace = true
@@ -20,7 +20,7 @@ path = "src/lib.rs"
 doctest = false
 
 # cargo-husky installs the hooks from its build script, which runs when this
-# package's dev-dependencies are built: `cargo test -p crow-git-hooks` in the
+# package's dev-dependencies are built: `cargo test -p satellite-git-hooks` in the
 # main checkout. See CONTRIBUTING.md, "Git hooks".
 [dev-dependencies]
 cargo-husky = { workspace = true }

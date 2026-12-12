@@ -9,11 +9,11 @@
 // except according to those terms.
 
 use cookie::Cookie;
-use crow::hyper_serde::{De, Ser, Serde};
 use headers::ContentType;
 use http::header::HeaderMap;
 use hyper::{Method, StatusCode, Uri};
 use mime::Mime;
+use satellite::hyper_serde::{De, Ser, Serde};
 use serde::{Deserialize, Serialize};
 
 fn is_supported<T>()

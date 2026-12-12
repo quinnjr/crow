@@ -11,8 +11,8 @@ mod common;
 
 use std::rc::Rc;
 
-use crow::embedder_traits::InputMethodType;
-use crow::{
+use satellite::embedder_traits::InputMethodType;
+use satellite::{
     EmbedderControl, ImeEvent, InputEvent, JSValue, Key, KeyState, KeyboardEvent, WebView,
     WebViewBuilder,
 };

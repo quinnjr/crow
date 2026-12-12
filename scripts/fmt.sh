@@ -19,9 +19,9 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     exit 0
 fi
 
-cd "$CROW_ROOT"
-crow_run cargo fmt -- "${CROW_RUSTFMT_ARGS[@]}"
-if ! command -v taplo >/dev/null 2>&1 && [[ "${CROW_DRY_RUN:-0}" != "1" ]]; then
-    crow_die "taplo not found. Run scripts/bootstrap.sh"
+cd "$SATELLITE_ROOT"
+satellite_run cargo fmt -- "${SATELLITE_RUSTFMT_ARGS[@]}"
+if ! command -v taplo >/dev/null 2>&1 && [[ "${SATELLITE_DRY_RUN:-0}" != "1" ]]; then
+    satellite_die "taplo not found. Run scripts/bootstrap.sh"
 fi
-RUST_LOG=error crow_run taplo fmt "${CROW_TOML_GLOBS[@]}"
+RUST_LOG=error satellite_run taplo fmt "${SATELLITE_TOML_GLOBS[@]}"

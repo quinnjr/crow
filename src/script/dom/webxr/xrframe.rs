@@ -4,10 +4,10 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::CustomAutoRooterGuard;
 use js::typedarray::Float32Array;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::XRFrameBinding::XRFrameMethods;
 use crate::script::dom::bindings::error::Error;

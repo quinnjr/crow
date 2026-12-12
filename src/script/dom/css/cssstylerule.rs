@@ -5,9 +5,9 @@
 use std::cell::RefCell;
 use std::mem;
 
-use crow_macros::dom_struct;
 use cssparser::{Parser as CssParser, ToCss};
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 use selectors::parser::{ParseRelative, SelectorList};
 use servo_arc::Arc;
 use style::selector_parser::SelectorParser;

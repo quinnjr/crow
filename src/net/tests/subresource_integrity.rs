@@ -2,12 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow::net::subresource_integrity::{
+use satellite::net::subresource_integrity::{
     Algorithm, SriEntry, get_strongest_metadata, is_response_integrity_valid, parsed_metadata,
 };
-use crow::net_traits::response::{Response, ResponseBody};
-use crow::net_traits::{ResourceFetchTiming, ResourceTimingType};
-use crow::url::ServoUrl;
+use satellite::net_traits::response::{Response, ResponseBody};
+use satellite::net_traits::{ResourceFetchTiming, ResourceTimingType};
+use satellite::url::ServoUrl;
 
 #[test]
 fn test_parsed_metadata_without_options() {

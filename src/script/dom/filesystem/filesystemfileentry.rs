@@ -4,8 +4,8 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::callback::{ExceptionHandling, RootedCallback, TracedCallback};
 use crate::script::dom::bindings::codegen::Bindings::FileSystemEntryBinding::ErrorCallback;

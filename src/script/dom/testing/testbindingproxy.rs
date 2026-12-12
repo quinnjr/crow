@@ -4,8 +4,8 @@
 
 // check-tidy: no specs after this line
 
-use crow_macros::dom_struct;
 use js::context::NoGC;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TestBindingProxyBinding::TestBindingProxyMethods;
 use crate::script::dom::bindings::str::DOMString;

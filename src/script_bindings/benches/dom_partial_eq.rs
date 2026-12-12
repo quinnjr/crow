@@ -27,10 +27,10 @@
 use std::hint::black_box;
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use crow::malloc_size_of;
-use crow::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
-use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::gc::Traceable as JSTraceable;
+use satellite::malloc_size_of;
+use satellite::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
+use satellite_macros::{JSTraceable, MallocSizeOf, dom_struct};
 
 // No WebIDL interface defines `BenchDom`, so there is no prototype ID to give it.
 #[dom_struct(no_has_parent)]

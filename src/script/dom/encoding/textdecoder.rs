@@ -5,10 +5,10 @@
 use std::borrow::ToOwned;
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding;
 use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding::{

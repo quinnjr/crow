@@ -20,7 +20,7 @@ mod common;
 use std::time::{Duration, Instant};
 
 use criterion::{BenchmarkId, Criterion, Throughput};
-use crow::WebViewBuilder;
+use satellite::WebViewBuilder;
 use url::Url;
 
 use crate::common::{BenchHarness, dom_page, html_url, table_page, text_page};
@@ -78,7 +78,7 @@ fn bench_webview_lifecycle(c: &mut Criterion, harness: &BenchHarness) {
                 harness.spin_until("a new WebView to load", || {
                     matches!(
                         webview.load_status(),
-                        crow::LoadStatus::Complete | crow::LoadStatus::Stopped
+                        satellite::LoadStatus::Complete | satellite::LoadStatus::Stopped
                     )
                 });
                 total += start.elapsed();

@@ -11,34 +11,6 @@ use std::time::{Duration, Instant};
 use content_security_policy as csp;
 use cookie::Cookie as CookiePair;
 use crossbeam_channel::{Receiver, unbounded};
-use crow::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use crow::devtools_traits::{
-    ChromeToDevtoolsControlMsg, DevtoolsControlMsg, HttpRequest as DevtoolsHttpRequest,
-    HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
-    NetworkEvent,
-};
-use crow::embedder_traits::AuthenticationResponse;
-use crow::net::cookie::ServoCookie;
-use crow::net::cookie_storage::CookieStorage;
-use crow::net::fetch::methods::{self};
-use crow::net::http_loader::{
-    determine_requests_referrer, is_third_party_cookie_request, serialize_origin,
-};
-use crow::net::resource_thread::AuthCacheEntry;
-use crow::net::test::DECODER_BUFFER_SIZE;
-use crow::net_traits::blob_url_store::UrlWithBlobClaim;
-use crow::net_traits::http_status::HttpStatus;
-use crow::net_traits::pub_domains::Site;
-use crow::net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, Referrer, Request,
-    RequestBuilder, RequestClient, RequestMode, TraversableForUserPrompts,
-    create_request_body_with_content,
-};
-use crow::net_traits::response::{Response, ResponseBody};
-use crow::net_traits::{
-    CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale,
-};
-use crow::url::{ImmutableOrigin, ServoUrl};
 use flate2::Compression;
 use flate2::write::{GzEncoder, ZlibEncoder};
 use headers::authorization::Basic;
@@ -52,6 +24,34 @@ use http_body_util::combinators::BoxBody;
 use hyper::body::{Body, Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use parking_lot::{Mutex, RwLock};
+use satellite::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use satellite::devtools_traits::{
+    ChromeToDevtoolsControlMsg, DevtoolsControlMsg, HttpRequest as DevtoolsHttpRequest,
+    HttpResponse as DevtoolsHttpResponse, HttpResponseBody as DevtoolsHttpResponseBody,
+    NetworkEvent,
+};
+use satellite::embedder_traits::AuthenticationResponse;
+use satellite::net::cookie::ServoCookie;
+use satellite::net::cookie_storage::CookieStorage;
+use satellite::net::fetch::methods::{self};
+use satellite::net::http_loader::{
+    determine_requests_referrer, is_third_party_cookie_request, serialize_origin,
+};
+use satellite::net::resource_thread::AuthCacheEntry;
+use satellite::net::test::DECODER_BUFFER_SIZE;
+use satellite::net_traits::blob_url_store::UrlWithBlobClaim;
+use satellite::net_traits::http_status::HttpStatus;
+use satellite::net_traits::pub_domains::Site;
+use satellite::net_traits::request::{
+    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, Referrer, Request,
+    RequestBuilder, RequestClient, RequestMode, TraversableForUserPrompts,
+    create_request_body_with_content,
+};
+use satellite::net_traits::response::{Response, ResponseBody};
+use satellite::net_traits::{
+    CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale,
+};
+use satellite::url::{ImmutableOrigin, ServoUrl};
 use url::Url;
 
 use crate::{
@@ -433,8 +433,8 @@ fn test_request_and_response_data_with_network_messages() {
 
 #[test]
 fn test_devtools_response_body_truncated_over_default_limit() {
-    let limit =
-        crow::config::prefs::Preferences::default().devtools_network_response_body_limit as usize;
+    let limit = satellite::config::prefs::Preferences::default()
+        .devtools_network_response_body_limit as usize;
     let content: Vec<u8> = (0..limit + 100).map(|i| (i % 251) as u8).collect();
 
     let content_for_handler = content.clone();
@@ -1853,12 +1853,12 @@ fn test_dont_prompt_credentials_when_unauthorized_response_contains_no_www_authe
                 return;
             };
             match msg {
-                crow::net::embedder::NetToEmbedderMsg::RequestAuthentication(..) => {
+                satellite::net::embedder::NetToEmbedderMsg::RequestAuthentication(..) => {
                     panic!(
                         "Should not have requested authentication as there's no www-authenticate header"
                     );
                 },
-                crow::net::embedder::NetToEmbedderMsg::WebResourceRequested(..) => {},
+                satellite::net::embedder::NetToEmbedderMsg::WebResourceRequested(..) => {},
                 _ => unreachable!(),
             }
         }
@@ -2314,7 +2314,7 @@ fn test_third_party_cookie_request_for_navigations() {
 /// third-party cookie blocking on. Returns whether the request carried a `Cookie` header,
 /// and the cookies stored for `url` afterwards.
 fn fetch_with_third_party_cookies_blocked(top_level: &str) -> (bool, Option<String>) {
-    crow::config::prefs::set(crow::config::prefs::Preferences {
+    satellite::config::prefs::set(satellite::config::prefs::Preferences {
         network_cookies_block_third_party: true,
         ..Default::default()
     });

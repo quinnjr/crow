@@ -5,9 +5,9 @@
 use std::mem;
 use std::sync::LazyLock;
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, Prefix, local_name, ns};
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use style::attr::{AttrIdentifier, AttrValue};
 use style::values::GenericAtomIdent;
 

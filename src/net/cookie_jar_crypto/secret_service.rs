@@ -16,7 +16,7 @@
 //!
 //! New items go in the collection behind the `default` alias, which is
 //! created if the service has none, with the attributes `service`,
-//! `username` and `application = "crow"`. Existing items are found in any
+//! `username` and `application = "satellite"`. Existing items are found in any
 //! collection and updated in place.
 //!
 //! Every D-Bus call has [`METHOD_TIMEOUT`], and the wait for the user to
@@ -56,7 +56,7 @@ const PROMPT_INTERFACE: &str = "org.freedesktop.Secret.Prompt";
 const ITEM_LABEL: &str = "org.freedesktop.Secret.Item.Label";
 const ITEM_ATTRIBUTES: &str = "org.freedesktop.Secret.Item.Attributes";
 const COLLECTION_LABEL: &str = "org.freedesktop.Secret.Collection.Label";
-const APPLICATION: &str = "crow";
+const APPLICATION: &str = "satellite";
 const NO_OBJECT: &str = "/";
 
 /// The `(oayays)` secret struct: session, parameters, value, content type.
@@ -307,7 +307,7 @@ impl Store {
 
 impl CredentialStoreApi for Store {
     fn vendor(&self) -> String {
-        "Crow Secret Service client (plain session)".to_owned()
+        "Satellite Secret Service client (plain session)".to_owned()
     }
 
     fn id(&self) -> String {
@@ -436,7 +436,7 @@ impl Cred {
         let properties = HashMap::from([
             (
                 ITEM_LABEL,
-                Variant::from(format!("Crow cookie jar key ({})", self.user)),
+                Variant::from(format!("Satellite cookie jar key ({})", self.user)),
             ),
             (ITEM_ATTRIBUTES, Variant::from(self.attributes())),
         ]);

@@ -4,7 +4,7 @@ Date: 2026-12-02. Branch: `feature/remove-mach` (worktree `../servo-worktrees/re
 
 ## Intent
 
-Crow should have no Python tooling. Today every build, check, lint and test
+Satellite should have no Python tooling. Today every build, check, lint and test
 goes through `./mach`, a Python command runner inherited from Servo that needs
 `uv`, a virtualenv, and about 3,000 lines of Python plus a vendored framework.
 Replace it with small bash scripts in `scripts/`, and delete the Python.
@@ -83,7 +83,7 @@ pass unrecognised arguments through to cargo.
 | Script | Replaces | Behaviour |
 |---|---|---|
 | `scripts/lib/env.sh` | `command_base.py` | Sourced, not executed. Sets up the environment and provides the shared argument parsing and the `cargo` invocation helper described below. |
-| `scripts/build.sh` | `mach build` | `cargo build --timings` for the `crow` crate. |
+| `scripts/build.sh` | `mach build` | `cargo build --timings` for the `satellite` crate. |
 | `scripts/check.sh` | `mach check` | `cargo check`. |
 | `scripts/clippy.sh` | `mach clippy` | `cargo clippy ... -- -D warnings`, always. |
 | `scripts/fmt.sh` | `mach fmt` | `cargo fmt --all` and `taplo fmt`. |

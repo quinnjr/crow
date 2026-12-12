@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
 use log::warn;
 use parking_lot::RwLock;
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::values::computed::{FontStyle, FontWeight};
 

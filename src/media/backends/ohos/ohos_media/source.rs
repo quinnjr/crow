@@ -5,12 +5,12 @@
 use core::slice;
 use std::sync::{Arc, Mutex};
 
-use crow_macros::MallocSizeOf;
 use log::debug;
 use ohos_media_sys::avbuffer::OH_AVBuffer;
 use ohos_media_sys::avcodec_base::OH_AVDataSourceExt;
 use ohos_media_sys::avplayer::OH_AVPlayer_SetDataSource;
 use ohos_media_sys::avplayer_base::OH_AVPlayer;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_ohos::ohos_media::source_builder::MediaSourceBuilder;
 

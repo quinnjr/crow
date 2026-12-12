@@ -4,11 +4,11 @@
 
 use std::str::FromStr;
 
-use crow_macros::dom_struct;
 use data_url::mime::Mime;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::HandleValue as SafeHandleValue;
+use satellite_macros::dom_struct;
 
 use super::clipboarditem::Representation;
 use crate::constellation_traits::BlobImpl;

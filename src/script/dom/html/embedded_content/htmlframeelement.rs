@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
+use satellite_macros::dom_struct;
 use html5ever::{LocalName, Prefix};
 use js::rust::HandleObject;
 use crate::script_bindings::codegen::GenericBindings::HTMLFrameElementBinding::HTMLFrameElement_Binding::HTMLFrameElementMethods;

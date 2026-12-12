@@ -5,10 +5,10 @@
 use std::any::Any;
 use std::sync::{Arc, LazyLock, Mutex};
 
-use crow_macros::MallocSizeOf;
 use glib::BoolError;
 use gstreamer;
 use gstreamer::prelude::*;
+use satellite_macros::MallocSizeOf;
 
 use super::BACKEND_BASE_TIME;
 use crate::media_streams::registry::{

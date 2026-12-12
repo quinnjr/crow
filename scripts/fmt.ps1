@@ -16,20 +16,20 @@ if ($args.Count -gt 0 -and ($args[0] -eq '-h' -or $args[0] -eq '--help')) {
     exit 0
 }
 
-Push-Location $CrowRoot
+Push-Location $SatelliteRoot
 try {
-    Invoke-CrowCommand 'cargo' (@('fmt', '--') + $CrowRustfmtArgs)
+    Invoke-SatelliteCommand 'cargo' (@('fmt', '--') + $SatelliteRustfmtArgs)
     $status = $LASTEXITCODE
     if ($status -eq 0) {
-        if (-not (Test-CrowCommand 'taplo') -and -not (Test-CrowDryRun)) {
-            Stop-Crow 'taplo not found. Run scripts\bootstrap.ps1'
+        if (-not (Test-SatelliteCommand 'taplo') -and -not (Test-SatelliteDryRun)) {
+            Stop-Satellite 'taplo not found. Run scripts\bootstrap.ps1'
         }
-        Set-CrowEnv 'RUST_LOG' 'error'
-        Invoke-CrowCommand 'taplo' (@('fmt') + $CrowTomlGlobs)
+        Set-SatelliteEnv 'RUST_LOG' 'error'
+        Invoke-SatelliteCommand 'taplo' (@('fmt') + $SatelliteTomlGlobs)
         $status = $LASTEXITCODE
     }
 } finally {
-    Restore-CrowEnv
+    Restore-SatelliteEnv
     Pop-Location
 }
 exit $status

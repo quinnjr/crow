@@ -4,9 +4,9 @@
 
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::gc::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::abortsignal::AbortAlgorithm;
 use crate::script::dom::bindings::codegen::Bindings::CloseWatcherBinding::{

@@ -8,9 +8,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
 
 use crossbeam_channel::{Sender, unbounded};
-use crow_macros::{MallocSizeOf, dom_struct};
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::{MallocSizeOf, dom_struct};
 use uuid::Uuid;
 
 #[cfg(feature = "devtools")]
@@ -99,7 +99,7 @@ impl SharedWorkerStorageKey {
         // This is expected to change; see Client-Side Storage Partitioning.
         let origin = global.obtain_storage_key_for_non_storage_purposes();
 
-        // Crow: The network partition key also covers a top-level document in another
+        // Satellite: The network partition key also covers a top-level document in another
         // script thread, so frames under different top-level sites don't share a worker,
         // whose canvas fingerprinting key is that of the site that created it.
         let top_level_site = window.Document().determine_the_network_partition_key();
