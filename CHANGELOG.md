@@ -21,7 +21,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - `AGENTS.md`, with guidance for AI coding agents working in the repository.
 - `docs/MISSING_FEATURES_BASELINE.md`, a baseline of missing web platform
   features recorded before AI-assisted development began.
-- `docs/goals/gmail.md`, a roadmap toward loading Gmail without errors.
+- `docs/goals/gmail.md`, a roadmap toward loading Gmail without errors on the
+  Spacey JavaScript engine.
 - A Credits section in the README that attributes the engine to the Servo
   Project Developers.
 - This changelog.
