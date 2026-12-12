@@ -341,7 +341,10 @@ impl WebStorageManager {
         }
     }
 
-    fn add_new_environment(&mut self, origin: &ImmutableOrigin) -> Result<(), rusqlite::Error> {
+    fn add_new_environment(
+        &mut self,
+        origin: &ImmutableOrigin,
+    ) -> Result<(), prax_sqlite::rusqlite::Error> {
         let origin_location = self.get_origin_location(origin);
 
         let engine = SqliteEngine::new(&origin_location, self.thread_pool.clone())?;
@@ -353,7 +356,7 @@ impl WebStorageManager {
     fn get_environment(
         &mut self,
         origin: &ImmutableOrigin,
-    ) -> Result<&WebStorageEnvironment<SqliteEngine>, rusqlite::Error> {
+    ) -> Result<&WebStorageEnvironment<SqliteEngine>, prax_sqlite::rusqlite::Error> {
         if self.environments.contains_key(origin) {
             return Ok(self
                 .environments
@@ -372,7 +375,7 @@ impl WebStorageManager {
     fn get_environment_mut(
         &mut self,
         origin: &ImmutableOrigin,
-    ) -> Result<&mut WebStorageEnvironment<SqliteEngine>, rusqlite::Error> {
+    ) -> Result<&mut WebStorageEnvironment<SqliteEngine>, prax_sqlite::rusqlite::Error> {
         if self.environments.contains_key(origin) {
             return Ok(self
                 .environments

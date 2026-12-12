@@ -167,6 +167,10 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   can be cleared before its first use. On drivers that offer more color
   attachments than draw buffers, the extra attachments are no longer
   available.
+- IndexedDB and the HTTP disk cache build their queries with
+  [prax](https://github.com/quinnjr/prax) instead of sea-query. They, Web
+  Storage and client storage use the `rusqlite` that prax-sqlite re-exports,
+  instead of depending on rusqlite itself.
 - The engine is one crate, `crow`. Each of these packages is a module of it,
   named after its crate without the `servo_` prefix (`crow::url`,
   `crow::script`, ...), and is no longer published or built on its own:
@@ -336,6 +340,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 
 ### Fixed
 
+- A corrupt row in the HTTP disk cache's database crashed the engine at startup.
+  The cache is now emptied instead.
+- A full HTTP disk cache evicted the response it had just stored. It now evicts
+  the oldest ones. Eviction also could hang, stop too early after a response
+  was stored again, or fail when it deleted more than 32766 responses.
 - WebGL 2 `readPixels` into an array could make the WebGL thread write past
   its buffer when an earlier `readPixels` into a pixel pack buffer had set
   `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, or `PACK_SKIP_PIXELS`. Web content could
@@ -461,8 +470,6 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - rusqlite is raised to 0.43, which bundles SQLite 3.54. Older bundled
   SQLite could return uninitialized memory when it opened a database whose
   `-wal` file has a different page size (RUSTSEC-2026-0459). The HTTP disk
-  cache and IndexedDB open such files from the profile directory. The
-  `sea-query-rusqlite` crate, which held rusqlite at 0.38, is replaced by a
-  small binder in `crate::base::sqlite`.
+  cache and IndexedDB open such files from the profile directory.
 
 [Unreleased]: https://github.com/quinnjr/crow/compare/main...develop

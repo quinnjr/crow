@@ -15,7 +15,7 @@ use crow::storage_traits::client_storage::{
     StorageType,
 };
 use crow::url::ServoUrl;
-use rusqlite::Connection;
+use prax_sqlite::rusqlite::Connection;
 
 fn install_test_namespace() {
     if PIPELINE_NAMESPACE.get().is_none() {

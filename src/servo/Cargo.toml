@@ -225,6 +225,8 @@ log = { workspace = true }
 mozangle = { workspace = true, optional = true }
 extensions = { workspace = true }
 parking_lot = { workspace = true }
+prax-query = { workspace = true }
+prax-sqlite = { workspace = true }
 rustc-hash = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 stylo = { workspace = true }
@@ -366,8 +368,6 @@ quick_cache = { workspace = true }
 rustls = { workspace = true }
 rustls-pki-types = { workspace = true }
 rustls-platform-verifier = { workspace = true }
-rusqlite = { workspace = true }
-sea-query = { workspace = true }
 tokio-rustls = { workspace = true }
 tokio-stream = { workspace = true }
 tokio-util = { workspace = true, features = ["codec", "io"] }

@@ -7,7 +7,7 @@ use std::str::FromStr;
 use std::{fs, thread};
 
 use log::warn;
-use rusqlite::{Connection, OptionalExtension, Transaction};
+use prax_sqlite::rusqlite::{Connection, OptionalExtension, Transaction};
 use uuid::Uuid;
 
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
@@ -59,7 +59,7 @@ struct SqliteEngine {
 }
 
 impl SqliteEngine {
-    fn new(base_dir: PathBuf) -> rusqlite::Result<Self> {
+    fn new(base_dir: PathBuf) -> prax_sqlite::rusqlite::Result<Self> {
         let db_path = base_dir.join("reg.sqlite");
         let connection = Connection::open(db_path)?;
         Self::init(&connection)?;
@@ -69,7 +69,7 @@ impl SqliteEngine {
         })
     }
 
-    fn memory(base_dir: PathBuf) -> rusqlite::Result<Self> {
+    fn memory(base_dir: PathBuf) -> prax_sqlite::rusqlite::Result<Self> {
         let connection = Connection::open_in_memory()?;
         Self::init(&connection)?;
         Ok(SqliteEngine {
@@ -78,7 +78,7 @@ impl SqliteEngine {
         })
     }
 
-    fn init(connection: &Connection) -> rusqlite::Result<()> {
+    fn init(connection: &Connection) -> prax_sqlite::rusqlite::Result<()> {
         connection.execute(r#"PRAGMA foreign_keys = ON;"#, [])?;
         connection.execute(
             r#"CREATE TABLE IF NOT EXISTS sheds (
@@ -183,7 +183,7 @@ fn ensure_storage_shed(
     storage_type: &StorageType,
     browsing_context: Option<String>,
     tx: &Transaction,
-) -> rusqlite::Result<i64> {
+) -> prax_sqlite::rusqlite::Result<i64> {
     match browsing_context {
         Some(browsing_context) => {
             tx.execute(
@@ -217,7 +217,7 @@ fn create_a_storage_bucket(
     shelf_id: i64,
     storage_type: StorageType,
     tx: &Transaction,
-) -> rusqlite::Result<i64> {
+) -> prax_sqlite::rusqlite::Result<i64> {
     // Step 1. Let bucket be null.
     // Step 2. If type is "local", then set bucket to a new local storage bucket.
     let bucket_id: i64 = if let StorageType::Local = storage_type {
@@ -274,7 +274,7 @@ fn create_a_storage_shelf(
     origin: &ImmutableOrigin,
     storage_type: StorageType,
     tx: &Transaction,
-) -> rusqlite::Result<StorageShelf> {
+) -> prax_sqlite::rusqlite::Result<StorageShelf> {
     // To create a storage shelf, given a storage type type, run these steps:
     // Step 1. Let shelf be a new storage shelf.
     // Step 2.  Set shelf’s bucket map["default"] to the result of running create a storage bucket with type.
@@ -301,7 +301,7 @@ fn obtain_a_storage_shelf(
     origin: &ImmutableOrigin,
     storage_type: StorageType,
     tx: &Transaction,
-) -> rusqlite::Result<StorageShelf> {
+) -> prax_sqlite::rusqlite::Result<StorageShelf> {
     create_a_storage_shelf(shed, origin, storage_type, tx)
 }
 
@@ -335,7 +335,7 @@ fn obtain_a_local_storage_shelf(
 ///
 /// A local storage bucket has a mode, which is "best-effort" or "persistent". It is initially
 /// "best-effort".
-fn bucket_mode(bucket_id: i64, tx: &Transaction) -> rusqlite::Result<Mode> {
+fn bucket_mode(bucket_id: i64, tx: &Transaction) -> prax_sqlite::rusqlite::Result<Mode> {
     let mode: String = tx.query_row(
         "SELECT mode FROM buckets WHERE id = ?1;",
         [bucket_id],
@@ -347,7 +347,11 @@ fn bucket_mode(bucket_id: i64, tx: &Transaction) -> rusqlite::Result<Mode> {
 /// <https://storage.spec.whatwg.org/#dom-storagemanager-persist>
 ///
 /// Set bucket’s mode to "persistent".
-fn set_bucket_mode(bucket_id: i64, mode: Mode, tx: &Transaction) -> rusqlite::Result<()> {
+fn set_bucket_mode(
+    bucket_id: i64,
+    mode: Mode,
+    tx: &Transaction,
+) -> prax_sqlite::rusqlite::Result<()> {
     tx.execute(
         "UPDATE buckets SET mode = ?1, persisted = ?2 WHERE id = ?3;",
         (mode.as_str(), matches!(mode, Mode::Persistent), bucket_id),
@@ -422,7 +426,7 @@ fn directory_size(path: &PathBuf) -> Result<u64, String> {
 }
 
 impl RegistryEngine for SqliteEngine {
-    type Error = rusqlite::Error;
+    type Error = prax_sqlite::rusqlite::Error;
 
     /// Create a database for the indexedDB endpoint.
     fn create_database(
@@ -466,9 +470,9 @@ impl RegistryEngine for SqliteEngine {
             .join(dir);
 
         let path_str = path.to_str().ok_or_else(|| {
-            ClientStorageErrorr::Internal(rusqlite::Error::InvalidParameterName(String::from(
-                "path",
-            )))
+            ClientStorageErrorr::Internal(prax_sqlite::rusqlite::Error::InvalidParameterName(
+                String::from("path"),
+            ))
         })?;
 
         tx.execute(
