@@ -334,8 +334,8 @@ impl ServiceWorkerContainer {
 /// when third-party cookies are blocked, can neither register a service worker nor reach
 /// one: a service worker of its site is first-party to that site, and could hand the
 /// document the site's cookies (through the Cookie Store API or its own fetches). This is
-/// checked on every use, like cookies are, so it also holds for objects a document got
-/// before the preference was set.
+/// checked on every use, like cookies are: a document that got a registration before the
+/// preference was set can't message or unregister its worker, and gets no messages from it.
 pub(crate) fn blocks_third_party_service_workers(global: &GlobalScope) -> bool {
     global
         .downcast::<Window>()

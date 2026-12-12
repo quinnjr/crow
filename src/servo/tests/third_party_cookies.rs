@@ -262,7 +262,7 @@ fn test_cross_site_iframe_cannot_use_service_workers() {
 
 /// Service worker partitioning is checked on every use, like cookies: once third-party
 /// cookies are blocked, a frame that registered a service worker before can no longer
-/// message or unregister it.
+/// message or unregister it, and gets no more messages from it.
 #[test]
 fn test_service_worker_partitioning_applies_to_existing_registrations() {
     let servo_test = ServoTest::new_with_builder(|builder| {
@@ -286,9 +286,10 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
     let ip = "127.0.0.1".parse().unwrap();
     replace_host_table(HashMap::from([("news.localhost".to_owned(), ip)]));
 
-    // The tracker frame registers a service worker and keeps the registration. When its
-    // parent asks, it tries to message and unregister the worker, and reports both
-    // outcomes.
+    // The tracker frame registers a service worker, keeps the registration and sends the
+    // worker two messages. The worker answers "now" at once and "later" after three
+    // seconds, and the frame passes on what it gets. When its parent asks, the frame tries
+    // to message and unregister the worker, and reports both outcomes.
     let tracker_handler =
         move |request: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -297,15 +298,26 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
                     http::header::CONTENT_TYPE,
                     http::HeaderValue::from_static("text/javascript"),
                 );
-                *response.body_mut() = make_body(b"// An empty service worker.".to_vec());
+                *response.body_mut() = make_body(
+                    b"self.onmessage = event => {\
+                        if (event.data === 'now') { event.source.postMessage('now'); }\
+                        else { setTimeout(() => event.source.postMessage('later'), 3000); }\
+                      };"
+                    .to_vec(),
+                );
                 return;
             }
             *response.body_mut() = make_body(
                 b"<!DOCTYPE html><script>\
+                  navigator.serviceWorker.onmessage = event =>\
+                    parent.postMessage('from-worker:' + event.data, '*');\
                   navigator.serviceWorker.register('/sw.js').then(\
                     registration => {\
                       window.swRegistration = registration;\
-                      parent.postMessage('registered', '*');\
+                      const worker = registration.installing || registration.waiting ||\
+                        registration.active;\
+                      worker.postMessage('now');\
+                      worker.postMessage('later');\
                     },\
                     error => parent.postMessage(error.message, '*'));\
                   addEventListener('message', async () => {\
@@ -328,7 +340,14 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
 
     let news_page = format!(
         "<!DOCTYPE html><script>\
-         addEventListener('message', event => {{ window.iframeResult = event.data; }});\
+         window.fromWorker = [];\
+         addEventListener('message', event => {{\
+           if (String(event.data).startsWith('from-worker:')) {{\
+             window.fromWorker.push(event.data);\
+           }} else {{\
+             window.iframeResult = event.data;\
+           }}\
+         }});\
          </script>\
          <iframe src=\"http://127.0.0.1:{tracker_port}/\"></iframe>"
     );
@@ -344,7 +363,8 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
     ))
     .unwrap();
 
-    // With third-party cookies allowed, the embedded tracker registers a service worker.
+    // With third-party cookies allowed, the embedded tracker registers a service worker
+    // and exchanges messages with it.
     let delegate = Rc::new(WebViewDelegateImpl::default());
     let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
         .delegate(delegate.clone())
@@ -352,12 +372,12 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
         .build();
     let delegate_clone = delegate.clone();
     servo_test.spin(move || !delegate_clone.url_changed.get());
-    let registered = wait_for_value(
+    let from_worker = wait_for_value(
         &servo_test,
         webview.clone(),
-        "window.iframeResult === undefined ? null : window.iframeResult",
+        "window.fromWorker.length ? window.fromWorker.join() : (window.iframeResult ?? null)",
     );
-    assert_eq!(registered, JSValue::String("registered".into()));
+    assert_eq!(from_worker, JSValue::String("from-worker:now".into()));
 
     // Once they are blocked, the registration it kept is of no use to it.
     servo_test
@@ -382,6 +402,15 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
                 .into()
         )
     );
+
+    // The worker's late answer is not delivered to the frame.
+    let deadline = std::time::Instant::now() + Duration::from_secs(4);
+    while std::time::Instant::now() < deadline {
+        let from_worker =
+            evaluate_javascript(&servo_test, webview.clone(), "window.fromWorker.join()");
+        assert_eq!(from_worker, Ok(JSValue::String("from-worker:now".into())));
+        std::thread::sleep(Duration::from_millis(50));
+    }
 
     tracker_server.close();
     news_server.close();
