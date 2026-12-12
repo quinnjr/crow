@@ -368,7 +368,6 @@ rustls-pki-types = { workspace = true }
 rustls-platform-verifier = { workspace = true }
 rusqlite = { workspace = true }
 sea-query = { workspace = true }
-sea-query-rusqlite = { workspace = true }
 tokio-rustls = { workspace = true }
 tokio-stream = { workspace = true }
 tokio-util = { workspace = true, features = ["codec", "io"] }

@@ -224,8 +224,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - Dependencies are upgraded to their latest releases, including semver-major
   updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
   accesskit 0.25 and egui 0.38 (for crow-chrome). A few stay behind until their dependents catch up:
-  rusqlite 0.38, icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12,
-  num-derive 0.4, hashlink 0.11, uuid 1.26 and windows-sys 0.61. zbus stays
+  icu 2.1, glow 0.17, gleam 0.15, parking_lot 0.12, num-derive 0.4,
+  uuid 1.26 and windows-sys 0.61. zbus stays
   on 5 because the Secret Service cookie-jar key store uses its blocking API,
   which zbus 6 removed.
 - The `crow` crate re-exports accesskit, which is now 0.25. Embedders need an
@@ -443,5 +443,14 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
 - Code that clippy rejects under Rust 1.100.1: redundant clones, `if` blocks
   that only return `true` or `false`, two index loops, and lint expectations
   that no longer apply. Behaviour is unchanged.
+
+### Security
+
+- rusqlite is raised to 0.43, which bundles SQLite 3.54. Older bundled
+  SQLite could return uninitialized memory when it opened a database whose
+  `-wal` file has a different page size (RUSTSEC-2026-0459). The HTTP disk
+  cache and IndexedDB open such files from the profile directory. The
+  `sea-query-rusqlite` crate, which held rusqlite at 0.38, is replaced by a
+  small binder in `crate::base::sqlite`.
 
 [Unreleased]: https://github.com/quinnjr/crow/compare/main...develop
