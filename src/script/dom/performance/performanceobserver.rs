@@ -4,9 +4,9 @@
 
 use std::cell::{Cell, RefMut};
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::{HandleObject, MutableHandleValue};
+use satellite_macros::dom_struct;
 
 use super::performanceentry::{EntryType, PerformanceEntry};
 use super::performanceobserverentrylist::PerformanceObserverEntryList;

@@ -89,7 +89,6 @@ use app_units::{Au, MAX_AU};
 use atomic_refcell::AtomicRef;
 use bitflags::bitflags;
 use construct::InlineFormattingContextBuilder;
-use crow_macros::MallocSizeOf;
 use icu_locale_core::LanguageIdentifier;
 use icu_properties::props::{EnumeratedProperty, LineBreak as ICULineBreak};
 use icu_segmenter::options::{LineBreakOptions, LineBreakStrictness, LineBreakWordOption};
@@ -98,6 +97,7 @@ use line::{
     AbsolutelyPositionedLineItem, AtomicLineItem, FloatLineItem, LineItem, LineItemLayout,
     TextRunLineItem,
 };
+use satellite_macros::MallocSizeOf;
 use servo_arc::Arc as ServoArc;
 use style::Zero;
 use style::computed_values::line_break::T as LineBreak;
@@ -2144,7 +2144,7 @@ bitflags! {
 }
 
 impl InlineFormattingContext {
-    #[crow_macros::instrument(name = "InlineFormattingContext::new_with_builder", skip_all)]
+    #[satellite_macros::instrument(name = "InlineFormattingContext::new_with_builder", skip_all)]
     fn new_with_builder(
         mut builder: InlineFormattingContextBuilder,
         layout_context: &LayoutContext,

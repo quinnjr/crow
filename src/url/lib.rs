@@ -15,7 +15,7 @@ use std::ops::{Index, Range, RangeFrom, RangeFull, RangeTo};
 use std::path::Path;
 use std::str::FromStr;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc;
 pub use url::Host;

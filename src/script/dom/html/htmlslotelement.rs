@@ -5,11 +5,11 @@
 use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::gc::RootedVec;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::HTMLSlotElementBinding::{
     AssignedNodesOptions, HTMLSlotElementMethods,

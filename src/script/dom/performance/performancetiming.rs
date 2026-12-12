@@ -5,8 +5,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::script::dom::bindings::codegen::Bindings::PerformanceTimingBinding::PerformanceTimingMethods;

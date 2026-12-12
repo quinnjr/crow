@@ -6,11 +6,11 @@ use std::default::Default;
 use std::f64::consts::{FRAC_PI_2, PI};
 use std::str::FromStr;
 
-use crow_macros::MallocSizeOf;
 use euclid::Angle;
 use euclid::approxeq::ApproxEq;
 use euclid::default::{Point2D, Rect, Size2D, Transform2D};
 use kurbo::{BezPath, ParamCurveNearest as _, PathEl, Point, Shape, Triangle};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use strum::{Display, EnumString};
 use style::color::AbsoluteColor;

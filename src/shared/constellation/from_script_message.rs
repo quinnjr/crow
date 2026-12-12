@@ -9,11 +9,11 @@ use std::fmt;
 use std::sync::Arc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use crow_macros::MallocSizeOf;
 use encoding_rs::Encoding;
 use euclid::default::Size2D as UntypedSize2D;
 use http::{HeaderMap, Method};
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use strum::IntoStaticStr;
 

@@ -70,7 +70,7 @@ impl fmt::Display for ExtensionInstallError {
 impl std::error::Error for ExtensionInstallError {}
 
 /// Installs, lists and removes WebExtensions. Installed extensions apply to
-/// every request Crow makes, through their `declarativeNetRequest` rules.
+/// every request Satellite makes, through their `declarativeNetRequest` rules.
 ///
 /// Extension JavaScript does not run yet, so an extension does only what its
 /// rules do.

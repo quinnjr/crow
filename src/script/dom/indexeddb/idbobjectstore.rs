@@ -4,13 +4,13 @@
 use std::cell::Cell;
 use std::collections::HashMap;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::gc::MutableHandleValue;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, NullValue};
 use js::rust::HandleValue;
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::{GenericSend, GenericSender};
 use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;

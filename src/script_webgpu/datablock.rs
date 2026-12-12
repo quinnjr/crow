@@ -6,11 +6,11 @@ use std::ffi::c_void;
 use std::ops::Range;
 use std::sync::Arc;
 
-use crow_macros::{JSTraceable, MallocSizeOf};
 use js::context::JSContext;
 use js::rooted;
 use js::rust::wrappers2::NewExternalArrayBuffer;
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
+use satellite_macros::{JSTraceable, MallocSizeOf};
 
 use crate::base::generic_channel::GenericSharedMemory;
 use crate::script_bindings::buffer_source::HeapBufferSource;

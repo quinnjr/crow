@@ -5,8 +5,8 @@
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use stylo_atoms::Atom;
 
 use crate::base::generic_channel::{GenericSend, GenericSender, SendError};

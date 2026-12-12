@@ -1,6 +1,6 @@
 # Benchmarking
 
-The `crow` crate has [Criterion](https://docs.rs/criterion) benchmarks in
+The `satellite` crate has [Criterion](https://docs.rs/criterion) benchmarks in
 `src/servo/benches`. They start the whole engine through the embedding API,
 render into a `SoftwareRenderingContext`, and need no window or GPU.
 
@@ -24,7 +24,7 @@ next load.
 ## Running
 
 ```sh
-scripts/bench.sh                          # every crow benchmark
+scripts/bench.sh                          # every satellite benchmark
 scripts/bench.sh --bench layout           # one target
 scripts/bench.sh -- 'dom/'                # benchmarks whose name matches a regex
 scripts/bench.sh --quick                  # short runs, to see that they work
@@ -61,7 +61,7 @@ its own `target/`, so point both at one results directory with
 `CRITERION_HOME`, which Criterion reads before anything else:
 
 ```sh
-export CRITERION_HOME="$HOME/crow-criterion"
+export CRITERION_HOME="$HOME/satellite-criterion"
 
 # In a worktree that has develop checked out (or a detached copy of it):
 scripts/bench.sh --save-baseline develop

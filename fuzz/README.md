@@ -31,8 +31,8 @@ rustup toolchain install nightly
 cargo +nightly install cargo-fuzz --locked
 ```
 
-To use a pinned nightly, set `CROW_FUZZ_TOOLCHAIN`, for example
-`CROW_FUZZ_TOOLCHAIN=nightly-2026-12-01`.
+To use a pinned nightly, set `SATELLITE_FUZZ_TOOLCHAIN`, for example
+`SATELLITE_FUZZ_TOOLCHAIN=nightly-2026-12-01`.
 
 ## Running
 
@@ -103,7 +103,7 @@ When you fix a bug that fuzzing found, add the minimized input to
 
 `.github/workflows/fuzz.yml` fuzzes every target each night at 04:00 UTC, for
 30 minutes per target, in parallel jobs that use one fuzzing process per core.
-Each job first builds the whole `crow` crate with the sanitizer, which takes
+Each job first builds the whole `satellite` crate with the sanitizer, which takes
 much longer than the fuzzing, so a job may run for up to three hours.
 New targets are picked up without changing the workflow. The corpus each run
 grows is cached and starts the next run. A crash fails that target's job and
@@ -113,7 +113,7 @@ how to reproduce it.
 To run it by hand, with other targets or another time limit (up to an hour):
 
 ```sh
-gh workflow run fuzz.yml --repo quinnjr/crow -f seconds=600 -f targets="url_parse"
+gh workflow run fuzz.yml --repo quinnjr/satellite -f seconds=600 -f targets="url_parse"
 ```
 
 GitHub runs scheduled workflows only from the default branch, `develop`.

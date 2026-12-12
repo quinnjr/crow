@@ -9,7 +9,6 @@ use std::str::{Chars, FromStr};
 use std::time::Duration;
 
 use bytes::Bytes;
-use crow_macros::dom_struct;
 use encoding_rs::{Decoder, UTF_8};
 use headers::ContentType;
 use http::StatusCode;
@@ -19,6 +18,7 @@ use js::conversions::ToJSValConvertible;
 use js::jsval::UndefinedValue;
 use js::rust::HandleObject;
 use mime::{self, Mime};
+use satellite_macros::dom_struct;
 use stylo_atoms::Atom;
 
 use crate::net_traits::fetch::fetch_controller::FetchController;

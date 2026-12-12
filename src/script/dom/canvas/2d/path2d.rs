@@ -4,9 +4,9 @@
 
 use std::cell::RefCell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::canvas_traits::canvas::Path;
 use crate::script::dom::bindings::codegen::Bindings::CanvasRenderingContext2DBinding::Path2DMethods;

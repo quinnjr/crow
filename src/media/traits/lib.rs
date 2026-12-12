@@ -5,7 +5,7 @@
 use std::num::NonZeroU32;
 use std::sync::mpsc::Sender;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 /// An ID for clients to track instances of Players and AudioContexts belonging to the same tab and mute them simultaneously.
 /// Current tuple implementation matches one of Servo's BrowsingContextId.
 #[derive(PartialEq, Eq, Hash, Debug, Clone, Copy, MallocSizeOf)]

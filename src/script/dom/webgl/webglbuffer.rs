@@ -6,8 +6,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel;
 use crate::canvas_traits::webgl::{

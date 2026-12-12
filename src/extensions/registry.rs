@@ -360,7 +360,7 @@ impl PendingVerdict {
         self.decided.is_none() && !self.listeners.is_empty()
     }
 
-    /// Keeps the first redirect offered, if it is one Crow allows. A
+    /// Keeps the first redirect offered, if it is one Satellite allows. A
     /// redirect to the request's own URL is ignored, as in Chrome, so a rule
     /// that matches its own target does not loop.
     fn offer_redirect(&mut self, request: &RequestDetails, to: Url, by: ExtensionId) {

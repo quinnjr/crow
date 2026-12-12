@@ -7,7 +7,6 @@ use std::collections::VecDeque;
 use std::mem;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::{ConversionResult, FromJSValConvertible};
 use js::jsapi::Heap;
@@ -15,6 +14,7 @@ use js::jsval::{JSVal, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::Uint8Array;
+use satellite_macros::dom_struct;
 
 use super::byteteereadrequest::ByteTeeReadRequest;
 use super::readablebytestreamcontroller::ReadableByteStreamController;

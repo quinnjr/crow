@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::dom_struct;
 use euclid::RigidTransform3D;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::MutableHandleValue;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::XRViewBinding::XREye;
 use crate::script::dom::bindings::codegen::Bindings::XRViewerPoseBinding::XRViewerPoseMethods;

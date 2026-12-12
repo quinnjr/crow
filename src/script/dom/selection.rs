@@ -7,9 +7,9 @@ use std::cmp::Ordering;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
 use bitflags::bitflags;
-use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use rustc_hash::{FxHashMap, FxHashSet};
+use satellite_macros::dom_struct;
 
 use crate::base::text::{
     AssumeUnder4GB, RangeAny, Utf16CodeUnits, Utf32CodeUnits, Utf32CodeUnitsOrNodeOffset,

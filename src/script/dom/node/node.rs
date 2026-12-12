@@ -15,7 +15,6 @@ use std::{cmp, fmt, iter};
 
 use app_units::Au;
 use bitflags::bitflags;
-use crow_macros::dom_struct;
 use euclid::default::Size2D;
 use euclid::{Point2D, Rect};
 use html5ever::serialize::HtmlSerializer;
@@ -25,6 +24,7 @@ use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use keyboard_types::Modifiers;
 use libc::{self, uintptr_t};
+use satellite_macros::dom_struct;
 use smallvec::SmallVec;
 use style::Atom;
 use style::context::QuirksMode;

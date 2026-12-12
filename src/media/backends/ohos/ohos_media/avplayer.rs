@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::ffi::c_void;
 
-use crow_macros::MallocSizeOf;
 use libc::pollfd;
 use log::{debug, warn};
 use ohos_media_sys::avformat::OH_AVFormat;
@@ -28,6 +27,7 @@ use ohos_window_sys::native_window::{
     OH_NativeWindow_DestroyNativeWindow, OH_NativeWindow_GetBufferHandleFromNative,
     OH_NativeWindow_NativeObjectReference, OH_NativeWindow_NativeObjectUnreference,
 };
+use satellite_macros::MallocSizeOf;
 
 #[cfg(not(sdk_api_21))]
 use crate::media_ohos::ohos_media::dummy_source::MediaSourceWrapper;

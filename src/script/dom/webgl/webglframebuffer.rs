@@ -5,10 +5,10 @@
 // https://www.khronos.org/registry/webgl/specs/latest/1.0/webgl.idl
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 #[cfg(feature = "webxr")]
 use euclid::Size2D;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::canvas_traits::webgl::{
     TexComponentType, TexFormat, WebGLCommand, WebGLError, WebGLFramebufferBindingRequest,

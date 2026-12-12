@@ -5,8 +5,8 @@
 use std::sync::mpsc::{Sender, channel};
 use std::thread;
 
-use crow_macros::MallocSizeOf;
 use log::error;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_streams::MediaStreamType;
 use crate::media_webrtc::datachannel::{

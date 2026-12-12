@@ -24,7 +24,7 @@ fn dom_struct_impl(
         panic!("#[dom_struct] only takes 'no_has_parent' as an argument");
     }
     let attributes = quote! {
-        #[derive(crow_macros::DenyPublicFields, JSTraceable, MallocSizeOf)]
+        #[derive(satellite_macros::DenyPublicFields, JSTraceable, MallocSizeOf)]
         #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
         #[repr(C)]
     };
@@ -99,7 +99,7 @@ fn test_valid_dom_struct_generation() {
     let formatted_output = prettyplease::unparse(&output);
 
     let expected_output = quote! {
-        #[derive(crow_macros::DenyPublicFields, JSTraceable, MallocSizeOf)]
+        #[derive(satellite_macros::DenyPublicFields, JSTraceable, MallocSizeOf)]
         #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
         #[repr(C)]
         struct DomElement {

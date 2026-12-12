@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -63,7 +63,7 @@ impl Actor for DeviceActor {
                         version: env!("CARGO_PKG_VERSION").to_string(),
                         appbuildid: BUILD_ID.to_string(),
                         platformversion: "157.0".to_string(),
-                        brand_name: "Crow".to_string(),
+                        brand_name: "Satellite".to_string(),
                     },
                 };
                 request.reply_final(&msg)?

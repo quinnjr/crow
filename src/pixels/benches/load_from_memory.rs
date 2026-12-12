@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use criterion::*;
-use crow::pixels::{CorsStatus, load_from_memory};
+use satellite::pixels::{CorsStatus, load_from_memory};
 
 /// Blink's image decoder perf test images.
 const RESOURCES: &str = concat!(

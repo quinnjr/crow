@@ -4,7 +4,7 @@
 
 use std::sync::mpsc::{Receiver, Sender};
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_audio::analyser_node::AnalyserNode;
 use crate::media_audio::audio_node::{

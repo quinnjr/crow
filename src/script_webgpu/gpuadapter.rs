@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::{JSTraceable, MallocSizeOf, dom_struct};
 use js::jsapi::{HandleObject, Heap, JSObject};
 use js::realm::CurrentRealm;
 use log::warn;
+use satellite_macros::{JSTraceable, MallocSizeOf, dom_struct};
 
 use crate::script_bindings::callback::CallbackContainer;
 use crate::script_bindings::codegen::GenericBindings::EventHandlerBinding::EventHandlerNonNull;

@@ -4,7 +4,7 @@
 
 //! Definitions for the largest-contentful-paint candidate.
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use style::dom::OpaqueNode;
 

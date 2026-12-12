@@ -11,12 +11,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use bytes::{Bytes, BytesMut};
-use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::offthread::compile_to_stencil_offthread;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::attr::AttrValue;
 use style::str::{HTML_SPACE_CHARACTERS, StaticStringVec};
 use stylo_atoms::Atom;
@@ -273,7 +273,7 @@ pub(crate) static SCRIPT_JS_MIMES: StaticStringVec = &[
     "text/x-javascript",
 ];
 
-/// Script types that Crow runs as TypeScript classic scripts. They are not JavaScript MIME
+/// Script types that Satellite runs as TypeScript classic scripts. They are not JavaScript MIME
 /// types, so they are only recognized when the `js_spacey_enabled` preference is set: only
 /// Spacey can erase the types. `script/typescript` is accepted as an alias.
 ///

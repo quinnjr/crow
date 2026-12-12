@@ -7,7 +7,6 @@ use std::ptr;
 use std::rc::Rc;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
@@ -19,6 +18,7 @@ use js::rust::wrappers2::{
 };
 use js::rust::{HandleObject, MutableHandleObject, MutableHandleValue};
 use num_traits::ToPrimitive;
+use satellite_macros::dom_struct;
 use style::attr::{AttrValue, LengthOrPercentageOrAuto};
 use style::str::split_commas;
 use stylo_atoms::Atom;

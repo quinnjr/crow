@@ -57,7 +57,7 @@ confidence-threshold = 0.8
 # Allow 1 or more licenses on a per-crate basis, so that particular licenses
 # aren't accepted for every possible crate as with the normal allow list
 exceptions = [
-    # The fonts bundled with egui, which only crow-chrome uses.
+    # The fonts bundled with egui, which only satellite-chrome uses.
     { allow = ["OFL-1.1", "Ubuntu-font-1.0"], crate = "epaint_default_fonts" },
 ]
 
@@ -111,7 +111,7 @@ skip = [
     "rand_core",
     "sha1",
 
-    # prax-query uses smol_str 0.3; winit 0.30 (crow-chrome) is still on 0.2
+    # prax-query uses smol_str 0.3; winit 0.30 (satellite-chrome) is still on 0.2
     "smol_str",
 
     # duplicated by bindgen as build dependency
@@ -133,7 +133,7 @@ skip = [
     "read-fonts",
     "skrifa",
 
-    # Duplicated by egui and its winit backend, which only crow-chrome uses.
+    # Duplicated by egui and its winit backend, which only satellite-chrome uses.
     "block2",
     "calloop",
     "calloop-wayland-source",
@@ -146,7 +146,7 @@ skip = [
     "rustix",
     "smithay-client-toolkit",
 
-    # egui's epaint 0.38 still uses harfrust 0.15; Crow's fonts use 0.16
+    # egui's epaint 0.38 still uses harfrust 0.15; Satellite's fonts use 0.16
     "harfrust",
 
     # Duplicated by content-security-policy

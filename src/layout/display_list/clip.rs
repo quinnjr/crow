@@ -5,7 +5,7 @@
 use std::cell::LazyCell;
 
 use app_units::Au;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use style::values::computed::basic_shape::{BasicShape, ClipPath};
 use style::values::computed::position::Position;
 use style::values::computed::{Length, LengthPercentage};
@@ -126,7 +126,10 @@ impl StackingContextTreeClipStore {
         }
     }
 
-    #[crow_macros::instrument(name = "StackingContextClipStore::add_for_basic_shape", skip_all)]
+    #[satellite_macros::instrument(
+        name = "StackingContextClipStore::add_for_basic_shape",
+        skip_all
+    )]
     fn add_for_basic_shape(
         &mut self,
         shape: &BasicShape,

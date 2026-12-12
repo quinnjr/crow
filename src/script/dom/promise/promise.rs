@@ -16,7 +16,6 @@ use std::ops::{Deref, DerefMut};
 use std::ptr;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::{ConversionResult, FromJSValConvertible, ToJSValConvertible};
 use js::gc::MutableHandleValue;
@@ -33,6 +32,7 @@ use js::rust::wrappers2::{
     SetAnyPromiseIsHandled, SetPromiseUserInputEventHandlingState,
 };
 use js::rust::{HandleObject, HandleValue, MutableHandleObject};
+use satellite_macros::dom_struct;
 
 use crate::script::DomTypeHolder;
 use crate::script::dom::bindings::conversions::root_from_object;

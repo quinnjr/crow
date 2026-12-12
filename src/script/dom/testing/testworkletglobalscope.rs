@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::base::id::PipelineId;
 use crate::script::dom::bindings::codegen::Bindings::TestWorkletGlobalScopeBinding;

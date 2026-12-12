@@ -6,7 +6,7 @@ use std::fmt;
 use std::iter::Sum;
 use std::ops::{Add, AddAssign, Range, Sub, SubAssign};
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 pub use crate::base::unicode_block::{UnicodeBlock, UnicodeBlockMethod};
 

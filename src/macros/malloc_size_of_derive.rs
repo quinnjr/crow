@@ -10,7 +10,7 @@
 
 //! The `MallocSizeOf` derive, from the malloc_size_of_derive crate 0.1.3
 //! (https://github.com/bholley/malloc_size_of_derive), with its paths changed
-//! to `crate::malloc_size_of`: every type that derives it is inside `crow`.
+//! to `crate::malloc_size_of`: every type that derives it is inside `satellite`.
 
 use syn::parse_quote;
 use synstructure::quote;

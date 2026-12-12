@@ -6,8 +6,8 @@
 use std::cell::LazyCell;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::base::text::{AssumeUnder4GB, RangeAny, Utf16CodeUnits, Utf32CodeUnits};
 use crate::script::dom::bindings::cell::AtomicSafeBorrowMut;

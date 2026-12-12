@@ -6,7 +6,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 # Tests for the scripts in `scripts/`. Most of them run a script with
-# `CROW_DRY_RUN=1`, which prints the commands instead of running them, and
+# `SATELLITE_DRY_RUN=1`, which prints the commands instead of running them, and
 # check what was printed.
 
 set -uo pipefail
@@ -33,7 +33,7 @@ fail() {
 
 # Runs a command in dry-run mode. Fills OUT, ERR and STATUS.
 dry() {
-    OUT="$(env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 "$@" 2>"$ERR_FILE")"
+    OUT="$(env -u CARGO_BUILD_RUSTC SATELLITE_DRY_RUN=1 "$@" 2>"$ERR_FILE")"
     STATUS=$?
     ERR="$(cat "$ERR_FILE")"
 }
@@ -66,7 +66,7 @@ DEFAULT_FEATURES='background_hang_monitor\ bluetooth\ default_web_features\ game
 
 dry "$S/check.sh"
 expect_contains "check: runs cargo check" "$OUT" "cargo check --manifest-path"
-expect_contains "check: uses the crow manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
+expect_contains "check: uses the satellite manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
 expect_contains "check: default features" "$OUT" "--features $DEFAULT_FEATURES"
 
 dry "$S/check.sh" --no-media
@@ -79,40 +79,40 @@ expect_contains "check --features: appends to the defaults" "$OUT" 'testbinding\
 dry "$S/check.sh" --features=c
 expect_contains "check --features=: appends to the defaults" "$OUT" 'media-gstreamer\ c'
 
-dry "$S/check.sh" -p crow-macros
-expect_contains "check -p: passes the package" "$OUT" "-p crow-macros"
+dry "$S/check.sh" -p satellite-macros
+expect_contains "check -p: passes the package" "$OUT" "-p satellite-macros"
 expect_not_contains "check -p: no default features" "$OUT" "--features"
 
-dry "$S/check.sh" -p crow-macros --features x
+dry "$S/check.sh" -p satellite-macros --features x
 expect_contains "check -p --features: keeps the given feature" "$OUT" "--features x"
 expect_not_contains "check -p --features: no default features" "$OUT" "bluetooth"
 
-# With -p, features can only be given for the crow crate, so when crow is one
-# of the packages its features are named crow/<feature>.
-dry "$S/check.sh" -p crow -p crow-macros
-expect_contains "check -p crow: the engine features, for crow" "$OUT" '--features crow/background_hang_monitor\ crow/bluetooth'
-expect_contains "check -p crow: all the default features" "$OUT" "crow/media-gstreamer"
+# With -p, features can only be given for the satellite crate, so when satellite is one
+# of the packages its features are named satellite/<feature>.
+dry "$S/check.sh" -p satellite -p satellite-macros
+expect_contains "check -p satellite: the engine features, for satellite" "$OUT" '--features satellite/background_hang_monitor\ satellite/bluetooth'
+expect_contains "check -p satellite: all the default features" "$OUT" "satellite/media-gstreamer"
 
-dry "$S/check.sh" -p crow-macros --package=crow --no-media --features foo
-expect_contains "check --package=crow: the caller's features, for crow" "$OUT" "crow/foo"
-expect_not_contains "check -p crow --no-media: no media feature" "$OUT" "media-gstreamer"
+dry "$S/check.sh" -p satellite-macros --package=satellite --no-media --features foo
+expect_contains "check --package=satellite: the caller's features, for satellite" "$OUT" "satellite/foo"
+expect_not_contains "check -p satellite --no-media: no media feature" "$OUT" "media-gstreamer"
 
 # Cargo's -pNAME form selects a package too.
-dry "$S/check.sh" -pcrow
-expect_contains "check -pcrow: the engine features, for crow" "$OUT" "crow/bluetooth"
-expect_contains "check -pcrow: passed to cargo as -p crow" "$OUT" "-p crow"
+dry "$S/check.sh" -psatellite
+expect_contains "check -psatellite: the engine features, for satellite" "$OUT" "satellite/bluetooth"
+expect_contains "check -psatellite: passed to cargo as -p satellite" "$OUT" "-p satellite"
 
 # A feature that already names its crate keeps its name.
-dry "$S/check.sh" -p crow --features stylo/foo
-expect_contains "check -p crow --features crate/feature: kept as it is" "$OUT" "\\ stylo/foo"
-expect_not_contains "check -p crow --features crate/feature: no crow/ prefix" "$OUT" "crow/stylo/foo"
+dry "$S/check.sh" -p satellite --features stylo/foo
+expect_contains "check -p satellite --features crate/feature: kept as it is" "$OUT" "\\ stylo/foo"
+expect_not_contains "check -p satellite --features crate/feature: no satellite/ prefix" "$OUT" "satellite/stylo/foo"
 
-# crown is a feature of crow only, so with -p and no crow
+# crown is a feature of satellite only, so with -p and no satellite
 # --use-crown adds no feature, as mach did. It still compiles with crown.
-OUT="$(CROW_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p crow-macros 2>/dev/null)"
+OUT="$(SATELLITE_DRY_RUN=1 env -u CARGO_BUILD_RUSTC "$S/check.sh" --use-crown -p satellite-macros 2>/dev/null)"
 expect_not_contains "check --use-crown -p: no crown feature for another crate" "$OUT" "--features"
 
-dry "$S/test-unit.sh" -p crow-macros --use-crown
+dry "$S/test-unit.sh" -p satellite-macros --use-crown
 expect_not_contains "test-unit --use-crown -p: no crown feature for another crate" "$OUT" "--features"
 
 dry "$S/check.sh" --manifest-path /tmp/Cargo.toml
@@ -121,10 +121,10 @@ expect_count "check --manifest-path: only the caller's manifest" "$OUT" "--manif
 dry "$S/check.sh" "a path/with spaces"
 expect_contains "check: arguments with spaces stay one argument" "$OUT" 'a\ path/with\ spaces'
 
-(cd /tmp && env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 "$S/check.sh") >"$ERR_FILE" 2>/dev/null
+(cd /tmp && env -u CARGO_BUILD_RUSTC SATELLITE_DRY_RUN=1 "$S/check.sh") >"$ERR_FILE" 2>/dev/null
 expect_contains "check: works from another directory" "$(cat "$ERR_FILE")" "$ROOT/src/servo/Cargo.toml"
 
-(cd "$S/lib" && env -u CARGO_BUILD_RUSTC CROW_DRY_RUN=1 ../check.sh) >"$ERR_FILE" 2>/dev/null
+(cd "$S/lib" && env -u CARGO_BUILD_RUSTC SATELLITE_DRY_RUN=1 ../check.sh) >"$ERR_FILE" 2>/dev/null
 expect_contains "check: works through a relative path" "$(cat "$ERR_FILE")" "$ROOT/src/servo/Cargo.toml"
 
 # rustup and cargo find rust-toolchain.toml and .cargo/config.toml from the
@@ -137,7 +137,7 @@ printf '#!/bin/sh\necho "$PWD $*" >>"%s"\n' "$CWD_DIR/log" >"$CWD_DIR/bin/cargo"
 chmod +x "$CWD_DIR/bin/cargo"
 for script in build check clippy doc; do
     (cd "$CWD_DIR/elsewhere" &&
-        PATH="$CWD_DIR/bin:$PATH" CARGO_TARGET_DIR="$CWD_DIR/target" env -u CROW_DRY_RUN -u CARGO_BUILD_RUSTC \
+        PATH="$CWD_DIR/bin:$PATH" CARGO_TARGET_DIR="$CWD_DIR/target" env -u SATELLITE_DRY_RUN -u CARGO_BUILD_RUSTC \
             "$S/$script.sh" >/dev/null 2>&1)
     expect_contains "$script: runs cargo from the repository root" "$(cat "$CWD_DIR/log" 2>/dev/null)" "$ROOT $script "
 done
@@ -168,7 +168,7 @@ dry "$S/build.sh" --use-crown
 expect_contains "build --use-crown: adds the crown feature" "$OUT" 'media-gstreamer\ crown'
 expect_contains "build --use-crown: says crown is enabled" "$ERR" "crown enabled"
 
-OUT="$(CARGO_BUILD_RUSTC=other CROW_DRY_RUN=1 "$S/build.sh" --use-crown 2>"$ERR_FILE")"
+OUT="$(CARGO_BUILD_RUSTC=other SATELLITE_DRY_RUN=1 "$S/build.sh" --use-crown 2>"$ERR_FILE")"
 STATUS=$?
 ERR="$(cat "$ERR_FILE")"
 expect_status "build --use-crown: conflicting CARGO_BUILD_RUSTC fails" 1
@@ -204,7 +204,7 @@ DOC_TARGET="$(mktemp -d)"
 TMP_DIRS+=("$DOC_BIN" "$DOC_TARGET")
 printf '#!/bin/sh\nexit 0\n' >"$DOC_BIN/cargo"
 chmod +x "$DOC_BIN/cargo"
-PATH="$DOC_BIN:$PATH" CARGO_TARGET_DIR="$DOC_TARGET" env -u CROW_DRY_RUN "$S/doc.sh" >/dev/null 2>&1
+PATH="$DOC_BIN:$PATH" CARGO_TARGET_DIR="$DOC_TARGET" env -u SATELLITE_DRY_RUN "$S/doc.sh" >/dev/null 2>&1
 if [[ -f "$DOC_TARGET/doc/.nojekyll" && -f "$DOC_TARGET/doc/index.html" ]]; then pass; else
     fail "doc: copies the static files, including .nojekyll" "found: $(ls -A "$DOC_TARGET/doc" 2>/dev/null | tr '\n' ' ')"
 fi
@@ -250,7 +250,7 @@ cat >"$FAKE_BIN/taplo" <<FAKE
 echo "taplo \$*" >>"$FAKE_BIN/log"
 FAKE
 chmod +x "$FAKE_BIN/cargo" "$FAKE_BIN/taplo"
-OUT="$(PATH="$FAKE_BIN:$PATH" env -u CARGO_BUILD_RUSTC -u CROW_DRY_RUN "$S/lint.sh" 2>&1)"
+OUT="$(PATH="$FAKE_BIN:$PATH" env -u CARGO_BUILD_RUSTC -u SATELLITE_DRY_RUN "$S/lint.sh" 2>&1)"
 STATUS=$?
 ERR="$OUT"
 LOG="$(cat "$FAKE_BIN/log" 2>/dev/null)"
@@ -263,11 +263,11 @@ expect_contains "lint: reports the passing steps" "$OUT" "clippy: ok"
 
 # --- test-unit.sh -----------------------------------------------------------
 
-dry "$S/test-unit.sh" -p crow-macros
+dry "$S/test-unit.sh" -p satellite-macros
 expect_contains "test-unit -p: runs nextest" "$OUT" "cargo nextest run"
-expect_contains "test-unit -p: self-contained crate keeps its name" "$OUT" "-p crow-macros "
+expect_contains "test-unit -p: self-contained crate keeps its name" "$OUT" "-p satellite-macros "
 expect_contains "test-unit -p: does not stop at the first failure" "$OUT" "--no-fail-fast"
-expect_not_contains "test-unit -p: no _tests suffix" "$OUT" "crow-macros_tests"
+expect_not_contains "test-unit -p: no _tests suffix" "$OUT" "satellite-macros_tests"
 expect_not_contains "test-unit -p: no features" "$OUT" "--features"
 
 dry "$S/test-unit.sh" -p script
@@ -278,15 +278,15 @@ expect_contains "test-unit -p=NAME: tests/unit crate gets the _tests suffix" "$O
 
 dry "$S/test-unit.sh" -pscript
 expect_contains "test-unit -pNAME: tests/unit crate gets the _tests suffix" "$OUT" "-p script_tests"
-expect_not_contains "test-unit -pNAME: only that package" "$OUT" "-p crow "
+expect_not_contains "test-unit -pNAME: only that package" "$OUT" "-p satellite "
 
 dry "$S/test-unit.sh"
-expect_contains "test-unit: includes the crow crate" "$OUT" "-p crow "
+expect_contains "test-unit: includes the satellite crate" "$OUT" "-p satellite "
 expect_contains "test-unit: includes self-contained crates" "$OUT" "-p selectors "
 expect_contains "test-unit: includes tests/unit crates" "$OUT" "-p style_tests"
-expect_contains "test-unit: the engine features, for crow" "$OUT" "--features crow/background_hang_monitor"
+expect_contains "test-unit: the engine features, for satellite" "$OUT" "--features satellite/background_hang_monitor"
 
-dry "$S/test-unit.sh" --doc -p crow-macros
+dry "$S/test-unit.sh" --doc -p satellite-macros
 expect_contains "test-unit --doc: runs cargo test --doc" "$OUT" "cargo test --doc"
 expect_not_contains "test-unit --doc: does not use nextest" "$OUT" "nextest"
 
@@ -297,18 +297,18 @@ expect_contains "test-unit --nextest-profile: nextest profile" "$OUT" "--profile
 dry "$S/test-unit.sh" --profile checked-release --doc
 expect_contains "test-unit --doc --profile: cargo profile" "$OUT" "--profile checked-release"
 
-dry "$S/test-unit.sh" -r -p crow-macros
+dry "$S/test-unit.sh" -r -p satellite-macros
 expect_contains "test-unit -r: release profile" "$OUT" "--release"
 
-dry "$S/test-unit.sh" -p crow --features "foo bar"
-expect_contains "test-unit --features: passes the caller's features" "$OUT" 'crow/foo\ crow/bar'
+dry "$S/test-unit.sh" -p satellite --features "foo bar"
+expect_contains "test-unit --features: passes the caller's features" "$OUT" 'satellite/foo\ satellite/bar'
 
-dry "$S/test-unit.sh" -p crow --use-crown
-expect_contains "test-unit --use-crown: adds the crown feature" "$OUT" "crow/crown"
+dry "$S/test-unit.sh" -p satellite --use-crown
+expect_contains "test-unit --use-crown: adds the crown feature" "$OUT" "satellite/crown"
 
-dry "$S/test-unit.sh" -p crow-macros --features foo
-expect_contains "test-unit -p without crow: the caller's features" "$OUT" "--features foo"
-expect_not_contains "test-unit -p without crow: no engine features" "$OUT" "bluetooth"
+dry "$S/test-unit.sh" -p satellite-macros --features foo
+expect_contains "test-unit -p without satellite: the caller's features" "$OUT" "--features foo"
+expect_not_contains "test-unit -p without satellite: no engine features" "$OUT" "bluetooth"
 
 dry "$S/test-unit.sh" --no-run
 expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
@@ -317,7 +317,7 @@ expect_not_contains "test-unit --no-run: no --no-fail-fast" "$OUT" "--no-fail-fa
 
 dry "$S/bench.sh"
 expect_contains "bench: runs cargo bench" "$OUT" "cargo bench --manifest-path"
-expect_contains "bench: uses the crow manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
+expect_contains "bench: uses the satellite manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
 expect_contains "bench: default features" "$OUT" "--features $DEFAULT_FEATURES"
 expect_contains "bench: does not stop at the first failure" "$OUT" "--no-fail-fast"
 expect_not_contains "bench: cargo's bench profile by default" "$OUT" "--profile"
@@ -354,9 +354,9 @@ expect_contains "bench --no-run: passed to cargo" "$OUT" "--no-run"
 expect_not_contains "bench --no-run: no --no-fail-fast" "$OUT" "--no-fail-fast"
 expect_not_contains "bench --no-run: no Criterion arguments" "$OUT" "--quick"
 
-dry "$S/bench.sh" -p crow-macros --quick
-expect_contains "bench -p: passes the package" "$OUT" "-p crow-macros"
-expect_not_contains "bench -p without crow: no engine features" "$OUT" "--features"
+dry "$S/bench.sh" -p satellite-macros --quick
+expect_contains "bench -p: passes the package" "$OUT" "-p satellite-macros"
+expect_not_contains "bench -p without satellite: no engine features" "$OUT" "--features"
 # The library's libtest harness rejects --quick, so only bench targets run.
 expect_contains "bench -p --quick: only the bench targets" "$OUT" '--bench \* '
 expect_ends_with "bench -p --quick: --quick goes to Criterion" "$OUT" "-- --quick "
@@ -384,7 +384,7 @@ expect_not_contains "bench --help: does not run cargo" "$OUT" "--manifest-path"
 
 dry "$S/page-errors.sh" https://example.com/
 expect_contains "page-errors: runs the example" "$OUT" "cargo run --manifest-path"
-expect_contains "page-errors: uses the crow manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
+expect_contains "page-errors: uses the satellite manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
 expect_contains "page-errors: default features" "$OUT" "--features $DEFAULT_FEATURES"
 expect_ends_with "page-errors: the URL goes to the harness" "$OUT" "--example page_errors -- https://example.com/ "
 
@@ -435,7 +435,7 @@ make_path() {
 bootstrap() {
     local path="$1"
     shift
-    OUT="$(PATH="$path" CROW_DRY_RUN=1 "$path/bash" "$S/bootstrap.sh" "$@" 2>"$ERR_FILE" </dev/null)"
+    OUT="$(PATH="$path" SATELLITE_DRY_RUN=1 "$path/bash" "$S/bootstrap.sh" "$@" 2>"$ERR_FILE" </dev/null)"
     STATUS=$?
     ERR="$(cat "$ERR_FILE")"
 }
@@ -559,7 +559,7 @@ expect_contains "bootstrap macOS: without --yes, says GStreamer was skipped" "$E
 CROWN_PATH="$(make_path python3)"
 printf '#!/bin/sh\necho "$PWD $*" >>"%s"\n' "$CROWN_PATH/log" >"$CROWN_PATH/cargo"
 chmod +x "$CROWN_PATH/cargo"
-(cd "$CROWN_PATH" && env -u CROW_DRY_RUN PATH="$CROWN_PATH" "$CROWN_PATH/bash" "$S/bootstrap.sh" --yes --skip-platform --skip-nextest </dev/null >/dev/null 2>&1)
+(cd "$CROWN_PATH" && env -u SATELLITE_DRY_RUN PATH="$CROWN_PATH" "$CROWN_PATH/bash" "$S/bootstrap.sh" --yes --skip-platform --skip-nextest </dev/null >/dev/null 2>&1)
 expect_contains "bootstrap: installs crown from the repository root" "$(cat "$CROWN_PATH/log" 2>/dev/null)" "$ROOT install --path $ROOT/support/crown"
 
 bootstrap "$(make_path apt-get apt-cache sudo cargo)" --yes --skip-platform
@@ -625,8 +625,8 @@ expect_contains "fuzz run --sanitizer: passes the sanitizer" "$OUT" "--sanitizer
 expect_contains "fuzz run --no-debug-assertions: asks for --release" "$OUT" "--sanitizer none --release url_parse"
 expect_not_contains "fuzz run --no-debug-assertions: no debug assertions" "$OUT" "--debug-assertions"
 
-CROW_FUZZ_TOOLCHAIN=nightly-2026-01-01 dry "$S/fuzz.sh" build
-expect_contains "fuzz CROW_FUZZ_TOOLCHAIN: picks the toolchain" "$OUT" "cargo +nightly-2026-01-01 fuzz build"
+SATELLITE_FUZZ_TOOLCHAIN=nightly-2026-01-01 dry "$S/fuzz.sh" build
+expect_contains "fuzz SATELLITE_FUZZ_TOOLCHAIN: picks the toolchain" "$OUT" "cargo +nightly-2026-01-01 fuzz build"
 expect_count "fuzz build: builds every target at once" "$OUT" "fuzz build" 1
 
 dry "$S/fuzz.sh" build url_parse xpath_parse
@@ -684,7 +684,7 @@ expect_status "fuzz --help: succeeds" 0
 expect_contains "fuzz --help: lists the commands" "$OUT" "smoke [TARGET...]"
 
 FUZZ_PATH="$(make_path cargo)"
-OUT="$(env -u CROW_DRY_RUN PATH="$FUZZ_PATH" "$FUZZ_PATH/bash" "$S/fuzz.sh" build 2>&1)"
+OUT="$(env -u SATELLITE_DRY_RUN PATH="$FUZZ_PATH" "$FUZZ_PATH/bash" "$S/fuzz.sh" build 2>&1)"
 STATUS=$?
 expect_status "fuzz: fails without cargo-fuzz" 1
 expect_contains "fuzz: says how to install cargo-fuzz" "$OUT" "cargo +nightly install cargo-fuzz"

@@ -11,13 +11,13 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
-use crow::{
-    LoadStatus, OffscreenRenderingContext, RenderingContext, WebView, WindowRenderingContext,
-};
 use egui::{Key, LayerId, PaintCallback, Panel};
 use egui_glow::{CallbackFn, EguiGlow};
 use egui_winit::EventResponse;
 use euclid::{Point2D, Rect, Size2D};
+use satellite::{
+    LoadStatus, OffscreenRenderingContext, RenderingContext, WebView, WindowRenderingContext,
+};
 use url::Url;
 use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;

@@ -10,10 +10,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::thread;
 
-use crow_macros::MallocSizeOf;
 use log::{debug, error, trace, warn};
 use prax_sqlite::rusqlite::Error as RusqliteError;
 use rustc_hash::{FxHashMap, FxHashSet};
+use satellite_macros::MallocSizeOf;
 use uuid::Uuid;
 
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender, ReceiveError};

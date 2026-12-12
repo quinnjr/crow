@@ -6,9 +6,9 @@ use std::cell::Cell;
 use std::cmp::Ordering;
 use std::collections::VecDeque;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsval::NullValue;
+use satellite_macros::dom_struct;
 use time::Duration;
 
 use super::performanceentry::{EntryType, PerformanceEntry};

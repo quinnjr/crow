@@ -7,10 +7,10 @@ use std::rc::Rc;
 
 use bytes::Bytes;
 use content_security_policy::Destination;
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::net_traits::fetch::fetch_controller::FetchController;

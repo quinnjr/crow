@@ -5,7 +5,6 @@
 use std::ptr;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use encoding_rs::UTF_8;
 use js::context::{JSContext, NoGC};
 use js::jsapi::JSObject;
@@ -13,6 +12,7 @@ use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use js::typedarray::{ArrayBufferU8, Uint8};
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 use uuid::Uuid;
 
 use crate::base::id::{BlobId, BlobIndex};

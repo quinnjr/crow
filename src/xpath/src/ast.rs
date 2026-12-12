@@ -2,8 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::MallocSizeOf;
 use markup5ever::QualName;
+use satellite_macros::MallocSizeOf;
 
 #[derive(Clone, Debug, MallocSizeOf, PartialEq)]
 pub enum Expression {

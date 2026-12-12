@@ -5,11 +5,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::Heap;
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::HandleValue as SafeHandleValue;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::error::ErrorToJsval;
 use crate::script::dom::bindings::reflector::DomGlobal;

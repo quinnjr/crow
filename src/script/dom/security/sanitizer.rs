@@ -6,10 +6,10 @@ use std::cell::LazyCell;
 use std::cmp::Ordering;
 use std::collections::HashSet;
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::attr::AttrValue;
 use url::Url;
 

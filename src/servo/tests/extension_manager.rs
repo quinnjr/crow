@@ -8,7 +8,7 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
-use crow::ExtensionInstallError;
+use satellite::ExtensionInstallError;
 
 use crate::common::ServoTest;
 

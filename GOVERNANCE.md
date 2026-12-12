@@ -1,7 +1,7 @@
 # Governance
 
-Crow is run by one person. [Joseph Quinn](https://github.com/quinnjr) is the
-project's benevolent dictator. The maintainer decides what goes into Crow, and
+Satellite is run by one person. [Joseph Quinn](https://github.com/quinnjr) is the
+project's benevolent dictator. The maintainer decides what goes into Satellite, and
 that decision is final.
 
 This document says how decisions get made. It is short on purpose.
@@ -11,7 +11,7 @@ This document says how decisions get made. It is short on purpose.
 The maintainer decides everything about the project, including:
 
 - which pull requests are merged, changed, or closed;
-- the roadmap, priorities, and which features Crow will or won't have;
+- the roadmap, priorities, and which features Satellite will or won't have;
 - architecture, dependencies, and changes to the build and tooling;
 - releases, versioning, and when upstream Servo changes are merged in;
 - the contribution rules in [CONTRIBUTING.md](CONTRIBUTING.md) and
@@ -23,9 +23,9 @@ The maintainer decides everything about the project, including:
 project, and with the reasons given when someone asks. It does not mean
 decisions are put to a vote.
 
-## What Crow does not have
+## What Satellite does not have
 
-Crow keeps its process as small as the project needs. It has:
+Satellite keeps its process as small as the project needs. It has:
 
 - **No committees.** There is no steering committee, technical committee,
   working group, or council, and none will be created to make decisions.
@@ -41,13 +41,13 @@ Crow keeps its process as small as the project needs. It has:
 - **No consensus requirement.** Work doesn't wait for everyone to agree.
 
 These processes are useful for large projects with many stakeholders. In a
-project this size they mostly slow things down, so Crow doesn't use them.
+project this size they mostly slow things down, so Satellite doesn't use them.
 
 ## How to influence a decision
 
 Input is welcome, and it does change decisions. The way to give it:
 
-- **Open an issue** on [quinnjr/crow](https://github.com/quinnjr/crow/issues)
+- **Open an issue** on [quinnjr/satellite](https://github.com/quinnjr/satellite/issues)
   to report a problem or propose something.
 - **Open a pull request.** Working code is the most persuasive argument.
 - **Comment on an issue or pull request** with technical reasons, data, or test
@@ -60,7 +60,7 @@ the same argument, or rallying others to repeat it, won't change it.
 ## RFCs
 
 You can file a request for comments (RFC) as a
-[GitHub issue](https://github.com/quinnjr/crow/issues/new) when you want
+[GitHub issue](https://github.com/quinnjr/satellite/issues/new) when you want
 feedback on a design before you build it. RFCs are optional, and they are
 just issues:
 
@@ -85,15 +85,15 @@ Delegation doesn't create a committee or a vote.
 
 ## Forking
 
-Crow is licensed under the [Mozilla Public License 2.0](LICENSE). If you
-disagree with the project's direction, you are free to fork it, as Crow forked
+Satellite is licensed under the [Mozilla Public License 2.0](LICENSE). If you
+disagree with the project's direction, you are free to fork it, as Satellite forked
 Servo. Please give your fork a different name.
 
 ## Relationship to Servo
 
-Crow is a separate project from [Servo](https://github.com/servo/servo). This
-document governs Crow only. Servo's governance, including its Technical
-Steering Committee, applies to Servo and has no role in Crow. Crow has no say
+Satellite is a separate project from [Servo](https://github.com/servo/servo). This
+document governs Satellite only. Servo's governance, including its Technical
+Steering Committee, applies to Servo and has no role in Satellite. Satellite has no say
 in Servo's decisions either.
 
 ## Changes to this document

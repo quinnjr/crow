@@ -4,10 +4,10 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::{CustomAutoRooterGuard, HandleValue};
+use satellite_macros::dom_struct;
 
 use crate::base::id::ServiceWorkerId;
 use crate::constellation_traits::{

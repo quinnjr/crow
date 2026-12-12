@@ -4,7 +4,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Packages needed to build Crow on Arch Linux. One package per line.
+# Packages needed to build Satellite on Arch Linux. One package per line.
 # This list was derived from apt.txt and has not been tested on a clean
 # Arch install.
 base-devel

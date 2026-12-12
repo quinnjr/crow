@@ -5,7 +5,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Loads a page headless with the `page_errors` example of the `crow` crate and
+# Loads a page headless with the `page_errors` example of the `satellite` crate and
 # reports the errors the page raises.
 
 set -euo pipefail
@@ -15,7 +15,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/env.sh"
 
 USAGE="Usage: scripts/page-errors.sh [options] [cargo arguments] <url>
 
-Build the page_errors example of the crow crate, load <url> headless, and
+Build the page_errors example of the satellite crate, load <url> headless, and
 report the errors the page raises: syntax errors, calls to APIs that don't
 exist, other uncaught exceptions, unhandled promise rejections, and
 console.error and console.warn messages. See docs/goals/gmail.md.
@@ -44,17 +44,17 @@ page loaded with no errors, 1 if it raised errors or did not finish loading,
 and 2 if the harness failed. Relative paths are relative to the repository
 root."
 
-crow_parse_args "$@"
-crow_setup_env
+satellite_parse_args "$@"
+satellite_setup_env
 
 cargo_args=()
 harness_args=()
 
-set -- ${CROW_CARGO_ARGS[@]+"${CROW_CARGO_ARGS[@]}"}
+set -- ${SATELLITE_CARGO_ARGS[@]+"${SATELLITE_CARGO_ARGS[@]}"}
 while (($# > 0)); do
     case "$1" in
         --engine | --cookies | --user-agent | --wait | --timeout | --screenshot)
-            (($# >= 2)) || crow_die "$1 needs a value"
+            (($# >= 2)) || satellite_die "$1 needs a value"
             harness_args+=("$1" "$2")
             shift
             ;;
@@ -73,5 +73,5 @@ while (($# > 0)); do
     shift
 done
 
-CROW_CARGO_ARGS=(${cargo_args[@]+"${cargo_args[@]}"})
-crow_cargo run --example page_errors -- ${harness_args[@]+"${harness_args[@]}"}
+SATELLITE_CARGO_ARGS=(${cargo_args[@]+"${cargo_args[@]}"})
+satellite_cargo run --example page_errors -- ${harness_args[@]+"${harness_args[@]}"}

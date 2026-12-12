@@ -8,11 +8,11 @@ use std::num::NonZeroU64;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-use crow_macros::MallocSizeOf;
 use fst::{Map, MapBuilder};
 use headers::{HeaderMapExt, StrictTransportSecurity};
 use http::HeaderMap;
 use log::{debug, error, info};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use time::UtcDateTime;
 

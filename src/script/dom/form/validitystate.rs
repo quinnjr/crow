@@ -6,9 +6,9 @@ use std::cell::Cell;
 use std::fmt;
 
 use bitflags::bitflags;
-use crow_macros::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use stylo_dom::ElementState;
 
 use crate::script::dom::bindings::codegen::Bindings::ElementInternalsBinding::ValidityStateFlags;

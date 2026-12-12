@@ -10,7 +10,6 @@ use std::thread;
 use std::time::Duration;
 
 use crossbeam_channel::unbounded;
-use crow_macros::dom_struct;
 use euclid::{Scale, Size2D};
 use js::context::JSContext;
 use js::jsapi::{HandleValueArray, Heap, IsCallable, IsConstructor, JSObject, Value};
@@ -18,6 +17,7 @@ use js::jsval::{JSVal, ObjectValue, UndefinedValue};
 use js::realm::AutoRealm;
 use js::rust::wrappers2::{Call, Construct1, JS_ClearPendingException, NewArrayObject};
 use js::rust::{HandleValue, MutableHandle};
+use satellite_macros::dom_struct;
 use style_traits::{CSSPixel, SpeculativePainter};
 use stylo_atoms::Atom;
 use webrender_api::units::DevicePixel;

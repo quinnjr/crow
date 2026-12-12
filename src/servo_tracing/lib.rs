@@ -178,10 +178,10 @@ pub(crate) fn skip(_attr: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 fn should_apply_instrument_method(method: &mut ImplItemFn) -> bool {
-    let ident = Ident::new("crow_macros", Span::call_site());
+    let ident = Ident::new("satellite_macros", Span::call_site());
     // Test empty
     method.attrs.is_empty() ||
-    // Test not already have the crow_macros instrument attribute
+    // Test not already have the satellite_macros instrument attribute
         ! method
             .attrs
             .iter()
@@ -229,9 +229,9 @@ mod test {
                 // because this is a very nested structure, it is easier to check
                 // by constructing the full path, and then doing a string comparison.
                 let p = attr.path().to_token_stream().to_string();
-                p == "crow_macros :: instrument"
+                p == "satellite_macros :: instrument"
             })
-            .expect("Attribute `crow_macros::instrument` not found");
+            .expect("Attribute `satellite_macros::instrument` not found");
 
         // we create a tokenstream of the actual internal contents of the attribute
         let attr_args = attr
@@ -240,17 +240,17 @@ mod test {
 
         // we remove the tracing attribute, this is to avoid passing it as an actual attribute to itself.
         item_fn.attrs.retain(|attr| {
-            attr.path().to_token_stream().to_string() != "crow_macros :: instrument"
+            attr.path().to_token_stream().to_string() != "satellite_macros :: instrument"
         });
 
         attr_args
     }
 
     /// To make test case generation easy, we parse a test_case as a function item
-    /// with its own attributes, including [`crow_macros::instrument`].
+    /// with its own attributes, including [`satellite_macros::instrument`].
     ///
-    /// We extract the [`crow_macros::instrument`] attribute, and pass it as the first argument to
-    /// [`crow_macros::instrument_internal`],
+    /// We extract the [`satellite_macros::instrument`] attribute, and pass it as the first argument to
+    /// [`satellite_macros::instrument_internal`],
     fn evaluate(function: TokenStream, test_case: TokenStream, expected: TokenStream) {
         let test_case = quote! {
             #test_case
@@ -330,7 +330,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[crow_macros::instrument(skip(state, layout_factory),fields(servo_profiling = true),level = "trace",)]
+            #[satellite_macros::instrument(skip(state, layout_factory),fields(servo_profiling = true),level = "trace",)]
         };
 
         evaluate(function, test_case, expected);
@@ -347,7 +347,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[crow_macros::instrument(fields(servo_profiling = true),level = "trace",)]
+            #[satellite_macros::instrument(fields(servo_profiling = true),level = "trace",)]
         };
         evaluate(function, test_case, expected);
     }
@@ -363,7 +363,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[crow_macros::instrument(fields(servo_profiling = true))]
+            #[satellite_macros::instrument(fields(servo_profiling = true))]
         };
         evaluate(function, test_case, expected);
     }
@@ -379,7 +379,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[crow_macros::instrument()]
+            #[satellite_macros::instrument()]
         };
         evaluate(function, test_case, expected);
     }
@@ -400,7 +400,7 @@ mod test {
         };
 
         let test_case = quote! {
-            #[crow_macros::instrument(name="Table::layout", skip_all)]
+            #[satellite_macros::instrument(name="Table::layout", skip_all)]
         };
 
         evaluate(function, test_case, expected);

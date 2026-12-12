@@ -4,7 +4,7 @@
 
 **Goal:** Replace `./mach` and all Python tooling with small bash scripts in `scripts/`.
 
-**Architecture:** One executable script per command, each sourcing `scripts/lib/env.sh`, which parses the shared flags and runs cargo with the manifest path and feature set mach passes today. A `CROW_DRY_RUN=1` mode prints the command instead of running it, which is what the tests assert on. After the scripts work, CI and docs move over, then the Python is deleted.
+**Architecture:** One executable script per command, each sourcing `scripts/lib/env.sh`, which parses the shared flags and runs cargo with the manifest path and feature set mach passes today. A `SATELLITE_DRY_RUN=1` mode prints the command instead of running it, which is what the tests assert on. After the scripts work, CI and docs move over, then the Python is deleted.
 
 **Tech Stack:** bash, cargo, cargo-nextest, taplo, GitHub Actions.
 
@@ -53,18 +53,18 @@ Each has a test in the task that owns the code (Tasks 1, 2, 3).
 
 **Interfaces:**
 - Produces (in `scripts/lib/env.sh`, sourced):
-  - `CROW_ROOT` — absolute repository root, derived from `${BASH_SOURCE[0]}`.
-  - `crow_parse_args "$@"` — fills three global arrays and returns 0:
-    `CROW_PROFILE_ARGS` (empty, `(--release)`, or `(--profile NAME)`),
-    `CROW_FEATURE_ARGS` (empty or `(--features "space separated list")`),
-    `CROW_CARGO_ARGS` (everything not consumed, order kept).
-    Also sets `CROW_PROFILE_NAME` (`dev`, `release`, or the profile name) and `CROW_HAS_PACKAGE` (0/1).
-  - `crow_setup_env` — exports the environment (below).
-  - `crow_run CMD ARGS...` — if `CROW_DRY_RUN=1`, prints the command one shell-quoted line (`printf '%q '`) to stdout and returns 0; otherwise runs it and returns its exit status (it does not `exec`, because `doc.sh` and `lint.sh` continue afterwards).
-  - `crow_cargo SUBCOMMAND [EXTRA...]` — runs
-    `cargo SUBCOMMAND --manifest-path "$CROW_ROOT/components/servo/Cargo.toml" "${CROW_PROFILE_ARGS[@]}" "${CROW_FEATURE_ARGS[@]}" "${CROW_CARGO_ARGS[@]}" EXTRA...` through `crow_run`. `--manifest-path` is omitted when the caller's args already contain it.
+  - `SATELLITE_ROOT` — absolute repository root, derived from `${BASH_SOURCE[0]}`.
+  - `satellite_parse_args "$@"` — fills three global arrays and returns 0:
+    `SATELLITE_PROFILE_ARGS` (empty, `(--release)`, or `(--profile NAME)`),
+    `SATELLITE_FEATURE_ARGS` (empty or `(--features "space separated list")`),
+    `SATELLITE_CARGO_ARGS` (everything not consumed, order kept).
+    Also sets `SATELLITE_PROFILE_NAME` (`dev`, `release`, or the profile name) and `SATELLITE_HAS_PACKAGE` (0/1).
+  - `satellite_setup_env` — exports the environment (below).
+  - `satellite_run CMD ARGS...` — if `SATELLITE_DRY_RUN=1`, prints the command one shell-quoted line (`printf '%q '`) to stdout and returns 0; otherwise runs it and returns its exit status (it does not `exec`, because `doc.sh` and `lint.sh` continue afterwards).
+  - `satellite_cargo SUBCOMMAND [EXTRA...]` — runs
+    `cargo SUBCOMMAND --manifest-path "$SATELLITE_ROOT/components/servo/Cargo.toml" "${SATELLITE_PROFILE_ARGS[@]}" "${SATELLITE_FEATURE_ARGS[@]}" "${SATELLITE_CARGO_ARGS[@]}" EXTRA...` through `satellite_run`. `--manifest-path` is omitted when the caller's args already contain it.
 
-**Flag rules for `crow_parse_args`:**
+**Flag rules for `satellite_parse_args`:**
 
 | Flag | Effect |
 |---|---|
@@ -74,29 +74,29 @@ Each has a test in the task that owns the code (Tasks 1, 2, 3).
 | `--features LIST`, `--features=LIST` | appended to the feature list |
 | `--no-media` | drops `media-gstreamer` |
 | `--use-crown` | exports `CARGO_BUILD_RUSTC=crown`, adds feature `crown`. If `CARGO_BUILD_RUSTC` is already set to something other than `crown`: print an error to stderr, exit 1 |
-| `-p X`, `--package X`, `--package=X` | passed through; sets `CROW_HAS_PACKAGE=1` |
-| `--` | everything after goes to `CROW_CARGO_ARGS` unparsed, including the `--` |
+| `-p X`, `--package X`, `--package=X` | passed through; sets `SATELLITE_HAS_PACKAGE=1` |
+| `--` | everything after goes to `SATELLITE_CARGO_ARGS` unparsed, including the `--` |
 | anything else | passed through |
 
-Default features, in this order: `background_hang_monitor bluetooth default_web_features gamepad testbinding media-gstreamer`. When `CROW_HAS_PACKAGE=1`, `CROW_FEATURE_ARGS` is empty unless the user gave `--features` or `--use-crown`, in which case it holds only those.
+Default features, in this order: `background_hang_monitor bluetooth default_web_features gamepad testbinding media-gstreamer`. When `SATELLITE_HAS_PACKAGE=1`, `SATELLITE_FEATURE_ARGS` is empty unless the user gave `--features` or `--use-crown`, in which case it holds only those.
 
-**`crow_setup_env`:** appends `suppressions=$CROW_ROOT/support/suppressed_leaks_for_asan.txt` to `LSAN_OPTIONS` (colon separated). On macOS, if `/Library/Frameworks/GStreamer.framework/Versions/1.0` exists, prepend its `bin` to `PATH` and its `lib` to `DYLD_FALLBACK_LIBRARY_PATH`.
+**`satellite_setup_env`:** appends `suppressions=$SATELLITE_ROOT/support/suppressed_leaks_for_asan.txt` to `LSAN_OPTIONS` (colon separated). On macOS, if `/Library/Frameworks/GStreamer.framework/Versions/1.0` exists, prepend its `bin` to `PATH` and its `lib` to `DYLD_FALLBACK_LIBRARY_PATH`.
 
 **Scripts:**
 
 | Script | Command |
 |---|---|
-| `build.sh` | prints `Building <profile> build with crown enabled|disabled.` to stderr, then `crow_cargo build --timings` |
-| `check.sh` | `crow_cargo check` |
-| `clippy.sh` | `crow_cargo clippy -- --deny=clippy::disallowed_types --warn=clippy::redundant-clone -D warnings`. If the user's args contain `--`, their trailing args are kept and these three are appended after them |
-| `doc.sh` | `RUSTC=rustc crow_cargo doc --lib --keep-going`, then copy `etc/doc.servo.org/*` into `${CARGO_TARGET_DIR:-$CROW_ROOT/target}/doc/` (skipped in dry-run) |
-| `clean.sh` | `cargo clean --manifest-path "$CROW_ROOT/Cargo.toml" "$@"` through `crow_run` |
+| `build.sh` | prints `Building <profile> build with crown enabled|disabled.` to stderr, then `satellite_cargo build --timings` |
+| `check.sh` | `satellite_cargo check` |
+| `clippy.sh` | `satellite_cargo clippy -- --deny=clippy::disallowed_types --warn=clippy::redundant-clone -D warnings`. If the user's args contain `--`, their trailing args are kept and these three are appended after them |
+| `doc.sh` | `RUSTC=rustc satellite_cargo doc --lib --keep-going`, then copy `etc/doc.servo.org/*` into `${CARGO_TARGET_DIR:-$SATELLITE_ROOT/target}/doc/` (skipped in dry-run) |
+| `clean.sh` | `cargo clean --manifest-path "$SATELLITE_ROOT/Cargo.toml" "$@"` through `satellite_run` |
 
 Every script accepts `-h`/`--help` and prints a usage block listing its flags.
 
 - [ ] **Step 1: Write the test harness and failing tests**
 
-`scripts/tests/run.sh`: plain bash, no framework. Helper `expect_contains NAME "$output" "substring"` and `expect_not_contains`, a failure counter, exit 1 if any failed, final line `N passed, M failed`. All tests run scripts with `CROW_DRY_RUN=1` and `env -u CARGO_BUILD_RUSTC`. `F` below is the default feature string.
+`scripts/tests/run.sh`: plain bash, no framework. Helper `expect_contains NAME "$output" "substring"` and `expect_not_contains`, a failure counter, exit 1 if any failed, final line `N passed, M failed`. All tests run scripts with `SATELLITE_DRY_RUN=1` and `env -u CARGO_BUILD_RUSTC`. `F` below is the default feature string.
 
 ```
 check.sh                       → contains "cargo check --manifest-path", "components/servo/Cargo.toml", "--features background_hang_monitor\ bluetooth\ default_web_features\ gamepad\ testbinding\ media-gstreamer"
@@ -150,35 +150,35 @@ git add scripts && git commit -s -m "build: Add bash scripts for cargo build, ch
 - Modify: `scripts/tests/run.sh`
 
 **Interfaces:**
-- Consumes: `CROW_ROOT`, `crow_parse_args`, `crow_setup_env`, `crow_run`, the `CROW_*` arrays from Task 1.
-- Produces: `scripts/lib/packages.sh` defines array `CROW_SELF_CONTAINED_TESTS` (the 28 names in `python/servo/testing_commands.py`, `self_contained_tests`, copied in order) — read by `test-unit.sh` only.
+- Consumes: `SATELLITE_ROOT`, `satellite_parse_args`, `satellite_setup_env`, `satellite_run`, the `SATELLITE_*` arrays from Task 1.
+- Produces: `scripts/lib/packages.sh` defines array `SATELLITE_SELF_CONTAINED_TESTS` (the 28 names in `python/servo/testing_commands.py`, `self_contained_tests`, copied in order) — read by `test-unit.sh` only.
 
 **fmt and lint:**
 
 Both use these arrays, defined once in `scripts/lib/env.sh`:
 
 ```bash
-CROW_RUSTFMT_ARGS=(--config unstable_features=true --config binop_separator=Back
+SATELLITE_RUSTFMT_ARGS=(--config unstable_features=true --config binop_separator=Back
                    --config imports_granularity=Module --config group_imports=StdExternalCrate)
-CROW_TOML_GLOBS=('*.toml' '.cargo/*.toml' 'components/*/*.toml' 'components/*/*/*.toml'
+SATELLITE_TOML_GLOBS=('*.toml' '.cargo/*.toml' 'components/*/*.toml' 'components/*/*/*.toml'
                  'components/media/backends/*/*.toml' 'components/media/*/*/*/*.toml'
                  'support/*/*.toml' 'tests/unit/*/*.toml')
 ```
 
-The globs are passed to taplo quoted (taplo expands them), with `RUST_LOG=error`, from `CROW_ROOT`.
+The globs are passed to taplo quoted (taplo expands them), with `RUST_LOG=error`, from `SATELLITE_ROOT`.
 
 | Script | Behaviour |
 |---|---|
-| `fmt.sh` | `cargo fmt --all -- "${CROW_RUSTFMT_ARGS[@]}"`, then `taplo fmt "${CROW_TOML_GLOBS[@]}"` |
-| `lint.sh` | Three steps, each announced on stderr as `==> rustfmt`, `==> taplo`, `==> clippy`: `cargo fmt --all -- "${CROW_RUSTFMT_ARGS[@]}" --check`; `taplo fmt --check "${CROW_TOML_GLOBS[@]}"`; `scripts/clippy.sh "$@"`. All three always run. Ends with a one-line summary per step (`ok`/`FAILED`) and exits 1 if any failed. If `taplo` is not on `PATH`, that step fails with `taplo not found. Run scripts/bootstrap.sh`. |
+| `fmt.sh` | `cargo fmt --all -- "${SATELLITE_RUSTFMT_ARGS[@]}"`, then `taplo fmt "${SATELLITE_TOML_GLOBS[@]}"` |
+| `lint.sh` | Three steps, each announced on stderr as `==> rustfmt`, `==> taplo`, `==> clippy`: `cargo fmt --all -- "${SATELLITE_RUSTFMT_ARGS[@]}" --check`; `taplo fmt --check "${SATELLITE_TOML_GLOBS[@]}"`; `scripts/clippy.sh "$@"`. All three always run. Ends with a one-line summary per step (`ok`/`FAILED`) and exits 1 if any failed. If `taplo` is not on `PATH`, that step fails with `taplo not found. Run scripts/bootstrap.sh`. |
 
 **test-unit:**
 
-- Flags handled before `crow_parse_args`: `--doc`, `--nextest-profile NAME`, `--nocapture`, `--bench`.
-- Package list when no `-p` given: every directory name `D` in `tests/unit/` as `-p D_tests`, plus `-p NAME` for each of `CROW_SELF_CONTAINED_TESTS`. With `-p X`: if `X` is in `CROW_SELF_CONTAINED_TESTS` use `-p X`, else `-p X_tests`.
+- Flags handled before `satellite_parse_args`: `--doc`, `--nextest-profile NAME`, `--nocapture`, `--bench`.
+- Package list when no `-p` given: every directory name `D` in `tests/unit/` as `-p D_tests`, plus `-p NAME` for each of `SATELLITE_SELF_CONTAINED_TESTS`. With `-p X`: if `X` is in `SATELLITE_SELF_CONTAINED_TESTS` use `-p X`, else `-p X_tests`.
 - Default: `cargo nextest run`. Non-dev/release profiles are passed as `--cargo-profile NAME` (nextest's name for it); `--nextest-profile NAME` becomes `--profile NAME`. `--doc`: `cargo test --doc` with `--profile NAME`. `--bench`: `cargo bench`.
 - Appends `--no-fail-fast` unless `--no-run` was given.
-- No `--manifest-path` and no default `--features` (it always passes `-p`), so it calls `crow_run cargo ...` directly, from `CROW_ROOT`.
+- No `--manifest-path` and no default `--features` (it always passes `-p`), so it calls `satellite_run cargo ...` directly, from `SATELLITE_ROOT`.
 
 - [ ] **Step 1: Add failing tests to `scripts/tests/run.sh`**
 
@@ -187,7 +187,7 @@ fmt.sh                          → contains "cargo fmt --all -- --config unstab
 lint.sh                         → contains "--check" twice (rustfmt and taplo lines), "cargo clippy", "-D warnings"
 test-unit.sh -p servo-url       → contains "cargo nextest run", "-p servo-url", "--no-fail-fast"; not contains "servo-url_tests", "--features"
 test-unit.sh -p script          → contains "-p script_tests"
-test-unit.sh                    → contains "-p crow", "-p servo-net", and "-p X_tests" for one real directory X of tests/unit
+test-unit.sh                    → contains "-p satellite", "-p servo-net", and "-p X_tests" for one real directory X of tests/unit
 test-unit.sh --doc -p servo-url → contains "cargo test --doc"; not contains "nextest"
 test-unit.sh --profile checked-release --nextest-profile ci → contains "--cargo-profile checked-release", "--profile ci"
 test-unit.sh --no-run           → not contains "--no-fail-fast"
@@ -208,7 +208,7 @@ Run: `bash scripts/tests/run.sh` — Expected: `0 failed`.
 - [ ] **Step 5: Real runs, record results**
 
 Run: `scripts/test-unit.sh -p servo-url` — Expected: tests pass.
-Run: `scripts/lint.sh 2>&1 | tee /tmp/claude-1000/-home-joseph-Projects-crow/7d22302e-8bd3-4acc-8dbb-c511505c9e57/scratchpad/lint-baseline.txt`
+Run: `scripts/lint.sh 2>&1 | tee /tmp/claude-1000/-home-joseph-Projects-satellite/7d22302e-8bd3-4acc-8dbb-c511505c9e57/scratchpad/lint-baseline.txt`
 Expected: it completes and prints the three-line summary. Failures here are existing problems on `develop`; keep the file for the final report and do not fix them. (Clippy over the whole crate is a long build.)
 
 - [ ] **Step 6: Commit**
@@ -226,7 +226,7 @@ git add scripts && git commit -s -m "build: Add bash scripts for fmt, lint and u
 - Modify: `scripts/tests/run.sh`
 
 **Interfaces:**
-- Consumes: `CROW_ROOT`, `crow_run` from Task 1.
+- Consumes: `SATELLITE_ROOT`, `satellite_run` from Task 1.
 
 **Package lists:** one package per line, `#` comments allowed.
 - `apt.txt`: contents of `python/servo/platform/linux_packages/apt/apt_common.txt` followed by `apt_ubuntu_only.txt`, plus `python3`. Not `apt_wpt.txt`.
@@ -244,17 +244,17 @@ git add scripts && git commit -s -m "build: Add bash scripts for fmt, lint and u
    - Without `--yes`: print the command and ask `Proceed? [y/N]`; if stdin is not a terminal, exit 1 telling the user to pass `--yes`.
    - None found: print `Unsupported system. Install these yourself:` and the apt list to stderr, exit 1.
    - NixOS (`/etc/NIXOS` exists): print `Use nix-shell (shell.nix).` and skip this step.
-2. `rustup show active-toolchain || rustup toolchain install` (run in `CROW_ROOT`; warn and continue if `rustup` is missing).
+2. `rustup show active-toolchain || rustup toolchain install` (run in `SATELLITE_ROOT`; warn and continue if `rustup` is missing).
 3. `cargo-binstall` if missing: `cargo install --locked cargo-binstall@1.27.0`.
 4. Unless `--skip-nextest`: `cargo-nextest` if missing: `cargo binstall --no-confirm cargo-nextest@0.9.140`.
-5. Unless `--skip-lints`: `taplo` if missing: `cargo binstall --no-confirm taplo-cli`; `crown` always: `cargo install --path "$CROW_ROOT/support/crown" --force` (same as mach's `install_crown`; check `python/servo/platform/base.py` for the exact flags and copy them).
+5. Unless `--skip-lints`: `taplo` if missing: `cargo binstall --no-confirm taplo-cli`; `crown` always: `cargo install --path "$SATELLITE_ROOT/support/crown" --force` (same as mach's `install_crown`; check `python/servo/platform/base.py` for the exact flags and copy them).
 6. Check `python3`: if missing, exit 1 with `python3 is required at build time by the WebIDL bindings generator and Stylo.`
 
-All commands go through `crow_run`, so dry-run works.
+All commands go through `satellite_run`, so dry-run works.
 
 - [ ] **Step 1: Add failing tests**
 
-Using a temp `PATH` directory containing only fake executables (so detection is controlled), with `CROW_DRY_RUN=1`:
+Using a temp `PATH` directory containing only fake executables (so detection is controlled), with `SATELLITE_DRY_RUN=1`:
 
 ```
 fake apt-get + apt-cache (apt-cache show exits 0), --yes → contains "sudo apt-get install -y --no-install-recommends", "build-essential"
@@ -270,7 +270,7 @@ fake apt-get, no --yes, stdin </dev/null                 → exit 1, stderr cont
 - [ ] **Step 2: Run to verify they fail** — `bash scripts/tests/run.sh`, new tests fail.
 - [ ] **Step 3: Implement `bootstrap.sh` and the package files.**
 - [ ] **Step 4: Run tests** — `bash scripts/tests/run.sh` → `0 failed`; `bash -n scripts/bootstrap.sh`.
-- [ ] **Step 5: Real dry run on this machine** — `CROW_DRY_RUN=1 scripts/bootstrap.sh --yes` prints a plausible command list for this system.
+- [ ] **Step 5: Real dry run on this machine** — `SATELLITE_DRY_RUN=1 scripts/bootstrap.sh --yes` prints a plausible command list for this system.
 - [ ] **Step 6: Commit**
 
 ```bash

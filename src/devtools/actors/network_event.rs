@@ -11,10 +11,10 @@ use std::time::Duration;
 use atomic_refcell::AtomicRefCell;
 use base64::engine::Engine;
 use base64::engine::general_purpose::STANDARD;
-use crow_macros::MallocSizeOf;
 use headers::{ContentLength, HeaderMapExt};
 use http::HeaderMap;
 use jiff::ZonedDateTime;
+use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 

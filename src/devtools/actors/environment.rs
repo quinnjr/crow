@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use atomic_refcell::AtomicRefCell;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::Value;
 

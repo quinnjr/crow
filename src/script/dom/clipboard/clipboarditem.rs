@@ -5,11 +5,11 @@
 use std::ops::Deref;
 use std::str::FromStr;
 
-use crow_macros::dom_struct;
 use data_url::mime::Mime;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue as SafeHandleValue, MutableHandleValue};
+use satellite_macros::dom_struct;
 
 use crate::constellation_traits::BlobImpl;
 use crate::script::dom::bindings::codegen::Bindings::ClipboardBinding::{

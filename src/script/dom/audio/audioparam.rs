@@ -5,8 +5,8 @@
 use std::cell::Cell;
 use std::sync::mpsc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 
 use crate::media::audio::audio_node::{AudioNodeMessage, AudioNodeType};
 use crate::media::audio::graph::NodeId;

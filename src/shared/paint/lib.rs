@@ -8,11 +8,11 @@ use std::collections::HashMap;
 use std::fmt::{Debug, Error, Formatter};
 
 use crossbeam_channel::Sender;
-use crow_macros::MallocSizeOf;
 use euclid::{Rect, Scale, Size2D};
 use log::warn;
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use smallvec::SmallVec;
 use strum::IntoStaticStr;
 use style_traits::CSSPixel;
@@ -327,7 +327,7 @@ impl CrossProcessPaintApi {
     /// Inform WebRender of a new display list for the given pipeline.
     /// We send the `PaintDisplayListInfo` and `DisplayListPayload` separately to not overwhelm
     /// the ipc_channel (see <https://github.com/servo/servo/pull/36484>)
-    #[crow_macros::instrument(skip_all)]
+    #[satellite_macros::instrument(skip_all)]
     pub fn send_display_list(
         &self,
         webview_id: WebViewId,

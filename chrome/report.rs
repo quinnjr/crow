@@ -4,14 +4,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! Reporting a page that doesn't work in Crow, as a GitHub issue.
+//! Reporting a page that doesn't work in Satellite, as a GitHub issue.
 //!
 //! This only builds the address of a prefilled issue form. The user reviews and
-//! submits it on GitHub, with their own account, so Crow needs no credentials.
+//! submits it on GitHub, with their own account, so Satellite needs no credentials.
 
 use url::Url;
 
-const NEW_ISSUE_URL: &str = "https://github.com/quinnjr/crow/issues/new";
+const NEW_ISSUE_URL: &str = "https://github.com/quinnjr/satellite/issues/new";
 
 /// The form in `.github/ISSUE_TEMPLATE`. The query parameters below are its field ids.
 const TEMPLATE: &str = "broken_page.yml";
@@ -80,7 +80,7 @@ mod tests {
         assert!(
             issue
                 .as_str()
-                .starts_with("https://github.com/quinnjr/crow/issues/new?")
+                .starts_with("https://github.com/quinnjr/satellite/issues/new?")
         );
 
         let fields = fields("https://example.com/a");

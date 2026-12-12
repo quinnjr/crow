@@ -5,7 +5,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 //! Times building and querying a ruleset the size of a content blocker's.
-//! Run with `scripts/test-unit.sh --bench -p crow-extensions`.
+//! Run with `scripts/test-unit.sh --bench -p satellite-extensions`.
 
 use std::hint::black_box;
 use std::time::Instant;

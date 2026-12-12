@@ -6,7 +6,7 @@ use std::cmp::min;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, OnceLock};
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::base::generic_channel::GenericCallback;
 use crate::media_audio::biquad_filter_node::{BiquadFilterNodeMessage, BiquadFilterNodeOptions};

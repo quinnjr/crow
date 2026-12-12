@@ -6,9 +6,9 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::sync::LazyLock;
 
-use crow_macros::dom_struct;
 use html5ever::local_name;
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 use servo_arc::Arc;
 use style::attr::AttrValue;
 use style::properties::{

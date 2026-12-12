@@ -5,9 +5,9 @@
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::MutableHandleValue;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::DataTransferItemListBinding::DataTransferItemListMethods;
 use crate::script::dom::bindings::codegen::Bindings::FileBinding::FileMethods;

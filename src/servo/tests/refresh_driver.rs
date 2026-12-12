@@ -14,11 +14,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crow::embedder_traits::RefreshDriver;
-use crow::{InputEvent, JSValue, MouseMoveEvent, RenderingContext, WebView, WebViewBuilder};
 use dpi::PhysicalSize;
 use euclid::default::Size2D as UntypedSize2D;
 use image::RgbaImage;
+use satellite::embedder_traits::RefreshDriver;
+use satellite::{InputEvent, JSValue, MouseMoveEvent, RenderingContext, WebView, WebViewBuilder};
 use surfman::{Error, Surface, SurfaceTexture};
 use url::Url;
 use webrender_api::units::{DeviceIntRect, DevicePoint};

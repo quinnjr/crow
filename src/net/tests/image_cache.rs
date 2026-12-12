@@ -8,23 +8,23 @@ use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
 // For dummy Font Resolver
-use crow::base::id::{PipelineId, TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use crow::embedder_traits::resources::ResourceBytes;
-use crow::net::image_cache::ImageCacheFactoryImpl;
-use crow::net_traits::image_cache::{
+use satellite::base::id::{PipelineId, TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use satellite::embedder_traits::resources::ResourceBytes;
+use satellite::net::image_cache::ImageCacheFactoryImpl;
+use satellite::net_traits::image_cache::{
     FontResolver, ImageCache, ImageCacheFactory, ImageCacheResponseMessage, ImageCacheResult,
     ImageLoadListener, ImageOrMetadataAvailable, ImageResponse, PendingImageId,
     PendingImageResponse, RasterizationResult, SvgFontFace, SvgFontRequest,
 };
-use crow::net_traits::request::RequestId;
-use crow::net_traits::{
+use satellite::net_traits::request::RequestId;
+use satellite::net_traits::{
     FetchMetadata, FetchResponseMsg, FilteredMetadata, Metadata, NetworkError, ResourceFetchTiming,
     ResourceTimingType,
 };
-use crow::paint_api::{CrossProcessPaintApi, PaintMessage};
-use crow::pixels::{ImageMetadata, PixelFormat, RasterImage};
-use crow::url::ServoUrl;
-use crow_macros::MallocSizeOf;
+use satellite::paint_api::{CrossProcessPaintApi, PaintMessage};
+use satellite::pixels::{ImageMetadata, PixelFormat, RasterImage};
+use satellite::url::ServoUrl;
+use satellite_macros::MallocSizeOf;
 use uuid::Uuid;
 use webrender_api::ImageKey;
 
@@ -589,7 +589,7 @@ fn test_svg_rasterization() {
             continue;
         };
 
-        let crow::net_traits::image_cache::Image::Vector(vec_img) = image else {
+        let satellite::net_traits::image_cache::Image::Vector(vec_img) = image else {
             panic!("Expected vector image");
         };
         break vec_img;
@@ -641,7 +641,7 @@ fn test_rasterization_listener() {
             continue;
         };
 
-        let crow::net_traits::image_cache::Image::Vector(vec_img) = image else {
+        let satellite::net_traits::image_cache::Image::Vector(vec_img) = image else {
             panic!("Expected vector image");
         };
         break vec_img;
@@ -710,7 +710,7 @@ fn test_svg_rasterization_do_not_double_rasterize() {
             continue;
         };
 
-        let crow::net_traits::image_cache::Image::Vector(vec_img) = image else {
+        let satellite::net_traits::image_cache::Image::Vector(vec_img) = image else {
             panic!("Expected vector image");
         };
         break vec_img;
@@ -769,7 +769,7 @@ fn test_svg_rasterize_zero_size_fallback() {
             continue;
         };
 
-        let crow::net_traits::image_cache::Image::Vector(vec_img) = image else {
+        let satellite::net_traits::image_cache::Image::Vector(vec_img) = image else {
             panic!("Expected vector image");
         };
         break vec_img;
@@ -793,7 +793,7 @@ fn test_svg_rasterize_zero_size_fallback() {
 
     assert!(matches!(
         cache.rasterize_vector_image(
-            crow::net_traits::image_cache::PendingImageId(99999),
+            satellite::net_traits::image_cache::PendingImageId(99999),
             size,
             None
         ),
@@ -844,7 +844,7 @@ fn load_svg(
 ) -> (
     Arc<dyn ImageCache>,
     Receiver<PipelineId>,
-    crow::net_traits::image_cache::VectorImage,
+    satellite::net_traits::image_cache::VectorImage,
 ) {
     let (cache, key_receiver) = create_test_image_cache_with_fonts(font_resolver);
     let url = ServoUrl::parse("http://example.com/image.svg").unwrap();
@@ -876,7 +876,7 @@ fn load_svg(
         handle_pending_key_requests(&cache, &key_receiver);
         std::thread::sleep(std::time::Duration::from_millis(10));
         if let ImageCacheResult::Available(ImageOrMetadataAvailable::ImageAvailable {
-            image: crow::net_traits::image_cache::Image::Vector(vector_image),
+            image: satellite::net_traits::image_cache::Image::Vector(vector_image),
             ..
         }) = cache.get_cached_image_status(url.clone(), &origin, None)
         {

@@ -4,10 +4,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# The Report button in crow-chrome (chrome/report.rs) opens this form and fills in
+# The Report button in satellite-chrome (chrome/report.rs) opens this form and fills in
 # fields by their id. Keep this file's name and the ids in step with it.
 name: Broken web page
-description: Report a web page that doesn't work correctly in Crow
+description: Report a web page that doesn't work correctly in Satellite
 title: "Broken page: "
 labels: ["bug"]
 body:
@@ -38,7 +38,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Crow version
+      label: Satellite version
     validations:
       required: true
   - type: input

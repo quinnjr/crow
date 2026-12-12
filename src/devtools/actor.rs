@@ -11,9 +11,9 @@ use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use crow_macros::MallocSizeOf;
 use log::{debug, warn};
 use parking_lot::{RwLock, RwLockReadGuard, RwLockWriteGuard};
+use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 

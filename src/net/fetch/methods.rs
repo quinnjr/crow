@@ -10,7 +10,6 @@ use base64::Engine as _;
 use base64::engine::general_purpose;
 use bytes::Bytes;
 use content_security_policy as csp;
-use crow_macros::MallocSizeOf;
 use headers::{AccessControlExposeHeaders, ContentType, HeaderMapExt};
 use http::header::{self, HeaderMap, HeaderName, RANGE};
 use http::{HeaderValue, Method, StatusCode};
@@ -20,6 +19,7 @@ use mime::{self, Mime};
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use rustls_pki_types::CertificateDer;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::sync::mpsc::{UnboundedReceiver as TokioReceiver, UnboundedSender as TokioSender};
@@ -435,7 +435,7 @@ pub async fn main_fetch(
         response = Some(Response::network_error(NetworkError::UnsupportedScheme));
     }
 
-    // Crow: installed extensions may block or redirect the request. This
+    // Satellite: installed extensions may block or redirect the request. This
     // runs before the steps below, so their checks apply to the URL an
     // extension redirects to.
     let mut blocked_by_extension = false;

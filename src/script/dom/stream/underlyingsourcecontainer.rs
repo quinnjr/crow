@@ -2,11 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{JSVal, UndefinedValue};
 use js::rust::{HandleObject, HandleValue as SafeHandleValue};
+use satellite_macros::dom_struct;
 
 use super::byteteeunderlyingsource::ByteTeeUnderlyingSource;
 use crate::script::dom::bindings::callback::ExceptionHandling;

@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use crow_macros::dom_struct;
+use satellite_macros::dom_struct;
 use servo_arc::Arc;
 use style::shared_lock::{Locked, SharedRwLock, SharedRwLockReadGuard};
 use style::stylesheets::CssRules as StyleCssRules;

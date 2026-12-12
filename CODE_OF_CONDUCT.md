@@ -1,13 +1,13 @@
 # Code of Conduct
 
-This fork, [quinnjr/crow](https://github.com/quinnjr/crow), follows the
+This fork, [quinnjr/satellite](https://github.com/quinnjr/satellite), follows the
 [**Rust Code of Conduct**](https://www.rust-lang.org/policies/code-of-conduct),
 with the differences below.
 
 ## Scope
 
 This code of conduct applies to the
-[quinnjr/crow](https://github.com/quinnjr/crow) repository and all of its
+[quinnjr/satellite](https://github.com/quinnjr/satellite) repository and all of its
 spaces: issues, pull requests, discussions, code review, and commit messages.
 It also applies to anyone representing this fork elsewhere.
 

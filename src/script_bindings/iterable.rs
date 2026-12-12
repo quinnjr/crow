@@ -7,13 +7,13 @@
 use std::cell::Cell;
 use std::marker::PhantomData;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::Heap;
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue, MutableHandleObject};
+use satellite_macros::dom_struct;
 
 use crate::script_bindings::codegen::GenericBindings::IterableIteratorBinding::{
     IterableKeyAndValueResult, IterableKeyOrValueResult,

@@ -9,11 +9,11 @@
 # agree: `scripts/tests/run.ps1` checks that they do.
 #
 # It finds the repository root, parses the flags the scripts have in common,
-# and runs cargo with the manifest path and the feature set that the `crow`
+# and runs cargo with the manifest path and the feature set that the `satellite`
 # crate is built, linted and tested with.
 #
-# Set `CROW_DRY_RUN=1` to print the commands instead of running them.
-# Set `CROW_PLATFORM` to `windows`, `macos` or `linux` to override the
+# Set `SATELLITE_DRY_RUN=1` to print the commands instead of running them.
+# Set `SATELLITE_PLATFORM` to `windows`, `macos` or `linux` to override the
 # detected system; the tests use this.
 #
 # The scripts are written for Windows PowerShell 5.1 and PowerShell 7. So far
@@ -22,12 +22,12 @@
 Set-StrictMode -Version 3
 $ErrorActionPreference = 'Stop'
 
-$CrowRoot = (Resolve-Path ([IO.Path]::Combine($PSScriptRoot, '..', '..'))).Path
+$SatelliteRoot = (Resolve-Path ([IO.Path]::Combine($PSScriptRoot, '..', '..'))).Path
 
 # The engine features that an embedder like servoshell turns on. Without them
 # a large part of the engine is not built, linted or tested. Keep in sync with
 # lib/env.sh.
-$CrowDefaultFeatures = @(
+$SatelliteDefaultFeatures = @(
     'background_hang_monitor',
     'bluetooth',
     'default_web_features',
@@ -39,7 +39,7 @@ $CrowDefaultFeatures = @(
 # The code style depends on several `rustfmt` options that are unstable. Stable
 # `rustfmt` still accepts them when they are given on the command line. Keep in
 # sync with lib/env.sh.
-$CrowRustfmtArgs = @(
+$SatelliteRustfmtArgs = @(
     '--config', 'unstable_features=true',
     '--config', 'binop_separator=Back',
     '--config', 'imports_granularity=Module',
@@ -48,7 +48,7 @@ $CrowRustfmtArgs = @(
 
 # The TOML files that `taplo` formats, relative to the repository root. Keep in
 # sync with lib/env.sh.
-$CrowTomlGlobs = @(
+$SatelliteTomlGlobs = @(
     '*.toml',
     '.cargo/*.toml',
     'fuzz/*.toml',
@@ -61,26 +61,26 @@ $CrowTomlGlobs = @(
     'tests/unit/*/*.toml'
 )
 
-$CrowProfileArgs = @()
-$CrowFeatureArgs = @()
+$SatelliteProfileArgs = @()
+$SatelliteFeatureArgs = @()
 # The features the caller asked for, without the default ones or `crown`, for
-# packages other than `crow`, which may not have the engine features.
-$CrowExtraFeatures = @()
-# Every feature for the `crow` crate: the defaults, the caller's, and `crown`.
-$CrowEngineFeatures = @()
+# packages other than `satellite`, which may not have the engine features.
+$SatelliteExtraFeatures = @()
+# Every feature for the `satellite` crate: the defaults, the caller's, and `crown`.
+$SatelliteEngineFeatures = @()
 # The packages given with -p or --package.
-$CrowPackages = @()
-$CrowCargoArgs = @()
-$CrowProfileName = 'dev'
-$CrowHasPackage = $false
-$CrowUseCrown = $false
+$SatellitePackages = @()
+$SatelliteCargoArgs = @()
+$SatelliteProfileName = 'dev'
+$SatelliteHasPackage = $false
+$SatelliteUseCrown = $false
 
 # The original values of the environment variables a script changes, so that
-# Restore-CrowEnv can put them back. A script run from an interactive session
+# Restore-SatelliteEnv can put them back. A script run from an interactive session
 # shares that session's environment.
-$CrowSavedEnv = @{}
+$SatelliteSavedEnv = @{}
 
-$CrowCommonUsage = @'
+$SatelliteCommonUsage = @'
 Common options:
   -d, --dev            Build with the dev profile (the default)
   -r, --release        Build with the release profile
@@ -88,79 +88,79 @@ Common options:
       --features LIST  Space-separated features to add to the default set
       --no-media       Leave out the media-gstreamer feature
       --use-crown      Compile with the crown lint plugin (support/crown)
-  -p, --package NAME   Work on one package. The features go to the crow crate
-                       (as crow/FEATURE, unless FEATURE names its crate) only
+  -p, --package NAME   Work on one package. The features go to the satellite crate
+                       (as satellite/FEATURE, unless FEATURE names its crate) only
                        if it is one of the packages
   -h, --help           Show this help
 
 Anything else is passed to cargo. In a PowerShell session, quote a bare '--'
 (as '--'), or PowerShell removes it. Cargo runs from the repository root, so
 that it uses the pinned toolchain and .cargo/config.toml; relative paths in its
-arguments are relative to the root. Set CROW_DRY_RUN=1 to print the commands
+arguments are relative to the root. Set SATELLITE_DRY_RUN=1 to print the commands
 instead of running them.
 '@
 
-function Get-CrowPlatform {
-    if ($env:CROW_PLATFORM) { return $env:CROW_PLATFORM }
+function Get-SatellitePlatform {
+    if ($env:SATELLITE_PLATFORM) { return $env:SATELLITE_PLATFORM }
     if ($PSVersionTable.PSEdition -eq 'Desktop') { return 'windows' }
     if ($IsWindows) { return 'windows' }
     if ($IsMacOS) { return 'macos' }
     return 'linux'
 }
 
-function Test-CrowDryRun {
-    return ($env:CROW_DRY_RUN -eq '1')
+function Test-SatelliteDryRun {
+    return ($env:SATELLITE_DRY_RUN -eq '1')
 }
 
-function Write-CrowMessage([string]$Message) {
+function Write-SatelliteMessage([string]$Message) {
     [Console]::Error.WriteLine($Message)
 }
 
-# Stop-Crow prints an error and exits the calling script with status 1.
-function Stop-Crow([string]$Message) {
-    Write-CrowMessage "error: $Message"
-    Restore-CrowEnv
+# Stop-Satellite prints an error and exits the calling script with status 1.
+function Stop-Satellite([string]$Message) {
+    Write-SatelliteMessage "error: $Message"
+    Restore-SatelliteEnv
     exit 1
 }
 
-# Set-CrowEnv NAME VALUE sets an environment variable for this script only.
-function Set-CrowEnv([string]$Name, [string]$Value) {
-    if (-not $script:CrowSavedEnv.ContainsKey($Name)) {
-        $script:CrowSavedEnv[$Name] = [Environment]::GetEnvironmentVariable($Name)
+# Set-SatelliteEnv NAME VALUE sets an environment variable for this script only.
+function Set-SatelliteEnv([string]$Name, [string]$Value) {
+    if (-not $script:SatelliteSavedEnv.ContainsKey($Name)) {
+        $script:SatelliteSavedEnv[$Name] = [Environment]::GetEnvironmentVariable($Name)
     }
     Set-Item -Path "env:$Name" -Value $Value
 }
 
-# Restore-CrowEnv puts back the environment variables that Set-CrowEnv changed.
+# Restore-SatelliteEnv puts back the environment variables that Set-SatelliteEnv changed.
 # Every script calls it in a `finally` block. A variable that was not set
 # before is removed: [Environment]::SetEnvironmentVariable would leave it set
 # to an empty string, and cargo fails when RUSTC is empty.
-function Restore-CrowEnv {
-    foreach ($name in @($script:CrowSavedEnv.Keys)) {
-        $value = $script:CrowSavedEnv[$name]
+function Restore-SatelliteEnv {
+    foreach ($name in @($script:SatelliteSavedEnv.Keys)) {
+        $value = $script:SatelliteSavedEnv[$name]
         if ($null -eq $value) {
             Remove-Item -Path "env:$name" -ErrorAction SilentlyContinue
         } else {
             Set-Item -Path "env:$name" -Value $value
         }
     }
-    $script:CrowSavedEnv = @{}
+    $script:SatelliteSavedEnv = @{}
 }
 
-function Test-CrowCommand([string]$Name) {
+function Test-SatelliteCommand([string]$Name) {
     return [bool](Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue)
 }
 
-# Write-CrowUsage prints the calling script's usage text and the common options.
-function Write-CrowUsage([string]$Usage) {
+# Write-SatelliteUsage prints the calling script's usage text and the common options.
+function Write-SatelliteUsage([string]$Usage) {
     Write-Output $Usage
     Write-Output ''
-    Write-Output $CrowCommonUsage
+    Write-Output $SatelliteCommonUsage
 }
 
-# ConvertTo-CrowQuoted quotes an argument for printing, the way PowerShell
+# ConvertTo-SatelliteQuoted quotes an argument for printing, the way PowerShell
 # would need it typed.
-function ConvertTo-CrowQuoted([string]$Argument) {
+function ConvertTo-SatelliteQuoted([string]$Argument) {
     if ($Argument -eq '') { return "''" }
     # `@` and `#` are only special at the start of a word.
     if ($Argument -match "[\s'`"`$;&|<>(){},``]" -or $Argument -match '^[@#]') {
@@ -169,25 +169,25 @@ function ConvertTo-CrowQuoted([string]$Argument) {
     return $Argument
 }
 
-# Test-CrowPython NAME tells whether NAME is a Python that runs and is new
+# Test-SatellitePython NAME tells whether NAME is a Python that runs and is new
 # enough for the build: 3.10 or newer, as in src/script_bindings/build.rs.
 # On Windows, `python3.exe` may be a placeholder that only opens the Microsoft
 # Store, and it fails this test.
-function Test-CrowPython([string]$Name) {
-    if (-not (Test-CrowCommand $Name)) { return $false }
+function Test-SatellitePython([string]$Name) {
+    if (-not (Test-SatelliteCommand $Name)) { return $false }
     $ErrorActionPreference = 'Continue'
     & $Name -c 'import sys; sys.exit(sys.version_info < (3, 10))' *> $null
     return ($LASTEXITCODE -eq 0)
 }
 
-# Invoke-CrowCommand COMMAND ARGS... runs a program. Its exit status is in
-# $LASTEXITCODE afterwards. With CROW_DRY_RUN=1 it prints the command on one
+# Invoke-SatelliteCommand COMMAND ARGS... runs a program. Its exit status is in
+# $LASTEXITCODE afterwards. With SATELLITE_DRY_RUN=1 it prints the command on one
 # line instead, and sets $LASTEXITCODE to 0.
 #
 # Don't capture this function's output: the program's output goes through it.
-function Invoke-CrowCommand([string]$Command, [string[]]$Arguments = @()) {
-    if (Test-CrowDryRun) {
-        $quoted = @($Command) + @($Arguments | ForEach-Object { ConvertTo-CrowQuoted $_ })
+function Invoke-SatelliteCommand([string]$Command, [string[]]$Arguments = @()) {
+    if (Test-SatelliteDryRun) {
+        $quoted = @($Command) + @($Arguments | ForEach-Object { ConvertTo-SatelliteQuoted $_ })
         Write-Output ($quoted -join ' ')
         $global:LASTEXITCODE = 0
         return
@@ -199,66 +199,66 @@ function Invoke-CrowCommand([string]$Command, [string[]]$Arguments = @()) {
     & $Command @Arguments
 }
 
-# Invoke-CrowStep DESCRIPTION ACTION runs a PowerShell action, such as a
-# download. With CROW_DRY_RUN=1 it prints the description instead.
-function Invoke-CrowStep([string]$Description, [scriptblock]$Action) {
-    if (Test-CrowDryRun) {
+# Invoke-SatelliteStep DESCRIPTION ACTION runs a PowerShell action, such as a
+# download. With SATELLITE_DRY_RUN=1 it prints the description instead.
+function Invoke-SatelliteStep([string]$Description, [scriptblock]$Action) {
+    if (Test-SatelliteDryRun) {
         Write-Output $Description
         return
     }
     & $Action
 }
 
-# ConvertFrom-CrowArgs ARGS reads the common flags. It fills CrowProfileArgs,
-# CrowFeatureArgs, CrowExtraFeatures, CrowEngineFeatures, CrowPackages and
-# CrowCargoArgs, and sets CrowProfileName, CrowHasPackage and CrowUseCrown.
-function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
+# ConvertFrom-SatelliteArgs ARGS reads the common flags. It fills SatelliteProfileArgs,
+# SatelliteFeatureArgs, SatelliteExtraFeatures, SatelliteEngineFeatures, SatellitePackages and
+# SatelliteCargoArgs, and sets SatelliteProfileName, SatelliteHasPackage and SatelliteUseCrown.
+function ConvertFrom-SatelliteArgs([string[]]$Arguments, [string]$Usage) {
     $media = $true
     $extraFeatures = @()
     $features = @()
-    $script:CrowProfileArgs = @()
-    $script:CrowFeatureArgs = @()
-    $script:CrowExtraFeatures = @()
-    $script:CrowEngineFeatures = @()
-    $script:CrowPackages = @()
-    $script:CrowCargoArgs = @()
-    $script:CrowProfileName = 'dev'
-    $script:CrowHasPackage = $false
-    $script:CrowUseCrown = $false
+    $script:SatelliteProfileArgs = @()
+    $script:SatelliteFeatureArgs = @()
+    $script:SatelliteExtraFeatures = @()
+    $script:SatelliteEngineFeatures = @()
+    $script:SatellitePackages = @()
+    $script:SatelliteCargoArgs = @()
+    $script:SatelliteProfileName = 'dev'
+    $script:SatelliteHasPackage = $false
+    $script:SatelliteUseCrown = $false
 
     $i = 0
     while ($i -lt $Arguments.Count) {
         $arg = $Arguments[$i]
         switch -CaseSensitive -Regex ($arg) {
             '^(-h|--help)$' {
-                Write-CrowUsage $Usage
-                Restore-CrowEnv
+                Write-SatelliteUsage $Usage
+                Restore-SatelliteEnv
                 exit 0
             }
             '^(-d|--dev)$' {
-                $script:CrowProfileName = 'dev'
-                $script:CrowProfileArgs = @()
+                $script:SatelliteProfileName = 'dev'
+                $script:SatelliteProfileArgs = @()
                 break
             }
             '^(-r|--release)$' {
-                $script:CrowProfileName = 'release'
-                $script:CrowProfileArgs = @('--release')
+                $script:SatelliteProfileName = 'release'
+                $script:SatelliteProfileArgs = @('--release')
                 break
             }
             '^--profile$' {
-                if ($i + 1 -ge $Arguments.Count) { Stop-Crow '--profile needs a profile name' }
+                if ($i + 1 -ge $Arguments.Count) { Stop-Satellite '--profile needs a profile name' }
                 $i++
-                $script:CrowProfileName = $Arguments[$i]
-                $script:CrowProfileArgs = @('--profile', $Arguments[$i])
+                $script:SatelliteProfileName = $Arguments[$i]
+                $script:SatelliteProfileArgs = @('--profile', $Arguments[$i])
                 break
             }
             '^--profile=' {
-                $script:CrowProfileName = $arg.Substring('--profile='.Length)
-                $script:CrowProfileArgs = @('--profile', $script:CrowProfileName)
+                $script:SatelliteProfileName = $arg.Substring('--profile='.Length)
+                $script:SatelliteProfileArgs = @('--profile', $script:SatelliteProfileName)
                 break
             }
             '^--features$' {
-                if ($i + 1 -ge $Arguments.Count) { Stop-Crow '--features needs a list of features' }
+                if ($i + 1 -ge $Arguments.Count) { Stop-Satellite '--features needs a list of features' }
                 $i++
                 $extraFeatures += @($Arguments[$i] -split '\s+' | Where-Object { $_ })
                 break
@@ -272,21 +272,21 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
                 break
             }
             '^--use-crown$' {
-                $script:CrowUseCrown = $true
+                $script:SatelliteUseCrown = $true
                 break
             }
             '^(-p|--package)$' {
-                if ($i + 1 -ge $Arguments.Count) { Stop-Crow "$arg needs a package name" }
-                $script:CrowHasPackage = $true
-                $script:CrowPackages += $Arguments[$i + 1]
-                $script:CrowCargoArgs += @($arg, $Arguments[$i + 1])
+                if ($i + 1 -ge $Arguments.Count) { Stop-Satellite "$arg needs a package name" }
+                $script:SatelliteHasPackage = $true
+                $script:SatellitePackages += $Arguments[$i + 1]
+                $script:SatelliteCargoArgs += @($arg, $Arguments[$i + 1])
                 $i++
                 break
             }
             '^--package=' {
-                $script:CrowHasPackage = $true
-                $script:CrowPackages += $arg.Substring('--package='.Length)
-                $script:CrowCargoArgs += @($arg)
+                $script:SatelliteHasPackage = $true
+                $script:SatellitePackages += $arg.Substring('--package='.Length)
+                $script:SatelliteCargoArgs += @($arg)
                 break
             }
             '^-p.' {
@@ -294,74 +294,74 @@ function ConvertFrom-CrowArgs([string[]]$Arguments, [string]$Usage) {
                 # -p=NAME. Pass it on as `-p NAME`, the form the other scripts read.
                 $package = $arg.Substring(2)
                 if ($package.StartsWith('=')) { $package = $package.Substring(1) }
-                $script:CrowHasPackage = $true
-                $script:CrowPackages += $package
-                $script:CrowCargoArgs += @('-p', $package)
+                $script:SatelliteHasPackage = $true
+                $script:SatellitePackages += $package
+                $script:SatelliteCargoArgs += @('-p', $package)
                 break
             }
             '^--$' {
-                $script:CrowCargoArgs += @($Arguments[$i..($Arguments.Count - 1)])
+                $script:SatelliteCargoArgs += @($Arguments[$i..($Arguments.Count - 1)])
                 $i = $Arguments.Count
                 break
             }
             default {
-                $script:CrowCargoArgs += @($arg)
+                $script:SatelliteCargoArgs += @($arg)
             }
         }
         $i++
     }
 
     $engine = @()
-    foreach ($feature in $CrowDefaultFeatures) {
+    foreach ($feature in $SatelliteDefaultFeatures) {
         if ($feature -eq 'media-gstreamer' -and -not $media) { continue }
         $engine += $feature
     }
     # Windows has no WGL-based GL context in this build.
-    if ((Get-CrowPlatform) -eq 'windows') { $engine += 'no-wgl' }
+    if ((Get-SatellitePlatform) -eq 'windows') { $engine += 'no-wgl' }
     $engine += $extraFeatures
-    $script:CrowExtraFeatures = @($extraFeatures)
+    $script:SatelliteExtraFeatures = @($extraFeatures)
 
-    if ($script:CrowUseCrown) {
+    if ($script:SatelliteUseCrown) {
         $current = $env:CARGO_BUILD_RUSTC
         if ($current -and $current -ne 'crown') {
-            Stop-Crow ("--use-crown was given, but CARGO_BUILD_RUSTC is already set to ``$current``. " +
+            Stop-Satellite ("--use-crown was given, but CARGO_BUILD_RUSTC is already set to ``$current``. " +
                 'Use only one of them.')
         }
-        Set-CrowEnv 'CARGO_BUILD_RUSTC' 'crown'
+        Set-SatelliteEnv 'CARGO_BUILD_RUSTC' 'crown'
         # Changing the compiler does not make cargo rebuild, so a feature is
         # used to invalidate its caches and lint again.
         # See https://github.com/servo/servo/issues/35072#issuecomment-2600749483
         $engine += 'crown'
     }
-    $script:CrowEngineFeatures = @($engine)
+    $script:SatelliteEngineFeatures = @($engine)
 
-    # With -p, features can only be given for the `crow` crate, as
-    # crow/<feature>, and only when it is one of the packages. Other packages
+    # With -p, features can only be given for the `satellite` crate, as
+    # satellite/<feature>, and only when it is one of the packages. Other packages
     # may not have the engine features or `crown`, so they get only the
     # caller's, as with mach. --use-crown still compiles them with crown.
-    if (-not $script:CrowHasPackage) {
+    if (-not $script:SatelliteHasPackage) {
         $features = $engine
-    } elseif ($script:CrowPackages -contains 'crow') {
+    } elseif ($script:SatellitePackages -contains 'satellite') {
         # A feature that already names its crate, like stylo/foo, is
         # passed as it is.
-        $features = @($engine | ForEach-Object { if ($_ -like '*/*') { $_ } else { "crow/$_" } })
+        $features = @($engine | ForEach-Object { if ($_ -like '*/*') { $_ } else { "satellite/$_" } })
     } else {
-        $features = $script:CrowExtraFeatures
+        $features = $script:SatelliteExtraFeatures
     }
 
     if ($features.Count -gt 0) {
-        $script:CrowFeatureArgs = @('--features', ($features -join ' '))
+        $script:SatelliteFeatureArgs = @('--features', ($features -join ' '))
     }
 }
 
-function Get-CrowTargetDir {
+function Get-SatelliteTargetDir {
     if ($env:CARGO_TARGET_DIR) { return $env:CARGO_TARGET_DIR }
-    return (Join-Path $CrowRoot 'target')
+    return (Join-Path $SatelliteRoot 'target')
 }
 
-# Get-CrowGStreamerArch gives the name GStreamer's Windows packages use for
+# Get-SatelliteGStreamerArch gives the name GStreamer's Windows packages use for
 # this machine's architecture.
-function Get-CrowGStreamerArch {
+function Get-SatelliteGStreamerArch {
     switch ($env:PROCESSOR_ARCHITECTURE) {
         'ARM64' { return 'ARM64' }
         'x86' { return 'X86' }
@@ -369,12 +369,12 @@ function Get-CrowGStreamerArch {
     }
 }
 
-# Get-CrowWindowsGStreamerRoot finds GStreamer on Windows, or returns $null.
+# Get-SatelliteWindowsGStreamerRoot finds GStreamer on Windows, or returns $null.
 # The copy that bootstrap.ps1 installs comes first.
-function Get-CrowWindowsGStreamerRoot {
-    $arch = Get-CrowGStreamerArch
+function Get-SatelliteWindowsGStreamerRoot {
+    $arch = Get-SatelliteGStreamerArch
     $candidates = @(
-        [IO.Path]::Combine((Get-CrowTargetDir), 'dependencies', 'gstreamer', '1.0', "msvc_$arch"),
+        [IO.Path]::Combine((Get-SatelliteTargetDir), 'dependencies', 'gstreamer', '1.0', "msvc_$arch"),
         [Environment]::GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_$arch"),
         "C:\gstreamer\1.0\msvc_$arch"
     )
@@ -386,15 +386,15 @@ function Get-CrowWindowsGStreamerRoot {
     return $null
 }
 
-# Initialize-CrowEnv sets the environment that builds and tests need, for this
+# Initialize-SatelliteEnv sets the environment that builds and tests need, for this
 # script only.
-function Initialize-CrowEnv {
+function Initialize-SatelliteEnv {
     $sep = [IO.Path]::PathSeparator
-    $platform = Get-CrowPlatform
+    $platform = Get-SatellitePlatform
 
     # Suppress known false positives when sanitizing for memory leaks.
-    $suppressions = [IO.Path]::Combine($CrowRoot, 'support', 'suppressed_leaks_for_asan.txt')
-    Set-CrowEnv 'LSAN_OPTIONS' "$($env:LSAN_OPTIONS):suppressions=$suppressions"
+    $suppressions = [IO.Path]::Combine($SatelliteRoot, 'support', 'suppressed_leaks_for_asan.txt')
+    Set-SatelliteEnv 'LSAN_OPTIONS' "$($env:LSAN_OPTIONS):suppressions=$suppressions"
 
     # Outside Windows, Stylo's build script runs `python3` unless PYTHON3 names
     # another Python, so point it at `python` when that is the only one. On
@@ -402,9 +402,9 @@ function Initialize-CrowEnv {
     # itself. PYTHON3 is left alone there, because build.rs reruns when it
     # changes: setting it here would rebuild the bindings whenever the build
     # alternates with plain cargo or rust-analyzer.
-    if ((Get-CrowPlatform) -ne 'windows' -and -not $env:PYTHON3 -and
-        -not (Test-CrowPython 'python3') -and (Test-CrowPython 'python')) {
-        Set-CrowEnv 'PYTHON3' 'python'
+    if ((Get-SatellitePlatform) -ne 'windows' -and -not $env:PYTHON3 -and
+        -not (Test-SatellitePython 'python3') -and (Test-SatellitePython 'python')) {
+        Set-SatelliteEnv 'PYTHON3' 'python'
     }
 
     if ($platform -eq 'macos') {
@@ -412,47 +412,47 @@ function Initialize-CrowEnv {
         # unit tests load dylibs from the GStreamer distribution.
         $gstreamer = '/Library/Frameworks/GStreamer.framework/Versions/1.0'
         if (Test-Path $gstreamer) {
-            Set-CrowEnv 'PATH' ("$gstreamer/bin" + $sep + $env:PATH)
+            Set-SatelliteEnv 'PATH' ("$gstreamer/bin" + $sep + $env:PATH)
             $fallback = "$gstreamer/lib"
             if ($env:DYLD_FALLBACK_LIBRARY_PATH) { $fallback += $sep + $env:DYLD_FALLBACK_LIBRARY_PATH }
-            Set-CrowEnv 'DYLD_FALLBACK_LIBRARY_PATH' $fallback
+            Set-SatelliteEnv 'DYLD_FALLBACK_LIBRARY_PATH' $fallback
         }
     }
 
     if ($platform -eq 'windows') {
         # GStreamer's `pkg-config` and DLLs have to be on PATH.
-        $gstreamer = Get-CrowWindowsGStreamerRoot
+        $gstreamer = Get-SatelliteWindowsGStreamerRoot
         if ($gstreamer) {
-            Set-CrowEnv 'PATH' ((Join-Path $gstreamer 'bin') + $sep + $env:PATH)
-        } elseif ($script:CrowFeatureArgs -match 'media-gstreamer') {
-            Write-CrowMessage ('warning: GStreamer not found. Run scripts\bootstrap.ps1, ' +
+            Set-SatelliteEnv 'PATH' ((Join-Path $gstreamer 'bin') + $sep + $env:PATH)
+        } elseif ($script:SatelliteFeatureArgs -match 'media-gstreamer') {
+            Write-SatelliteMessage ('warning: GStreamer not found. Run scripts\bootstrap.ps1, ' +
                 'or pass --no-media to build without it.')
         }
     }
 }
 
-# Invoke-CrowCargo SUBCOMMAND EXTRA... runs a cargo subcommand on the `crow`
+# Invoke-SatelliteCargo SUBCOMMAND EXTRA... runs a cargo subcommand on the `satellite`
 # crate with the parsed profile, features and pass-through arguments. EXTRA
 # comes last. The exit status is in $LASTEXITCODE afterwards.
-function Invoke-CrowCargo([string]$Subcommand, [string[]]$Extra = @()) {
+function Invoke-SatelliteCargo([string]$Subcommand, [string[]]$Extra = @()) {
     $arguments = @($Subcommand)
     $hasManifest = $false
-    foreach ($arg in $script:CrowCargoArgs) {
+    foreach ($arg in $script:SatelliteCargoArgs) {
         if ($arg -eq '--') { break }
         if ($arg -eq '--manifest-path' -or $arg.StartsWith('--manifest-path=')) { $hasManifest = $true }
     }
     if (-not $hasManifest) {
-        $arguments += @('--manifest-path', [IO.Path]::Combine($CrowRoot, 'src', 'servo', 'Cargo.toml'))
+        $arguments += @('--manifest-path', [IO.Path]::Combine($SatelliteRoot, 'src', 'servo', 'Cargo.toml'))
     }
-    $arguments += $script:CrowProfileArgs
-    $arguments += $script:CrowFeatureArgs
-    $arguments += $script:CrowCargoArgs
+    $arguments += $script:SatelliteProfileArgs
+    $arguments += $script:SatelliteFeatureArgs
+    $arguments += $script:SatelliteCargoArgs
     $arguments += $Extra
     # From the repository root: rustup and cargo find rust-toolchain.toml and
     # .cargo/config.toml from the working directory, not from the manifest path.
-    Push-Location $CrowRoot
+    Push-Location $SatelliteRoot
     try {
-        Invoke-CrowCommand 'cargo' $arguments
+        Invoke-SatelliteCommand 'cargo' $arguments
     } finally {
         Pop-Location
     }
