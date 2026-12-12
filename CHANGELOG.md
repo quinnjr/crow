@@ -291,10 +291,11 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   brings into view is reported. A document that is not eligible for paint
   timing, such as a cross-origin iframe, no longer keeps a record of every image
   and text element it lays out in every frame it renders.
-- Paint timing forgets elements that are no longer rendered by the time the page
-  next lays out (removed, or no longer slotted); one that comes back later can
-  be reported again. An element moved, or still slotted after a slot change, is
-  not reported again. Every element
+- Paint timing forgets elements that have left the page's flat tree (removed,
+  adopted into another document, or no longer slotted) by the time it next
+  hands them to layout: before the next layout, or sooner once a thousand are
+  waiting. One that comes back later can be reported again. An element moved,
+  or still slotted after a slot change, is not reported again. Every element
   ever painted was remembered, by its address, for the life of the page, so a
   page that kept adding elements grew without bound, and a new element that
   reused a removed one's address could never become the largest contentful paint

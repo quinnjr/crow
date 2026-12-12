@@ -4158,11 +4158,18 @@ impl Document {
         let Some(mut layout) = self.window().layout_mut_if_available() else {
             return;
         };
-        let nodes = std::mem::take(&mut *self.paint_timing_removed_nodes.borrow_mut());
-        let mut forgotten = HashSet::new();
-        for node in nodes.iter().filter(|node| !node.is_in_flat_tree(no_gc)) {
-            forgotten.insert(node.to_opaque());
-        }
+        // Forgotten unless back in this document's flat tree: a node adopted into another
+        // document is gone from this one's layout, wherever it is now.
+        let forgotten: HashSet<OpaqueNode> = {
+            let mut nodes = self.paint_timing_removed_nodes.borrow_mut();
+            let forgotten = nodes
+                .iter()
+                .filter(|node| !node.is_in_flat_tree(no_gc) || *node.owner_doc() != *self)
+                .map(|node| node.to_opaque())
+                .collect();
+            nodes.clear();
+            forgotten
+        };
         let mut first_render_times = self.container_first_render_times.borrow_mut();
         for node in &forgotten {
             first_render_times.remove(node);
@@ -5402,27 +5409,54 @@ impl Document {
         }
     }
 
+    /// Keeps a node whose layout data was cleared until layout is told which of those
+    /// left the flat tree. See [`Self::paint_timing_removed_nodes`].
+    fn remember_node_for_paint_timing(&self, node: &Node) {
+        // Whatever the preferences say now: they can change at runtime. A document
+        // without a browsing context, or whose browsing context is discarded, never
+        // renders again, so it has nothing to forget.
+        if !self.has_browsing_context() || self.window().undiscarded_window_proxy().is_none() {
+            return;
+        }
+        let mut removed_nodes = self.paint_timing_removed_nodes.borrow_mut();
+        removed_nodes.push(Dom::from_ref(node));
+        if removed_nodes.len() < PAINT_TIMING_REMOVED_NODES_LIMIT {
+            return;
+        }
+        if !self.is_fully_active() {
+            // Neither reflows nor tasks run until the document is fully active again, so
+            // forget them all now: one that stays rendered is at worst reported again.
+            let forgotten: Vec<OpaqueNode> =
+                removed_nodes.iter().map(|node| node.to_opaque()).collect();
+            removed_nodes.clear();
+            drop(removed_nodes);
+            let mut first_render_times = self.container_first_render_times.borrow_mut();
+            for node in &forgotten {
+                first_render_times.remove(node);
+            }
+            drop(first_render_times);
+            if let Some(mut layout) = self.window().layout_mut_if_available() {
+                layout.forget_removed_nodes(forgotten);
+            }
+            return;
+        }
+        if self.paint_timing_hand_over_queued.replace(true) {
+            return;
+        }
+        let this = Trusted::new(self);
+        self.owner_global()
+            .task_manager()
+            .dom_manipulation_task_source()
+            .queue(task!(hand_removed_nodes_to_layout: move |cx| {
+                let document = this.root();
+                document.paint_timing_hand_over_queued.set(false);
+                document.hand_removed_nodes_to_layout(cx.no_gc());
+            }));
+    }
+
     pub(crate) fn clean_up_style_and_layout_data_for_node(&self, node: &Node) {
         node.clear_layout_data();
-        // Whatever the preferences say now: they can change at runtime. A document
-        // without a browsing context never renders, so it has nothing to forget.
-        if self.has_browsing_context() {
-            let mut removed_nodes = self.paint_timing_removed_nodes.borrow_mut();
-            removed_nodes.push(Dom::from_ref(node));
-            if removed_nodes.len() >= PAINT_TIMING_REMOVED_NODES_LIMIT &&
-                !self.paint_timing_hand_over_queued.replace(true)
-            {
-                let this = Trusted::new(self);
-                self.owner_global()
-                    .task_manager()
-                    .dom_manipulation_task_source()
-                    .queue(task!(hand_removed_nodes_to_layout: move |cx| {
-                        let document = this.root();
-                        document.paint_timing_hand_over_queued.set(false);
-                        document.hand_removed_nodes_to_layout(cx.no_gc());
-                    }));
-            }
-        }
+        self.remember_node_for_paint_timing(node);
         if let Some(element) = node.downcast::<Element>() {
             element.clean_up_style_data();
 
