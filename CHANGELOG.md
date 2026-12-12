@@ -93,7 +93,8 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   is first-party to its site and could pass them its cookies. Like the cookie
   checks, this is checked on every use, so it holds when the preference is set
   at runtime: a frame can no longer message or unregister a service worker it
-  registered before, and gets no messages from it. This stops
+  registered before, and gets no messages from it, though a `MessagePort` they
+  exchanged earlier stays open. This stops
   trackers embedded across many sites, such as ad pixels and social media
   buttons, from using their cookies to follow you from one site to the next.
   It covers cookies and service workers only: third-party frames still share
