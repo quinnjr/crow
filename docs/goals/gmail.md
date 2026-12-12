@@ -31,18 +31,61 @@ this document to change once that harness exists.
 
 ## Milestone 1: measure
 
-- [ ] An embedding test or example in `src/servo` that loads a URL headless and
-      records console errors, script syntax errors, uncaught exceptions,
-      unhandled rejections, and calls to methods that are not implemented.
-- [ ] Run it with Spacey and with SpiderMonkey. Errors that appear on both
-      engines are gaps in the platform; errors that appear only on Spacey are
-      gaps in the engine. SpiderMonkey is only used for this comparison until
-      milestone 2 removes it.
-- [ ] A way to give that run a signed-in profile (cookies) without committing
-      any credentials.
-- [ ] A record of the first measured run against Gmail, added to this document.
+`scripts/page-errors.sh` (or `scripts\page-errors.ps1`) loads a page headless,
+keeps it running for a while after it loads, and sorts every console message
+into syntax errors, missing APIs, other uncaught exceptions, unhandled promise
+rejections, and `console.error` and `console.warn` messages:
+
+```sh
+scripts/page-errors.sh -r https://mail.google.com/                       # Spacey
+scripts/page-errors.sh -r --engine spidermonkey https://mail.google.com/ # for comparison
+scripts/page-errors.sh -r --cookies ~/gmail-cookies.txt --screenshot gmail.png \
+    https://mail.google.com/
+```
+
+`--json` prints the report as JSON, so two runs can be compared. To load Gmail
+signed in, export the cookies of a signed-in session from a browser in the
+Netscape `cookies.txt` format and pass the file with `--cookies`. Keep that file
+outside the repository: it gives full access to the account. `.gitignore`
+ignores `cookies.txt` and `*.cookies.txt` as a safety net.
+
+- [x] An example in `src/servo` that loads a URL headless and records console
+      errors, script syntax errors, uncaught exceptions, unhandled rejections,
+      and calls to APIs that don't exist (`src/servo/examples/page_errors.rs`).
+      "Missing API" is a guess from the message, such as `is not a function`
+      or `is not defined`.
+- [x] Run it with Spacey and with SpiderMonkey (`--engine`). Errors that appear
+      on both engines are gaps in the platform; errors that appear only on
+      Spacey are gaps in the engine. SpiderMonkey is only used for this
+      comparison until milestone 2 removes it.
+- [x] A way to give that run a signed-in profile without committing any
+      credentials (`--cookies`).
+- [x] A record of the first measured run against Gmail, signed out (below).
+- [ ] A measured run signed in, with an exported `cookies.txt`.
 - [ ] Find out whether Google's user-agent check blocks Crow at sign-in
       ("This browser may not be secure"), and decide what user agent to send.
+
+### First run, signed out (2026-12-11)
+
+`scripts/page-errors.sh --wait 20 https://mail.google.com/`, a dev build, no
+cookies. Signed out, Gmail redirects to the sign-in page at
+`accounts.google.com/v3/signin/identifier`, so this measures that page.
+
+| Engine | Loaded in | Errors | What the page does |
+|---|---|---|---|
+| SpiderMonkey | 4.8 s | none | Renders, and its script runs: the email field has focus |
+| Spacey | 6.1 s | 15, all missing APIs | Renders the server's HTML, but none of its script runs |
+
+On Spacey every error is `window is not defined`, `document is not defined`,
+or a function that an earlier failing script should have defined
+(`onCssLoad is not defined`). Spacey runs scripts in a realm with no DOM, which
+is milestone 2. There are no syntax errors: for this user agent Google serves
+an ES5 build of the sign-in bundle (`...AccountsSignInUi.en_US...es5...`), so the
+sign-in page is not blocked on milestone 3. Gmail itself may still be.
+
+Google did not reject the user agent on this page. Its "This browser may not be
+secure" check comes after the email address is entered, which this run doesn't
+reach.
 
 ## Milestone 2: Spacey runs Crow's DOM (stage D)
 
@@ -62,6 +105,9 @@ list is stage D part 2 in Spacey's `TODO.md`:
 - [ ] Async and deferred script loading with Spacey on
       (`htmlscriptelement.rs` turns async off today).
 - [ ] Workers, shared workers and service workers running on Spacey.
+- [ ] Spacey's `console` goes through Crow's `Console`. Today it prints to
+      standard output, so the embedder, and `scripts/page-errors.sh`, never
+      see `console.error` or `console.warn` from a page running on Spacey.
 - [ ] `js` (mozjs) removed from `Cargo.toml`, with unit tests green.
 
 ## Milestone 3: the language Gmail is written in
