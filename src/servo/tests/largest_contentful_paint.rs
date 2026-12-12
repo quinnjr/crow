@@ -96,8 +96,12 @@ fn lcp_entry_sizes(servo_test: &ServoTest, webview: &WebView) -> String {
     }
 }
 
-/// Waits until the page has run `count` animation frames.
+/// Waits until the frames already rendered are presented and the page has run `count`
+/// more animation frames.
 fn wait_for_frames(servo_test: &ServoTest, webview: &WebView, count: usize) {
+    // Paint sends paint metrics once a frame is presented: let the frames already
+    // rendered be presented first.
+    wait_for_webview_scene_to_be_up_to_date(servo_test, webview);
     let script = format!(
         "window.framesDone = false;
         (async () => {{
@@ -167,6 +171,8 @@ fn test_largest_contentful_paint_js_api() {
 
     // The single image should produce exactly one LCP entry.
     wait_until!(lcp_entry_count(&servo_test, &webview) > 0);
+    // A duplicate entry would arrive within a frame or two.
+    wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(lcp_entry_count(&servo_test, &webview), 1);
 
     // Check the entry's fields.
@@ -237,6 +243,8 @@ fn test_largest_contentful_paint_js_api_with_mouse_move() {
 
     // The initial image should produce exactly one LCP entry.
     wait_until!(lcp_entry_count(&servo_test, &webview) > 0);
+    // A duplicate entry would arrive within a frame or two.
+    wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(lcp_entry_count(&servo_test, &webview), 1);
 
     // A mouse move is not an activation-triggering input event, so it should not
@@ -259,6 +267,8 @@ fn test_largest_contentful_paint_js_api_with_mouse_move() {
 
     // Wait for the larger image's LCP entry to be reported.
     wait_until!(lcp_entry_count(&servo_test, &webview) > 1);
+    // A duplicate entry would arrive within a frame or two.
+    wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(lcp_entry_count(&servo_test, &webview), 2);
 }
 
@@ -287,6 +297,8 @@ fn test_largest_contentful_paint_js_api_with_mouse_click_and_reload() {
 
     // The initial image should produce exactly one LCP entry.
     wait_until!(lcp_entry_count(&servo_test, &webview) > 0);
+    // A duplicate entry would arrive within a frame or two.
+    wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(lcp_entry_count(&servo_test, &webview), 1);
 
     // Simulate a click, which should halt LCP calculation.
@@ -337,6 +349,8 @@ fn test_largest_contentful_paint_js_api_with_mouse_click_and_reload() {
 
     // After reload, it should produce exactly one LCP entry.
     wait_until!(lcp_entry_count(&servo_test, &webview) > 0);
+    // A duplicate entry would arrive within a frame or two.
+    wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(lcp_entry_count(&servo_test, &webview), 1);
 }
 
@@ -382,6 +396,8 @@ fn test_largest_contentful_paint_ignores_a_smaller_image_painted_later() {
     // there, an entry for the smaller image would be too.
     append_image(&servo_test, &webview, TEN_PIXEL_IMAGE, 100, "");
     wait_until!(lcp_entry_count(&servo_test, &webview) >= 2);
+    // A duplicate entry would arrive within a frame or two.
+    wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(lcp_entry_sizes(&servo_test, &webview), "4,100");
 }
 
@@ -423,5 +439,61 @@ fn test_largest_contentful_paint_uses_the_resized_viewport() {
     );
 
     wait_until!(lcp_entry_count(&servo_test, &webview) >= 2);
+    // A duplicate entry would arrive within a frame or two.
+    wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(lcp_entry_sizes(&servo_test, &webview), "4,100");
+}
+
+/// Content that fills a same-origin iframe is compared with the top-level page's
+/// viewport, not the iframe's, so it is reported.
+#[test]
+fn test_largest_contentful_paint_in_an_iframe_uses_the_top_level_viewport() {
+    let servo_test = ServoTest::new_with_builder(|builder| {
+        let preferences = Preferences {
+            largest_contentful_paint_enabled: true,
+            ..Preferences::default()
+        };
+        builder.preferences(preferences)
+    });
+
+    let page = format!(
+        "data:text/html,<!DOCTYPE html><body style='margin: 0'>\
+        <iframe id='frame' style='border: 0; width: 200px; height: 200px' \
+        srcdoc=\"<body style='margin: 0'><img src='{TEN_PIXEL_IMAGE}' \
+        style='display: block; width: 200px; height: 200px'>\"></iframe>"
+    );
+    let delegate = Rc::new(WebViewDelegateImpl::default());
+    let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
+        .delegate(delegate.clone())
+        .url(Url::parse(&page).unwrap())
+        .build();
+
+    show_webview_and_wait_for_rendering_to_be_ready(&servo_test, &webview, &delegate);
+
+    // Observe the iframe's entries, buffered, from the top-level page.
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "const frame = document.getElementById('frame').contentWindow;
+        frame.lcpEntries = [];
+        new frame.PerformanceObserver(list => {
+            frame.lcpEntries.push(...list.getEntries());
+        }).observe({type: 'largest-contentful-paint', buffered: true});",
+    ) {
+        panic!("Failed to evaluate LCP observer script: {:?}", err);
+    }
+
+    let frame_entry_sizes = || {
+        evaluate_javascript(
+            &servo_test,
+            webview.clone(),
+            "document.getElementById('frame').contentWindow.lcpEntries
+                .map(entry => entry.size).join(',');",
+        )
+    };
+    wait_until!(frame_entry_sizes() != Ok(JSValue::String(String::new())));
+    // A duplicate entry would arrive within a frame or two.
+    wait_for_frames(&servo_test, &webview, 2);
+    // A 10x10 image displayed at 200x200.
+    assert_eq!(frame_entry_sizes(), Ok(JSValue::String("100".into())));
 }

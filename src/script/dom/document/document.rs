@@ -243,6 +243,9 @@ use crate::script::tasks::task_manager::TaskManager;
 use crate::script::tasks::task_source::TaskSourceName;
 use crate::script::xpath::parse_expression;
 
+/// How many removed nodes a document collects before it hands them to layout without
+/// waiting for a reflow. See `Document::paint_timing_removed_nodes`.
+const PAINT_TIMING_REMOVED_NODES_LIMIT: usize = 1024;
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum FireMouseEventType {
     Move,
@@ -702,6 +705,13 @@ pub(crate) struct Document {
     /// <https://wicg.github.io/container-timing/#dom-performancecontainertiming-firstrendertime>
     #[no_trace]
     container_first_render_times: DomRefCell<HashMap<OpaqueNode, CrossProcessInstant>>,
+    /// The nodes that left the flat tree since they were last handed to layout, which
+    /// forgets them: paint timing remembers the nodes it reported by address, and a new
+    /// node can reuse the address of a freed one. Handed over before each reflow, and
+    /// as soon as there are [`PAINT_TIMING_REMOVED_NODES_LIMIT`] of them, so a document
+    /// that rarely reflows doesn't keep them all.
+    #[no_trace]
+    paint_timing_removed_nodes: DomRefCell<HashSet<OpaqueNode>>,
     /// The constructed stylesheet that is adopted by this [Document].
     /// The DOM-side adopted stylesheet list for this [Document], including duplicates.
     /// <https://drafts.csswg.org/cssom/#dom-documentorshadowroot-adoptedstylesheets>
@@ -3942,12 +3952,17 @@ impl Document {
                 };
                 // The first frame that painted anything for this container fixes its
                 // `firstRenderTime`; every later update to the same container carries
-                // that same value forward.
-                let first_render_time = *self
-                    .container_first_render_times
-                    .safe_borrow_mut(cx)
-                    .entry(stored.record.root_element)
-                    .or_insert(paint_time);
+                // that same value forward. A root removed since it painted is not
+                // remembered: a new node may reuse its address.
+                let first_render_time = if stored.root_element.upcast::<Node>().is_connected() {
+                    *self
+                        .container_first_render_times
+                        .safe_borrow_mut(cx)
+                        .entry(stored.record.root_element)
+                        .or_insert(paint_time)
+                } else {
+                    paint_time
+                };
                 let identifier = mem::take(&mut *stored.identifier.borrow_mut());
                 Some(DomRoot::upcast::<PerformanceEntry>(
                     PerformanceContainerTiming::new(
@@ -4123,6 +4138,19 @@ impl Document {
 
     pub(crate) fn accessibility_data_mut(&self) -> RefMut<'_, AccessibilityData> {
         self.accessibility_data.borrow_mut()
+    }
+
+    /// Hands the nodes that left the flat tree to layout, to forget. If layout is busy,
+    /// they wait for the next call.
+    pub(crate) fn hand_removed_nodes_to_layout(&self) {
+        if self.paint_timing_removed_nodes.borrow().is_empty() {
+            return;
+        }
+        let Some(mut layout) = self.window().layout_mut_if_available() else {
+            return;
+        };
+        let nodes = std::mem::take(&mut *self.paint_timing_removed_nodes.borrow_mut());
+        layout.forget_removed_nodes(nodes.into_iter().collect());
     }
 
     pub(crate) fn accessibility_active(&self) -> bool {
@@ -4531,6 +4559,7 @@ impl Document {
             paint_timing_info: Cell::new(PaintTimingInfo::now()),
             container_timing_records: DomRefCell::new(Default::default()),
             container_first_render_times: DomRefCell::new(Default::default()),
+            paint_timing_removed_nodes: DomRefCell::new(Default::default()),
             adopted_stylesheets: Default::default(),
             pending_scroll_events: Default::default(),
             rendering_update_reasons: Default::default(),
@@ -5357,6 +5386,20 @@ impl Document {
 
     pub(crate) fn clean_up_style_and_layout_data_for_node(&self, node: &Node) {
         node.clear_layout_data();
+        // Whatever the preferences say now: they can change at runtime. A document
+        // without a browsing context never renders, so it has nothing to forget.
+        if self.has_browsing_context() {
+            let opaque = node.to_opaque();
+            self.container_first_render_times
+                .borrow_mut()
+                .remove(&opaque);
+            let mut removed_nodes = self.paint_timing_removed_nodes.borrow_mut();
+            removed_nodes.insert(opaque);
+            if removed_nodes.len() >= PAINT_TIMING_REMOVED_NODES_LIMIT {
+                drop(removed_nodes);
+                self.hand_removed_nodes_to_layout();
+            }
+        }
         if let Some(element) = node.downcast::<Element>() {
             element.clean_up_style_data();
 

@@ -82,6 +82,11 @@ impl VisualViewport {
         )
     }
 
+    /// The pinch zoom factor.
+    pub(crate) fn scale_factor(&self) -> f32 {
+        self.scale.get().get()
+    }
+
     /// Update just the scale of the [`VisualViewport`] without modifying the rect.
     /// Used to eagerly apply the initial-scale from a viewport meta tag
     /// before the paint thread round-trip completes.

@@ -124,7 +124,12 @@ impl ContainerTimingRootChain {
 /// <https://wicg.github.io/container-timing/>
 struct ContainerRecord {
     /// Descendant nodes that have already contributed painted area to this container, at
-    /// any point in the past. Once a node is in this set it is never reconsidered.
+    /// any point in the past. Once a node is in this set it is not reconsidered, so a
+    /// later paint of it that exposes more area (after a resize, say) adds nothing: the
+    /// spec counts each element's first paint only. A node that leaves the document is
+    /// forgotten (see [`PaintTimingHandler::forget_nodes`]), so it counts again if it is
+    /// inserted again, as Chromium counts a reattached element again. A move or a slot
+    /// change does the same here.
     /// TODO: This algorithm could change in future <https://github.com/WICG/container-timing/issues/72>
     contributing_nodes: FxHashSet<OpaqueNode>,
     /// Everything painted inside this container so far, de-overlapped. Only ever grows by
@@ -153,6 +158,9 @@ struct PendingContainer {
 pub(crate) struct PaintTimingHandler {
     /// The rect of viewport.
     viewport_rect: LayoutRect,
+    /// The area of the top-level page's visual viewport, which LCP compares candidates
+    /// with: an iframe's own viewport is smaller, and pinch zoom makes it smaller too.
+    root_viewport_area: f32,
     /// Whether the current display list contains paintable items.
     is_document_paintable: bool,
     /// Whether the current display list contains contentful items.
@@ -200,6 +208,7 @@ impl PaintTimingHandler {
             lcp_candidate: None,
             new_lcp_candidate: None,
             viewport_rect: LayoutRect::from_size(viewport_size),
+            root_viewport_area: viewport_size.area(),
             reported_image_nodes: HashSet::new(),
             images_pending_rendering: Vec::new(),
             elements_with_rendered_text: HashSet::new(),
@@ -214,6 +223,40 @@ impl PaintTimingHandler {
     /// Sets the size of the viewport that paints are measured against.
     pub(crate) fn set_viewport_size(&mut self, viewport_size: LayoutSize) {
         self.viewport_rect = LayoutRect::from_size(viewport_size);
+    }
+
+    /// Sets the size of the top-level page's visual viewport.
+    pub(crate) fn set_root_viewport_size(&mut self, root_viewport_size: LayoutSize) {
+        self.root_viewport_area = root_viewport_size.area();
+    }
+
+    /// Forgets nodes that left the document. Their addresses can be reused by new nodes,
+    /// which must not be taken for nodes already reported, and the sets must not keep
+    /// every node a long-lived page ever painted.
+    pub(crate) fn forget_nodes(&mut self, nodes: impl IntoIterator<Item = OpaqueNode>) {
+        let nodes: FxHashSet<OpaqueNode> = nodes.into_iter().collect();
+        if nodes.is_empty() {
+            return;
+        }
+        for node in &nodes {
+            self.reported_image_nodes.remove(node);
+            self.elements_with_rendered_text.remove(node);
+        }
+        // One pass over the containers, however many nodes left.
+        self.container_timing_records
+            .retain(|root, _| !nodes.contains(root));
+        self.dirty_containers.retain(|root| !nodes.contains(root));
+        for record in self.container_timing_records.values_mut() {
+            record
+                .contributing_nodes
+                .retain(|node| !nodes.contains(node));
+            if record
+                .last_painted_element
+                .is_some_and(|node| nodes.contains(&node))
+            {
+                record.last_painted_element = None;
+            }
+        }
     }
 
     /// Marks the current display list as containing a paintable item.
@@ -319,14 +362,15 @@ impl PaintTimingHandler {
 
         // Step 4. Let root be document's browsing context's top-level browsing
         // context's active document.
-        // Note: This is not needed as we already have the viewport rect.
+        // Note: Script sends the size of root's visual viewport with each reflow, see
+        // `Self::set_root_viewport_size`.
 
         // Step 5. Let rootWidth be root's visual viewport's width,
         // excluding any scrollbars.
         // Step 6. Let rootHeight be root's visual viewport's height excluding
         // any scrollbars.
         // Step 7. If size is equal to rootWidth times rootHeight, return null.
-        if size >= self.viewport_rect.area() {
+        if size >= self.root_viewport_area {
             return None;
         }
 
@@ -670,7 +714,18 @@ impl PaintTimingHandler {
         }
     }
 
-    pub(crate) fn take_container_timing_records(&mut self) -> Vec<ContainerTimingRecord> {
+    /// Takes the containers whose painted area grew in this display list build. A
+    /// document that is not eligible for paint timing reports none: Container Timing
+    /// reveals the same paints that paint timing would.
+    pub(crate) fn take_container_timing_records(
+        &mut self,
+        paint_timing_eligible: bool,
+    ) -> Vec<ContainerTimingRecord> {
+        if !paint_timing_eligible {
+            self.container_timing_pending.clear();
+            self.dirty_containers.clear();
+            return Vec::new();
+        }
         self.finalize_container_timing();
         let mut records = Vec::with_capacity(self.dirty_containers.len());
         for container_root in std::mem::take(&mut self.dirty_containers) {
@@ -831,10 +886,13 @@ impl PaintTimingHandler {
 
 #[cfg(test)]
 mod tests {
+    use style::properties::ComputedValues;
+    use style::properties::style_structs::Font;
     use webrender_api::units::{LayoutRect, LayoutSize, LayoutVector2D};
 
-    use super::PaintTimingHandler;
+    use super::{ContainerRecord, PaintTimingHandler};
     use crate::geometry::FastLayoutTransform;
+    use crate::layout::fragment_tree::BaseFragmentInfo;
 
     fn append_visible_image(handler: &mut PaintTimingHandler) {
         let rect = LayoutRect::from_size(LayoutSize::new(50., 50.));
@@ -850,17 +908,119 @@ mod tests {
         );
     }
 
-    /// Every display list build records each visible image again, so a document that is
+    /// Every display list build records each laid out image and text again, so a document that is
     /// not eligible for paint timing must not keep them: an animating cross-origin
     /// iframe would otherwise grow the list every frame for its whole lifetime.
     #[test]
     fn frames_not_eligible_for_paint_timing_keep_no_pending_records() {
         let mut handler = PaintTimingHandler::new(LayoutSize::new(500., 500.));
+        let tag = BaseFragmentInfo::new_for_testing(1)
+            .tag
+            .expect("a testing fragment has a tag");
+        let style =
+            ComputedValues::initial_values_with_font_override(Font::initial_values()).to_arc();
         for _ in 0..3 {
             append_visible_image(&mut handler);
+            handler.accumulate_text_rect(
+                tag,
+                LayoutRect::from_size(LayoutSize::new(50., 10.)),
+                FastLayoutTransform::Offset(LayoutVector2D::zero()),
+                &style,
+            );
             handler.mark_paint_timing(false, false);
         }
         assert!(handler.images_pending_rendering.is_empty());
         assert!(handler.elements_with_pending_rendered_text.is_empty());
+    }
+
+    fn tagged_image(handler: &mut PaintTimingHandler, id: usize, size: f32) {
+        let rect = LayoutRect::from_size(LayoutSize::new(size, size));
+        handler.append_image_record(
+            BaseFragmentInfo::new_for_testing(id).tag,
+            rect,
+            rect,
+            FastLayoutTransform::Offset(LayoutVector2D::zero()),
+            None,
+            None,
+            None,
+            None,
+        );
+    }
+
+    /// A node that left the document is forgotten: its address can be reused by a new
+    /// node, which must not be taken for one already reported, and the sets must not
+    /// keep every node a long-lived page ever painted.
+    #[test]
+    fn removed_nodes_are_forgotten() {
+        let mut handler = PaintTimingHandler::new(LayoutSize::new(500., 500.));
+        tagged_image(&mut handler, 1, 50.);
+        handler.mark_paint_timing(true, false);
+        let node = BaseFragmentInfo::new_for_testing(1).tag.unwrap().node;
+        assert!(handler.reported_image_nodes.contains(&node));
+        handler.elements_with_rendered_text.insert(node);
+        handler.container_timing_records.insert(
+            node,
+            ContainerRecord {
+                contributing_nodes: Default::default(),
+                painted_region: Default::default(),
+                last_painted_element: None,
+            },
+        );
+        let root = BaseFragmentInfo::new_for_testing(2).tag.unwrap().node;
+        handler.container_timing_records.insert(
+            root,
+            ContainerRecord {
+                contributing_nodes: [node].into_iter().collect(),
+                painted_region: Default::default(),
+                last_painted_element: Some(node),
+            },
+        );
+
+        handler.dirty_containers.insert(node);
+
+        handler.forget_nodes([node]);
+
+        assert!(!handler.reported_image_nodes.contains(&node));
+        assert!(!handler.elements_with_rendered_text.contains(&node));
+        assert!(!handler.container_timing_records.contains_key(&node));
+        assert!(!handler.dirty_containers.contains(&node));
+        let record = &handler.container_timing_records[&root];
+        assert!(!record.contributing_nodes.contains(&node));
+        assert_eq!(record.last_painted_element, None);
+    }
+
+    /// Content that fills an iframe's viewport is a candidate: only content as large as
+    /// the top-level page's visual viewport is not.
+    #[test]
+    fn content_is_compared_with_the_root_visual_viewport() {
+        let mut handler = PaintTimingHandler::new(LayoutSize::new(200., 200.));
+        handler.set_root_viewport_size(LayoutSize::new(800., 600.));
+        tagged_image(&mut handler, 1, 200.);
+        handler.mark_paint_timing(true, false);
+        assert!(handler.new_largest_contentful_paint_candidate().is_some());
+
+        let mut handler = PaintTimingHandler::new(LayoutSize::new(800., 600.));
+        handler.set_root_viewport_size(LayoutSize::new(800., 600.));
+        tagged_image(&mut handler, 1, 1000.);
+        handler.mark_paint_timing(true, false);
+        assert!(handler.new_largest_contentful_paint_candidate().is_none());
+    }
+
+    /// A document that is not eligible for paint timing reports no Container Timing
+    /// either, and keeps nothing from the build.
+    #[test]
+    fn container_timing_needs_paint_timing_eligibility() {
+        let mut handler = PaintTimingHandler::new(LayoutSize::new(500., 500.));
+        let root = BaseFragmentInfo::new_for_testing(2).tag.unwrap().node;
+        let node = BaseFragmentInfo::new_for_testing(1).tag.unwrap().node;
+        let mut region = super::PaintedRegion::default();
+        region.union(LayoutRect::from_size(LayoutSize::new(50., 50.)));
+        let pending = handler.container_timing_pending.entry(root).or_default();
+        pending.node_regions.insert(node, region);
+        pending.touched_order.push(node);
+
+        assert!(handler.take_container_timing_records(false).is_empty());
+        assert!(handler.container_timing_pending.is_empty());
+        assert!(handler.container_timing_records.is_empty());
     }
 }
