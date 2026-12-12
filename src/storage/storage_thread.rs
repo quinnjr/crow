@@ -5,7 +5,9 @@
 use std::path::PathBuf;
 
 use crate::base::generic_channel::GenericSender;
+use crate::net::cookie_jar_crypto;
 use crate::profile_traits::mem::ProfilerChan as MemProfilerChan;
+use crate::storage::kv::OpenKeyring;
 use crate::storage::{
     CacheStorageThreadFactory, ClientStorageThreadFactory, IndexedDBThreadFactory,
     WebStorageThreadFactory,
@@ -20,6 +22,7 @@ fn new_storage_thread_group(
     mem_profiler_chan: MemProfilerChan,
     config_dir: Option<PathBuf>,
     temporary_storage: bool,
+    open_keyring: OpenKeyring,
     label: &str,
 ) -> StorageThreads {
     let client_storage: ClientStorageThreadHandle =
@@ -30,6 +33,7 @@ fn new_storage_thread_group(
     );
     let web_storage: GenericSender<WebStorageThreadMsg> = WebStorageThreadFactory::new(
         config_dir.clone(),
+        open_keyring,
         mem_profiler_chan,
         format!("storage-reporter-{label}"),
     );
@@ -44,19 +48,44 @@ fn new_storage_thread_group(
     )
 }
 
+/// Start the storage threads, and return those for private browsing and those
+/// for everything else.
 pub fn new_storage_threads(
     mem_profiler_chan: MemProfilerChan,
     config_dir: Option<PathBuf>,
     temporary_storage: bool,
 ) -> (StorageThreads, StorageThreads) {
+    new_storage_threads_with_keyring(
+        mem_profiler_chan,
+        config_dir,
+        temporary_storage,
+        cookie_jar_crypto::system_store,
+    )
+}
+
+/// Like [`new_storage_threads`], with the keyring that holds the keys of stored
+/// data, so that tests don't need the operating system's.
+pub fn new_storage_threads_with_keyring(
+    mem_profiler_chan: MemProfilerChan,
+    config_dir: Option<PathBuf>,
+    temporary_storage: bool,
+    open_keyring: OpenKeyring,
+) -> (StorageThreads, StorageThreads) {
     let private_storage_threads = new_storage_thread_group(
         mem_profiler_chan.clone(),
-        config_dir.clone(),
+        // Private browsing must not leave anything in the profile.
+        None,
         temporary_storage,
+        open_keyring,
         "private",
     );
-    let public_storage_threads =
-        new_storage_thread_group(mem_profiler_chan, config_dir, temporary_storage, "public");
+    let public_storage_threads = new_storage_thread_group(
+        mem_profiler_chan,
+        config_dir,
+        temporary_storage,
+        open_keyring,
+        "public",
+    );
 
     (private_storage_threads, public_storage_threads)
 }

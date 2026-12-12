@@ -6,10 +6,13 @@ use satellite::base::generic_channel as base_channel;
 use satellite::base::generic_channel::GenericSend;
 use satellite::base::id::TEST_WEBVIEW_ID;
 use satellite::profile::mem as profile_mem;
+use satellite::storage::new_storage_threads_with_keyring;
 use satellite::storage_traits::StorageThreads;
 use satellite::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
 use satellite::url::{ImmutableOrigin, ServoUrl};
 use tempfile::TempDir;
+
+use crate::kv::keyring;
 
 pub(crate) struct WebStorageTest {
     tmp_dir: Option<TempDir>,
@@ -22,21 +25,21 @@ impl WebStorageTest {
         let config_dir = tmp_dir.path().to_path_buf();
         let mem_profiler_chan = profile_mem::Profiler::create();
         let threads =
-            satellite::storage::new_storage_threads(mem_profiler_chan, Some(config_dir), false);
+            new_storage_threads_with_keyring(mem_profiler_chan, Some(config_dir), false, keyring);
 
         Self {
             tmp_dir: Some(tmp_dir),
-            threads: threads.0,
+            threads: threads.1,
         }
     }
 
     pub(crate) fn new_in_memory() -> Self {
         let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = satellite::storage::new_storage_threads(mem_profiler_chan, None, false);
+        let threads = new_storage_threads_with_keyring(mem_profiler_chan, None, false, keyring);
 
         Self {
             tmp_dir: None,
-            threads: threads.0,
+            threads: threads.1,
         }
     }
 
@@ -44,11 +47,12 @@ impl WebStorageTest {
         let tmp_dir = self.tmp_dir.take();
         let config_dir = tmp_dir.as_ref().map(|d| d.path().to_path_buf());
         let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = satellite::storage::new_storage_threads(mem_profiler_chan, config_dir, false);
+        let threads =
+            new_storage_threads_with_keyring(mem_profiler_chan, config_dir, false, keyring);
 
         Self {
             tmp_dir,
-            threads: threads.0,
+            threads: threads.1,
         }
     }
 
@@ -427,4 +431,54 @@ fn no_storage_type_conflict() {
     // Get session storage item.
     let result = test.get_item(WebStorageType::Session, &url.origin(), "key");
     assert_eq!(result, None);
+}
+
+#[test]
+fn changes_survive_restart() {
+    let mut test = WebStorageTest::new();
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    let other = ServoUrl::parse("https://other.example").unwrap().origin();
+    for origin in [&origin, &other] {
+        for (key, value) in [("kept", "1"), ("replaced", "old"), ("removed", "3")] {
+            test.set_item(WebStorageType::Local, origin, key, value)
+                .unwrap();
+        }
+    }
+    let result = test.set_item(WebStorageType::Local, &origin, "replaced", "new");
+    assert_eq!(result, Ok((true, Some("old".into()))));
+    test.remove_item(WebStorageType::Local, &origin, "removed");
+
+    test = test.restart();
+    assert_eq!(
+        test.keys(WebStorageType::Local, &origin),
+        ["kept", "replaced"]
+    );
+    let value = test.get_item(WebStorageType::Local, &origin, "replaced");
+    assert_eq!(value, Some("new".into()));
+    assert!(test.clear(WebStorageType::Local, &origin));
+
+    test = test.restart();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+    assert_eq!(test.length(WebStorageType::Local, &other), 3);
+}
+
+#[test]
+fn private_threads_leave_nothing_on_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    let (private, _public) = new_storage_threads_with_keyring(
+        profile_mem::Profiler::create(),
+        Some(dir.path().to_path_buf()),
+        false,
+        keyring,
+    );
+    let test = WebStorageTest {
+        tmp_dir: None,
+        threads: private,
+    };
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "foo", "bar")
+        .unwrap();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 1);
+    drop(test);
+    assert!(!dir.path().join("kv").exists());
 }

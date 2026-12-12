@@ -222,6 +222,7 @@ keyboard-types = { workspace = true }
 keyring-core = { workspace = true }
 llama-rs = { workspace = true, optional = true }
 log = { workspace = true }
+lz4_flex = { workspace = true }
 mozangle = { workspace = true, optional = true }
 extensions = { workspace = true }
 parking_lot = { workspace = true }
@@ -292,6 +293,7 @@ num_cpus = { workspace = true }
 percent-encoding = { workspace = true }
 postcard = { workspace = true }
 rand = { workspace = true }
+redb = { workspace = true }
 regex = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
 stylo_dom = { workspace = true }

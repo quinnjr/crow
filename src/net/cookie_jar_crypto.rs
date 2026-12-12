@@ -60,12 +60,28 @@ use zeroize::Zeroizing;
 ))]
 pub mod secret_service;
 
-const MAGIC: &[u8; 8] = b"SATLPQ1\0";
+const MAGIC_LEN: usize = 8;
 const KEM_CIPHERTEXT_LEN: usize = 1088;
-const HKDF_INFO: &[u8] = b"satellite cookie jar v1";
 pub const KEYRING_SERVICE: &str = "org.satellite.cookie-jar";
 pub const JAR_FILE: &str = "cookie_jar.pq";
 pub const LEGACY_JAR_FILE: &str = "cookie_jar.json";
+
+/// What a sealed blob is for. Each purpose has its own key in the credential
+/// store and its own key derivation, so a blob sealed for one never opens as
+/// another.
+pub struct SealPurpose {
+    /// The credential store service that holds the ML-KEM seed.
+    pub keyring_service: &'static str,
+    /// The first bytes of the sealed blob.
+    pub magic: &'static [u8; MAGIC_LEN],
+    pub hkdf_info: &'static [u8],
+}
+
+const COOKIE_JAR: SealPurpose = SealPurpose {
+    keyring_service: KEYRING_SERVICE,
+    magic: b"SATLPQ1\0",
+    hkdf_info: b"satellite cookie jar v1",
+};
 
 #[derive(Debug)]
 pub enum JarCryptoError {
@@ -109,7 +125,7 @@ pub fn system_store() -> Option<Arc<CredentialStore>> {
         .get_or_init(|| match open_system_store() {
             Ok(store) => Some(store),
             Err(error) => {
-                warn!("No credential store for the cookie jar key: {error}");
+                warn!("No credential store for the keys of data at rest: {error}");
                 None
             },
         })
@@ -153,10 +169,14 @@ fn open_system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     ))
 }
 
-fn key_entry(store: &Arc<CredentialStore>, config_dir: &Path) -> Result<Entry, JarCryptoError> {
+fn key_entry(
+    purpose: &SealPurpose,
+    store: &Arc<CredentialStore>,
+    config_dir: &Path,
+) -> Result<Entry, JarCryptoError> {
     Ok(Entry::new_in_store(
         store,
-        KEYRING_SERVICE,
+        purpose.keyring_service,
         &keyring_account(config_dir),
     )?)
 }
@@ -182,19 +202,21 @@ pub fn keyring_account(config_dir: &Path) -> String {
 /// ended up with duplicate entries, for example after two processes created a
 /// key at the same moment. Reading tries them all; sealing uses the first.
 fn load_keys(
+    purpose: &SealPurpose,
     store: &Arc<CredentialStore>,
     config_dir: &Path,
 ) -> Result<Vec<DecapsulationKey<MlKem768>>, JarCryptoError> {
-    let mut seeds: Vec<Zeroizing<Vec<u8>>> = match key_entry(store, config_dir)?.get_secret() {
-        Ok(bytes) => vec![Zeroizing::new(bytes)],
-        Err(keyring_core::Error::NoEntry) => return Err(JarCryptoError::MissingKey),
-        Err(keyring_core::Error::Ambiguous(entries)) => entries
-            .iter()
-            .filter_map(|entry| entry.get_secret().ok())
-            .map(Zeroizing::new)
-            .collect(),
-        Err(error) => return Err(error.into()),
-    };
+    let mut seeds: Vec<Zeroizing<Vec<u8>>> =
+        match key_entry(purpose, store, config_dir)?.get_secret() {
+            Ok(bytes) => vec![Zeroizing::new(bytes)],
+            Err(keyring_core::Error::NoEntry) => return Err(JarCryptoError::MissingKey),
+            Err(keyring_core::Error::Ambiguous(entries)) => entries
+                .iter()
+                .filter_map(|entry| entry.get_secret().ok())
+                .map(Zeroizing::new)
+                .collect(),
+            Err(error) => return Err(error.into()),
+        };
     seeds.sort_by(|a, b| a[..].cmp(&b[..]));
     // Skip malformed duplicates rather than failing on them.
     let keys: Vec<_> = seeds
@@ -205,7 +227,7 @@ fn load_keys(
     if keys.is_empty() {
         return Err(JarCryptoError::Keyring(
             keyring_core::Error::NoStorageAccess(
-                "no usable cookie jar key could be read from the keyring".into(),
+                "no usable key could be read from the keyring".into(),
             ),
         ));
     }
@@ -214,16 +236,17 @@ fn load_keys(
 
 /// The key to seal with, creating and storing one if there is none.
 fn load_or_create_key(
+    purpose: &SealPurpose,
     store: &Arc<CredentialStore>,
     config_dir: &Path,
 ) -> Result<DecapsulationKey<MlKem768>, JarCryptoError> {
-    let keys = match load_keys(store, config_dir) {
+    let keys = match load_keys(purpose, store, config_dir) {
         Err(JarCryptoError::MissingKey) => {
             let key = DecapsulationKey::<MlKem768>::generate();
             let seed = Zeroizing::new(key.to_seed().ok_or(JarCryptoError::Format)?);
-            key_entry(store, config_dir)?.set_secret(&seed[..])?;
+            key_entry(purpose, store, config_dir)?.set_secret(&seed[..])?;
             // Use what the keyring now holds, in case another process raced us.
-            load_keys(store, config_dir)?
+            load_keys(purpose, store, config_dir)?
         },
         result => result?,
     };
@@ -232,14 +255,14 @@ fn load_or_create_key(
 
 /// Remove the profile's key from the credential store, for when the profile is deleted.
 pub fn delete_key(store: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
-    match key_entry(store, config_dir)?.delete_credential() {
+    match key_entry(&COOKIE_JAR, store, config_dir)?.delete_credential() {
         Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
         Err(error) => Err(error.into()),
     }
 }
 
 /// Write `bytes` to `path` atomically, readable only by the owner on Unix.
-fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let dir = path.parent().unwrap_or(Path::new("."));
     let mut temp = tempfile::NamedTempFile::new_in(dir)?;
     #[cfg(unix)]
@@ -257,10 +280,10 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 /// Derive a one-time AES-256-GCM key and nonce from an ML-KEM shared secret.
-fn derive(shared: &[u8]) -> (Aes256Gcm, Zeroizing<[u8; 44]>) {
+fn derive(purpose: &SealPurpose, shared: &[u8]) -> (Aes256Gcm, Zeroizing<[u8; 44]>) {
     let mut okm = Zeroizing::new([0u8; 44]);
-    Hkdf::<Sha256>::new(Some(MAGIC), shared)
-        .expand(HKDF_INFO, &mut okm[..])
+    Hkdf::<Sha256>::new(Some(purpose.magic), shared)
+        .expand(purpose.hkdf_info, &mut okm[..])
         .expect("44 bytes is a valid HKDF-SHA256 output length");
     let cipher = Aes256Gcm::new_from_slice(&okm[..32]).expect("32-byte AES-256 key");
     (cipher, okm)
@@ -271,13 +294,24 @@ pub fn seal(
     config_dir: &Path,
     plaintext: &[u8],
 ) -> Result<Vec<u8>, JarCryptoError> {
-    let key = load_or_create_key(store, config_dir)?;
+    seal_for(&COOKIE_JAR, store, config_dir, plaintext)
+}
+
+/// Seal `plaintext` to the profile's key for `purpose`, creating the key if
+/// there is none.
+pub fn seal_for(
+    purpose: &SealPurpose,
+    store: &Arc<CredentialStore>,
+    config_dir: &Path,
+    plaintext: &[u8],
+) -> Result<Vec<u8>, JarCryptoError> {
+    let key = load_or_create_key(purpose, store, config_dir)?;
     let (kem_ciphertext, shared) = key.encapsulation_key().encapsulate();
     let shared = Zeroizing::new(shared);
-    let (cipher, okm) = derive(&shared);
+    let (cipher, okm) = derive(purpose, &shared);
 
-    let mut header = Vec::with_capacity(MAGIC.len() + KEM_CIPHERTEXT_LEN);
-    header.extend_from_slice(MAGIC);
+    let mut header = Vec::with_capacity(MAGIC_LEN + KEM_CIPHERTEXT_LEN);
+    header.extend_from_slice(purpose.magic);
     header.extend_from_slice(&kem_ciphertext);
 
     let nonce = Array::try_from(&okm[32..]).map_err(|_| JarCryptoError::Format)?;
@@ -301,17 +335,27 @@ pub fn open(
     config_dir: &Path,
     sealed: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, JarCryptoError> {
-    let header_len = MAGIC.len() + KEM_CIPHERTEXT_LEN;
-    if sealed.len() < header_len || &sealed[..MAGIC.len()] != MAGIC {
+    open_for(&COOKIE_JAR, store, config_dir, sealed)
+}
+
+/// Open a blob that [`seal_for`] made for the same purpose and profile.
+pub fn open_for(
+    purpose: &SealPurpose,
+    store: &Arc<CredentialStore>,
+    config_dir: &Path,
+    sealed: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, JarCryptoError> {
+    let header_len = MAGIC_LEN + KEM_CIPHERTEXT_LEN;
+    if sealed.len() < header_len || &sealed[..MAGIC_LEN] != purpose.magic {
         return Err(JarCryptoError::Format);
     }
     let (header, body) = sealed.split_at(header_len);
-    for key in load_keys(store, config_dir)? {
+    for key in load_keys(purpose, store, config_dir)? {
         let shared = Zeroizing::new(
-            key.decapsulate_slice(&header[MAGIC.len()..])
+            key.decapsulate_slice(&header[MAGIC_LEN..])
                 .map_err(|_| JarCryptoError::Format)?,
         );
-        let (cipher, okm) = derive(&shared);
+        let (cipher, okm) = derive(purpose, &shared);
         let nonce = Array::try_from(&okm[32..]).map_err(|_| JarCryptoError::Format)?;
         if let Ok(plaintext) = cipher.decrypt(
             &nonce,
@@ -336,7 +380,7 @@ fn held_jars() -> &'static Mutex<HashSet<PathBuf>> {
 
 impl JarCryptoError {
     /// Whether retrying in a later session could succeed.
-    fn is_transient(&self) -> bool {
+    pub(crate) fn is_transient(&self) -> bool {
         match self {
             JarCryptoError::NoKeyring | JarCryptoError::Keyring(_) | JarCryptoError::Io(_) => true,
             JarCryptoError::MissingKey |
@@ -394,8 +438,9 @@ pub fn read_jar<T: DeserializeOwned>(
     }
 }
 
-/// Rename an unreadable jar to a unique `<name>.unreadable-<time>-<pid>`.
-fn set_aside(path: &Path) {
+/// Rename an unreadable jar, or other file or directory, to a unique
+/// `<name>.unreadable-<time>-<pid>`.
+pub(crate) fn set_aside(path: &Path) {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
@@ -407,15 +452,15 @@ fn set_aside(path: &Path) {
         std::process::id()
     ));
     if Path::new(&aside).exists() {
-        warn!("Not moving the unreadable cookie jar: {aside:?} exists");
+        warn!("Not moving the unreadable data: {aside:?} exists");
         return;
     }
     match fs::rename(path, &aside) {
         Ok(()) => warn!(
-            "Moved the unreadable cookie jar to {}",
+            "Moved the unreadable data to {}",
             Path::new(&aside).display()
         ),
-        Err(error) => warn!("Could not move the unreadable cookie jar aside: {error}"),
+        Err(error) => warn!("Could not move the unreadable data aside: {error}"),
     }
 }
 
