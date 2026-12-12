@@ -39,7 +39,8 @@ window for Windows, macOS and Linux. Most documentation lives in the
 | `src/shared/` | Shared types and traits used across components |
 | `src/servo/` | The `crow` crate: its `lib.rs` mounts every engine module, and holds the embedding API (upstream `libservo`) |
 | `src/macros/` | `crow-macros`: the procedural macros (`#[dom_struct]`, `#[derive(JSTraceable)]`, `#[derive(MallocSizeOf)]`, the tracing attributes, ...) |
-| `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Crow's `js` dependency is its `spacey-crow-js` crate. Make changes in the Spacey repository, not here. |
+| `src/js/` | `crow-js`: the JSAPI-shaped interface the DOM is written against, linked as `js`. There is no engine behind it. Every engine entry point in `sys/` is a `todo!()`, so any page load panics |
+| `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. `src/js` links its `spacey-crow` crate. Make changes in the Spacey repository, not here. |
 | `chrome/` | `crow-chrome`, an experimental egui browser window around the `crow` crate. Build it with `scripts/build.sh -p crow-chrome` |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
 | `support/` | Platform packaging, `crown` (custom lint plugin), `git-hooks` (installs `.cargo-husky/hooks` with cargo-husky) |

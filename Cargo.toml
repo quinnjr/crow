@@ -4,6 +4,7 @@ members = [
     "chrome",
     "src/media/examples",
     "ffi/capi",
+    "src/js",
     "support/git-hooks",
     "tests/capi",
     "tests/unit/*",
@@ -133,11 +134,10 @@ inventory = "0.3.25"
 ipc-channel = "0.23"
 itertools = "0.15"
 jiff = "1.1.0"
-# The JavaScript engine is provided by the Spacey repository, which is included as a git
-# submodule at `third_party/spacey` (run `git submodule update --init`). Its `spacey-crow-js`
-# crate re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey engine, which
-# runs scripts when `js_spacey_enabled` is set.
-js = { package = "spacey-crow-js", path = "third_party/spacey/crates/spacey-crow-js", default-features = false, features = ["intl", "libz-sys"] }
+# The interface the DOM bindings are written against. There is no engine behind it: each entry
+# point is a `todo!()`. It also re-exports the Spacey engine from the git submodule at
+# `third_party/spacey` (run `git submodule update --init`).
+js = { package = "crow-js", path = "src/js" }
 k12 = "0.5"
 keccak = "0.2"
 keyboard-types = { version = "0.8.3", features = ["serde", "webdriver"] }
@@ -403,9 +403,6 @@ codegen-units = 1
 # webrender = { path = "../webrender/webrender" }
 # webrender_api = { path = "../webrender/webrender_api" }
 # wr_malloc_size_of = { path = "../webrender/wr_malloc_size_of" }
-#
-# Or for mozjs:
-#
 #
 # Or for CSP crate:
 # content-security-policy = { path = "../rust-content-security-policy" }

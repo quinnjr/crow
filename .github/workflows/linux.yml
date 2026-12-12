@@ -84,7 +84,7 @@ jobs:
         shell: bash
         run: git submodule update --init --recursive --depth 1
       # The media backends are modules of the crow crate, so the examples build
-      # the whole engine, SpiderMonkey included, which needs LLVM (llvm-objdump)
+      # the whole engine, which needs LLVM (llvm-objdump)
       # and more disk than the runner has free.
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main

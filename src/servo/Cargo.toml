@@ -21,7 +21,7 @@ crate-type = ["rlib"]
 bench = false
 
 [features]
-default = ["aws-lc-rs", "bundled", "clipboard", "default_tooling", "js_jit", "multiprocess", "harfrust"]
+default = ["aws-lc-rs", "bundled", "clipboard", "default_tooling", "multiprocess", "harfrust"]
 
 ## Convenience feature groups, to select multiple related features for a sensible
 #  configuration with `--no-default-features` build
@@ -72,14 +72,11 @@ bluetooth = [
 bundled_freetype = ["freetype-sys/bundled"]
 clipboard = ["dep:arboard", "dep:ohos-pasteboard"]
 crown = ["js/crown"]
-debugmozjs = ["js/debugmozjs"]
 devtools = ["uuid/serde"]
 dynamic_freetype = ["webrender/dynamic_freetype"]
 gamepad = []
 geolocation = ["dep:futures"]
-jitspew = ["js/jitspew"]
 js_backtrace = []
-js_jit = ["js/jit"]
 
 # Spike: run a small LLM (via llama-rs) in a child process. See `llm_process.rs`.
 llm = ["dep:llama-rs"]
@@ -126,7 +123,6 @@ no-wgl = [
     "mozangle/build_dlls",
     "surfman/sm-angle-default",
 ]
-profilemozjs = ["js/profilemozjs"]
 testbinding = []
 tracing = ["dep:tracing"]
 vello = [

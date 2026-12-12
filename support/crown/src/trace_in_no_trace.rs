@@ -113,9 +113,9 @@ fn get_must_not_have_traceable(sym: &Symbols, attrs: &[hir::Attribute]) -> Optio
 }
 
 fn find_jstraceable<'tcx>(cx: &LateContext<'tcx>) -> Option<DefId> {
-    // mozjs_sys::trace::Traceable
-    if let Some(mozjs) = find_first_crate(&cx.tcx, Symbol::intern("mozjs_sys")) {
-        return trait_in_crate(&cx.tcx, mozjs, Symbol::intern("Traceable"));
+    // js::sys::trace::Traceable
+    if let Some(js) = find_first_crate(&cx.tcx, Symbol::intern("js")) {
+        return trait_in_crate(&cx.tcx, js, Symbol::intern("Traceable"));
     }
     // when running tests
     trait_in_crate(&cx.tcx, LOCAL_CRATE, Symbol::intern("JSTraceable"))

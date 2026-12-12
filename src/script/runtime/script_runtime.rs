@@ -714,8 +714,6 @@ impl Runtime {
 
             let cx = runtime.cx();
 
-            set_gc_zeal_options(cx.raw_cx());
-
             // Enable or disable the JITs.
             cx_opts = &mut *ContextOptionsRef(cx);
             JS_SetGlobalJitCompilerOption(
@@ -1035,29 +1033,6 @@ unsafe extern "C" fn servo_build_id(build_id: *mut BuildIdCharVector) -> bool {
     let servo_id = b"Servo\0";
     unsafe { SetBuildId(build_id, servo_id[0] as *const c_char, servo_id.len()) }
 }
-
-#[expect(unsafe_code)]
-#[cfg(feature = "debugmozjs")]
-unsafe fn set_gc_zeal_options(cx: *mut RawJSContext) {
-    use js::jsapi::SetGCZeal;
-
-    let level = match pref!(js_mem_gc_zeal_level) {
-        level @ 0..=14 => level as u8,
-        _ => return,
-    };
-    let frequency = match pref!(js_mem_gc_zeal_frequency) {
-        frequency if frequency >= 0 => frequency as u32,
-        // https://searchfox.org/mozilla-esr128/source/js/public/GCAPI.h#1392
-        _ => 5000,
-    };
-    unsafe {
-        SetGCZeal(cx, level, frequency);
-    }
-}
-
-#[expect(unsafe_code)]
-#[cfg(not(feature = "debugmozjs"))]
-unsafe fn set_gc_zeal_options(_: *mut RawJSContext) {}
 
 thread_local!(static ALREADY_COMPUTED_OBJECTS: LazyCell<RefCell<HashSet<*const JSObject>>> = const {
     LazyCell::new(Default::default)
