@@ -180,7 +180,7 @@ fn length_delimited_fields(mut message: &[u8]) -> Result<Vec<(u64, &[u8])>, CrxE
             2 => {
                 let length = usize::try_from(varint(&mut message)?)
                     .map_err(|_| CrxError::MalformedHeader)?;
-                // The messages Crow reads have a handful of fields; a
+                // The messages Satellite reads have a handful of fields; a
                 // header of many empty ones is not a real package.
                 if fields.len() >= MAX_FIELDS {
                     return Err(CrxError::MalformedHeader);

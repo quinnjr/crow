@@ -5,10 +5,10 @@
 use std::cmp::min;
 use std::sync::Arc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::{CustomAutoRooterGuard, HandleObject};
 use js::typedarray::{Float32, Float32Array, HeapFloat32Array};
+use satellite_macros::dom_struct;
 
 use crate::media::audio::buffer_source_node::AudioBuffer as ServoMediaAudioBuffer;
 use crate::script::dom::audio::audionode::MAX_CHANNEL_COUNT;

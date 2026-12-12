@@ -12,7 +12,7 @@ use std::collections::BinaryHeap;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, after, never};
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 /// A callback to pass to the [`TimerScheduler`] to be called when the timer is
 /// dispatched.

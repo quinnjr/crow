@@ -4,9 +4,9 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::DOMRectReadOnlyBinding::DOMRectInit;
 use crate::script::dom::bindings::codegen::Bindings::IntersectionObserverEntryBinding::{

@@ -8,9 +8,9 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 use bitflags::bitflags;
-use crow_macros::MallocSizeOf;
 use euclid::SideOffsets2D;
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use style::values::specified::Overflow;
 use webrender_api::units::{LayoutPixel, LayoutPoint, LayoutRect, LayoutSize, LayoutVector2D};
@@ -742,7 +742,7 @@ impl ScrollTree {
             .cumulative_sticky_offsets
     }
 
-    #[crow_macros::instrument(name = "ScrollTree::cumulative_node_transform", skip_all)]
+    #[satellite_macros::instrument(name = "ScrollTree::cumulative_node_transform", skip_all)]
     fn cumulative_node_transform(
         &self,
         node_id: ScrollTreeNodeId,
@@ -796,7 +796,7 @@ impl ScrollTree {
     }
 
     /// Traverse a scroll node to its root to calculate the transform.
-    #[crow_macros::instrument(name = "ScrollTree::cumulative_node_transform_inner", skip_all)]
+    #[satellite_macros::instrument(name = "ScrollTree::cumulative_node_transform_inner", skip_all)]
     fn cumulative_node_transform_inner(
         &self,
         node: &ScrollTreeNode,
@@ -876,7 +876,7 @@ impl ScrollTree {
         }
     }
 
-    #[crow_macros::instrument(name = "ScrollTree::invalidate_cached_transforms", skip_all)]
+    #[satellite_macros::instrument(name = "ScrollTree::invalidate_cached_transforms", skip_all)]
     fn invalidate_cached_transforms(&self) {
         let Some(root_node) = self.nodes.first() else {
             return;

@@ -5,9 +5,9 @@
 use std::cell::Cell;
 
 use bitflags::bitflags;
-use crow_macros::dom_struct;
 use euclid::{Rect, Scale, Size2D};
 use js::context::JSContext;
+use satellite_macros::dom_struct;
 use style_traits::CSSPixel;
 use webrender_api::units::DevicePixel;
 

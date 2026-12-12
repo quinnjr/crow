@@ -17,8 +17,8 @@
 use std::cell::RefCell;
 
 use libfuzzer_sys::fuzz_target;
-use crow::webvtt::cue::settings::WebVttCue;
-use crow::webvtt::{IncrementalWebVTTParser, WebVttParserSink};
+use satellite::webvtt::cue::settings::WebVttCue;
+use satellite::webvtt::{IncrementalWebVTTParser, WebVttParserSink};
 
 #[derive(Default)]
 struct Sink {

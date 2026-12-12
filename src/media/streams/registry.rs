@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use uuid::Uuid;
 
 use super::MediaStream;

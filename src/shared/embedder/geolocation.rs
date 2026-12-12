@@ -6,7 +6,7 @@
 //!
 //! See <https://www.w3.org/TR/geolocation/>.
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::base::id::{PipelineId, WebViewId};

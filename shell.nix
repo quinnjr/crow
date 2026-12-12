@@ -1,4 +1,4 @@
-# This provides a shell with all the necessary packages required to build Crow
+# This provides a shell with all the necessary packages required to build Satellite
 # NOTE: This does not work offline or for nix-build
 
 {

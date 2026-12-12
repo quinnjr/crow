@@ -7,7 +7,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use atomic_refcell::AtomicRefCell;
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 

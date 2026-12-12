@@ -13,10 +13,10 @@ exclude = [".cargo", "fuzz", "support/crown", "third_party/spacey"]
 
 [workspace.package]
 version = "0.9.0"
-authors = ["The Crow Developers", "The Servo Project Developers"]
-repository = "https://github.com/quinnjr/crow"
+authors = ["The Satellite Developers", "The Servo Project Developers"]
+repository = "https://github.com/quinnjr/satellite"
 # A generic description for packages that don't have a meaningful description yet.
-description = "A component of the Crow web engine."
+description = "A component of the Satellite web engine."
 license = "MPL-2.0"
 edition = "2024"
 publish = true
@@ -298,9 +298,9 @@ zeroize = "1.9"
 # be listed here, between the `Begin` and `End` comments, so that we can easily find and
 # update the version requirements when bumping the workspace version.
 # Begin workspace-version dependencies - Don't change this comment, we grep for it in scripts!
-extensions = { package = "crow-extensions", version = "=0.9.0", path = "src/extensions" }
-crow_macros = { package = "crow-macros", version = "=0.9.0", path = "src/macros" }
-crow = { version = "=0.9.0", path = "src/servo", default-features = false }
+extensions = { package = "satellite-extensions", version = "=0.9.0", path = "src/extensions" }
+satellite_macros = { package = "satellite-macros", version = "=0.9.0", path = "src/macros" }
+satellite = { version = "=0.9.0", path = "src/servo", default-features = false }
 # End workspace-version dependencies - Don't change this comment, we grep for it in scripts!
 
 [workspace.lints.clippy]
@@ -318,12 +318,12 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(crown)', 'cfg(coverage)', 
 [profile.dev.package.crypto-bigint]
 opt-level = 3
 
-[profile.dev.package.crow]
+[profile.dev.package.satellite]
 # On windows builds the default 256 codegen units cause the rlib that holds
 # script to exceed 4 GB, which causes build errors due to
 # https://github.com/rust-lang/rust/issues/151184.
 # Reducing the codegen-units seems to significantly decrease the rlib size and
-# avoids the issue. Script is a module of crow, so this covers the whole
+# avoids the issue. Script is a module of satellite, so this covers the whole
 # engine; a profile can't name a module.
 codegen-units = 16
 

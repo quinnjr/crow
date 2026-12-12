@@ -4,11 +4,11 @@
 use std::default::Default;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, QualName, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use rustc_hash::FxHashSet;
+use satellite_macros::dom_struct;
 use style::attr::AttrValue;
 use stylo_dom::ElementState;
 

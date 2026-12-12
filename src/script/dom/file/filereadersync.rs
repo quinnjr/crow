@@ -4,11 +4,11 @@
 
 use std::ptr;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray::{ArrayBufferU8, HeapArrayBuffer};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::BlobBinding::BlobMethods;

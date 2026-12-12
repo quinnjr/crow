@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! WebExtensions for Crow: Manifest V3, plus the parts of the older model
+//! WebExtensions for Satellite: Manifest V3, plus the parts of the older model
 //! that content blockers such as uBlock Origin need.
 //!
 //! This crate is a spike. It holds the parts of extension support that do not
@@ -17,7 +17,7 @@
 //! - [`crx`], [`zip`] and [`package`]: verifying and unpacking packages from
 //!   the Chrome Web Store.
 //!
-//! Crow departs from Chrome's Manifest V3 in two ways, both for content
+//! Satellite departs from Chrome's Manifest V3 in two ways, both for content
 //! blockers:
 //!
 //! - The `webRequestBlocking` permission is honoured in a Manifest V3

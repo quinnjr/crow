@@ -6,8 +6,8 @@ use std::fmt::Debug;
 use std::num::NonZeroU32;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crow_macros::MallocSizeOf;
 use euclid::{Rect, Size2D};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::base::id::PainterId;

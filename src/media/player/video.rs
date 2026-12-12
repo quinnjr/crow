@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 
 use crate::malloc_size_of::MallocSizeOf;
 

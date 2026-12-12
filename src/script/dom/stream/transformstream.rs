@@ -5,13 +5,13 @@
 use std::cell::Cell;
 use std::ptr::{self};
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{Heap, JSObject};
 use js::jsval::{JSVal, ObjectValue, UndefinedValue};
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use rustc_hash::FxHashMap;
+use satellite_macros::dom_struct;
 
 use super::readablestream::CrossRealmTransformReadable;
 use super::writablestream::CrossRealmTransformWritable;

@@ -4,9 +4,9 @@
 use std::cell::Cell;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use rustc_hash::{FxHashMap, FxHashSet};
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::GenericCallback;
 use crate::embedder_traits::{

@@ -11,7 +11,7 @@
 #![deny(unsafe_code)]
 
 // The paths are those rustc finds on its own. cbindgen, which reads these
-// modules for the C API, looks for the modules of a file that crow mounts with
+// modules for the C API, looks for the modules of a file that satellite mounts with
 // #[path] in the wrong directory unless they say where they are.
 #[path = "opts.rs"]
 pub mod opts;

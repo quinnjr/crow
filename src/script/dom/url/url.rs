@@ -6,9 +6,9 @@ use std::default::Default;
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use url::Url;
 use uuid::Uuid;
 

@@ -6,12 +6,12 @@ use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app_units::Au;
-use crow_macros::dom_struct;
 use euclid::Rect;
 use euclid::num::Zero;
 use html5ever::ns;
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::logical_geometry::WritingMode;
 
 use crate::layout_api::BoxAreaType;

@@ -4,10 +4,10 @@
 
 // check-tidy: no specs after this line
 
-use crow_macros::dom_struct;
 use indexmap::IndexSet;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::TestBindingSetlikeWithInterfaceBinding::TestBindingSetlikeWithInterfaceMethods;
 use crate::script::dom::bindings::error::Fallible;

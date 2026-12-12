@@ -5,10 +5,10 @@
 use std::cell::Ref;
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::selector_parser::PseudoElement;
 use stylo_dom::ElementState;
 

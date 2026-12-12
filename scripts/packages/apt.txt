@@ -1,4 +1,4 @@
-# Packages needed to build Crow on Debian and Ubuntu. One package per line.
+# Packages needed to build Satellite on Debian and Ubuntu. One package per line.
 # Packages that a release doesn't have are skipped by scripts/bootstrap.sh.
 build-essential
 ca-certificates

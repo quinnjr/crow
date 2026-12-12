@@ -4,11 +4,11 @@
 
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use encoding_rs::Encoding;
 use js::conversions::{FromJSValConvertible, ToJSValConvertible};
 use js::jsval::UndefinedValue;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
+use satellite_macros::dom_struct;
 
 use crate::script::DomTypes;
 use crate::script::dom::bindings::codegen::Bindings::TextDecoderBinding;

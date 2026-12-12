@@ -4,10 +4,10 @@
 
 use std::cell::{Cell, Ref, RefCell};
 
-use crow_macros::dom_struct;
 use cssparser::Parser;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use servo_arc::Arc as ServoArc;
 use style::error_reporting::ParseErrorReporter;
 use style::font_face::SourceList;

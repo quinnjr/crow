@@ -6,10 +6,10 @@ use std::cell::Cell;
 use std::collections::VecDeque;
 
 use cookie::{Cookie, SameSite};
-use crow_macros::dom_struct;
 use itertools::Itertools;
 use js::context::JSContext;
 use js::jsval::NullValue;
+use satellite_macros::dom_struct;
 use style::Atom;
 use style::str::starts_with_ignore_ascii_case;
 use time::OffsetDateTime;
@@ -106,7 +106,7 @@ impl CookieListener {
                 let Some(window) = global.downcast::<Window>() else {
                     return;
                 };
-                // Crow: A third-party document whose cookies are blocked must not learn
+                // Satellite: A third-party document whose cookies are blocked must not learn
                 // about them through change events either.
                 if window.Document().blocks_third_party_cookies() {
                     return;
@@ -281,7 +281,7 @@ impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        // Crow: Also reject when this is a third-party context and third-party cookies
+        // Satellite: Also reject when this is a third-party context and third-party cookies
         // are blocked.
         if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
@@ -326,7 +326,7 @@ impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        // Crow: Also reject when this is a third-party context and third-party cookies
+        // Satellite: Also reject when this is a third-party context and third-party cookies
         // are blocked.
         if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
@@ -409,7 +409,7 @@ impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        // Crow: Also reject when this is a third-party context and third-party cookies
+        // Satellite: Also reject when this is a third-party context and third-party cookies
         // are blocked.
         if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
@@ -454,7 +454,7 @@ impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        // Crow: Also reject when this is a third-party context and third-party cookies
+        // Satellite: Also reject when this is a third-party context and third-party cookies
         // are blocked.
         if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
@@ -531,7 +531,7 @@ impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        // Crow: Also reject when this is a third-party context and third-party cookies
+        // Satellite: Also reject when this is a third-party context and third-party cookies
         // are blocked.
         if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
@@ -592,7 +592,7 @@ impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        // Crow: Also reject when this is a third-party context and third-party cookies
+        // Satellite: Also reject when this is a third-party context and third-party cookies
         // are blocked.
         if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
@@ -645,7 +645,7 @@ impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        // Crow: Also reject when this is a third-party context and third-party cookies
+        // Satellite: Also reject when this is a third-party context and third-party cookies
         // are blocked.
         if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));
@@ -701,7 +701,7 @@ impl CookieStoreMethods<crate::script::DomTypeHolder> for CookieStore {
         let p = Promise::new(cx, &global);
 
         // 3. If origin is an opaque origin, then return a promise rejected with a "SecurityError" DOMException.
-        // Crow: Also reject when this is a third-party context and third-party cookies
+        // Satellite: Also reject when this is a third-party context and third-party cookies
         // are blocked.
         if !origin.is_tuple() || blocks_third_party_cookies(&global) {
             p.reject_error(cx, Error::Security(None));

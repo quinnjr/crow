@@ -1,4 +1,4 @@
-# Packages needed to build Crow on Fedora and CentOS. One package per line.
+# Packages needed to build Satellite on Fedora and CentOS. One package per line.
 libtool
 gcc-c++
 libXi-devel

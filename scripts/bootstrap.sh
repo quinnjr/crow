@@ -5,7 +5,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Installs what is needed to build, lint and test Crow: the system packages,
+# Installs what is needed to build, lint and test Satellite: the system packages,
 # the Rust toolchain, and the cargo tools the other scripts use.
 
 set -euo pipefail
@@ -13,7 +13,7 @@ set -euo pipefail
 # shellcheck source=scripts/lib/env.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/env.sh"
 
-PACKAGES_DIR="$CROW_ROOT/scripts/packages"
+PACKAGES_DIR="$SATELLITE_ROOT/scripts/packages"
 # cargo-binstall 1.28.0 needs a newer Rust than older toolchains have.
 CARGO_BINSTALL_VERSION="1.27.0"
 # Keep in sync with .github/actions/setup-ci/action.yml.
@@ -33,7 +33,7 @@ usage() {
 Usage: scripts/bootstrap.sh [options]
 
 Install the system packages, the Rust toolchain and the cargo tools that are
-needed to build, lint and test Crow.
+needed to build, lint and test Satellite.
 
 Options:
   -y, --yes          Install system packages without asking first
@@ -42,7 +42,7 @@ Options:
       --skip-nextest Don't install cargo-nextest
   -h, --help         Show this help
 
-Set CROW_DRY_RUN=1 to print the commands instead of running them.
+Set SATELLITE_DRY_RUN=1 to print the commands instead of running them.
 USAGE
 }
 
@@ -56,7 +56,7 @@ while (($# > 0)); do
             usage
             exit 0
             ;;
-        *) crow_die "unknown option: $1" ;;
+        *) satellite_die "unknown option: $1" ;;
     esac
     shift
 done
@@ -77,21 +77,21 @@ confirm() {
         return 0
     fi
     if [[ ! -t 0 ]]; then
-        crow_die "refusing to install system packages without asking." \
+        satellite_die "refusing to install system packages without asking." \
             "Pass --yes to install them, or --skip-platform to skip them."
     fi
     printf 'About to run:\n  %s\n' "$*" >&2
     read -r -p "Proceed? [y/N] " answer
-    [[ "$answer" == "y" || "$answer" == "Y" ]] || crow_die "stopped; no system packages were installed."
+    [[ "$answer" == "y" || "$answer" == "Y" ]] || satellite_die "stopped; no system packages were installed."
 }
 
 # as_root COMMAND... runs a command with sudo unless already root.
 as_root() {
     if [[ "$(id -u)" == "0" ]]; then
-        crow_run "$@"
+        satellite_run "$@"
     else
-        has sudo || crow_die "sudo not found. Run this as root, or install these yourself: ${*}"
-        crow_run sudo "$@"
+        has sudo || satellite_die "sudo not found. Run this as root, or install these yourself: ${*}"
+        satellite_run sudo "$@"
     fi
 }
 
@@ -103,7 +103,7 @@ install_macos_gstreamer() {
     local devel="gstreamer-1.0-devel-$GSTREAMER_MACOS_VERSION-universal.pkg"
     local dir package
 
-    if [[ -d "$GSTREAMER_MACOS_ROOT" ]] && [[ "${CROW_DRY_RUN:-0}" != "1" ]]; then
+    if [[ -d "$GSTREAMER_MACOS_ROOT" ]] && [[ "${SATELLITE_DRY_RUN:-0}" != "1" ]]; then
         return 0
     fi
     if ((assume_yes == 0)) && [[ ! -t 0 ]]; then
@@ -121,8 +121,8 @@ install_macos_gstreamer() {
 
     dir="$(mktemp -d)"
     for package in "$libs" "$devel"; do
-        crow_run curl -L --fail -o "$dir/$package" "$GSTREAMER_MACOS_URL/$package"
-        crow_run sudo installer -pkg "$dir/$package" -target /
+        satellite_run curl -L --fail -o "$dir/$package" "$GSTREAMER_MACOS_URL/$package"
+        satellite_run sudo installer -pkg "$dir/$package" -target /
     done
     rm -rf "$dir"
 }
@@ -136,8 +136,8 @@ install_platform_packages() {
     fi
 
     if [[ "$(uname -s)" == "Darwin" ]]; then
-        has brew || crow_die "Homebrew not found. Install it from https://brew.sh and run this again."
-        crow_run brew bundle install --file "$PACKAGES_DIR/Brewfile"
+        has brew || satellite_die "Homebrew not found. Install it from https://brew.sh and run this again."
+        satellite_run brew bundle install --file "$PACKAGES_DIR/Brewfile"
         install_macos_gstreamer
         return 0
     fi
@@ -166,7 +166,7 @@ install_platform_packages() {
                 known+=("$package")
             fi
         done
-        ((${#known[@]} > 0)) || crow_die "apt can't install any of the packages in $PACKAGES_DIR/apt.txt." \
+        ((${#known[@]} > 0)) || satellite_die "apt can't install any of the packages in $PACKAGES_DIR/apt.txt." \
             "Run \`sudo apt-get update\` to fetch the package lists, and try again."
         as_root apt-get install -y --no-install-recommends "${known[@]}"
     elif has dnf; then
@@ -197,33 +197,33 @@ install_rust_toolchain() {
         return 0
     fi
     # Newer versions of rustup don't install the toolchain on their own.
-    if [[ "${CROW_DRY_RUN:-0}" == "1" ]] || ! (cd "$CROW_ROOT" && rustup show active-toolchain >/dev/null 2>&1); then
-        (cd "$CROW_ROOT" && crow_run rustup toolchain install)
+    if [[ "${SATELLITE_DRY_RUN:-0}" == "1" ]] || ! (cd "$SATELLITE_ROOT" && rustup show active-toolchain >/dev/null 2>&1); then
+        (cd "$SATELLITE_ROOT" && satellite_run rustup toolchain install)
     fi
 }
 
 ensure_cargo_binstall() {
     if ! has cargo-binstall; then
-        crow_run cargo install --locked "cargo-binstall@$CARGO_BINSTALL_VERSION"
+        satellite_run cargo install --locked "cargo-binstall@$CARGO_BINSTALL_VERSION"
     fi
 }
 
 install_cargo_tools() {
-    has cargo || [[ "${CROW_DRY_RUN:-0}" == "1" ]] || crow_die "cargo not found. Install Rust with rustup: https://rustup.rs"
+    has cargo || [[ "${SATELLITE_DRY_RUN:-0}" == "1" ]] || satellite_die "cargo not found. Install Rust with rustup: https://rustup.rs"
 
     if ((skip_nextest == 0)) && ! has cargo-nextest; then
         ensure_cargo_binstall
-        crow_run cargo binstall --no-confirm "cargo-nextest@$CARGO_NEXTEST_VERSION"
+        satellite_run cargo binstall --no-confirm "cargo-nextest@$CARGO_NEXTEST_VERSION"
     fi
     if ((skip_lints == 0)); then
         if ! has taplo; then
             ensure_cargo_binstall
-            crow_run cargo binstall --no-confirm taplo-cli
+            satellite_run cargo binstall --no-confirm taplo-cli
         fi
         # crown is always reinstalled, because it has to match the toolchain.
         # Installing from the repository root builds it with the pinned
         # toolchain, which has rustc-dev.
-        (cd "$CROW_ROOT" && crow_run cargo install --path "$CROW_ROOT/support/crown")
+        (cd "$SATELLITE_ROOT" && satellite_run cargo install --path "$SATELLITE_ROOT/support/crown")
     fi
 }
 
@@ -233,11 +233,11 @@ install_cargo_tools() {
 check_python() {
     local python="${PYTHON3:-python3}"
     if ! "$python" --version >/dev/null 2>&1; then
-        crow_die "Python is required at build time by the WebIDL bindings generator and Stylo." \
+        satellite_die "Python is required at build time by the WebIDL bindings generator and Stylo." \
             "Install Python 3.10 or newer as python3, or set PYTHON3."
     fi
     if ! "$python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
-        crow_die "$python is $("$python" --version 2>&1), which is too old for the build." \
+        satellite_die "$python is $("$python" --version 2>&1), which is too old for the build." \
             "Install Python 3.10 or newer as python3, or set PYTHON3."
     fi
 }

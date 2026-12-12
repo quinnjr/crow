@@ -5,8 +5,8 @@
 use std::cmp::{max, min};
 use std::ops::Range;
 
-use crow_macros::MallocSizeOf;
 use num_traits::ToPrimitive;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 

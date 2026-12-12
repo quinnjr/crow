@@ -9,10 +9,10 @@ use std::rc::Rc;
 use std::str::FromStr;
 
 use bytes::BytesMut;
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Prefix, local_name};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use servo_arc::Arc;
 use style::attr::AttrValue;
 use style::media_queries::MediaList as StyleMediaList;

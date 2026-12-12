@@ -2,8 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::dom_struct;
 use js::typedarray::{Float32, HeapFloat32Array};
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::buffer_source::HeapBufferSource;
 use crate::script::dom::bindings::codegen::Bindings::GamepadPoseBinding::GamepadPoseMethods;

@@ -4,11 +4,11 @@
 
 use std::rc::Rc;
 
-use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::attr::AttrValue;
 use style::color::AbsoluteColor;
 use style::str::{HTML_SPACE_CHARACTERS, read_numbers};

@@ -1,5 +1,5 @@
 name: Prepare Runner
-description: Install tools and bootstrap Crow (Linux and macOS)
+description: Install tools and bootstrap Satellite (Linux and macOS)
 inputs:
   llvm:
     description: Install LLVM
@@ -35,7 +35,7 @@ runs:
       with:
         # Keep nextest in sync with scripts/bootstrap.sh.
         tool: nextest@0.9.140
-    - name: Bootstrap Crow
+    - name: Bootstrap Satellite
       if: ${{ inputs.bootstrap == 'always' || (inputs.bootstrap == 'hosted' && runner.environment != 'self-hosted') }}
       shell: bash
       run: |

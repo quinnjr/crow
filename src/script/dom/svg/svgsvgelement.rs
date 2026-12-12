@@ -7,11 +7,11 @@ use std::rc::Rc;
 
 use atomic_refcell::AtomicRefCell;
 use base64::Engine as _;
-use crow_macros::dom_struct;
 use cssparser::Parser;
 use html5ever::{LocalName, Prefix, local_name, ns};
 use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 use style::attr::{AttrValue, parse_double};
 use style::parser::ParserContext;
 use style::str::char_is_whitespace;

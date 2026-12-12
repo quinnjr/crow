@@ -12,9 +12,9 @@ use std::ffi::c_void;
 use std::marker::Send;
 
 use crossbeam_channel::Sender;
-use crow_macros::MallocSizeOf;
 use ipc_channel::ipc::IpcSender;
 use log::warn;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::base::generic_channel::{GenericCallback, GenericSender};

@@ -5,9 +5,9 @@
 use std::thread;
 use std::time::Duration;
 
-use crow_macros::MallocSizeOf;
 use euclid::{Point2D, Rect, RigidTransform3D, Size2D};
 use log::warn;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender};

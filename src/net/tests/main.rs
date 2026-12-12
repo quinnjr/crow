@@ -9,7 +9,7 @@
 #![allow(clippy::redundant_clone)]
 
 // The MallocSizeOf derive names `crate::malloc_size_of`.
-use crow::malloc_size_of;
+use satellite::malloc_size_of;
 
 mod cookie;
 mod cookie_http_state;
@@ -44,30 +44,30 @@ use std::sync::Arc;
 
 use content_security_policy as csp;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use crow::devtools_traits::DevtoolsControlMsg;
-use crow::embedder_traits::{
-    AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy,
-};
-use crow::net::async_runtime::spawn_blocking_task;
-use crow::net::connector::{CACertificates, create_http_client, create_tls_config};
-use crow::net::embedder::NetToEmbedderMsg;
-use crow::net::fetch::cors_cache::CorsCache;
-use crow::net::fetch::methods::{self, FetchContext};
-use crow::net::filemanager_thread::FileManager;
-use crow::net::protocols::ProtocolRegistry;
-use crow::net::request_interceptor::RequestInterceptor;
-use crow::net::test::HttpState;
-use crow::net::test_util::{
-    create_generic_embedder_proxy, make_body, make_server, make_ssl_server, replace_host_table,
-};
-use crow::net_traits::FetchTaskTarget;
-use crow::net_traits::blob_url_store::BlobTokenCommunicator;
-use crow::net_traits::filemanager_thread::FileTokenCheck;
-use crow::net_traits::request::Request;
-use crow::net_traits::response::Response;
-use crow::url::{ImmutableOrigin, ServoUrl};
 use parking_lot::RwLock;
 use rustc_hash::FxHashMap;
+use satellite::devtools_traits::DevtoolsControlMsg;
+use satellite::embedder_traits::{
+    AuthenticationResponse, EmbedderMsg, EmbedderProxy, GenericEmbedderProxy,
+};
+use satellite::net::async_runtime::spawn_blocking_task;
+use satellite::net::connector::{CACertificates, create_http_client, create_tls_config};
+use satellite::net::embedder::NetToEmbedderMsg;
+use satellite::net::fetch::cors_cache::CorsCache;
+use satellite::net::fetch::methods::{self, FetchContext};
+use satellite::net::filemanager_thread::FileManager;
+use satellite::net::protocols::ProtocolRegistry;
+use satellite::net::request_interceptor::RequestInterceptor;
+use satellite::net::test::HttpState;
+use satellite::net::test_util::{
+    create_generic_embedder_proxy, make_body, make_server, make_ssl_server, replace_host_table,
+};
+use satellite::net_traits::FetchTaskTarget;
+use satellite::net_traits::blob_url_store::BlobTokenCommunicator;
+use satellite::net_traits::filemanager_thread::FileTokenCheck;
+use satellite::net_traits::request::Request;
+use satellite::net_traits::response::Response;
+use satellite::url::{ImmutableOrigin, ServoUrl};
 use tokio::sync::Mutex as TokioMutex;
 
 const DEFAULT_USER_AGENT: &str = "Such Browser. Very Layout. Wow.";
@@ -89,9 +89,9 @@ fn create_generic_embedder_proxy_and_receiver<T>() -> (GenericEmbedderProxy<T>, 
                 DummyEventLoopWaker {}
             }
         }
-        impl crow::embedder_traits::EventLoopWaker for DummyEventLoopWaker {
+        impl satellite::embedder_traits::EventLoopWaker for DummyEventLoopWaker {
             fn wake(&self) {}
-            fn clone_box(&self) -> Box<dyn crow::embedder_traits::EventLoopWaker> {
+            fn clone_box(&self) -> Box<dyn satellite::embedder_traits::EventLoopWaker> {
                 Box::new(DummyEventLoopWaker {})
             }
         }
@@ -99,7 +99,7 @@ fn create_generic_embedder_proxy_and_receiver<T>() -> (GenericEmbedderProxy<T>, 
         Box::new(DummyEventLoopWaker::new())
     };
 
-    let embedder_proxy = crow::embedder_traits::GenericEmbedderProxy {
+    let embedder_proxy = satellite::embedder_traits::GenericEmbedderProxy {
         sender,
         event_loop_waker: event_loop_waker(),
     };
@@ -129,18 +129,18 @@ fn receive_credential_prompt_msgs(
 fn create_http_state(fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>) -> HttpState {
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
-    let override_manager = crow::net::connector::CertificateErrorOverrideManager::new();
+    let override_manager = satellite::net::connector::CertificateErrorOverrideManager::new();
     HttpState {
-        hsts_list: RwLock::new(crow::net::hsts::HstsList::default()),
-        cookie_jar: RwLock::new(crow::net::cookie_storage::CookieStorage::new(150)),
-        auth_cache: RwLock::new(crow::net::resource_thread::AuthCache::default()),
-        cors_cache: RwLock::new(crow::net::fetch::cors_cache::CorsCache::default()),
+        hsts_list: RwLock::new(satellite::net::hsts::HstsList::default()),
+        cookie_jar: RwLock::new(satellite::net::cookie_storage::CookieStorage::new(150)),
+        auth_cache: RwLock::new(satellite::net::resource_thread::AuthCache::default()),
+        cors_cache: RwLock::new(satellite::net::fetch::cors_cache::CorsCache::default()),
         history_states: RwLock::new(FxHashMap::default()),
-        http_cache: crow::net::http_cache::HttpCache::new(
-            crow::net::http_cache::HttpCacheAssignment::Public,
+        http_cache: satellite::net::http_cache::HttpCache::new(
+            satellite::net::http_cache::HttpCacheAssignment::Public,
         ),
         client: create_http_client(create_tls_config(
-            crow::net::connector::CACertificates::Default,
+            satellite::net::connector::CACertificates::Default,
             false, /* ignore_certificate_errors */
             override_manager.clone(),
         )),

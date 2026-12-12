@@ -7,11 +7,11 @@
 // option. This file may not be copied, modified, or distributed
 // except according to those terms.
 
-use crow::base::text::{Utf8CodeUnits, Utf16CodeUnits};
-use crow::base::{RopeIndex, RopeMovement};
-use crow::embedder_traits::{EditingAction, EditingMotion, ModifySelection};
-use crow::script::test::DOMString;
-use crow::script::test::text_input::{
+use satellite::base::text::{Utf8CodeUnits, Utf16CodeUnits};
+use satellite::base::{RopeIndex, RopeMovement};
+use satellite::embedder_traits::{EditingAction, EditingMotion, ModifySelection};
+use satellite::script::test::DOMString;
+use satellite::script::test::text_input::{
     ClipboardProvider, EditingDirection, Lines, SelectionDirection, TextInput,
 };
 

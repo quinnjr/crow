@@ -5,9 +5,11 @@
 //! Tests for proper table box tree construction.
 
 mod tables {
-    use crow::layout::ArcRefCell;
-    use crow::layout::table::{Table, TableBuilder, TableSlot, TableSlotCell, TableSlotOffset};
     use euclid::Vector2D;
+    use satellite::layout::ArcRefCell;
+    use satellite::layout::table::{
+        Table, TableBuilder, TableSlot, TableSlotCell, TableSlotOffset,
+    };
 
     fn row_lengths(table: &Table) -> Vec<usize> {
         table.slots.iter().map(|row| row.len()).collect()

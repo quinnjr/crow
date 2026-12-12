@@ -4,10 +4,10 @@
 
 use std::cell::Cell;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::realm::CurrentRealm;
 use js::rust::MutableHandleValue;
+use satellite_macros::dom_struct;
 
 use crate::base::generic_channel::GenericCallback;
 use crate::embedder_traits::{DualRumbleEffectParams, EmbedderMsg, GamepadSupportedHapticEffects};

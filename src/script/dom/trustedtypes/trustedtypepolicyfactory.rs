@@ -3,12 +3,12 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use std::cell::RefCell;
 
-use crow_macros::dom_struct;
 use html5ever::{LocalName, Namespace, QualName, local_name, ns};
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsval::NullValue;
 use js::rust::HandleValue;
+use satellite_macros::dom_struct;
 
 use crate::script::conversions::Convert;
 use crate::script::dom::bindings::codegen::Bindings::TrustedTypePolicyFactoryBinding::{

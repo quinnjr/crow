@@ -4,8 +4,8 @@
 
 use std::cell::RefCell;
 
-use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
+use satellite_macros::dom_struct;
 use stylo_atoms::Atom;
 
 use crate::script::dom::ChildrenMutation;

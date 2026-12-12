@@ -2,8 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::MallocSizeOf;
 pub use platform::LocalFontIdentifier;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -30,8 +30,8 @@ mod platform {
     use std::fs::File;
     use std::path::{Path, PathBuf};
 
-    use crow_macros::MallocSizeOf;
     use memmap2::Mmap;
+    use satellite_macros::MallocSizeOf;
     use serde::{Deserialize, Serialize};
     use style::Atom;
     use webrender_api::NativeFontHandle;
@@ -96,11 +96,11 @@ mod platform {
     use std::fs::File;
     use std::path::Path;
 
-    use crow_macros::MallocSizeOf;
     use log::warn;
     use memmap2::Mmap;
     use read_fonts::types::NameId;
     use read_fonts::{FileRef, TableProvider};
+    use satellite_macros::MallocSizeOf;
     use serde::{Deserialize, Serialize};
     use style::Atom;
     use webrender_api::NativeFontHandle;
@@ -193,8 +193,8 @@ mod platform {
     use std::hash::Hash;
     use std::sync::Arc;
 
-    use crow_macros::MallocSizeOf;
     use dwrote::{FontCollection, FontDescriptor};
+    use satellite_macros::MallocSizeOf;
     use serde::{Deserialize, Serialize};
     use webrender_api::NativeFontHandle;
 

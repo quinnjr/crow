@@ -6,13 +6,13 @@ use std::cell::Cell;
 use std::cmp::min;
 use std::collections::VecDeque;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::jsapi::{Heap, Type};
 use js::jsval::UndefinedValue;
 use js::realm::CurrentRealm;
 use js::rust::{HandleObject, HandleValue as SafeHandleValue, HandleValue};
 use js::typedarray::{ArrayBufferU8, ArrayBufferViewU8};
+use satellite_macros::dom_struct;
 
 use super::readablestreambyobreader::ReadIntoRequest;
 use super::readablestreamdefaultreader::ReadRequest;

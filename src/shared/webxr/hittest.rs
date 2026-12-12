@@ -4,8 +4,8 @@
 
 use std::iter::FromIterator;
 
-use crow_macros::MallocSizeOf;
 use euclid::{Point3D, RigidTransform3D, Rotation3D, Vector3D};
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 
 use crate::webxr_api::{ApiSpace, Native, Space};

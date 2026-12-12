@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! A spike of an egui browser chrome for Crow on Windows, macOS and Linux.
+//! A spike of an egui browser chrome for Satellite on Windows, macOS and Linux.
 //!
 //! One window, one webview per tab, and a toolbar with back, forward, reload
 //! and a location bar. The tabs run across the top or down the left side. The
@@ -14,7 +14,7 @@
 //! On Windows the engine renders through ANGLE, whose `libEGL.dll` and
 //! `libGLESv2.dll` are built by `mozangle` into its build directory,
 //! `target/debug/build/mozangle-*/out/` (or `target/release/...`). They must be next to
-//! `crow-chrome.exe` to run it directly; `cargo run` finds them without that.
+//! `satellite-chrome.exe` to run it directly; `cargo run` finds them without that.
 
 // Release builds on Windows are GUI programs, without a console window, so their
 // startup errors are not shown. Debug builds keep the console.
@@ -30,14 +30,14 @@ use std::error::Error;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crow::{
+use euclid::Scale;
+use log::warn;
+use satellite::{
     Cursor, DevicePoint, EventLoopWaker, InputEvent, KeyState, KeyboardEvent, LoadStatus,
     MouseButton, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent,
     OffscreenRenderingContext, RenderingContext, Servo, ServoBuilder, WebView, WebViewBuilder,
     WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
-use euclid::Scale;
-use log::warn;
 use url::Url;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
@@ -190,7 +190,7 @@ impl ApplicationHandler<WakerEvent> for App {
         match Running::new(event_loop, waker.clone(), initial_url.clone()) {
             Ok(running) => *self = App::Running(Box::new(running)),
             Err(error) => {
-                eprintln!("Failed to start Crow: {error}");
+                eprintln!("Failed to start Satellite: {error}");
                 *self = App::Exiting;
                 event_loop.exit();
             },
@@ -243,7 +243,7 @@ impl Running {
         let window = Rc::new(
             event_loop.create_window(
                 Window::default_attributes()
-                    .with_title("Crow")
+                    .with_title("Satellite")
                     .with_inner_size(LogicalSize::new(1024.0, 768.0)),
             )?,
         );
@@ -565,8 +565,8 @@ impl Running {
     fn sync_window_title(&self) {
         let page = self.tabs[self.active].page.borrow();
         let title = match page.title.as_deref() {
-            Some(title) => format!("{title} - Crow"),
-            None => "Crow".to_owned(),
+            Some(title) => format!("{title} - Satellite"),
+            None => "Satellite".to_owned(),
         };
         drop(page);
         self.window.set_title(&title);

@@ -8,7 +8,6 @@ use std::ptr::{self, NonNull};
 use std::rc::Rc;
 
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
-use crow_macros::dom_struct;
 use html5ever::local_name;
 use indexmap::map::IndexMap;
 use itertools::Either;
@@ -36,6 +35,7 @@ use js::rust::wrappers2::{
 };
 use js::rust::{Handle, MutableHandle, MutableHandleValue, get_object_class};
 use js::typedarray::JSObjectStorage;
+use satellite_macros::dom_struct;
 use serde::{Deserialize, Serialize};
 use style::attr::parse_integer;
 

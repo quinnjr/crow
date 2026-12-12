@@ -5,12 +5,12 @@
 use std::sync::Arc;
 use std::{thread, time};
 
-use crow::media::audio::audio_node::{
+use satellite::media::audio::audio_node::{
     AudioNodeInit, AudioNodeMessage, AudioScheduledSourceNodeMessage,
 };
-use crow::media::audio::oscillator_node::OscillatorNodeOptions;
-use crow::media::audio::oscillator_node::OscillatorType::{Sawtooth, Square, Triangle};
-use crow::media::{ClientContextId, ServoMedia};
+use satellite::media::audio::oscillator_node::OscillatorNodeOptions;
+use satellite::media::audio::oscillator_node::OscillatorType::{Sawtooth, Square, Triangle};
+use satellite::media::{ClientContextId, ServoMedia};
 
 fn run_waveform(
     servo_media: &Arc<ServoMedia>,
@@ -59,7 +59,7 @@ fn run_example(servo_media: Arc<ServoMedia>) {
 }
 
 fn main() {
-    ServoMedia::init::<crow::media_auto::Backend>();
+    ServoMedia::init::<satellite::media_auto::Backend>();
     let servo_media = ServoMedia::get();
     run_example(servo_media);
 }

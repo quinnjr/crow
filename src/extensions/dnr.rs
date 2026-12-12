@@ -16,7 +16,7 @@
 //! that applies. `urlFilter` patterns are matched by hand, without regular
 //! expressions; only `regexFilter` rules use the `regex` crate.
 //!
-//! Crow sets no limit on the number of rules. It keeps Chrome's limit of
+//! Satellite sets no limit on the number of rules. It keeps Chrome's limit of
 //! 1,000 `regexFilter` rules per extension, and limits the memory each
 //! regular expression may take.
 
@@ -450,7 +450,7 @@ impl std::error::Error for RulesetError {}
 impl Ruleset {
     /// Parses a ruleset file: a JSON array of rules.
     ///
-    /// Crow sets no limit on the number of rules, but keeps Chrome's limit
+    /// Satellite sets no limit on the number of rules, but keeps Chrome's limit
     /// of 1,000 `regexFilter` rules: they are slower to match, and many are
     /// tried on every request. Rules past it are skipped. To share the limit
     /// between an extension's rulesets, use [`Ruleset::read`] and
@@ -601,7 +601,7 @@ impl RawRule {
                     (Some(url), None) => {
                         let url = Url::parse(&url).map_err(|error| error.to_string())?;
                         if !is_allowed_redirect_target(&url) {
-                            return Err(format!("{url} is not a redirect target Crow allows"));
+                            return Err(format!("{url} is not a redirect target Satellite allows"));
                         }
                         RuleAction::Redirect(Redirect::Url(url))
                     },

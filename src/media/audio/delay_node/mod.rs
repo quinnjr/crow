@@ -5,10 +5,10 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use crow_macros::MallocSizeOf;
 use f32;
 use log::error;
 use parking_lot::RwLock;
+use satellite_macros::MallocSizeOf;
 
 use crate::media_audio::audio_node::{
     AudioNodeEngine, AudioNodeType, BlockInfo, ChannelInfo, ChannelInterpretation,

@@ -10,9 +10,9 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 
-use crow_macros::MallocSizeOf;
 use euclid::default::Transform3D;
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use strum::EnumIter;
 use uuid::Uuid;

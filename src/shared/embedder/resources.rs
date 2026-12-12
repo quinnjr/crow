@@ -26,7 +26,7 @@ use crate::malloc_size_of::MallocSizeOf;
 ///     resource_dir: OnceLock::new(),
 /// };
 ///
-/// crow::submit_resource_reader!(&RESOURCE_READER);
+/// satellite::submit_resource_reader!(&RESOURCE_READER);
 ///
 /// /// This can be called during initialization, e.g. after parsing commandline flags.
 /// pub(crate) fn set_resource_dir(resource_dir: PathBuf) {
@@ -48,7 +48,7 @@ pub type ResourceReader = &'static (dyn ResourceReaderMethods + Sync + Send);
 ///
 /// Put `submit_resource_reader` invocations **outside** any function body:
 /// ```ignore
-/// crow::submit_resource_reader!(my_resource_reader);
+/// satellite::submit_resource_reader!(my_resource_reader);
 /// ```
 #[macro_export]
 macro_rules! submit_resource_reader {
@@ -113,7 +113,7 @@ pub enum Resource {
     /// A preloaded list of HTTP Strict Transport Security. It can be an empty list and
     /// `HstsList::default()` will be called.
     HstsPreloadList,
-    /// A HTML page to display when `crow::net_traits::NetworkError::SslValidation` network error is
+    /// A HTML page to display when `satellite::net_traits::NetworkError::SslValidation` network error is
     /// reported.
     /// The page contains placeholder `${reason}` for the error code and `${bytes}` for the certificate bytes,
     /// and also `${secret}` for the privileged secret.

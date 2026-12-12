@@ -11,12 +11,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::{mem, thread_local};
 
-use crow_macros::MallocSizeOf;
 use imsz::imsz_from_reader;
 use log::{debug, error, warn};
 use mime::Mime;
 use parking_lot::Mutex;
 use rustc_hash::{FxHashMap, FxHashSet};
+use satellite_macros::MallocSizeOf;
 use skia_rs_canvas::Surface;
 use skia_rs_core::Rect;
 use skia_rs_svg::{

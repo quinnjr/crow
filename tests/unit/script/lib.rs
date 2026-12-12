@@ -27,7 +27,7 @@ mod unminify;
 fn cloneable<T: Clone>() {}
 
 fn main() {
-    cloneable::<crow::script::test::TrustedPromise>();
+    cloneable::<satellite::script::test::TrustedPromise>();
 }
 ```
 */

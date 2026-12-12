@@ -6,25 +6,25 @@ use std::fs::File;
 use std::io::Read;
 use std::path::PathBuf;
 
-use crow::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
-use crow::base::{Epoch, generic_channel};
-use crow::config::prefs::Preferences;
-use crow::embedder_traits::{
+use satellite::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
+use satellite::base::{Epoch, generic_channel};
+use satellite::config::prefs::Preferences;
+use satellite::embedder_traits::{
     EmbedderControlId, EmbedderControlResponse, FilePickerRequest, FilterPattern,
 };
-use crow::net::async_runtime::init_async_runtime;
-use crow::net::embedder::NetToEmbedderMsg;
-use crow::net::filemanager_thread::FileManager;
-use crow::net_traits::blob_url_store::{BlobTokenCommunicator, BlobURLStoreError};
-use crow::net_traits::filemanager_thread::{
+use satellite::net::async_runtime::init_async_runtime;
+use satellite::net::embedder::NetToEmbedderMsg;
+use satellite::net::filemanager_thread::FileManager;
+use satellite::net_traits::blob_url_store::{BlobTokenCommunicator, BlobURLStoreError};
+use satellite::net_traits::filemanager_thread::{
     FileManagerThreadError, FileManagerThreadMsg, ReadFileProgress,
 };
-use crow::profile_traits::generic_callback::GenericCallback;
-use crow::url::ServoUrl;
+use satellite::profile_traits::generic_callback::GenericCallback;
+use satellite::url::ServoUrl;
 
 use crate::create_generic_embedder_proxy_and_receiver;
 
-/// net's tests run in the `crow` package directory.
+/// net's tests run in the `satellite` package directory.
 const TEST_JPEG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../net/tests/test.jpeg");
 
 #[test]
@@ -34,7 +34,7 @@ fn test_filemanager() {
         dom_testing_html_input_element_select_files_enabled: true,
         ..Preferences::default()
     };
-    crow::config::prefs::set(preferences);
+    satellite::config::prefs::set(preferences);
 
     let (embedder_proxy, embedder_receiver) = create_generic_embedder_proxy_and_receiver();
     let filemanager = FileManager::new(embedder_proxy, BlobTokenCommunicator::stub_for_testing());
@@ -52,10 +52,11 @@ fn test_filemanager() {
     {
         // Try to select a dummy file "src/net/tests/test.jpeg"
         let (result_sender, result_receiver) = crossbeam_channel::unbounded();
-        let callback = crow::profile_traits::generic_callback::GenericCallback::new(move |msg| {
-            result_sender.send(msg.unwrap()).unwrap();
-        })
-        .unwrap();
+        let callback =
+            satellite::profile_traits::generic_callback::GenericCallback::new(move |msg| {
+                result_sender.send(msg.unwrap()).unwrap();
+            })
+            .unwrap();
         let control_id = EmbedderControlId {
             webview_id: TEST_WEBVIEW_ID,
             pipeline_id: TEST_PIPELINE_ID,
@@ -103,7 +104,7 @@ fn test_filemanager() {
         // Test by reading, expecting same content
         {
             let (tx2, rx2) =
-                GenericCallback::new_blocking(crow::profile_traits::time::ProfilerChan(None))
+                GenericCallback::new_blocking(satellite::profile_traits::time::ProfilerChan(None))
                     .unwrap();
             filemanager.handle(FileManagerThreadMsg::ReadFile(
                 tx2,
@@ -157,7 +158,7 @@ fn test_filemanager() {
         // Test by reading again, expecting read error because we invalidated the id
         {
             let (tx2, rx2) =
-                GenericCallback::new_blocking(crow::profile_traits::time::ProfilerChan(None))
+                GenericCallback::new_blocking(satellite::profile_traits::time::ProfilerChan(None))
                     .unwrap();
             filemanager.handle(FileManagerThreadMsg::ReadFile(
                 tx2,

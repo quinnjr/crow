@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow::base::generic_channel as base_channel;
-use crow::base::generic_channel::GenericSend;
-use crow::base::id::TEST_WEBVIEW_ID;
-use crow::profile::mem as profile_mem;
-use crow::storage_traits::StorageThreads;
-use crow::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
-use crow::url::{ImmutableOrigin, ServoUrl};
+use satellite::base::generic_channel as base_channel;
+use satellite::base::generic_channel::GenericSend;
+use satellite::base::id::TEST_WEBVIEW_ID;
+use satellite::profile::mem as profile_mem;
+use satellite::storage_traits::StorageThreads;
+use satellite::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
+use satellite::url::{ImmutableOrigin, ServoUrl};
 use tempfile::TempDir;
 
 pub(crate) struct WebStorageTest {
@@ -22,7 +22,7 @@ impl WebStorageTest {
         let config_dir = tmp_dir.path().to_path_buf();
         let mem_profiler_chan = profile_mem::Profiler::create();
         let threads =
-            crow::storage::new_storage_threads(mem_profiler_chan, Some(config_dir), false);
+            satellite::storage::new_storage_threads(mem_profiler_chan, Some(config_dir), false);
 
         Self {
             tmp_dir: Some(tmp_dir),
@@ -32,7 +32,7 @@ impl WebStorageTest {
 
     pub(crate) fn new_in_memory() -> Self {
         let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = crow::storage::new_storage_threads(mem_profiler_chan, None, false);
+        let threads = satellite::storage::new_storage_threads(mem_profiler_chan, None, false);
 
         Self {
             tmp_dir: None,
@@ -44,7 +44,7 @@ impl WebStorageTest {
         let tmp_dir = self.tmp_dir.take();
         let config_dir = tmp_dir.as_ref().map(|d| d.path().to_path_buf());
         let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = crow::storage::new_storage_threads(mem_profiler_chan, config_dir, false);
+        let threads = satellite::storage::new_storage_threads(mem_profiler_chan, config_dir, false);
 
         Self {
             tmp_dir,

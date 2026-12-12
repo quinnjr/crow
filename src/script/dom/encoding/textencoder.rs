@@ -4,13 +4,13 @@
 
 use std::ptr;
 
-use crow_macros::dom_struct;
 use js::context::{JSContext, NoGC};
 use js::gc::CustomAutoRooterGuard;
 use js::jsapi::JSObject;
 use js::rust::HandleObject;
 use js::typedarray;
 use js::typedarray::HeapUint8Array;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::TextEncoderBinding::{

@@ -7,7 +7,7 @@ use std::ops::{Deref, RangeInclusive};
 use std::sync::Arc;
 
 use atomic_refcell::{AtomicRef, AtomicRefCell};
-use crow_macros::MallocSizeOf;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use servo_arc::Arc as ServoArc;
 use skrifa::font::attribute::Style;

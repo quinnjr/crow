@@ -5,7 +5,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Type-checks the `crow` crate without producing build artifacts.
+# Type-checks the `satellite` crate without producing build artifacts.
 
 set -euo pipefail
 
@@ -14,8 +14,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/env.sh"
 
 USAGE="Usage: scripts/check.sh [options] [cargo arguments]
 
-Type-check the crow crate with \`cargo check\`."
+Type-check the satellite crate with \`cargo check\`."
 
-crow_parse_args "$@"
-crow_setup_env
-crow_cargo check
+satellite_parse_args "$@"
+satellite_setup_env
+satellite_cargo check

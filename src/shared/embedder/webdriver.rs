@@ -6,11 +6,11 @@
 
 use cookie::Cookie;
 use crossbeam_channel::Sender;
-use crow_macros::MallocSizeOf;
 use euclid::default::Rect as UntypedRect;
 use euclid::{Rect, Size2D};
 use image::RgbaImage;
 use rustc_hash::FxHashMap;
+use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use style_traits::CSSPixel;
 use url::Url;

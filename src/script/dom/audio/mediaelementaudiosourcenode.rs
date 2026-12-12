@@ -4,9 +4,9 @@
 
 use std::sync::mpsc;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::rust::HandleObject;
+use satellite_macros::dom_struct;
 
 use crate::media::audio::audio_node::{AudioNodeInit, AudioNodeMessage};
 use crate::media::audio::graph::NodeId;

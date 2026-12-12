@@ -6,13 +6,13 @@ use std::cell::Cell;
 use std::num::{NonZero, NonZeroU16};
 use std::ptr;
 
-use crow_macros::dom_struct;
 use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::jsapi::{JSObject, JSString};
 use js::jsval::UndefinedValue;
 use js::rust::{HandleObject as SafeHandleObject, HandleValue as SafeHandleValue};
 use js::typedarray::Uint8;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::buffer_source::create_buffer_source;
 use crate::script::dom::bindings::codegen::Bindings::TextEncoderStreamBinding::TextEncoderStreamMethods;

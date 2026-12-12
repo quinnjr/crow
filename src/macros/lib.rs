@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-//! The procedural macros of the Crow web engine. Each module is one of the
+//! The procedural macros of the Satellite web engine. Each module is one of the
 //! former proc-macro crates; a proc macro must be defined at the crate root, so
 //! the root holds a thin wrapper for each.
 
@@ -150,7 +150,7 @@ pub fn channel_info(input: TokenStream) -> TokenStream {
 /// from a simpler macro, such as:
 ///
 /// ```ignore
-/// #[crow_macros::instrument(name = "MyCustomName", skip_all)]
+/// #[satellite_macros::instrument(name = "MyCustomName", skip_all)]
 /// fn my_fn() { /* .... */ }
 /// ```
 #[proc_macro_attribute]
@@ -158,7 +158,7 @@ pub fn instrument(attr: TokenStream, item: TokenStream) -> TokenStream {
     tracing_attrs::instrument(attr, item)
 }
 
-/// This is only useful for `#[crow_macros::instrument_all]` and has no
+/// This is only useful for `#[satellite_macros::instrument_all]` and has no
 /// functionality except in that context.`
 #[proc_macro_attribute]
 pub fn skip(attr: TokenStream, item: TokenStream) -> TokenStream {
@@ -166,16 +166,16 @@ pub fn skip(attr: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// Instruments a whole impl block with the default servo tracing.
-/// See the documentation for `#[crow_macros::instrument]`.
+/// See the documentation for `#[satellite_macros::instrument]`.
 /// If you want special treatment of a specific function you can override it
 /// with the normal tracing macro
 /// ```ignore
 /// struct Foo {}
-/// #[crow_macros::instrument_all(skip_all))]
+/// #[satellite_macros::instrument_all(skip_all))]
 /// impl Foo {
 ///     fn bar(&self) {}
 ///
-///     #[crow_macros::instrument(name="Do baz")]
+///     #[satellite_macros::instrument(name="Do baz")]
 ///     fn baz(&self) {}
 ///
 ///     fn bazz(&self) {}

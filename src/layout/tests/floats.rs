@@ -10,13 +10,13 @@ use std::sync::{Mutex, MutexGuard};
 use std::thread;
 
 use app_units::{Au, MAX_AU};
-use crow::layout::flow::float::{
+use num_traits::identities::Zero;
+use quickcheck::{Arbitrary, Gen};
+use satellite::layout::flow::float::{
     Clear, ContainingBlockPositionInfo, FloatBand, FloatBandNode, FloatBandTree, FloatContext,
     FloatSide, PlacementInfo,
 };
-use crow::layout::geom::{LogicalRect, LogicalVec2};
-use num_traits::identities::Zero;
-use quickcheck::{Arbitrary, Gen};
+use satellite::layout::geom::{LogicalRect, LogicalVec2};
 
 static PANIC_HOOK_MUTEX: Mutex<()> = Mutex::new(());
 

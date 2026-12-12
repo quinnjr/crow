@@ -2,10 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crow_macros::dom_struct;
 use html5ever::LocalName;
 use js::context::{JSContext, NoGC};
 use rustc_hash::FxHashSet;
+use satellite_macros::dom_struct;
 
 use crate::script::dom::attr::Attr;
 use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;

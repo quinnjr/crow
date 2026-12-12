@@ -4,12 +4,12 @@
 
 use std::str::FromStr;
 
-use crow::base::cross_process_instant::CrossProcessInstant;
-use crow::net_traits::blob_url_store::parse_blob_url;
-use crow::net_traits::{
+use satellite::base::cross_process_instant::CrossProcessInstant;
+use satellite::net_traits::blob_url_store::parse_blob_url;
+use satellite::net_traits::{
     ResourceAttribute, ResourceFetchTiming, ResourceTimeValue, ResourceTimingType,
 };
-use crow::url::ServoUrl;
+use satellite::url::ServoUrl;
 use uuid::Uuid;
 
 #[test]

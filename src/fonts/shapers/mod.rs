@@ -18,7 +18,7 @@ use crate::fonts_traits::tag::{
 
 #[cfg(all(not(feature = "harfbuzz"), not(feature = "harfrust")))]
 compile_error!(
-    "No shaping backend enabled. At least one of the 'harfrust' or 'harfbuzz' features must be enabled on the crow crate"
+    "No shaping backend enabled. At least one of the 'harfrust' or 'harfbuzz' features must be enabled on the satellite crate"
 );
 
 #[cfg(feature = "harfbuzz")]

@@ -6,11 +6,11 @@ use std::cell::RefCell;
 use std::error::Error;
 use std::rc::Rc;
 
-use crow::{
+use euclid::{Scale, Size2D};
+use satellite::{
     InputEvent, Modifiers, RenderingContext, Servo, ServoBuilder, WebView, WebViewBuilder,
     WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
-use euclid::{Scale, Size2D};
 use tracing::warn;
 use url::Url;
 use webrender_api::units::{DevicePixel, DevicePoint};
@@ -40,7 +40,7 @@ struct AppState {
     webviews: RefCell<Vec<WebView>>,
 }
 
-impl ::crow::WebViewDelegate for AppState {
+impl ::satellite::WebViewDelegate for AppState {
     fn notify_new_frame_ready(&self, _: WebView) {
         self.window.request_redraw();
     }
@@ -177,8 +177,8 @@ impl Waker {
     }
 }
 
-impl crow::embedder_traits::EventLoopWaker for Waker {
-    fn clone_box(&self) -> Box<dyn crow::embedder_traits::EventLoopWaker> {
+impl satellite::embedder_traits::EventLoopWaker for Waker {
+    fn clone_box(&self) -> Box<dyn satellite::embedder_traits::EventLoopWaker> {
         Box::new(Self(self.0.clone()))
     }
 

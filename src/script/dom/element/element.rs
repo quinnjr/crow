@@ -16,7 +16,6 @@ use std::{fmt, mem};
 
 use app_units::Au;
 use atomic_refcell::{AtomicRef, AtomicRefCell};
-use crow_macros::dom_struct;
 use cssparser::match_ignore_ascii_case;
 use euclid::Rect;
 use hashlink::LruCache;
@@ -29,6 +28,7 @@ use js::jsval::JSVal;
 use js::realm::CurrentRealm;
 use js::rust::HandleObject;
 use rustc_hash::FxBuildHasher;
+use satellite_macros::dom_struct;
 use selectors::attr::CaseSensitivity;
 use selectors::matching::ElementSelectorFlags;
 use selectors::parser::SelectorList;

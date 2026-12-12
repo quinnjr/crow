@@ -22,21 +22,21 @@ test-group = 'ohos-device'
 # This should be shrunk over-time, by fixing the tests, e.g. by prefering include_bytes.
 default-filter = '''
 not (
-    (package(crow) & (
+    (package(satellite) & (
         binary(=fonts_font_context) |
         binary(=fonts_font_template) |
         binary(=net_traits_mime_classifier)
     )) |
-    (package(crow) & binary(=net_main) & (
+    (package(satellite) & binary(=net_main) & (
         test(=fetch::test_file) |
         test(=file_loader::load_htm) |
         test(=filemanager_thread::test_filemanager)
     )) |
-    (package(crow) & binary(=url_main) & test(=test_file_urls_are_potentially_trustworthy))
+    (package(satellite) & binary(=url_main) & test(=test_file_urls_are_potentially_trustworthy))
 )
 '''
 
 # SPIKE: a real LLM generation on the CPU takes longer than the default timeout.
 [[profile.default.overrides]]
-filter = 'package(crow) & binary(=llm_process)'
+filter = 'package(satellite) & binary(=llm_process)'
 slow-timeout = { period = "30s", terminate-after = 10 }

@@ -15,7 +15,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/env.sh"
 # The libFuzzer flags every target gets. A test input that runs for more than
 # 10 seconds or takes more than 4 GiB is reported as a bug: web content must
 # not be able to hang the engine or exhaust its memory.
-CROW_FUZZ_DEFAULT_FLAGS=(
+SATELLITE_FUZZ_DEFAULT_FLAGS=(
     -timeout=10
     -rss_limit_mb=4096
     -malloc_limit_mb=4096
@@ -42,18 +42,18 @@ Options:
   -h, --help                Show this help
 
 Flags after -- go to libFuzzer, after the defaults, so they win. The defaults
-are ${CROW_FUZZ_DEFAULT_FLAGS[*]},
+are ${SATELLITE_FUZZ_DEFAULT_FLAGS[*]},
 then the target's dictionary in fuzz/dictionaries and its flags in fuzz/options.
 
 New inputs go to fuzz/corpus/TARGET, and crashes to fuzz/artifacts/TARGET. The
 seeds in fuzz/seeds/TARGET are read but never changed.
 
-cargo-fuzz needs a nightly toolchain: set CROW_FUZZ_TOOLCHAIN to use another
+cargo-fuzz needs a nightly toolchain: set SATELLITE_FUZZ_TOOLCHAIN to use another
 one than \`nightly\`. Install it with \`cargo +nightly install cargo-fuzz\`. Set
-CROW_DRY_RUN=1 to print the commands instead of running them."
+SATELLITE_DRY_RUN=1 to print the commands instead of running them."
 
-FUZZ_DIR="$CROW_ROOT/fuzz"
-TOOLCHAIN="${CROW_FUZZ_TOOLCHAIN:-nightly}"
+FUZZ_DIR="$SATELLITE_ROOT/fuzz"
+TOOLCHAIN="${SATELLITE_FUZZ_TOOLCHAIN:-nightly}"
 SMOKE_SECONDS=60
 
 COMMAND=""
@@ -89,7 +89,7 @@ find_targets() {
 
 check_target() {
     [[ -f "$FUZZ_DIR/fuzz_targets/$1.rs" ]] ||
-        crow_die "no fuzz target named \`$1\`. Run \`scripts/fuzz.sh list\` to see them."
+        satellite_die "no fuzz target named \`$1\`. Run \`scripts/fuzz.sh list\` to see them."
 }
 
 # target_flags TARGET fills FLAGS with the libFuzzer flags for TARGET: the
@@ -97,7 +97,7 @@ check_target() {
 # and last the flags given after --.
 target_flags() {
     local line
-    FLAGS=("${CROW_FUZZ_DEFAULT_FLAGS[@]}")
+    FLAGS=("${SATELLITE_FUZZ_DEFAULT_FLAGS[@]}")
     if [[ -f "$FUZZ_DIR/dictionaries/$1.dict" ]]; then
         FLAGS+=("-dict=$FUZZ_DIR/dictionaries/$1.dict")
     fi
@@ -147,14 +147,14 @@ cargo_fuzz() {
     else
         command+=(--release)
     fi
-    crow_run "${command[@]}" "$@"
+    satellite_run "${command[@]}" "$@"
 }
 
 # fuzz TARGET runs libFuzzer on TARGET with its corpus, seeds and flags.
 fuzz() {
     corpus_dirs "$1"
     target_flags "$1"
-    if [[ "${CROW_DRY_RUN:-0}" != "1" ]]; then
+    if [[ "${SATELLITE_DRY_RUN:-0}" != "1" ]]; then
         mkdir -p "${DIRS[0]}"
     fi
     if ((${#JOBS_ARGS[@]} > 0)); then
@@ -167,7 +167,7 @@ fuzz() {
 # needs_args COUNT WHAT stops unless exactly COUNT arguments follow the
 # command, and checks that the first one names a target.
 needs_args() {
-    ((${#POSITIONAL[@]} == $1)) || crow_die "$COMMAND needs $2. Run \`scripts/fuzz.sh --help\`."
+    ((${#POSITIONAL[@]} == $1)) || satellite_die "$COMMAND needs $2. Run \`scripts/fuzz.sh --help\`."
     check_target "${POSITIONAL[0]}"
 }
 
@@ -178,19 +178,19 @@ while (($# > 0)); do
             exit 0
             ;;
         --time)
-            (($# >= 2)) || crow_die "--time needs a number of seconds"
+            (($# >= 2)) || satellite_die "--time needs a number of seconds"
             TIME="$2"
             shift
             ;;
         --time=*) TIME="${1#--time=}" ;;
         -j | --jobs)
-            (($# >= 2)) || crow_die "$1 needs a number of processes"
+            (($# >= 2)) || satellite_die "$1 needs a number of processes"
             JOBS_ARGS=(--jobs "$2")
             shift
             ;;
         --jobs=*) JOBS_ARGS=(--jobs "${1#--jobs=}") ;;
         -s | --sanitizer)
-            (($# >= 2)) || crow_die "$1 needs a sanitizer name"
+            (($# >= 2)) || satellite_die "$1 needs a sanitizer name"
             SANITIZER="$2"
             shift
             ;;
@@ -201,7 +201,7 @@ while (($# > 0)); do
             FUZZER_FLAGS=("$@")
             break
             ;;
-        -*) crow_die "unknown option \`$1\`. Pass libFuzzer flags after --." ;;
+        -*) satellite_die "unknown option \`$1\`. Pass libFuzzer flags after --." ;;
         *)
             if [[ -z "$COMMAND" ]]; then
                 COMMAND="$1"
@@ -214,24 +214,24 @@ while (($# > 0)); do
 done
 
 if [[ -n "$TIME" && ! "$TIME" =~ ^[0-9]+$ ]]; then
-    crow_die "--time needs a whole number of seconds, not \`$TIME\`"
+    satellite_die "--time needs a whole number of seconds, not \`$TIME\`"
 fi
 case "$SANITIZER" in
     address | leak | memory | thread | none) ;;
-    *) crow_die "unknown sanitizer \`$SANITIZER\`: use address, leak, memory, thread or none" ;;
+    *) satellite_die "unknown sanitizer \`$SANITIZER\`: use address, leak, memory, thread or none" ;;
 esac
 
 case "$COMMAND" in
     list | "") ;;
     *)
-        if [[ "${CROW_DRY_RUN:-0}" != "1" ]] && ! command -v cargo-fuzz >/dev/null 2>&1; then
-            crow_die "cargo-fuzz not found. Install it with \`cargo +$TOOLCHAIN install cargo-fuzz --locked\`."
+        if [[ "${SATELLITE_DRY_RUN:-0}" != "1" ]] && ! command -v cargo-fuzz >/dev/null 2>&1; then
+            satellite_die "cargo-fuzz not found. Install it with \`cargo +$TOOLCHAIN install cargo-fuzz --locked\`."
         fi
         ;;
 esac
 
 # Leak reports go through the same suppressions as for the unit tests.
-crow_setup_env
+satellite_setup_env
 
 case "$COMMAND" in
     list)
@@ -261,7 +261,7 @@ case "$COMMAND" in
             fuzz "$target" || failed+=("$target")
         done
         if ((${#failed[@]} > 0)); then
-            crow_die "fuzzing found a problem in: ${failed[*]}. The inputs are in fuzz/artifacts."
+            satellite_die "fuzzing found a problem in: ${failed[*]}. The inputs are in fuzz/artifacts."
         fi
         ;;
     cmin)
@@ -292,6 +292,6 @@ case "$COMMAND" in
         exit 1
         ;;
     *)
-        crow_die "unknown command \`$COMMAND\`. Run \`scripts/fuzz.sh --help\`."
+        satellite_die "unknown command \`$COMMAND\`. Run \`scripts/fuzz.sh --help\`."
         ;;
 esac
