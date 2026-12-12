@@ -203,6 +203,11 @@ impl ServiceWorkerContainer {
                 // that represents contextObject’s relevant global object’s service worker in targetClient.
                 let global = self.global();
 
+                // Crow: Drop messages to a document that may not use service workers.
+                if blocks_third_party_service_workers(&global) {
+                    return;
+                }
+
                 // Note: spec uses a MesssageEvent, so it's unclear what to do with source.
                 // Perhaps an ExtendableMessageEvent should be used instead.
                 // See https://github.com/w3c/ServiceWorker/issues/1823
@@ -328,8 +333,10 @@ impl ServiceWorkerContainer {
 /// Crow: Service workers are partitioned like cookies. A document in a third-party context,
 /// when third-party cookies are blocked, can neither register a service worker nor reach
 /// one: a service worker of its site is first-party to that site, and could hand the
-/// document the site's cookies (through the Cookie Store API or its own fetches).
-fn blocks_third_party_service_workers(global: &GlobalScope) -> bool {
+/// document the site's cookies (through the Cookie Store API or its own fetches). This is
+/// checked on every use, like cookies are, so it also holds for objects a document got
+/// before the preference was set.
+pub(crate) fn blocks_third_party_service_workers(global: &GlobalScope) -> bool {
     global
         .downcast::<Window>()
         .is_some_and(|window| window.Document().blocks_third_party_cookies())

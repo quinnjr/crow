@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use crow::net::test_util::{make_body, make_server, replace_host_table};
-use crow::{JSValue, Preferences, ServoUrl, WebView, WebViewBuilder};
+use crow::{JSValue, PrefValue, Preferences, ServoUrl, WebView, WebViewBuilder};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
@@ -254,6 +254,133 @@ fn test_cross_site_iframe_cannot_use_service_workers() {
     assert_eq!(
         third_party,
         JSValue::String("Cannot register a ServiceWorker from a third-party context,none".into())
+    );
+
+    tracker_server.close();
+    news_server.close();
+}
+
+/// Service worker partitioning is checked on every use, like cookies: once third-party
+/// cookies are blocked, a frame that registered a service worker before can no longer
+/// message or unregister it.
+#[test]
+fn test_service_worker_partitioning_applies_to_existing_registrations() {
+    let servo_test = ServoTest::new_with_builder(|builder| {
+        let preferences = Preferences {
+            network_http_proxy_uri: String::new(),
+            network_https_proxy_uri: String::new(),
+            network_cookies_block_third_party: false,
+            dom_serviceworker_enabled: true,
+            // Storage keys, which service workers need, are only given out when
+            // storage is enabled.
+            dom_indexeddb_enabled: true,
+            ..Preferences::default()
+        };
+        builder.preferences(preferences)
+    });
+
+    // As in `test_cross_site_iframe_cannot_use_service_workers`, the tracker is served
+    // from 127.0.0.1. The news page is on another site, news.localhost, which is also
+    // potentially trustworthy: the tracker frame must be a secure context to use the
+    // registration it gets.
+    let ip = "127.0.0.1".parse().unwrap();
+    replace_host_table(HashMap::from([("news.localhost".to_owned(), ip)]));
+
+    // The tracker frame registers a service worker and keeps the registration. When its
+    // parent asks, it tries to message and unregister the worker, and reports both
+    // outcomes.
+    let tracker_handler =
+        move |request: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            if request.uri().path() == "/sw.js" {
+                response.headers_mut().insert(
+                    http::header::CONTENT_TYPE,
+                    http::HeaderValue::from_static("text/javascript"),
+                );
+                *response.body_mut() = make_body(b"// An empty service worker.".to_vec());
+                return;
+            }
+            *response.body_mut() = make_body(
+                b"<!DOCTYPE html><script>\
+                  navigator.serviceWorker.register('/sw.js').then(\
+                    registration => {\
+                      window.swRegistration = registration;\
+                      parent.postMessage('registered', '*');\
+                    },\
+                    error => parent.postMessage(error.message, '*'));\
+                  addEventListener('message', async () => {\
+                    const registration = window.swRegistration;\
+                    const worker = registration.installing || registration.waiting ||\
+                      registration.active;\
+                    let messaged;\
+                    try { worker.postMessage('hello'); messaged = 'messaged'; }\
+                    catch (error) { messaged = error.message; }\
+                    const unregistered = await registration.unregister()\
+                      .then(() => 'unregistered', error => error.message);\
+                    parent.postMessage(messaged + ',' + unregistered, '*');\
+                  });\
+                  </script>"
+                    .to_vec(),
+            );
+        };
+    let (tracker_server, tracker_url) = make_server(tracker_handler);
+    let tracker_port = tracker_url.port().unwrap();
+
+    let news_page = format!(
+        "<!DOCTYPE html><script>\
+         addEventListener('message', event => {{ window.iframeResult = event.data; }});\
+         </script>\
+         <iframe src=\"http://127.0.0.1:{tracker_port}/\"></iframe>"
+    );
+    let news_handler =
+        move |_: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            *response.body_mut() = make_body(news_page.clone().into_bytes());
+        };
+    let (news_server, news_url) = make_server(news_handler);
+    let news_url = ServoUrl::parse(&format!(
+        "http://news.localhost:{}/",
+        news_url.port().unwrap()
+    ))
+    .unwrap();
+
+    // With third-party cookies allowed, the embedded tracker registers a service worker.
+    let delegate = Rc::new(WebViewDelegateImpl::default());
+    let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
+        .delegate(delegate.clone())
+        .url(news_url.into_url())
+        .build();
+    let delegate_clone = delegate.clone();
+    servo_test.spin(move || !delegate_clone.url_changed.get());
+    let registered = wait_for_value(
+        &servo_test,
+        webview.clone(),
+        "window.iframeResult === undefined ? null : window.iframeResult",
+    );
+    assert_eq!(registered, JSValue::String("registered".into()));
+
+    // Once they are blocked, the registration it kept is of no use to it.
+    servo_test
+        .servo()
+        .set_preference("network_cookies_block_third_party", PrefValue::Bool(true));
+    let result = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "window.iframeResult = undefined; frames[0].postMessage('check', '*');",
+    );
+    assert!(result.is_ok(), "could not ask the frame: {result:?}");
+    let outcomes = wait_for_value(
+        &servo_test,
+        webview.clone(),
+        "window.iframeResult === undefined ? null : window.iframeResult",
+    );
+    assert_eq!(
+        outcomes,
+        JSValue::String(
+            "Cannot message a ServiceWorker from a third-party context,\
+             Cannot unregister a ServiceWorker from a third-party context"
+                .into()
+        )
     );
 
     tracker_server.close();

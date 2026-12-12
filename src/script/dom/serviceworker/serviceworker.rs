@@ -27,6 +27,7 @@ use crate::script::dom::bindings::str::USVString;
 use crate::script::dom::bindings::structuredclone;
 use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::serviceworkercontainer::blocks_third_party_service_workers;
 use crate::script::tasks::task::TaskOnce;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::reflector::reflect_dom_object;
@@ -120,6 +121,12 @@ impl ServiceWorker {
         // Step 1
         if let ServiceWorkerState::Redundant = self.state.get() {
             return Err(Error::InvalidState(None));
+        }
+        // Crow: A document that may not use service workers can't message one.
+        if blocks_third_party_service_workers(&self.global()) {
+            return Err(Error::Security(Some(
+                "Cannot message a ServiceWorker from a third-party context".into(),
+            )));
         }
         // Step 7
         let data = structuredclone::write(cx, message, Some(transfer))?;
