@@ -380,6 +380,35 @@ expect_status "bench --help: exits 0" 0
 expect_contains "bench --help: prints usage" "$OUT" "Usage: scripts/bench.sh"
 expect_not_contains "bench --help: does not run cargo" "$OUT" "--manifest-path"
 
+# --- page-errors.sh ---------------------------------------------------------
+
+dry "$S/page-errors.sh" https://example.com/
+expect_contains "page-errors: runs the example" "$OUT" "cargo run --manifest-path"
+expect_contains "page-errors: uses the crow manifest" "$OUT" "$ROOT/src/servo/Cargo.toml"
+expect_contains "page-errors: default features" "$OUT" "--features $DEFAULT_FEATURES"
+expect_ends_with "page-errors: the URL goes to the harness" "$OUT" "--example page_errors -- https://example.com/ "
+
+dry "$S/page-errors.sh" -r --engine spidermonkey --wait=5 --cookies /tmp/c.txt --json --all-messages \
+    --user-agent "A B" --timeout 60 --screenshot out.png https://example.com/
+expect_contains "page-errors -r: the release profile" "$OUT" "--release"
+expect_ends_with "page-errors: harness options go to the harness, in order" "$OUT" \
+    '-- --engine spidermonkey --wait=5 --cookies /tmp/c.txt --json --all-messages --user-agent A\ B --timeout 60 --screenshot out.png https://example.com/ '
+
+dry "$S/page-errors.sh" --locked https://example.com/
+expect_contains "page-errors: other flags go to cargo" "$OUT" "--locked --example page_errors"
+
+dry "$S/page-errors.sh" -- --help
+expect_ends_with "page-errors: arguments after -- go to the harness" "$OUT" "page_errors -- --help "
+
+dry "$S/page-errors.sh" --engine
+expect_status "page-errors --engine without a value: fails" 1
+expect_contains "page-errors --engine without a value: says why" "$ERR" "--engine needs a value"
+
+dry "$S/page-errors.sh" --help
+expect_status "page-errors --help: exits 0" 0
+expect_contains "page-errors --help: prints usage" "$OUT" "Usage: scripts/page-errors.sh"
+expect_not_contains "page-errors --help: does not run cargo" "$OUT" "--manifest-path"
+
 # --- bootstrap.sh -----------------------------------------------------------
 
 # Makes a directory to use as the whole PATH, so that the tests decide which

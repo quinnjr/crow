@@ -289,9 +289,14 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
     replace_host_table(HashMap::from([("news.localhost".to_owned(), ip)]));
 
     // The tracker frame registers a service worker, keeps the registration and sends the
-    // worker two messages. The worker answers "now" at once and "later" after three
-    // seconds, and the frame passes on what it gets. When its parent asks, the frame tries
-    // to message and unregister the worker, and reports both outcomes.
+    // worker two messages. The worker answers "now" at once, and "later" once the server
+    // says that third-party cookies are blocked, then tells the server it did. The frame
+    // passes on what it gets. When its parent asks, the frame tries to message and
+    // unregister the worker, and reports both outcomes.
+    let blocked = Arc::new(AtomicBool::new(false));
+    let answered_later = Arc::new(AtomicBool::new(false));
+    let blocked_in_handler = blocked.clone();
+    let answered_later_in_handler = answered_later.clone();
     let tracker_handler =
         move |request: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
@@ -301,12 +306,28 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
                     http::HeaderValue::from_static("text/javascript"),
                 );
                 *response.body_mut() = make_body(
-                    b"self.onmessage = event => {\
-                        if (event.data === 'now') { event.source.postMessage('now'); }\
-                        else { setTimeout(() => event.source.postMessage('later'), 3000); }\
+                    b"self.onmessage = async event => {\
+                        if (event.data === 'now') { event.source.postMessage('now'); return; }\
+                        const ask = async () =>\
+                          (await fetch('/blocked', { cache: 'no-store' })).text();\
+                        while (await ask() !== 'yes') {\
+                          await new Promise(resolve => setTimeout(resolve, 20));\
+                        }\
+                        event.source.postMessage('later');\
+                        await fetch('/answered', { cache: 'no-store' });\
                       };"
                     .to_vec(),
                 );
+                return;
+            }
+            if request.uri().path() == "/blocked" {
+                let blocked = blocked_in_handler.load(Ordering::SeqCst);
+                let answer: &[u8] = if blocked { b"yes" } else { b"no" };
+                *response.body_mut() = make_body(answer.to_vec());
+                return;
+            }
+            if request.uri().path() == "/answered" {
+                answered_later_in_handler.store(true, Ordering::SeqCst);
                 return;
             }
             *response.body_mut() = make_body(
@@ -406,7 +427,9 @@ fn test_service_worker_partitioning_applies_to_existing_registrations() {
     );
 
     // The worker's late answer is not delivered to the frame.
-    let deadline = std::time::Instant::now() + Duration::from_secs(4);
+    blocked.store(true, Ordering::SeqCst);
+    servo_test.spin(move || !answered_later.load(Ordering::SeqCst));
+    let deadline = std::time::Instant::now() + Duration::from_millis(500);
     while std::time::Instant::now() < deadline {
         let from_worker =
             evaluate_javascript(&servo_test, webview.clone(), "window.fromWorker.join()");

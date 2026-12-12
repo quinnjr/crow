@@ -457,6 +457,33 @@ try {
     Expect-Contains 'bench --help: prints usage' $Out 'Usage: scripts\bench.ps1'
     Expect-NotContains 'bench --help: does not run cargo' $Out '--manifest-path'
 
+    # --- page-errors.ps1 ----------------------------------------------------
+
+    Invoke-Script 'page-errors.ps1' @('https://example.com/') -Env @{ CROW_PLATFORM = 'linux' }
+    Expect-Contains 'page-errors: runs the example' $Out 'cargo run --manifest-path'
+    Expect-Contains 'page-errors: uses the crow manifest' $Out $Manifest
+    Expect-Contains 'page-errors: default features' $Out $DefaultFeatures
+    Expect-EndsWith 'page-errors: the URL goes to the harness' $Out.TrimEnd() '--example page_errors -- https://example.com/'
+
+    Invoke-Script 'page-errors.ps1' @('-r', '--engine', 'spidermonkey', '--wait=5', '--cookies', '/tmp/c.txt', '--json', '--all-messages', '--user-agent', 'A B', '--timeout', '60', '--screenshot', 'out.png', 'https://example.com/')
+    Expect-Contains 'page-errors -r: the release profile' $Out '--release'
+    Expect-EndsWith 'page-errors: harness options go to the harness, in order' $Out.TrimEnd() "-- --engine spidermonkey --wait=5 --cookies /tmp/c.txt --json --all-messages --user-agent 'A B' --timeout 60 --screenshot out.png https://example.com/"
+
+    Invoke-Script 'page-errors.ps1' @('--locked', 'https://example.com/')
+    Expect-Contains 'page-errors: other flags go to cargo' $Out '--locked --example page_errors'
+
+    Invoke-Script 'page-errors.ps1' @('--', '--help')
+    Expect-EndsWith 'page-errors: arguments after -- go to the harness' $Out.TrimEnd() 'page_errors -- --help'
+
+    Invoke-Script 'page-errors.ps1' @('--engine')
+    Expect-Status 'page-errors --engine without a value: fails' 1
+    Expect-Contains 'page-errors --engine without a value: says why' $Err '--engine needs a value'
+
+    Invoke-Script 'page-errors.ps1' @('--help')
+    Expect-Status 'page-errors --help: exits 0' 0
+    Expect-Contains 'page-errors --help: prints usage' $Out 'Usage: scripts\page-errors.ps1'
+    Expect-NotContains 'page-errors --help: does not run cargo' $Out '--manifest-path'
+
     # --- bootstrap.ps1 ------------------------------------------------------
 
     # New-FakePath NAME... makes a directory holding fake commands that succeed
@@ -739,6 +766,17 @@ try {
         $bashOptions = [regex]::Match($bashFuzz, 'fuzz run (.*?) url_parse ').Groups[1].Value
         $psOptions = [regex]::Match($Out, 'fuzz run (.*?) url_parse ').Groups[1].Value
         Expect-Equal 'parity: same cargo-fuzz options as fuzz.sh' $psOptions $bashOptions
+        # The two versions send the same options to the harness.
+        $env:CROW_DRY_RUN = '1'
+        try {
+            $bashPageErrors = (& bash (Join-Path $Scripts 'page-errors.sh') --engine spidermonkey --wait=5 --json --locked https://example.com/ 2>$null | Out-String)
+        } finally {
+            $env:CROW_DRY_RUN = $null
+        }
+        Invoke-Script 'page-errors.ps1' @('--engine', 'spidermonkey', '--wait=5', '--json', '--locked', 'https://example.com/')
+        $bashHarness = [regex]::Match($bashPageErrors, 'page_errors -- (.*)').Groups[1].Value.Trim()
+        $psHarness = [regex]::Match($Out, 'page_errors -- (.*)').Groups[1].Value.Trim()
+        Expect-Equal 'parity: same harness options as page-errors.sh' $psHarness $bashHarness
     } else {
         Write-Output 'Skipping the bash parity tests: bash not found.'
     }
