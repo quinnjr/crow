@@ -50,6 +50,8 @@ For more detailed build instructions, see the Servo Book under [Getting the Code
 
 ### macOS
 
+Only Apple Silicon (arm64) Macs are supported.
+
 - Download and install [Xcode](https://developer.apple.com/xcode/) and [`brew`](https://brew.sh/).
 - Install `rustup`: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 - Restart your shell to make sure `cargo` is available
