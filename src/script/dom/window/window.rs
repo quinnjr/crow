@@ -574,6 +574,11 @@ impl Window {
         self.layout.borrow_mut()
     }
 
+    /// The layout, unless it is borrowed already.
+    pub(crate) fn layout_mut_if_available(&self) -> Option<RefMut<'_, Box<dyn Layout>>> {
+        self.layout.try_borrow_mut().ok()
+    }
+
     pub(crate) fn get_exists_mut_observer(&self) -> bool {
         self.exists_mut_observer.get()
     }
@@ -622,6 +627,10 @@ impl Window {
             .get()
             .expect("Discarding a BC from a window that has none");
         proxy.discard_browsing_context();
+        // The document never renders again: let go of the nodes it kept for its layout.
+        if let Some(document) = self.document.get() {
+            document.drop_paint_timing_removed_nodes();
+        }
 
         // Step 4 of https://html.spec.whatwg.org/multipage/#discard-a-document
         // Other steps performed when the `PipelineExit` message
@@ -2910,6 +2919,10 @@ impl Window {
                 None
             };
 
+        // Layout forgets the nodes that left the document before it paints again: a new
+        // node may already reuse one's address.
+        document.hand_removed_nodes_to_layout(cx.no_gc());
+
         // Send new document and relevant styles to layout.
         let reflow = ReflowRequest {
             document: document.upcast::<Node>().to_trusted_node_address(),
@@ -2927,6 +2940,7 @@ impl Window {
             halt_lcp: self.has_dispatched_scroll_event.get() ||
                 self.has_dispatched_input_event.get(),
             paint_timing_eligible: document.paint_timing_eligible(),
+            root_visual_viewport_size: self.root_visual_viewport_size(),
             paint_timing_info: document.paint_timing_info(),
             document_context,
             accessibility,
@@ -3645,6 +3659,25 @@ impl Window {
 
     pub(crate) fn viewport_details(&self) -> ViewportDetails {
         self.viewport_details.get()
+    }
+
+    /// The size of the top-level page's visual viewport, for Largest Contentful Paint.
+    /// A document that is not paint-timing eligible has no local top-level page, and its
+    /// own viewport stands in, as it reports nothing.
+    fn root_visual_viewport_size(&self) -> Size2D<f32, CSSPixel> {
+        let top_level_window = if self.is_top_level() {
+            Some(DomRoot::from_ref(self))
+        } else {
+            self.top_level_document_if_local()
+                .map(|document| DomRoot::from_ref(document.window()))
+        };
+        let window = top_level_window.as_deref().unwrap_or(self);
+        // What `visualViewport.width` and `height` report, once the visual viewport
+        // exists; until then it is the layout viewport.
+        match window.visual_viewport.get() {
+            Some(visual_viewport) => visual_viewport.size(),
+            None => window.viewport_details().size,
+        }
     }
 
     pub(crate) fn get_or_init_visual_viewport(

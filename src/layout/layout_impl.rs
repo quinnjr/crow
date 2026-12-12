@@ -52,7 +52,7 @@ use style_traits::{CSSPixel, SpeculativePainter};
 use stylo_atoms::Atom;
 use url::Url;
 use webrender_api::ExternalScrollId;
-use webrender_api::units::{DevicePixel, LayoutRect, LayoutVector2D};
+use webrender_api::units::{DevicePixel, LayoutRect, LayoutSize, LayoutVector2D};
 
 use crate::base::Epoch;
 use crate::base::id::{PipelineId, WebViewId};
@@ -743,6 +743,12 @@ impl Layout for LayoutThread {
 
     fn set_quirks_mode(&mut self, quirks_mode: QuirksMode) {
         self.stylist.set_quirks_mode(quirks_mode);
+    }
+
+    fn forget_removed_nodes(&mut self, nodes: Vec<OpaqueNode>) {
+        if let Some(paint_timing_handler) = self.paint_timing_handler.borrow_mut().as_mut() {
+            paint_timing_handler.forget_nodes(nodes);
+        }
     }
 
     fn reflow(&mut self, reflow_request: ReflowRequest) -> Option<ReflowResult> {
@@ -1659,7 +1665,16 @@ impl LayoutThread {
         let mut paint_timing_handler = self.paint_timing_handler.borrow_mut();
         // This ensures that we only create the PaintTimingHandler once per layout thread.
         let paint_timing_handler = match paint_timing_handler.as_mut() {
-            Some(paint_timing_handler) => paint_timing_handler,
+            Some(paint_timing_handler) => {
+                // The viewport may have been resized since the last display list.
+                paint_timing_handler.set_viewport_size(
+                    stacking_context_tree
+                        .paint_info
+                        .viewport_details
+                        .layout_size(),
+                );
+                paint_timing_handler
+            },
             None => {
                 *paint_timing_handler = Some(PaintTimingHandler::new(
                     stacking_context_tree
@@ -1670,6 +1685,9 @@ impl LayoutThread {
                 paint_timing_handler.as_mut().unwrap()
             },
         };
+        paint_timing_handler.set_root_viewport_size(LayoutSize::from_untyped(
+            reflow_request.root_visual_viewport_size.to_untyped(),
+        ));
 
         let built_display_list = DisplayListBuilder::build(
             stacking_context_tree,
@@ -1699,7 +1717,8 @@ impl LayoutThread {
 
         // Paint only needs the IDs in order to attach a paint time to them; the records
         // themselves go to script on the `ReflowResult`.
-        let container_timing_records = paint_timing_handler.take_container_timing_records();
+        let container_timing_records = paint_timing_handler
+            .take_container_timing_records(reflow_request.paint_timing_eligible);
         stacking_context_tree.paint_info.container_timing_candidates = container_timing_records
             .iter()
             .map(|record| record.id)

@@ -394,6 +394,27 @@ Crow forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-12-01
   after a click or scroll halted it reported the last candidate again, and a
   frame that painted nothing larger dropped the current candidate, so a smaller
   element painted later was reported as the largest.
+- Largest Contentful Paint and Container Timing measure paints against the
+  current viewport, not the size it had at the first paint, so content a resize
+  brings into view is reported. A document that is not eligible for paint
+  timing, such as a cross-origin iframe, no longer keeps a record of every image
+  and text element it lays out in every frame it renders.
+- Paint timing forgets elements that have left the page's flat tree (removed,
+  adopted into another document, or no longer slotted) by the time the page
+  next lays out. One that comes back later can be reported again. An element
+  moved, or still slotted after a slot change, is not reported again. Every element
+  ever painted was remembered, by its address, for the life of the page, so a
+  page that kept adding elements grew without bound, and a new element that
+  reused a removed one's address could never become the largest contentful paint
+  or add to a container's painted area, or took over its first render time.
+- A page whose viewport `<meta>` tag sets an initial scale could keep reporting
+  the unscaled visual viewport (`visualViewport.width` and `height`) when the
+  scale was applied before the page was shown.
+- Largest Contentful Paint compares content in a same-origin iframe with the
+  top-level page's visual viewport, as the specification says, instead of the
+  iframe's own viewport: an image that fills an iframe is now a candidate.
+- Container Timing is not reported for documents that are not eligible for
+  paint timing, such as cross-origin iframes, like the other paint timings.
 - The incremental WebVTT parser (`parse` in chunks; track loading uses
   `parse_sync` on the whole file and was not affected) gives the same cues as
   parsing at once. A CRLF split between two chunks no longer ends the cue
