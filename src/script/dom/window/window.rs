@@ -2917,7 +2917,7 @@ impl Window {
 
         // Layout forgets the nodes that left the document before it paints again: a new
         // node may already reuse one's address.
-        document.hand_removed_nodes_to_layout();
+        document.hand_removed_nodes_to_layout(cx.no_gc());
 
         // Send new document and relevant styles to layout.
         let reflow = ReflowRequest {
@@ -3668,12 +3668,11 @@ impl Window {
                 .map(|document| DomRoot::from_ref(document.window()))
         };
         let window = top_level_window.as_deref().unwrap_or(self);
-        // The visual viewport is the layout viewport divided by the pinch zoom. Derived
-        // from the current layout viewport, it is right as soon as a resize arrives.
-        let layout_viewport_size = window.viewport_details().size;
+        // What `visualViewport.width` and `height` report, once the visual viewport
+        // exists; until then it is the layout viewport.
         match window.visual_viewport.get() {
-            Some(visual_viewport) => layout_viewport_size / visual_viewport.scale_factor(),
-            None => layout_viewport_size,
+            Some(visual_viewport) => visual_viewport.size(),
+            None => window.viewport_details().size,
         }
     }
 

@@ -497,3 +497,126 @@ fn test_largest_contentful_paint_in_an_iframe_uses_the_top_level_viewport() {
     // A 10x10 image displayed at 200x200.
     assert_eq!(frame_entry_sizes(), Ok(JSValue::String("100".into())));
 }
+
+/// A slot change restyles every slotted element, but those that stay slotted never left
+/// the page, so Container Timing doesn't report them again.
+#[test]
+fn test_container_timing_ignores_elements_that_stay_slotted() {
+    let servo_test = ServoTest::new_with_builder(|builder| {
+        let preferences = Preferences {
+            container_timing_enabled: true,
+            ..Preferences::default()
+        };
+        builder.preferences(preferences)
+    });
+
+    let page = format!(
+        "data:text/html,<!DOCTYPE html><body style='margin: 0'><div id='host'>\
+        <div containertiming='slotted'><img src='{TEN_PIXEL_IMAGE}' \
+        style='display: block; width: 100px; height: 100px'></div></div>"
+    );
+    let delegate = Rc::new(WebViewDelegateImpl::default());
+    let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
+        .delegate(delegate.clone())
+        .url(Url::parse(&page).unwrap())
+        .build();
+
+    show_webview_and_wait_for_rendering_to_be_ready(&servo_test, &webview, &delegate);
+
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "document.getElementById('host').attachShadow({mode: 'open'}).innerHTML = '<slot></slot>';
+        window.containerEntries = [];
+        new PerformanceObserver(list => {
+            window.containerEntries.push(...list.getEntries());
+        }).observe({type: 'container', buffered: true});",
+    ) {
+        panic!("Failed to evaluate the container timing script: {:?}", err);
+    }
+
+    let entry_count = || {
+        evaluate_javascript(
+            &servo_test,
+            webview.clone(),
+            "window.containerEntries.length;",
+        )
+    };
+    wait_until!(entry_count() != Ok(JSValue::Number(0.0)));
+    wait_for_frames(&servo_test, &webview, 2);
+    assert_eq!(entry_count(), Ok(JSValue::Number(1.0)));
+
+    // Slot another element: the slot's assignment changes, and the slotted container
+    // is restyled.
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "document.getElementById('host').append(document.createElement('span'));",
+    ) {
+        panic!("Failed to evaluate the slot change script: {:?}", err);
+    }
+    wait_for_frames(&servo_test, &webview, 2);
+    assert_eq!(entry_count(), Ok(JSValue::Number(1.0)));
+}
+
+/// With a viewport meta tag's `initial-scale`, the visual viewport is the layout viewport
+/// that the scale already shrank, and content is compared with that, not with a viewport
+/// shrunk twice.
+#[test]
+fn test_largest_contentful_paint_with_an_initial_scale() {
+    let servo_test = ServoTest::new_with_builder(|builder| {
+        let preferences = Preferences {
+            largest_contentful_paint_enabled: true,
+            viewport_meta_enabled: true,
+            dom_visual_viewport_enabled: true,
+            ..Preferences::default()
+        };
+        builder.preferences(preferences)
+    });
+
+    let page = "data:text/html,<!DOCTYPE html>\
+        <meta name='viewport' content='width=device-width, initial-scale=2'>\
+        <body style='margin: 0'>";
+    let delegate = Rc::new(WebViewDelegateImpl::default());
+    let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
+        .delegate(delegate.clone())
+        .url(Url::parse(page).unwrap())
+        .build();
+
+    show_webview_and_wait_for_rendering_to_be_ready(&servo_test, &webview, &delegate);
+    // The scale is applied at once, but the viewports only shrink after a round trip to
+    // paint: wait until the 500x500 window is a 250x250 layout and visual viewport.
+    wait_until!(
+        evaluate_javascript(
+            &servo_test,
+            webview.clone(),
+            "[visualViewport.scale, visualViewport.width, visualViewport.height,
+                innerWidth, innerHeight].join(',');",
+        ) == Ok(JSValue::String("2,250,250,250,250".into()))
+    );
+
+    // A square covering half the viewport's area: well under it, but more than the area
+    // of a viewport shrunk by the scale a second time (125x125).
+    let side = 177;
+    if let Err(err) = evaluate_javascript(
+        &servo_test,
+        webview.clone(),
+        "window.lcpEntries = [];
+        new PerformanceObserver(list => {
+            window.lcpEntries.push(...list.getEntries());
+        }).observe({type: 'largest-contentful-paint', buffered: true});",
+    ) {
+        panic!("Failed to evaluate LCP observer script: {:?}", err);
+    }
+    append_image(
+        &servo_test,
+        &webview,
+        TEN_PIXEL_IMAGE,
+        side,
+        "display: block",
+    );
+
+    wait_until!(!lcp_entry_sizes(&servo_test, &webview).is_empty());
+    wait_for_frames(&servo_test, &webview, 2);
+    assert_eq!(lcp_entry_sizes(&servo_test, &webview), "100");
+}

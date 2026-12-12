@@ -264,6 +264,13 @@ impl WebViewRenderer {
         }
 
         self.set_frame_tree_on_pipeline_details(frame_tree, None);
+
+        // The pinch zoom is only sent to script when it changes. One that changed before
+        // this page became the root (a viewport `<meta>` tag's initial scale, applied
+        // while the page loads) went to the previous page, or nowhere.
+        if old_pipeline_id != self.root_pipeline_id {
+            self.send_pinch_zoom_infos_to_script();
+        }
     }
 
     pub(crate) fn send_scroll_positions_to_layout_for_pipeline(

@@ -128,8 +128,9 @@ struct ContainerRecord {
     /// later paint of it that exposes more area (after a resize, say) adds nothing: the
     /// spec counts each element's first paint only. A node that leaves the document is
     /// forgotten (see [`PaintTimingHandler::forget_nodes`]), so it counts again if it is
-    /// inserted again, as Chromium counts a reattached element again. A move or a slot
-    /// change does the same here.
+    /// inserted again after the page has laid out, as Chromium counts a reattached
+    /// element again. One that is back in the flat tree by then (moved, or still slotted
+    /// after a slot change) is not forgotten.
     /// TODO: This algorithm could change in future <https://github.com/WICG/container-timing/issues/72>
     contributing_nodes: FxHashSet<OpaqueNode>,
     /// Everything painted inside this container so far, de-overlapped. Only ever grows by

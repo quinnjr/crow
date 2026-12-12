@@ -82,9 +82,9 @@ impl VisualViewport {
         )
     }
 
-    /// The pinch zoom factor.
-    pub(crate) fn scale_factor(&self) -> f32 {
-        self.scale.get().get()
+    /// The size of the visual viewport, as `width` and `height` report it.
+    pub(crate) fn size(&self) -> Size2D<f32, CSSPixel> {
+        self.viewport_rect.get().size
     }
 
     /// Update just the scale of the [`VisualViewport`] without modifying the rect.
