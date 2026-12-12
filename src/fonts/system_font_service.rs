@@ -490,3 +490,65 @@ impl SystemFontService {
             .clone()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{LocalFontFaceLookup, spawn_local_font_face_index};
+    use crate::base::generic_channel;
+
+    /// Look up `name` in a new index of the installed faces, waiting until
+    /// the answer is final, as `local()` does while loading.
+    fn look_up_local_font_face(name: &str) -> LocalFontFaceLookup {
+        let (requests, _index) =
+            spawn_local_font_face_index().expect("could not start indexing local faces");
+        let (sender, receiver) = generic_channel::channel().unwrap();
+        requests.send((name.to_owned(), sender)).unwrap();
+        drop(requests);
+        receiver.recv().unwrap()
+    }
+
+    /// The family names of the face named `name`, or `None` if no installed
+    /// face has that name.
+    fn local_font_face_families(name: &str) -> Option<Vec<String>> {
+        let lookup = look_up_local_font_face(name);
+        assert!(lookup.complete, "{name:?}: a waited lookup must be final");
+        lookup.face.map(|face| face.family_names)
+    }
+
+    #[test]
+    fn unknown_local_font_face_names_find_nothing() {
+        assert_eq!(local_font_face_families("No Such Face Name 7f3a"), None);
+    }
+
+    /// Faces every macOS installs, by their full names and PostScript names
+    /// in another case.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn local_font_faces_are_found_on_macos() {
+        for name in ["HELVETICA BOLD", "helvetica-bold", "Helvetica"] {
+            let families = local_font_face_families(name);
+            assert!(
+                families
+                    .as_ref()
+                    .is_some_and(|families| families.iter().any(|family| family == "Helvetica")),
+                "{name:?}: {families:?}"
+            );
+        }
+    }
+
+    /// Faces every Windows installs, by their full names and PostScript names
+    /// in another case.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn local_font_faces_are_found_on_windows() {
+        for name in ["ARIAL BOLD", "arial-boldmt", "Arial"] {
+            let families = local_font_face_families(name);
+            assert!(
+                families
+                    .as_ref()
+                    .is_some_and(|families| families.iter().any(|family| family == "Arial")),
+                "{name:?}: {families:?}"
+            );
+        }
+    }
+}

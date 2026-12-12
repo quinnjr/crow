@@ -108,6 +108,9 @@ static FONT_LIST: LazyLock<FontList> = LazyLock::new(FontList::new);
 
 struct Font {
     filename: String,
+    /// The index of the face in its file, which is not 0 only in a font
+    /// collection (`.ttc`).
+    index: u16,
     weight: Option<i32>,
     style: Option<String>,
 }
@@ -216,6 +219,7 @@ impl FontList {
                 name: item.0.into(),
                 fonts: vec![Font {
                     filename: item.1.into(),
+                    index: 0,
                     weight: None,
                     style: None,
                 }],
@@ -325,6 +329,7 @@ impl FontList {
                 .iter()
                 .map(|f| Font {
                     filename: f.clone(),
+                    index: 0,
                     weight: None,
                     style: None,
                 })
@@ -344,9 +349,15 @@ impl FontList {
             // Parse font weight
             let weight = Self::find_attrib("weight", attrs).and_then(|w| w.parse().ok());
             let style = Self::find_attrib("style", attrs);
+            // A face of a font collection, such as
+            // `<font index="2">NotoSansCJK-Regular.ttc</font>`.
+            let index = Self::find_attrib("index", attrs)
+                .and_then(|index| index.parse().ok())
+                .unwrap_or(0);
 
             out.push(Font {
                 filename,
+                index,
                 weight,
                 style,
             })
@@ -451,7 +462,7 @@ where
     let mut produce_font = |font: &Font| {
         let local_font_identifier = LocalFontIdentifier {
             path: Atom::from(FontList::font_absolute_path(&font.filename)),
-            face_index: 0,
+            face_index: font.index,
             named_instance_index: 0,
         };
         let width = StyleFontWidth::NORMAL;

@@ -76,8 +76,14 @@ where
 }
 
 /// The full font names and PostScript names in the `name` table of the face
-/// that `template` describes.
-#[cfg(any(target_os = "android", target_env = "ohos", ohos_mock))]
+/// that `template` describes. Also built for tests on Linux, which check it
+/// against the names fontconfig gives each face.
+#[cfg(any(
+    target_os = "android",
+    target_env = "ohos",
+    ohos_mock,
+    all(test, target_os = "linux")
+))]
 fn face_names(template: &crate::fonts_traits::FontTemplate) -> Vec<String> {
     use read_fonts::types::NameId;
     use read_fonts::{FileRef, TableProvider};
@@ -118,4 +124,40 @@ fn face_names(template: &crate::fonts_traits::FontTemplate) -> Vec<String> {
         .filter_map(|record| record.string(names.string_data()).ok())
         .map(|value| value.to_string())
         .collect()
+}
+
+#[cfg(all(test, target_os = "linux", not(target_env = "ohos"), not(ohos_mock)))]
+mod tests {
+    use super::face_names;
+    use super::font_list::{for_each_local_font_face, local_font_faces};
+    use crate::fonts_traits::FontIdentifier;
+
+    /// The name tables of a font collection's later faces must be read from
+    /// those faces, not the first: Android and OHOS find `local()` faces by
+    /// these names. fontconfig reads the same tables, so its names for a face
+    /// must be among them.
+    #[test]
+    fn name_tables_give_each_face_of_a_collection_its_own_names() {
+        let mut compared = 0;
+        for_each_local_font_face(local_font_faces(), |names, template, _| {
+            let FontIdentifier::Local(identifier) = template.identifier() else {
+                return;
+            };
+            // Only later faces of collections, and not named instances of
+            // variable fonts, which have names of their own outside the name
+            // table and which Android and OHOS do not list. A few are enough.
+            if identifier.face_index == 0 || identifier.named_instance_index != 0 || compared >= 50
+            {
+                return;
+            }
+            let table_names = face_names(&template);
+            assert!(
+                names.iter().any(|name| table_names.contains(name)),
+                "{:?} face {}: the name table gives {table_names:?}, fontconfig {names:?}",
+                identifier.path,
+                identifier.face_index,
+            );
+            compared += 1;
+        });
+    }
 }
