@@ -627,6 +627,10 @@ impl Window {
             .get()
             .expect("Discarding a BC from a window that has none");
         proxy.discard_browsing_context();
+        // The document never renders again: let go of the nodes it kept for its layout.
+        if let Some(document) = self.document.get() {
+            document.drop_paint_timing_removed_nodes();
+        }
 
         // Step 4 of https://html.spec.whatwg.org/multipage/#discard-a-document
         // Other steps performed when the `PipelineExit` message

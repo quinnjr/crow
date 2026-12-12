@@ -455,7 +455,7 @@ impl Node {
         let cleanup_node = |cx: &mut JSContext, node: &Node| {
             let document = node.owner_document_unrooted(cx.no_gc());
             document.cancel_animations_for_node(node);
-            document.clean_up_style_and_layout_data_for_node(node);
+            document.clean_up_style_and_layout_data_for_node(cx.no_gc(), node);
 
             // Step 11 & 14.1. Run the removing steps.
             // This needs to be in its own loop, because unbind_from_tree may
@@ -523,7 +523,7 @@ impl Node {
             let node_was_in_tree = node.is_in_a_document_tree() || node.is_in_a_shadow_tree();
 
             node.set_flag(RESET_FLAGS | NodeFlags::IS_IN_SHADOW_TREE, false);
-            document.clean_up_style_and_layout_data_for_node(&node);
+            document.clean_up_style_and_layout_data_for_node(cx.no_gc(), &node);
 
             // Unregister the `id` and `name` attributes for this node. Note that they
             // will be re-registered when added to the tree again.
@@ -550,7 +550,7 @@ impl Node {
                     // Moving can never change the shadow-including root of a node, so IS_CONNECTED
                     // will maintain the value that it had before the move.
                     node.set_flag(RESET_FLAGS, false);
-                    document.clean_up_style_and_layout_data_for_node(&node);
+                    document.clean_up_style_and_layout_data_for_node(cx.no_gc(), &node);
                 }
             }
         }
