@@ -3,9 +3,6 @@ name: macOS
 on:
   workflow_call:
     inputs:
-      arch:
-        required: true
-        type: string
       profile:
         required: false
         default: "checked-release"
@@ -22,20 +19,12 @@ on:
         required: false
         default: false
         type: boolean
-      force-github-hosted-runner:
-        required: false
-        type: boolean
-        default: false
       capi:
         required: false
         default: false
         type: boolean
   workflow_dispatch:
     inputs:
-      arch:
-        type: choice
-        default: "arm64"
-        options: ["x86_64", "arm64"]
       profile:
         required: false
         default: "checked-release"
@@ -49,10 +38,6 @@ on:
         required: false
         default: false
         type: boolean
-      force-github-hosted-runner:
-        required: false
-        type: boolean
-        default: false
       capi:
         required: false
         default: false
@@ -62,50 +47,21 @@ env:
   RUST_BACKTRACE: 1
   SHELL: /bin/bash
   CARGO_INCREMENTAL: 0
-  NAME: macos-${{ inputs.arch }}
-  RUNNER: ${{ inputs.arch == 'arm64' && 'macos-15' || 'macos-15-intel' }}
+  NAME: macos-arm64
 
 jobs:
-  # Runs the underlying job (“workload”) on a self-hosted runner if available,
-  # with the help of a `runner-select` job and a `runner-timeout` job.
-  runner-select:
-    runs-on: ubuntu-24.04
-    outputs:
-      unique-id: ${{ steps.select.outputs.unique-id }}
-      selected-runner-label: ${{ steps.select.outputs.selected-runner-label }}
-      runner-type-label: ${{ steps.select.outputs.runner-type-label }}
-      is-self-hosted: ${{ steps.select.outputs.is-self-hosted }}
-    steps:
-      - name: Runner select
-        id: select
-        uses: servo/ci-runners/actions/runner-select@b42c96524cdd72126255602c69c4ad649c750ebf
-        with:
-          GITHUB_TOKEN: ${{ github.token }}
-          github-hosted-runner-label: ${{ env.RUNNER }}
-          self-hosted-image-name: servo-macos13
-          # You can disable self-hosted runners globally by creating a repository variable named
-          # NO_SELF_HOSTED_RUNNERS with any non-empty value.
-          # <https://github.com/servo/servo/settings/variables/actions>
-          NO_SELF_HOSTED_RUNNERS: ${{ vars.NO_SELF_HOSTED_RUNNERS }}
-          # Any other boolean conditions that disable self-hosted runners go here.
-          force-github-hosted-runner: ${{ inputs.arch == 'arm64' || inputs.force-github-hosted-runner }}
-
   build:
-    needs:
-      - runner-select
-    name: Build [${{ needs.runner-select.outputs.unique-id }}]
-    runs-on: ${{ needs.runner-select.outputs.selected-runner-label }}
+    name: Build
+    runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
       - name: Fetch submodules
         shell: bash
         run: git submodule update --init --recursive --depth 1
 
-      - if: ${{ inputs.arch == 'arm64' }}
-        name: Run sccache-cache
+      - name: Run sccache-cache
         uses: mozilla-actions/sccache-action@v0.0.10
-      - if: ${{ inputs.arch == 'arm64' }}
-        name: Enable sccache
+      - name: Enable sccache
         run: |
           # Increment SCCACHE_GHA_VERSION to purge the cache (https://github.com/mozilla/sccache/blob/main/docs/GHA.md)
           echo "SCCACHE_GHA_VERSION=1" >> $GITHUB_ENV
@@ -113,9 +69,6 @@ jobs:
           echo "RUSTC_WRAPPER=sccache" >> $GITHUB_ENV
           echo "CCACHE=sccache" >> $GITHUB_ENV
 
-      # Always install crown, even on self-hosted runners, because it is tightly
-      # coupled to the rustc version, and we may have the wrong version if the
-      # commit we are building uses a different rustc version.
       - name: Install crown
         run: cargo install --path support/crown
 
@@ -123,8 +76,7 @@ jobs:
         with:
           nextest: ${{ inputs.unit-tests }}
 
-      - if: runner.environment != 'self-hosted'
-        name: Install shellcheck
+      - name: Install shellcheck
         run: brew install shellcheck
       - name: Build (${{ inputs.profile }})
         env:
@@ -169,7 +121,7 @@ jobs:
   build-libservo:
     if: ${{ inputs.build-libservo }}
     name: Build libservo / Check MSRV
-    runs-on: ${{ inputs.arch == 'arm64' && 'macos-15' || 'macos-15-intel' }}
+    runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
       - name: Fetch submodules
@@ -189,7 +141,7 @@ jobs:
   capi:
     if: ${{ inputs.capi }}
     name: Build and Test C API
-    runs-on: ${{ inputs.arch == 'arm64' && 'macos-15' || 'macos-15-intel' }}
+    runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
       - name: Fetch submodules
