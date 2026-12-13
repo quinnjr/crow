@@ -5289,7 +5289,7 @@ dependencies = [
  "skia-rs-text",
  "skrifa 0.50.0",
  "smallvec",
- "spacey-crow-js",
+ "spacey-satellite-js",
  "speexdsp-resampler",
  "string_cache",
  "strum",
@@ -5950,7 +5950,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "spacey-crow"
+name = "spacey-satellite"
 version = "0.2.0"
 dependencies = [
  "futures",
@@ -5963,11 +5963,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "spacey-crow-js"
+name = "spacey-satellite-js"
 version = "0.1.0"
 dependencies = [
  "mozjs",
- "spacey-crow",
+ "spacey-satellite",
 ]
 
 [[package]]

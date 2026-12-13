@@ -277,7 +277,7 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   one git worktree per branch, and pull requests against `develop`.
 - Worktrees now live in `.worktrees/` at the root of the main checkout, in
   place of a `servo-worktrees` directory next to it. Git ignores `.worktrees/`.
-- The `js` dependency is Spacey's `spacey-crow-js` crate in place of `mozjs`.
+- The `js` dependency is Spacey's `spacey-satellite-js` crate in place of `mozjs`.
   It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
   engine.
 - The build scripts build the `satellite` crate with the engine features that
@@ -323,6 +323,8 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 
 ### Removed
 
+- Support for Intel Macs (`x86_64-apple-darwin`). macOS CI runs on Apple
+  Silicon only, and nothing tests Intel builds any more.
 - The servo-media-gstreamer-render-android package. Nothing used it: the
   GStreamer backend isn't built on Android.
 - `./mach` and all Python build tooling: the `python/` directory, the `uv`
