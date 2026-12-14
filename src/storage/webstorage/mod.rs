@@ -8,11 +8,11 @@ use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread;
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 use keyring_core::CredentialStore;
 use log::{error, warn};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use satellite_macros::MallocSizeOf;
 
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
@@ -23,7 +23,7 @@ use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
 };
 use crate::profile_traits::path;
-use crate::storage::kv::{self, EncryptedStore, OpenKeyring, PendingClear};
+use crate::storage::kv::{self, EncryptedStore, OpenKeyring};
 use crate::storage_traits::webstorage_thread::{
     OriginDescriptor, WebStorageThreadMsg, WebStorageType,
 };
@@ -40,8 +40,11 @@ fn local_storage_namespace(origin: &ImmutableOrigin) -> String {
 }
 
 pub trait WebStorageThreadFactory {
+    /// With `temporary_storage`, local storage only lasts for the session, but
+    /// clearing sites still removes their data from `config_dir`.
     fn new(
         config_dir: Option<PathBuf>,
+        temporary_storage: bool,
         open_keyring: OpenKeyring,
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
@@ -52,6 +55,7 @@ impl WebStorageThreadFactory for GenericSender<WebStorageThreadMsg> {
     /// Create a storage thread
     fn new(
         config_dir: Option<PathBuf>,
+        temporary_storage: bool,
         open_keyring: OpenKeyring,
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
@@ -62,7 +66,10 @@ impl WebStorageThreadFactory for GenericSender<WebStorageThreadMsg> {
             .name("WebStorageManager".to_owned())
             .spawn(move || {
                 mem_profiler_chan.run_with_memory_reporting(
-                    || WebStorageManager::new(port, config_dir, open_keyring).start(),
+                    || {
+                        WebStorageManager::new(port, config_dir, temporary_storage, open_keyring)
+                            .start()
+                    },
                     reporter_name,
                     chan2,
                     WebStorageThreadMsg::CollectMemoryReport,
@@ -205,25 +212,57 @@ struct LocalStorage {
     store: Option<EncryptedStore>,
     /// Whether the list of origins in the store has been read.
     origins_read: bool,
+    /// Where the store is, if local storage is kept.
     #[ignore_malloc_size_of = "A path"]
     config_dir: Option<PathBuf>,
+    /// The profile whose stored data clearing sites removes. Unlike
+    /// `config_dir`, it is set with temporary storage too.
+    #[ignore_malloc_size_of = "A path"]
+    clear_dir: Option<PathBuf>,
     #[ignore_malloc_size_of = "Shared with the rest of the process"]
     keyring: Option<Arc<CredentialStore>>,
     /// When the requests to clear sites were last seen to change.
     #[ignore_malloc_size_of = "Plain data"]
     pending_clears_seen: Option<SystemTime>,
+    /// When the requests to clear sites were last read.
+    #[ignore_malloc_size_of = "Plain data"]
+    pending_clears_read: Option<Instant>,
+    /// Whether some requests could not be carried out, and are to be tried
+    /// again.
+    pending_clears_kept: bool,
+    /// The requests carried out, in case their files could not be removed.
+    #[ignore_malloc_size_of = "Paths"]
+    handled_clears: FxHashSet<PathBuf>,
 }
 
+/// How long a change to the requests to clear sites may leave the time the
+/// directory was changed as it was. Some file systems keep it in steps of up
+/// to two seconds.
+const PENDING_CLEARS_TICK: Duration = Duration::from_secs(2);
+
+/// How often to try again requests that could not be carried out.
+const PENDING_CLEARS_RETRY: Duration = Duration::from_secs(30);
+
 impl LocalStorage {
-    fn open(config_dir: Option<&Path>, open_keyring: OpenKeyring) -> Self {
+    /// `config_dir` is where to keep local storage, if anywhere, and
+    /// `clear_dir` the profile whose stored data clearing sites removes.
+    fn open(
+        config_dir: Option<&Path>,
+        clear_dir: Option<&Path>,
+        open_keyring: OpenKeyring,
+    ) -> Self {
         let mut local_storage = LocalStorage {
             origins: StorageOrigins::default(),
             data: FxHashMap::default(),
             store: None,
             origins_read: false,
             config_dir: config_dir.map(Path::to_path_buf),
+            clear_dir: clear_dir.map(Path::to_path_buf),
             keyring: None,
             pending_clears_seen: None,
+            pending_clears_read: None,
+            pending_clears_kept: false,
+            handled_clears: FxHashSet::default(),
         };
         let Some(config_dir) = config_dir else {
             return local_storage;
@@ -279,7 +318,17 @@ impl LocalStorage {
             return;
         };
         let changed_at = kv::pending_clears_changed_at(config_dir);
-        if changed_at != self.pending_clears_seen {
+        // A request added in the same step of the clock as the last change
+        // that was seen leaves the time as it was, so look until it is past.
+        let recent = changed_at.is_some_and(|changed_at| {
+            SystemTime::now()
+                .duration_since(changed_at)
+                .is_ok_and(|age| age < PENDING_CLEARS_TICK)
+        });
+        let retry = self.pending_clears_kept &&
+            self.pending_clears_read
+                .is_none_or(|read| read.elapsed() >= PENDING_CLEARS_RETRY);
+        if changed_at != self.pending_clears_seen || recent || retry {
             self.pending_clears_seen = changed_at;
             self.carry_out_pending_clears();
         }
@@ -290,19 +339,33 @@ impl LocalStorage {
         let Some(config_dir) = self.config_dir.clone() else {
             return;
         };
-        let requests = kv::pending_clears(self.keyring.as_ref(), &config_dir);
-        if requests.is_empty() {
+        let found = kv::read_pending_clears(self.keyring.as_ref(), &config_dir, |path| {
+            self.handled_clears.contains(path)
+        });
+        self.pending_clears_read = Some(Instant::now());
+        self.pending_clears_kept = found.kept;
+        if found.requests.is_empty() {
             return;
         }
-        for request in &requests {
+        for request in &found.requests {
             self.clear_data_for_sites(&request.sites);
         }
         let Some(store) = &self.store else {
             return;
         };
         match store.flush() {
-            Ok(()) => requests.into_iter().for_each(PendingClear::done),
-            Err(error) => warn!("Could not clear storage for sites: {error}"),
+            Ok(()) => {
+                for request in found.requests {
+                    // Never carry a request out twice: data written since
+                    // would go too.
+                    self.handled_clears.insert(request.path().to_path_buf());
+                    request.done();
+                }
+            },
+            Err(error) => {
+                warn!("Could not clear storage for sites: {error}");
+                self.pending_clears_kept = true;
+            },
         }
     }
 
@@ -377,14 +440,14 @@ impl LocalStorage {
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
             }
         }
-        let Some(config_dir) = &self.config_dir else {
+        let Some(clear_dir) = &self.clear_dir else {
             return;
         };
         // Without the list of origins on disk, it can't be known which to clear.
-        if !origins_read && let Err(error) = kv::queue_clear(config_dir, sites) {
+        if !origins_read && let Err(error) = kv::queue_clear(clear_dir, sites) {
             error!("Could not record that the storage of {sites:?} is to be cleared: {error:?}");
         }
-        legacy::clear_data_for_sites(config_dir, sites);
+        legacy::clear_data_for_sites(clear_dir, sites);
     }
 }
 
@@ -462,6 +525,8 @@ struct WebStorageManager {
     session_storage_origins: StorageOrigins,
     session_data: FxHashMap<WebViewId, FxHashMap<ImmutableOrigin, OriginEntry>>,
     config_dir: Option<PathBuf>,
+    /// Whether local storage is to last only for the session.
+    temporary_storage: bool,
     open_keyring: OpenKeyring,
     /// `None` until local storage is first used.
     local_storage: Option<LocalStorage>,
@@ -471,6 +536,7 @@ impl WebStorageManager {
     fn new(
         port: GenericReceiver<WebStorageThreadMsg>,
         config_dir: Option<PathBuf>,
+        temporary_storage: bool,
         open_keyring: OpenKeyring,
     ) -> WebStorageManager {
         WebStorageManager {
@@ -478,6 +544,7 @@ impl WebStorageManager {
             session_storage_origins: StorageOrigins::default(),
             session_data: FxHashMap::default(),
             config_dir,
+            temporary_storage,
             open_keyring,
             local_storage: None,
         }
@@ -569,7 +636,9 @@ impl WebStorageManager {
 
     fn local_storage(&mut self) -> &mut LocalStorage {
         let local_storage = self.local_storage.get_or_insert_with(|| {
-            LocalStorage::open(self.config_dir.as_deref(), self.open_keyring)
+            let config_dir = self.config_dir.as_deref();
+            let store_dir = config_dir.filter(|_| !self.temporary_storage);
+            LocalStorage::open(store_dir, config_dir, self.open_keyring)
         });
         // If reading the list of origins failed before, try again.
         local_storage.read_origins();

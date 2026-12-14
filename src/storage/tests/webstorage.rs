@@ -635,3 +635,62 @@ fn clearing_sites_ignores_damaged_old_origins() {
     let origin = ServoUrl::parse("https://other.example").unwrap().origin();
     assert_eq!(test.length(WebStorageType::Local, &origin), 0);
 }
+
+#[test]
+fn clearing_sites_in_a_temporary_session_clears_the_profile() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let origin = ServoUrl::parse("https://cleared.example").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "foo", "bar")
+        .unwrap();
+    let mut test = test.restart();
+    let tmp_dir = test.tmp_dir.take();
+
+    let (_private, public) = new_storage_threads_with_keyring(
+        profile_mem::Profiler::create(),
+        Some(config_dir),
+        true,
+        keyring,
+    );
+    let temporary = WebStorageTest {
+        tmp_dir: None,
+        threads: public,
+    };
+    temporary
+        .threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["cleared.example"]);
+    drop(temporary);
+
+    test.tmp_dir = tmp_dir;
+    let test = test.restart();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+}
+
+#[test]
+fn clearing_sites_from_another_process_in_the_same_clock_step_takes_effect() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let pending = config_dir.join("kv/pending");
+    let first = ServoUrl::parse("https://first.example").unwrap().origin();
+    let second = ServoUrl::parse("https://second.example").unwrap().origin();
+    for origin in [&first, &second] {
+        test.set_item(WebStorageType::Local, origin, "foo", "bar")
+            .unwrap();
+    }
+
+    assert!(
+        satellite::storage::kv::queue_clear(&config_dir, &["first.example".to_owned()]).unwrap()
+    );
+    assert_eq!(test.length(WebStorageType::Local, &first), 0);
+    let seen = std::fs::metadata(&pending).unwrap().modified().unwrap();
+
+    // The second request leaves the time the directory changed as it was.
+    assert!(
+        satellite::storage::kv::queue_clear(&config_dir, &["second.example".to_owned()]).unwrap()
+    );
+    std::fs::File::open(&pending)
+        .unwrap()
+        .set_modified(seen)
+        .unwrap();
+    assert_eq!(test.length(WebStorageType::Local, &second), 0);
+}

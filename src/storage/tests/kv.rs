@@ -369,3 +369,22 @@ fn moved_profile_keeps_its_storage() {
     assert_eq!(open(&keyring, &new).load("a").unwrap()["key"], "value");
     assert!(set_aside(&new).is_empty());
 }
+
+#[test]
+fn deleting_the_profile_key_removes_those_of_set_aside_stores() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    open(&keyring, dir.path()).set("a", "key", "value");
+    let old_account = account(dir.path());
+    // Damage the store, so that it is set aside and a new one made.
+    fs::write(dir.path().join("kv/store.redb"), b"not a database").unwrap();
+    drop(open(&keyring, dir.path()));
+    assert_eq!(set_aside(dir.path()).len(), 1);
+    let new_account = account(dir.path());
+    assert_ne!(old_account, new_account);
+
+    delete_key(&keyring, dir.path()).unwrap();
+    for account in [old_account, new_account] {
+        let entry = Entry::new_in_store(&keyring, SERVICE, &account).unwrap();
+        assert!(matches!(entry.get_secret(), Err(Error::NoEntry)));
+    }
+}

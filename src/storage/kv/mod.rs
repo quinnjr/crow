@@ -24,7 +24,10 @@
 //!
 //! The file still shows how many entries there are, their approximate sizes, and
 //! which belong to the same origin. Someone who can write to the profile can
-//! put back an older copy of the whole store.
+//! put back an older copy of the whole store. They can also replace
+//! `public.key` with a key of their own while another process has the store
+//! open, and so read which sites are cleared until the store is next opened,
+//! when `public.key` is written again from the credential store.
 
 mod store;
 
@@ -169,6 +172,11 @@ pub struct PendingClear {
 }
 
 impl PendingClear {
+    /// The file that holds the request.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
     /// Forget the request, once it has been carried out and flushed.
     pub fn done(self) {
         if let Err(error) = fs::remove_file(&self.path) {
@@ -220,25 +228,38 @@ pub fn pending_clears(
     keyring: Option<&Arc<CredentialStore>>,
     config_dir: &Path,
 ) -> Vec<PendingClear> {
+    read_pending_clears(keyring, config_dir, |_| false).requests
+}
+
+/// What [`read_pending_clears`] found.
+#[derive(Default)]
+pub struct PendingClears {
+    /// The requests that were read, oldest first.
+    pub requests: Vec<PendingClear>,
+    /// Whether there are requests that could not be read now, but may be later.
+    pub kept: bool,
+}
+
+/// Like [`pending_clears`], without the requests whose file `skip` names.
+pub fn read_pending_clears(
+    keyring: Option<&Arc<CredentialStore>>,
+    config_dir: &Path,
+    skip: impl Fn(&Path) -> bool,
+) -> PendingClears {
+    let mut found = PendingClears::default();
     let Some(keyring) = keyring else {
-        return Vec::new();
+        return found;
     };
     let directory = config_dir.join(DIRECTORY);
     let Ok(entries) = fs::read_dir(directory.join(PENDING_DIRECTORY)) else {
-        return Vec::new();
+        return found;
     };
-    let account = match key_account(&directory) {
-        Ok(account) => account,
-        Err(error) => {
-            warn!("Can't read requests to clear storage: {error:?}");
-            return Vec::new();
-        },
-    };
+    let mut account = None;
     let mut requests: Vec<_> = entries
         .filter_map(|entry| {
             let entry = entry.ok()?;
             // Skip what is not a whole request, such as one being written.
-            if entry.path().extension()? != "pq" {
+            if entry.path().extension()? != "pq" || skip(&entry.path()) {
                 return None;
             }
             let modified = entry
@@ -249,27 +270,35 @@ pub fn pending_clears(
         })
         .collect();
     requests.sort();
-    requests
-        .into_iter()
-        .filter_map(|(_, path)| {
-            let sites = fs::read(&path)
-                .map_err(JarCryptoError::from)
-                .and_then(|sealed| open_for(&KV_STORE, keyring, &account, &sealed))
-                .and_then(|request| Ok(serde_json::from_slice(&request)?));
-            match sites {
-                Ok(sites) => Some(PendingClear { path, sites }),
-                Err(error) if error.is_transient() => {
-                    warn!("Keeping a request to clear storage that can't be read now: {error:?}");
-                    None
-                },
+    for (_, path) in requests {
+        let account = match &account {
+            Some(account) => account,
+            None => match key_account(&directory) {
+                Ok(id) => account.insert(id),
                 Err(error) => {
-                    warn!("Dropping a request to clear storage that can't be read: {error:?}");
-                    let _ = fs::remove_file(&path);
-                    None
+                    warn!("Can't read requests to clear storage: {error:?}");
+                    found.kept = true;
+                    return found;
                 },
-            }
-        })
-        .collect()
+            },
+        };
+        let sites = fs::read(&path)
+            .map_err(JarCryptoError::from)
+            .and_then(|sealed| open_for(&KV_STORE, keyring, account, &sealed))
+            .and_then(|request| Ok(serde_json::from_slice(&request)?));
+        match sites {
+            Ok(sites) => found.requests.push(PendingClear { path, sites }),
+            Err(error) if error.is_transient() => {
+                warn!("Keeping a request to clear storage that can't be read now: {error:?}");
+                found.kept = true;
+            },
+            Err(error) => {
+                warn!("Dropping a request to clear storage that can't be read: {error:?}");
+                let _ = fs::remove_file(&path);
+            },
+        }
+    }
+    found
 }
 
 /// The account of the store's key in the credential store.
@@ -285,18 +314,40 @@ fn create_key_account(directory: &Path) -> Result<String, KvError> {
     Ok(id)
 }
 
-/// Remove the key of the profile's store from the credential store, for when
-/// the profile is deleted.
+/// Remove the keys of the profile's store from the credential store, for when
+/// the profile is deleted: that of the store, and those of the stores that were
+/// set aside because they could not be read.
 pub fn delete_key(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
-    match key_account(&config_dir.join(DIRECTORY)) {
-        Ok(account) => delete_key_for(&KV_STORE, keyring, &account),
-        // There is no store, so no key.
-        Err(KvError::Key(JarCryptoError::Io(error))) if error.kind() == io::ErrorKind::NotFound => {
-            Ok(())
-        },
-        Err(KvError::Key(error)) => Err(error),
-        Err(KvError::Database(_)) => Err(JarCryptoError::Format),
+    let entries = match fs::read_dir(config_dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+    };
+    let set_aside_prefix = format!("{DIRECTORY}.unreadable-");
+    let mut result = Ok(());
+    for entry in entries {
+        let name = entry?.file_name();
+        let name = name.to_string_lossy();
+        if name != DIRECTORY && !name.starts_with(&set_aside_prefix) {
+            continue;
+        }
+        let deleted = match key_account(&config_dir.join(&*name)) {
+            Ok(account) => delete_key_for(&KV_STORE, keyring, &account),
+            // A store without a key, so no key to delete.
+            Err(KvError::Key(JarCryptoError::Io(error)))
+                if error.kind() == io::ErrorKind::NotFound =>
+            {
+                Ok(())
+            },
+            Err(KvError::Key(error)) => Err(error),
+            Err(KvError::Database(_)) => Err(JarCryptoError::Format),
+        };
+        // Delete what can be, even after a failure.
+        if result.is_ok() {
+            result = deleted;
+        }
     }
+    result
 }
 
 fn create_data_key(

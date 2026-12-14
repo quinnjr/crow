@@ -258,7 +258,8 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   site's data also removes it from those files, and when the store can't be
   opened, from the store once it next can.
 - Storage in private browsing is never written to the profile, and with
-  `temporary_storage` set, `localStorage` is no longer kept in it.
+  `temporary_storage` set, `localStorage` is no longer kept in it, though
+  clearing a site's data still removes what it has stored there.
 - Reading `localStorage` no longer lists the origin among those with local
   storage; only writing does.
 - `cookie_jar_crypto::delete_key` also removes the key of the profile's
