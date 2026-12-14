@@ -319,7 +319,11 @@ fn compaction_only_when_much_is_unused() {
 #[test]
 fn queued_clear_without_a_store_is_nothing() {
     let dir = tempfile::tempdir().unwrap();
-    assert!(!kv::queue_clear(dir.path(), &["example.com".to_owned()]).unwrap());
+    assert!(
+        kv::queue_clear(dir.path(), &["example.com".to_owned()])
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
 }
 
@@ -327,7 +331,11 @@ fn queued_clear_without_a_store_is_nothing() {
 fn queued_clear_hides_the_sites() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     drop(open(&keyring, dir.path()));
-    assert!(kv::queue_clear(dir.path(), &["secret-site.example".to_owned()]).unwrap());
+    assert!(
+        kv::queue_clear(dir.path(), &["secret-site.example".to_owned()])
+            .unwrap()
+            .is_some()
+    );
     let pending = kv::pending_clears(Some(&keyring), dir.path());
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].sites, ["secret-site.example"]);
@@ -343,7 +351,11 @@ fn queued_clear_hides_the_sites() {
 fn queued_clear_is_kept_while_the_keyring_is_locked() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     drop(open(&keyring, dir.path()));
-    assert!(kv::queue_clear(dir.path(), &["example.com".to_owned()]).unwrap());
+    assert!(
+        kv::queue_clear(dir.path(), &["example.com".to_owned()])
+            .unwrap()
+            .is_some()
+    );
     // Not a request: what a request looks like while it is being written.
     fs::write(dir.path().join("kv/pending/.tmpAbCdEf"), b"partial").unwrap();
 
@@ -387,4 +399,32 @@ fn deleting_the_profile_key_removes_those_of_set_aside_stores() {
         let entry = Entry::new_in_store(&keyring, SERVICE, &account).unwrap();
         assert!(matches!(entry.get_secret(), Err(Error::NoEntry)));
     }
+}
+
+#[test]
+fn store_without_its_key_id_is_set_aside() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    open(&keyring, dir.path()).set("a", "key", "value");
+    fs::remove_file(dir.path().join("kv/key.id")).unwrap();
+
+    let store = open(&keyring, dir.path());
+    assert!(store.load("a").unwrap().is_empty());
+    drop(store);
+    assert_eq!(set_aside(dir.path()).len(), 1);
+}
+
+#[test]
+fn store_in_a_newer_format_is_kept() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    open(&keyring, dir.path()).set("a", "key", "value");
+    // The format version of both of redb's commit slots.
+    let path = dir.path().join("kv/store.redb");
+    let mut contents = fs::read(&path).unwrap();
+    contents[64] = 9;
+    contents[192] = 9;
+    fs::write(&path, &contents).unwrap();
+
+    assert!(kv::open(Some(&keyring), dir.path()).is_err());
+    assert!(set_aside(dir.path()).is_empty());
+    assert_eq!(fs::read(&path).unwrap(), contents);
 }

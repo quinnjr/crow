@@ -603,7 +603,9 @@ fn clearing_sites_from_another_process_takes_effect_at_once() {
 
     // What a process that can't open the store does when the site is cleared.
     assert!(
-        satellite::storage::kv::queue_clear(&config_dir, &["cleared.example".to_owned()]).unwrap()
+        satellite::storage::kv::queue_clear(&config_dir, &["cleared.example".to_owned()])
+            .unwrap()
+            .is_some()
     );
     assert_eq!(test.length(WebStorageType::Local, &origin), 0);
 
@@ -679,14 +681,18 @@ fn clearing_sites_from_another_process_in_the_same_clock_step_takes_effect() {
     }
 
     assert!(
-        satellite::storage::kv::queue_clear(&config_dir, &["first.example".to_owned()]).unwrap()
+        satellite::storage::kv::queue_clear(&config_dir, &["first.example".to_owned()])
+            .unwrap()
+            .is_some()
     );
     assert_eq!(test.length(WebStorageType::Local, &first), 0);
     let seen = std::fs::metadata(&pending).unwrap().modified().unwrap();
 
     // The second request leaves the time the directory changed as it was.
     assert!(
-        satellite::storage::kv::queue_clear(&config_dir, &["second.example".to_owned()]).unwrap()
+        satellite::storage::kv::queue_clear(&config_dir, &["second.example".to_owned()])
+            .unwrap()
+            .is_some()
     );
     std::fs::File::open(&pending)
         .unwrap()

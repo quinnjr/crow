@@ -24,6 +24,7 @@ fn new_storage_thread_group(
     temporary_storage: bool,
     open_keyring: OpenKeyring,
     label: &str,
+    private: bool,
 ) -> StorageThreads {
     let client_storage: ClientStorageThreadHandle =
         ClientStorageThreadFactory::new(config_dir.clone(), temporary_storage);
@@ -31,8 +32,10 @@ fn new_storage_thread_group(
         mem_profiler_chan.clone(),
         format!("indexedDB-reporter-{label}"),
     );
+    // Local storage in private browsing must not be left in the profile.
+    let web_storage_dir = if private { None } else { config_dir.clone() };
     let web_storage: GenericSender<WebStorageThreadMsg> = WebStorageThreadFactory::new(
-        config_dir.clone(),
+        web_storage_dir,
         temporary_storage,
         open_keyring,
         mem_profiler_chan,
@@ -74,11 +77,11 @@ pub fn new_storage_threads_with_keyring(
 ) -> (StorageThreads, StorageThreads) {
     let private_storage_threads = new_storage_thread_group(
         mem_profiler_chan.clone(),
-        // Private browsing must not leave anything in the profile.
-        None,
+        config_dir.clone(),
         temporary_storage,
         open_keyring,
         "private",
+        true,
     );
     let public_storage_threads = new_storage_thread_group(
         mem_profiler_chan,
@@ -86,6 +89,7 @@ pub fn new_storage_threads_with_keyring(
         temporary_storage,
         open_keyring,
         "public",
+        false,
     );
 
     (private_storage_threads, public_storage_threads)

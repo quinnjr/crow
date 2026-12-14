@@ -47,6 +47,8 @@ use crate::net::cookie_jar_crypto::{
 };
 
 const DIRECTORY: &str = "kv";
+/// How redb begins the error for a file in a format newer than it knows.
+const NEWER_FORMAT: &str = "Expected file format version";
 const KEY_FILE: &str = "key.pq";
 /// The account of the store's key in the credential store: a random id, so the
 /// profile keeps its key when it is moved.
@@ -99,7 +101,11 @@ impl KvError {
     fn is_permanent(&self) -> bool {
         match self {
             KvError::Key(error) => !error.is_transient(),
-            KvError::Database(redb::Error::Corrupted(_) | redb::Error::UpgradeRequired(_)) => true,
+            // A format that another version of redb reads.
+            KvError::Database(redb::Error::UpgradeRequired(_)) => false,
+            KvError::Database(redb::Error::Corrupted(message)) => {
+                !message.starts_with(NEWER_FORMAT)
+            },
             // How redb reports a file that is not a database, or is cut short.
             KvError::Database(redb::Error::Io(error)) => matches!(
                 error.kind(),
@@ -138,7 +144,18 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
 
     let key_path = directory.join(KEY_FILE);
     let key = match fs::read(&key_path) {
-        Ok(sealed) => open_for(&KV_STORE, keyring, &key_account(&directory)?, &sealed)?,
+        Ok(sealed) => {
+            let account = match key_account(&directory) {
+                // The key can't be found without its id.
+                Err(KvError::Key(JarCryptoError::Io(error)))
+                    if error.kind() == io::ErrorKind::NotFound =>
+                {
+                    return Err(JarCryptoError::MissingKey.into());
+                },
+                account => account?,
+            };
+            open_for(&KV_STORE, keyring, &account, &sealed)?
+        },
         Err(error)
             if error.kind() == io::ErrorKind::NotFound && EncryptedStore::is_unused(&database)? =>
         {
@@ -190,8 +207,9 @@ impl PendingClear {
 /// to the store's public key, so only the store's owner can read which sites
 /// they were.
 ///
-/// Returns `false` if there is no store, so nothing to clear.
-pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<bool, KvError> {
+/// Returns the request's file, or `None` if there is no store, so nothing to
+/// clear.
+pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<Option<PathBuf>, KvError> {
     let directory = config_dir.join(DIRECTORY);
     let public_key = match fs::read(directory.join(PUBLIC_KEY_FILE)) {
         Ok(public_key) if public_key.len() == PUBLIC_KEY_LEN => public_key,
@@ -200,7 +218,7 @@ pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<bool, KvError>
         Err(error)
             if error.kind() == io::ErrorKind::NotFound && !directory.join(STORE_FILE).exists() =>
         {
-            return Ok(false);
+            return Ok(None);
         },
         Err(error) => return Err(error.into()),
     };
@@ -208,9 +226,9 @@ pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<bool, KvError>
     let sealed = seal_to_public_key(&KV_STORE, &public_key, &request)?;
     let pending = directory.join(PENDING_DIRECTORY);
     create_private_dir(&pending)?;
-    let name = format!("{}.pq", uuid::Uuid::new_v4());
-    write_private(&pending.join(name), &sealed)?;
-    Ok(true)
+    let path = pending.join(format!("{}.pq", uuid::Uuid::new_v4()));
+    write_private(&path, &sealed)?;
+    Ok(Some(path))
 }
 
 /// When a request to clear sites was last added or removed, if there are any.

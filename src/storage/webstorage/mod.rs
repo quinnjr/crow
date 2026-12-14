@@ -23,7 +23,7 @@ use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
 };
 use crate::profile_traits::path;
-use crate::storage::kv::{self, EncryptedStore, OpenKeyring};
+use crate::storage::kv::{self, EncryptedStore, OpenKeyring, PendingClear};
 use crate::storage_traits::webstorage_thread::{
     OriginDescriptor, WebStorageThreadMsg, WebStorageType,
 };
@@ -233,6 +233,29 @@ struct LocalStorage {
     /// The requests carried out, in case their files could not be removed.
     #[ignore_malloc_size_of = "Paths"]
     handled_clears: FxHashSet<PathBuf>,
+    /// Requests carried out whose files are to be removed once the store has
+    /// them on disk.
+    #[ignore_malloc_size_of = "Paths"]
+    unflushed_clears: Vec<PendingClear>,
+    /// Requests to clear sites that this process queued for its own store,
+    /// because it could not read which origins the store has.
+    #[ignore_malloc_size_of = "Paths and origins"]
+    own_clears: Vec<OwnClear>,
+}
+
+/// A request to clear sites that this process queued for its own store.
+struct OwnClear {
+    path: PathBuf,
+    sites: Vec<String>,
+    /// The origins of those sites already cleared, since when data written to
+    /// them must not be cleared by the request.
+    cleared: FxHashSet<ImmutableOrigin>,
+}
+
+/// The site of an origin, as clearing sites names it.
+fn site_of(origin: &ImmutableOrigin) -> Option<String> {
+    let url = ServoUrl::parse(&origin.ascii_serialization()).ok()?;
+    Some(registered_domain_name(&url)?.to_string())
 }
 
 /// How long a change to the requests to clear sites may leave the time the
@@ -263,6 +286,8 @@ impl LocalStorage {
             pending_clears_read: None,
             pending_clears_kept: false,
             handled_clears: FxHashSet::default(),
+            unflushed_clears: Vec::new(),
+            own_clears: Vec::new(),
         };
         let Some(config_dir) = config_dir else {
             return local_storage;
@@ -344,24 +369,28 @@ impl LocalStorage {
         });
         self.pending_clears_read = Some(Instant::now());
         self.pending_clears_kept = found.kept;
-        if found.requests.is_empty() {
-            return;
+        for request in found.requests {
+            // The origins this process cleared itself since it queued the
+            // request may have new data.
+            let cleared = self
+                .own_clears
+                .iter()
+                .position(|own| own.path == request.path())
+                .map(|index| self.own_clears.remove(index).cleared)
+                .unwrap_or_default();
+            self.clear_sites(&request.sites, &cleared);
+            // Never carry a request out twice: data written since would go too.
+            self.handled_clears.insert(request.path().to_path_buf());
+            self.unflushed_clears.push(request);
         }
-        for request in &found.requests {
-            self.clear_data_for_sites(&request.sites);
+        if self.unflushed_clears.is_empty() {
+            return;
         }
         let Some(store) = &self.store else {
             return;
         };
         match store.flush() {
-            Ok(()) => {
-                for request in found.requests {
-                    // Never carry a request out twice: data written since
-                    // would go too.
-                    self.handled_clears.insert(request.path().to_path_buf());
-                    request.done();
-                }
-            },
+            Ok(()) => self.unflushed_clears.drain(..).for_each(PendingClear::done),
             Err(error) => {
                 warn!("Could not clear storage for sites: {error}");
                 self.pending_clears_kept = true;
@@ -369,10 +398,27 @@ impl LocalStorage {
         }
     }
 
+    /// Clear `origin` for the requests this process queued for its own store,
+    /// before it is first used after them.
+    fn carry_out_own_clears(&mut self, origin: &ImmutableOrigin) {
+        if self.own_clears.is_empty() {
+            return;
+        }
+        let (Some(store), Some(site)) = (&self.store, site_of(origin)) else {
+            return;
+        };
+        for request in &mut self.own_clears {
+            if request.sites.contains(&site) && request.cleared.insert(origin.clone()) {
+                store.clear(&local_storage_namespace(origin));
+            }
+        }
+    }
+
     /// The entries of `origin`, read from the store on first use, or `None` if
     /// they can't be read now. They are read again when next used.
     fn entry(&mut self, origin: &ImmutableOrigin) -> Option<&mut OriginEntry> {
         if !self.data.contains_key(origin) {
+            self.carry_out_own_clears(origin);
             let entries = match &self.store {
                 Some(store) => match store.load(&local_storage_namespace(origin)) {
                     Ok(entries) => entries,
@@ -432,20 +478,44 @@ impl LocalStorage {
     }
 
     fn clear_data_for_sites(&mut self, sites: &[String]) {
+        self.clear_sites(sites, &FxHashSet::default());
+    }
+
+    /// Clear the data of `sites`, except that of the origins in `keep`.
+    fn clear_sites(&mut self, sites: &[String], keep: &FxHashSet<ImmutableOrigin>) {
         let origins_read = self.read_origins();
+        let mut cleared = FxHashSet::default();
         for origin in self.origins.take_origins_for_sites(sites) {
-            self.data.remove(&origin);
+            if keep.contains(&origin) {
+                self.origins.ensure_origin_descriptor(&origin);
+                continue;
+            }
             if let Some(store) = &self.store {
                 store.clear(&local_storage_namespace(&origin));
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
             }
+            cleared.insert(origin);
         }
+        // Also forget origins that were only read.
+        self.data.retain(|origin, _| {
+            keep.contains(origin) || !site_of(origin).is_some_and(|site| sites.contains(&site))
+        });
         let Some(clear_dir) = &self.clear_dir else {
             return;
         };
         // Without the list of origins on disk, it can't be known which to clear.
-        if !origins_read && let Err(error) = kv::queue_clear(clear_dir, sites) {
-            error!("Could not record that the storage of {sites:?} is to be cleared: {error:?}");
+        if !origins_read {
+            match kv::queue_clear(clear_dir, sites) {
+                Ok(Some(path)) if self.store.is_some() => self.own_clears.push(OwnClear {
+                    path,
+                    sites: sites.to_vec(),
+                    cleared,
+                }),
+                Ok(_) => {},
+                Err(error) => error!(
+                    "Could not record that the storage of {sites:?} is to be cleared: {error:?}"
+                ),
+            }
         }
         legacy::clear_data_for_sites(clear_dir, sites);
     }
