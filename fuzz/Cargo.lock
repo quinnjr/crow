@@ -4686,7 +4686,7 @@ dependencies = [
  "libc",
  "log",
  "num-traits",
- "spacey-crow",
+ "spacey-satellite",
 ]
 
 [[package]]
@@ -5265,7 +5265,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "spacey-crow"
+name = "spacey-satellite"
 version = "0.2.0"
 dependencies = [
  "futures",

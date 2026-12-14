@@ -1422,6 +1422,8 @@ where
 }
 
 /// Wrappers for JSAPI/glue methods that accept lifetimed [crate::rust::Handle] and [crate::rust::MutableHandle] arguments and [crate::context::JSContext]
+// These keep the argument order of the engine function they wrap.
+#[cfg_attr(crown, allow(crown::jscontext_first_arg))]
 pub mod wrappers2 {
     macro_rules! wrap {
         // The invocation of @inner has the following form:

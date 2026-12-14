@@ -95,7 +95,7 @@ the bindings are ported to Spacey. The detailed list is stage D part 2 in
 Spacey's `TODO.md`:
 
 - [ ] `src/script_bindings` vocabulary modules (`root`, `reflector`, `trace`,
-      `JSContext`) rewritten over `spacey_crow::bindings`.
+      `JSContext`) rewritten over `spacey_satellite::bindings`.
 - [ ] `codegen/codegen.py` emitting bindings against Spacey for every kind of
       interface.
 - [ ] The remaining `js::` users in `src/script_bindings` ported or removed.

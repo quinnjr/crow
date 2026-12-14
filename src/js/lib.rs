@@ -63,8 +63,8 @@ pub use crate::sys::{glue, jsid, jsval};
 
 /// The Spacey engine and its Satellite integration layer.
 pub mod spacey {
-    pub use spacey_crow as engine;
-    pub use spacey_crow::bindings::*;
+    pub use spacey_satellite as engine;
+    pub use spacey_satellite::bindings::*;
 
     /// The name Satellite reports for this engine in logs and diagnostics.
     pub const ENGINE_NAME: &str = "Spacey";
