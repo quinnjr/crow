@@ -327,6 +327,9 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - Windows CI, and the build instructions for Android and OpenHarmony. The
   scripts don't set up cross-compilation.
 - The `try` workflows, the coverage job, and the book export workflow.
+- Test setup for running unit tests on Android and OpenHarmony devices: the
+  OpenHarmony test group and test filter in `.config/nextest.toml`, and the
+  Android and OpenHarmony skip of the Stylo `properties_list_json` test.
 - The mach commands `update-wpt`, `update-webgl`, `update-webgpu`,
   `update-hsts-preload`, `update-pub-domains`, `clean-nightlies`,
   `clean-cargo-cache`, `coverage-report`, `rustc`, `cargo-fix`, `fetch`, and
