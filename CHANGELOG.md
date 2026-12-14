@@ -265,9 +265,10 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   one git worktree per branch, and pull requests against `develop`.
 - Worktrees now live in `.worktrees/` at the root of the main checkout, in
   place of a `servo-worktrees` directory next to it. Git ignores `.worktrees/`.
-- The `js` dependency is Spacey's `spacey-satellite-js` crate in place of `mozjs`.
-  It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
-  engine.
+- The `js` dependency is the in-tree `satellite-js` crate (`src/js`) in place
+  of `mozjs`. It keeps the types, rooting, and value tagging that the DOM
+  bindings use, and re-exports the Spacey engine. Every function that called
+  into SpiderMonkey is a `todo!()`, so loading any page panics.
 - The build scripts build the `satellite` crate with the engine features that
   servoshell used to enable (`background_hang_monitor`, `bluetooth`,
   `default_web_features`, `gamepad`, `testbinding`, and `media-gstreamer`).
@@ -311,6 +312,8 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 
 ### Removed
 
+- SpiderMonkey (`mozjs`), and the `debugmozjs`, `jitspew`, `js_jit`, and
+  `profilemozjs` features of the `satellite` crate that configured it.
 - Support for Intel Macs (`x86_64-apple-darwin`). macOS CI runs on Apple
   Silicon only, and nothing tests Intel builds any more.
 - The servo-media-gstreamer-render-android package. Nothing used it: the
