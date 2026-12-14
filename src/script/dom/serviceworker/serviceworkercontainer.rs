@@ -337,9 +337,9 @@ impl ServiceWorkerContainer {
 /// checked on every use, like cookies are: a document that got a registration before the
 /// preference was set can't message or unregister its worker through the service worker
 /// API, and gets no messages from it that way. As with cookies, a `MessagePort` the two
-/// exchanged before is not closed. This only closes the service worker API: storage that
-/// is not partitioned, such as IndexedDB and `BroadcastChannel`, still connects the
-/// document to its site's service worker.
+/// exchanged before is not closed. This only closes the service worker API: storage and
+/// messaging that are not partitioned, such as IndexedDB, the Cache API and
+/// `BroadcastChannel`, still connect the document to its site's service worker.
 pub(crate) fn blocks_third_party_service_workers(global: &GlobalScope) -> bool {
     global
         .downcast::<Window>()

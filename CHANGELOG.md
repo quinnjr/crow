@@ -149,9 +149,9 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   trackers embedded across many sites, such as ad pixels and social media
   buttons, from using their cookies to follow you from one site to the next.
   It covers cookies and the service worker API only: third-party frames still
-  share an unpartitioned HTTP cache, `localStorage`, IndexedDB, HTTP
-  authentication and `BroadcastChannel`, so a page or service worker of the
-  tracker's own site can still pass its cookies to them through those.
+  share an unpartitioned HTTP cache, `localStorage`, IndexedDB, the Cache API,
+  HTTP authentication and `BroadcastChannel`, so a page or service worker of
+  the tracker's own site can still pass its cookies to them through those.
 - A spike of WebExtensions support for content blockers, in the new
   `satellite-extensions` crate. It parses Manifest V3 manifests and
   `declarativeNetRequest` rulesets, and it accepts the `webRequestBlocking`

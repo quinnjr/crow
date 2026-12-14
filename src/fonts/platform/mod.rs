@@ -5,20 +5,23 @@
 #[cfg(all(
     any(target_os = "linux", target_os = "macos", target_os = "freebsd"),
     not(target_os = "android"),
-    not(target_env = "ohos")
+    not(target_env = "ohos"),
+    not(ohos_mock)
 ))]
 use unicode_script::Script;
 
 #[cfg(all(
     any(target_os = "linux", target_os = "macos", target_os = "freebsd"),
     not(target_os = "android"),
-    not(target_env = "ohos")
+    not(target_env = "ohos"),
+    not(ohos_mock)
 ))]
 use crate::base::text::{UnicodeBlock, UnicodeBlockMethod};
 #[cfg(all(
     any(target_os = "linux", target_os = "macos", target_os = "freebsd"),
     not(target_os = "android"),
-    not(target_env = "ohos")
+    not(target_env = "ohos"),
+    not(ohos_mock)
 ))]
 use crate::fonts::FallbackFontSelectionOptions;
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
@@ -46,7 +49,8 @@ mod windows {
 #[cfg(all(
     any(target_os = "linux", target_os = "macos", target_os = "freebsd"),
     not(target_os = "android"),
-    not(target_env = "ohos")
+    not(target_env = "ohos"),
+    not(ohos_mock)
 ))]
 pub(crate) fn add_noto_fallback_families(
     options: FallbackFontSelectionOptions,

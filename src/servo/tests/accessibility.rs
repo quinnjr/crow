@@ -1884,8 +1884,8 @@ fn test_accessibility_focus_action() {
 
     let link = find_first_matching_node(root, |node| node.role() == Role::Link)
         .expect("Should be exactly one Link");
-    assert_eq!(link.is_focused(), false);
-    assert_eq!(link.is_focusable(&accesskit_consumer::common_filter), true);
+    assert!(!link.is_focused());
+    assert!(link.is_focusable(&accesskit_consumer::common_filter));
 
     let (target_node, target_tree) = link.locate();
     let request = ActionRequest {
@@ -1901,15 +1901,12 @@ fn test_accessibility_focus_action() {
     let root = assert_tree_structure_and_get_root_web_area(&tree);
     let link = find_first_matching_node(root, |node| node.role() == Role::Link)
         .expect("Should be at least one Link");
-    assert_eq!(link.is_focused(), true);
+    assert!(link.is_focused());
 
     let heading = find_first_matching_node(root, |node| node.role() == Role::Heading)
         .expect("Should be one Heading");
-    assert_eq!(heading.is_focused(), false);
-    assert_eq!(
-        heading.is_focusable(&accesskit_consumer::common_filter),
-        false
-    );
+    assert!(!heading.is_focused());
+    assert!(!heading.is_focusable(&accesskit_consumer::common_filter));
 
     let (target_node, target_tree) = heading.locate();
     let action = Action::Focus;
@@ -1927,16 +1924,13 @@ fn test_accessibility_focus_action() {
     let heading = find_first_matching_node(root, |node| node.role() == Role::Heading)
         .expect("Should be one Heading");
 
-    assert_eq!(heading.is_focused(), false);
-    assert_eq!(
-        heading.is_focusable(&accesskit_consumer::common_filter),
-        false
-    );
+    assert!(!heading.is_focused());
+    assert!(!heading.is_focusable(&accesskit_consumer::common_filter));
 
     // Link should still be focused after attempting to focus the heading.
     let link = find_first_matching_node(root, |node| node.role() == Role::Link)
         .expect("Should be exactly one Link");
-    assert_eq!(link.is_focused(), true);
+    assert!(link.is_focused());
 }
 
 #[test]

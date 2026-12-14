@@ -447,9 +447,10 @@ fn test_cursor_unchanged_input_color() {
 #[test]
 fn test_cursor_vertical_writing_modes() {
     let servo_test = ServoTest::new_with_builder(|builder| {
-        let mut preferences = Preferences::default();
-        preferences.layout_css_writing_mode_enabled = true;
-        builder.preferences(preferences)
+        builder.preferences(Preferences {
+            layout_css_writing_mode_enabled: true,
+            ..Default::default()
+        })
     });
 
     let delegate = Rc::new(WebViewDelegateImpl::default());

@@ -200,7 +200,7 @@ fn test_parse_hostsfile_with_end_of_line_whitespace() {
 fn test_backpressure_end_to_end() {
     let frames: Vec<Bytes> = vec!["foo", "bar", "baz", "qux"]
         .into_iter()
-        .map(|s| Bytes::from(s))
+        .map(Bytes::from)
         .collect();
     let (_server, url) =
         make_server(move |_, res| *res.body_mut() = make_frame_body(frames.clone()));

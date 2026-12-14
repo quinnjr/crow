@@ -1682,12 +1682,7 @@ fn test_fetch_compressed_response_update_count() {
         update_count: 0,
     };
     let response_update_count = spawn_blocking_task(async move {
-        methods::fetch(
-            request,
-            &mut target,
-            &mut new_fetch_context(None, None, None),
-        )
-        .await;
+        methods::fetch(request, &mut target, &new_fetch_context(None, None, None)).await;
         receiver.await.unwrap()
     });
 
@@ -2409,13 +2404,13 @@ fn test_first_party_cookies_are_unaffected_by_third_party_blocking() {
 fn test_backpressure() {
     let frames = vec!["foo", "bar", "baz", "qux"]
         .into_iter()
-        .map(|s| Bytes::from(s))
+        .map(Bytes::from)
         .collect_vec();
     let (_server, url) =
         make_server(move |_, res| *res.body_mut() = make_frame_body(frames.clone()));
     let initial_bytes = 3 * 3;
     let (backpressure_sender, backpressure_receiver) = watch::channel::<u64>(initial_bytes);
-    let mut context = new_fetch_context(None, None, Some(backpressure_receiver));
+    let context = new_fetch_context(None, None, Some(backpressure_receiver));
 
     let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
         .method(Method::GET)
@@ -2477,7 +2472,7 @@ fn test_backpressure() {
     };
 
     spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &mut context).await;
+        methods::fetch(request, &mut target, &context).await;
     });
 }
 
@@ -2485,14 +2480,14 @@ fn test_backpressure() {
 fn test_cancellation_amid_backpressure() {
     let frames = vec!["1 sheep", "2 sheep", "3 sheep", "zzzzzZZZZ"]
         .into_iter()
-        .map(|s| Bytes::from(s))
+        .map(Bytes::from)
         .collect_vec();
     const EXPECTED_BYTES: usize = 7 * 3;
     let (_server, url) =
         make_server(move |_, res| *res.body_mut() = make_frame_body(frames.clone()));
     let (_backpressure_sender, backpressure_receiver) =
         watch::channel::<u64>(EXPECTED_BYTES as u64);
-    let mut context = new_fetch_context(None, None, Some(backpressure_receiver));
+    let context = new_fetch_context(None, None, Some(backpressure_receiver));
 
     let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
         .method(Method::GET)
@@ -2545,7 +2540,7 @@ fn test_cancellation_amid_backpressure() {
     };
 
     spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &mut context).await;
+        methods::fetch(request, &mut target, &context).await;
     });
 }
 
@@ -2564,7 +2559,7 @@ fn test_backpressure_following_redirect() {
             let location_value = HeaderValue::from_str(&destination_url).unwrap();
             let redirect_frames = vec!["This padding shouldn't ", " get stuck"]
                 .into_iter()
-                .map(|s| Bytes::from(s))
+                .map(Bytes::from)
                 .collect();
 
             *response.status_mut() = StatusCode::MOVED_PERMANENTLY;
@@ -2582,7 +2577,7 @@ fn test_backpressure_following_redirect() {
 
     let (backpressure_sender, backpressure_receiver) =
         watch::channel::<u64>(FIRST_HALF.len() as u64);
-    let mut context = new_fetch_context(None, None, Some(backpressure_receiver));
+    let context = new_fetch_context(None, None, Some(backpressure_receiver));
 
     let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
         .method(Method::GET)
@@ -2646,6 +2641,6 @@ fn test_backpressure_following_redirect() {
     };
 
     spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &mut context).await;
+        methods::fetch(request, &mut target, &context).await;
     });
 }
