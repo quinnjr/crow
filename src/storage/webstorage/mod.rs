@@ -11,7 +11,7 @@ use std::thread;
 
 use keyring_core::CredentialStore;
 use log::{error, warn};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use satellite_macros::MallocSizeOf;
 
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
@@ -195,11 +195,17 @@ impl OriginEntry {
 struct LocalStorage {
     origins: StorageOrigins,
     data: FxHashMap<ImmutableOrigin, OriginEntry>,
+    /// Origins whose entries could not be read from the store. They are read
+    /// again when next used.
+    unread_origins: FxHashSet<ImmutableOrigin>,
     #[ignore_malloc_size_of = "Its size is bounded, and it has no useful heap data"]
     store: Option<EncryptedStore>,
-    /// Where the store is, if it should be but could not be opened.
+    /// Whether the list of origins in the store has been read.
+    origins_read: bool,
     #[ignore_malloc_size_of = "A path"]
-    unavailable_store: Option<PathBuf>,
+    config_dir: Option<PathBuf>,
+    #[ignore_malloc_size_of = "Shared with the rest of the process"]
+    keyring: Option<Arc<CredentialStore>>,
 }
 
 impl LocalStorage {
@@ -207,36 +213,60 @@ impl LocalStorage {
         let mut local_storage = LocalStorage {
             origins: StorageOrigins::default(),
             data: FxHashMap::default(),
+            unread_origins: FxHashSet::default(),
             store: None,
-            unavailable_store: None,
+            origins_read: false,
+            config_dir: config_dir.map(Path::to_path_buf),
+            keyring: None,
         };
         let Some(config_dir) = config_dir else {
             return local_storage;
         };
-        let keyring = open_keyring();
-        match kv::open(keyring.as_ref(), config_dir) {
+        local_storage.keyring = open_keyring();
+        match kv::open(local_storage.keyring.as_ref(), config_dir) {
             Ok(store) => {
-                local_storage.origins = StorageOrigins::from_names(
-                    load_or_empty(&store, ORIGINS_NAMESPACE).into_keys(),
-                );
                 local_storage.store = Some(store);
-                local_storage.carry_out_pending_clears(keyring.as_ref(), config_dir);
+                local_storage.read_origins();
             },
-            Err(error) => {
-                warn!("Local storage will only last for this session: {error:?}");
-                local_storage.unavailable_store = Some(config_dir.to_path_buf());
-            },
+            Err(error) => warn!("Local storage will only last for this session: {error:?}"),
         }
         local_storage
     }
 
+    /// Read the list of origins from the store, if it has not been read yet,
+    /// and then carry out the requests to clear sites that were made while it
+    /// could not be. Returns whether the list is read.
+    fn read_origins(&mut self) -> bool {
+        if self.origins_read {
+            return true;
+        }
+        let Some(store) = &self.store else {
+            return false;
+        };
+        let names = match store.load(ORIGINS_NAMESPACE) {
+            Ok(names) => names,
+            Err(error) => {
+                warn!("Could not read which origins have local storage: {error}");
+                return false;
+            },
+        };
+        for name in names.into_keys() {
+            self.origins
+                .origin_descriptors
+                .entry(name.clone())
+                .or_insert_with(|| OriginDescriptor::new(name));
+        }
+        self.origins_read = true;
+        self.carry_out_pending_clears();
+        true
+    }
+
     /// Clear the sites that were to be cleared while the store was unavailable.
-    fn carry_out_pending_clears(
-        &mut self,
-        keyring: Option<&Arc<CredentialStore>>,
-        config_dir: &Path,
-    ) {
-        let requests = kv::pending_clears(keyring, config_dir);
+    fn carry_out_pending_clears(&mut self) {
+        let Some(config_dir) = self.config_dir.clone() else {
+            return;
+        };
+        let requests = kv::pending_clears(self.keyring.as_ref(), &config_dir);
         if requests.is_empty() {
             return;
         }
@@ -252,15 +282,32 @@ impl LocalStorage {
         }
     }
 
-    /// The entries of `origin`, loaded from the store on first use.
+    /// The entries of `origin`, read from the store on first use.
     fn entry(&mut self, origin: &ImmutableOrigin) -> &mut OriginEntry {
-        self.data.entry(origin.clone()).or_insert_with(|| {
-            self.store
-                .as_ref()
-                .map(|store| load_or_empty(store, &local_storage_namespace(origin)))
-                .unwrap_or_default()
-                .into()
-        })
+        if !self.data.contains_key(origin) || self.unread_origins.contains(origin) {
+            let read = match &self.store {
+                Some(store) => store
+                    .load(&local_storage_namespace(origin))
+                    .inspect_err(|error| warn!("Could not read local storage: {error}"))
+                    .ok(),
+                None => Some(BTreeMap::new()),
+            };
+            match read {
+                // What was read includes the changes made since, which went
+                // to the store too.
+                Some(entries) => {
+                    self.unread_origins.remove(origin);
+                    self.data.insert(origin.clone(), entries.into());
+                },
+                None => {
+                    self.unread_origins.insert(origin.clone());
+                    self.data.entry(origin.clone()).or_default();
+                },
+            }
+        }
+        self.data
+            .get_mut(origin)
+            .expect("the entry of the origin was added above")
     }
 
     fn set(&mut self, origin: &ImmutableOrigin, key: String, value: String) -> Option<String> {
@@ -269,7 +316,7 @@ impl LocalStorage {
         {
             store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
         }
-        // Load the origin first, so that this returns the value from before.
+        // Read the origin first, so that this returns the value from before.
         self.entry(origin);
         if let Some(store) = &self.store {
             store.set(&local_storage_namespace(origin), &key, &value);
@@ -279,9 +326,8 @@ impl LocalStorage {
 
     fn remove(&mut self, origin: &ImmutableOrigin, key: &str) -> Option<String> {
         let old_value = self.entry(origin).remove(key);
-        if old_value.is_some() &&
-            let Some(store) = &self.store
-        {
+        // Even if it was not read, it may be on disk.
+        if let Some(store) = &self.store {
             store.remove(&local_storage_namespace(origin), key);
         }
         old_value
@@ -300,26 +346,93 @@ impl LocalStorage {
     }
 
     fn clear_data_for_sites(&mut self, sites: &[String]) {
+        let origins_read = self.read_origins();
         for origin in self.origins.take_origins_for_sites(sites) {
             self.data.remove(&origin);
+            self.unread_origins.remove(&origin);
             if let Some(store) = &self.store {
                 store.clear(&local_storage_namespace(&origin));
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
             }
         }
-        if let Some(config_dir) = &self.unavailable_store &&
-            let Err(error) = kv::queue_clear(config_dir, sites)
-        {
+        let Some(config_dir) = &self.config_dir else {
+            return;
+        };
+        // Without the list of origins on disk, it can't be known which to clear.
+        if !origins_read && let Err(error) = kv::queue_clear(config_dir, sites) {
             error!("Could not record that the storage of {sites:?} is to be cleared: {error:?}");
         }
+        legacy::clear_data_for_sites(config_dir, sites);
     }
 }
 
-fn load_or_empty(store: &EncryptedStore, namespace: &str) -> BTreeMap<String, String> {
-    store.load(namespace).unwrap_or_else(|error| {
-        warn!("Could not read local storage: {error}");
-        BTreeMap::new()
-    })
+/// The plaintext files that local storage was kept in before the encrypted
+/// store: `localstorage.json`, which lists the origins, and a SQLite database
+/// per origin in `webstorage/`. Nothing reads them any more, but clearing a
+/// site's data also removes it from them.
+mod legacy {
+    use std::fs;
+    use std::path::Path;
+
+    use log::warn;
+    use serde::{Deserialize, Serialize};
+    use uuid::Uuid;
+
+    use super::StorageOrigins;
+    use crate::net::cookie_jar_crypto::write_private;
+
+    const ORIGINS_FILE: &str = "localstorage.json";
+
+    /// Where the database of an origin was.
+    const NAMESPACE: Uuid = Uuid::from_bytes([
+        0x37, 0x9e, 0x56, 0xb0, 0x1a, 0x76, 0x44, 0xc5, 0xa4, 0xdb, 0xe2, 0x18, 0xc5, 0xc8, 0xa3,
+        0x5d,
+    ]);
+
+    #[derive(Deserialize, Serialize)]
+    struct OriginsFile {
+        origin_descriptors: serde_json::Map<String, serde_json::Value>,
+    }
+
+    pub(super) fn clear_data_for_sites(config_dir: &Path, sites: &[String]) {
+        let path = config_dir.join(ORIGINS_FILE);
+        let Ok(contents) = fs::read(&path) else {
+            return;
+        };
+        let mut file: OriginsFile = match serde_json::from_slice(&contents) {
+            Ok(file) => file,
+            Err(error) => {
+                warn!("Could not read {}: {error}", path.display());
+                return;
+            },
+        };
+        let mut origins = StorageOrigins::from_names(file.origin_descriptors.keys().cloned());
+        for origin in origins.take_origins_for_sites(sites) {
+            let name = origin.ascii_serialization();
+            let directory = config_dir
+                .join("webstorage")
+                .join(Uuid::new_v5(&NAMESPACE, name.as_bytes()).to_string());
+            match fs::remove_dir_all(&directory) {
+                Ok(()) => {},
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+                Err(error) => {
+                    warn!("Could not remove {}: {error}", directory.display());
+                    continue;
+                },
+            }
+            file.origin_descriptors.remove(&*name);
+        }
+        let result = if file.origin_descriptors.is_empty() {
+            fs::remove_file(&path)
+        } else {
+            serde_json::to_vec(&file)
+                .map_err(std::io::Error::other)
+                .and_then(|contents| write_private(&path, &contents))
+        };
+        if let Err(error) = result {
+            warn!("Could not update {}: {error}", path.display());
+        }
+    }
 }
 
 struct WebStorageManager {

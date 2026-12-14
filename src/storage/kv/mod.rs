@@ -195,8 +195,8 @@ pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<bool, KvError>
     Ok(true)
 }
 
-/// The requests from [`queue_clear`], oldest first. Requests that can't be
-/// read are dropped.
+/// The requests from [`queue_clear`], oldest first. Requests that can never
+/// be read are dropped, and those that can't be read now are kept for later.
 pub fn pending_clears(
     keyring: Option<&Arc<CredentialStore>>,
     config_dir: &Path,
@@ -210,6 +210,10 @@ pub fn pending_clears(
     let mut requests: Vec<_> = entries
         .filter_map(|entry| {
             let entry = entry.ok()?;
+            // Skip what is not a whole request, such as one being written.
+            if entry.path().extension()? != "pq" {
+                return None;
+            }
             let modified = entry
                 .metadata()
                 .and_then(|metadata| metadata.modified())
@@ -227,6 +231,10 @@ pub fn pending_clears(
                 .and_then(|request| Ok(serde_json::from_slice(&request)?));
             match sites {
                 Ok(sites) => Some(PendingClear { path, sites }),
+                Err(error) if error.is_transient() => {
+                    warn!("Keeping a request to clear storage that can't be read now: {error:?}");
+                    None
+                },
                 Err(error) => {
                     warn!("Dropping a request to clear storage that can't be read: {error:?}");
                     let _ = fs::remove_file(&path);

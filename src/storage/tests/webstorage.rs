@@ -553,3 +553,42 @@ fn clearing_sites_without_the_keyring_takes_effect_later() {
     test = test.restart();
     assert_eq!(test.length(WebStorageType::Local, &cleared), 1);
 }
+
+#[test]
+fn clearing_sites_removes_them_from_the_old_plaintext_files() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let namespace = uuid::Uuid::from_bytes([
+        0x37, 0x9e, 0x56, 0xb0, 0x1a, 0x76, 0x44, 0xc5, 0xa4, 0xdb, 0xe2, 0x18, 0xc5, 0xc8, 0xa3,
+        0x5d,
+    ]);
+    let directory = |origin: &str| {
+        config_dir
+            .join("webstorage")
+            .join(uuid::Uuid::new_v5(&namespace, origin.as_bytes()).to_string())
+    };
+    for origin in ["https://cleared.example", "https://kept.example"] {
+        std::fs::create_dir_all(directory(origin)).unwrap();
+        std::fs::write(directory(origin).join("webstorage.sqlite"), b"plaintext").unwrap();
+    }
+    std::fs::write(
+        config_dir.join("localstorage.json"),
+        r#"{"origin_descriptors": {
+            "https://cleared.example": {"name": "https://cleared.example"},
+            "https://kept.example": {"name": "https://kept.example"}
+        }}"#,
+    )
+    .unwrap();
+
+    test.threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["cleared.example"]);
+    assert!(!directory("https://cleared.example").exists());
+    assert!(directory("https://kept.example").exists());
+    let origins = std::fs::read_to_string(config_dir.join("localstorage.json")).unwrap();
+    assert!(!origins.contains("cleared.example"));
+    assert!(origins.contains("kept.example"));
+
+    test.threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["kept.example"]);
+    assert!(!config_dir.join("localstorage.json").exists());
+}

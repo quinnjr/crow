@@ -326,3 +326,22 @@ fn queued_clear_hides_the_sites() {
     pending.into_iter().for_each(kv::PendingClear::done);
     assert!(kv::pending_clears(Some(&keyring), dir.path()).is_empty());
 }
+
+#[test]
+fn queued_clear_is_kept_while_the_keyring_is_locked() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    drop(open(&keyring, dir.path()));
+    assert!(kv::queue_clear(dir.path(), &["example.com".to_owned()]).unwrap());
+    // Not a request: what a request looks like while it is being written.
+    fs::write(dir.path().join("kv/pending/.tmpAbCdEf"), b"partial").unwrap();
+
+    let entry = Entry::new_in_store(&keyring, SERVICE, &keyring_account(dir.path())).unwrap();
+    let credential: &mock::Cred = entry.as_any().downcast_ref().unwrap();
+    credential.set_error(Error::NoStorageAccess("locked".into()));
+    assert!(kv::pending_clears(Some(&keyring), dir.path()).is_empty());
+
+    let pending = kv::pending_clears(Some(&keyring), dir.path());
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].sites, ["example.com"]);
+    assert!(dir.path().join("kv/pending/.tmpAbCdEf").exists());
+}
