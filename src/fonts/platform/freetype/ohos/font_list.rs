@@ -83,6 +83,8 @@ struct Font {
     // `LocalFontIdentifier` uses `Atom` for string interning and requires a String or str, so we
     // already require a String here, instead of using a PathBuf.
     filepath: String,
+    /// The index of the face in its file, which is not 0 only in a font
+    /// collection (`.ttc`).
     face_index: u16,
     weight: Option<i32>,
     style: Option<String>,
@@ -239,29 +241,23 @@ fn get_system_font_families(font_files: Vec<PathBuf>) -> Vec<FontFamily> {
 
         match file_ref {
             OHOS_Font(font) => {
-                // We have a single font, hence the hardcoded 0.
-                let face_index = 0;
-                if let Some(result) =
-                    get_family_name_and_generate_font_struct(&font, face_index, font_file)
+                if let Some(result) = get_family_name_and_generate_font_struct(&font, font_file, 0)
                 {
                     all_families.push(result);
                 }
             },
             Collection(font_collection) => {
-                // Process all the font files within the collection one by one.
-                for (index, font_ref) in font_collection.iter().enumerate() {
-                    debug_assert!(index <= u16::MAX as usize);
-                    if let Ok(font_ref) = font_ref {
-                        if let Some(result) = get_family_name_and_generate_font_struct(
-                            &font_ref,
-                            index as u16,
-                            font_file,
-                        ) {
-                            all_families.push(result);
-                        };
-                    } else {
-                        warn!("Broken font at index {index} in {:?}", font_file);
-                    }
+                // Process all the fonts within the collection one by one,
+                // skipping any that cannot be read.
+                for (face_index, font) in font_collection.iter().enumerate() {
+                    let (Ok(font), Ok(face_index)) = (font, u16::try_from(face_index)) else {
+                        continue;
+                    };
+                    if let Some(result) =
+                        get_family_name_and_generate_font_struct(&font, font_file, face_index)
+                    {
+                        all_families.push(result);
+                    };
                 }
             },
         }
@@ -283,8 +279,8 @@ fn get_system_font_families(font_files: Vec<PathBuf>) -> Vec<FontFamily> {
 
 fn get_family_name_and_generate_font_struct(
     font_ref: &FontRef,
-    face_index: u16,
     file_path: &Path,
+    face_index: u16,
 ) -> Option<(String, Font)> {
     // Parse the file path to string. If this fails, then skip this font.
     let file_path_string_slice = file_path.to_str()?;
@@ -602,6 +598,51 @@ mod test {
         .to_vec();
         let families = get_system_font_families(families_paths);
         assert_eq!(families.len(), 4);
+    }
+
+    /// Every face of a collection is listed by its own index, and `local()`
+    /// matching sees each by its own names.
+    #[test]
+    fn collection_faces_are_listed_by_their_own_index_and_names() {
+        use std::collections::{HashMap, HashSet};
+
+        use crate::fonts_traits::FontIdentifier;
+
+        let mut faces: HashMap<String, HashMap<u16, HashSet<String>>> = HashMap::new();
+        super::for_each_local_font_face(super::local_font_faces(), |names, template, _| {
+            let FontIdentifier::Local(identifier) = template.identifier() else {
+                return;
+            };
+            if identifier.path.ends_with(".ttc") {
+                faces
+                    .entry(identifier.path.to_string())
+                    .or_default()
+                    .entry(identifier.face_index)
+                    .or_default()
+                    .extend(names);
+            }
+        });
+        assert!(
+            !faces.is_empty(),
+            "no font collection in {}",
+            super::OHOS_FONTS_DIR
+        );
+        for (path, names_by_index) in faces {
+            assert!(names_by_index.len() > 1, "{path}: only one face was listed");
+            let distinct: HashSet<Vec<&String>> = names_by_index
+                .values()
+                .map(|names| {
+                    let mut names: Vec<&String> = names.iter().collect();
+                    names.sort();
+                    names
+                })
+                .collect();
+            assert_eq!(
+                distinct.len(),
+                names_by_index.len(),
+                "{path}: faces share names"
+            );
+        }
     }
 
     #[test]
