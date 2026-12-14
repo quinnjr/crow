@@ -21,7 +21,7 @@ fork: much of its code is written with AI coding agents (see
 ## Getting set up
 
 ```sh
-git clone --recurse-submodules https://github.com/quinnjr/satellite.git
+git clone https://github.com/quinnjr/satellite.git
 cd satellite
 git remote add upstream https://github.com/servo/servo.git
 git remote set-url --push upstream DISABLED   # upstream is fetch-only
@@ -73,14 +73,20 @@ worktree together:
 git fetch origin
 git worktree add -b feature/my-change .worktrees/my-change origin/develop
 cd .worktrees/my-change
-git submodule update --init
 ```
 
-The JavaScript engine lives in a git submodule at `third_party/spacey`
-([quinnjr/spacey](https://github.com/quinnjr/spacey)). A new worktree starts
-with it empty, and the build fails without it, so run
-`git submodule update --init` in every new worktree. If you cloned without
-`--recurse-submodules`, run it in the main checkout too.
+The JavaScript engine, [Spacey](https://github.com/quinnjr/spacey), is a git
+dependency of `src/js`, and `Cargo.lock` pins its commit. Cargo fetches it on
+the first build. To move Satellite to the latest commit on Spacey's `develop`,
+run `cargo update -p spacey-satellite`. To build against a local Spacey checkout
+while working on both, add a patch to your own cargo config
+(`$CARGO_HOME/config.toml`, by default `~/.cargo/config.toml`), not to the
+repository's `.cargo/config.toml`:
+
+```toml
+[patch."https://github.com/quinnjr/spacey"]
+spacey-satellite = { path = "/path/to/spacey/crates/spacey-satellite" }
+```
 
 Use `bugfix/<name>` for fixes, and branch `hotfix/<version>` from `origin/main`.
 Don't use `git flow feature start`. It switches the branch of the checkout you

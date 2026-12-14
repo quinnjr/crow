@@ -6,8 +6,8 @@ search, compose and send mail) with no uncaught errors in the console.
 
 This document tracks that goal. It lists what is missing and the order to work
 in. Tick an item off in the pull request that finishes it. Work on the language
-and the engine belongs in the Spacey repository (`third_party/spacey`); the
-rest happens here. For the full audit of missing web platform features, see
+and the engine belongs in the Spacey repository
+([quinnjr/spacey](https://github.com/quinnjr/spacey)); the rest happens here. For the full audit of missing web platform features, see
 [`MISSING_FEATURES_BASELINE.md`](../MISSING_FEATURES_BASELINE.md), which is a
 fixed record and is not updated as features land.
 

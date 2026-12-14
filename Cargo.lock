@@ -7899,6 +7899,7 @@ dependencies = [
 [[package]]
 name = "spacey-satellite"
 version = "0.2.0"
+source = "git+https://github.com/quinnjr/spacey?branch=develop#3e4e8ffcf20d73f3ffbde89554123f256b8813f1"
 dependencies = [
  "futures",
  "num-bigint",

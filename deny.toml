@@ -187,4 +187,6 @@ skip = [
 # crates.io yet, so it comes from a pinned git revision.
 allow-git = [
     "https://github.com/quinnjr/skia-rs",
+    # The Spacey JavaScript engine is developed alongside Satellite.
+    "https://github.com/quinnjr/spacey",
 ]

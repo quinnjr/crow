@@ -74,8 +74,7 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   as benevolent dictator, with no committees, voting, or public comment
   periods. Optional RFCs can be filed as GitHub issues.
 - The [Spacey](https://github.com/quinnjr/spacey) JavaScript engine, as a git
-  submodule at `third_party/spacey`. Clone with `--recurse-submodules`, or run
-  `git submodule update --init` in an existing checkout or new worktree.
+  dependency pinned in `Cargo.lock`.
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
   scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
   Spacey cannot reach the DOM yet.
@@ -286,7 +285,7 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - CI runs the Linux unit tests and the lints on pull requests and pushes. The
   merge queue and manual runs add macOS arm64, the MSRV build, and the C API
   tests.
-- CI fetches submodules and runs on pushes to `develop` as well as `main`.
+- CI runs on pushes to `develop` as well as `main`.
 - The minimum supported Rust version is 1.100, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
