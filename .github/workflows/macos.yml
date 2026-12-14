@@ -80,6 +80,7 @@ jobs:
         run: brew install shellcheck
       - name: Build (${{ inputs.profile }})
         env:
+          # RUSTFLAGS should be synced with the unit-tests below, otherwise everything will be invalidated.
           RUSTFLAGS: ${{ inputs.profile == 'checked-release' && '-D warnings' || '' }}
         run: |
           scripts/build.sh --use-crown --locked --profile ${{ inputs.profile }} ${{ inputs.build-args }}
@@ -97,6 +98,7 @@ jobs:
         id: run_unit_tests
         env:
           NEXTEST_RETRIES: 3 # https://github.com/servo/servo/issues/30683
+          RUSTFLAGS: ${{ inputs.profile == 'checked-release' && '-D warnings' || '' }}
         run: scripts/test-unit.sh --profile ${{ inputs.profile }} --nextest-profile ci
       # We upload the test-results to Codecov to help us identify flaky unit-tests.
       - name: Upload test results to Codecov

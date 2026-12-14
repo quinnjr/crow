@@ -468,7 +468,6 @@ rustls = { workspace = true, features = ["aws-lc-rs"] }
 # This must always be a path dependency, we don't want to add a dependency on a
 # crates.io version of ourselves - we want to enable a feature of ourselves.
 satellite = { path = ".", features = ["devtools", "harfrust", "test-util", "testbinding", "tracing", "webgl"] }
-tempfile = { workspace = true }
 tracing = { workspace = true }
 winit = { workspace = true }
 quickcheck = { workspace = true }

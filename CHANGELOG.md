@@ -144,13 +144,14 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   is first-party to its site and could pass them its cookies. Like the cookie
   checks, this is checked on every use, so it holds when the preference is set
   at runtime: a frame can no longer message or unregister a service worker it
-  registered before, and gets no messages from it, though a `MessagePort` they
-  exchanged earlier stays open. This stops
+  registered before, and gets no messages from it through the service worker
+  API, though a `MessagePort` they exchanged earlier stays open. This stops
   trackers embedded across many sites, such as ad pixels and social media
   buttons, from using their cookies to follow you from one site to the next.
-  It covers cookies and service workers only: third-party frames still share
-  an unpartitioned HTTP cache, `localStorage`, IndexedDB and HTTP
-  authentication.
+  It covers cookies and the service worker API only: third-party frames still
+  share an unpartitioned HTTP cache, `localStorage`, IndexedDB, HTTP
+  authentication and `BroadcastChannel`, so a page or service worker of the
+  tracker's own site can still pass its cookies to them through those.
 - A spike of WebExtensions support for content blockers, in the new
   `satellite-extensions` crate. It parses Manifest V3 manifests and
   `declarativeNetRequest` rulesets, and it accepts the `webRequestBlocking`
@@ -207,8 +208,8 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
     `layout_css_anchor_positioning_enabled`.
   - Stylo, selectors and servo_arc come from a git revision of
     `servo/stylo` until its next crates.io release.
-  - New modules: `satellite::speech_traits`, `satellite::vedro`, `satellite::vedro_types` and
-    `satellite::webrtc`.
+  - New modules: `satellite::speech_traits`, `satellite::vedro`,
+    `satellite::vedro_types` and `satellite::webrtc`.
 - WebGL 2 reports `MAX_COLOR_ATTACHMENTS` as no more than `MAX_DRAW_BUFFERS`,
   with or without fingerprinting protection, so that every color attachment
   can be cleared before its first use. On drivers that offer more color
