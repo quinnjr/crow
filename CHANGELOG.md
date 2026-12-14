@@ -375,6 +375,11 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - `@font-face` `local()` sources now match an installed face by its full
   font name or PostScript name, ignoring ASCII case, as the specification
   requires, rather than by family name.
+- On Android and OpenHarmony, every face of a font collection (`.ttc`), such
+  as the Noto CJK families, was loaded as the collection's first face, so text
+  in those families was drawn with the wrong face and `local()` could not find
+  the later faces by name. Android now reads the `index` of each `<font>` in
+  `fonts.xml`, and OpenHarmony records the index of each face it finds.
 - `getImageData` of a rectangle that runs past the canvas edge returned
   its pixels packed at the start of the result, and `putImageData` put
   pixels at the wrong place when the dirty rectangle or the canvas edge
