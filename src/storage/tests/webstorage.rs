@@ -592,3 +592,46 @@ fn clearing_sites_removes_them_from_the_old_plaintext_files() {
         .clear_webstorage_for_sites(WebStorageType::Local, &["kept.example"]);
     assert!(!config_dir.join("localstorage.json").exists());
 }
+
+#[test]
+fn clearing_sites_from_another_process_takes_effect_at_once() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let origin = ServoUrl::parse("https://cleared.example").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "old", "1")
+        .unwrap();
+
+    // What a process that can't open the store does when the site is cleared.
+    assert!(
+        satellite::storage::kv::queue_clear(&config_dir, &["cleared.example".to_owned()]).unwrap()
+    );
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+
+    // Writes after the request are kept.
+    test.set_item(WebStorageType::Local, &origin, "new", "2")
+        .unwrap();
+    let test = test.restart();
+    assert_eq!(test.keys(WebStorageType::Local, &origin), ["new"]);
+}
+
+#[test]
+fn clearing_sites_ignores_damaged_old_origins() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    std::fs::write(
+        config_dir.join("localstorage.json"),
+        r#"{"origin_descriptors": {
+            "not a url": {"name": "not a url"},
+            "https://cleared.example": {"name": "https://cleared.example"}
+        }}"#,
+    )
+    .unwrap();
+    test.threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["cleared.example"]);
+    let origins = std::fs::read_to_string(config_dir.join("localstorage.json")).unwrap();
+    assert!(!origins.contains("cleared.example"));
+    assert!(origins.contains("not a url"));
+    // The thread is still working.
+    let origin = ServoUrl::parse("https://other.example").unwrap().origin();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+}

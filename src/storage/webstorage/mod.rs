@@ -8,10 +8,11 @@ use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread;
+use std::time::SystemTime;
 
 use keyring_core::CredentialStore;
 use log::{error, warn};
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 use satellite_macros::MallocSizeOf;
 
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
@@ -114,8 +115,13 @@ impl StorageOrigins {
         let mut result = Vec::new();
 
         self.origin_descriptors.retain(|_, descriptor| {
-            let url =
-                ServoUrl::parse(&descriptor.name).expect("Should always be able to parse origins.");
+            let Ok(url) = ServoUrl::parse(&descriptor.name) else {
+                warn!(
+                    "Ignoring an origin that is not a URL: {:?}",
+                    descriptor.name
+                );
+                return true;
+            };
 
             let Some(domain) = registered_domain_name(&url) else {
                 warn!("Failed to get a registered domain name for: {url}");
@@ -195,9 +201,6 @@ impl OriginEntry {
 struct LocalStorage {
     origins: StorageOrigins,
     data: FxHashMap<ImmutableOrigin, OriginEntry>,
-    /// Origins whose entries could not be read from the store. They are read
-    /// again when next used.
-    unread_origins: FxHashSet<ImmutableOrigin>,
     #[ignore_malloc_size_of = "Its size is bounded, and it has no useful heap data"]
     store: Option<EncryptedStore>,
     /// Whether the list of origins in the store has been read.
@@ -206,6 +209,9 @@ struct LocalStorage {
     config_dir: Option<PathBuf>,
     #[ignore_malloc_size_of = "Shared with the rest of the process"]
     keyring: Option<Arc<CredentialStore>>,
+    /// When the requests to clear sites were last seen to change.
+    #[ignore_malloc_size_of = "Plain data"]
+    pending_clears_seen: Option<SystemTime>,
 }
 
 impl LocalStorage {
@@ -213,11 +219,11 @@ impl LocalStorage {
         let mut local_storage = LocalStorage {
             origins: StorageOrigins::default(),
             data: FxHashMap::default(),
-            unread_origins: FxHashSet::default(),
             store: None,
             origins_read: false,
             config_dir: config_dir.map(Path::to_path_buf),
             keyring: None,
+            pending_clears_seen: None,
         };
         let Some(config_dir) = config_dir else {
             return local_storage;
@@ -261,6 +267,24 @@ impl LocalStorage {
         true
     }
 
+    /// Carry out the requests to clear sites that another process, which could
+    /// not open the store, made since this last looked. This runs before each
+    /// message is handled, so that nothing written after a request is cleared
+    /// by it.
+    fn check_pending_clears(&mut self) {
+        if !self.read_origins() {
+            return;
+        }
+        let Some(config_dir) = &self.config_dir else {
+            return;
+        };
+        let changed_at = kv::pending_clears_changed_at(config_dir);
+        if changed_at != self.pending_clears_seen {
+            self.pending_clears_seen = changed_at;
+            self.carry_out_pending_clears();
+        }
+    }
+
     /// Clear the sites that were to be cleared while the store was unavailable.
     fn carry_out_pending_clears(&mut self) {
         let Some(config_dir) = self.config_dir.clone() else {
@@ -282,52 +306,48 @@ impl LocalStorage {
         }
     }
 
-    /// The entries of `origin`, read from the store on first use.
-    fn entry(&mut self, origin: &ImmutableOrigin) -> &mut OriginEntry {
-        if !self.data.contains_key(origin) || self.unread_origins.contains(origin) {
-            let read = match &self.store {
-                Some(store) => store
-                    .load(&local_storage_namespace(origin))
-                    .inspect_err(|error| warn!("Could not read local storage: {error}"))
-                    .ok(),
-                None => Some(BTreeMap::new()),
+    /// The entries of `origin`, read from the store on first use, or `None` if
+    /// they can't be read now. They are read again when next used.
+    fn entry(&mut self, origin: &ImmutableOrigin) -> Option<&mut OriginEntry> {
+        if !self.data.contains_key(origin) {
+            let entries = match &self.store {
+                Some(store) => match store.load(&local_storage_namespace(origin)) {
+                    Ok(entries) => entries,
+                    Err(error) => {
+                        warn!("Could not read local storage: {error}");
+                        return None;
+                    },
+                },
+                None => BTreeMap::new(),
             };
-            match read {
-                // What was read includes the changes made since, which went
-                // to the store too.
-                Some(entries) => {
-                    self.unread_origins.remove(origin);
-                    self.data.insert(origin.clone(), entries.into());
-                },
-                None => {
-                    self.unread_origins.insert(origin.clone());
-                    self.data.entry(origin.clone()).or_default();
-                },
-            }
+            self.data.insert(origin.clone(), entries.into());
         }
-        self.data
-            .get_mut(origin)
-            .expect("the entry of the origin was added above")
+        self.data.get_mut(origin)
     }
 
+    /// Set a key of an origin whose entries have been read, and return its
+    /// value from before.
     fn set(&mut self, origin: &ImmutableOrigin, key: String, value: String) -> Option<String> {
         if self.origins.ensure_origin_descriptor(origin) &&
             let Some(store) = &self.store
         {
             store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
         }
-        // Read the origin first, so that this returns the value from before.
-        self.entry(origin);
         if let Some(store) = &self.store {
             store.set(&local_storage_namespace(origin), &key, &value);
         }
-        self.entry(origin).insert(key, value)
+        self.data
+            .entry(origin.clone())
+            .or_default()
+            .insert(key, value)
     }
 
     fn remove(&mut self, origin: &ImmutableOrigin, key: &str) -> Option<String> {
-        let old_value = self.entry(origin).remove(key);
-        // Even if it was not read, it may be on disk.
-        if let Some(store) = &self.store {
+        // Leave what can't be read as it is.
+        let old_value = self.entry(origin)?.remove(key);
+        if old_value.is_some() &&
+            let Some(store) = &self.store
+        {
             store.remove(&local_storage_namespace(origin), key);
         }
         old_value
@@ -335,13 +355,16 @@ impl LocalStorage {
 
     /// Returns whether there was anything to clear.
     fn clear(&mut self, origin: &ImmutableOrigin) -> bool {
-        let entry = self.entry(origin);
-        let had_data = !entry.inner().is_empty();
-        entry.clear();
-        // Even if nothing could be read, there may be entries on disk.
+        let had_data = self.entry(origin).is_some_and(|entry| {
+            let had_data = !entry.inner().is_empty();
+            entry.clear();
+            had_data
+        });
+        // Even if nothing could be read, the page asked for all of it to go.
         if let Some(store) = &self.store {
             store.clear(&local_storage_namespace(origin));
         }
+        self.data.entry(origin.clone()).or_default();
         had_data
     }
 
@@ -349,7 +372,6 @@ impl LocalStorage {
         let origins_read = self.read_origins();
         for origin in self.origins.take_origins_for_sites(sites) {
             self.data.remove(&origin);
-            self.unread_origins.remove(&origin);
             if let Some(store) = &self.store {
                 store.clear(&local_storage_namespace(&origin));
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
@@ -465,7 +487,11 @@ impl WebStorageManager {
 impl WebStorageManager {
     fn start(&mut self) {
         loop {
-            match self.port.recv().unwrap() {
+            let message = self.port.recv().unwrap();
+            if let Some(local_storage) = &mut self.local_storage {
+                local_storage.check_pending_clears();
+            }
+            match message {
                 WebStorageThreadMsg::Length(sender, storage_type, webview_id, url) => {
                     self.length(sender, storage_type, webview_id, url)
                 },
@@ -542,9 +568,12 @@ impl WebStorageManager {
     }
 
     fn local_storage(&mut self) -> &mut LocalStorage {
-        self.local_storage.get_or_insert_with(|| {
+        let local_storage = self.local_storage.get_or_insert_with(|| {
             LocalStorage::open(self.config_dir.as_deref(), self.open_keyring)
-        })
+        });
+        // If reading the list of origins failed before, try again.
+        local_storage.read_origins();
+        local_storage
     }
 
     fn select_data(
@@ -558,7 +587,7 @@ impl WebStorageManager {
                 .session_data
                 .get(&webview_id)
                 .and_then(|origin_map| origin_map.get(&origin)),
-            WebStorageType::Local => Some(self.local_storage().entry(&origin)),
+            WebStorageType::Local => self.local_storage().entry(&origin).map(|entry| &*entry),
         }
     }
 
@@ -576,16 +605,18 @@ impl WebStorageManager {
         storage_type: WebStorageType,
         webview_id: WebViewId,
         origin: ImmutableOrigin,
-    ) -> &mut OriginEntry {
+    ) -> Option<&mut OriginEntry> {
         match storage_type {
             WebStorageType::Session => {
                 self.session_storage_origins
                     .ensure_origin_descriptor(&origin);
-                self.session_data
-                    .entry(webview_id)
-                    .or_default()
-                    .entry(origin)
-                    .or_default()
+                Some(
+                    self.session_data
+                        .entry(webview_id)
+                        .or_default()
+                        .entry(origin)
+                        .or_default(),
+                )
             },
             WebStorageType::Local => self.local_storage().entry(&origin),
         }
@@ -645,7 +676,12 @@ impl WebStorageManager {
         name: String,
         value: String,
     ) {
-        let entry = self.ensure_data_mut(storage_type, webview_id, origin.clone());
+        // Local storage that can't be read now can't be checked against the
+        // quota, so the change is refused as if it went over.
+        let Some(entry) = self.ensure_data_mut(storage_type, webview_id, origin.clone()) else {
+            sender.send(Err(())).unwrap();
+            return;
+        };
         let total_size = entry.size();
 
         let mut new_total_size = total_size + value.len();

@@ -10,7 +10,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use keyring_core::{CredentialStore, Entry, Error, mock};
-use satellite::net::cookie_jar_crypto::{JarCryptoError, delete_key, keyring_account};
+use satellite::net::cookie_jar_crypto::{JarCryptoError, delete_key};
 use satellite::storage::kv::{self, EncryptedStore, KvError, should_compact};
 
 const SERVICE: &str = "org.satellite.kv-store";
@@ -23,6 +23,11 @@ fn mock_keyring() -> Arc<CredentialStore> {
 pub(crate) fn keyring() -> Option<Arc<CredentialStore>> {
     static KEYRING: OnceLock<Arc<CredentialStore>> = OnceLock::new();
     Some(KEYRING.get_or_init(mock_keyring).clone())
+}
+
+/// The account of the store's key in the credential store.
+fn account(dir: &Path) -> String {
+    fs::read_to_string(dir.join("kv/key.id")).unwrap()
 }
 
 fn open(keyring: &Arc<CredentialStore>, dir: &Path) -> EncryptedStore {
@@ -97,7 +102,7 @@ fn nothing_readable_on_disk() {
     store.set("https://origin.example", "secret-key-name", "secret-value");
     drop(store);
 
-    let entry = Entry::new_in_store(&keyring, SERVICE, &keyring_account(dir.path())).unwrap();
+    let entry = Entry::new_in_store(&keyring, SERVICE, &account(dir.path())).unwrap();
     let seed = entry.get_secret().unwrap();
     assert_eq!(seed.len(), 64);
     for file in ["store.redb", "key.pq"] {
@@ -188,12 +193,19 @@ fn second_process_is_refused_and_keeps_the_store() {
 fn locked_keyring_keeps_the_store() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     let lock = || {
-        let entry = Entry::new_in_store(&keyring, SERVICE, &keyring_account(dir.path())).unwrap();
+        let entry = Entry::new_in_store(&keyring, SERVICE, &account(dir.path())).unwrap();
         let credential: &mock::Cred = entry.as_any().downcast_ref().unwrap();
         credential.set_error(Error::NoStorageAccess("locked".into()));
     };
 
-    // The first time, before there is a key.
+    // The first time, before there is a key. Its id is chosen ahead, so that
+    // its entry can be locked.
+    fs::create_dir(dir.path().join("kv")).unwrap();
+    fs::write(
+        dir.path().join("kv/key.id"),
+        "4d3c2b1a-0f9e-4d8c-a7b6-5f4e3d2c1b0a",
+    )
+    .unwrap();
     lock();
     assert!(kv::open(Some(&keyring), dir.path()).is_err());
     open(&keyring, dir.path()).set("a", "key", "value");
@@ -287,7 +299,7 @@ fn deleting_the_profile_key_removes_the_store_key() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     open(&keyring, dir.path()).set("a", "key", "value");
     delete_key(&keyring, dir.path()).unwrap();
-    let entry = Entry::new_in_store(&keyring, SERVICE, &keyring_account(dir.path())).unwrap();
+    let entry = Entry::new_in_store(&keyring, SERVICE, &account(dir.path())).unwrap();
     assert!(matches!(entry.get_secret(), Err(Error::NoEntry)));
 }
 
@@ -335,7 +347,7 @@ fn queued_clear_is_kept_while_the_keyring_is_locked() {
     // Not a request: what a request looks like while it is being written.
     fs::write(dir.path().join("kv/pending/.tmpAbCdEf"), b"partial").unwrap();
 
-    let entry = Entry::new_in_store(&keyring, SERVICE, &keyring_account(dir.path())).unwrap();
+    let entry = Entry::new_in_store(&keyring, SERVICE, &account(dir.path())).unwrap();
     let credential: &mock::Cred = entry.as_any().downcast_ref().unwrap();
     credential.set_error(Error::NoStorageAccess("locked".into()));
     assert!(kv::pending_clears(Some(&keyring), dir.path()).is_empty());
@@ -344,4 +356,16 @@ fn queued_clear_is_kept_while_the_keyring_is_locked() {
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].sites, ["example.com"]);
     assert!(dir.path().join("kv/pending/.tmpAbCdEf").exists());
+}
+
+#[test]
+fn moved_profile_keeps_its_storage() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let old = dir.path().join("old");
+    let new = dir.path().join("new");
+    fs::create_dir(&old).unwrap();
+    open(&keyring, &old).set("a", "key", "value");
+    fs::rename(&old, &new).unwrap();
+    assert_eq!(open(&keyring, &new).load("a").unwrap()["key"], "value");
+    assert!(set_aside(&new).is_empty());
 }

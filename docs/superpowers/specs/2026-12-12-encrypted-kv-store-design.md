@@ -80,7 +80,9 @@ OS credential store: ML-KEM-768 private key
   1088 bytes to each and gain nothing: AES-256 is itself considered safe against
   quantum computers, and an entry is only as safe as the private key either way.
 - It seals the key with the same code as the cookie jar
-  (`cookie_jar_crypto::seal_for`), under a keyring entry of its own.
+  (`cookie_jar_crypto::seal_for`), under a keyring entry of its own. That
+  entry is named by a random id in `kv/key.id`, not by the profile's path as
+  the cookie jar's is, so a profile that is moved keeps its storage.
 - AES-256-GCM was about three times as fast as XChaCha20-Poly1305 here. Its
   96-bit random nonces are safe for 2³² writes per key, and each origin has its
   own key, so a hostile origin can only wear out its own.
@@ -102,6 +104,13 @@ Clearing a site's data still has to work then. The store keeps the public half
 of its ML-KEM key in `kv/public.key`, and a request to clear sites is sealed to
 it in `kv/pending/`, which needs no keyring. The next session that opens the
 store carries the requests out and removes them once that is on the disk.
+When it is another process that holds the store, that process sees the new
+request before it handles its next storage message, so nothing written after
+the request is cleared by it.
+
+If an origin's entries can't be read, the origin counts as unread, not as
+empty: it is read again on next use, and `setItem` fails as if over quota
+until then, so the quota can't be bypassed.
 
 ## Not covered
 

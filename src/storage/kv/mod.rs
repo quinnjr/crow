@@ -11,6 +11,8 @@
 //! - `store.redb` holds the entries. Each is encrypted with AES-256-GCM, and
 //!   stored under a keyed hash of its namespace and key, so the file shows
 //!   neither the origins a user visited nor the names of the keys.
+//! - `key.id` names the key in the credential store. It is random, not the
+//!   profile's path, so a profile that is moved keeps its key.
 //! - `key.pq` holds the random 256-bit data key that the entry keys are derived
 //!   from, sealed with ML-KEM-768 and AES-256-GCM as in
 //!   [`crate::net::cookie_jar_crypto`]. The ML-KEM private key is in the
@@ -37,12 +39,15 @@ use zeroize::Zeroizing;
 use self::store::DATA_KEY_LEN;
 pub use self::store::{EncryptedStore, should_compact};
 use crate::net::cookie_jar_crypto::{
-    JarCryptoError, KV_STORE, PUBLIC_KEY_LEN, open_for, public_key_for, seal_for,
+    JarCryptoError, KV_STORE, PUBLIC_KEY_LEN, delete_key_for, open_for, public_key_for, seal_for,
     seal_to_public_key, set_aside, write_private,
 };
 
 const DIRECTORY: &str = "kv";
 const KEY_FILE: &str = "key.pq";
+/// The account of the store's key in the credential store: a random id, so the
+/// profile keeps its key when it is moved.
+const KEY_ID_FILE: &str = "key.id";
 const STORE_FILE: &str = "store.redb";
 
 /// The public key that sealed requests to clear data use.
@@ -130,11 +135,16 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
 
     let key_path = directory.join(KEY_FILE);
     let key = match fs::read(&key_path) {
-        Ok(sealed) => open_for(&KV_STORE, keyring, config_dir, &sealed)?,
+        Ok(sealed) => open_for(&KV_STORE, keyring, &key_account(&directory)?, &sealed)?,
         Err(error)
             if error.kind() == io::ErrorKind::NotFound && EncryptedStore::is_unused(&database)? =>
         {
-            create_data_key(keyring, config_dir, &key_path)?
+            // An earlier attempt may have chosen the id, and failed to store the key.
+            let account = match key_account(&directory) {
+                Ok(account) => account,
+                Err(_) => create_key_account(&directory)?,
+            };
+            create_data_key(keyring, &account, &key_path)?
         },
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Err(JarCryptoError::MissingKey.into());
@@ -144,7 +154,7 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
     let key: &[u8; DATA_KEY_LEN] = key[..].try_into().map_err(|_| JarCryptoError::Format)?;
 
     let public_key_path = directory.join(PUBLIC_KEY_FILE);
-    let public_key = public_key_for(&KV_STORE, keyring, config_dir)?;
+    let public_key = public_key_for(&KV_STORE, keyring, &key_account(&directory)?)?;
     if fs::read(&public_key_path).ok().as_ref() != Some(&public_key) {
         write_private(&public_key_path, &public_key)?;
     }
@@ -195,6 +205,15 @@ pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<bool, KvError>
     Ok(true)
 }
 
+/// When a request to clear sites was last added or removed, if there are any.
+/// A process that has the store open checks this to see requests that other
+/// processes made.
+pub fn pending_clears_changed_at(config_dir: &Path) -> Option<std::time::SystemTime> {
+    fs::metadata(config_dir.join(DIRECTORY).join(PENDING_DIRECTORY))
+        .and_then(|metadata| metadata.modified())
+        .ok()
+}
+
 /// The requests from [`queue_clear`], oldest first. Requests that can never
 /// be read are dropped, and those that can't be read now are kept for later.
 pub fn pending_clears(
@@ -204,8 +223,16 @@ pub fn pending_clears(
     let Some(keyring) = keyring else {
         return Vec::new();
     };
-    let Ok(entries) = fs::read_dir(config_dir.join(DIRECTORY).join(PENDING_DIRECTORY)) else {
+    let directory = config_dir.join(DIRECTORY);
+    let Ok(entries) = fs::read_dir(directory.join(PENDING_DIRECTORY)) else {
         return Vec::new();
+    };
+    let account = match key_account(&directory) {
+        Ok(account) => account,
+        Err(error) => {
+            warn!("Can't read requests to clear storage: {error:?}");
+            return Vec::new();
+        },
     };
     let mut requests: Vec<_> = entries
         .filter_map(|entry| {
@@ -227,7 +254,7 @@ pub fn pending_clears(
         .filter_map(|(_, path)| {
             let sites = fs::read(&path)
                 .map_err(JarCryptoError::from)
-                .and_then(|sealed| open_for(&KV_STORE, keyring, config_dir, &sealed))
+                .and_then(|sealed| open_for(&KV_STORE, keyring, &account, &sealed))
                 .and_then(|request| Ok(serde_json::from_slice(&request)?));
             match sites {
                 Ok(sites) => Some(PendingClear { path, sites }),
@@ -245,15 +272,42 @@ pub fn pending_clears(
         .collect()
 }
 
+/// The account of the store's key in the credential store.
+fn key_account(directory: &Path) -> Result<String, KvError> {
+    let id = fs::read_to_string(directory.join(KEY_ID_FILE))?;
+    let id = uuid::Uuid::parse_str(id.trim()).map_err(|_| JarCryptoError::Format)?;
+    Ok(id.to_string())
+}
+
+fn create_key_account(directory: &Path) -> Result<String, KvError> {
+    let id = uuid::Uuid::new_v4().to_string();
+    write_private(&directory.join(KEY_ID_FILE), id.as_bytes())?;
+    Ok(id)
+}
+
+/// Remove the key of the profile's store from the credential store, for when
+/// the profile is deleted.
+pub fn delete_key(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
+    match key_account(&config_dir.join(DIRECTORY)) {
+        Ok(account) => delete_key_for(&KV_STORE, keyring, &account),
+        // There is no store, so no key.
+        Err(KvError::Key(JarCryptoError::Io(error))) if error.kind() == io::ErrorKind::NotFound => {
+            Ok(())
+        },
+        Err(KvError::Key(error)) => Err(error),
+        Err(KvError::Database(_)) => Err(JarCryptoError::Format),
+    }
+}
+
 fn create_data_key(
     keyring: &Arc<CredentialStore>,
-    config_dir: &Path,
+    account: &str,
     path: &Path,
 ) -> Result<Zeroizing<Vec<u8>>, KvError> {
     let key = Zeroizing::new(rand::random::<[u8; DATA_KEY_LEN]>());
-    let sealed = seal_for(&KV_STORE, keyring, config_dir, &key[..])?;
+    let sealed = seal_for(&KV_STORE, keyring, account, &key[..])?;
     // Entries written with a key that can't be recovered would be lost.
-    let opened = open_for(&KV_STORE, keyring, config_dir, &sealed)?;
+    let opened = open_for(&KV_STORE, keyring, account, &sealed)?;
     write_private(path, &sealed)?;
     Ok(opened)
 }

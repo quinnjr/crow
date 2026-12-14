@@ -185,12 +185,12 @@ fn open_system_store() -> keyring_core::Result<Arc<CredentialStore>> {
 fn key_entry(
     purpose: &SealPurpose,
     store: &Arc<CredentialStore>,
-    config_dir: &Path,
+    account: &str,
 ) -> Result<Entry, JarCryptoError> {
     Ok(Entry::new_in_store(
         store,
         purpose.keyring_service,
-        &keyring_account(config_dir),
+        account,
     )?)
 }
 
@@ -217,19 +217,19 @@ pub fn keyring_account(config_dir: &Path) -> String {
 fn load_keys(
     purpose: &SealPurpose,
     store: &Arc<CredentialStore>,
-    config_dir: &Path,
+    account: &str,
 ) -> Result<Vec<DecapsulationKey<MlKem768>>, JarCryptoError> {
-    let mut seeds: Vec<Zeroizing<Vec<u8>>> =
-        match key_entry(purpose, store, config_dir)?.get_secret() {
-            Ok(bytes) => vec![Zeroizing::new(bytes)],
-            Err(keyring_core::Error::NoEntry) => return Err(JarCryptoError::MissingKey),
-            Err(keyring_core::Error::Ambiguous(entries)) => entries
-                .iter()
-                .filter_map(|entry| entry.get_secret().ok())
-                .map(Zeroizing::new)
-                .collect(),
-            Err(error) => return Err(error.into()),
-        };
+    let mut seeds: Vec<Zeroizing<Vec<u8>>> = match key_entry(purpose, store, account)?.get_secret()
+    {
+        Ok(bytes) => vec![Zeroizing::new(bytes)],
+        Err(keyring_core::Error::NoEntry) => return Err(JarCryptoError::MissingKey),
+        Err(keyring_core::Error::Ambiguous(entries)) => entries
+            .iter()
+            .filter_map(|entry| entry.get_secret().ok())
+            .map(Zeroizing::new)
+            .collect(),
+        Err(error) => return Err(error.into()),
+    };
     seeds.sort_by(|a, b| a[..].cmp(&b[..]));
     // Skip malformed duplicates rather than failing on them.
     let keys: Vec<_> = seeds
@@ -251,15 +251,15 @@ fn load_keys(
 fn load_or_create_key(
     purpose: &SealPurpose,
     store: &Arc<CredentialStore>,
-    config_dir: &Path,
+    account: &str,
 ) -> Result<DecapsulationKey<MlKem768>, JarCryptoError> {
-    let keys = match load_keys(purpose, store, config_dir) {
+    let keys = match load_keys(purpose, store, account) {
         Err(JarCryptoError::MissingKey) => {
             let key = DecapsulationKey::<MlKem768>::generate();
             let seed = Zeroizing::new(key.to_seed().ok_or(JarCryptoError::Format)?);
-            key_entry(purpose, store, config_dir)?.set_secret(&seed[..])?;
+            key_entry(purpose, store, account)?.set_secret(&seed[..])?;
             // Use what the keyring now holds, in case another process raced us.
-            load_keys(purpose, store, config_dir)?
+            load_keys(purpose, store, account)?
         },
         result => result?,
     };
@@ -269,13 +269,20 @@ fn load_or_create_key(
 /// Remove all of the profile's keys from the credential store, for when the
 /// profile is deleted.
 pub fn delete_key(store: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
-    for purpose in [&COOKIE_JAR, &KV_STORE] {
-        match key_entry(purpose, store, config_dir)?.delete_credential() {
-            Ok(()) | Err(keyring_core::Error::NoEntry) => {},
-            Err(error) => return Err(error.into()),
-        }
+    delete_key_for(&COOKIE_JAR, store, &keyring_account(config_dir))?;
+    crate::storage::kv::delete_key(store, config_dir)
+}
+
+/// Remove the key for `purpose` under `account` from the credential store.
+pub fn delete_key_for(
+    purpose: &SealPurpose,
+    store: &Arc<CredentialStore>,
+    account: &str,
+) -> Result<(), JarCryptoError> {
+    match key_entry(purpose, store, account)?.delete_credential() {
+        Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+        Err(error) => Err(error.into()),
     }
-    Ok(())
 }
 
 /// Write `bytes` to `path` atomically, readable only by the owner on Unix.
@@ -311,30 +318,30 @@ pub fn seal(
     config_dir: &Path,
     plaintext: &[u8],
 ) -> Result<Vec<u8>, JarCryptoError> {
-    seal_for(&COOKIE_JAR, store, config_dir, plaintext)
+    seal_for(&COOKIE_JAR, store, &keyring_account(config_dir), plaintext)
 }
 
-/// Seal `plaintext` to the profile's key for `purpose`, creating the key if
-/// there is none.
+/// Seal `plaintext` to the key for `purpose` under `account` in the credential
+/// store, creating the key if there is none.
 pub fn seal_for(
     purpose: &SealPurpose,
     store: &Arc<CredentialStore>,
-    config_dir: &Path,
+    account: &str,
     plaintext: &[u8],
 ) -> Result<Vec<u8>, JarCryptoError> {
-    let key = load_or_create_key(purpose, store, config_dir)?;
+    let key = load_or_create_key(purpose, store, account)?;
     seal_with(purpose, key.encapsulation_key(), plaintext)
 }
 
-/// The public half of the profile's key for `purpose`, creating the key if
+/// The public half of the key for `purpose` under `account`, creating the key if
 /// there is none. With it, [`seal_to_public_key`] can seal without the
 /// credential store.
 pub fn public_key_for(
     purpose: &SealPurpose,
     store: &Arc<CredentialStore>,
-    config_dir: &Path,
+    account: &str,
 ) -> Result<Vec<u8>, JarCryptoError> {
-    let key = load_or_create_key(purpose, store, config_dir)?;
+    let key = load_or_create_key(purpose, store, account)?;
     Ok(key.encapsulation_key().to_bytes().to_vec())
 }
 
@@ -384,14 +391,14 @@ pub fn open(
     config_dir: &Path,
     sealed: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, JarCryptoError> {
-    open_for(&COOKIE_JAR, store, config_dir, sealed)
+    open_for(&COOKIE_JAR, store, &keyring_account(config_dir), sealed)
 }
 
-/// Open a blob that [`seal_for`] made for the same purpose and profile.
+/// Open a blob that [`seal_for`] made for the same purpose and account.
 pub fn open_for(
     purpose: &SealPurpose,
     store: &Arc<CredentialStore>,
-    config_dir: &Path,
+    account: &str,
     sealed: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, JarCryptoError> {
     let header_len = MAGIC_LEN + KEM_CIPHERTEXT_LEN;
@@ -399,7 +406,7 @@ pub fn open_for(
         return Err(JarCryptoError::Format);
     }
     let (header, body) = sealed.split_at(header_len);
-    for key in load_keys(purpose, store, config_dir)? {
+    for key in load_keys(purpose, store, account)? {
         let shared = Zeroizing::new(
             key.decapsulate_slice(&header[MAGIC_LEN..])
                 .map_err(|_| JarCryptoError::Format)?,

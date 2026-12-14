@@ -263,6 +263,8 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   storage; only writing does.
 - `cookie_jar_crypto::delete_key` also removes the key of the profile's
   `localStorage`.
+- A damaged `localstorage.json` no longer crashes the storage thread when a
+  site's data is cleared.
 - Commit messages follow Conventional Commits (`type(scope): summary`) in
   place of Servo's `component: Summary` style, checked by commitlint on every
   pull request.
