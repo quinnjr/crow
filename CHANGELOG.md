@@ -304,6 +304,20 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   `localstorage.json` from the config directory to remove them. Clearing a
   site's data also removes it from those files, unless `localstorage.json` is
   damaged, and when the store can't be opened, from the store once it next can.
+- The HTTP disk cache is now an encrypted redb store in the `http-cache`
+  directory of `Opts::cache_directory`, in place of the plaintext SQLite
+  database `cache.sqlite3`. Responses are encrypted with AES-256-GCM and stored
+  under keyed hashes of their URLs. The data key is sealed with ML-KEM-768,
+  whose private key has its own entry in the system credential store, or is only
+  kept in memory when the cache directory is temporary. The cache is opened when
+  it is first used, so a locked credential store doesn't hold up startup, and
+  without a credential store there is no disk cache in a persistent directory.
+  Changes are synced to the disk after about ten seconds, at exit, and before
+  `NetworkManager` reports that the cache was stored, so a crash can lose the
+  last few seconds. A cache that can't be read starts over empty. The old file
+  is not imported or removed: delete `cache.sqlite3` to remove it. Embedders
+  that delete a cache directory can first remove its key with
+  `net::disk_cache::delete_key`.
 - `localStorage` in private browsing is never written to the profile, and with
   `temporary_storage` set, `localStorage` is no longer kept in it, though
   clearing a site's data still removes what it has stored there.
@@ -422,6 +436,9 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 
 ### Fixed
 
+- The HTTP disk cache evicts its oldest responses first, where it evicted the
+  newest, and a response evicted from memory just before the cache is cleared
+  is no longer written back to the disk after it.
 - WebGL 2 `readPixels` into an array could make the WebGL thread write past
   its buffer when an earlier `readPixels` into a pixel pack buffer had set
   `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, or `PACK_SKIP_PIXELS`. Web content could

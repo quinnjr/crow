@@ -95,6 +95,7 @@ pub fn new_resource_threads(
     storage_directory: PathBuf,
     storage_is_persistent: bool,
     cache_directory: PathBuf,
+    cache_is_persistent: bool,
     certificate_path: Option<String>,
     ignore_certificate_errors: bool,
     protocols: Arc<ProtocolRegistry>,
@@ -119,6 +120,7 @@ pub fn new_resource_threads(
         storage_directory,
         storage_is_persistent,
         cache_directory,
+        cache_is_persistent,
         ca_certificates,
         ignore_certificate_errors,
         protocols,
@@ -141,6 +143,7 @@ pub fn new_core_resource_thread(
     storage_directory: PathBuf,
     storage_is_persistent: bool,
     cache_directory: PathBuf,
+    cache_is_persistent: bool,
     ca_certificates: CACertificates<'static>,
     ignore_certificate_errors: bool,
     protocols: Arc<ProtocolRegistry>,
@@ -190,6 +193,7 @@ pub fn new_core_resource_thread(
                         protocols,
                         embedder_proxy,
                         cache_directory,
+                        cache_is_persistent,
                     )
                 },
                 String::from("network-cache-reporter"),
@@ -221,6 +225,7 @@ fn create_http_states(
     storage_directory: PathBuf,
     storage_is_persistent: bool,
     cache_directory: PathBuf,
+    cache_is_persistent: bool,
     ca_certificates: CACertificates<'static>,
     ignore_certificate_errors: bool,
     embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
@@ -246,7 +251,10 @@ fn create_http_states(
         auth_cache: RwLock::new(auth_cache),
         cors_cache: RwLock::new(CorsCache::default()),
         history_states: RwLock::new(FxHashMap::default()),
-        http_cache: HttpCache::new(HttpCacheAssignment::Public(cache_directory)),
+        http_cache: HttpCache::new(HttpCacheAssignment::Public {
+            cache_directory,
+            is_persistent: cache_is_persistent,
+        }),
         client: create_http_client(create_tls_config(
             ca_certificates.clone(),
             ignore_certificate_errors,
@@ -288,11 +296,13 @@ impl ResourceChannelManager {
         protocols: Arc<ProtocolRegistry>,
         embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
         cache_directory: PathBuf,
+        cache_is_persistent: bool,
     ) {
         let (public_http_state, private_http_state) = create_http_states(
             self.storage_directory.clone(),
             self.storage_is_persistent,
             cache_directory,
+            cache_is_persistent,
             self.ca_certificates.clone(),
             self.ignore_certificate_errors,
             embedder_proxy,
@@ -755,6 +765,7 @@ impl ResourceChannelManager {
                     );
                 }
 
+                http_state.http_cache.close();
                 self.resource_manager.exit();
 
                 let _ = sender.send(());

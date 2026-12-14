@@ -45,6 +45,7 @@ fn test_exit() {
         temporary_directory.path().to_owned(),
         false, /* storage_is_persistent */
         temporary_directory.path().to_owned(),
+        false, /* cache_is_persistent */
         CACertificates::Default,
         false, /* ignore_certificate_errors */
         std::sync::Arc::new(ProtocolRegistry::default()),
@@ -220,6 +221,7 @@ fn test_backpressure_end_to_end() {
         temporary_directory_path.clone(),
         false, /* storage_is_persistent */
         temporary_directory_path,
+        false, /* cache_is_persistent */
         CACertificates::Default,
         false, /* ignore_certificate_errors */
         std::sync::Arc::new(ProtocolRegistry::default()),

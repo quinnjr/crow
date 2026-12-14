@@ -136,7 +136,10 @@ fn create_http_state(
 
     let override_manager = satellite::net::connector::CertificateErrorOverrideManager::new();
     let assignment = if let Some(disk_cache_path) = disk_cache_path {
-        satellite::net::http_cache::HttpCacheAssignment::Public(disk_cache_path)
+        satellite::net::http_cache::HttpCacheAssignment::Public {
+            cache_directory: disk_cache_path,
+            is_persistent: false,
+        }
     } else {
         satellite::net::http_cache::HttpCacheAssignment::Private
     };

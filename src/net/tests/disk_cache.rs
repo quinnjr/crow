@@ -36,13 +36,7 @@ fn simple_disk_restore() {
     });
 
     let mut fetch_context = new_fetch_context_with_cache(None, None, None, Some(disk_cache_path));
-    {
-        let cache = &fetch_context.state.http_cache;
-        let disk_cache = cache.disk_cache();
-        assert!(disk_cache.is_some());
-        let disk_cache = disk_cache.unwrap();
-        assert!(disk_cache.keys_in_database().is_empty());
-    }
+    assert!(fetch_context.state.http_cache.disk_cache().is_some());
 
     let mut key_to_bytes: HashMap<CacheKey, Vec<u8>> = HashMap::new();
 
@@ -78,18 +72,25 @@ fn simple_disk_restore() {
     let disk_cache = fetch_context.state.http_cache.disk_cache();
     assert!(disk_cache.is_some());
     let disk_cache = disk_cache.unwrap();
-    let disk_cache_clone = disk_cache.clone();
+    // The disk cache only holds hashes of its keys, so ask for each.
+    let keys_on_disk = || -> Vec<CacheKey> {
+        key_to_bytes
+            .keys()
+            .filter(|key| disk_cache.contains(key))
+            .cloned()
+            .collect()
+    };
 
     // Preventing race as sending to disk cache is lazy
     let now = Instant::now();
     while Instant::now() < now + Duration::from_secs(3) {
-        if disk_cache_clone.keys_in_database().len() == 3 {
+        if keys_on_disk().len() == 3 {
             break;
         }
         std::thread::sleep(Duration::from_millis(1));
     }
 
-    let values_in_database = disk_cache.keys_in_database();
+    let values_in_database = keys_on_disk();
     assert_eq!(values_in_database.len(), 3);
     let value1 = values_in_database[0].clone();
     let value2 = values_in_database[1].clone();

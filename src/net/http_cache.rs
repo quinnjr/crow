@@ -284,8 +284,14 @@ type QuickCachePlaceholderGuard<'a> = PlaceholderGuard<
 /// Is this state assigned to the private or public side.
 #[derive(Debug)]
 pub enum HttpCacheAssignment {
-    /// Public Cache State, possibly stored to disk at the given path.
-    Public(PathBuf),
+    /// Public Cache State, possibly stored to disk.
+    Public {
+        /// The directory for cached data.
+        cache_directory: PathBuf,
+        /// Whether `cache_directory` outlives this session. The disk cache is
+        /// encrypted, and its key is only saved if it does.
+        is_persistent: bool,
+    },
     /// Private Cache State, not stored to disk.
     Private,
 }
@@ -323,17 +329,23 @@ impl MallocSizeOf for HttpCache {
 impl HttpCache {
     /// Create a new HttpCache with [`HttpCacheAssignment`]
     pub fn new(assignment: HttpCacheAssignment) -> Self {
-        let size = pref!(network_http_cache_size)
-            .try_into()
-            .expect("http_cache_size needs to fit into u64");
-
         let disk_cache = if pref!(network_http_disk_cache_enabled) &&
-            let HttpCacheAssignment::Public(cache_directory) = assignment
+            let HttpCacheAssignment::Public {
+                cache_directory,
+                is_persistent,
+            } = assignment
         {
-            DiskCache::new(cache_directory)
+            Some(DiskCache::new(&cache_directory, is_persistent))
         } else {
             None
         };
+        Self::with_disk_cache(disk_cache)
+    }
+
+    pub(crate) fn with_disk_cache(disk_cache: Option<StdArc<DiskCache>>) -> Self {
+        let size = pref!(network_http_cache_size)
+            .try_into()
+            .expect("http_cache_size needs to fit into u64");
 
         let memory_cache = Cache::with(
             size,
@@ -359,10 +371,21 @@ impl HttpCache {
     pub async fn drain_to_disk(&self) {
         if let Some(disk_cache) = &self.disk_cache {
             log::info!("Storing http cache to disk");
+            let generation = disk_cache.generation();
             let entries: Vec<_> = self.entries.drain().collect();
             for (key, entry) in entries {
-                disk_cache.store(key, entry).await;
+                disk_cache.store(key, entry, generation).await;
             }
+            // Whoever asked for this may end the process next.
+            disk_cache.sync().await;
+        }
+    }
+
+    /// Close the disk cache for the rest of the session, so that nothing it holds is
+    /// lost when the process ends. It must not be called from an asynchronous task.
+    pub(crate) fn close(&self) {
+        if let Some(disk_cache) = &self.disk_cache {
+            disk_cache.close();
         }
     }
 
@@ -404,7 +427,8 @@ impl Lifecycle<CacheKey, CacheEntry> for MemoryCacheLifecycle {
         info!("Evicting {key:?} from memory cache");
         if let Some(disk_cache_data) = &self.disk_cache {
             let disk_cache_data = disk_cache_data.clone();
-            tokio::spawn(async move { disk_cache_data.store(key, value).await });
+            let generation = disk_cache_data.generation();
+            tokio::spawn(async move { disk_cache_data.store(key, value, generation).await });
         }
     }
 }
