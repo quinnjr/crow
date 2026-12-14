@@ -59,7 +59,10 @@ add C or C++ to the build, and LMDB needs a fixed maximum size.
 `setItem` updates the manager's memory and records the change. A writer thread
 takes all changes about once a second, compresses (LZ4) and encrypts them, and
 commits them in one transaction that is synced to the disk. Closing the store
-commits the rest, and compacts the file if a quarter of it is unused.
+commits the rest, and compacts the file if it is over four times the size of
+what it holds, plus 1 MiB. A lower bar would compact on almost every close:
+values a little over half a page still take a page each, and the first commit
+after a compaction grows the file to about twice its size again.
 
 A crash can therefore lose about a second of changes, but never leaves the store
 inconsistent. Chrome and Firefox also delay `localStorage` writes.
@@ -94,6 +97,11 @@ As for the cookie jar: without a credential store, or if it is locked,
 `localStorage` lasts for the session and what is on disk is left alone. A store
 that can never be read again (no key for it, corrupt) is moved aside to
 `kv.unreadable-*`.
+
+Clearing a site's data still has to work then. The store keeps the public half
+of its ML-KEM key in `kv/public.key`, and a request to clear sites is sealed to
+it in `kv/pending/`, which needs no keyring. The next session that opens the
+store carries the requests out and removes them once that is on the disk.
 
 ## Not covered
 

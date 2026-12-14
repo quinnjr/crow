@@ -31,8 +31,14 @@ fn new_storage_thread_group(
         mem_profiler_chan.clone(),
         format!("indexedDB-reporter-{label}"),
     );
+    // With temporary storage, local storage only lasts for the session.
+    let web_storage_dir = if temporary_storage {
+        None
+    } else {
+        config_dir.clone()
+    };
     let web_storage: GenericSender<WebStorageThreadMsg> = WebStorageThreadFactory::new(
-        config_dir.clone(),
+        web_storage_dir,
         open_keyring,
         mem_profiler_chan,
         format!("storage-reporter-{label}"),

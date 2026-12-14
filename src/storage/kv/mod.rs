@@ -16,13 +16,17 @@
 //!   [`crate::net::cookie_jar_crypto`]. The ML-KEM private key is in the
 //!   operating system's credential store and never on the disk.
 //!
+//! - `public.key` is the public half of the ML-KEM key. With it, a request to
+//!   clear sites' data can be sealed while the store can't be opened, and
+//!   carried out when it next is ([`queue_clear`]).
+//!
 //! The file still shows how many entries there are, their approximate sizes, and
 //! which belong to the same origin. Someone who can write to the profile can
 //! put back an older copy of the whole store.
 
 mod store;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::{fs, io};
 
@@ -31,20 +35,20 @@ use log::warn;
 use zeroize::Zeroizing;
 
 use self::store::DATA_KEY_LEN;
-pub use self::store::EncryptedStore;
+pub use self::store::{EncryptedStore, should_compact};
 use crate::net::cookie_jar_crypto::{
-    JarCryptoError, SealPurpose, open_for, seal_for, set_aside, write_private,
+    JarCryptoError, KV_STORE, PUBLIC_KEY_LEN, open_for, public_key_for, seal_for,
+    seal_to_public_key, set_aside, write_private,
 };
 
 const DIRECTORY: &str = "kv";
 const KEY_FILE: &str = "key.pq";
 const STORE_FILE: &str = "store.redb";
 
-const KV_STORE: SealPurpose = SealPurpose {
-    keyring_service: "org.satellite.kv-store",
-    magic: b"SATLKV1\0",
-    hkdf_info: b"satellite kv store data key v1",
-};
+/// The public key that sealed requests to clear data use.
+const PUBLIC_KEY_FILE: &str = "public.key";
+/// Requests to clear data that came while the store could not be opened.
+const PENDING_DIRECTORY: &str = "pending";
 
 /// Opens the operating system's credential store, if there is one. It is called
 /// only when a key is needed, because it may have to wait for the user.
@@ -138,7 +142,99 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
         Err(error) => return Err(error.into()),
     };
     let key: &[u8; DATA_KEY_LEN] = key[..].try_into().map_err(|_| JarCryptoError::Format)?;
+
+    let public_key_path = directory.join(PUBLIC_KEY_FILE);
+    let public_key = public_key_for(&KV_STORE, keyring, config_dir)?;
+    if fs::read(&public_key_path).ok().as_ref() != Some(&public_key) {
+        write_private(&public_key_path, &public_key)?;
+    }
     Ok(EncryptedStore::new(database, store_path, key)?)
+}
+
+/// A request to clear the data of some sites, made while the store could not
+/// be opened.
+pub struct PendingClear {
+    path: PathBuf,
+    pub sites: Vec<String>,
+}
+
+impl PendingClear {
+    /// Forget the request, once it has been carried out and flushed.
+    pub fn done(self) {
+        if let Err(error) = fs::remove_file(&self.path) {
+            warn!("Could not remove a request to clear storage: {error}");
+        }
+    }
+}
+
+/// Record that the data of `sites` is to be cleared when the store can next be
+/// opened. This needs no key from the credential store: the request is sealed
+/// to the store's public key, so only the store's owner can read which sites
+/// they were.
+///
+/// Returns `false` if there is no store, so nothing to clear.
+pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<bool, KvError> {
+    let directory = config_dir.join(DIRECTORY);
+    let public_key = match fs::read(directory.join(PUBLIC_KEY_FILE)) {
+        Ok(public_key) if public_key.len() == PUBLIC_KEY_LEN => public_key,
+        Ok(_) => return Err(JarCryptoError::Format.into()),
+        // A store that was never opened has nothing to clear.
+        Err(error)
+            if error.kind() == io::ErrorKind::NotFound && !directory.join(STORE_FILE).exists() =>
+        {
+            return Ok(false);
+        },
+        Err(error) => return Err(error.into()),
+    };
+    let request = serde_json::to_vec(sites).map_err(JarCryptoError::Json)?;
+    let sealed = seal_to_public_key(&KV_STORE, &public_key, &request)?;
+    let pending = directory.join(PENDING_DIRECTORY);
+    create_private_dir(&pending)?;
+    let name = format!("{}.pq", uuid::Uuid::new_v4());
+    write_private(&pending.join(name), &sealed)?;
+    Ok(true)
+}
+
+/// The requests from [`queue_clear`], oldest first. Requests that can't be
+/// read are dropped.
+pub fn pending_clears(
+    keyring: Option<&Arc<CredentialStore>>,
+    config_dir: &Path,
+) -> Vec<PendingClear> {
+    let Some(keyring) = keyring else {
+        return Vec::new();
+    };
+    let Ok(entries) = fs::read_dir(config_dir.join(DIRECTORY).join(PENDING_DIRECTORY)) else {
+        return Vec::new();
+    };
+    let mut requests: Vec<_> = entries
+        .filter_map(|entry| {
+            let entry = entry.ok()?;
+            let modified = entry
+                .metadata()
+                .and_then(|metadata| metadata.modified())
+                .ok();
+            Some((modified, entry.path()))
+        })
+        .collect();
+    requests.sort();
+    requests
+        .into_iter()
+        .filter_map(|(_, path)| {
+            let sites = fs::read(&path)
+                .map_err(JarCryptoError::from)
+                .and_then(|sealed| open_for(&KV_STORE, keyring, config_dir, &sealed))
+                .and_then(|request| Ok(serde_json::from_slice(&request)?));
+            match sites {
+                Ok(sites) => Some(PendingClear { path, sites }),
+                Err(error) => {
+                    warn!("Dropping a request to clear storage that can't be read: {error:?}");
+                    let _ = fs::remove_file(&path);
+                    None
+                },
+            }
+        })
+        .collect()
 }
 
 fn create_data_key(

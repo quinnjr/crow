@@ -6,9 +6,11 @@ use std::borrow::ToOwned;
 use std::collections::BTreeMap;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::thread;
 
-use log::warn;
+use keyring_core::CredentialStore;
+use log::{error, warn};
 use rustc_hash::FxHashMap;
 use satellite_macros::MallocSizeOf;
 
@@ -20,7 +22,7 @@ use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
 };
 use crate::profile_traits::path;
-use crate::storage::kv::{self, EncryptedStore, OpenKeyring};
+use crate::storage::kv::{self, EncryptedStore, OpenKeyring, PendingClear};
 use crate::storage_traits::webstorage_thread::{
     OriginDescriptor, WebStorageThreadMsg, WebStorageType,
 };
@@ -195,38 +197,63 @@ struct LocalStorage {
     data: FxHashMap<ImmutableOrigin, OriginEntry>,
     #[ignore_malloc_size_of = "Its size is bounded, and it has no useful heap data"]
     store: Option<EncryptedStore>,
+    /// Where the store is, if it should be but could not be opened.
+    #[ignore_malloc_size_of = "A path"]
+    unavailable_store: Option<PathBuf>,
 }
 
 impl LocalStorage {
     fn open(config_dir: Option<&Path>, open_keyring: OpenKeyring) -> Self {
-        let store = config_dir.and_then(|config_dir| {
-            kv::open(open_keyring().as_ref(), config_dir)
-                .inspect_err(|error| {
-                    warn!("Local storage will only last for this session: {error:?}")
-                })
-                .ok()
-        });
-        let origins = store
-            .as_ref()
-            .map(|store| load_or_empty(store, ORIGINS_NAMESPACE).into_keys())
-            .into_iter()
-            .flatten();
-        LocalStorage {
-            origins: StorageOrigins::from_names(origins),
+        let mut local_storage = LocalStorage {
+            origins: StorageOrigins::default(),
             data: FxHashMap::default(),
-            store,
+            store: None,
+            unavailable_store: None,
+        };
+        let Some(config_dir) = config_dir else {
+            return local_storage;
+        };
+        let keyring = open_keyring();
+        match kv::open(keyring.as_ref(), config_dir) {
+            Ok(store) => {
+                local_storage.origins = StorageOrigins::from_names(
+                    load_or_empty(&store, ORIGINS_NAMESPACE).into_keys(),
+                );
+                local_storage.store = Some(store);
+                local_storage.carry_out_pending_clears(keyring.as_ref(), config_dir);
+            },
+            Err(error) => {
+                warn!("Local storage will only last for this session: {error:?}");
+                local_storage.unavailable_store = Some(config_dir.to_path_buf());
+            },
+        }
+        local_storage
+    }
+
+    /// Clear the sites that were to be cleared while the store was unavailable.
+    fn carry_out_pending_clears(
+        &mut self,
+        keyring: Option<&Arc<CredentialStore>>,
+        config_dir: &Path,
+    ) {
+        let requests = kv::pending_clears(keyring, config_dir);
+        if requests.is_empty() {
+            return;
+        }
+        for request in &requests {
+            self.clear_data_for_sites(&request.sites);
+        }
+        let Some(store) = &self.store else {
+            return;
+        };
+        match store.flush() {
+            Ok(()) => requests.into_iter().for_each(PendingClear::done),
+            Err(error) => warn!("Could not clear storage for sites: {error}"),
         }
     }
 
     /// The entries of `origin`, loaded from the store on first use.
     fn entry(&mut self, origin: &ImmutableOrigin) -> &mut OriginEntry {
-        // FIXME: Selecting data for read only operations should not
-        // create a new origin descriptor.
-        if self.origins.ensure_origin_descriptor(origin) &&
-            let Some(store) = &self.store
-        {
-            store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
-        }
         self.data.entry(origin.clone()).or_insert_with(|| {
             self.store
                 .as_ref()
@@ -237,6 +264,11 @@ impl LocalStorage {
     }
 
     fn set(&mut self, origin: &ImmutableOrigin, key: String, value: String) -> Option<String> {
+        if self.origins.ensure_origin_descriptor(origin) &&
+            let Some(store) = &self.store
+        {
+            store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
+        }
         // Load the origin first, so that this returns the value from before.
         self.entry(origin);
         if let Some(store) = &self.store {
@@ -258,14 +290,13 @@ impl LocalStorage {
     /// Returns whether there was anything to clear.
     fn clear(&mut self, origin: &ImmutableOrigin) -> bool {
         let entry = self.entry(origin);
-        if entry.inner().is_empty() {
-            return false;
-        }
+        let had_data = !entry.inner().is_empty();
         entry.clear();
+        // Even if nothing could be read, there may be entries on disk.
         if let Some(store) = &self.store {
             store.clear(&local_storage_namespace(origin));
         }
-        true
+        had_data
     }
 
     fn clear_data_for_sites(&mut self, sites: &[String]) {
@@ -275,6 +306,11 @@ impl LocalStorage {
                 store.clear(&local_storage_namespace(&origin));
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
             }
+        }
+        if let Some(config_dir) = &self.unavailable_store &&
+            let Err(error) = kv::queue_clear(config_dir, sites)
+        {
+            error!("Could not record that the storage of {sites:?} is to be cleared: {error:?}");
         }
     }
 }

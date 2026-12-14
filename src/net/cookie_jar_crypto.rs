@@ -42,7 +42,10 @@ use hkdf::Hkdf;
 use keyring_core::{CredentialStore, Entry};
 use log::warn;
 use ml_kem::array::Array;
-use ml_kem::{Decapsulate, DecapsulationKey, Encapsulate, Generate, MlKem768, Seed};
+use ml_kem::{
+    Decapsulate, DecapsulationKey, Encapsulate, EncapsulationKey, Generate, KeyExport, MlKem768,
+    Seed,
+};
 use parking_lot::Mutex;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -82,6 +85,16 @@ const COOKIE_JAR: SealPurpose = SealPurpose {
     magic: b"SATLPQ1\0",
     hkdf_info: b"satellite cookie jar v1",
 };
+
+/// The data key of the profile's key-value store (`crate::storage::kv`).
+pub const KV_STORE: SealPurpose = SealPurpose {
+    keyring_service: "org.satellite.kv-store",
+    magic: b"SATLKV1\0",
+    hkdf_info: b"satellite kv store data key v1",
+};
+
+/// The length of an ML-KEM-768 public (encapsulation) key.
+pub const PUBLIC_KEY_LEN: usize = 1184;
 
 #[derive(Debug)]
 pub enum JarCryptoError {
@@ -253,12 +266,16 @@ fn load_or_create_key(
     keys.into_iter().next().ok_or(JarCryptoError::MissingKey)
 }
 
-/// Remove the profile's key from the credential store, for when the profile is deleted.
+/// Remove all of the profile's keys from the credential store, for when the
+/// profile is deleted.
 pub fn delete_key(store: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
-    match key_entry(&COOKIE_JAR, store, config_dir)?.delete_credential() {
-        Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
-        Err(error) => Err(error.into()),
+    for purpose in [&COOKIE_JAR, &KV_STORE] {
+        match key_entry(purpose, store, config_dir)?.delete_credential() {
+            Ok(()) | Err(keyring_core::Error::NoEntry) => {},
+            Err(error) => return Err(error.into()),
+        }
     }
+    Ok(())
 }
 
 /// Write `bytes` to `path` atomically, readable only by the owner on Unix.
@@ -306,7 +323,39 @@ pub fn seal_for(
     plaintext: &[u8],
 ) -> Result<Vec<u8>, JarCryptoError> {
     let key = load_or_create_key(purpose, store, config_dir)?;
-    let (kem_ciphertext, shared) = key.encapsulation_key().encapsulate();
+    seal_with(purpose, key.encapsulation_key(), plaintext)
+}
+
+/// The public half of the profile's key for `purpose`, creating the key if
+/// there is none. With it, [`seal_to_public_key`] can seal without the
+/// credential store.
+pub fn public_key_for(
+    purpose: &SealPurpose,
+    store: &Arc<CredentialStore>,
+    config_dir: &Path,
+) -> Result<Vec<u8>, JarCryptoError> {
+    let key = load_or_create_key(purpose, store, config_dir)?;
+    Ok(key.encapsulation_key().to_bytes().to_vec())
+}
+
+/// Seal `plaintext` to a public key from [`public_key_for`], so that
+/// [`open_for`] opens it.
+pub fn seal_to_public_key(
+    purpose: &SealPurpose,
+    public_key: &[u8],
+    plaintext: &[u8],
+) -> Result<Vec<u8>, JarCryptoError> {
+    let public_key = Array::try_from(public_key).map_err(|_| JarCryptoError::Format)?;
+    let public_key = EncapsulationKey::new(&public_key).map_err(|_| JarCryptoError::Format)?;
+    seal_with(purpose, &public_key, plaintext)
+}
+
+fn seal_with(
+    purpose: &SealPurpose,
+    public_key: &EncapsulationKey<MlKem768>,
+    plaintext: &[u8],
+) -> Result<Vec<u8>, JarCryptoError> {
+    let (kem_ciphertext, shared) = public_key.encapsulate();
     let shared = Zeroizing::new(shared);
     let (cipher, okm) = derive(purpose, &shared);
 

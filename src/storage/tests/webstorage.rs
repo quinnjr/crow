@@ -2,10 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::sync::Arc;
+
+use keyring_core::CredentialStore;
 use satellite::base::generic_channel as base_channel;
 use satellite::base::generic_channel::GenericSend;
 use satellite::base::id::TEST_WEBVIEW_ID;
 use satellite::profile::mem as profile_mem;
+use satellite::storage::kv::OpenKeyring;
 use satellite::storage::new_storage_threads_with_keyring;
 use satellite::storage_traits::StorageThreads;
 use satellite::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
@@ -43,12 +47,16 @@ impl WebStorageTest {
         }
     }
 
-    pub(crate) fn restart(mut self) -> Self {
+    pub(crate) fn restart(self) -> Self {
+        self.restart_with_keyring(keyring)
+    }
+
+    pub(crate) fn restart_with_keyring(mut self, open_keyring: OpenKeyring) -> Self {
         let tmp_dir = self.tmp_dir.take();
         let config_dir = tmp_dir.as_ref().map(|d| d.path().to_path_buf());
         let mem_profiler_chan = profile_mem::Profiler::create();
         let threads =
-            new_storage_threads_with_keyring(mem_profiler_chan, config_dir, false, keyring);
+            new_storage_threads_with_keyring(mem_profiler_chan, config_dir, false, open_keyring);
 
         Self {
             tmp_dir,
@@ -353,15 +361,7 @@ fn test_clear_data_for_sites(test: WebStorageTest, storage_type: WebStorageType)
 
     // There should now be no descriptors.
     let descriptors = threads.webstorage_origins(storage_type);
-    match storage_type {
-        WebStorageType::Session => assert_eq!(descriptors.len(), 0),
-        WebStorageType::Local =>
-        // TODO: Fix localStorage to not create origin descriptors for
-        // read only operations (the length check above).
-        {
-            assert_eq!(descriptors.len(), 1)
-        },
-    }
+    assert!(descriptors.is_empty());
 
     // Restart storage threads.
     let test = test.restart();
@@ -373,15 +373,7 @@ fn test_clear_data_for_sites(test: WebStorageTest, storage_type: WebStorageType)
 
     // There should still be no descriptors.
     let descriptors = threads.webstorage_origins(storage_type);
-    match storage_type {
-        WebStorageType::Session => assert_eq!(descriptors.len(), 0),
-        WebStorageType::Local =>
-        // TODO: Fix localStorage to not create origin descriptors for
-        // read only operations (the length check above).
-        {
-            assert_eq!(descriptors.len(), 1)
-        },
-    }
+    assert!(descriptors.is_empty());
 
     // Set a different value.
     let _ = test.set_item(storage_type, &url.origin(), "foo2", "bar2");
@@ -481,4 +473,83 @@ fn private_threads_leave_nothing_on_disk() {
     assert_eq!(test.length(WebStorageType::Local, &origin), 1);
     drop(test);
     assert!(!dir.path().join("kv").exists());
+}
+
+#[test]
+fn reading_does_not_record_the_origin() {
+    let mut test = WebStorageTest::new();
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+    assert_eq!(test.get_item(WebStorageType::Local, &origin, "foo"), None);
+    assert!(
+        test.threads()
+            .webstorage_origins(WebStorageType::Local)
+            .is_empty()
+    );
+
+    test = test.restart();
+    assert!(
+        test.threads()
+            .webstorage_origins(WebStorageType::Local)
+            .is_empty()
+    );
+}
+
+#[test]
+fn temporary_storage_leaves_nothing_on_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_private, public) = new_storage_threads_with_keyring(
+        profile_mem::Profiler::create(),
+        Some(dir.path().to_path_buf()),
+        true,
+        keyring,
+    );
+    let test = WebStorageTest {
+        tmp_dir: None,
+        threads: public,
+    };
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "foo", "bar")
+        .unwrap();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 1);
+    drop(test);
+    assert!(!dir.path().join("kv").exists());
+}
+
+fn no_keyring() -> Option<Arc<CredentialStore>> {
+    None
+}
+
+#[test]
+fn clearing_sites_without_the_keyring_takes_effect_later() {
+    let mut test = WebStorageTest::new();
+    let cleared = ServoUrl::parse("https://cleared.example").unwrap().origin();
+    let kept = ServoUrl::parse("https://kept.example").unwrap().origin();
+    for origin in [&cleared, &kept] {
+        test.set_item(WebStorageType::Local, origin, "foo", "bar")
+            .unwrap();
+    }
+
+    // The keyring is not available in this session, so the store can't be read.
+    test = test.restart_with_keyring(no_keyring);
+    assert_eq!(test.length(WebStorageType::Local, &cleared), 0);
+    test.threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["cleared.example"]);
+
+    test = test.restart();
+    assert_eq!(test.length(WebStorageType::Local, &cleared), 0);
+    assert_eq!(test.length(WebStorageType::Local, &kept), 1);
+    let origins: Vec<_> = test
+        .threads()
+        .webstorage_origins(WebStorageType::Local)
+        .into_iter()
+        .map(|origin| origin.name)
+        .collect();
+    assert_eq!(origins, ["https://kept.example"]);
+
+    // The request is carried out once.
+    test.set_item(WebStorageType::Local, &cleared, "foo", "new")
+        .unwrap();
+    test = test.restart();
+    assert_eq!(test.length(WebStorageType::Local, &cleared), 1);
 }

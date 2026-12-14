@@ -10,8 +10,8 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use keyring_core::{CredentialStore, Entry, Error, mock};
-use satellite::net::cookie_jar_crypto::{JarCryptoError, keyring_account};
-use satellite::storage::kv::{self, EncryptedStore, KvError};
+use satellite::net::cookie_jar_crypto::{JarCryptoError, delete_key, keyring_account};
+use satellite::storage::kv::{self, EncryptedStore, KvError, should_compact};
 
 const SERVICE: &str = "org.satellite.kv-store";
 
@@ -280,4 +280,49 @@ fn tampered_and_swapped_entries_are_ignored() {
     drop(database);
 
     assert!(open(&keyring, dir.path()).load("a").unwrap().is_empty());
+}
+
+#[test]
+fn deleting_the_profile_key_removes_the_store_key() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    open(&keyring, dir.path()).set("a", "key", "value");
+    delete_key(&keyring, dir.path()).unwrap();
+    let entry = Entry::new_in_store(&keyring, SERVICE, &keyring_account(dir.path())).unwrap();
+    assert!(matches!(entry.get_secret(), Err(Error::NoEntry)));
+}
+
+#[test]
+fn compaction_only_when_much_is_unused() {
+    // Measured with redb 5: the stored and metadata bytes of 1000 values of
+    // 4 KiB, the file just after compacting them, and after one more commit.
+    let live = 4_202_132 + 66_798;
+    assert!(!should_compact(8_286_208, live));
+    assert!(!should_compact(16_568_320, live));
+    // The same file once everything is removed.
+    assert!(should_compact(16_568_320, 3_772));
+    // Small files are not worth it.
+    assert!(!should_compact(872_448, 3_772));
+}
+
+#[test]
+fn queued_clear_without_a_store_is_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(!kv::queue_clear(dir.path(), &["example.com".to_owned()]).unwrap());
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn queued_clear_hides_the_sites() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    drop(open(&keyring, dir.path()));
+    assert!(kv::queue_clear(dir.path(), &["secret-site.example".to_owned()]).unwrap());
+    let pending = kv::pending_clears(Some(&keyring), dir.path());
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].sites, ["secret-site.example"]);
+    for entry in fs::read_dir(dir.path().join("kv/pending")).unwrap() {
+        let bytes = fs::read(entry.unwrap().path()).unwrap();
+        assert!(!contains(&bytes, "secret-site"));
+    }
+    pending.into_iter().for_each(kv::PendingClear::done);
+    assert!(kv::pending_clears(Some(&keyring), dir.path()).is_empty());
 }

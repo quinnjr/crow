@@ -35,7 +35,9 @@ const RETRY_DELAY: Duration = Duration::from_secs(30);
 const CACHE_SIZE: usize = 4 * 1024 * 1024;
 
 /// The least unused space, in bytes, worth compacting the file for on closing.
-const MIN_UNUSED_TO_COMPACT: u64 = 128 * 1024;
+const MIN_UNUSED_TO_COMPACT: u64 = 1024 * 1024;
+/// How many times larger than its contents the file may grow before it is compacted.
+const COMPACT_FACTOR: u64 = 4;
 
 pub const DATA_KEY_LEN: usize = 32;
 const TAG_LEN: usize = 16;
@@ -103,6 +105,8 @@ struct Shared {
     keys: Hkdf<Sha256>,
     state: Mutex<State>,
     wake_writer: Condvar,
+    /// Held while a batch is taken and committed.
+    commit_lock: Mutex<()>,
 }
 
 /// An encrypted map from (namespace, key) to value, kept in one file.
@@ -137,6 +141,7 @@ impl EncryptedStore {
             keys: Hkdf::new(Some(b"satellite kv store v1"), data_key),
             state: Mutex::default(),
             wake_writer: Condvar::new(),
+            commit_lock: Mutex::new(()),
         });
         let writer = thread::Builder::new()
             .name("KvStoreWriter".to_owned())
@@ -169,6 +174,11 @@ impl EncryptedStore {
             changes.apply_to(&mut data);
         }
         Ok(data)
+    }
+
+    /// Commit the changes made so far, and wait until they are on the disk.
+    pub fn flush(&self) -> Result<(), redb::Error> {
+        self.shared.commit_pending()
     }
 
     pub fn set(&self, namespace: &str, key: &str, value: &str) {
@@ -225,68 +235,99 @@ impl Drop for EncryptedStore {
     }
 }
 
-/// Shrink the file if at least a quarter of it, and more than a little, is unused.
+/// Shrink the file if most of it holds nothing, as after much was removed.
 fn compact_if_sparse(database: &mut Database, path: &Path) -> Result<(), redb::Error> {
     let transaction = database.begin_write()?;
-    let used = transaction.stats()?.stored_bytes();
+    let stats = transaction.stats()?;
     transaction.abort()?;
-    let size = std::fs::metadata(path)?.len();
-    let unused = size.saturating_sub(used);
-    if unused >= MIN_UNUSED_TO_COMPACT && unused >= size / 4 {
+    let live = stats.stored_bytes() + stats.metadata_bytes();
+    if should_compact(std::fs::metadata(path)?.len(), live) {
         database.compact(CompactionMode::Maximum)?;
     }
     Ok(())
 }
 
+/// Whether a file of `file_len` bytes that holds `live` bytes of entries and
+/// tree is worth compacting.
+///
+/// Compaction can't help much below this: values a little over half a page
+/// still take a page each, and the next commit after a compaction grows the
+/// file again, to about twice its size. A lower bound would compact on every
+/// close.
+#[doc(hidden)]
+pub fn should_compact(file_len: u64, live: u64) -> bool {
+    file_len > COMPACT_FACTOR * live + MIN_UNUSED_TO_COMPACT
+}
+
 impl Shared {
     fn run_writer(&self) {
-        let mut state = self.state.lock();
         let mut delay = COMMIT_DELAY;
         loop {
-            while state.pending.is_empty() && !state.closing {
-                self.wake_writer.wait(&mut state);
-            }
-            if !state.closing {
-                // Let more changes join the batch. Only closing cuts this short.
-                self.wake_writer
-                    .wait_while_for(&mut state, |state| !state.closing, delay);
-            }
-            let closing = state.closing;
-            if state.pending.is_empty() {
-                if closing {
-                    return;
+            {
+                let mut state = self.state.lock();
+                while state.pending.is_empty() && !state.closing {
+                    self.wake_writer.wait(&mut state);
                 }
-                continue;
+                if !state.closing {
+                    // Let more changes join the batch. Only closing cuts this short.
+                    self.wake_writer
+                        .wait_while_for(&mut state, |state| !state.closing, delay);
+                }
             }
-            let batch = Arc::new(std::mem::take(&mut state.pending));
-            state.committing = batch.clone();
-            drop(state);
-
-            let result = self.commit(&batch);
-
-            state = self.state.lock();
-            state.committing = Arc::default();
-            match result {
+            let failed = match self.commit_pending() {
                 Ok(()) => {
-                    state.changed = true;
                     delay = COMMIT_DELAY;
+                    false
                 },
                 Err(error) => {
                     error!("Could not save storage: {error}");
-                    for (namespace, changes) in batch.iter() {
-                        state
-                            .pending
-                            .entry(namespace.clone())
-                            .or_default()
-                            .rebase(changes);
-                    }
                     delay = RETRY_DELAY;
-                    if closing {
-                        return;
-                    }
+                    true
                 },
+            };
+            let state = self.state.lock();
+            if state.closing && (failed || state.pending.is_empty()) {
+                return;
             }
+            // Don't wait for a change that is already pending.
+            if !state.pending.is_empty() {
+                self.wake_writer.notify_one();
+            }
+            drop(state);
         }
+    }
+
+    /// Commit the pending changes, if there are any. On failure they stay pending.
+    fn commit_pending(&self) -> Result<(), redb::Error> {
+        // Batches must reach the database in the order they were taken.
+        let _commit = self.commit_lock.lock();
+        let batch = {
+            let mut state = self.state.lock();
+            if state.pending.is_empty() {
+                return Ok(());
+            }
+            let batch = Arc::new(std::mem::take(&mut state.pending));
+            state.committing = batch.clone();
+            batch
+        };
+
+        let result = self.commit(&batch);
+
+        let mut state = self.state.lock();
+        state.committing = Arc::default();
+        match result {
+            Ok(()) => state.changed = true,
+            Err(_) => {
+                for (namespace, changes) in batch.iter() {
+                    state
+                        .pending
+                        .entry(namespace.clone())
+                        .or_default()
+                        .rebase(changes);
+                }
+            },
+        }
+        result
     }
 
     /// Write `batch` in one transaction, and wait until it is on the disk.

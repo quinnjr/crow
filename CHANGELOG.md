@@ -254,8 +254,14 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   Without a credential store, or while another process has the profile open,
   `localStorage` lasts only for the session. Data from before this change is
   not imported, and the old files are left in place: delete `webstorage/` and
-  `localstorage.json` from the config directory to remove them.
-- Storage in private browsing is never written to the profile.
+  `localstorage.json` from the config directory to remove them. Clearing a
+  site's data while the store can't be opened takes effect when it next can.
+- Storage in private browsing is never written to the profile, and with
+  `temporary_storage` set, `localStorage` is no longer kept in it.
+- Reading `localStorage` no longer lists the origin among those with local
+  storage; only writing does.
+- `cookie_jar_crypto::delete_key` also removes the key of the profile's
+  `localStorage`.
 - Commit messages follow Conventional Commits (`type(scope): summary`) in
   place of Servo's `component: Summary` style, checked by commitlint on every
   pull request.
