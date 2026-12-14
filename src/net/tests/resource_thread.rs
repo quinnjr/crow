@@ -52,6 +52,14 @@ fn test_exit() {
     );
     resource_thread.send(CoreResourceMsg::Exit(sender)).unwrap();
     receiver.recv().unwrap();
+    // Satellite: No network state is saved to a temporary storage directory. The HTTP
+    // authentication cache would hold credentials in plain text.
+    for file in ["auth_cache.json", "hsts_list.json"] {
+        assert!(
+            !temporary_directory.path().join(file).exists(),
+            "{file} was written to a temporary storage directory"
+        );
+    }
     // Workaround for https://github.com/servo/servo/issues/32912
     #[cfg(windows)]
     std::thread::sleep(std::time::Duration::from_millis(100));
