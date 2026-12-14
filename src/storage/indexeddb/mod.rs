@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::thread;
 
 use log::{debug, error, trace, warn};
-use rusqlite::Error as RusqliteError;
+use prax_sqlite::rusqlite::Error as RusqliteError;
 use rustc_hash::{FxHashMap, FxHashSet};
 use satellite_macros::MallocSizeOf;
 use uuid::Uuid;

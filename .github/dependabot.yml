@@ -64,10 +64,10 @@ updates:
         - "rustls-webpki"
         - "webpki-root-certs"
         - "webpki-roots"
-    sea-query-related:
+    prax-related:
       patterns:
-        - "sea-query"
-        - "sea-query-rusqlite"
+        - "prax-query"
+        - "prax-sqlite"
     serde-related:
       patterns:
         - "serde"

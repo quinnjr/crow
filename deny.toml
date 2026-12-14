@@ -111,8 +111,8 @@ skip = [
     "rand_core",
     "sha1",
 
-    # duplicated by sea-query
-    "heck",
+    # prax-query uses smol_str 0.3; winit 0.30 (satellite-chrome) is still on 0.2
+    "smol_str",
 
     # duplicated by bindgen as build dependency
     # Remove when cexpr updates its nom version
@@ -187,7 +187,9 @@ skip = [
 
 [sources]
 # skia-rs rasterizes SVG images. Its SVG web-content support is not on
-# crates.io yet, so it comes from a pinned git revision.
+# crates.io yet, so it comes from a pinned git revision. So does prax, whose
+# move to a patched SQLite is not released yet.
 allow-git = [
+    "https://github.com/quinnjr/prax",
     "https://github.com/quinnjr/skia-rs",
 ]

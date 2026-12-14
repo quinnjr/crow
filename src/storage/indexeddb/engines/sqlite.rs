@@ -5,15 +5,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use log::{info, warn};
-use rusqlite::{Connection, Error, OptionalExtension, params};
-use sea_query::{Condition, Expr, ExprTrait, IntoCondition, SqliteQueryBuilder};
+use prax_query::dialect::Sqlite;
+use prax_query::filter::{Filter, FilterValue};
+use prax_sqlite::rusqlite::{Connection, Error, OptionalExtension, params};
 
-use crate::base::sqlite::RusqliteBinder;
 use crate::base::threadpool::ThreadPool;
 use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::storage::indexeddb::IndexedDBDescription;
 use crate::storage::indexeddb::engines::{KvsEngine, KvsTransaction};
-use crate::storage::shared::{DB_INIT_PRAGMAS, DB_PRAGMAS};
+use crate::storage::shared::{DB_INIT_PRAGMAS, DB_PRAGMAS, sqlite_params};
 use crate::storage_traits::indexeddb::{
     AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
     BackendError, CreateObjectResult, IndexedDBIndex, IndexedDBKeyRange, IndexedDBKeyType,
@@ -27,38 +27,38 @@ mod object_data_model;
 mod object_store_index_model;
 mod object_store_model;
 
-fn range_to_query(range: IndexedDBKeyRange) -> Condition {
+/// Matches the records of `store` whose encoded key is in `range`.
+fn records_in_range(store: &object_store_model::Model, range: IndexedDBKeyRange) -> Filter {
+    let key = || "key".into();
+    let mut parts = vec![Filter::Equals(
+        "object_store_id".into(),
+        FilterValue::Int(store.id.into()),
+    )];
     // Special case for optimization
     if let Some(singleton) = range.as_singleton() {
-        let encoded = encoding::serialize(singleton);
-        return Expr::column(object_data_model::Column::Key)
-            .eq(encoded)
-            .into_condition();
+        parts.push(Filter::Equals(
+            key(),
+            FilterValue::Bytes(encoding::serialize(singleton)),
+        ));
+        return Filter::and(parts);
     }
-    let mut parts = vec![];
     if let Some(upper) = range.upper.as_ref() {
-        let upper_bytes = encoding::serialize(upper);
-        let query = if range.upper_open {
-            Expr::column(object_data_model::Column::Key).lt(upper_bytes)
+        let upper_bytes = FilterValue::Bytes(encoding::serialize(upper));
+        parts.push(if range.upper_open {
+            Filter::Lt(key(), upper_bytes)
         } else {
-            Expr::column(object_data_model::Column::Key).lte(upper_bytes)
-        };
-        parts.push(query);
+            Filter::Lte(key(), upper_bytes)
+        });
     }
     if let Some(lower) = range.lower.as_ref() {
-        let lower_bytes = encoding::serialize(lower);
-        let query = if range.lower_open {
-            Expr::column(object_data_model::Column::Key).gt(lower_bytes)
+        let lower_bytes = FilterValue::Bytes(encoding::serialize(lower));
+        parts.push(if range.lower_open {
+            Filter::Gt(key(), lower_bytes)
         } else {
-            Expr::column(object_data_model::Column::Key).gte(lower_bytes)
-        };
-        parts.push(query);
+            Filter::Gte(key(), lower_bytes)
+        });
     }
-    let mut condition = Condition::all();
-    for part in parts {
-        condition = condition.add(part);
-    }
-    condition
+    Filter::and(parts)
 }
 
 pub struct SqliteEngine {
@@ -140,20 +140,12 @@ impl SqliteEngine {
         store: object_store_model::Model,
         key_range: IndexedDBKeyRange,
     ) -> Result<Option<object_data_model::Model>, Error> {
-        let query = range_to_query(key_range);
-        let (sql, values) = sea_query::Query::select()
-            .from(object_data_model::Column::Table)
-            .columns(vec![
-                object_data_model::Column::ObjectStoreId,
-                object_data_model::Column::Key,
-                object_data_model::Column::Data,
-            ])
-            .and_where(query.and(Expr::col(object_data_model::Column::ObjectStoreId).is(store.id)))
-            .limit(1)
-            .build_rusqlite(SqliteQueryBuilder);
+        let (condition, values) = records_in_range(&store, key_range).to_sql(0, &Sqlite);
+        let sql =
+            format!("SELECT object_store_id, key, data FROM object_data WHERE {condition} LIMIT 1");
         connection
             .prepare(&sql)?
-            .query_one(&*values.as_params(), |row| {
+            .query_one(sqlite_params(&values), |row| {
                 object_data_model::Model::try_from(row)
             })
             .optional()
@@ -181,23 +173,15 @@ impl SqliteEngine {
         key_range: IndexedDBKeyRange,
         count: Option<u32>,
     ) -> Result<Vec<object_data_model::Model>, Error> {
-        let query = range_to_query(key_range);
-        let mut sql_query = sea_query::Query::select();
-        sql_query
-            .from(object_data_model::Column::Table)
-            .columns(vec![
-                object_data_model::Column::ObjectStoreId,
-                object_data_model::Column::Key,
-                object_data_model::Column::Data,
-            ])
-            .and_where(query.and(Expr::col(object_data_model::Column::ObjectStoreId).is(store.id)));
+        let (condition, values) = records_in_range(&store, key_range).to_sql(0, &Sqlite);
+        let mut sql =
+            format!("SELECT object_store_id, key, data FROM object_data WHERE {condition}");
         if let Some(count) = count {
-            sql_query.limit(count as u64);
+            sql.push_str(&format!(" LIMIT {count}"));
         }
-        let (sql, values) = sql_query.build_rusqlite(SqliteQueryBuilder);
         let mut stmt = connection.prepare(&sql)?;
         let models = stmt
-            .query_and_then(&*values.as_params(), |row| {
+            .query_and_then(sqlite_params(&values), |row| {
                 object_data_model::Model::try_from(row)
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -282,12 +266,9 @@ impl SqliteEngine {
         store: object_store_model::Model,
         key_range: IndexedDBKeyRange,
     ) -> Result<(), Error> {
-        let query = range_to_query(key_range);
-        let (sql, values) = sea_query::Query::delete()
-            .from_table(object_data_model::Column::Table)
-            .and_where(query.and(Expr::col(object_data_model::Column::ObjectStoreId).is(store.id)))
-            .build_rusqlite(SqliteQueryBuilder);
-        connection.prepare(&sql)?.execute(&*values.as_params())?;
+        let (condition, values) = records_in_range(&store, key_range).to_sql(0, &Sqlite);
+        let sql = format!("DELETE FROM object_data WHERE {condition}");
+        connection.prepare(&sql)?.execute(sqlite_params(&values))?;
         Ok(())
     }
 
@@ -304,15 +285,11 @@ impl SqliteEngine {
         store: object_store_model::Model,
         key_range: IndexedDBKeyRange,
     ) -> Result<usize, Error> {
-        let query = range_to_query(key_range);
-        let (sql, values) = sea_query::Query::select()
-            .expr(Expr::col(object_data_model::Column::Key).count())
-            .from(object_data_model::Column::Table)
-            .and_where(query.and(Expr::col(object_data_model::Column::ObjectStoreId).is(store.id)))
-            .build_rusqlite(SqliteQueryBuilder);
+        let (condition, values) = records_in_range(&store, key_range).to_sql(0, &Sqlite);
+        let sql = format!("SELECT COUNT(key) FROM object_data WHERE {condition}");
         connection
             .prepare(&sql)?
-            .query_row(&*values.as_params(), |row| row.get(0))
+            .query_row(sqlite_params(&values), |row| row.get(0))
             .map(|count: i64| count as usize)
     }
 
@@ -845,7 +822,13 @@ fn get_db_status(connection: &Connection, op: i32) -> Result<i32, i32> {
     let mut p_curr = 0;
     let mut p_hiwater = 0;
     let res = unsafe {
-        rusqlite::ffi::sqlite3_db_status(connection.handle(), op, &mut p_curr, &mut p_hiwater, 0)
+        prax_sqlite::rusqlite::ffi::sqlite3_db_status(
+            connection.handle(),
+            op,
+            &mut p_curr,
+            &mut p_hiwater,
+            0,
+        )
     };
     if res != 0 { Err(res) } else { Ok(p_curr) }
 }
@@ -858,13 +841,19 @@ impl MallocSizeOf for SqliteEngine {
             DEFAULT_LOOKASIDE_SIZE +
             get_db_status(
                 &self.connection,
-                rusqlite::ffi::SQLITE_DBSTATUS_CACHE_USED_SHARED,
+                prax_sqlite::rusqlite::ffi::SQLITE_DBSTATUS_CACHE_USED_SHARED,
             )
             .unwrap_or_default() as usize +
-            get_db_status(&self.connection, rusqlite::ffi::SQLITE_DBSTATUS_SCHEMA_USED)
-                .unwrap_or_default() as usize +
-            get_db_status(&self.connection, rusqlite::ffi::SQLITE_DBSTATUS_STMT_USED)
-                .unwrap_or_default() as usize
+            get_db_status(
+                &self.connection,
+                prax_sqlite::rusqlite::ffi::SQLITE_DBSTATUS_SCHEMA_USED,
+            )
+            .unwrap_or_default() as usize +
+            get_db_status(
+                &self.connection,
+                prax_sqlite::rusqlite::ffi::SQLITE_DBSTATUS_STMT_USED,
+            )
+            .unwrap_or_default() as usize
     }
 }
 
@@ -1148,7 +1137,7 @@ mod tests {
             .connection
             .query_row(
                 "SELECT COUNT(*) FROM object_data WHERE object_store_id = ?",
-                rusqlite::params![object_store.id],
+                prax_sqlite::rusqlite::params![object_store.id],
                 |row| row.get(0),
             )
             .expect("Failed to count rows before delete");
@@ -1161,7 +1150,7 @@ mod tests {
             .connection
             .query_row(
                 "SELECT COUNT(*) FROM object_data WHERE object_store_id = ?",
-                rusqlite::params![object_store.id],
+                prax_sqlite::rusqlite::params![object_store.id],
                 |row| row.get(0),
             )
             .expect("Failed to count rows after delete");
@@ -1427,6 +1416,68 @@ mod tests {
         assert_eq!(
             remaining_keys_after_delete(3, 8, true, true),
             vec![1, 2, 3, 8, 9, 10]
+        );
+    }
+
+    #[test]
+    fn test_key_ranges_stay_within_their_store() {
+        let (_temp_dir, path, created, _proxy_map, _handle) = create_db("test_db".to_string());
+        let db = SqliteEngine::new(
+            path,
+            created,
+            &IndexedDBDescription {
+                name: "test_db".to_string(),
+                origin: test_origin(),
+            },
+            get_pool(),
+        )
+        .unwrap();
+        let connection = &db.connection;
+        let number = |key: i32| IndexedDBKeyType::Number(key as f64);
+        // The stores have the same keys. A record's data is its store and key.
+        let [first, second] = [1, 2].map(|id| {
+            let name = format!("store_{id}");
+            db.create_store(&name, None, false).unwrap();
+            let store = SqliteEngine::object_store_by_name(connection, &name).unwrap();
+            for key in 1..=4 {
+                SqliteEngine::put_item(
+                    connection,
+                    store.clone(),
+                    number(key),
+                    vec![id, key as u8],
+                    false,
+                    None,
+                )
+                .unwrap();
+            }
+            store
+        });
+        let range = || IndexedDBKeyRange::new(Some(number(2)), Some(number(4)), false, false);
+        let only = |key| IndexedDBKeyRange::new(Some(number(key)), Some(number(key)), false, false);
+        let data = |store: &super::object_store_model::Model, range, count| {
+            SqliteEngine::get_all(connection, store.clone(), range, count)
+                .unwrap()
+                .into_iter()
+                .map(|record| record.data)
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(data(&second, range(), Some(2)), [[2, 2], [2, 3]]);
+        assert_eq!(data(&second, range(), None), [[2, 2], [2, 3], [2, 4]]);
+        assert_eq!(
+            SqliteEngine::get_item(connection, second.clone(), only(3)).unwrap(),
+            Some(vec![2, 3])
+        );
+        assert_eq!(
+            SqliteEngine::count(connection, second.clone(), range()).unwrap(),
+            3
+        );
+
+        SqliteEngine::delete_item(connection, second.clone(), range()).unwrap();
+        assert_eq!(data(&second, IndexedDBKeyRange::default(), None), [[2, 1]]);
+        assert_eq!(
+            SqliteEngine::count(connection, first, IndexedDBKeyRange::default()).unwrap(),
+            4
         );
     }
 }

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use log::error;
-use rusqlite::Connection;
+use prax_sqlite::rusqlite::Connection;
 
 use crate::base::threadpool::ThreadPool;
 use crate::storage::shared::{
@@ -20,7 +20,10 @@ pub struct SqliteEngine {
 }
 
 impl SqliteEngine {
-    pub fn new(db_dir: &Option<PathBuf>, _pool: Arc<ThreadPool>) -> rusqlite::Result<Self> {
+    pub fn new(
+        db_dir: &Option<PathBuf>,
+        _pool: Arc<ThreadPool>,
+    ) -> prax_sqlite::rusqlite::Result<Self> {
         let connection = match db_dir {
             Some(path) => {
                 let path = path.join("webstorage.sqlite");
@@ -31,7 +34,7 @@ impl SqliteEngine {
         Ok(SqliteEngine { connection })
     }
 
-    pub fn init_db(db_path: Option<&PathBuf>) -> rusqlite::Result<Connection> {
+    pub fn init_db(db_path: Option<&PathBuf>) -> prax_sqlite::rusqlite::Result<Connection> {
         let connection = if let Some(path) = db_path {
             if let Some(parent) = path.parent() {
                 let _ = std::fs::create_dir_all(parent);
@@ -63,7 +66,7 @@ impl SqliteEngine {
 }
 
 impl WebStorageEngine for SqliteEngine {
-    type Error = rusqlite::Error;
+    type Error = prax_sqlite::rusqlite::Error;
 
     fn load(&self) -> Result<OriginEntry, Self::Error> {
         let mut stmt = self.connection.prepare("SELECT key, value FROM data;")?;
@@ -107,12 +110,15 @@ impl WebStorageEngine for SqliteEngine {
     }
 
     fn save(&mut self, data: &OriginEntry) {
-        fn save_inner(conn: &mut Connection, data: &OriginEntry) -> rusqlite::Result<()> {
+        fn save_inner(
+            conn: &mut Connection,
+            data: &OriginEntry,
+        ) -> prax_sqlite::rusqlite::Result<()> {
             let tx = conn.transaction()?;
             tx.execute("DELETE FROM data;", [])?;
             let mut stmt = tx.prepare("INSERT INTO data (key, value) VALUES (?, ?);")?;
             for (key, value) in data.inner() {
-                stmt.execute(rusqlite::params![key, value])?;
+                stmt.execute(prax_sqlite::rusqlite::params![key, value])?;
             }
             drop(stmt);
             tx.commit()?;

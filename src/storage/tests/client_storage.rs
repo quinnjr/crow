@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use rusqlite::Connection;
+use prax_sqlite::rusqlite::Connection;
 use satellite::base::generic_channel;
 use satellite::base::generic_channel::GenericCallback;
 use satellite::base::id::{

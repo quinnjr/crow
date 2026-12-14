@@ -5,7 +5,10 @@
 use std::error::Error as StdError;
 
 use libc::ENOSPC;
-use rusqlite::{Error as RusqliteError, ffi};
+use prax_query::filter::FilterValue;
+use prax_sqlite::rusqlite::types::Value;
+use prax_sqlite::rusqlite::{Error as RusqliteError, ParamsFromIter, ffi, params_from_iter};
+use prax_sqlite::types::filter_value_to_sqlite;
 
 // These pragmas need to be set once
 pub const DB_INIT_PRAGMAS: [&str; 2] =
@@ -24,6 +27,12 @@ pub const DB_PRAGMAS: [&str; 4] = [
 
 // These pragmas need to be run once per connection for in memory databases.
 pub const DB_IN_MEMORY_PRAGMAS: [&str; 1] = ["PRAGMA cache_size = 2000;"];
+
+/// The parameters of a statement whose SQL was built with prax-query's
+/// SQLite dialect (numbered `?N` placeholders), in placeholder order.
+pub(crate) fn sqlite_params(values: &[FilterValue]) -> ParamsFromIter<Vec<Value>> {
+    params_from_iter(values.iter().map(filter_value_to_sqlite).collect())
+}
 
 pub(crate) fn is_sqlite_disk_full_error(error: &RusqliteError) -> bool {
     fn has_enospc(mut source: Option<&(dyn StdError + 'static)>) -> bool {
