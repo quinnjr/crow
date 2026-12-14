@@ -428,3 +428,15 @@ fn store_in_a_newer_format_is_kept() {
     assert!(set_aside(dir.path()).is_empty());
     assert_eq!(fs::read(&path).unwrap(), contents);
 }
+
+#[test]
+fn store_with_a_damaged_key_id_is_set_aside() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    open(&keyring, dir.path()).set("a", "key", "value");
+    fs::write(dir.path().join("kv/key.id"), [0xff, 0xfe, 0x00]).unwrap();
+
+    let store = open(&keyring, dir.path());
+    assert!(store.load("a").unwrap().is_empty());
+    drop(store);
+    assert_eq!(set_aside(dir.path()).len(), 1);
+}

@@ -202,6 +202,33 @@ impl PendingClear {
     }
 }
 
+/// The name of a request's file, by which it can be recorded as carried out.
+pub fn pending_clear_name(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// Remove the file of the request named `name`. Returns whether it is gone.
+pub fn remove_pending_clear(config_dir: &Path, name: &str) -> bool {
+    // A name that is not a file name is not one of ours.
+    if name.is_empty() || Path::new(name).file_name() != Some(name.as_ref()) {
+        return false;
+    }
+    let path = config_dir
+        .join(DIRECTORY)
+        .join(PENDING_DIRECTORY)
+        .join(name);
+    match fs::remove_file(path) {
+        Ok(()) => true,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => true,
+        Err(error) => {
+            warn!("Could not remove a request to clear storage: {error}");
+            false
+        },
+    }
+}
+
 /// Record that the data of `sites` is to be cleared when the store can next be
 /// opened. This needs no key from the credential store: the request is sealed
 /// to the store's public key, so only the store's owner can read which sites
@@ -321,8 +348,12 @@ pub fn read_pending_clears(
 
 /// The account of the store's key in the credential store.
 fn key_account(directory: &Path) -> Result<String, KvError> {
-    let id = fs::read_to_string(directory.join(KEY_ID_FILE))?;
-    let id = uuid::Uuid::parse_str(id.trim()).map_err(|_| JarCryptoError::Format)?;
+    let id = fs::read(directory.join(KEY_ID_FILE))?;
+    // A damaged id can never name the key.
+    let id = std::str::from_utf8(&id)
+        .ok()
+        .and_then(|id| uuid::Uuid::parse_str(id.trim()).ok())
+        .ok_or(JarCryptoError::Format)?;
     Ok(id.to_string())
 }
 

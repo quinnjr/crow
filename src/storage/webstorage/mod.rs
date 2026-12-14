@@ -23,7 +23,7 @@ use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
 };
 use crate::profile_traits::path;
-use crate::storage::kv::{self, EncryptedStore, OpenKeyring, PendingClear};
+use crate::storage::kv::{self, EncryptedStore, OpenKeyring};
 use crate::storage_traits::webstorage_thread::{
     OriginDescriptor, WebStorageThreadMsg, WebStorageType,
 };
@@ -33,6 +33,12 @@ const QUOTA_SIZE_LIMIT: usize = 5 * 1024 * 1024;
 
 /// The namespace of the store whose keys are the origins that use local storage.
 const ORIGINS_NAMESPACE: &str = "localstorage-origins";
+
+/// The namespace of the store that records the requests to clear sites that
+/// have been carried out, by the name of their file. A request is recorded in
+/// the same commit that clears its sites, so that it is never carried out
+/// twice, even if its file could not be removed.
+const HANDLED_CLEARS_NAMESPACE: &str = "handled-clears";
 
 /// The namespace of the store that holds the local storage of `origin`.
 fn local_storage_namespace(origin: &ImmutableOrigin) -> String {
@@ -230,13 +236,6 @@ struct LocalStorage {
     /// Whether some requests could not be carried out, and are to be tried
     /// again.
     pending_clears_kept: bool,
-    /// The requests carried out, in case their files could not be removed.
-    #[ignore_malloc_size_of = "Paths"]
-    handled_clears: FxHashSet<PathBuf>,
-    /// Requests carried out whose files are to be removed once the store has
-    /// them on disk.
-    #[ignore_malloc_size_of = "Paths"]
-    unflushed_clears: Vec<PendingClear>,
     /// Requests to clear sites that this process queued for its own store,
     /// because it could not read which origins the store has.
     #[ignore_malloc_size_of = "Paths and origins"]
@@ -285,8 +284,6 @@ impl LocalStorage {
             pending_clears_seen: None,
             pending_clears_read: None,
             pending_clears_kept: false,
-            handled_clears: FxHashSet::default(),
-            unflushed_clears: Vec::new(),
             own_clears: Vec::new(),
         };
         let Some(config_dir) = config_dir else {
@@ -361,13 +358,21 @@ impl LocalStorage {
 
     /// Clear the sites that were to be cleared while the store was unavailable.
     fn carry_out_pending_clears(&mut self) {
-        let Some(config_dir) = self.config_dir.clone() else {
+        let (Some(config_dir), Some(store)) = (self.config_dir.clone(), &self.store) else {
             return;
         };
-        let found = kv::read_pending_clears(self.keyring.as_ref(), &config_dir, |path| {
-            self.handled_clears.contains(path)
-        });
         self.pending_clears_read = Some(Instant::now());
+        let mut handled: Vec<String> = match store.load(HANDLED_CLEARS_NAMESPACE) {
+            Ok(handled) => handled.into_keys().collect(),
+            Err(error) => {
+                warn!("Could not read which requests to clear sites were carried out: {error}");
+                self.pending_clears_kept = true;
+                return;
+            },
+        };
+        let found = kv::read_pending_clears(self.keyring.as_ref(), &config_dir, |path| {
+            handled.contains(&kv::pending_clear_name(path))
+        });
         self.pending_clears_kept = found.kept;
         for request in found.requests {
             // The origins this process cleared itself since it queued the
@@ -379,22 +384,28 @@ impl LocalStorage {
                 .map(|index| self.own_clears.remove(index).cleared)
                 .unwrap_or_default();
             self.clear_sites(&request.sites, &cleared);
-            // Never carry a request out twice: data written since would go too.
-            self.handled_clears.insert(request.path().to_path_buf());
-            self.unflushed_clears.push(request);
-        }
-        if self.unflushed_clears.is_empty() {
-            return;
+            let name = kv::pending_clear_name(request.path());
+            if let Some(store) = &self.store {
+                store.set(HANDLED_CLEARS_NAMESPACE, &name, "");
+            }
+            handled.push(name);
         }
         let Some(store) = &self.store else {
             return;
         };
-        match store.flush() {
-            Ok(()) => self.unflushed_clears.drain(..).for_each(PendingClear::done),
-            Err(error) => {
-                warn!("Could not clear storage for sites: {error}");
-                self.pending_clears_kept = true;
-            },
+        if handled.is_empty() {
+            return;
+        }
+        if let Err(error) = store.flush() {
+            warn!("Could not clear storage for sites: {error}");
+            self.pending_clears_kept = true;
+            return;
+        }
+        // Now that the clears are on disk, their requests can go.
+        for name in handled {
+            if kv::remove_pending_clear(&config_dir, &name) {
+                store.remove(HANDLED_CLEARS_NAMESPACE, &name);
+            }
         }
     }
 
@@ -452,11 +463,9 @@ impl LocalStorage {
     }
 
     fn remove(&mut self, origin: &ImmutableOrigin, key: &str) -> Option<String> {
-        // Leave what can't be read as it is.
-        let old_value = self.entry(origin)?.remove(key);
-        if old_value.is_some() &&
-            let Some(store) = &self.store
-        {
+        // Even if the origin can't be read now, the key may be on disk.
+        let old_value = self.entry(origin).and_then(|entry| entry.remove(key));
+        if let Some(store) = &self.store {
             store.remove(&local_storage_namespace(origin), key);
         }
         old_value

@@ -700,3 +700,34 @@ fn clearing_sites_from_another_process_in_the_same_clock_step_takes_effect() {
         .unwrap();
     assert_eq!(test.length(WebStorageType::Local, &second), 0);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_clear_whose_request_can_not_be_removed_is_not_carried_out_again() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let origin = ServoUrl::parse("https://cleared.example").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "old", "1")
+        .unwrap();
+    let path = satellite::storage::kv::queue_clear(&config_dir, &["cleared.example".to_owned()])
+        .unwrap()
+        .unwrap();
+    let pending = path.parent().unwrap().to_path_buf();
+    std::fs::set_permissions(&pending, std::fs::Permissions::from_mode(0o500)).unwrap();
+
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+    test.set_item(WebStorageType::Local, &origin, "new", "2")
+        .unwrap();
+    let test = test.restart();
+    let keys = test.keys(WebStorageType::Local, &origin);
+    std::fs::set_permissions(&pending, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(path.exists());
+    assert_eq!(keys, ["new"]);
+
+    // Once it can be, the request is removed.
+    let test = test.restart();
+    assert_eq!(test.keys(WebStorageType::Local, &origin), ["new"]);
+    assert!(!path.exists());
+}
