@@ -441,9 +441,9 @@ pub struct Preferences {
     pub network_enforce_tls_localhost: bool,
     pub network_enforce_tls_onion: bool,
     pub network_http_cache_disabled: bool,
-    /// The path to a disk cache file. Empty string disables the disk cache.
+    /// The directory of the HTTP disk cache. Empty string disables the disk cache.
     pub network_http_disk_cache: String,
-    /// Maximum size of the disk cache file in bytes.
+    /// The most bytes of responses the disk cache holds.
     pub network_http_disk_cache_size: u64,
     /// A url for a http proxy. We treat an empty string as no proxy.
     pub network_http_proxy_uri: String,

@@ -93,6 +93,13 @@ pub const KV_STORE: SealPurpose = SealPurpose {
     hkdf_info: b"satellite kv store data key v1",
 };
 
+/// The data key of the HTTP disk cache (`crate::net::disk_cache`).
+pub const HTTP_CACHE: SealPurpose = SealPurpose {
+    keyring_service: "org.satellite.http-cache",
+    magic: b"SATLHC1\0",
+    hkdf_info: b"satellite http cache data key v1",
+};
+
 /// The length of an ML-KEM-768 public (encapsulation) key.
 pub const PUBLIC_KEY_LEN: usize = 1184;
 

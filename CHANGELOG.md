@@ -257,6 +257,19 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   `localstorage.json` from the config directory to remove them. Clearing a
   site's data also removes it from those files, unless `localstorage.json` is
   damaged, and when the store can't be opened, from the store once it next can.
+- The HTTP disk cache is now an encrypted redb file in place of a plaintext
+  SQLite database, and `network_http_disk_cache` names a directory rather
+  than a file. Responses are encrypted with AES-256-GCM and stored under
+  keyed hashes of their URLs, under a data key sealed with ML-KEM-768 like
+  that of `localStorage`, with its own key in the system credential store.
+  The cache is opened when it is first used, so a credential store that
+  asks the user doesn't hold up startup. Without a credential store there is
+  no disk cache. A cache that can't be read starts over empty. Changes reach
+  the disk at least every ten seconds, so a crash can lose that much of the
+  cache. The old SQLite file is not imported or removed, and a file at the
+  configured path disables the cache until it is moved. Embedders that
+  delete a cache directory can remove its key with
+  `net::disk_cache::delete_key`.
 - Storage in private browsing is never written to the profile, and with
   `temporary_storage` set, `localStorage` is no longer kept in it, though
   clearing a site's data still removes what it has stored there.
@@ -364,6 +377,11 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - Unused license, duplicate-crate, and advisory exceptions in `deny.toml`.
 
 ### Fixed
+
+- The HTTP disk cache evicts its oldest responses first, where it evicted the
+  newest, and no longer stores a response larger than the whole cache, which
+  evicted everything else. Temporary storage no longer panics when no
+  temporary directory can be made, and its disk cache is removed with it.
 
 - WebGL 2 `readPixels` into an array could make the WebGL thread write past
   its buffer when an earlier `readPixels` into a pixel pack buffer had set
