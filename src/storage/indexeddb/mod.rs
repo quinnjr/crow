@@ -1475,7 +1475,13 @@ impl IndexedDBManager {
         // Go back to where the upgrade began. Restoring the version and the object
         // stores below then changes nothing, unless that failed.
         if let Err(error) = db.engine.finish_upgrade(false) {
-            error!("Failed to undo an IndexedDB upgrade: {error:?}");
+            // The upgrade wrote nothing durable, so the database is closed, as
+            // when an open request fails, and the next request opens it again
+            // as it was before the upgrade. After an error, its storage may
+            // refuse every write until then.
+            error!("Failed to undo an IndexedDB upgrade, closing the database: {error:?}");
+            self.databases.remove(key);
+            return;
         }
         let res = db.set_version(upgrade.old);
         debug_assert!(res.is_ok(), "Setting a db version should not fail.");
