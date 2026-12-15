@@ -9,7 +9,9 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::devtools::StreamId;
-use crate::devtools::actor::{Actor, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actor::{
+    Actor, ActorError, ActorRegistry, ActorScope, MemoryCategory, new_actor_name,
+};
 use crate::devtools::protocol::{ActorDescription, ClientRequest, Method};
 
 #[derive(MallocSizeOf)]
@@ -57,6 +59,14 @@ enum Error {}
 impl Actor for PerformanceActor {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn scope(&self) -> ActorScope {
+        ActorScope::Server
+    }
+
+    fn memory_category(&self) -> MemoryCategory {
+        MemoryCategory::Server
     }
 
     fn handle_message(

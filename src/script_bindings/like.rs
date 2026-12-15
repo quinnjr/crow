@@ -82,6 +82,9 @@ impl<T: Setlike> Maplike for T {
 // In webidl: `maplike<Key, Value>`
 pub trait Maplike {
     /// The type of the key of the map.
+    // Impls bind both plain values and strings that root themselves here, so no crown
+    // attribute matches all of them; each impl's type is checked where it is used.
+    #[cfg_attr(crown, allow(crown::unrooted_must_root))]
     type Key: ToJSValConvertible;
     /// The type of the value of the map.
     // Impls bind both plain values and rooted DOM objects here, so no crown

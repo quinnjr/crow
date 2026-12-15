@@ -13,6 +13,16 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 
 ### Added
 
+- From upstream Servo: vertical writing modes in layout (vertical font
+  metrics and baselines, painting and selecting vertical text), synthetic
+  oblique fonts, `FontFaceSet.check()`, `CSSPositionTryRule`,
+  `CacheStorage.keys()`, `<a>` in SVG, `SVGElement.ownerSVGElement`, the Cookie
+  Store API in service workers, WebGL 2 in workers, WebGL canvases as a
+  `drawImage` source, a stub of the Speech Synthesis API (behind
+  `dom_speech_synthesis_enabled`), CSS anchor positioning (behind
+  `layout_css_anchor_positioning_enabled`), a GStreamer WebRTC backend, a shared
+  worker manager in the constellation, and C API functions to evaluate
+  JavaScript, send input events and serve custom URL schemes.
 - Canvas fingerprinting protection, off by default. The
   `privacy_canvas_fingerprint_protection` pref selects `off`, `noise`, or
   `block`. `noise` adds sparse keyed noise to pixels that script reads back
@@ -66,7 +76,7 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - `scripts/page-errors.sh` and `scripts/page-errors.ps1`, which load a page
   headless with the `page_errors` example of the `satellite` crate and report the
   syntax errors, uncaught exceptions, unhandled rejections and console errors
-  it raises, on Spacey or SpiderMonkey.
+  it raises.
 - A Credits section in the README that attributes the engine to the Servo
   Project Developers.
 - This changelog.
@@ -74,11 +84,11 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   as benevolent dictator, with no committees, voting, or public comment
   periods. Optional RFCs can be filed as GitHub issues.
 - The [Spacey](https://github.com/quinnjr/spacey) JavaScript engine, as a git
-  submodule at `third_party/spacey`. Clone with `--recurse-submodules`, or run
-  `git submodule update --init` in an existing checkout or new worktree.
+  dependency pinned in `Cargo.lock`.
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
-  scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
-  Spacey cannot reach the DOM yet.
+  scripts are evaluated by Spacey. Scripts run by Spacey cannot reach the DOM
+  yet. Since SpiderMonkey was removed, starting the engine panics whichever
+  way it is set.
 - TypeScript classic scripts, when `js_spacey_enabled` is set: a `<script>`
   whose type is `text/typescript`, `application/typescript`, their `x-`
   variants or `script/typescript` (or with `language="typescript"`) runs with
@@ -175,11 +185,19 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   is set, cookies are not sent with or stored from requests to a site other
   than the one in the address bar, including requests from workers and
   WebSocket connections, and frames from other sites can't use
-  `document.cookie` or the Cookie Store API. This stops trackers embedded
-  across many sites, such as ad pixels and social media buttons, from using
-  their cookies to follow you from one site to the next. It covers cookies
-  only: third-party frames still share an unpartitioned HTTP cache,
-  `localStorage`, IndexedDB, HTTP authentication and service workers.
+  `document.cookie` or the Cookie Store API. Such frames also can't register
+  a service worker or find their site's registrations, since a service worker
+  is first-party to its site and could pass them its cookies. Like the cookie
+  checks, this is checked on every use, so it holds when the preference is set
+  at runtime: a frame can no longer message or unregister a service worker it
+  registered before, and gets no messages from it through the service worker
+  API, though a `MessagePort` they exchanged earlier stays open. This stops
+  trackers embedded across many sites, such as ad pixels and social media
+  buttons, from using their cookies to follow you from one site to the next.
+  It covers cookies and the service worker API only: third-party frames still
+  share an unpartitioned HTTP cache, `localStorage`, IndexedDB, the Cache API,
+  HTTP authentication and `BroadcastChannel`, so a page or service worker of
+  the tracker's own site can still pass its cookies to them through those.
 - A spike of WebExtensions support for content blockers, in the new
   `satellite-extensions` crate. It parses Manifest V3 manifests and
   `declarativeNetRequest` rulesets, and it accepts the `webRequestBlocking`
@@ -208,6 +226,36 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 
 ### Changed
 
+- Merged upstream Servo `main` up to commit `8866150d6dc` (dated 2026-12-11).
+  Embedders will notice:
+  - `Opts::config_dir` and `Opts::temporary_storage` are replaced by
+    `Opts::storage_directory` (local storage, IndexedDB, cookies, HSTS and
+    HTTP authentication) and `Opts::cache_directory` (the HTTP disk cache). When
+    either is `None`, a temporary directory is used for the session.
+  - `Opts::local_script_source` is now `Opts::local_script_source_override`,
+    and unminified sources go to the new `Opts::unminification_output_directory`
+    (a temporary directory when unset).
+  - The encrypted cookie jar, the HTTP authentication cache and the HSTS list
+    are kept in the storage directory, and only when that directory is
+    persistent: a session with a temporary directory writes none of them to
+    disk. Setting `storage_directory` to a former `config_dir` keeps its
+    cookies, HTTP authentication cache, HSTS list and `localStorage` (the
+    cookie jar's key in the credential store is tied to the directory's
+    path). IndexedDB data is not carried over: it moved from
+    `clientstorage/default_v1` to `client-storage-v1`.
+  - The C API follows: `servo_options_set_config_dir` and
+    `servo_options_set_temporary_storage` are replaced by
+    `servo_options_set_storage_dir` and `servo_options_set_cache_dir`.
+  - Preferences: `dom_cookiestore_enabled` is gone and the Cookie Store API is
+    always exposed. `network_http_cache_disabled` is now
+    `network_http_cache_enabled` (inverted), and `network_http_disk_cache`
+    (a path) is now `network_http_disk_cache_enabled`, off by default; the disk
+    cache lives in the cache directory. New: `dom_speech_synthesis_enabled` and
+    `layout_css_anchor_positioning_enabled`.
+  - Stylo, selectors and servo_arc come from a git revision of
+    `servo/stylo` until its next crates.io release.
+  - New modules: `satellite::speech_traits`, `satellite::vedro`,
+    `satellite::vedro_types` and `satellite::webrtc`.
 - WebGL 2 reports `MAX_COLOR_ATTACHMENTS` as no more than `MAX_DRAW_BUFFERS`,
   with or without fingerprinting protection, so that every color attachment
   can be cleared before its first use. On drivers that offer more color
@@ -269,9 +317,6 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   so `LlmProcess::start` no longer restarts the child on the CPU.
   `LlmProcess::wait_until_ready` returns the name of the backend that runs
   inference, such as `cuda`, `metal` or `cpu`.
-- Stylo (`stylo`, `selectors`, `servo_arc` and the other `stylo_*` crates)
-  now comes from crates.io (stylo 0.25.0) instead of a pinned
-  `servo/stylo` git revision.
 - Dependencies are upgraded to their latest releases, including semver-major
   updates such as syn 3, nix 0.32, urlpattern 0.6, vello_cpu 0.4,
   zbus 6, accesskit 0.25 and egui 0.38 (for satellite-chrome). A few stay behind
@@ -311,9 +356,10 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   one git worktree per branch, and pull requests against `develop`.
 - Worktrees now live in `.worktrees/` at the root of the main checkout, in
   place of a `servo-worktrees` directory next to it. Git ignores `.worktrees/`.
-- The `js` dependency is Spacey's `spacey-satellite-js` crate in place of `mozjs`.
-  It re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey
-  engine.
+- The `js` dependency is the in-tree `satellite-js` crate (`src/js`) in place
+  of `mozjs`. It keeps the types, rooting, and value tagging that the DOM
+  bindings use, and re-exports the Spacey engine. Every function that called
+  into SpiderMonkey is a `todo!()`, so loading any page panics.
 - The build scripts build the `satellite` crate with the engine features that
   servoshell used to enable (`background_hang_monitor`, `bluetooth`,
   `default_web_features`, `gamepad`, `testbinding`, and `media-gstreamer`).
@@ -331,7 +377,7 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - CI runs the Linux unit tests and the lints on pull requests and pushes. The
   merge queue and manual runs add macOS arm64, the MSRV build, and the C API
   tests.
-- CI fetches submodules and runs on pushes to `develop` as well as `main`.
+- CI runs on pushes to `develop` as well as `main`.
 - The minimum supported Rust version is 1.100, up from 1.88.0, and the
   pinned toolchain is 1.100.1, up from 1.99.1. Run `scripts/bootstrap.sh` after
   updating to rebuild `crown` for the new toolchain.
@@ -357,6 +403,10 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 
 ### Removed
 
+- The `vello` feature and the vello canvas backend, which upstream Servo
+  removed. Canvas uses vello_cpu.
+- SpiderMonkey (`mozjs`), and the `debugmozjs`, `jitspew`, `js_jit`, and
+  `profilemozjs` features of the `satellite` crate that configured it.
 - Support for Intel Macs (`x86_64-apple-darwin`). macOS CI runs on Apple
   Silicon only, and nothing tests Intel builds any more.
 - The servo-media-gstreamer-render-android package. Nothing used it: the
@@ -370,6 +420,11 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - Windows CI, and the build instructions for Android and OpenHarmony. The
   scripts don't set up cross-compilation.
 - The `try` workflows, the coverage job, and the book export workflow.
+- Mobile testing. Satellite now focuses fully on desktop development, and
+  desktop stability is the primary driver of when it is ready to ship. This
+  removes the test setup for Android and OpenHarmony devices: the OpenHarmony
+  test group and test filter in `.config/nextest.toml`, and the Android and
+  OpenHarmony skip of the Stylo `properties_list_json` test.
 - The mach commands `update-wpt`, `update-webgl`, `update-webgpu`,
   `update-hsts-preload`, `update-pub-domains`, `clean-nightlies`,
   `clean-cargo-cache`, `coverage-report`, `rustc`, `cargo-fix`, `fetch`, and

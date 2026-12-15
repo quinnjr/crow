@@ -4,12 +4,13 @@ members = [
     "chrome",
     "src/media/examples",
     "ffi/capi",
+    "src/js",
     "support/git-hooks",
     "tests/capi",
     "tests/unit/*",
 ]
 default-members = ["src/servo"]
-exclude = [".cargo", "fuzz", "support/crown", "third_party/spacey"]
+exclude = [".cargo", "fuzz", "support/crown"]
 
 [workspace.package]
 version = "0.9.0"
@@ -84,12 +85,11 @@ fft-convolver = "0.4"
 flate2 = "1.1"
 font-types = "0.12"
 fontconfig_sys = { package = "yeslogic-fontconfig-sys", version = "6" }
-fontsan = { version = "0.7", default-features = false, features = ["libz-sys", "wuff"] }
+fontsan = { version = "0.8", default-features = false, features = ["libz-sys", "wuff"] }
 freetype-sys = "0.23"
 fst = "0.4"
 futures = { version = "0.3", default-features = false }
 futures-core = { version = "0.3", default-features = false }
-futures-intrusive = "0.5"
 futures-util = { version = "0.3", default-features = false }
 gaol = "0.2.1"
 gleam = "0.15"
@@ -133,11 +133,10 @@ inventory = "0.3.25"
 ipc-channel = "0.23"
 itertools = "0.15"
 jiff = "1.1.0"
-# The JavaScript engine is provided by the Spacey repository, which is included as a git
-# submodule at `third_party/spacey` (run `git submodule update --init`). Its `spacey-satellite-js`
-# crate re-exports SpiderMonkey's JSAPI for the DOM bindings and adds the Spacey engine, which
-# runs scripts when `js_spacey_enabled` is set.
-js = { package = "spacey-satellite-js", path = "third_party/spacey/crates/spacey-satellite-js", default-features = false, features = ["intl", "libz-sys"] }
+# The interface the DOM bindings are written against. There is no engine behind it: each entry
+# point is a `todo!()`. It also re-exports the Spacey engine, a git dependency on
+# https://github.com/quinnjr/spacey.
+js = { package = "satellite-js", path = "src/js" }
 k12 = "0.5"
 keccak = "0.2"
 keyboard-types = { version = "0.8.3", features = ["serde", "webdriver"] }
@@ -186,7 +185,6 @@ phf = { version = "0.14", features = ["macros"] }
 phf_codegen = "0.14"
 phf_shared = "0.14"
 pkcs8 = "0.11"
-pollster = "1.0"
 postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
 prettyplease = "0.3.0"
 proc-macro2 = "1"
@@ -207,14 +205,14 @@ rustls = { version = "0.23", default-features = false, features = ["logging", "s
 rustls-pki-types = "1.16"
 rustls-platform-verifier = "0.7.1"
 sea-query = { version = "1.0.2", default-features = false, features = ["backend-sqlite", "derive"] }
-selectors = "0.43.0"
+selectors = { git = "https://github.com/servo/stylo", rev = "4d5d8e959f9822941617c0f17cd59ac69f722eac" }
 serde = "1.0.229"
 serde_bytes = "0.11"
 serde_core = "1.0.229"
 serde_json = "1.0.157"
 serde_test = "1.0"
 serde_with = "3.25"
-servo_arc = "0.6.0"
+servo_arc = { git = "https://github.com/servo/stylo", rev = "4d5d8e959f9822941617c0f17cd59ac69f722eac" }
 sha1 = "0.11"
 sha2 = "0.11"
 sha3 = "0.12"
@@ -231,12 +229,12 @@ speexdsp-resampler = "0.1.0"
 sponge-cursor = "0.1"
 string_cache = "0.11"
 strum = { version = "0.28", features = ["derive"] }
-stylo = "0.25.0"
-stylo_atoms = "0.25.0"
-stylo_dom = "0.25.0"
-stylo_malloc_size_of = "0.25.0"
-stylo_static_prefs = "0.25.0"
-stylo_traits = "0.25.0"
+stylo = { git = "https://github.com/servo/stylo", rev = "4d5d8e959f9822941617c0f17cd59ac69f722eac" }
+stylo_atoms = { git = "https://github.com/servo/stylo", rev = "4d5d8e959f9822941617c0f17cd59ac69f722eac" }
+stylo_dom = { git = "https://github.com/servo/stylo", rev = "4d5d8e959f9822941617c0f17cd59ac69f722eac" }
+stylo_malloc_size_of = { git = "https://github.com/servo/stylo", rev = "4d5d8e959f9822941617c0f17cd59ac69f722eac" }
+stylo_static_prefs = { git = "https://github.com/servo/stylo", rev = "4d5d8e959f9822941617c0f17cd59ac69f722eac" }
+stylo_traits = { git = "https://github.com/servo/stylo", rev = "4d5d8e959f9822941617c0f17cd59ac69f722eac" }
 surfman = "0.14.0"
 svgtypes = "0.16"
 swapper = "0.1"
@@ -246,8 +244,8 @@ sys-locale = "0.3"
 taffy = { version = "0.16.1", default-features = false, features = ["calc", "grid", "std"] }
 tempfile = "3"
 tendril = { version = "0.5", features = ["encoding_rs"] }
-tikv-jemalloc-sys = "0.7.1"
-tikv-jemallocator = "0.7.0"
+tikv-jemalloc-sys = "0.8"
+tikv-jemallocator = "0.8"
 time = { package = "time", version = "0.3", features = ["large-dates", "local-offset", "serde"] }
 tokio = "1"
 tokio-rustls = { version = "0.26", default-features = false, features = ["logging"] }
@@ -265,7 +263,6 @@ unicode_categories = "0.1.1"
 url = "2.5"
 urlpattern = "0.6"
 uuid = { version = "1.26", features = ["v4", "v5"] }
-vello = "0.12"
 vello_cpu = { version = "0.4.0", features = ["multithreading"] }
 walkdir = "2.5"
 web_atoms = "0.3.0"
@@ -274,11 +271,13 @@ webdriver = "0.54.0"
 webpki-roots = "1.0"
 webrender = { version = "0.70.1", features = ["serde"] }
 webrender_api = "0.70"
-wgpu-core = "30"
-wgpu-types = "30"
+wgpu-core = "31"
+wgpu-core-remote = "31"
+wgpu-core-remote-types = "31"
+wgpu-types = "31"
 winapi = "0.3"
 windows-native-keyring-store = { version = "1.1", default-features = false }
-windows-sys = "0.61"
+windows-sys = "0.101"
 winit = "0.30.13"
 wio = "0.2"
 writeable = "0.6"
@@ -404,9 +403,6 @@ codegen-units = 1
 # webrender = { path = "../webrender/webrender" }
 # webrender_api = { path = "../webrender/webrender_api" }
 # wr_malloc_size_of = { path = "../webrender/wr_malloc_size_of" }
-#
-# Or for mozjs:
-#
 #
 # Or for CSP crate:
 # content-security-policy = { path = "../rust-content-security-policy" }

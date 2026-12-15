@@ -55,9 +55,6 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
-      - name: Fetch submodules
-        shell: bash
-        run: git submodule update --init --recursive --depth 1
 
       - name: Run sccache-cache
         uses: mozilla-actions/sccache-action@v0.0.10
@@ -80,6 +77,7 @@ jobs:
         run: brew install shellcheck
       - name: Build (${{ inputs.profile }})
         env:
+          # RUSTFLAGS should be synced with the unit-tests below, otherwise everything will be invalidated.
           RUSTFLAGS: ${{ inputs.profile == 'checked-release' && '-D warnings' || '' }}
         run: |
           scripts/build.sh --use-crown --locked --profile ${{ inputs.profile }} ${{ inputs.build-args }}
@@ -97,6 +95,7 @@ jobs:
         id: run_unit_tests
         env:
           NEXTEST_RETRIES: 3 # https://github.com/servo/servo/issues/30683
+          RUSTFLAGS: ${{ inputs.profile == 'checked-release' && '-D warnings' || '' }}
         run: scripts/test-unit.sh --profile ${{ inputs.profile }} --nextest-profile ci
       # We upload the test-results to Codecov to help us identify flaky unit-tests.
       - name: Upload test results to Codecov
@@ -124,9 +123,6 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
-      - name: Fetch submodules
-        shell: bash
-        run: git submodule update --init --recursive --depth 1
       - name: Determine MSRV
         id: msrv
         uses: ./.github/actions/parse_msrv
@@ -144,9 +140,6 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
-      - name: Fetch submodules
-        shell: bash
-        run: git submodule update --init --recursive --depth 1
       - name: Install cargo-c # required by satellite-capi-tests's build.rs
         uses: taiki-e/install-action@v2
         with:

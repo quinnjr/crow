@@ -8,7 +8,7 @@ use satellite_macros::dom_struct;
 
 use crate::script::dom::bindings::codegen::Bindings::WebGLShaderPrecisionFormatBinding::WebGLShaderPrecisionFormatMethods;
 use crate::script::dom::bindings::root::DomRoot;
-use crate::script::dom::window::Window;
+use crate::script::dom::globalscope::GlobalScope;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 
 #[dom_struct]
@@ -31,7 +31,7 @@ impl WebGLShaderPrecisionFormat {
 
     pub(crate) fn new(
         cx: &mut JSContext,
-        window: &Window,
+        global: &GlobalScope,
         range_min: i32,
         range_max: i32,
         precision: i32,
@@ -41,7 +41,7 @@ impl WebGLShaderPrecisionFormat {
             Box::new(WebGLShaderPrecisionFormat::new_inherited(
                 range_min, range_max, precision,
             )),
-            window,
+            global,
         )
     }
 }

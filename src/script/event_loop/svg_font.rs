@@ -11,7 +11,8 @@ use style::values::computed::font::{
     FamilyName, FontFamilyNameSyntax, GenericFontFamily, SingleFontFamily,
 };
 use style::values::computed::{
-    FontStyle as ServoFontStyle, FontSynthesis, FontWeight, FontWidth as ServoFontWidth,
+    FontStyle as ServoFontStyle, FontSynthesis, FontSynthesisStyle, FontWeight,
+    FontWidth as ServoFontWidth,
 };
 
 use crate::fonts::{FontContext, FontDescriptor, FontFamilyDescriptor, FontSearchScope};
@@ -44,6 +45,7 @@ fn font_descriptor(request: &SvgFontRequest) -> FontDescriptor {
         pt_size: Au::from_px(16),
         variation_settings: vec![],
         synthesis_weight: FontSynthesis::Auto,
+        synthesis_style: FontSynthesisStyle::Auto,
         optical_sizing: FontOpticalSizing::Auto,
     }
 }

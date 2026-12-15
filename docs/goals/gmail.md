@@ -6,8 +6,8 @@ search, compose and send mail) with no uncaught errors in the console.
 
 This document tracks that goal. It lists what is missing and the order to work
 in. Tick an item off in the pull request that finishes it. Work on the language
-and the engine belongs in the Spacey repository (`third_party/spacey`); the
-rest happens here. For the full audit of missing web platform features, see
+and the engine belongs in the Spacey repository
+([quinnjr/spacey](https://github.com/quinnjr/spacey)); the rest happens here. For the full audit of missing web platform features, see
 [`MISSING_FEATURES_BASELINE.md`](../MISSING_FEATURES_BASELINE.md), which is a
 fixed record and is not updated as features land.
 
@@ -34,11 +34,12 @@ this document to change once that harness exists.
 `scripts/page-errors.sh` (or `scripts\page-errors.ps1`) loads a page headless,
 keeps it running for a while after it loads, and sorts every console message
 into syntax errors, missing APIs, other uncaught exceptions, unhandled promise
-rejections, and `console.error` and `console.warn` messages:
+rejections, and `console.error` and `console.warn` messages. Since
+SpiderMonkey was removed it panics while starting the engine, so it can't load
+a page until milestone 2 is done:
 
 ```sh
-scripts/page-errors.sh -r https://mail.google.com/                       # Spacey
-scripts/page-errors.sh -r --engine spidermonkey https://mail.google.com/ # for comparison
+scripts/page-errors.sh -r https://mail.google.com/
 scripts/page-errors.sh -r --cookies ~/gmail-cookies.txt --screenshot gmail.png \
     https://mail.google.com/
 ```
@@ -56,8 +57,9 @@ ignores `cookies.txt` and `*.cookies.txt` as a safety net.
       or `is not defined`.
 - [x] Run it with Spacey and with SpiderMonkey (`--engine`). Errors that appear
       on both engines are gaps in the platform; errors that appear only on
-      Spacey are gaps in the engine. SpiderMonkey is only used for this
-      comparison until milestone 2 removes it.
+      Spacey are gaps in the engine. SpiderMonkey was only used for this
+      comparison, and the `--engine` option went with it when SpiderMonkey was
+      removed.
 - [x] A way to give that run a signed-in profile without committing any
       credentials (`--cookies`).
 - [x] A record of the first measured run against Gmail, signed out (below).
@@ -89,10 +91,10 @@ reach.
 
 ## Milestone 2: Spacey runs Satellite's DOM (stage D)
 
-Today `spacey-satellite-js` still re-exports SpiderMonkey's JSAPI for the DOM
-bindings, and Spacey only runs scripts when `js_spacey_enabled` is set. Gmail
-can't touch the DOM from Spacey until the bindings are ported. The detailed
-list is stage D part 2 in Spacey's `TODO.md`:
+SpiderMonkey is removed. `src/js` keeps its JSAPI-shaped interface for the DOM
+bindings, with a `todo!()` for every engine function, so no page loads until
+the bindings are ported to Spacey. The detailed list is stage D part 2 in
+Spacey's `TODO.md`:
 
 - [ ] `src/script_bindings` vocabulary modules (`root`, `reflector`, `trace`,
       `JSContext`) rewritten over `spacey_satellite::bindings`.

@@ -36,7 +36,6 @@ satellite = { workspace = true, features = [
     "default_web_features",
     "gamepad",
     "harfrust",
-    "js_jit",
     "multiprocess",
 ] }
 egui = { workspace = true }

@@ -81,9 +81,6 @@ jobs:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
         with:
           fetch-depth: 1
-      - name: Fetch submodules
-        shell: bash
-        run: git submodule update --init --recursive --depth 1
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: nightly

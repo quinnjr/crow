@@ -72,7 +72,7 @@ fn fetch_with_extensions_and_mode(
     let (server, base) = make_server(handler);
     let url = UrlWithBlobClaim::new(base.url().join(path).unwrap(), None);
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
     context.request_interceptor = Arc::new(TokioMutex::new(RequestInterceptor::with_extensions(
         create_generic_embedder_proxy(),
         Arc::new(RwLock::new(registry)),

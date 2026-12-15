@@ -23,6 +23,7 @@ use http::{HeaderName, Method, StatusCode};
 use http_body_util::combinators::BoxBody;
 use hyper::body::{Body, Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
+use itertools::Itertools;
 use parking_lot::{Mutex, RwLock};
 use satellite::base::id::{TEST_PIPELINE_ID, TEST_WEBVIEW_ID};
 use satellite::devtools_traits::{
@@ -31,20 +32,22 @@ use satellite::devtools_traits::{
     NetworkEvent,
 };
 use satellite::embedder_traits::AuthenticationResponse;
+use satellite::net::async_runtime::spawn_task;
 use satellite::net::cookie::ServoCookie;
 use satellite::net::cookie_storage::CookieStorage;
-use satellite::net::fetch::methods::{self};
+use satellite::net::fetch::methods::{self, CancellationListener};
 use satellite::net::http_loader::{
     determine_requests_referrer, is_third_party_cookie_request, serialize_origin,
 };
 use satellite::net::resource_thread::AuthCacheEntry;
 use satellite::net::test::DECODER_BUFFER_SIZE;
+use satellite::net::test_util::make_frame_body;
 use satellite::net_traits::blob_url_store::UrlWithBlobClaim;
 use satellite::net_traits::http_status::HttpStatus;
 use satellite::net_traits::pub_domains::Site;
 use satellite::net_traits::request::{
-    CredentialsMode, Destination, InsecureRequestsPolicy, Origin, Referrer, Request,
-    RequestBuilder, RequestClient, RequestMode, TraversableForUserPrompts,
+    BackpressureMode, CredentialsMode, Destination, InsecureRequestsPolicy, Origin, Referrer,
+    Request, RequestBuilder, RequestClient, RequestMode, TraversableForUserPrompts,
     create_request_body_with_content,
 };
 use satellite::net_traits::response::{Response, ResponseBody};
@@ -52,6 +55,7 @@ use satellite::net_traits::{
     CookieSource, FetchTaskTarget, NetworkError, ReferrerPolicy, get_current_locale,
 };
 use satellite::url::{ImmutableOrigin, ServoUrl};
+use tokio::sync::watch;
 use url::Url;
 
 use crate::{
@@ -756,7 +760,7 @@ fn test_load_doesnt_add_host_to_hsts_list_when_url_is_http_even_if_hsts_headers_
         .policy_container(Default::default())
         .build();
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
     let response = fetch_with_context(request, &mut context);
 
     server.close();
@@ -791,7 +795,7 @@ fn test_load_sets_cookies_in_the_resource_manager_when_it_get_set_cookie_header_
         };
     let (server, url) = make_server(handler);
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     assert_cookie_for_domain(&context.state.cookie_jar, url.as_str(), None);
 
@@ -838,7 +842,7 @@ fn test_load_sets_requests_cookies_header_for_url_by_getting_cookies_from_the_re
         };
     let (server, url) = make_server(handler);
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     {
         let mut cookie_jar = context.state.cookie_jar.write();
@@ -888,7 +892,7 @@ fn test_load_sends_cookie_if_nonhttp() {
         };
     let (server, url) = make_server(handler);
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     {
         let mut cookie_jar = context.state.cookie_jar.write();
@@ -938,7 +942,7 @@ fn test_cookie_set_with_httponly_should_not_be_available_using_getcookiesforurl(
         };
     let (server, url) = make_server(handler);
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     assert_cookie_for_domain(&context.state.cookie_jar, url.as_str(), None);
 
@@ -991,7 +995,7 @@ fn test_when_cookie_received_marked_secure_is_ignored_for_http() {
         };
     let (server, url) = make_server(handler);
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     assert_cookie_for_domain(&context.state.cookie_jar, url.as_str(), None);
 
@@ -1414,7 +1418,7 @@ fn test_redirect_from_x_to_y_provides_y_cookies_from_y() {
     let url_y = ServoUrl::parse(&format!("http://mozilla.org:{}/org/", port)).unwrap();
     *shared_url_y_clone.lock() = Some(url_y.clone());
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
     {
         let mut cookie_jar = context.state.cookie_jar.write();
         let cookie_x = ServoCookie::new_wrapped(
@@ -1540,7 +1544,7 @@ fn test_if_auth_creds_not_in_url_but_in_cache_it_sets_it() {
         .policy_container(Default::default())
         .build();
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     let auth_entry = AuthCacheEntry {
         user_name: "username".to_owned(),
@@ -1678,7 +1682,7 @@ fn test_fetch_compressed_response_update_count() {
         update_count: 0,
     };
     let response_update_count = spawn_blocking_task(async move {
-        methods::fetch(request, &mut target, &new_fetch_context(None, None)).await;
+        methods::fetch(request, &mut target, &new_fetch_context(None, None, None)).await;
         receiver.await.unwrap()
     });
 
@@ -1750,7 +1754,7 @@ fn test_user_credentials_prompt_when_proxy_authentication_is_required() {
         }),
     );
 
-    let mut context = new_fetch_context(None, Some(embedder_proxy));
+    let mut context = new_fetch_context(None, Some(embedder_proxy), None);
 
     let response = fetch_with_context(request, &mut context);
 
@@ -1807,7 +1811,7 @@ fn test_prompt_credentials_when_client_receives_unauthorized_response() {
             password: "test".into(),
         }),
     );
-    let mut context = new_fetch_context(None, Some(embedder_proxy));
+    let mut context = new_fetch_context(None, Some(embedder_proxy), None);
 
     let response = fetch_with_context(request, &mut context);
 
@@ -1863,7 +1867,7 @@ fn test_dont_prompt_credentials_when_unauthorized_response_contains_no_www_authe
             }
         }
     });
-    let mut context = new_fetch_context(None, Some(embedder_proxy));
+    let mut context = new_fetch_context(None, Some(embedder_proxy), None);
 
     let response = fetch_with_context(request, &mut context);
 
@@ -1910,7 +1914,7 @@ fn test_prompt_credentials_user_cancels_dialog_input() {
 
     let (embedder_proxy, embedder_receiver) = create_generic_embedder_proxy_and_receiver();
     let _ = receive_credential_prompt_msgs(embedder_receiver, None);
-    let mut context = new_fetch_context(None, Some(embedder_proxy));
+    let mut context = new_fetch_context(None, Some(embedder_proxy), None);
 
     let response = fetch_with_context(request, &mut context);
 
@@ -1963,7 +1967,7 @@ fn test_prompt_credentials_user_input_incorrect_credentials() {
             password: "test".into(),
         }),
     );
-    let mut context = new_fetch_context(None, Some(embedder_proxy));
+    let mut context = new_fetch_context(None, Some(embedder_proxy), None);
 
     let response = fetch_with_context(request, &mut context);
 
@@ -2016,7 +2020,7 @@ fn test_prompt_credentials_user_input_incorrect_mode() {
             password: "test".into(),
         }),
     );
-    let mut context = new_fetch_context(None, Some(embedder_proxy));
+    let mut context = new_fetch_context(None, Some(embedder_proxy), None);
 
     let response = fetch_with_context(request, &mut context);
 
@@ -2057,7 +2061,7 @@ fn test_security_info_for_https_connection() {
 
     let (devtools_sender, devtools_receiver) = unbounded();
 
-    let mut context = new_fetch_context(Some(devtools_sender), None);
+    let mut context = new_fetch_context(Some(devtools_sender), None, None);
 
     // The server certificate is self-signed, so we need to add an override
     // so that the connection works properly.
@@ -2139,7 +2143,7 @@ fn test_no_security_info_for_http_connection() {
         .policy_container(Default::default())
         .build();
 
-    let mut context = new_fetch_context(Some(devtools_sender), None);
+    let mut context = new_fetch_context(Some(devtools_sender), None, None);
 
     let response = fetch_with_context(request, &mut context);
     server.close();
@@ -2182,7 +2186,7 @@ fn test_stale_while_revalidate_serves_cached_and_revalidates_in_background() {
         };
     let (server, url) = make_server(handler);
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     let build_request = || {
         RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
@@ -2336,7 +2340,7 @@ fn fetch_with_third_party_cookies_blocked(top_level: &str) -> (bool, Option<Stri
         };
     let (server, url) = make_server(handler);
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
     {
         let mut cookie_jar = context.state.cookie_jar.write();
         let cookie = ServoCookie::new_wrapped(
@@ -2433,7 +2437,7 @@ fn test_only_a_top_level_navigation_gets_a_certificate_token() {
     let (server, url) = make_ssl_server(handler);
     let mut url = url.url();
     url.as_mut_url().set_scheme("https").unwrap();
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     for (mode, destination, nested) in [
         (RequestMode::CorsMode, Destination::None, false),
@@ -2490,7 +2494,7 @@ fn test_a_failed_fetch_leaves_a_navigation_its_certificate() {
     let (server, url) = make_ssl_server(handler);
     let mut url = url.url();
     url.as_mut_url().set_scheme("https").unwrap();
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
     let server_certificate = server.certificates.as_ref().unwrap()[0].to_vec();
 
     assert_eq!(
@@ -2522,7 +2526,7 @@ fn test_concurrent_failing_requests_leave_a_navigation_its_certificate() {
     let (server, url) = make_ssl_server(handler);
     let mut url = url.url();
     url.as_mut_url().set_scheme("https").unwrap();
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
     let done = Arc::new(AtomicBool::new(false));
 
     let fetches = {
@@ -2579,10 +2583,10 @@ fn test_a_host_on_the_hsts_list_gets_no_certificate_token() {
     };
 
     // Off the list, the host with the dot gets a token like any other.
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
     assert!(navigation_token(&mut context, &dotted).is_some());
 
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
     // As a `Strict-Transport-Security` header from the host would add it.
     context.state.hsts_list.write().push(
         satellite::net::hsts::HstsEntry::new(
@@ -2619,7 +2623,7 @@ fn test_a_certificate_accepted_for_another_host_still_teaches_hsts() {
     accepted.as_mut_url().set_host(Some("[::1]")).unwrap();
     let mut other = url.url();
     other.as_mut_url().set_scheme("https").unwrap();
-    let mut context = new_fetch_context(None, None);
+    let mut context = new_fetch_context(None, None, None);
 
     // The user accepts the certificate for `[::1]`, from the page for its error.
     let token = certificate_error_token(
@@ -2662,4 +2666,249 @@ fn test_a_certificate_accepted_for_another_host_still_teaches_hsts() {
 
     assert!(response.status.code().is_success(), "{response:?}");
     assert!(context.state.hsts_list.read().is_host_secure("localhost"));
+}
+
+#[test]
+fn test_backpressure() {
+    let frames = vec!["foo", "bar", "baz", "qux"]
+        .into_iter()
+        .map(Bytes::from)
+        .collect_vec();
+    let (_server, url) =
+        make_server(move |_, res| *res.body_mut() = make_frame_body(frames.clone()));
+    let initial_bytes = 3 * 3;
+    let (backpressure_sender, backpressure_receiver) = watch::channel::<u64>(initial_bytes);
+    let context = new_fetch_context(None, None, Some(backpressure_receiver));
+
+    let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
+        .method(Method::GET)
+        .destination(Destination::Document)
+        .origin(url.clone().origin())
+        .pipeline_id(Some(TEST_PIPELINE_ID))
+        .policy_container(Default::default())
+        .backpressure_mode(BackpressureMode::Controlled { initial_bytes })
+        .build();
+
+    struct LockstepFetchTarget {
+        bytes_received: usize,
+        requesting_more_bytes: bool,
+        expecting_remaining_bytes: Arc<AtomicBool>,
+        backpressure_sender: watch::Sender<u64>,
+    }
+
+    impl FetchTaskTarget for LockstepFetchTarget {
+        fn process_request_body(&mut self, _: &Request) {}
+        fn process_response(&mut self, _: &Request, _: &Response) {}
+
+        fn process_response_chunk(&mut self, _: &Request, chunk: bytes::Bytes) {
+            self.bytes_received += chunk.len();
+            if !self.requesting_more_bytes {
+                assert!(self.bytes_received <= 9);
+                if self.bytes_received == 9 {
+                    self.requesting_more_bytes = true;
+                    let sender = self.backpressure_sender.clone();
+                    let expecting_remaining_bytes = self.expecting_remaining_bytes.clone();
+                    spawn_task(async move {
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                        expecting_remaining_bytes.store(true, Ordering::Release);
+                        sender.send(u64::MAX).unwrap();
+                    });
+                }
+            } else if !self.expecting_remaining_bytes.load(Ordering::Acquire) {
+                panic!("Chunk arrived too early!")
+            }
+        }
+
+        fn process_response_eof(&mut self, _: &Request, response: &Response) {
+            assert_eq!(self.bytes_received, 12);
+            assert!(response.status.is_success());
+        }
+
+        fn process_csp_violations(&mut self, _: &Request, _: Vec<csp::Violation>) {}
+        fn process_response_length_hint(&mut self, _: &Request, _: usize) {}
+
+        fn accept_backpressure(&mut self) -> bool {
+            true
+        }
+    }
+
+    let mut target = LockstepFetchTarget {
+        bytes_received: 0,
+        requesting_more_bytes: false,
+        expecting_remaining_bytes: Arc::new(AtomicBool::new(false)),
+        backpressure_sender,
+    };
+
+    spawn_blocking_task(async move {
+        methods::fetch(request, &mut target, &context).await;
+    });
+}
+
+#[test]
+fn test_cancellation_amid_backpressure() {
+    let frames = vec!["1 sheep", "2 sheep", "3 sheep", "zzzzzZZZZ"]
+        .into_iter()
+        .map(Bytes::from)
+        .collect_vec();
+    const EXPECTED_BYTES: usize = 7 * 3;
+    let (_server, url) =
+        make_server(move |_, res| *res.body_mut() = make_frame_body(frames.clone()));
+    let (_backpressure_sender, backpressure_receiver) =
+        watch::channel::<u64>(EXPECTED_BYTES as u64);
+    let context = new_fetch_context(None, None, Some(backpressure_receiver));
+
+    let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
+        .method(Method::GET)
+        .destination(Destination::Document)
+        .origin(url.clone().origin())
+        .pipeline_id(Some(TEST_PIPELINE_ID))
+        .policy_container(Default::default())
+        .backpressure_mode(BackpressureMode::Controlled {
+            initial_bytes: EXPECTED_BYTES as u64,
+        })
+        .build();
+
+    struct ImpatientFetchTarget {
+        bytes_received: usize,
+        cancellation_listener: Arc<CancellationListener>,
+    }
+
+    impl FetchTaskTarget for ImpatientFetchTarget {
+        fn process_request_body(&mut self, _: &Request) {}
+        fn process_response(&mut self, _: &Request, _: &Response) {}
+
+        fn process_response_chunk(&mut self, _: &Request, chunk: bytes::Bytes) {
+            self.bytes_received += chunk.len();
+            assert!(self.bytes_received <= EXPECTED_BYTES);
+            if self.bytes_received == EXPECTED_BYTES {
+                let cancellation_listener = self.cancellation_listener.clone();
+                spawn_task(async move {
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    cancellation_listener.cancel();
+                });
+            }
+        }
+
+        fn process_response_eof(&mut self, _: &Request, response: &Response) {
+            assert!(response.aborted.load(Ordering::Acquire));
+            assert_eq!(self.bytes_received, EXPECTED_BYTES);
+        }
+
+        fn process_csp_violations(&mut self, _: &Request, _: Vec<csp::Violation>) {}
+        fn process_response_length_hint(&mut self, _: &Request, _: usize) {}
+
+        fn accept_backpressure(&mut self) -> bool {
+            true
+        }
+    }
+
+    let mut target = ImpatientFetchTarget {
+        bytes_received: 0,
+        cancellation_listener: context.cancellation_listener.clone(),
+    };
+
+    spawn_blocking_task(async move {
+        methods::fetch(request, &mut target, &context).await;
+    });
+}
+
+#[test]
+fn test_backpressure_following_redirect() {
+    const FIRST_HALF: &str = "You found ";
+    const SECOND_HALF: &str = "me!";
+
+    let late_init_url = Arc::new(Mutex::new(Option::<String>::None));
+    let late_init_url2 = late_init_url.clone();
+
+    let (_server, url) = make_server(move |request, response| {
+        if request.uri().path() != "/destination" {
+            let first_url = late_init_url2.try_lock().unwrap().take().unwrap();
+            let destination_url = format!("{}destination", first_url);
+            let location_value = HeaderValue::from_str(&destination_url).unwrap();
+            let redirect_frames = vec!["This padding shouldn't ", " get stuck"]
+                .into_iter()
+                .map(Bytes::from)
+                .collect();
+
+            *response.status_mut() = StatusCode::MOVED_PERMANENTLY;
+            response.headers_mut().insert("Location", location_value);
+            *response.body_mut() = make_frame_body(redirect_frames);
+        } else {
+            *response.body_mut() = make_frame_body(vec![
+                Bytes::from(FIRST_HALF.as_bytes()),
+                Bytes::from(SECOND_HALF.as_bytes()),
+            ])
+        }
+    });
+
+    late_init_url.try_lock().unwrap().replace(url.to_string());
+
+    let (backpressure_sender, backpressure_receiver) =
+        watch::channel::<u64>(FIRST_HALF.len() as u64);
+    let context = new_fetch_context(None, None, Some(backpressure_receiver));
+
+    let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
+        .method(Method::GET)
+        .destination(Destination::Document)
+        .origin(url.clone().origin())
+        .pipeline_id(Some(TEST_PIPELINE_ID))
+        .policy_container(Default::default())
+        .backpressure_mode(BackpressureMode::Controlled {
+            initial_bytes: FIRST_HALF.len() as u64,
+        })
+        .build();
+
+    struct LockstepFetchTarget {
+        expected_next: Arc<Mutex<Option<String>>>,
+        backpressure_sender: watch::Sender<u64>,
+        completed: bool,
+    }
+
+    impl FetchTaskTarget for LockstepFetchTarget {
+        fn process_request_body(&mut self, _: &Request) {}
+        fn process_response(&mut self, _: &Request, _: &Response) {}
+
+        fn process_response_chunk(&mut self, _: &Request, chunk: bytes::Bytes) {
+            let frame_string = String::from_utf8(chunk.to_vec()).unwrap();
+            let expected = self.expected_next.try_lock().unwrap().take();
+            assert_eq!(Some(&frame_string), expected.as_ref());
+
+            if frame_string.as_str() == FIRST_HALF {
+                let expected_next = self.expected_next.clone();
+                let backpressure_sender = self.backpressure_sender.clone();
+                spawn_task(async move {
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    expected_next
+                        .try_lock()
+                        .unwrap()
+                        .replace(SECOND_HALF.to_string());
+                    backpressure_sender.send(u64::MAX)
+                });
+            } else {
+                assert_eq!(Some(frame_string.as_str()), Some(SECOND_HALF));
+                self.completed = true;
+            }
+        }
+
+        fn process_response_eof(&mut self, _: &Request, _: &Response) {
+            assert!(self.completed);
+        }
+
+        fn process_csp_violations(&mut self, _: &Request, _: Vec<csp::Violation>) {}
+        fn process_response_length_hint(&mut self, _: &Request, _: usize) {}
+
+        fn accept_backpressure(&mut self) -> bool {
+            true
+        }
+    }
+
+    let mut target = LockstepFetchTarget {
+        expected_next: Arc::new(Mutex::new(Some(FIRST_HALF.to_string()))),
+        backpressure_sender,
+        completed: false,
+    };
+
+    spawn_blocking_task(async move {
+        methods::fetch(request, &mut target, &context).await;
+    });
 }

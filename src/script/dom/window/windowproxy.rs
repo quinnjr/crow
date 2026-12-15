@@ -44,12 +44,16 @@ use crate::base::generic_channel::GenericSend;
 use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::constellation_traits::{
     AuxiliaryWebViewCreationRequest, DocumentOriginDetails, LoadData, LoadOrigin,
-    NavigationHistoryBehavior, ScriptToConstellationMessage, TargetSnapshotParams,
+    NavigationHistoryBehavior, ScriptToConstellationMessage,
 };
 use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net_traits::ReferrerPolicy;
 use crate::net_traits::request::Referrer;
 use crate::script::DomTypeHolder;
+use crate::script::browsing_context::{
+    InitialBrowsingContextDetails, create_a_new_auxiliary_browsing_context_and_document,
+    create_a_new_top_level_browsing_context_and_document,
+};
 use crate::script::dom::bindings::conversions::{ToJSValConvertible, root_from_handleobject};
 use crate::script::dom::bindings::error::{Error, Fallible};
 use crate::script::dom::bindings::inheritance::Castable;
@@ -65,7 +69,7 @@ use crate::script::dom::element::Element;
 use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::node::node::NodeTraits;
 use crate::script::dom::window::Window;
-use crate::script::event_loop::script_thread::{ScriptThread, with_script_thread};
+use crate::script::event_loop::script_thread::ScriptThread;
 use crate::script::event_loop::script_window_proxies::ScriptWindowProxies;
 use crate::script::navigation::navigate;
 use crate::script_bindings::cell::DomRefCell;
@@ -88,7 +92,7 @@ use crate::script_bindings::proxyhandler::{
     set_property_descriptor,
 };
 use crate::script_bindings::reflector::{DomObject, MutDomObject, Reflector};
-use crate::script_traits::{NewPipelineInfo, WebViewState};
+use crate::script_traits::WebViewState;
 use crate::storage_traits::webstorage_thread::WebStorageThreadMsg;
 use crate::url::{ImmutableOrigin, ServoUrl};
 
@@ -361,7 +365,7 @@ impl WindowProxy {
         );
         load_data.is_initial_about_blank = true;
         let load_info = AuxiliaryWebViewCreationRequest {
-            load_data: load_data.clone(),
+            load_data,
             opener_webview_id: window.webview_id(),
             opener_pipeline_id: self.currently_active.get().unwrap(),
             response_sender,
@@ -371,48 +375,52 @@ impl WindowProxy {
 
         let response = response_receiver.recv().unwrap()?;
         let new_browsing_context_id = BrowsingContextId::from(response.new_webview_id);
-        let new_pipeline_info = NewPipelineInfo {
-            webview_state: WebViewState {
-                id: response.new_webview_id,
-                // Use the current `WebView`'s theme initially, but the embedder may change
-                // this later.
-                theme: Cell::new(window.webview_theme()),
-                // WebViews start focused by default for now.
-                has_system_focus: Cell::new(true),
-            },
-            parent_info: None,
-            new_pipeline_id: response.new_pipeline_id,
-            browsing_context_id: new_browsing_context_id,
-            opener: Some(self.browsing_context_id),
-            load_data,
-            viewport_details: window.viewport_details(),
-            user_content_manager_id: response.user_content_manager_id,
-            target_snapshot_params: TargetSnapshotParams {
-                sandboxing_flags: sandboxing_flag_set,
-                iframe_element_referrer_policy: ReferrerPolicy::EmptyString,
-            },
-            frame_name: None,
-            network_partition_key: None,
+        let webview_state = WebViewState {
+            id: response.new_webview_id,
+            // Use the current `WebView`'s theme initially, but the embedder may change
+            // this later.
+            theme: Cell::new(window.webview_theme()),
+            // WebViews start focused by default for now.
+            has_system_focus: Cell::new(true),
         };
 
-        with_script_thread(|script_thread| {
-            script_thread.spawn_pipeline(cx, new_pipeline_info);
-        });
+        let details = InitialBrowsingContextDetails {
+            webview_state: &webview_state,
+            parent_info: None,
+            viewport_details: window.viewport_details(),
+            opener: (!noopener).then_some(self.browsing_context_id),
+            inherited_secure_context: Some(window.as_global_scope().is_secure_context()),
+            frame_name: (!name.eq_ignore_ascii_case("_blank")).then_some(name),
+            new_pipeline_id: response.new_pipeline_id,
+            browsing_context_id: new_browsing_context_id,
+            sandboxing_flag_set: Some(sandboxing_flag_set),
+            user_content_manager_id: response.user_content_manager_id,
+            inherited_upgrade_insecure_navigations_set: HashSet::new(),
+            has_trustworthy_ancestor_origin: false,
+            inherited_insecure_requests_policy: None,
+            frame_element: None,
+        };
 
-        let new_window_proxy = ScriptThread::find_document(response.new_pipeline_id)
-            .and_then(|doc| doc.browsing_context())?;
-        if !name.eq_ignore_ascii_case("_blank") {
-            new_window_proxy.set_name(&name);
-        }
         // Step 2. If opener is null, then set document to the second return value
         // of creating a new top-level browsing context and document.
-        if noopener {
-            new_window_proxy.disown();
+        // Step 3. Otherwise, set document to the second return value of creating a new auxiliary
+        //   browsing context and document given opener.
+        let document = if noopener {
+            create_a_new_top_level_browsing_context_and_document(cx, details)
         } else {
-            // After creating a new auxiliary browsing context and document,
-            // the session storage is copied over.
-            // See https://html.spec.whatwg.org/multipage/#the-sessionstorage-attribute
+            create_a_new_auxiliary_browsing_context_and_document(cx, document, details)
+        };
 
+        // Step 4. Let documentState be a new document state, with...
+        // Step 5. Let traversable be a new traversable navigable.
+        // Step 6. Initialize the navigable traversable given documentState.
+        // Step 7. Let initialHistoryEntry be traversable's active session history entry.
+        // Step 8. Set initialHistoryEntry's step to 0.
+        // Step 9. Append initialHistoryEntry to traversable's session history entries.
+        // Note: Handled by the earlier CreateAuxiliaryWebView message.
+
+        // Step 10. If opener is non-null, then legacy-clone a traversable storage shed given opener's top-level traversable and traversable.
+        if !noopener {
             let (sender, receiver) = generic_channel::channel().unwrap();
 
             let msg = WebStorageThreadMsg::Clone {
@@ -424,8 +432,15 @@ impl WindowProxy {
             GenericSend::send(document.global().storage_threads(), msg).unwrap();
             receiver.recv().unwrap();
         }
+
+        // Step 11. Append traversable to the user agent's top-level traversable set.
+        // Note: Handled by the earlier CreateAuxiliaryWebView message.
+
+        // Step 12. Invoke WebDriver BiDi navigable created with traversable and openerNavigableForWebDriver.
+        // TODO
+
         // Step 13. Return traversable.
-        Some(new_window_proxy)
+        document.browsing_context()
     }
 
     /// <https://html.spec.whatwg.org/multipage/#delaying-load-events-mode>

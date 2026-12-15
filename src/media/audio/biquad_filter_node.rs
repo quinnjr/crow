@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::any::Any;
 use std::f64::consts::{PI, SQRT_2};
 
 use satellite_macros::MallocSizeOf;
@@ -413,5 +414,9 @@ impl AudioNodeEngine for BiquadFilterNode {
                 },
             }
         }
+    }
+
+    fn into_any(self: Box<Self>) -> Box<dyn Any> {
+        self
     }
 }

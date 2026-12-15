@@ -301,14 +301,20 @@ fn test_largest_contentful_paint_js_api_with_mouse_click_and_reload() {
     wait_for_frames(&servo_test, &webview, 2);
     assert_eq!(lcp_entry_count(&servo_test, &webview), 1);
 
-    // Simulate a click, which should halt LCP calculation.
-    if let Err(err) = evaluate_javascript(
+    // Input events are delivered asynchronously, so make the page report when
+    // it has actually received the click.
+    if let Err(error) = evaluate_javascript(
         &servo_test,
         webview.clone(),
-        "window.addEventListener('mousedown', () => { window.mouseDownSeen = true; });",
+        "window.mouseDownDispatched = false; \
+         window.addEventListener('mousedown', () => { \
+             window.mouseDownDispatched = true; \
+         }, { once: true });",
     ) {
-        panic!("Failed to add the mousedown listener: {:?}", err);
+        panic!("Failed to install mousedown listener: {:?}", error);
     }
+
+    // Simulate a click, which should halt LCP calculation.
     click_at_point(&webview, Point2D::new(1., 1.), MouseButton::Primary);
 
     // The click reaches script through hit testing, after scripts sent later, so wait
@@ -317,7 +323,7 @@ fn test_largest_contentful_paint_js_api_with_mouse_click_and_reload() {
         evaluate_javascript(
             &servo_test,
             webview.clone(),
-            "window.mouseDownSeen === true;",
+            "window.mouseDownDispatched === true;",
         ) == Ok(JSValue::Boolean(true))
     );
 

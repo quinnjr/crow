@@ -162,11 +162,8 @@ skip = [
     # Duplicated by bindgen
     "shlex",
 
-    # duplicated by mozjs which brings in new versions
+    # Duplicated by proc macros that have not moved to the newest version yet
     "syn",
-    "toml",
-    "toml_datetime",
-    "winnow",
 
     # Duplicated by serde_with crate (proc macro helpers, so no binary size increase)
     "darling",
@@ -183,11 +180,21 @@ skip = [
 
     # Stylo and WebRender derive crates still use synstructure 0.13 (syn 2)
     "synstructure",
+    # env_logger still uses jiff 0.2
+    "jiff",
+    "jiff-core",
+
+    # duplicated by wgpu
+    "glow",
 ]
 
 [sources]
 # skia-rs rasterizes SVG images. Its SVG web-content support is not on
-# crates.io yet, so it comes from a pinned git revision.
+# crates.io yet, so it comes from a pinned git revision. Upstream Servo pins
+# Stylo to a git revision between its crates.io releases.
 allow-git = [
     "https://github.com/quinnjr/skia-rs",
+    "https://github.com/servo/stylo",
+    # The Spacey JavaScript engine is developed alongside Satellite.
+    "https://github.com/quinnjr/spacey",
 ]

@@ -98,6 +98,10 @@ pub fn set(mut preferences: Preferences) {
     // Map between Stylo preference names and Servo preference names.
     stylo_static_prefs::set_pref!("layout.threads", preferences.layout_threads as i32);
     stylo_static_prefs::set_pref!(
+        "layout.css.anchor-positioning.enabled",
+        preferences.layout_css_anchor_positioning_enabled
+    );
+    stylo_static_prefs::set_pref!(
         "layout.css.backdrop-filter.enabled",
         preferences.layout_css_backdrop_filter_enabled
     );
@@ -122,9 +126,22 @@ pub fn set(mut preferences: Preferences) {
         preferences.layout_css_webkit_text_fill_color_enabled
     );
     stylo_static_prefs::set_pref!(
+        "layout.css.text-combine-upright.enabled",
+        preferences.layout_css_writing_mode_enabled
+    );
+    stylo_static_prefs::set_pref!(
         "layout.css.writing-mode.enabled",
         preferences.layout_css_writing_mode_enabled
     );
+    stylo_static_prefs::set_pref!(
+        "layout.css.writing-mode.sideways.enabled",
+        preferences.layout_css_writing_mode_enabled
+    );
+    stylo_static_prefs::set_pref!(
+        "layout.css.writing-mode.text-orientation.enabled",
+        preferences.layout_css_writing_mode_enabled
+    );
+    stylo_static_prefs::set_pref!("layout.css.baseline-metric.modern.enabled", true);
 
     *current = preferences;
     drop(current);
@@ -136,6 +153,15 @@ pub fn set(mut preferences: Preferences) {
     for observer in &observers {
         observer.prefs_changed(&changed);
     }
+}
+
+/// Apply updates made to the preferences of the parent process to those of this one.
+pub fn apply_updates(updates: Vec<(String, PrefValue)>) {
+    let mut preferences = get().clone();
+    for (name, value) in updates {
+        preferences.set_value(&name, value);
+    }
+    set(preferences);
 }
 
 /// A convenience macro for accessing a preference value using its static path.
@@ -196,11 +222,10 @@ pub struct Preferences {
     // feature: Media Capture and Streams API | #26861 | Web/API/Media_Capture_and_Streams_API
     pub dom_canvas_capture_enabled: bool,
     pub dom_canvas_text_enabled: bool,
-    /// Selects canvas backend
+    /// Selects the canvas backend.
     ///
-    /// Available values:
-    /// - vello
-    /// - Everything else selects vello_cpu
+    /// The only implemented backend is `vello_cpu`; empty and unknown values
+    /// also select it, to make it easier to add backends in future.
     pub dom_canvas_backend: String,
     /// Maximum number of buffered canvas commands before an automatic flush is triggered.
     ///
@@ -210,8 +235,6 @@ pub struct Preferences {
     /// See <https://github.com/servo/servo/pull/45301> for measurements.
     pub dom_canvas_msg_buffer_size: u64,
     pub dom_composition_event_enabled: bool,
-    // feature: CookieStore | #37674 | Web/API/CookieStore
-    pub dom_cookiestore_enabled: bool,
     // feature: Credential Management API | #38788 | Web/API/Credential_Management_API
     pub dom_credential_management_enabled: bool,
     // feature: WebCrypto API | #40687 | Web/API/Web_Crypto_API
@@ -272,6 +295,8 @@ pub struct Preferences {
     pub dom_sharedworker_enabled: bool,
     pub dom_servo_helpers_enabled: bool,
     pub dom_servoparser_async_html_tokenizer_enabled: bool,
+    // feature: Web Speech API | #38270 | Web/API/Web_Speech_API
+    pub dom_speech_synthesis_enabled: bool,
     pub dom_testbinding_enabled: bool,
     pub dom_testbinding_prefcontrolled_enabled: bool,
     pub dom_testbinding_prefcontrolled2_enabled: bool,
@@ -382,6 +407,8 @@ pub struct Preferences {
     // feature: Largest Contentful Paint | #42000 | Web/API/LargestContentfulPaint
     pub largest_contentful_paint_enabled: bool,
     pub layout_animations_test_enabled: bool,
+    // feature: CSS Anchor Positioning | #50272 | Web/CSS/Guides/Anchor_positioning
+    pub layout_css_anchor_positioning_enabled: bool,
     /// Enable support for `aspect-ratio` on non-replaced boxes.
     pub layout_css_aspect_ratio_enabled: bool,
     pub layout_css_backdrop_filter_enabled: bool,
@@ -469,9 +496,10 @@ pub struct Preferences {
     /// looks like one from the embedder. The embedder has to refuse it in
     /// `WebViewDelegate::request_navigation`.
     pub network_file_urls_from_web_enabled: bool,
-    pub network_http_cache_disabled: bool,
-    /// The path to a disk cache file. Empty string disables the disk cache.
-    pub network_http_disk_cache: String,
+    /// Whether or not the HTTP cache is enabled.
+    pub network_http_cache_enabled: bool,
+    /// Whether or not the HTTP disk cache is enabled.
+    pub network_http_disk_cache_enabled: bool,
     /// Maximum size of the disk cache file in bytes.
     pub network_http_disk_cache_size: u64,
     /// A url for a http proxy. We treat an empty string as no proxy.
@@ -613,7 +641,6 @@ impl Preferences {
             dom_canvas_backend: String::new(),
             dom_canvas_msg_buffer_size: 16,
             dom_composition_event_enabled: false,
-            dom_cookiestore_enabled: false,
             dom_credential_management_enabled: false,
             dom_crypto_subtle_enabled: true,
             dom_document_dblclick_dist: 1,
@@ -648,6 +675,7 @@ impl Preferences {
             dom_sharedworker_enabled: true,
             dom_servo_helpers_enabled: false,
             dom_servoparser_async_html_tokenizer_enabled: false,
+            dom_speech_synthesis_enabled: false,
             dom_testbinding_enabled: false,
             dom_testbinding_prefcontrolled2_enabled: false,
             dom_testbinding_prefcontrolled_enabled: false,
@@ -741,6 +769,7 @@ impl Preferences {
             container_timing_enabled: false,
             largest_contentful_paint_enabled: false,
             layout_animations_test_enabled: false,
+            layout_css_anchor_positioning_enabled: false,
             layout_css_aspect_ratio_enabled: false,
             layout_css_backdrop_filter_enabled: false,
             layout_css_columns_enabled: false,
@@ -767,9 +796,9 @@ impl Preferences {
             network_enforce_tls_localhost: false,
             network_enforce_tls_onion: false,
             network_file_urls_from_web_enabled: true,
-            network_http_cache_disabled: false,
-            network_http_disk_cache: String::new(),
-            network_http_disk_cache_size: 1024 * 1024 * 100, // Roughtly 100MB
+            network_http_cache_enabled: true,
+            network_http_disk_cache_enabled: false,
+            network_http_disk_cache_size: 1024 * 1024 * 100, // Roughly 100MB
             network_http_proxy_uri: String::new(),
             network_https_proxy_uri: String::new(),
             network_http_no_proxy: String::new(),

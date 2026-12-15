@@ -250,7 +250,11 @@ fn get_system_font_families(font_files: Vec<PathBuf>) -> Vec<FontFamily> {
                 // Process all the fonts within the collection one by one,
                 // skipping any that cannot be read.
                 for (face_index, font) in font_collection.iter().enumerate() {
-                    let (Ok(font), Ok(face_index)) = (font, u16::try_from(face_index)) else {
+                    let Ok(font) = font else {
+                        warn!("Broken font at index {face_index} in {font_file:?}");
+                        continue;
+                    };
+                    let Ok(face_index) = u16::try_from(face_index) else {
                         continue;
                     };
                     if let Some(result) =
@@ -572,10 +576,16 @@ mod test {
     fn test_get_system_font_families() {
         use super::get_system_font_families;
         let fonts_dir = PathBuf::from(super::OHOS_FONTS_DIR);
-        let families = get_system_font_families(vec![fonts_dir.join("NotoSansCJK-Regular.ttc")]);
-        assert_eq!(families.len(), 1);
-        let family = families.first().unwrap();
-        assert_eq!(family.name, "Noto Sans CJK".to_string());
+        let mut families =
+            get_system_font_families(vec![fonts_dir.join("NotoSansCJK-Regular.ttc")]);
+        assert_eq!(families.len(), 10);
+        // Each face of the collection is a family of its own, so order them by face index.
+        families.sort_by_key(|family| family.fonts[0].face_index);
+        // This is not a great test, since there probably is nothing forcing this order.
+        // But it's useful enough for now to just check that we get the expected differing
+        // family names.
+        assert_eq!(families[0].name, "Noto Sans CJK JP".to_string());
+        assert_eq!(families[1].name, "Noto Sans CJK KR".to_string());
 
         let families_paths = [
             "NotoSerifGeorgian[wdth,wght].ttf",

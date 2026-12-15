@@ -79,7 +79,6 @@ use crate::script::dom::webgl::webgltexture::WebGLTexture;
 use crate::script::dom::webgl::webgltransformfeedback::{IndexedBinding, WebGLTransformFeedback};
 use crate::script::dom::webgl::webgluniformlocation::WebGLUniformLocation;
 use crate::script::dom::webgl::webglvertexarrayobject::WebGLVertexArrayObject;
-use crate::script::dom::window::Window;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::interfaces::WebGL2RenderingContextHelpers;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
@@ -215,13 +214,13 @@ impl WebGL2RenderingContext {
 
     pub(crate) fn new(
         cx: &mut js::context::JSContext,
-        window: &Window,
+        global: &GlobalScope,
         canvas: &RootedHTMLCanvasElementOrOffscreenCanvas,
         size: Size2D<u32>,
         attrs: GLContextAttributes,
     ) -> Option<DomRoot<WebGL2RenderingContext>> {
         let base =
-            WebGLRenderingContext::new(cx, window, canvas, WebGLVersion::WebGL2, size, attrs)?;
+            WebGLRenderingContext::new(cx, global, canvas, WebGLVersion::WebGL2, size, attrs)?;
         let default_transform_feedback = WebGLTransformFeedback::new_default(cx, &base);
         Some(reflect_dom_object(
             cx,
@@ -229,7 +228,7 @@ impl WebGL2RenderingContext {
                 &base,
                 &default_transform_feedback,
             )),
-            window,
+            global,
         ))
     }
 
@@ -3918,6 +3917,14 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
             Err(_) => return Ok(()),
         };
 
+        if let Err(error) = self
+            .base
+            .validate_tex_image_source_format(internal_format, data_type)
+        {
+            self.base.webgl_error(error);
+            return Ok(());
+        }
+
         let pixels = match self.base.get_image_pixels(no_gc, source)? {
             Some(pixels) => pixels,
             None => return Ok(()),
@@ -4099,6 +4106,42 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         self.base.TexSubImage2D_(
             no_gc, target, level, xoffset, yoffset, format, data_type, source,
         )
+    }
+
+    /// <https://www.khronos.org/registry/webgl/specs/latest/2.0/#4.7.6>
+    fn TexSubImage2D__(
+        &self,
+        no_gc: &NoGC,
+        target: u32,
+        level: i32,
+        xoffset: i32,
+        yoffset: i32,
+        width: i32,
+        height: i32,
+        format: u32,
+        type_: u32,
+        source: TexImageSource,
+    ) -> Fallible<()> {
+        if self.bound_pixel_unpack_buffer.get().is_some() {
+            self.base.webgl_error(InvalidOperation);
+            return Ok(());
+        }
+
+        let Some(pixels) = self.base.get_image_pixels(no_gc, source)? else {
+            return Ok(());
+        };
+        let validator = TexImage2DValidator::new_sub_image(
+            &self.base, target, level, width, height, format, type_,
+        );
+        // <https://registry.khronos.org/webgl/specs/latest/2.0/#DOM_UPLOAD_UNPACK_PARAMS>
+        let layout = self.base.texture_unpack_layout();
+        self.base.upload_tex_sub_image_2d(
+            validator,
+            Point2D::new(xoffset, yoffset),
+            Point2D::new(layout.skip_pixels, layout.skip_rows),
+            pixels,
+        );
+        Ok(())
     }
 
     /// <https://www.khronos.org/registry/webgl/specs/latest/1.0/#5.14.8>
@@ -5062,7 +5105,7 @@ impl WebGL2RenderingContextMethods<crate::script::DomTypeHolder> for WebGL2Rende
         let (size, ty, name) = receiver.recv().unwrap();
         Some(WebGLActiveInfo::new(
             cx,
-            self.base.global().as_window(),
+            &self.base.global(),
             size,
             ty,
             DOMString::from(name),

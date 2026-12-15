@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use html5ever::{LocalName, Prefix};
-use js::context::JSContext;
+use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use satellite_macros::dom_struct;
 
@@ -19,6 +19,7 @@ use crate::script::dom::html::htmlfieldsetelement::HTMLFieldSetElement;
 use crate::script::dom::html::htmlformelement::{FormControl, HTMLFormElement};
 use crate::script::dom::node::Node;
 use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script_bindings::dom::UnrootedDom;
 
 #[dom_struct]
 pub(crate) struct HTMLLegendElement {
@@ -76,6 +77,10 @@ impl HTMLLegendElementMethods<crate::script::DomTypeHolder> for HTMLLegendElemen
 impl FormControl for HTMLLegendElement {
     fn form_owner(&self) -> Option<DomRoot<HTMLFormElement>> {
         self.form_owner.get()
+    }
+
+    fn form_owner_unrooted<'a>(&self, no_gc: &'a NoGC) -> Option<UnrootedDom<'a, HTMLFormElement>> {
+        self.form_owner.get_unrooted(no_gc)
     }
 
     fn set_form_owner(&self, _cx: &mut JSContext, form: Option<&HTMLFormElement>) {

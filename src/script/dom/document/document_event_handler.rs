@@ -53,18 +53,18 @@ use crate::script::dom::gamepad::gamepadevent::GamepadEventType;
 use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
 use crate::script::dom::html::htmldialogelement::HTMLDialogElement;
 use crate::script::dom::html::htmlelement::HTMLElement;
+use crate::script::dom::html::links::htmlhyperlinkelementutils::HyperlinkElement;
 use crate::script::dom::inputevent::HitTestResult;
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::keyboardevent::KeyboardEvent;
-use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
 use crate::script::dom::node::focus::FocusTrigger;
 use crate::script::dom::node::{self, Node, NodeTraits};
 use crate::script::dom::pointerevent::{PointerEvent, PointerId};
 #[cfg(feature = "gamepad")]
 use crate::script::dom::types::GlobalScope;
 use crate::script::dom::types::{
-    Element, Event, EventTarget, HTMLAnchorElement, HTMLAreaElement, HTMLImageElement,
-    HTMLLabelElement, MouseEvent, Touch, TouchEvent, TouchList, WheelEvent, Window,
+    Element, Event, EventTarget, HTMLAnchorElement, HTMLImageElement, HTMLLabelElement, MouseEvent,
+    Touch, TouchEvent, TouchList, WheelEvent, Window,
 };
 use crate::script::dom::window::scrolling_box::{
     ScrollAxisState, ScrollRequirement, ScrollingBoxAxis,
@@ -761,7 +761,7 @@ impl DocumentEventHandler {
             if let Some(old_target) = self.current_hover_target.get() {
                 let old_target_is_ancestor_of_new_target = old_target
                     .upcast::<Node>()
-                    .is_ancestor_of(new_target.upcast::<Node>());
+                    .is_ancestor_of(cx.no_gc(), new_target.upcast::<Node>());
 
                 // If the old target is an ancestor of the new target, this can be skipped
                 // completely, since the node's hover state will be reset below.
@@ -3234,13 +3234,9 @@ impl DocumentEventHandler {
         let Some(url) = node
             .inclusive_ancestors_unrooted(no_gc, ShadowIncluding::Yes)
             .find_map(|node| {
-                if let Some(anchor) = node.downcast::<HTMLAnchorElement>() {
-                    return anchor.full_href_url_for_user_interface();
-                }
-                if let Some(area) = node.downcast::<HTMLAreaElement>() {
-                    return area.full_href_url_for_user_interface();
-                }
-                None
+                node.downcast::<Element>()
+                    .and_then(|element| element.as_maybe_hyperlink())
+                    .and_then(|hyperlink| hyperlink.full_href_url_for_user_interface())
             })
         else {
             return;

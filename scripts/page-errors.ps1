@@ -18,12 +18,11 @@ report the errors the page raises: syntax errors, calls to APIs that don't
 exist, other uncaught exceptions, unhandled promise rejections, and
 console.error and console.warn messages. See docs\goals\gmail.md.
 
-The page runs on Spacey unless --engine says otherwise. Large sites are slow
-in a dev build; -r builds an optimized one.
+The page runs on Spacey. Until Spacey hosts the DOM, starting the engine
+panics, so no page loads yet (milestone 2 of docs\goals\gmail.md). Large
+sites are slow in a dev build; -r builds an optimized one.
 
 Options:
-      --engine ENGINE      The JavaScript engine: spacey (the default) or
-                           spidermonkey
       --cookies FILE       Load cookies from FILE, in the Netscape cookies.txt
                            format, to load a page signed in. Keep FILE out of
                            the repository
@@ -54,13 +53,13 @@ try {
     while ($i -lt $SatelliteCargoArgs.Count) {
         $arg = $SatelliteCargoArgs[$i]
         switch -CaseSensitive -Regex ($arg) {
-            '^(--engine|--cookies|--user-agent|--wait|--timeout|--screenshot)$' {
+            '^(--cookies|--user-agent|--wait|--timeout|--screenshot)$' {
                 if ($i + 1 -ge $SatelliteCargoArgs.Count) { Stop-Satellite "$arg needs a value" }
                 $i++
                 $harnessArgs += @($arg, $SatelliteCargoArgs[$i])
                 break
             }
-            '^(--engine|--cookies|--user-agent|--wait|--timeout|--screenshot)=' {
+            '^(--cookies|--user-agent|--wait|--timeout|--screenshot)=' {
                 $harnessArgs += $arg
                 break
             }

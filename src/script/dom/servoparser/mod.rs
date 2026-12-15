@@ -5,7 +5,7 @@
 #![cfg_attr(crown, allow(crown::jscontext_first_arg))]
 
 use std::borrow::Cow;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::mem;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -19,7 +19,7 @@ use html5ever::buffer_queue::BufferQueue;
 use html5ever::tendril::StrTendril;
 use html5ever::tree_builder::{ElementFlags, NodeOrText, QuirksMode, TreeSink};
 use html5ever::{Attribute, ExpandedName, LocalName, QualName, local_name, ns};
-use js::context::JSContext;
+use js::context::{JSContext, NoGC};
 use markup5ever::TokenizerResult;
 use mime::{self, Mime};
 use satellite_macros::dom_struct;
@@ -161,7 +161,7 @@ pub(crate) struct ServoParser {
     /// Unlike the actual decoder, this one takes a best guess at the encoding and starts
     /// decoding immediately.
     #[no_trace]
-    prefetch_decoder: RefCell<LossyDecoder<NetworkSink>>,
+    prefetch_decoder: DomRefCell<LossyDecoder<NetworkSink>>,
     /// We do a quick-and-dirty parse of the input looking for resources to prefetch.
     // TODO: if we had speculative parsing, we could do this when speculatively
     // building the DOM. https://github.com/servo/servo/pull/19203
@@ -284,6 +284,7 @@ impl ServoParser {
             Some(url.clone()),
             context_document.about_base_url(),
             context_document.origin().clone(),
+            None,
             IsHTMLDocument::HTMLDocument,
             None,
             None,
@@ -584,7 +585,7 @@ impl ServoParser {
             aborted: Default::default(),
             stopped: Default::default(),
             script_created_parser: kind == ParserKind::ScriptCreated,
-            prefetch_decoder: RefCell::new(LossyDecoder::new_encoding_rs(
+            prefetch_decoder: DomRefCell::new(LossyDecoder::new_encoding_rs(
                 encoding_hint_from_content_type.unwrap_or(UTF_8),
                 Default::default(),
             )),
@@ -617,12 +618,13 @@ impl ServoParser {
         )
     }
 
-    fn push_tendril_input_chunk(&self, chunk: StrTendril) {
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
+    fn push_tendril_input_chunk(&self, no_gc: &NoGC, chunk: StrTendril) {
         #[cfg(feature = "devtools")]
         if let Some(mut content_for_devtools) = self
             .content_for_devtools
             .as_ref()
-            .map(|content| content.borrow_mut())
+            .map(|content| content.safe_borrow_mut(no_gc))
         {
             // TODO: append these chunks more efficiently
             content_for_devtools.push_str(chunk.as_ref());
@@ -637,14 +639,14 @@ impl ServoParser {
         self.network_input.push_back(chunk);
     }
 
-    fn push_bytes_input_chunk(&self, chunk: &[u8]) {
+    fn push_bytes_input_chunk(&self, no_gc: &NoGC, chunk: &[u8]) {
         // For byte input, we convert it to text using the network decoder.
         if let Some(decoded_chunk) = self
             .network_decoder
-            .borrow_mut()
+            .safe_borrow_mut(no_gc)
             .push(chunk, &self.document)
         {
-            self.push_tendril_input_chunk(decoded_chunk);
+            self.push_tendril_input_chunk(no_gc, decoded_chunk);
         }
 
         if self.should_prefetch() {
@@ -653,7 +655,7 @@ impl ServoParser {
             // to prefetch. If the user script uses `document.write()`
             // to overwrite the network input, this prefetching may
             // have been wasted, but in most cases it won't.
-            let mut prefetch_decoder = self.prefetch_decoder.borrow_mut();
+            let mut prefetch_decoder = self.prefetch_decoder.safe_borrow_mut(no_gc);
             prefetch_decoder.process(ByteTendril::from(chunk));
 
             self.prefetch_input
@@ -673,11 +675,11 @@ impl ServoParser {
         self.document.browsing_context().is_some()
     }
 
-    fn push_string_input_chunk(&self, chunk: String) {
+    fn push_string_input_chunk(&self, no_gc: &NoGC, chunk: String) {
         // The input has already been decoded as a string, so doesn't need
         // to be decoded by the network decoder again.
         let chunk = StrTendril::from(chunk);
-        self.push_tendril_input_chunk(chunk);
+        self.push_tendril_input_chunk(no_gc, chunk);
     }
 
     fn parse_sync(&self, cx: &mut JSContext) {
@@ -687,9 +689,12 @@ impl ServoParser {
         // the parser remains unsuspended.
 
         if self.last_chunk_received.get() {
-            let chunk = self.network_decoder.borrow_mut().finish(&self.document);
+            let chunk = self
+                .network_decoder
+                .safe_borrow_mut(cx.no_gc())
+                .finish(&self.document);
             if !chunk.is_empty() {
-                self.push_tendril_input_chunk(chunk);
+                self.push_tendril_input_chunk(cx, chunk);
             }
         }
 
@@ -736,7 +741,7 @@ impl ServoParser {
         reason: SetParserReason,
     ) {
         self.document.set_current_parser(Some(self), reason);
-        self.push_string_input_chunk(input);
+        self.push_string_input_chunk(cx, input);
         self.last_chunk_received.set(true);
         if !self.suspended.get() {
             self.parse_sync(cx);
@@ -748,7 +753,7 @@ impl ServoParser {
         let cx = &mut realm.current_realm();
         self.document
             .set_current_parser(Some(self), SetParserReason::ParsingBytesChunk);
-        self.push_bytes_input_chunk(input.as_ref());
+        self.push_bytes_input_chunk(cx, input.as_ref());
         if !self.suspended.get() {
             self.parse_sync(cx);
         }
@@ -975,6 +980,9 @@ struct NavigationParams {
     resource_header: Vec<u8>,
     /// <https://html.spec.whatwg.org/multipage/#navigation-params-about-base-url>
     about_base_url: Option<ServoUrl>,
+    /// The cookie URL of the document an `about:blank` or `about:srcdoc`
+    /// document inherits its origin from.
+    inherited_cookie_url: Option<ServoUrl>,
     /// <https://html.spec.whatwg.org/multipage/#navigation-params-iframe-referrer-policy>
     iframe_element_referrer_policy: ReferrerPolicy,
 }
@@ -1033,6 +1041,7 @@ impl ParserContext {
                 final_sandboxing_flag_set: creation_sandboxing_flag_set,
                 resource_header: vec![],
                 about_base_url: Default::default(),
+                inherited_cookie_url: Default::default(),
                 iframe_element_referrer_policy: Default::default(),
                 redirect_taint: Default::default(),
             },
@@ -1051,6 +1060,10 @@ impl ParserContext {
 
     pub(crate) fn set_about_base_url(&mut self, about_base_url: Option<ServoUrl>) {
         self.navigation_params.about_base_url = about_base_url;
+    }
+
+    pub(crate) fn set_inherited_cookie_url(&mut self, url: Option<ServoUrl>) {
+        self.navigation_params.inherited_cookie_url = url;
     }
 
     pub(crate) fn get_document(&self) -> Option<DomRoot<Document>> {
@@ -1251,7 +1264,7 @@ impl ParserContext {
         // fill the parser's input byte stream with the fetched bytes and cause the HTML parser to perform
         // the appropriate processing of the input stream.
         let page = "<pre>\n".into();
-        parser.push_string_input_chunk(page);
+        parser.push_string_input_chunk(cx, page);
         parser.parse_sync(cx);
         parser.tokenizer.set_plaintext_state();
         // Step 3. Set document's mode to "no-quirks".
@@ -1278,7 +1291,7 @@ impl ParserContext {
         parser.last_chunk_received.set(true);
         // Step 3. Populate with html/head/body given document.
         let page = "<html><body></body></html>".into();
-        parser.push_string_input_chunk(page);
+        parser.push_string_input_chunk(cx, page);
         parser.parse_sync(cx);
         // Step 2. Set document's mode to "no-quirks".
         parser.document.set_quirks_mode(ServoQuirksMode::NoQuirks);
@@ -1339,7 +1352,7 @@ impl ParserContext {
     /// Load a JSON document with a pretty-printing, interactive viewer.
     fn load_json_document(&mut self, cx: &mut JSContext, parser: &ServoParser) {
         self.initialize_document_object(cx, &parser.document);
-        parser.push_string_input_chunk(resources::read_string(Resource::JsonViewerHTML));
+        parser.push_string_input_chunk(cx, resources::read_string(Resource::JsonViewerHTML));
         parser.parse_sync(cx);
         parser.tokenizer.set_plaintext_state();
         self.process_link_headers_in_media_phase_with_task(&parser.document);
@@ -1354,7 +1367,7 @@ impl ParserContext {
     ) {
         self.is_synthesized_document = true;
         parser.document.mark_as_internal();
-        parser.push_string_input_chunk(page);
+        parser.push_string_input_chunk(cx, page);
         // Step 7. Act as if the user agent had stopped parsing document.
         parser.last_chunk_received.set(true);
         parser.parse_sync(cx);
@@ -1490,6 +1503,7 @@ impl ParserContext {
             self.pipeline_id,
             metadata.as_ref(),
             origin.clone(),
+            self.navigation_params.inherited_cookie_url.clone(),
         ) else {
             return;
         };
@@ -1565,6 +1579,7 @@ impl ParserContext {
             final_sandboxing_flag_set,
             link_headers,
             about_base_url: document.about_base_url(),
+            inherited_cookie_url: self.navigation_params.inherited_cookie_url.take(),
             resource_header: vec![],
             iframe_element_referrer_policy: self
                 .target_snapshot_params
@@ -2463,7 +2478,7 @@ fn attach_declarative_shadow_inner(
 }
 
 /// <https://html.spec.whatwg.org/multipage/#populate-with-html/head/body>
-fn populate_about_blank(cx: &mut JSContext, document: &Document) {
+pub(crate) fn populate_about_blank(cx: &mut JSContext, document: &Document) {
     let mut create_html_element = |name| {
         create_element(
             cx,
@@ -2491,7 +2506,7 @@ fn populate_about_blank(cx: &mut JSContext, document: &Document) {
 
 impl Document {
     /// <https://html.spec.whatwg.org/multipage/#internal-ancestor-origin-objects-list-creation-steps>
-    fn internal_ancestor_origin_objects_list_creation_steps(
+    pub(crate) fn internal_ancestor_origin_objects_list_creation_steps(
         &self,
         referrer_policy: &ReferrerPolicy,
     ) -> Vec<ImmutableOrigin> {
@@ -2541,7 +2556,10 @@ impl Document {
     }
 
     /// <https://html.spec.whatwg.org/multipage/#ancestor-origins-list-creation-steps>
-    fn ancestor_origins_list_creation_steps(&self, cx: &mut JSContext) -> DomRoot<DOMStringList> {
+    pub(crate) fn ancestor_origins_list_creation_steps(
+        &self,
+        cx: &mut JSContext,
+    ) -> DomRoot<DOMStringList> {
         // Step 1. Let ancestorOrigins be document's internal ancestor origin objects list.
         // Step 2. Assert: ancestorOrigins is not null.
         let ancestor_origins = self.internal_ancestor_origin_objects_list();

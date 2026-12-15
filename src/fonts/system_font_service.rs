@@ -15,7 +15,7 @@ use rustc_hash::FxHashMap;
 use satellite_macros::MallocSizeOf;
 use style::values::computed::font::{GenericFontFamily, SingleFontFamily};
 use webrender_api::{
-    FontInstanceFlags, FontInstanceKey, FontInstancePlatformOptions, FontKey, FontVariation,
+    FontInstanceKey, FontInstanceOptions, FontInstancePlatformOptions, FontKey, FontVariation,
 };
 
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
@@ -134,8 +134,8 @@ struct FontInstancesMapKey {
     pt_size: Au,
     variations: Vec<FontVariation>,
     painter_id: PainterId,
-    flags: FontInstanceFlags,
-    options: FontInstancePlatformOptions,
+    font_instance_options: FontInstanceOptions,
+    font_instance_platform_options: FontInstancePlatformOptions,
 }
 
 /// The system font service. There is one of these for every Servo instance. This is a thread,
@@ -236,13 +236,18 @@ impl SystemFontService {
                     painter_id,
                     identifier,
                     pt_size,
-                    flags,
-                    options,
+                    font_instance_options,
+                    font_instance_platform_options,
                     variations,
                     result,
                 ) => {
                     let _ = result.send(self.get_font_instance(
-                        painter_id, identifier, pt_size, flags, options, variations,
+                        painter_id,
+                        identifier,
+                        pt_size,
+                        font_instance_options,
+                        font_instance_platform_options,
+                        variations,
                     ));
                 },
                 SystemFontServiceMessage::GetFontKey(painter_id, result_sender) => {
@@ -398,8 +403,8 @@ impl SystemFontService {
         painter_id: PainterId,
         identifier: FontIdentifier,
         pt_size: Au,
-        flags: FontInstanceFlags,
-        options: FontInstancePlatformOptions,
+        font_instance_options: FontInstanceOptions,
+        font_instance_platform_options: FontInstancePlatformOptions,
         variations: Vec<FontVariation>,
     ) -> FontInstanceKey {
         self.fetch_font_keys_if_needed(painter_id);
@@ -428,8 +433,8 @@ impl SystemFontService {
             pt_size,
             variations: variations.clone(),
             painter_id,
-            flags,
-            options,
+            font_instance_options,
+            font_instance_platform_options,
         };
         *self.font_instances.entry(entry_key).or_insert_with(|| {
             let font_instance_key = self
@@ -442,8 +447,8 @@ impl SystemFontService {
                 font_instance_key,
                 font_key,
                 pt_size.to_f32_px(),
-                flags,
-                options,
+                font_instance_options,
+                font_instance_platform_options,
                 variations,
             );
             font_instance_key

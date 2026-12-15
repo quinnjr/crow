@@ -4,6 +4,7 @@
 
 use satellite::base::generic_channel::{self, GenericSend};
 use satellite::profile::mem as profile_mem;
+use satellite::storage::DataDirectory;
 use satellite::storage_traits::StorageThreads;
 use satellite::storage_traits::cache_storage::CacheStorageThreadMessage;
 use satellite::storage_traits::client_storage::ClientStorageThreadMessage;
@@ -46,8 +47,12 @@ fn shutdown_storage_group(threads: &StorageThreads) {
 #[test]
 fn test_new_storage_threads_create_independent_groups() {
     let mem_profiler_chan = profile_mem::Profiler::create();
-    let (private_storage_threads, public_storage_threads) =
-        satellite::storage::new_storage_threads(mem_profiler_chan, None, false);
+    let data_directory = DataDirectory::temporary_with_fallback(None);
+    let (private_storage_threads, public_storage_threads) = satellite::storage::new_storage_threads(
+        mem_profiler_chan,
+        &data_directory,
+        &data_directory,
+    );
 
     shutdown_storage_group(&private_storage_threads);
     shutdown_storage_group(&public_storage_threads);
