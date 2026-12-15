@@ -257,6 +257,26 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   `localstorage.json` from the config directory to remove them. Clearing a
   site's data also removes it from those files, unless `localstorage.json` is
   damaged, and when the store can't be opened, from the store once it next can.
+- IndexedDB databases are now kept in encrypted redb files
+  (`indexeddb.redb`) in place of SQLite. The whole file is encrypted below
+  redb, page by page, with AES-256-GCM, so keys stay in order for ranges and
+  cursors while nothing is readable on disk. Each database's key is derived
+  from one data key per profile, kept in `clientstorage/default_v1/indexeddb-key`
+  and sealed with ML-KEM-768 under the `org.satellite.indexeddb` entry of the
+  system credential store; temporary storage gets a key that is never written
+  down. Without a credential store, IndexedDB can't open a database, except in
+  temporary storage. A database that is damaged, or whose key is gone, starts
+  over empty. Existing SQLite databases are neither imported nor removed.
+  `cookie_jar_crypto::delete_key` also removes the IndexedDB key, which
+  `storage::delete_indexeddb_key` removes on its own.
+- An IndexedDB read/write transaction's changes are now written all at once
+  when it commits, and dropped when it aborts. An aborted upgrade transaction
+  undoes everything it changed, records included.
+- IndexedDB indexes now hold their records: a put stores the record's index
+  keys, including each key of a `multiEntry` index, a `unique` index rejects a
+  second record with the same key with a `ConstraintError`, and cursors opened
+  on an index walk it in index key order. An index created on a store that
+  already has records does not yet index them.
 - `localStorage` in private browsing is never written to the profile, and with
   `temporary_storage` set, `localStorage` is no longer kept in it, though
   clearing a site's data still removes what it has stored there.
@@ -364,6 +384,9 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - Unused license, duplicate-crate, and advisory exceptions in `deny.toml`.
 
 ### Fixed
+
+- Putting a record into an object store with a `multiEntry` index no longer
+  crashes the content process.
 
 - WebGL 2 `readPixels` into an array could make the WebGL thread write past
   its buffer when an earlier `readPixels` into a pixel pack buffer had set

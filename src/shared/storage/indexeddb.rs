@@ -309,9 +309,11 @@ pub enum AsyncReadOnlyOperation {
         callback: GenericCallback<BackendResult<u64>>,
         key_range: IndexedDBKeyRange,
     },
+    /// The records in `key_range`, of the store, or of the index `index_name`.
     Iterate {
         callback: GenericCallback<BackendResult<Vec<IndexedDBRecord>>>,
         key_range: IndexedDBKeyRange,
+        index_name: Option<String>,
     },
 }
 
@@ -328,6 +330,17 @@ impl AsyncReadOnlyOperation {
     }
 }
 
+/// The keys a record has in an index: one, or for a multi-entry index whose key
+/// path gives an array, each valid key in it. A record that has no key in an
+/// index is left out of it.
+///
+/// <https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store>
+#[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
+pub struct IndexKeys {
+    pub index_name: String,
+    pub keys: Vec<IndexedDBKeyType>,
+}
+
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]
 pub enum AsyncReadWriteOperation {
     /// Sets the value of the given key in the associated idb data
@@ -338,6 +351,8 @@ pub enum AsyncReadWriteOperation {
         should_overwrite: bool,
         /// New object store key generator current number to persist if the put succeeds.
         key_generator_current_number: Option<i64>,
+        /// The keys of the record in each index of the store.
+        index_keys: Vec<IndexKeys>,
     },
 
     /// Removes the key/value pair for the given key in the associated idb data

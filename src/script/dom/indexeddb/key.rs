@@ -215,6 +215,61 @@ impl ConversionResult {
     }
 }
 
+/// <https://w3c.github.io/IndexedDB/#convert-a-value-to-a-multientry-key>
+#[expect(unsafe_code)]
+pub(crate) fn convert_value_to_multientry_key(
+    cx: &mut JSContext,
+    input: HandleValue,
+) -> Result<ConversionResult, Error> {
+    // Step 1. If input is an Array exotic object, then:
+    let mut is_array = false;
+    if input.is_object() && unsafe { !IsArrayObject(cx, input, &mut is_array) } {
+        return Err(Error::JSFailed);
+    }
+    if !is_array {
+        // Step 2. Otherwise, return the result of converting a value to a key with
+        // input. Rethrow any exceptions.
+        return convert_value_to_key(cx, input, None);
+    }
+    rooted!(&in(cx) let object = input.to_object());
+    // Step 1.1. Let len be ? ToLength( ? Get(input, "length")).
+    let mut len = 0;
+    if unsafe { !GetArrayLength(cx, object.handle(), &mut len) } {
+        return Err(Error::JSFailed);
+    }
+    // Step 1.2. Let seen be a new set containing only input.
+    let seen = vec![input];
+    // Step 1.3. Let keys be a new empty list.
+    let mut keys: Vec<IndexedDBKeyType> = vec![];
+    // Step 1.4. Let index be 0.
+    // Step 1.5. While index is less than len:
+    for index in 0..len {
+        rooted!(&in(cx) let mut id: PropertyKey);
+        if unsafe { !JS_IndexToId(cx, index, id.handle_mut()) } {
+            return Err(Error::JSFailed);
+        }
+        // Step 1.5.1. Let entry be Get(input, index).
+        rooted!(&in(cx) let mut entry = UndefinedValue());
+        if !JS_GetPropertyById(cx, object.handle(), id.handle(), entry.handle_mut()) {
+            return Err(Error::JSFailed);
+        }
+        // Step 1.5.2. If entry is not an abrupt completion, then:
+        // Step 1.5.2.1. Let key be the result of converting a value to a key with
+        // entry and seen.
+        // Step 1.5.2.2. If key is not invalid or an abrupt completion, and there is
+        // no item in keys equal to key, then append key to keys.
+        if let ConversionResult::Valid(key) =
+            convert_value_to_key(cx, entry.handle(), Some(seen.clone()))? &&
+            !keys.contains(&key)
+        {
+            keys.push(key);
+        }
+        // Step 1.5.3. Increase index by 1.
+    }
+    // Step 1.6. Return a new array key with value set to keys.
+    Ok(ConversionResult::Valid(IndexedDBKeyType::Array(keys)))
+}
+
 // https://www.w3.org/TR/IndexedDB-3/#convert-value-to-key
 #[expect(unsafe_code)]
 pub fn convert_value_to_key(
@@ -843,9 +898,10 @@ pub(crate) fn extract_key(
     // multiEntry flag is unset, and the result of running the steps to convert a value to a
     // multiEntry key with r otherwise. Rethrow any exceptions.
     let key = match multi_entry {
-        Some(true) => {
-            // TODO: implement convert_value_to_multientry_key
-            unimplemented!("multiEntry keys are not yet supported");
+        Some(true) => match convert_value_to_multientry_key(cx, r.handle())? {
+            ConversionResult::Valid(key) => key,
+            // Step 4. If key is invalid, return invalid.
+            ConversionResult::Invalid => return Ok(ExtractionResult::Invalid),
         },
         _ => match convert_value_to_key(cx, r.handle(), None)? {
             ConversionResult::Valid(key) => key,

@@ -93,6 +93,14 @@ pub const KV_STORE: SealPurpose = SealPurpose {
     hkdf_info: b"satellite kv store data key v1",
 };
 
+/// The data key of the profile's IndexedDB databases
+/// (`crate::storage::indexeddb`).
+pub const INDEXEDDB: SealPurpose = SealPurpose {
+    keyring_service: "org.satellite.indexeddb",
+    magic: b"SATLIDB1",
+    hkdf_info: b"satellite indexeddb data key v1",
+};
+
 /// The length of an ML-KEM-768 public (encapsulation) key.
 pub const PUBLIC_KEY_LEN: usize = 1184;
 
@@ -268,12 +276,14 @@ fn load_or_create_key(
 
 /// Remove all of the profile's keys from the credential store, for when the
 /// profile is deleted. Call it before removing the profile's directory: the
-/// key of its local storage is found from a file in it.
+/// keys of its local storage and IndexedDB databases are found from files in
+/// it.
 pub fn delete_key(store: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
     // Delete what can be, even after a failure.
     let cookie_jar = delete_key_for(&COOKIE_JAR, store, &keyring_account(config_dir));
     let kv_store = crate::storage::kv::delete_key(store, config_dir);
-    cookie_jar.and(kv_store)
+    let indexeddb = crate::storage::delete_indexeddb_key(store, config_dir);
+    cookie_jar.and(kv_store).and(indexeddb)
 }
 
 /// Remove the key for `purpose` under `account` from the credential store.
