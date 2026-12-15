@@ -480,7 +480,7 @@ fn store_locked_by_another_process_is_refused() {
     open(&keyring, dir.path()).set("a", "key", "value");
     let lock = fs::File::options()
         .write(true)
-        .open(dir.path().join("kv/lock"))
+        .open(dir.path().join("kv.lock"))
         .unwrap();
     lock.lock().unwrap();
     assert!(kv::open(Some(&keyring), dir.path()).is_err());

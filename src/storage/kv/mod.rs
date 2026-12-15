@@ -6,7 +6,10 @@
 
 //! An encrypted key-value store on disk, for `localStorage`.
 //!
-//! Each profile has one store, in the `kv` directory of its config directory:
+//! Each profile has one store, in the `kv` directory of its config directory.
+//! Beside it, `kv.lock` is locked while a process has the store open. Where the
+//! file system has no locks, the store is not opened, and local storage lasts
+//! only for the session. In `kv`:
 //!
 //! - `store.redb` holds the entries. Each is encrypted with AES-256-GCM, and
 //!   stored under a keyed hash of its namespace and key, so the file shows
@@ -17,9 +20,6 @@
 //!   profile gets a key of its own when it is first opened, so that deleting
 //!   either does not take the other's key. Until then they share it: deleting
 //!   the original before the copy is opened takes the copy's key too.
-//! - `lock` is locked while a process has the store open. Where the file system
-//!   has no locks, the store is not opened, and local storage lasts only for
-//!   the session.
 //! - `key.pq` holds the random 256-bit data key that the entry keys are derived
 //!   from, sealed with ML-KEM-768 and AES-256-GCM as in
 //!   [`crate::net::cookie_jar_crypto`]. The ML-KEM private key is in the
@@ -71,7 +71,10 @@ const PREVIOUS_KEY_ID_FILE: &str = "key.id.previous";
 /// which needs a key of its own, from a profile that was moved.
 const OWNER_FILE: &str = "key.owner";
 /// Held while a process has the store open.
-const LOCK_FILE: &str = "lock";
+/// Beside the store's directory, not in it, so that the directory can be moved
+/// aside while it is locked: Windows does not move a directory with an open
+/// file in it.
+const LOCK_FILE: &str = "kv.lock";
 const STORE_FILE: &str = "store.redb";
 
 /// The public key that sealed requests to clear data use.
@@ -166,7 +169,7 @@ fn lock_directory(config_dir: &Path) -> Result<StoreLock, KvError> {
     create_private_dir(&directory)?;
     // Only one process goes on to use the key. redb locks its file too, but
     // where the file system has no locks it goes on without one.
-    lock_store(&directory)
+    lock_store(&config_dir.join(LOCK_FILE))
 }
 
 /// Requests to clear sites can't be carried out in a store that is set aside,
@@ -261,17 +264,17 @@ pub struct StoreLock {
     _file: fs::File,
 }
 
-/// Lock the store in `directory`.
+/// Lock the store with the file at `path`.
 ///
 /// Where the file system has no locks, this fails, and local storage lasts only
 /// for the session: two processes writing the store at once could ruin it,
 /// and that is worse than not keeping it.
-fn lock_store(directory: &Path) -> Result<StoreLock, KvError> {
+fn lock_store(path: &Path) -> Result<StoreLock, KvError> {
     let file = fs::File::options()
         .create(true)
         .truncate(false)
         .write(true)
-        .open(directory.join(LOCK_FILE))?;
+        .open(path)?;
     match file.try_lock() {
         Ok(()) => Ok(StoreLock { _file: file }),
         Err(fs::TryLockError::WouldBlock) => Err(redb::Error::DatabaseAlreadyOpen.into()),

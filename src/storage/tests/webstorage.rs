@@ -53,6 +53,8 @@ impl WebStorageTest {
 
     pub(crate) fn restart_with_keyring(mut self, open_keyring: OpenKeyring) -> Self {
         let tmp_dir = self.tmp_dir.take();
+        // Stop the threads first, so that the new ones can open the store.
+        drop(self);
         let config_dir = tmp_dir.as_ref().map(|d| d.path().to_path_buf());
         let mem_profiler_chan = profile_mem::Profiler::create();
         let threads =
@@ -472,7 +474,25 @@ fn private_threads_leave_nothing_on_disk() {
         .unwrap();
     assert_eq!(test.length(WebStorageType::Local, &origin), 1);
     drop(test);
-    assert!(!dir.path().join("kv").exists());
+    drop(_public);
+
+    // Nothing reached the profile's store.
+    let (_, public) = new_storage_threads_with_keyring(
+        profile_mem::Profiler::create(),
+        Some(dir.path().to_path_buf()),
+        false,
+        keyring,
+    );
+    let test = WebStorageTest {
+        tmp_dir: None,
+        threads: public,
+    };
+    assert!(
+        test.threads()
+            .webstorage_origins(WebStorageType::Local)
+            .is_empty()
+    );
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
 }
 
 #[test]
@@ -732,79 +752,43 @@ fn a_clear_whose_request_can_not_be_removed_is_not_carried_out_again() {
     assert!(!path.exists());
 }
 
-static KEYRING_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-fn keyring_when_ready() -> Option<Arc<CredentialStore>> {
-    if KEYRING_READY.load(std::sync::atomic::Ordering::SeqCst) {
-        keyring()
-    } else {
-        None
-    }
+/// A keyring that takes longer to answer than local storage waits for, as
+/// while the user is asked to unlock it.
+fn slow_keyring() -> Option<Arc<CredentialStore>> {
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    keyring()
 }
 
 #[test]
-fn local_storage_is_kept_once_the_keyring_is_ready() {
-    satellite::storage::set_reopen_delay(std::time::Duration::from_millis(10));
+fn a_store_that_opens_too_late_is_not_used_in_the_session() {
     let test = WebStorageTest::new();
-    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
     let origin = ServoUrl::parse("https://example.com").unwrap().origin();
     test.set_item(WebStorageType::Local, &origin, "before", "1")
         .unwrap();
-    let test = test.restart_with_keyring(keyring_when_ready);
+
+    satellite::storage::set_open_wait(std::time::Duration::from_millis(50));
+    let test = test.restart_with_keyring(slow_keyring);
+    // The page does not see what is on disk, so writing must not overwrite it.
+    assert_eq!(
+        test.get_item(WebStorageType::Local, &origin, "before"),
+        None
+    );
+    test.set_item(WebStorageType::Local, &origin, "before", "default")
+        .unwrap();
     test.set_item(WebStorageType::Local, &origin, "meanwhile", "2")
         .unwrap();
-    assert_eq!(test.keys(WebStorageType::Local, &origin), ["meanwhile"]);
-
-    KEYRING_READY.store(true, std::sync::atomic::Ordering::SeqCst);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while test.length(WebStorageType::Local, &origin) != 2 {
-        assert!(
-            std::time::Instant::now() < deadline,
-            "the store was not opened"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    let test = test.restart();
+    // Even once the store has opened.
+    std::thread::sleep(std::time::Duration::from_millis(600));
     assert_eq!(
         test.keys(WebStorageType::Local, &origin),
         ["before", "meanwhile"]
     );
-    assert!(config_dir.join("kv").exists());
-}
 
-#[test]
-fn origins_used_before_the_store_opened_are_listed() {
-    satellite::storage::set_reopen_delay(std::time::Duration::from_millis(10));
-    let test = WebStorageTest::new();
-    let saved = ServoUrl::parse("https://saved.example").unwrap().origin();
-    let later = ServoUrl::parse("https://later.example").unwrap().origin();
-    test.set_item(WebStorageType::Local, &saved, "foo", "bar")
-        .unwrap();
-    let test = test.restart_with_keyring(keyring_when_ready);
-    // Only removals of it are left to save when the store opens.
-    test.set_item(WebStorageType::Local, &later, "a", "1")
-        .unwrap();
-    test.remove_item(WebStorageType::Local, &later, "a");
-
-    KEYRING_READY.store(true, std::sync::atomic::Ordering::SeqCst);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while test.length(WebStorageType::Local, &saved) != 1 {
-        assert!(
-            std::time::Instant::now() < deadline,
-            "the store was not opened"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    test.set_item(WebStorageType::Local, &later, "b", "2")
-        .unwrap();
-
+    satellite::storage::set_open_wait(std::time::Duration::from_secs(5));
     let test = test.restart();
-    let mut names: Vec<String> = test
-        .threads()
-        .webstorage_origins(WebStorageType::Local)
-        .into_iter()
-        .map(|descriptor| descriptor.name)
-        .collect();
-    names.sort();
-    assert_eq!(names, ["https://later.example", "https://saved.example"]);
+    assert_eq!(test.keys(WebStorageType::Local, &origin), ["before"]);
+    assert_eq!(
+        test.get_item(WebStorageType::Local, &origin, "before"),
+        Some("1".to_owned())
+    );
 }

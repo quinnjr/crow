@@ -252,8 +252,9 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   Changes are committed in the background about once a second, so `setItem`
   no longer waits for the disk, but a crash can lose the last second or so.
   Without a credential store, or while another process has the profile open,
-  `localStorage` lasts only for the session. While the credential store is
-  locked, `localStorage` is kept in memory, and saved once it can be read. Data from before this change is
+  `localStorage` lasts only for the session. The store starts opening at
+  startup; if the credential store is locked and not unlocked within five
+  seconds, `localStorage` lasts only for that session. Data from before this change is
   not imported, and the old files are left in place: delete `webstorage/` and
   `localstorage.json` from the config directory to remove them. Clearing a
   site's data also removes it from those files, unless `localstorage.json` is

@@ -308,9 +308,6 @@ impl Shared {
                 },
                 Err(error) => {
                     error!("Could not save storage: {error}");
-                    if matches!(error, redb::Error::PreviousIo) {
-                        self.reopen();
-                    }
                     delay = RETRY_DELAY;
                     true
                 },
@@ -353,11 +350,26 @@ impl Shared {
         self.with_database(|database| Ok(database.begin_write()?))
     }
 
-    /// Call `f` with the database, opening it again first if that failed
-    /// before, as when a transaction kept the file open.
+    /// Call `f` with the database. If redb refuses it because a write failed
+    /// before, open it again and retry once.
     fn with_database<T>(
         &self,
-        f: impl FnOnce(&Database) -> Result<T, redb::Error>,
+        f: impl Fn(&Database) -> Result<T, redb::Error>,
+    ) -> Result<T, redb::Error> {
+        match self.try_with_database(&f) {
+            Err(redb::Error::PreviousIo) => {
+                self.reopen();
+                self.try_with_database(&f)
+            },
+            result => result,
+        }
+    }
+
+    /// Call `f` with the database, opening it again first if that failed
+    /// before, as when a transaction kept the file open.
+    fn try_with_database<T>(
+        &self,
+        f: &impl Fn(&Database) -> Result<T, redb::Error>,
     ) -> Result<T, redb::Error> {
         if let Some(database) = self.database.read().as_ref() {
             return f(database);
@@ -397,6 +409,11 @@ impl Shared {
         };
 
         let result = self.commit(&batch);
+        if result.is_err() {
+            // redb refuses everything after a failed write until it is opened
+            // again, so do that now, not when it is next used.
+            self.reopen();
+        }
 
         let mut state = self.state.lock();
         state.committing = Arc::default();

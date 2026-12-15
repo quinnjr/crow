@@ -6,13 +6,11 @@ use std::borrow::ToOwned;
 use std::collections::BTreeMap;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
-use keyring_core::CredentialStore;
 use log::{error, warn};
 use rustc_hash::{FxHashMap, FxHashSet};
 use satellite_macros::MallocSizeOf;
@@ -210,16 +208,19 @@ impl OriginEntry {
 /// The local storage of every origin used in this session, and the store that
 /// keeps it on disk.
 ///
-/// The store is only opened when local storage is first used, because that may
-/// ask the user to unlock their keyring. Until it opens, local storage is kept
-/// in memory, and saved once it does.
+/// The store is opened on another thread when the storage thread starts, and
+/// local storage waits for it when first used, until [`open_wait`] after the
+/// start. If it has not opened by then, as when the user has not unlocked
+/// their keyring, local storage lasts only for the session, and what is on
+/// disk is left alone: it is not used later in the session, so that what was
+/// written meanwhile never has to be merged with it.
 ///
 /// Another process may ask for sites to be cleared while this one has the store
 /// open ([`kv::queue_clear`]). This one carries the request out as soon as it
 /// sees it, before the next storage message, and never again after that: what
 /// it wrote to those sites in between is cleared too. A request made while no
 /// process has the store open is carried out when it is next opened, before
-/// the changes made meanwhile by the process that opens it are saved.
+/// anything else is read or written.
 #[derive(MallocSizeOf)]
 struct LocalStorage {
     origins: StorageOrigins,
@@ -235,8 +236,6 @@ struct LocalStorage {
     /// `config_dir`, it is set with temporary storage too.
     #[ignore_malloc_size_of = "A path"]
     clear_dir: Option<PathBuf>,
-    #[ignore_malloc_size_of = "Shared with the rest of the process"]
-    keyring: Option<Arc<CredentialStore>>,
     /// When the requests to clear sites were last seen to change, by the file
     /// system's clock.
     #[ignore_malloc_size_of = "Plain data"]
@@ -251,46 +250,32 @@ struct LocalStorage {
     /// has the clears on disk.
     #[ignore_malloc_size_of = "Names"]
     handled_clears: FxHashSet<String>,
-    /// The changes made while the store could not be opened, to save in it
-    /// if it can be later: for each origin, whether it was cleared, and the
-    /// keys set (to `Some`) or removed (`None`) since.
-    #[ignore_malloc_size_of = "Bounded by the data"]
-    unsaved: FxHashMap<ImmutableOrigin, (bool, FxHashMap<String, Option<String>>)>,
-    #[ignore_malloc_size_of = "A function"]
-    open_keyring: OpenKeyring,
     /// The store being opened on another thread, so that a keyring that asks
     /// the user to unlock it does not hold up storage.
     #[ignore_malloc_size_of = "A channel"]
     opening: Option<Receiver<Opened>>,
-    /// When to try to open the store again, if it could not be.
+    /// Until when to wait for the store to open.
     #[ignore_malloc_size_of = "Plain data"]
-    reopen_at: Option<Instant>,
+    open_deadline: Instant,
 }
-
-/// How long to wait for the store to open, before going on with local storage
-/// kept in memory until it does.
-const FIRST_OPEN_WAIT: Duration = Duration::from_secs(5);
 
 /// What opening the store on another thread came to.
-type Opened = (
-    Option<Arc<CredentialStore>>,
-    Result<EncryptedStore, kv::KvError>,
-);
+type Opened = Result<EncryptedStore, kv::KvError>;
 
-/// How long to wait before trying again to open a store that could not be, in
+/// How long after the storage thread starts to wait for the store to open, in
 /// milliseconds.
-static REOPEN_DELAY_MILLIS: AtomicU64 = AtomicU64::new(30_000);
+static OPEN_WAIT_MILLIS: AtomicU64 = AtomicU64::new(5_000);
 
-fn reopen_delay() -> Duration {
-    Duration::from_millis(REOPEN_DELAY_MILLIS.load(Ordering::Relaxed))
+fn open_wait() -> Duration {
+    Duration::from_millis(OPEN_WAIT_MILLIS.load(Ordering::Relaxed))
 }
 
-/// Change how long to wait before trying again to open local storage, so that
-/// tests need not wait for it.
+/// Change how long to wait for local storage to open, so that tests need not
+/// wait for it.
 #[doc(hidden)]
-pub fn set_reopen_delay(delay: Duration) {
-    let millis = u64::try_from(delay.as_millis()).unwrap_or(u64::MAX);
-    REOPEN_DELAY_MILLIS.store(millis, Ordering::Relaxed);
+pub fn set_open_wait(wait: Duration) {
+    let millis = u64::try_from(wait.as_millis()).unwrap_or(u64::MAX);
+    OPEN_WAIT_MILLIS.store(millis, Ordering::Relaxed);
 }
 
 /// The site of an origin, as clearing sites names it.
@@ -310,7 +295,8 @@ const PENDING_CLEARS_RETRY: Duration = Duration::from_secs(1);
 
 impl LocalStorage {
     /// `config_dir` is where to keep local storage, if anywhere, and
-    /// `clear_dir` the profile whose stored data clearing sites removes.
+    /// `clear_dir` the profile whose stored data clearing sites removes. The
+    /// store starts opening on another thread.
     fn open(
         config_dir: Option<&Path>,
         clear_dir: Option<&Path>,
@@ -323,148 +309,85 @@ impl LocalStorage {
             origins_read: false,
             config_dir: config_dir.map(Path::to_path_buf),
             clear_dir: clear_dir.map(Path::to_path_buf),
-            keyring: None,
             pending_clears_seen: None,
             pending_clears_seen_at: None,
             pending_clears_retry_at: None,
             handled_clears: FxHashSet::default(),
-            unsaved: FxHashMap::default(),
-            open_keyring,
             opening: None,
-            reopen_at: None,
+            open_deadline: Instant::now() + open_wait(),
         };
-        if config_dir.is_none() {
+        let Some(config_dir) = config_dir.map(Path::to_path_buf) else {
             return local_storage;
-        }
-        // Opening may wait for the user to unlock their keyring, so it is done
-        // on another thread, and waited for only a little: meanwhile local
-        // storage is kept in memory, and saved once the store opens.
-        local_storage.start_opening();
-        let finished = match &local_storage.opening {
-            Some(opening) => match opening.recv_timeout(FIRST_OPEN_WAIT) {
-                Err(RecvTimeoutError::Timeout) => None,
-                Ok(opened) => Some(Ok(opened)),
-                Err(RecvTimeoutError::Disconnected) => Some(Err(())),
-            },
-            None => None,
         };
-        match finished {
-            Some(opened) => local_storage.finish_opening(opened),
-            None if local_storage.opening.is_some() => {
-                warn!("Local storage is kept in memory until the keyring can be read, then saved")
-            },
-            None => {},
-        }
-        local_storage
-    }
-
-    /// If the store is not open, see whether it has opened on another thread,
-    /// and if it could not be opened, try again now and then.
-    fn try_to_reopen(&mut self) {
-        if self.store.is_some() || self.config_dir.is_none() {
-            return;
-        }
-        if let Some(opening) = &self.opening {
-            let opened = match opening.try_recv() {
-                Err(TryRecvError::Empty) => return,
-                Ok(opened) => Ok(opened),
-                Err(TryRecvError::Disconnected) => Err(()),
-            };
-            self.finish_opening(opened);
-            return;
-        }
-        if self.reopen_at.is_some_and(|at| Instant::now() >= at) {
-            self.start_opening();
-        }
-    }
-
-    /// Open the store on another thread.
-    fn start_opening(&mut self) {
-        let Some(config_dir) = self.config_dir.clone() else {
-            return;
-        };
-        self.reopen_at = None;
         let (sender, receiver) = mpsc::channel();
-        let open_keyring = self.open_keyring;
         let spawned = thread::Builder::new()
             .name("LocalStorageOpener".to_owned())
             .spawn(move || {
                 let keyring = open_keyring();
-                let result = kv::open(keyring.as_ref(), &config_dir);
-                let _ = sender.send((keyring, result));
+                // If it is no longer waited for, the store is closed again.
+                let _ = sender.send(kv::open(keyring.as_ref(), &config_dir));
             });
         match spawned {
-            Ok(_) => self.opening = Some(receiver),
-            Err(error) => {
-                warn!("Could not open local storage: {error}");
-                self.reopen_at = Some(Instant::now() + reopen_delay());
-            },
+            Ok(_) => local_storage.opening = Some(receiver),
+            Err(error) => warn!("Could not open local storage: {error}"),
         }
+        local_storage
     }
 
-    /// Use the store if it opened, or try again later. `Err` if the thread
-    /// that opened it stopped without an answer.
-    fn finish_opening(&mut self, opened: Result<Opened, ()>) {
-        self.opening = None;
-        match opened {
-            Ok((keyring, Ok(store))) => {
-                self.keyring = keyring;
-                self.adopt(store);
-            },
-            Ok((_, Err(error))) => {
-                warn!("Local storage can't be kept for now, so it is tried again later: {error:?}");
-                self.reopen_at = Some(Instant::now() + reopen_delay());
-            },
-            Err(()) => self.reopen_at = Some(Instant::now() + reopen_delay()),
-        }
-    }
-
-    /// Use `store`, which has just opened. The requests to clear sites made
-    /// while no process had it open are carried out first, and then what
-    /// changed in this session meanwhile is saved in it.
-    fn adopt(&mut self, store: EncryptedStore) {
-        let used: Vec<String> = self.origins.origin_descriptors.keys().cloned().collect();
-        // Made after the requests, so not cleared by them.
-        let unsaved = std::mem::take(&mut self.unsaved);
-        self.store = Some(store);
-        self.read_origins();
-        let Some(store) = &self.store else {
+    /// Use the store if it has opened, without waiting for it.
+    fn poll_store(&mut self) {
+        let Some(opening) = &self.opening else {
             return;
         };
-        for (origin, (cleared, entries)) in unsaved {
-            let namespace = local_storage_namespace(&origin);
-            if cleared {
-                store.clear(&namespace);
-            }
-            for (key, value) in entries {
-                match value {
-                    Some(value) => store.set(&namespace, &key, &value),
-                    None => store.remove(&namespace, &key),
-                }
-            }
+        match opening.try_recv() {
+            Err(TryRecvError::Empty) => {},
+            Ok(opened) => self.opened(Some(opened)),
+            Err(TryRecvError::Disconnected) => self.opened(None),
         }
-        // Every origin used meanwhile, so that clearing its site finds it.
-        for name in used {
-            store.set(ORIGINS_NAMESPACE, &name, "");
-        }
-        // Read everything again, as it is on disk with the changes.
-        self.data.clear();
     }
 
-    /// Record a change made while the store is not open, to save later.
-    fn unsaved_change(&mut self, origin: &ImmutableOrigin, key: Option<&str>, value: Option<&str>) {
-        if self.store.is_some() || self.config_dir.is_none() {
+    /// Wait for the store to open, until the deadline. After that, local
+    /// storage lasts only for the session.
+    fn wait_for_store(&mut self) {
+        let Some(opening) = &self.opening else {
             return;
+        };
+        let wait = self.open_deadline.saturating_duration_since(Instant::now());
+        match opening.recv_timeout(wait) {
+            Ok(opened) => self.opened(Some(opened)),
+            Err(RecvTimeoutError::Timeout) => {
+                self.opening = None;
+                warn!(
+                    "Local storage could not be opened in time, as when the keyring is locked, so \
+                     it only lasts for this session"
+                );
+            },
+            Err(RecvTimeoutError::Disconnected) => self.opened(None),
         }
-        let (cleared, entries) = self.unsaved.entry(origin.clone()).or_default();
-        match key {
-            Some(key) => {
-                entries.insert(key.to_owned(), value.map(str::to_owned));
+    }
+
+    /// Close the store, which saves the last changes. If it is still being
+    /// opened, wait a little for that, so that its lock is let go.
+    fn close(&mut self) {
+        if let Some(opening) = self.opening.take() {
+            let _ = opening.recv_timeout(open_wait());
+        }
+        self.store = None;
+    }
+
+    /// Use the store, if it opened. `None` if the thread that opened it
+    /// stopped without an answer.
+    fn opened(&mut self, opened: Option<Opened>) {
+        self.opening = None;
+        match opened {
+            Some(Ok(store)) => {
+                self.store = Some(store);
+                self.read_origins();
             },
-            None => {
-                *cleared = true;
-                entries.clear();
+            Some(Err(error)) => {
+                warn!("Local storage can't be kept, so it only lasts for this session: {error:?}")
             },
+            None => warn!("Local storage could not be opened, so it only lasts for this session"),
         }
     }
 
@@ -614,7 +537,6 @@ impl LocalStorage {
         if let Some(store) = &self.store {
             store.set(&local_storage_namespace(origin), &key, &value);
         }
-        self.unsaved_change(origin, Some(&key), Some(&value));
         self.data
             .entry(origin.clone())
             .or_default()
@@ -627,7 +549,6 @@ impl LocalStorage {
         if let Some(store) = &self.store {
             store.remove(&local_storage_namespace(origin), key);
         }
-        self.unsaved_change(origin, Some(key), None);
         old_value
     }
 
@@ -642,7 +563,6 @@ impl LocalStorage {
         if let Some(store) = &self.store {
             store.clear(&local_storage_namespace(origin));
         }
-        self.unsaved_change(origin, None, None);
         self.data.entry(origin.clone()).or_default();
         had_data
     }
@@ -696,11 +616,9 @@ impl LocalStorage {
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
             }
         }
-        // Also origins that were only read, and changes not yet saved.
-        let of_sites =
-            |origin: &ImmutableOrigin| site_of(origin).is_some_and(|site| sites.contains(&site));
-        self.data.retain(|origin, _| !of_sites(origin));
-        self.unsaved.retain(|origin, _| !of_sites(origin));
+        // Also origins that were only read.
+        self.data
+            .retain(|origin, _| !site_of(origin).is_some_and(|site| sites.contains(&site)));
     }
 }
 
@@ -777,12 +695,7 @@ struct WebStorageManager {
     port: GenericReceiver<WebStorageThreadMsg>,
     session_storage_origins: StorageOrigins,
     session_data: FxHashMap<WebViewId, FxHashMap<ImmutableOrigin, OriginEntry>>,
-    config_dir: Option<PathBuf>,
-    /// Whether local storage is to last only for the session.
-    temporary_storage: bool,
-    open_keyring: OpenKeyring,
-    /// `None` until local storage is first used.
-    local_storage: Option<LocalStorage>,
+    local_storage: LocalStorage,
 }
 
 impl WebStorageManager {
@@ -796,10 +709,11 @@ impl WebStorageManager {
             port,
             session_storage_origins: StorageOrigins::default(),
             session_data: FxHashMap::default(),
-            config_dir,
-            temporary_storage,
-            open_keyring,
-            local_storage: None,
+            local_storage: LocalStorage::open(
+                config_dir.as_deref().filter(|_| !temporary_storage),
+                config_dir.as_deref(),
+                open_keyring,
+            ),
         }
     }
 }
@@ -808,10 +722,8 @@ impl WebStorageManager {
     fn start(&mut self) {
         loop {
             let message = self.port.recv().unwrap();
-            if let Some(local_storage) = &mut self.local_storage {
-                local_storage.try_to_reopen();
-                local_storage.check_pending_clears();
-            }
+            self.local_storage.poll_store();
+            self.local_storage.check_pending_clears();
             match message {
                 WebStorageThreadMsg::Length(sender, storage_type, webview_id, url) => {
                     self.length(sender, storage_type, webview_id, url)
@@ -862,7 +774,7 @@ impl WebStorageManager {
                 },
                 WebStorageThreadMsg::Exit(sender) => {
                     // Close the store first, which saves the last changes.
-                    self.local_storage = None;
+                    self.local_storage.close();
                     let _ = sender.send(());
                     break;
                 },
@@ -889,11 +801,8 @@ impl WebStorageManager {
     }
 
     fn local_storage(&mut self) -> &mut LocalStorage {
-        let local_storage = self.local_storage.get_or_insert_with(|| {
-            let config_dir = self.config_dir.as_deref();
-            let store_dir = config_dir.filter(|_| !self.temporary_storage);
-            LocalStorage::open(store_dir, config_dir, self.open_keyring)
-        });
+        let local_storage = &mut self.local_storage;
+        local_storage.wait_for_store();
         // If reading the list of origins failed before, try again.
         local_storage.read_origins();
         local_storage

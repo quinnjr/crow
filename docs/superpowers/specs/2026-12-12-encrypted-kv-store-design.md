@@ -85,9 +85,10 @@ OS credential store: ML-KEM-768 private key
   the cookie jar's is, so a profile that is moved keeps its storage. A
   copy of a profile is told from a moved one by `kv/key.owner`, the path the
   key was claimed for: when that profile still exists with the same id, the
-  copy gets an id and key of its own when it is first opened, so deleting one
-  profile never takes the other's key.
-- Only one process opens the store: it holds a lock on `kv/lock` for as long
+  copy gets an id and key of its own when it is first opened, so that deleting
+  one profile does not take the other's key (but see below).
+- Only one process opens the store: it holds a lock on `kv.lock`, beside the
+  `kv` directory so that the directory can be moved aside on Windows, for as long
   as it has it open. Where the file system has no locks, the store is not
   opened and `localStorage` lasts only for the session. redb would go on
   without a lock there, and two processes writing the store at once could ruin
@@ -119,14 +120,20 @@ namespace and key, not to the rest of the store.
 ### When the key is not available
 
 As for the cookie jar: without a credential store, or if it is locked,
-`localStorage` lasts for the session and what is on disk is left alone. A store
+`localStorage` lasts for the session and what is on disk is left alone. The
+store starts opening when the storage thread starts, and the first use of
+`localStorage` waits for it, until five seconds after the start. If it has not
+opened by then, as while the user is asked to unlock their keyring, it is not
+used for the rest of the session even if it opens later: what pages wrote
+meanwhile can't be merged with what is on disk without overwriting values they
+never read, or going over the quota. A store
 that can never be read again (no key for it, corrupt) is moved aside to
 `kv.unreadable-*`.
 
 Clearing a site's data still has to work then. The store keeps the public half
 of its ML-KEM key in `kv/public.key`, and a request to clear sites is sealed to
 it in `kv/pending/`, which needs no keyring. The next session that opens the
-store carries the requests out before it saves anything, and removes them once
+store carries the requests out before anything is read or written, and removes them once
 that is on the disk. A request is recorded as carried out in the same commit as
 its clear, so it is never carried out twice.
 
