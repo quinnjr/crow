@@ -2,33 +2,28 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-mod engines;
-
 use std::borrow::ToOwned;
 use std::collections::BTreeMap;
 use std::collections::hash_map::Entry;
-use std::path::PathBuf;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::thread;
+use std::time::{Duration, Instant, SystemTime};
 
-use log::warn;
-use rustc_hash::FxHashMap;
+use log::{error, warn};
+use rustc_hash::{FxHashMap, FxHashSet};
 use satellite_macros::MallocSizeOf;
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
 use crate::base::generic_channel::{self, GenericReceiver, GenericSender};
 use crate::base::id::WebViewId;
-use crate::base::threadpool::ThreadPool;
-use crate::base::{read_json_from_file, write_json_to_file};
-use crate::malloc_size_of::MallocSizeOf;
+use crate::malloc_size_of::MallocSizeOf as _;
 use crate::net_traits::pub_domains::registered_domain_name;
 use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
 };
 use crate::profile_traits::path;
-use crate::storage::webstorage::engines::WebStorageEngine;
-use crate::storage::webstorage::engines::sqlite::SqliteEngine;
+use crate::storage::kv::{self, EncryptedStore, OpenKeyring};
 use crate::storage_traits::webstorage_thread::{
     OriginDescriptor, WebStorageThreadMsg, WebStorageType,
 };
@@ -36,9 +31,27 @@ use crate::url::{ImmutableOrigin, ServoUrl};
 
 const QUOTA_SIZE_LIMIT: usize = 5 * 1024 * 1024;
 
+/// The namespace of the store whose keys are the origins that use local storage.
+const ORIGINS_NAMESPACE: &str = "localstorage-origins";
+
+/// The namespace of the store that records the requests to clear sites that
+/// have been carried out, by the name of their file. A request is recorded in
+/// the same commit that clears its sites, so that it is never carried out
+/// twice, even if its file could not be removed.
+const HANDLED_CLEARS_NAMESPACE: &str = "handled-clears";
+
+/// The namespace of the store that holds the local storage of `origin`.
+fn local_storage_namespace(origin: &ImmutableOrigin) -> String {
+    format!("localstorage:{}", origin.ascii_serialization())
+}
+
 pub trait WebStorageThreadFactory {
+    /// Local storage is kept in `storage_directory` if it is `persistent`;
+    /// otherwise it only lasts for the session.
     fn new(
         storage_directory: Option<PathBuf>,
+        persistent: bool,
+        open_keyring: OpenKeyring,
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
     ) -> Self;
@@ -47,6 +60,8 @@ pub trait WebStorageThreadFactory {
 impl WebStorageThreadFactory for GenericSender<WebStorageThreadMsg> {
     fn new(
         storage_directory: Option<PathBuf>,
+        persistent: bool,
+        open_keyring: OpenKeyring,
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
     ) -> GenericSender<WebStorageThreadMsg> {
@@ -56,7 +71,10 @@ impl WebStorageThreadFactory for GenericSender<WebStorageThreadMsg> {
             .name("WebStorageManager".to_owned())
             .spawn(move || {
                 mem_profiler_chan.run_with_memory_reporting(
-                    || WebStorageManager::new(port, storage_directory).start(),
+                    || {
+                        WebStorageManager::new(port, storage_directory, persistent, open_keyring)
+                            .start()
+                    },
                     reporter_name,
                     chan2,
                     WebStorageThreadMsg::CollectMemoryReport,
@@ -67,7 +85,7 @@ impl WebStorageThreadFactory for GenericSender<WebStorageThreadMsg> {
     }
 }
 
-#[derive(Default, Deserialize, MallocSizeOf, Serialize)]
+#[derive(Default, MallocSizeOf)]
 pub struct StorageOrigins {
     // TODO: Consider grouping by eTLD+1
     // TODO: Consider ImmutableOrigin instead of String for tracking origins
@@ -75,9 +93,12 @@ pub struct StorageOrigins {
 }
 
 impl StorageOrigins {
-    fn new() -> Self {
+    fn from_names(names: impl IntoIterator<Item = String>) -> Self {
         StorageOrigins {
-            origin_descriptors: FxHashMap::default(),
+            origin_descriptors: names
+                .into_iter()
+                .map(|name| (name.clone(), OriginDescriptor::new(name)))
+                .collect(),
         }
     }
 
@@ -106,8 +127,13 @@ impl StorageOrigins {
         let mut result = Vec::new();
 
         self.origin_descriptors.retain(|_, descriptor| {
-            let url =
-                ServoUrl::parse(&descriptor.name).expect("Should always be able to parse origins.");
+            let Ok(url) = ServoUrl::parse(&descriptor.name) else {
+                warn!(
+                    "Ignoring an origin that is not a URL: {:?}",
+                    descriptor.name
+                );
+                return true;
+            };
 
             let Some(domain) = registered_domain_name(&url) else {
                 warn!("Failed to get a registered domain name for: {url}");
@@ -131,6 +157,16 @@ impl StorageOrigins {
 pub struct OriginEntry {
     tree: BTreeMap<String, String>,
     size: usize,
+}
+
+impl From<BTreeMap<String, String>> for OriginEntry {
+    fn from(tree: BTreeMap<String, String>) -> Self {
+        let size = tree
+            .iter()
+            .map(|(key, value)| key.len() + value.len())
+            .sum();
+        OriginEntry { tree, size }
+    }
 }
 
 impl OriginEntry {
@@ -168,75 +204,515 @@ impl OriginEntry {
     }
 }
 
-struct WebStorageEnvironment<E: WebStorageEngine> {
-    engine: E,
-    data: OriginEntry,
+/// The local storage of every origin used in this session, and the store that
+/// keeps it on disk.
+///
+/// The store is opened on another thread when the storage thread starts, and
+/// local storage waits for it when first used, until [`open_wait`] after the
+/// start. If it has not opened by then, as when the user has not unlocked
+/// their keyring, local storage lasts only for the session, and what is on
+/// disk is left alone: it is not used later in the session, so that what was
+/// written meanwhile never has to be merged with it.
+///
+/// Another process may ask for sites to be cleared while this one has the store
+/// open ([`kv::queue_clear`]). This one carries the request out as soon as it
+/// sees it, before the next storage message, and never again after that: what
+/// it wrote to those sites in between is cleared too. A request made while no
+/// process has the store open is carried out when it is next opened, before
+/// anything else is read or written.
+#[derive(MallocSizeOf)]
+struct LocalStorage {
+    origins: StorageOrigins,
+    data: FxHashMap<ImmutableOrigin, OriginEntry>,
+    #[ignore_malloc_size_of = "Its size is bounded, and it has no useful heap data"]
+    store: Option<EncryptedStore>,
+    /// Whether the list of origins in the store has been read.
+    origins_read: bool,
+    /// Where the store is, if local storage is kept.
+    #[ignore_malloc_size_of = "A path"]
+    config_dir: Option<PathBuf>,
+    /// The profile whose stored data clearing sites removes. Unlike
+    /// `config_dir`, it is set with temporary storage too.
+    #[ignore_malloc_size_of = "A path"]
+    clear_dir: Option<PathBuf>,
+    /// When the requests to clear sites were last seen to change, by the file
+    /// system's clock.
+    #[ignore_malloc_size_of = "Plain data"]
+    pending_clears_seen: Option<SystemTime>,
+    /// When that change was first seen, by this process's clock.
+    #[ignore_malloc_size_of = "Plain data"]
+    pending_clears_seen_at: Option<Instant>,
+    /// When to read again requests that could not be read, if there are any.
+    #[ignore_malloc_size_of = "Plain data"]
+    pending_clears_retry_at: Option<Instant>,
+    /// The requests carried out, whose files are to be removed once the store
+    /// has the clears on disk.
+    #[ignore_malloc_size_of = "Names"]
+    handled_clears: FxHashSet<String>,
+    /// The store being opened on another thread, so that a keyring that asks
+    /// the user to unlock it does not hold up storage.
+    #[ignore_malloc_size_of = "A channel"]
+    opening: Option<Receiver<Opened>>,
+    /// Until when to wait for the store to open.
+    #[ignore_malloc_size_of = "Plain data"]
+    open_deadline: Instant,
 }
 
-impl<E: WebStorageEngine> MallocSizeOf for WebStorageEnvironment<E> {
-    fn size_of(&self, ops: &mut crate::malloc_size_of::MallocSizeOfOps) -> usize {
-        self.data.size_of(ops)
+/// What opening the store on another thread came to.
+type Opened = Result<EncryptedStore, kv::KvError>;
+
+/// How long after the storage thread starts to wait for the store to open, in
+/// milliseconds.
+static OPEN_WAIT_MILLIS: AtomicU64 = AtomicU64::new(5_000);
+
+fn open_wait() -> Duration {
+    Duration::from_millis(OPEN_WAIT_MILLIS.load(Ordering::Relaxed))
+}
+
+/// Change how long to wait for local storage to open, so that tests need not
+/// wait for it.
+#[doc(hidden)]
+pub fn set_open_wait(wait: Duration) {
+    let millis = u64::try_from(wait.as_millis()).unwrap_or(u64::MAX);
+    OPEN_WAIT_MILLIS.store(millis, Ordering::Relaxed);
+}
+
+/// The site of an origin, as clearing sites names it.
+fn site_of(origin: &ImmutableOrigin) -> Option<String> {
+    let url = ServoUrl::parse(&origin.ascii_serialization()).ok()?;
+    Some(registered_domain_name(&url)?.to_string())
+}
+
+/// How long a change to the requests to clear sites may leave the time the
+/// directory was changed as it was. Some file systems keep it in steps of two
+/// seconds; this allows a little more.
+const PENDING_CLEARS_TICK: Duration = Duration::from_secs(3);
+
+/// How soon to read again a request to clear sites that could not be read, or
+/// to try again to remove one carried out.
+const PENDING_CLEARS_RETRY: Duration = Duration::from_secs(1);
+
+impl LocalStorage {
+    /// `config_dir` is where to keep local storage, if anywhere, and
+    /// `clear_dir` the profile whose stored data clearing sites removes. The
+    /// store starts opening on another thread.
+    fn open(
+        config_dir: Option<&Path>,
+        clear_dir: Option<&Path>,
+        open_keyring: OpenKeyring,
+    ) -> Self {
+        let mut local_storage = LocalStorage {
+            origins: StorageOrigins::default(),
+            data: FxHashMap::default(),
+            store: None,
+            origins_read: false,
+            config_dir: config_dir.map(Path::to_path_buf),
+            clear_dir: clear_dir.map(Path::to_path_buf),
+            pending_clears_seen: None,
+            pending_clears_seen_at: None,
+            pending_clears_retry_at: None,
+            handled_clears: FxHashSet::default(),
+            opening: None,
+            open_deadline: Instant::now() + open_wait(),
+        };
+        let Some(config_dir) = config_dir.map(Path::to_path_buf) else {
+            return local_storage;
+        };
+        let (sender, receiver) = mpsc::channel();
+        let spawned = thread::Builder::new()
+            .name("LocalStorageOpener".to_owned())
+            .spawn(move || {
+                let keyring = open_keyring();
+                // If it is no longer waited for, the store is closed again.
+                let _ = sender.send(kv::open(keyring.as_ref(), &config_dir));
+            });
+        match spawned {
+            Ok(_) => local_storage.opening = Some(receiver),
+            Err(error) => warn!("Could not open local storage: {error}"),
+        }
+        local_storage
     }
-}
 
-impl<E: WebStorageEngine> WebStorageEnvironment<E> {
-    fn new(engine: E) -> Self {
-        WebStorageEnvironment {
-            data: engine.load().unwrap_or_default(),
-            engine,
+    /// Use the store if it has opened, without waiting for it.
+    fn poll_store(&mut self) {
+        let Some(opening) = &self.opening else {
+            return;
+        };
+        match opening.try_recv() {
+            Err(TryRecvError::Empty) => {},
+            Ok(opened) => self.opened(Some(opened)),
+            Err(TryRecvError::Disconnected) => self.opened(None),
         }
     }
 
-    fn clear(&mut self) {
-        self.data.clear();
-        let _ = self.engine.clear();
+    /// Wait for the store to open, until the deadline. After that, local
+    /// storage lasts only for the session.
+    fn wait_for_store(&mut self) {
+        let Some(opening) = &self.opening else {
+            return;
+        };
+        let wait = self.open_deadline.saturating_duration_since(Instant::now());
+        match opening.recv_timeout(wait) {
+            Ok(opened) => self.opened(Some(opened)),
+            Err(RecvTimeoutError::Timeout) => {
+                self.opening = None;
+                warn!(
+                    "Local storage could not be opened in time, as when the keyring is locked, so \
+                     it only lasts for this session"
+                );
+            },
+            Err(RecvTimeoutError::Disconnected) => self.opened(None),
+        }
     }
 
-    fn delete(&mut self, key: &str) {
-        let _ = self.engine.delete(key);
+    /// Close the store, which saves the last changes. If it is still being
+    /// opened, wait a little for that, so that its lock is let go.
+    fn close(&mut self) {
+        if let Some(opening) = self.opening.take() {
+            let _ = opening.recv_timeout(open_wait());
+        }
+        self.store = None;
     }
 
-    fn set(&mut self, key: &str, value: &str) {
-        let _ = self.engine.set(key, value);
+    /// Use the store, if it opened. `None` if the thread that opened it
+    /// stopped without an answer.
+    fn opened(&mut self, opened: Option<Opened>) {
+        self.opening = None;
+        match opened {
+            Some(Ok(store)) => {
+                self.store = Some(store);
+                self.read_origins();
+            },
+            Some(Err(error)) => {
+                warn!("Local storage can't be kept, so it only lasts for this session: {error:?}")
+            },
+            None => warn!("Local storage could not be opened, so it only lasts for this session"),
+        }
+    }
+
+    /// Read the list of origins from the store, if it has not been read yet,
+    /// and then carry out the requests to clear sites that were made while it
+    /// could not be. Returns whether the list is read.
+    fn read_origins(&mut self) -> bool {
+        if self.origins_read {
+            return true;
+        }
+        let Some(store) = &self.store else {
+            return false;
+        };
+        let names = match store.load(ORIGINS_NAMESPACE) {
+            Ok(names) => names,
+            Err(error) => {
+                warn!("Could not read which origins have local storage: {error}");
+                return false;
+            },
+        };
+        for name in names.into_keys() {
+            self.origins
+                .origin_descriptors
+                .entry(name.clone())
+                .or_insert_with(|| OriginDescriptor::new(name));
+        }
+        self.origins_read = true;
+        self.carry_out_pending_clears();
+        true
+    }
+
+    /// Carry out the requests to clear sites that another process, which could
+    /// not open the store, made since this last looked. This runs before each
+    /// message is handled.
+    fn check_pending_clears(&mut self) {
+        if !self.read_origins() {
+            return;
+        }
+        let Some(config_dir) = &self.config_dir else {
+            return;
+        };
+        let changed_at = kv::pending_clears_changed_at(config_dir);
+        let now = Instant::now();
+        let changed = changed_at != self.pending_clears_seen;
+        if changed {
+            self.pending_clears_seen = changed_at;
+            self.pending_clears_seen_at = Some(now);
+        }
+        // A request added in the same step of the file system's clock as the
+        // last change seen leaves the time as it was, so look again for a while
+        // after a change is first seen. This is timed by this process's clock,
+        // so a time in the future does not keep it looking.
+        let recent = self
+            .pending_clears_seen_at
+            .is_some_and(|seen_at| now.duration_since(seen_at) < PENDING_CLEARS_TICK);
+        let retry = self.pending_clears_retry_at.is_some_and(|at| now >= at);
+        if changed || recent || retry {
+            self.carry_out_pending_clears();
+        }
+    }
+
+    /// Carry out the requests to clear sites that are waiting, and remove those
+    /// whose clears are on disk.
+    fn carry_out_pending_clears(&mut self) {
+        let (Some(config_dir), Some(store)) = (self.config_dir.clone(), &self.store) else {
+            return;
+        };
+        // Those carried out in an earlier session, whose files are left.
+        match store.load(HANDLED_CLEARS_NAMESPACE) {
+            Ok(handled) => self.handled_clears.extend(handled.into_keys()),
+            Err(error) => {
+                warn!("Could not read which requests to clear sites were carried out: {error}");
+                self.pending_clears_retry_at = Some(Instant::now() + PENDING_CLEARS_RETRY);
+                return;
+            },
+        }
+        let found = kv::read_pending_clears(store, &config_dir, |path| {
+            self.handled_clears.contains(&kv::pending_clear_name(path))
+        });
+        self.pending_clears_retry_at =
+            (!found.kept.is_empty()).then(|| Instant::now() + PENDING_CLEARS_RETRY);
+        for request in found.requests {
+            self.clear_sites(&request.sites);
+            let name = kv::pending_clear_name(request.path());
+            // Recorded with the clear, so that it is never carried out again,
+            // even in a later session if its file can't be removed.
+            if let Some(store) = &self.store {
+                store.set(HANDLED_CLEARS_NAMESPACE, &name, "");
+            }
+            self.handled_clears.insert(name);
+        }
+        self.remove_handled_clears(&config_dir);
+    }
+
+    /// Remove the files of the requests carried out, once their clears are on
+    /// disk.
+    fn remove_handled_clears(&mut self, config_dir: &Path) {
+        if self.handled_clears.is_empty() {
+            return;
+        }
+        let Some(store) = &self.store else {
+            return;
+        };
+        if let Err(error) = store.flush() {
+            warn!("Could not save the clearing of sites yet: {error}");
+        } else {
+            self.handled_clears.retain(|name| {
+                if !kv::remove_pending_clear(config_dir, name) {
+                    return true;
+                }
+                store.remove(HANDLED_CLEARS_NAMESPACE, name);
+                false
+            });
+        }
+        if !self.handled_clears.is_empty() {
+            self.pending_clears_retry_at = Some(Instant::now() + PENDING_CLEARS_RETRY);
+        }
+    }
+
+    /// The entries of `origin`, read from the store on first use, or `None` if
+    /// they can't be read now. They are read again when next used.
+    fn entry(&mut self, origin: &ImmutableOrigin) -> Option<&mut OriginEntry> {
+        if !self.data.contains_key(origin) {
+            let entries = match &self.store {
+                Some(store) => match store.load(&local_storage_namespace(origin)) {
+                    Ok(entries) => entries,
+                    Err(error) => {
+                        warn!("Could not read local storage: {error}");
+                        return None;
+                    },
+                },
+                None => BTreeMap::new(),
+            };
+            self.data.insert(origin.clone(), entries.into());
+        }
+        self.data.get_mut(origin)
+    }
+
+    /// Set a key of an origin whose entries have been read, and return its
+    /// value from before.
+    fn set(&mut self, origin: &ImmutableOrigin, key: String, value: String) -> Option<String> {
+        if self.origins.ensure_origin_descriptor(origin) &&
+            let Some(store) = &self.store
+        {
+            store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
+        }
+        if let Some(store) = &self.store {
+            store.set(&local_storage_namespace(origin), &key, &value);
+        }
+        self.data
+            .entry(origin.clone())
+            .or_default()
+            .insert(key, value)
+    }
+
+    fn remove(&mut self, origin: &ImmutableOrigin, key: &str) -> Option<String> {
+        // Even if the origin can't be read now, the key may be on disk.
+        let old_value = self.entry(origin).and_then(|entry| entry.remove(key));
+        if let Some(store) = &self.store {
+            store.remove(&local_storage_namespace(origin), key);
+        }
+        old_value
+    }
+
+    /// Returns whether there was anything to clear.
+    fn clear(&mut self, origin: &ImmutableOrigin) -> bool {
+        let had_data = self.entry(origin).is_some_and(|entry| {
+            let had_data = !entry.inner().is_empty();
+            entry.clear();
+            had_data
+        });
+        // Even if nothing could be read, the page asked for all of it to go.
+        if let Some(store) = &self.store {
+            store.clear(&local_storage_namespace(origin));
+        }
+        self.data.entry(origin.clone()).or_default();
+        had_data
+    }
+
+    /// Clear the data of `sites`, as the user asked.
+    fn clear_data_for_sites(&mut self, sites: &[String]) {
+        let origins_read = self.read_origins();
+        self.clear_sites(sites);
+        let Some(clear_dir) = self.clear_dir.clone() else {
+            return;
+        };
+        legacy::clear_data_for_sites(&clear_dir, sites);
+        // The clear is reported done, so it must be on disk, or be done later.
+        let flush_failed = match &self.store {
+            Some(store) if origins_read => match store.flush() {
+                Ok(()) => return,
+                Err(error) => {
+                    warn!("Could not save the clearing of sites yet: {error}");
+                    true
+                },
+            },
+            _ => false,
+        };
+        let path = match kv::queue_clear(&clear_dir, sites) {
+            Ok(Some(path)) => path,
+            Ok(None) => return,
+            Err(error) => {
+                error!(
+                    "Could not record that the storage of {sites:?} is to be cleared: {error:?}"
+                );
+                return;
+            },
+        };
+        // With the store open, and the origins read, the clear has been made:
+        // the request is only for if this stops before it is on disk, and goes
+        // once it is. Otherwise, it is carried out when the origins can be
+        // read, by this process or by the next to open the store.
+        if flush_failed && let Some(store) = &self.store {
+            let name = kv::pending_clear_name(&path);
+            store.set(HANDLED_CLEARS_NAMESPACE, &name, "");
+            self.handled_clears.insert(name);
+            self.pending_clears_retry_at = Some(Instant::now() + PENDING_CLEARS_RETRY);
+        }
+    }
+
+    /// Clear the data of `sites` in memory and in the store.
+    fn clear_sites(&mut self, sites: &[String]) {
+        for origin in self.origins.take_origins_for_sites(sites) {
+            if let Some(store) = &self.store {
+                store.clear(&local_storage_namespace(&origin));
+                store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
+            }
+        }
+        // Also origins that were only read.
+        self.data
+            .retain(|origin, _| !site_of(origin).is_some_and(|site| sites.contains(&site)));
     }
 }
 
-impl<E: WebStorageEngine> Drop for WebStorageEnvironment<E> {
-    fn drop(&mut self) {
-        self.engine.save(&self.data);
+/// The plaintext files that local storage was kept in before the encrypted
+/// store: `localstorage.json`, which lists the origins, and a SQLite database
+/// per origin in `webstorage/`. Nothing reads them any more, but clearing a
+/// site's data also removes it from them.
+mod legacy {
+    use std::fs;
+    use std::path::Path;
+
+    use log::warn;
+    use serde::{Deserialize, Serialize};
+    use uuid::Uuid;
+
+    use super::StorageOrigins;
+    use crate::net::cookie_jar_crypto::write_private;
+
+    const ORIGINS_FILE: &str = "localstorage.json";
+
+    /// Where the database of an origin was.
+    const NAMESPACE: Uuid = Uuid::from_bytes([
+        0x37, 0x9e, 0x56, 0xb0, 0x1a, 0x76, 0x44, 0xc5, 0xa4, 0xdb, 0xe2, 0x18, 0xc5, 0xc8, 0xa3,
+        0x5d,
+    ]);
+
+    #[derive(Deserialize, Serialize)]
+    struct OriginsFile {
+        origin_descriptors: serde_json::Map<String, serde_json::Value>,
+    }
+
+    pub(super) fn clear_data_for_sites(config_dir: &Path, sites: &[String]) {
+        let path = config_dir.join(ORIGINS_FILE);
+        let Ok(contents) = fs::read(&path) else {
+            return;
+        };
+        let mut file: OriginsFile = match serde_json::from_slice(&contents) {
+            Ok(file) => file,
+            Err(error) => {
+                warn!("Could not read {}: {error}", path.display());
+                return;
+            },
+        };
+        let mut origins = StorageOrigins::from_names(file.origin_descriptors.keys().cloned());
+        for origin in origins.take_origins_for_sites(sites) {
+            let name = origin.ascii_serialization();
+            let directory = config_dir
+                .join("webstorage")
+                .join(Uuid::new_v5(&NAMESPACE, name.as_bytes()).to_string());
+            match fs::remove_dir_all(&directory) {
+                Ok(()) => {},
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+                Err(error) => {
+                    warn!("Could not remove {}: {error}", directory.display());
+                    continue;
+                },
+            }
+            file.origin_descriptors.remove(&*name);
+        }
+        let result = if file.origin_descriptors.is_empty() {
+            fs::remove_file(&path)
+        } else {
+            serde_json::to_vec(&file)
+                .map_err(std::io::Error::other)
+                .and_then(|contents| write_private(&path, &contents))
+        };
+        if let Err(error) = result {
+            warn!("Could not update {}: {error}", path.display());
+        }
     }
 }
 
 struct WebStorageManager {
     port: GenericReceiver<WebStorageThreadMsg>,
     session_storage_origins: StorageOrigins,
-    local_storage_origins: StorageOrigins,
     session_data: FxHashMap<WebViewId, FxHashMap<ImmutableOrigin, OriginEntry>>,
-    storage_directory: Option<PathBuf>,
-    thread_pool: Arc<ThreadPool>,
-    environments: FxHashMap<ImmutableOrigin, WebStorageEnvironment<SqliteEngine>>,
+    local_storage: LocalStorage,
 }
 
 impl WebStorageManager {
     fn new(
         port: GenericReceiver<WebStorageThreadMsg>,
         storage_directory: Option<PathBuf>,
+        persistent: bool,
+        open_keyring: OpenKeyring,
     ) -> WebStorageManager {
-        let local_storage_origins = storage_directory
-            .as_ref()
-            .and_then(|storage_directory| {
-                read_json_from_file(storage_directory, "localstorage.json").ok()
-            })
-            .unwrap_or_default();
-
         WebStorageManager {
             port,
-            session_storage_origins: StorageOrigins::new(),
-            local_storage_origins,
+            session_storage_origins: StorageOrigins::default(),
             session_data: FxHashMap::default(),
-            storage_directory,
-            thread_pool: ThreadPool::global(),
-            environments: FxHashMap::default(),
+            local_storage: LocalStorage::open(
+                storage_directory.as_deref().filter(|_| persistent),
+                storage_directory.as_deref(),
+                open_keyring,
+            ),
         }
     }
 }
@@ -244,7 +720,10 @@ impl WebStorageManager {
 impl WebStorageManager {
     fn start(&mut self) {
         loop {
-            match self.port.recv().unwrap() {
+            let message = self.port.recv().unwrap();
+            self.local_storage.poll_store();
+            self.local_storage.check_pending_clears();
+            match message {
                 WebStorageThreadMsg::Length(sender, storage_type, webview_id, url) => {
                     self.length(sender, storage_type, webview_id, url)
                 },
@@ -293,7 +772,8 @@ impl WebStorageManager {
                     sender.send(ProcessReports::new(reports));
                 },
                 WebStorageThreadMsg::Exit(sender) => {
-                    // Nothing to do since we save localstorage set eagerly.
+                    // Close the store first, which saves the last changes.
+                    self.local_storage.close();
                     let _ = sender.send(());
                     break;
                 },
@@ -307,7 +787,7 @@ impl WebStorageManager {
             reports.push(Report {
                 path: path!["storage", "local"],
                 kind: ReportKind::ExplicitJemallocHeapSize,
-                size: self.environments.size_of(ops) + self.local_storage_origins.size_of(ops),
+                size: self.local_storage.size_of(ops),
             });
 
             reports.push(Report {
@@ -319,82 +799,12 @@ impl WebStorageManager {
         reports
     }
 
-    fn save_local_storage_origins(&self) {
-        if let Some(ref storage_directory) = self.storage_directory {
-            write_json_to_file(
-                &self.local_storage_origins,
-                storage_directory,
-                "localstorage.json",
-            );
-        }
-    }
-
-    fn get_origin_location(&self, origin: &ImmutableOrigin) -> Option<PathBuf> {
-        match &self.storage_directory {
-            Some(storage_directory) => {
-                const NAMESPACE_SERVO_WEBSTORAGE: &uuid::Uuid = &Uuid::from_bytes([
-                    0x37, 0x9e, 0x56, 0xb0, 0x1a, 0x76, 0x44, 0xc5, 0xa4, 0xdb, 0xe2, 0x18, 0xc5,
-                    0xc8, 0xa3, 0x5d,
-                ]);
-                let origin_uuid = Uuid::new_v5(
-                    NAMESPACE_SERVO_WEBSTORAGE,
-                    origin.ascii_serialization().as_bytes(),
-                );
-                Some(
-                    storage_directory
-                        .join("webstorage")
-                        .join(origin_uuid.to_string()),
-                )
-            },
-            None => None,
-        }
-    }
-
-    fn add_new_environment(&mut self, origin: &ImmutableOrigin) -> Result<(), rusqlite::Error> {
-        let origin_location = self.get_origin_location(origin);
-
-        let engine = SqliteEngine::new(&origin_location, self.thread_pool.clone())?;
-        let environment = WebStorageEnvironment::new(engine);
-        self.environments.insert(origin.clone(), environment);
-        Ok(())
-    }
-
-    fn get_environment(
-        &mut self,
-        origin: &ImmutableOrigin,
-    ) -> Result<&WebStorageEnvironment<SqliteEngine>, rusqlite::Error> {
-        if self.environments.contains_key(origin) {
-            return Ok(self
-                .environments
-                .get(origin)
-                .expect("environment should exist after contains_key check"));
-        }
-
-        self.add_new_environment(origin)?;
-
-        Ok(self
-            .environments
-            .get(origin)
-            .expect("environment should exist after add_new_environment"))
-    }
-
-    fn get_environment_mut(
-        &mut self,
-        origin: &ImmutableOrigin,
-    ) -> Result<&mut WebStorageEnvironment<SqliteEngine>, rusqlite::Error> {
-        if self.environments.contains_key(origin) {
-            return Ok(self
-                .environments
-                .get_mut(origin)
-                .expect("environment should exist after contains_key check"));
-        }
-
-        self.add_new_environment(origin)?;
-
-        Ok(self
-            .environments
-            .get_mut(origin)
-            .expect("environment should exist after add_new_environment"))
+    fn local_storage(&mut self) -> &mut LocalStorage {
+        let local_storage = &mut self.local_storage;
+        local_storage.wait_for_store();
+        // If reading the list of origins failed before, try again.
+        local_storage.read_origins();
+        local_storage
     }
 
     fn select_data(
@@ -408,53 +818,17 @@ impl WebStorageManager {
                 .session_data
                 .get(&webview_id)
                 .and_then(|origin_map| origin_map.get(&origin)),
-            WebStorageType::Local => {
-                // FIXME: Selecting data for read only operations should not
-                // create a new origin descriptor. However, this currently
-                // needs to happen because get_environment always creates an
-                // environment, even for read only operations.
-                if self.local_storage_origins.ensure_origin_descriptor(&origin) {
-                    self.save_local_storage_origins();
-                }
-                match self.get_environment(&origin) {
-                    Ok(env) => Some(&env.data),
-                    Err(e) => {
-                        warn!("Failed to get storage environment: {:?}", e);
-                        None
-                    },
-                }
-            },
+            WebStorageType::Local => self.local_storage().entry(&origin).map(|entry| &*entry),
         }
     }
 
-    fn select_data_mut(
+    /// The session storage of `origin`, if it has any.
+    fn session_data_mut(
         &mut self,
-        storage_type: WebStorageType,
         webview_id: WebViewId,
-        origin: ImmutableOrigin,
+        origin: &ImmutableOrigin,
     ) -> Option<&mut OriginEntry> {
-        match storage_type {
-            WebStorageType::Session => self
-                .session_data
-                .get_mut(&webview_id)
-                .and_then(|origin_map| origin_map.get_mut(&origin)),
-            WebStorageType::Local => {
-                // FIXME: Selecting data for read only operations should not
-                // create a new origin descriptor. However, this currently
-                // needs to happen because get_environment always creates an
-                // environment, even for read only operations.
-                if self.local_storage_origins.ensure_origin_descriptor(&origin) {
-                    self.save_local_storage_origins();
-                }
-                match self.get_environment_mut(&origin) {
-                    Ok(env) => Some(&mut env.data),
-                    Err(e) => {
-                        warn!("Failed to get storage environment: {:?}", e);
-                        None
-                    },
-                }
-            },
-        }
+        self.session_data.get_mut(&webview_id)?.get_mut(origin)
     }
 
     fn ensure_data_mut(
@@ -475,18 +849,7 @@ impl WebStorageManager {
                         .or_default(),
                 )
             },
-            WebStorageType::Local => {
-                if self.local_storage_origins.ensure_origin_descriptor(&origin) {
-                    self.save_local_storage_origins();
-                }
-                match self.get_environment_mut(&origin) {
-                    Ok(env) => Some(&mut env.data),
-                    Err(e) => {
-                        warn!("Failed to get storage environment: {:?}", e);
-                        None
-                    },
-                }
-            },
+            WebStorageType::Local => self.local_storage().entry(&origin),
         }
     }
 
@@ -544,6 +907,8 @@ impl WebStorageManager {
         name: String,
         value: String,
     ) {
+        // Local storage that can't be read now can't be checked against the
+        // quota, so the change is refused as if it went over.
         let Some(entry) = self.ensure_data_mut(storage_type, webview_id, origin.clone()) else {
             sender.send(Err(())).unwrap();
             return;
@@ -564,11 +929,7 @@ impl WebStorageManager {
         let message = if new_total_size > QUOTA_SIZE_LIMIT {
             Err(())
         } else if storage_type == WebStorageType::Local {
-            let old_value = entry.insert(name.clone(), value.clone());
-            if let Ok(env) = self.get_environment_mut(&origin) {
-                env.set(&name, &value);
-            }
-            Ok((true, old_value))
+            Ok((true, self.local_storage().set(&origin, name, value)))
         } else {
             Ok((true, entry.insert(name, value)))
         };
@@ -598,14 +959,13 @@ impl WebStorageManager {
         origin: ImmutableOrigin,
         name: String,
     ) {
-        let data = self.select_data_mut(storage_type, webview_id, origin.clone());
-        let old_value = data.and_then(|entry| entry.remove(&name));
+        let old_value = match storage_type {
+            WebStorageType::Session => self
+                .session_data_mut(webview_id, &origin)
+                .and_then(|entry| entry.remove(&name)),
+            WebStorageType::Local => self.local_storage().remove(&origin, &name),
+        };
         sender.send(old_value).unwrap();
-        if storage_type == WebStorageType::Local &&
-            let Ok(env) = self.get_environment_mut(&origin)
-        {
-            env.delete(&name);
-        }
     }
 
     fn clear(
@@ -615,22 +975,18 @@ impl WebStorageManager {
         webview_id: WebViewId,
         origin: ImmutableOrigin,
     ) {
-        let data = self.select_data_mut(storage_type, webview_id, origin.clone());
-        sender
-            .send(data.is_some_and(|entry| {
-                if !entry.inner().is_empty() {
-                    entry.clear();
-                    true
-                } else {
-                    false
-                }
-            }))
-            .unwrap();
-        if storage_type == WebStorageType::Local &&
-            let Ok(env) = self.get_environment_mut(&origin)
-        {
-            env.clear();
-        }
+        let changed = match storage_type {
+            WebStorageType::Session => {
+                self.session_data_mut(webview_id, &origin)
+                    .is_some_and(|entry| {
+                        let had_data = !entry.inner().is_empty();
+                        entry.clear();
+                        had_data
+                    })
+            },
+            WebStorageType::Local => self.local_storage().clear(&origin),
+        };
+        sender.send(changed).unwrap();
     }
 
     fn clone(&mut self, src_webview_id: WebViewId, dest_webview_id: WebViewId) {
@@ -646,7 +1002,7 @@ impl WebStorageManager {
     fn origin_descriptors(&mut self, storage_type: WebStorageType) -> Vec<OriginDescriptor> {
         match storage_type {
             WebStorageType::Session => self.session_storage_origins.origin_descriptors(),
-            WebStorageType::Local => self.local_storage_origins.origin_descriptors(),
+            WebStorageType::Local => self.local_storage().origins.origin_descriptors(),
         }
     }
 
@@ -662,30 +1018,7 @@ impl WebStorageManager {
                     !origins_map.is_empty()
                 });
             },
-            WebStorageType::Local => {
-                let origins = self.local_storage_origins.take_origins_for_sites(sites);
-
-                if self.storage_directory.is_some() {
-                    for origin in origins {
-                        self.environments.remove(&origin);
-
-                        let origin_location = self
-                            .get_origin_location(&origin)
-                            .expect("Should always be able to get origin location.");
-
-                        if let Err(error) = std::fs::remove_dir_all(&origin_location) {
-                            warn!("Failed to delete origin location: {:?}", error);
-                            self.local_storage_origins.ensure_origin_descriptor(&origin);
-                        }
-                    }
-
-                    self.save_local_storage_origins();
-                } else {
-                    for origin in origins {
-                        self.environments.remove(&origin);
-                    }
-                }
-            },
+            WebStorageType::Local => self.local_storage().clear_data_for_sites(sites),
         }
     }
 }

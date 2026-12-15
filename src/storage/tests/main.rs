@@ -8,5 +8,6 @@
 
 mod cache_storage;
 mod client_storage;
+mod kv;
 mod storage_thread;
 mod webstorage;
