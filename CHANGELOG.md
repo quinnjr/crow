@@ -76,7 +76,7 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - `scripts/page-errors.sh` and `scripts/page-errors.ps1`, which load a page
   headless with the `page_errors` example of the `satellite` crate and report the
   syntax errors, uncaught exceptions, unhandled rejections and console errors
-  it raises, on Spacey or SpiderMonkey.
+  it raises.
 - A Credits section in the README that attributes the engine to the Servo
   Project Developers.
 - This changelog.
@@ -87,8 +87,8 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   submodule at `third_party/spacey`. Clone with `--recurse-submodules`, or run
   `git submodule update --init` in an existing checkout or new worktree.
 - The `js_spacey_enabled` preference, off by default. When it is set, classic
-  scripts are evaluated by Spacey instead of SpiderMonkey. Scripts run by
-  Spacey cannot reach the DOM yet.
+  scripts are evaluated by Spacey. Scripts run by Spacey cannot reach the
+  DOM yet.
 - TypeScript classic scripts, when `js_spacey_enabled` is set: a `<script>`
   whose type is `text/typescript`, `application/typescript`, their `x-`
   variants or `script/typescript` (or with `language="typescript"`) runs with
