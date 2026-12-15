@@ -15,7 +15,8 @@
 //!   profile's path, so a profile that is moved keeps its key.
 //! - `key.owner` is the path of the profile the key belongs to. A copy of a
 //!   profile gets a key of its own when it is first opened, so that deleting
-//!   either does not take the other's key.
+//!   either does not take the other's key. Until then they share it: deleting
+//!   the original before the copy is opened takes the copy's key too.
 //! - `lock` is locked while a process has the store open. Where the file system
 //!   has no locks, the store is not opened, and local storage lasts only for
 //!   the session.
@@ -143,15 +144,29 @@ pub fn open(
     config_dir: &Path,
 ) -> Result<EncryptedStore, KvError> {
     let keyring = keyring.ok_or(JarCryptoError::NoKeyring)?;
-    match try_open(keyring, config_dir) {
+    let mut lock = Some(lock_directory(config_dir)?);
+    match open_locked(keyring, config_dir, &mut lock) {
         Err(error) if error.is_permanent() => {
+            // The lock is held until the store is set aside, so that no other
+            // process sets aside the one made in its place.
             warn!("The storage of this profile can't be read ({error:?}); moving it aside");
             forget_key_if_clears_are_pending(keyring, config_dir);
             set_aside(&config_dir.join(DIRECTORY));
-            try_open(keyring, config_dir)
+            drop(lock);
+            let mut lock = Some(lock_directory(config_dir)?);
+            open_locked(keyring, config_dir, &mut lock)
         },
         result => result,
     }
+}
+
+/// Make the store's directory if there is none, and lock it.
+fn lock_directory(config_dir: &Path) -> Result<StoreLock, KvError> {
+    let directory = config_dir.join(DIRECTORY);
+    create_private_dir(&directory)?;
+    // Only one process goes on to use the key. redb locks its file too, but
+    // where the file system has no locks it goes on without one.
+    lock_store(&directory)
 }
 
 /// Requests to clear sites can't be carried out in a store that is set aside,
@@ -175,12 +190,14 @@ fn forget_key_if_clears_are_pending(keyring: &Arc<CredentialStore>, config_dir: 
     }
 }
 
-fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<EncryptedStore, KvError> {
+/// Open the store, with `lock` held. The lock is taken from it only when the
+/// store opens, so that on failure the caller still holds it.
+fn open_locked(
+    keyring: &Arc<CredentialStore>,
+    config_dir: &Path,
+    lock: &mut Option<StoreLock>,
+) -> Result<EncryptedStore, KvError> {
     let directory = config_dir.join(DIRECTORY);
-    create_private_dir(&directory)?;
-    // Only one process goes on to use the key. redb locks its file too, but
-    // where the file system has no locks it goes on without one.
-    let lock = lock_store(&directory)?;
     let store_path = directory.join(STORE_FILE);
     let database = EncryptedStore::open_database(&store_path)?;
 
@@ -232,7 +249,7 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
         database,
         store_path,
         key,
-        lock,
+        lock.take().ok_or(JarCryptoError::Format)?,
         request_keys,
     )?)
 }

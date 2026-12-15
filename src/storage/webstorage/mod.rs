@@ -8,7 +8,7 @@ use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -260,17 +260,21 @@ struct LocalStorage {
     unsaved: FxHashMap<ImmutableOrigin, (bool, FxHashMap<String, Option<String>>)>,
     #[ignore_malloc_size_of = "A function"]
     open_keyring: OpenKeyring,
-    /// The store being opened again on another thread, so that a keyring
-    /// that asks the user to unlock it does not hold up storage.
+    /// The store being opened on another thread, so that a keyring that asks
+    /// the user to unlock it does not hold up storage.
     #[ignore_malloc_size_of = "A channel"]
-    reopening: Option<Receiver<Reopened>>,
+    opening: Option<Receiver<Opened>>,
     /// When to try to open the store again, if it could not be.
     #[ignore_malloc_size_of = "Plain data"]
     reopen_at: Option<Instant>,
 }
 
+/// How long to wait for the store to open, before going on with local storage
+/// kept in memory until it does.
+const FIRST_OPEN_WAIT: Duration = Duration::from_secs(5);
+
 /// What opening the store on another thread came to.
-type Reopened = (
+type Opened = (
     Option<Arc<CredentialStore>>,
     Result<EncryptedStore, kv::KvError>,
 );
@@ -369,58 +373,59 @@ impl LocalStorage {
             written_at: FxHashMap::default(),
             unsaved: FxHashMap::default(),
             open_keyring,
-            reopening: None,
+            opening: None,
             reopen_at: None,
         };
-        let Some(config_dir) = config_dir else {
+        if config_dir.is_none() {
             return local_storage;
+        }
+        // Opening may wait for the user to unlock their keyring, so it is done
+        // on another thread, and waited for only a little: meanwhile local
+        // storage is kept in memory, and saved once the store opens.
+        local_storage.start_opening();
+        let finished = match &local_storage.opening {
+            Some(opening) => match opening.recv_timeout(FIRST_OPEN_WAIT) {
+                Err(RecvTimeoutError::Timeout) => None,
+                Ok(opened) => Some(Ok(opened)),
+                Err(RecvTimeoutError::Disconnected) => Some(Err(())),
+            },
+            None => None,
         };
-        local_storage.keyring = open_keyring();
-        match kv::open(local_storage.keyring.as_ref(), config_dir) {
-            Ok(store) => {
-                local_storage.store = Some(store);
-                local_storage.read_origins();
+        match finished {
+            Some(opened) => local_storage.finish_opening(opened),
+            None if local_storage.opening.is_some() => {
+                warn!("Local storage is kept in memory until the keyring can be read, then saved")
             },
-            Err(error) => {
-                warn!("Local storage can't be kept for now, so it is tried again later: {error:?}");
-                local_storage.reopen_at = Some(Instant::now() + reopen_delay());
-            },
+            None => {},
         }
         local_storage
     }
 
-    /// If the store could not be opened, try again now and then, on another
-    /// thread, and once it opens, save in it what changed meanwhile.
+    /// If the store is not open, see whether it has opened on another thread,
+    /// and if it could not be opened, try again now and then.
     fn try_to_reopen(&mut self) {
-        if self.store.is_some() {
+        if self.store.is_some() || self.config_dir.is_none() {
             return;
         }
+        if let Some(opening) = &self.opening {
+            let opened = match opening.try_recv() {
+                Err(TryRecvError::Empty) => return,
+                Ok(opened) => Ok(opened),
+                Err(TryRecvError::Disconnected) => Err(()),
+            };
+            self.finish_opening(opened);
+            return;
+        }
+        if self.reopen_at.is_some_and(|at| Instant::now() >= at) {
+            self.start_opening();
+        }
+    }
+
+    /// Open the store on another thread.
+    fn start_opening(&mut self) {
         let Some(config_dir) = self.config_dir.clone() else {
             return;
         };
-        if let Some(reopening) = &self.reopening {
-            let reopened = match reopening.try_recv() {
-                Err(TryRecvError::Empty) => return,
-                reopened => reopened,
-            };
-            self.reopening = None;
-            match reopened {
-                Ok((keyring, Ok(store))) => {
-                    self.keyring = keyring;
-                    self.adopt(store);
-                },
-                Ok((_, Err(error))) => {
-                    warn!("Local storage still can't be kept: {error:?}");
-                    self.reopen_at = Some(Instant::now() + reopen_delay());
-                },
-                // The thread stopped without an answer.
-                Err(_) => self.reopen_at = Some(Instant::now() + reopen_delay()),
-            }
-            return;
-        }
-        if self.reopen_at.is_none_or(|at| Instant::now() < at) {
-            return;
-        }
         self.reopen_at = None;
         let (sender, receiver) = mpsc::channel();
         let open_keyring = self.open_keyring;
@@ -432,11 +437,28 @@ impl LocalStorage {
                 let _ = sender.send((keyring, result));
             });
         match spawned {
-            Ok(_) => self.reopening = Some(receiver),
+            Ok(_) => self.opening = Some(receiver),
             Err(error) => {
-                warn!("Could not try to open local storage again: {error}");
+                warn!("Could not open local storage: {error}");
                 self.reopen_at = Some(Instant::now() + reopen_delay());
             },
+        }
+    }
+
+    /// Use the store if it opened, or try again later. `Err` if the thread
+    /// that opened it stopped without an answer.
+    fn finish_opening(&mut self, opened: Result<Opened, ()>) {
+        self.opening = None;
+        match opened {
+            Ok((keyring, Ok(store))) => {
+                self.keyring = keyring;
+                self.adopt(store);
+            },
+            Ok((_, Err(error))) => {
+                warn!("Local storage can't be kept for now, so it is tried again later: {error:?}");
+                self.reopen_at = Some(Instant::now() + reopen_delay());
+            },
+            Err(()) => self.reopen_at = Some(Instant::now() + reopen_delay()),
         }
     }
 
@@ -446,9 +468,6 @@ impl LocalStorage {
             let namespace = local_storage_namespace(&origin);
             if cleared {
                 store.clear(&namespace);
-            }
-            if entries.values().any(Option::is_some) {
-                store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
             }
             for (key, value) in entries {
                 match value {
@@ -464,6 +483,10 @@ impl LocalStorage {
                     None => store.remove(&namespace, &key),
                 }
             }
+        }
+        // Every origin used meanwhile, so that clearing its site finds it.
+        for name in self.origins.origin_descriptors.keys() {
+            store.set(ORIGINS_NAMESPACE, name, "");
         }
         self.store = Some(store);
         // Read everything again, as it is on disk with the changes.

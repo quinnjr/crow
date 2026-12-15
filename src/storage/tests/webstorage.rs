@@ -796,3 +796,40 @@ fn local_storage_is_kept_once_the_keyring_is_ready() {
     );
     assert!(config_dir.join("kv").exists());
 }
+
+#[test]
+fn origins_used_before_the_store_opened_are_listed() {
+    satellite::storage::set_reopen_delay(std::time::Duration::from_millis(10));
+    let test = WebStorageTest::new();
+    let saved = ServoUrl::parse("https://saved.example").unwrap().origin();
+    let later = ServoUrl::parse("https://later.example").unwrap().origin();
+    test.set_item(WebStorageType::Local, &saved, "foo", "bar")
+        .unwrap();
+    let test = test.restart_with_keyring(keyring_when_ready);
+    // Only removals of it are left to save when the store opens.
+    test.set_item(WebStorageType::Local, &later, "a", "1")
+        .unwrap();
+    test.remove_item(WebStorageType::Local, &later, "a");
+
+    KEYRING_READY.store(true, std::sync::atomic::Ordering::SeqCst);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while test.length(WebStorageType::Local, &saved) != 1 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the store was not opened"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    test.set_item(WebStorageType::Local, &later, "b", "2")
+        .unwrap();
+
+    let test = test.restart();
+    let mut names: Vec<String> = test
+        .threads()
+        .webstorage_origins(WebStorageType::Local)
+        .into_iter()
+        .map(|descriptor| descriptor.name)
+        .collect();
+    names.sort();
+    assert_eq!(names, ["https://later.example", "https://saved.example"]);
+}
