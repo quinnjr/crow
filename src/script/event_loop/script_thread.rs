@@ -116,7 +116,6 @@ use crate::paint_api::{CrossProcessPaintApi, PinchZoomInfos, PipelineExitSource}
 use crate::profile_traits::mem::{ProcessReports, ReportsChan, perform_memory_report};
 use crate::profile_traits::time::ProfilerCategory;
 use crate::profile_traits::time_profile;
-#[cfg(feature = "devtools")]
 use crate::script::dom::bindings::codegen::Bindings::DocumentBinding::DocumentMethods;
 use crate::script::dom::bindings::codegen::Bindings::NavigatorBinding::NavigatorMethods;
 use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
@@ -147,7 +146,6 @@ use crate::script::dom::node::focus::FocusTrigger;
 use crate::script::dom::servoparser::{ParserContext, ServoParser};
 #[cfg(feature = "devtools")]
 use crate::script::dom::types::DebuggerGlobalScope;
-use crate::script::dom::types::SharedWorker;
 #[cfg(feature = "webgpu")]
 use crate::script::dom::webgpu::identityhub::IdentityHub;
 use crate::script::dom::window::Window;
@@ -187,10 +185,10 @@ use crate::url::{ImmutableOrigin, MutableOrigin, OriginSnapshot, ServoUrl};
 #[cfg(feature = "webgpu")]
 use crate::webgpu_traits::{WebGPUDevice, WebGPUMsg};
 
-struct RealmPrerequisites {
-    user_scripts: Rc<Vec<UserScript>>,
-    layout_config: LayoutConfig,
-    image_cache: Arc<dyn ImageCache>,
+pub(crate) struct RealmPrerequisites {
+    pub(crate) user_scripts: Rc<Vec<UserScript>>,
+    pub(crate) layout_config: LayoutConfig,
+    pub(crate) image_cache: Arc<dyn ImageCache>,
 }
 
 thread_local!(static SCRIPT_THREAD_ROOT: Cell<Option<*const ScriptThread>> = const { Cell::new(None) });
@@ -387,8 +385,9 @@ pub struct ScriptThread {
     /// Unminify Javascript.
     unminify_js: bool,
 
-    /// Directory with stored unminified scripts
-    local_script_source: Option<String>,
+    /// A directory with local script source overrides. This allows the embedder to override the
+    /// contents of scripts with one from the local disk.
+    local_script_source_override: Option<String>,
 
     /// Unminify Css.
     unminify_css: bool,
@@ -504,6 +503,18 @@ impl Drop for ScriptMemoryFailsafe<'_> {
 }
 
 impl ScriptThreadFactory for ScriptThread {
+    fn create_shared_worker_manager(
+        senders: crate::constellation_traits::SharedWorkerManagerSenders,
+        origin: ImmutableOrigin,
+        image_cache_factory: Arc<dyn ImageCacheFactory>,
+    ) -> JoinHandle<()> {
+        crate::script::sharedworker_manager::SharedWorkerManager::create(
+            senders,
+            origin,
+            image_cache_factory,
+        )
+    }
+
     fn create(
         state: InitialScriptState,
         layout_factory: Arc<dyn LayoutFactory>,
@@ -1020,7 +1031,7 @@ impl ScriptThread {
                         .debug
                         .is_enabled(DiagnosticsLoggingOption::ProfileScriptEvents),
                     unminify_js: opts.unminify_js,
-                    local_script_source: opts.local_script_source.clone(),
+                    local_script_source_override: opts.local_script_source_override.clone(),
                     unminify_css: opts.unminify_css,
                     shared_style_locks,
                     user_contents_for_manager_id: RefCell::new(user_contents_for_manager_id),
@@ -1628,6 +1639,9 @@ impl ScriptThread {
                 ScriptThreadEventCategory::FontLoading => {
                     time_profile!(ProfilerCategory::ScriptFontLoading, None, profiler_chan, f)
                 },
+                ScriptThreadEventCategory::Functional => {
+                    time_profile!(ProfilerCategory::ScriptFunctional, None, profiler_chan, f)
+                },
                 ScriptThreadEventCategory::FormPlannedNavigation => time_profile!(
                     ProfilerCategory::ScriptPlannedNavigation,
                     None,
@@ -1893,6 +1907,8 @@ impl ScriptThread {
                 self.handle_webdriver_msg(cx, pipeline_id, msg)
             },
             ScriptThreadMessage::WebFontLoadFinished(pipeline_id, event) => {
+                self.handle_finished_web_font_loads(cx, pipeline_id);
+
                 // If the font load did not succeed then this message only serves to bump the script thread
                 // so it attempts to resolve the document.fonts.ready promise. This happens as a result
                 // of processing this message, so there's nothing more to do.
@@ -1994,11 +2010,7 @@ impl ScriptThread {
                 self.handle_refresh_cursor(cx, pipeline_id);
             },
             ScriptThreadMessage::PreferencesUpdated(updates) => {
-                let mut current_preferences = prefs::get().clone();
-                for (name, value) in updates {
-                    current_preferences.set_value(&name, value);
-                }
-                prefs::set(current_preferences);
+                prefs::apply_updates(updates);
             },
             ScriptThreadMessage::ForwardKeyboardScroll(pipeline_id, scroll) => {
                 if let Some(document) = self.documents.borrow().find_document(pipeline_id) {
@@ -2098,18 +2110,20 @@ impl ScriptThread {
                 reason,
                 msg,
             } => {
-                let global = self.documents.borrow().find_global(pipeline_id).unwrap();
-                let _ac = enter_auto_realm(cx, &*global);
-                global.gpu_device_lost(device, reason, msg);
+                if let Some(global) = self.documents.borrow().find_global(pipeline_id) {
+                    let _ac = enter_auto_realm(cx, &*global);
+                    global.gpu_device_lost(device, reason, msg);
+                } // page can already be destroyed
             },
             WebGPUMsg::UncapturedError {
                 device,
                 pipeline_id,
                 error,
             } => {
-                let global = self.documents.borrow().find_global(pipeline_id).unwrap();
-                let _ac = enter_auto_realm(cx, &*global);
-                global.handle_uncaptured_gpu_error(device, error);
+                if let Some(global) = self.documents.borrow().find_global(pipeline_id) {
+                    let _ac = enter_auto_realm(cx, &*global);
+                    global.handle_uncaptured_gpu_error(device, error);
+                } // page can already be destroyed
             },
             _ => {},
         }
@@ -2618,6 +2632,15 @@ impl ScriptThread {
             WebDriverScriptCommand::GetActiveElement(reply) => {
                 webdriver_handlers::handle_get_active_element(&documents, pipeline_id, reply)
             },
+            WebDriverScriptCommand::GetComputedLabel(node_id, reply) => {
+                webdriver_handlers::handle_get_computed_label(
+                    cx,
+                    &documents,
+                    pipeline_id,
+                    node_id,
+                    reply,
+                )
+            },
             WebDriverScriptCommand::GetComputedRole(node_id, reply) => {
                 webdriver_handlers::handle_get_computed_role(
                     cx,
@@ -2782,6 +2805,10 @@ impl ScriptThread {
             .get(&new_state.id)
             .and_then(Weak::upgrade)
         else {
+            warn!(
+                "trying to update unknown webview state for {:?}",
+                new_state.id
+            );
             return;
         };
 
@@ -3198,8 +3225,12 @@ impl ScriptThread {
 
     /// Window was resized, but this script was not active, so don't reflow yet
     fn handle_resize_inactive_msg(&self, id: PipelineId, new_viewport_details: ViewportDetails) {
-        let window = self.documents.borrow().find_window(id)
-            .expect("ScriptThread: received a resize msg for a pipeline not in this script thread. This is a bug.");
+        let Some(window) = self.documents.borrow().find_window(id) else {
+            // This can happen when a navigation away from about:blank begins
+            // and the iframe is resized.
+            warn!("ScriptThread: received a resize msg for a pipeline not in this script thread.");
+            return;
+        };
         window.set_viewport_details(new_viewport_details);
     }
 
@@ -3212,6 +3243,7 @@ impl ScriptThread {
         pipeline_id: PipelineId,
         metadata: Option<&Metadata>,
         origin: MutableOrigin,
+        inherited_cookie_url: Option<ServoUrl>,
     ) -> Option<DomRoot<Document>> {
         if self.task_queue.is_pipeline_closed(&pipeline_id) {
             // If the pipeline closed, do not process the headers.
@@ -3263,7 +3295,7 @@ impl ScriptThread {
         };
 
         let load = self.incomplete_loads.borrow_mut().remove(idx);
-        metadata.map(|meta| self.load(cx, meta, load, origin))
+        metadata.map(|meta| self.load(cx, meta, load, origin, inherited_cookie_url))
     }
 
     /// Handles a request for the window title.
@@ -3424,6 +3456,26 @@ impl ScriptThread {
         });
     }
 
+    /// Updates the `FontFace`s of `@font-face` rules whose fonts finished loading, so that their
+    /// status and `loaded` promise reflect the result of the load.
+    fn handle_finished_web_font_loads(&self, cx: &mut JSContext, pipeline_id: PipelineId) {
+        let Some(document) = self.documents.borrow().find_document(pipeline_id) else {
+            return;
+        };
+
+        let finished_loads = document
+            .window()
+            .font_context()
+            .take_finished_web_font_loads();
+        if finished_loads.is_empty() {
+            return;
+        }
+
+        document
+            .Fonts(cx)
+            .handle_finished_web_font_loads(cx, finished_loads);
+    }
+
     /// Handles a Web font being loaded. Does nothing if the page no longer exists.
     fn handle_web_font_loaded(&self, no_gc: &NoGC, pipeline_id: PipelineId) {
         let Some(document) = self.documents.borrow().find_document(pipeline_id) else {
@@ -3523,6 +3575,7 @@ impl ScriptThread {
         metadata: &Metadata,
         incomplete: InProgressLoad,
         origin: MutableOrigin,
+        inherited_cookie_url: Option<ServoUrl>,
     ) -> DomRoot<Document> {
         let webview_id = incomplete.webview_id();
         let script_to_constellation_chan = ScriptToConstellationChan {
@@ -3600,7 +3653,7 @@ impl ScriptThread {
             None => {
                 self.create_window_and_browsing_context(
                     cx,
-                    webview_state,
+                    &webview_state,
                     incomplete.pipeline_id,
                     incomplete.parent_info,
                     parent_info,
@@ -3627,22 +3680,7 @@ impl ScriptThread {
             },
         };
 
-        #[cfg(feature = "devtools")]
-        {
-            if self.senders.devtools_server_sender.is_some() &&
-                let Some(debugger_global) = &self.debugger_global
-            {
-                debugger_global.fire_add_debuggee(
-                    cx,
-                    window.upcast(),
-                    incomplete.pipeline_id,
-                    None,
-                );
-            }
-
-            self.devtools_state
-                .notify_pipeline_created(incomplete.pipeline_id);
-        }
+        self.post_create_realm(cx, incomplete.pipeline_id, &window);
 
         let mut realm = enter_auto_realm(cx, &*window);
         let cx = &mut realm;
@@ -3715,6 +3753,7 @@ impl ScriptThread {
             Some(final_url.clone()),
             incomplete.load_data.about_base_url,
             origin,
+            inherited_cookie_url,
             is_html_document,
             content_type,
             last_modified,
@@ -4121,7 +4160,7 @@ impl ScriptThread {
             }
         };
 
-        let preserved_origin = || -> Option<MutableOrigin> {
+        let preserved_origin_and_cookie_url = || -> Option<(MutableOrigin, ServoUrl)> {
             // When loading `about:blank`, `about:srcdoc` and `javascript:`
             // URLs, the specification says that the origin should be aliased
             // from the creator origin. This means that changes to the creator
@@ -4131,23 +4170,23 @@ impl ScriptThread {
             //
             // TODO: This should be eliminated by not having these types of pages
             // use the parser at at all.
+            // In line with other browsers, we inherit the URL for cookies aswell.
             let creator_pipeline_id = incomplete.load_data.creator_pipeline_id?;
-            Some(
-                ScriptThread::find_document(creator_pipeline_id)?
-                    .origin()
-                    .clone(),
-            )
+            let creator = ScriptThread::find_document(creator_pipeline_id)?;
+            Some((creator.origin().clone(), creator.cookie_url()))
         };
 
         let url_str = incomplete.load_data.url.as_str();
         if url_str == "about:blank" || incomplete.load_data.js_eval_result.is_some() {
-            let source_origin = preserved_origin().or(origin_from_snapshot());
-            self.start_synchronous_page_load(cx, incomplete, source_origin);
+            let (source_origin, cookie_url) = preserved_origin_and_cookie_url().unzip();
+            let source_origin = source_origin.or_else(origin_from_snapshot);
+            self.start_synchronous_page_load(cx, incomplete, source_origin, cookie_url);
             return;
         }
         if url_str == "about:srcdoc" {
-            let source_origin = preserved_origin().or(origin_from_snapshot());
-            self.page_load_about_srcdoc(cx, incomplete, source_origin);
+            let (source_origin, cookie_url) = preserved_origin_and_cookie_url().unzip();
+            let source_origin = source_origin.or_else(origin_from_snapshot);
+            self.page_load_about_srcdoc(cx, incomplete, source_origin, cookie_url);
             return;
         }
 
@@ -4376,6 +4415,7 @@ impl ScriptThread {
         cx: &mut JSContext,
         mut incomplete: InProgressLoad,
         source_origin: Option<MutableOrigin>,
+        inherited_cookie_url: Option<ServoUrl>,
     ) {
         let mut context = ParserContext::new(
             incomplete.webview_id(),
@@ -4402,6 +4442,7 @@ impl ScriptThread {
         let about_base_url = incomplete.load_data.about_base_url.clone();
         self.incomplete_loads.borrow_mut().push(incomplete);
 
+        context.set_inherited_cookie_url(inherited_cookie_url);
         context.process_response(self, cx, Ok(FetchMetadata::Unfiltered(meta)));
         context.set_policy_container(policy_container);
         context.set_about_base_url(about_base_url);
@@ -4419,6 +4460,7 @@ impl ScriptThread {
         cx: &mut JSContext,
         mut incomplete: InProgressLoad,
         source_origin: Option<MutableOrigin>,
+        inherited_cookie_url: Option<ServoUrl>,
     ) {
         let url = ServoUrl::parse("about:srcdoc").unwrap();
         let mut meta = Metadata::default(url.clone());
@@ -4447,6 +4489,7 @@ impl ScriptThread {
             target_snapshot_params,
             source_origin,
         );
+        context.set_inherited_cookie_url(inherited_cookie_url);
         context.process_response(self, cx, Ok(FetchMetadata::Unfiltered(meta)));
         context.set_policy_container(policy_container);
         context.set_about_base_url(about_base_url);
@@ -4572,8 +4615,6 @@ impl ScriptThread {
         for (_, document) in self.documents.borrow().iter() {
             document.queue_online_offline_events(online);
         }
-
-        SharedWorker::set_network_online_state(online);
     }
 
     pub(crate) fn enqueue_microtask(cx: &js::context::JSContext, job: Box<dyn MicrotaskRunnable>) {
@@ -4713,7 +4754,16 @@ impl ScriptThread {
         with_script_thread(|script_thread| script_thread.online.get())
     }
 
-    fn realm_prerequisites(
+    pub(crate) fn track_document(document: &Document) {
+        with_script_thread(|script_thread| {
+            script_thread
+                .documents
+                .borrow_mut()
+                .insert(document.pipeline_id(), document)
+        });
+    }
+
+    pub(crate) fn realm_prerequisites(
         &self,
         webview_state: &WebViewState,
         new_pipeline_id: PipelineId,
@@ -4790,10 +4840,10 @@ impl ScriptThread {
     /// creating a new realm given agent and the following customizations:
     /// > For the global object, create a new Window object.
     /// > For the global this binding, use browsingContext's WindowProxy object.
-    fn create_window_and_browsing_context(
+    pub(crate) fn create_window_and_browsing_context(
         &self,
         cx: &mut JSContext,
-        webview_state: Rc<WebViewState>,
+        webview_state: &WebViewState,
         new_pipeline_id: PipelineId,
         parent_info_at_creation: Option<PipelineId>,
         parent_info: Option<PipelineId>,
@@ -4811,6 +4861,7 @@ impl ScriptThread {
         frame_name: Option<DOMString>,
         frame_element: Option<&HTMLIFrameElement>,
     ) -> DomRoot<Window> {
+        let webview_state = self.shared_webview_state(webview_state);
         let webview_id = webview_state.id;
         let window = Window::new(
             cx,
@@ -4844,7 +4895,7 @@ impl ScriptThread {
             self.paint_api.clone(),
             self.unminify_js,
             self.unminify_css,
-            self.local_script_source.clone(),
+            self.local_script_source_override.clone(),
             user_scripts,
             self.player_context.clone(),
             #[cfg(feature = "webgpu")]
@@ -4873,6 +4924,25 @@ impl ScriptThread {
         }
 
         window
+    }
+
+    #[cfg_attr(not(feature = "devtools"), expect(unused_variables))]
+    pub(crate) fn post_create_realm(
+        &self,
+        cx: &mut JSContext,
+        pipeline_id: PipelineId,
+        window: &Window,
+    ) {
+        #[cfg(feature = "devtools")]
+        {
+            if self.senders.devtools_server_sender.is_some() &&
+                let Some(debugger_global) = &self.debugger_global
+            {
+                debugger_global.fire_add_debuggee(cx, window.upcast(), pipeline_id, None);
+            }
+
+            self.devtools_state.notify_pipeline_created(pipeline_id);
+        }
     }
 }
 

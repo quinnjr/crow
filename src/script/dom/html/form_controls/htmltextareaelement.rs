@@ -48,6 +48,7 @@ use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor
 use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::SelectionBinding::SelectionMethods;
+use crate::script_bindings::dom::UnrootedDom;
 use crate::script_bindings::domstring::TracedDOMString;
 
 #[dom_struct]
@@ -74,8 +75,15 @@ pub(crate) struct HTMLTextAreaElement {
 impl LayoutDom<'_, HTMLTextAreaElement> {
     pub(crate) fn selection_for_layout(self) -> Option<RangeAny<Utf32CodeUnits>> {
         let element = self.unsafe_get();
-        let text_input = element.text_input.borrow();
-        text_input.selection_for_layout
+        let selection = element.text_input.borrow().selection_for_layout;
+        selection.map(|selection| {
+            let state = self.upcast::<Element>().get_state_for_layout();
+            if state.contains(ElementState::PLACEHOLDER_SHOWN) {
+                RangeAny::collapsed_at(Utf32CodeUnits(0))
+            } else {
+                selection
+            }
+        })
     }
 
     pub(crate) fn get_cols(self) -> u32 {
@@ -843,6 +851,10 @@ impl VirtualMethods for HTMLTextAreaElement {
 impl FormControl for HTMLTextAreaElement {
     fn form_owner(&self) -> Option<DomRoot<HTMLFormElement>> {
         self.form_owner.get()
+    }
+
+    fn form_owner_unrooted<'a>(&self, no_gc: &'a NoGC) -> Option<UnrootedDom<'a, HTMLFormElement>> {
+        self.form_owner.get_unrooted(no_gc)
     }
 
     fn set_form_owner(&self, _cx: &mut JSContext, form: Option<&HTMLFormElement>) {

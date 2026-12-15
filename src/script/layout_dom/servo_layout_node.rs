@@ -27,6 +27,8 @@ use crate::net_traits::image_cache::Image;
 use crate::pixels::ImageMetadata;
 use crate::script::dom::bindings::root::LayoutDom;
 use crate::script::dom::element::Element;
+use crate::script::dom::html::form_controls::htmlinputelement::HTMLInputElement;
+use crate::script::dom::html::htmltextareaelement::HTMLTextAreaElement;
 use crate::script::dom::layout_dom::NodeTypeIdWrapper;
 use crate::script::dom::node::{Node, NodeFlags};
 use crate::script::layout_dom::{
@@ -179,17 +181,21 @@ impl<'dom> LayoutNode<'dom> for ServoLayoutNode<'dom> {
         if let Some(element) = self.as_element() {
             element.style(context)
         } else {
-            // Text nodes are not styled during traversal,instead we simply
+            // Text nodes are not styled during traversal, instead we simply
             // return parent style here and do cascading during layout.
             debug_assert!(self.is_text_node());
             self.parent_style(context)
+                .expect("Text nodes must have a parent element")
         }
     }
 
-    fn parent_style(&self, context: &SharedStyleContext) -> Arc<ComputedValues> {
+    fn parent_style(&self, context: &SharedStyleContext) -> Option<Arc<ComputedValues>> {
         unsafe { self.dangerous_flat_tree_parent_considering_pseudos() }
-            .unwrap()
-            .style(context)
+            .map(|parent| parent.style(context))
+    }
+
+    fn parent_element_style(&self, context: &SharedStyleContext) -> Option<Arc<ComputedValues>> {
+        unsafe { self.dangerous_flat_tree_parent() }.map(|parent| parent.style(context))
     }
 
     fn selected_style(&self, context: &SharedStyleContext) -> Arc<ComputedValues> {
@@ -331,9 +337,19 @@ impl<'dom> LayoutNode<'dom> for ServoLayoutNode<'dom> {
 
     fn textarea_size(&self) -> Option<TextAreaSize> {
         if self.pseudo_element_chain().is_empty() {
-            self.node
-                .downcast::<Element>()
-                .and_then(|element| element.get_textarea_size())
+            let textarea = self.node.downcast::<HTMLTextAreaElement>()?;
+            Some(TextAreaSize {
+                rows: textarea.get_rows(),
+                columns: textarea.get_cols(),
+            })
+        } else {
+            None
+        }
+    }
+
+    fn input_size(&self) -> Option<u32> {
+        if self.pseudo_element_chain().is_empty() {
+            self.node.downcast::<HTMLInputElement>()?.size_for_layout()
         } else {
             None
         }

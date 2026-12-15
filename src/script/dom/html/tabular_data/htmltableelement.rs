@@ -17,14 +17,14 @@ use crate::script::dom::bindings::codegen::Bindings::HTMLTableElementBinding::HT
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::NodeMethods;
 use crate::script::dom::bindings::error::{Error, ErrorResult, Fallible};
 use crate::script::dom::bindings::inheritance::Castable;
-use crate::script::dom::bindings::root::{Dom, DomRoot, LayoutDom, MutNullableDom};
+use crate::script::dom::bindings::root::{DomRoot, LayoutDom, MutNullableDom};
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::document::Document;
 use crate::script::dom::element::attributes::storage::AttrRef;
 use crate::script::dom::element::{
     AttributeMutation, CustomElementCreationMode, Element, ElementCreator,
 };
-use crate::script::dom::html::htmlcollection::{CollectionFilter, HTMLCollection};
+use crate::script::dom::html::htmlcollection::HTMLCollection;
 use crate::script::dom::html::htmlelement::HTMLElement;
 use crate::script::dom::html::htmltablecaptionelement::HTMLTableCaptionElement;
 use crate::script::dom::html::htmltablecolelement::HTMLTableColElement;
@@ -40,22 +40,7 @@ pub(crate) struct HTMLTableElement {
     cellpadding: Cell<Option<u32>>,
     cellspacing: Cell<Option<u32>>,
     tbodies: MutNullableDom<HTMLCollection>,
-}
-
-#[cfg_attr(crown, expect(crown::unrooted_must_root))]
-#[derive(JSTraceable, MallocSizeOf)]
-struct TableRowFilter {
-    sections: Vec<Dom<Node>>,
-}
-
-impl CollectionFilter for TableRowFilter {
-    fn filter(&self, elem: &Element, root: &Node) -> bool {
-        elem.is::<HTMLTableRowElement>() &&
-            (root.is_parent_of(elem.upcast()) ||
-                self.sections
-                    .iter()
-                    .any(|section| section.is_parent_of(elem.upcast())))
-    }
+    rows: MutNullableDom<HTMLCollection>,
 }
 
 impl HTMLTableElement {
@@ -70,6 +55,7 @@ impl HTMLTableElement {
             cellpadding: Cell::new(None),
             cellspacing: Cell::new(None),
             tbodies: Default::default(),
+            rows: Default::default(),
         }
     }
 
@@ -179,26 +165,33 @@ impl HTMLTableElement {
             thead.upcast::<Node>().remove_self(cx);
         }
     }
-
-    fn get_rows(&self) -> TableRowFilter {
-        TableRowFilter {
-            sections: self
-                .upcast::<Node>()
-                .children()
-                .filter_map(|ref node| {
-                    node.downcast::<HTMLTableSectionElement>()
-                        .map(|_| Dom::from_ref(&**node))
-                })
-                .collect(),
-        }
-    }
 }
 
 impl HTMLTableElementMethods<crate::script::DomTypeHolder> for HTMLTableElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-table-rows>
     fn Rows(&self, cx: &mut JSContext) -> DomRoot<HTMLCollection> {
-        let filter = self.get_rows();
-        HTMLCollection::new(cx, &self.owner_window(), self.upcast(), Box::new(filter))
+        self.rows.or_init(|| {
+            HTMLCollection::new_with_filter_fn(
+                cx,
+                &self.owner_window(),
+                self.upcast(),
+                |elem, root| {
+                    if !elem.is::<HTMLTableRowElement>() {
+                        return false;
+                    }
+
+                    if root.is_parent_of(elem.upcast()) {
+                        return true;
+                    }
+
+                    if let Some(parent) = elem.upcast::<Node>().GetParentNode().as_deref() {
+                        parent.is::<HTMLTableSectionElement>() && root.is_parent_of(parent)
+                    } else {
+                        false
+                    }
+                },
+            )
+        })
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-table-caption>
@@ -484,6 +477,36 @@ impl HTMLTableElementMethods<crate::script::DomTypeHolder> for HTMLTableElement 
     // <https://html.spec.whatwg.org/multipage/#dom-table-cellspacing>
     make_setter!(SetCellSpacing, "cellspacing");
     make_getter!(CellSpacing, "cellspacing");
+
+    // <https://html.spec.whatwg.org/multipage/#dom-table-border>
+    make_getter!(Border, "border");
+
+    /// <https://html.spec.whatwg.org/multipage/#dom-table-border>
+    fn SetBorder(&self, cx: &mut JSContext, value: DOMString) {
+        self.upcast::<Element>().set_attribute(
+            cx,
+            &local_name!("border"),
+            AttrValue::from_u32(value.into(), 1),
+        );
+    }
+
+    // <https://html.spec.whatwg.org/multipage/#dom-table-frame>
+    make_getter!(Frame, "frame");
+
+    // <https://html.spec.whatwg.org/multipage/#dom-table-frame>
+    make_setter!(SetFrame, "frame");
+
+    // <https://html.spec.whatwg.org/multipage/#dom-table-rules>
+    make_getter!(Rules, "rules");
+
+    // <https://html.spec.whatwg.org/multipage/#dom-table-rules>
+    make_setter!(SetRules, "rules");
+
+    // <https://html.spec.whatwg.org/multipage/#dom-table-summary>
+    make_getter!(Summary, "summary");
+
+    // <https://html.spec.whatwg.org/multipage/#dom-table-summary>
+    make_setter!(SetSummary, "summary");
 }
 
 impl LayoutDom<'_, HTMLTableElement> {

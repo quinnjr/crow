@@ -18,6 +18,7 @@ use crate::constellation_traits::{
 use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerContainerBinding::{
     RegistrationOptions, ServiceWorkerContainerMethods,
 };
+use crate::script::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::script::dom::bindings::error::Error;
 use crate::script::dom::bindings::refcounted::Trusted;
 use crate::script::dom::bindings::reflector::DomGlobal;
@@ -30,6 +31,7 @@ use crate::script::dom::promise::Promise;
 use crate::script::dom::serviceworker::ServiceWorker;
 use crate::script::dom::serviceworkerregistration::ServiceWorkerRegistration;
 use crate::script::dom::types::MessageEvent;
+use crate::script::dom::window::Window;
 use crate::script::dom::{RootedPromise, TracedPromise};
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::inheritance::Castable;
@@ -201,6 +203,11 @@ impl ServiceWorkerContainer {
                 // that represents contextObject’s relevant global object’s service worker in targetClient.
                 let global = self.global();
 
+                // Satellite: Drop messages to a document that may not use service workers.
+                if blocks_third_party_service_workers(&global) {
+                    return;
+                }
+
                 // Note: spec uses a MesssageEvent, so it's unclear what to do with source.
                 // Perhaps an ExtendableMessageEvent should be used instead.
                 // See https://github.com/w3c/ServiceWorker/issues/1823
@@ -323,6 +330,22 @@ impl ServiceWorkerContainer {
     }
 }
 
+/// Satellite: Service workers are partitioned like cookies. A document in a third-party context,
+/// when third-party cookies are blocked, can neither register a service worker nor reach
+/// one: a service worker of its site is first-party to that site, and could hand the
+/// document the site's cookies (through the Cookie Store API or its own fetches). This is
+/// checked on every use, like cookies are: a document that got a registration before the
+/// preference was set can't message or unregister its worker through the service worker
+/// API, and gets no messages from it that way. As with cookies, a `MessagePort` the two
+/// exchanged before is not closed. This only closes the service worker API: storage and
+/// messaging that are not partitioned, such as IndexedDB, the Cache API and
+/// `BroadcastChannel`, still connect the document to its site's service worker.
+pub(crate) fn blocks_third_party_service_workers(global: &GlobalScope) -> bool {
+    global
+        .downcast::<Window>()
+        .is_some_and(|window| window.Document().blocks_third_party_cookies())
+}
+
 impl ServiceWorkerContainerMethods<crate::script::DomTypeHolder> for ServiceWorkerContainer {
     /// <https://w3c.github.io/ServiceWorker/#service-worker-container-controller-attribute>
     fn GetController(&self) -> Option<DomRoot<ServiceWorker>> {
@@ -343,6 +366,17 @@ impl ServiceWorkerContainerMethods<crate::script::DomTypeHolder> for ServiceWork
         // A: Step 1
         let promise = Promise::new_in_realm(realm);
         let USVString(ref script_url) = script_url;
+
+        // Satellite: Reject in a third-party context when third-party cookies are blocked.
+        if blocks_third_party_service_workers(&global) {
+            promise.reject_error(
+                realm,
+                Error::Security(Some(
+                    "Cannot register a ServiceWorker from a third-party context".into(),
+                )),
+            );
+            return promise;
+        }
 
         // A: Step 3
         let api_base_url = global.api_base_url();
@@ -502,6 +536,13 @@ impl ServiceWorkerContainerMethods<crate::script::DomTypeHolder> for ServiceWork
         // Step 6: If the origin of clientURL is not client’s origin, return a promise rejected with a "SecurityError" DOMException.
         if &client_url.origin() != global.origin().immutable() {
             promise.reject_error(realm, Error::Security(None));
+            return promise;
+        }
+
+        // Satellite: In a third-party context when third-party cookies are blocked, the
+        // document's partition has no registrations.
+        if blocks_third_party_service_workers(&global) {
+            promise.resolve_native(realm, &());
             return promise;
         }
 

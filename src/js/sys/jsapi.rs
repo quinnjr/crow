@@ -4655,6 +4655,13 @@ pub mod root {
     ) -> *mut root::JSString {
         todo!("JS_AtomizeStringN")
     }
+    pub unsafe fn JS_AtomizeUCStringN(
+        cx: *mut root::JSContext,
+        s: *const u16,
+        length: usize,
+    ) -> *mut root::JSString {
+        todo!("JS_AtomizeUCStringN")
+    }
     pub unsafe fn JS_AtomizeAndPinString(
         cx: *mut root::JSContext,
         s: *const ::std::os::raw::c_char,

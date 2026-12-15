@@ -24,7 +24,9 @@ use crate::layout::dom_traversal::{
 };
 use crate::layout::flow::float::FloatBox;
 use crate::layout::flow::same_formatting_context_block::SameFormattingContextBlock;
-use crate::layout::flow::{BlockContainer, BlockFormattingContext, BlockLevelBox};
+use crate::layout::flow::{
+    BlockContainer, BlockFormattingContext, BlockFormattingContextKind, BlockLevelBox,
+};
 use crate::layout::formatting_contexts::{
     IndependentFormattingContext, IndependentFormattingContextContents,
 };
@@ -35,7 +37,7 @@ use crate::layout::style_ext::{
     ComputedValuesExt, DisplayGeneratingBox, DisplayInside, DisplayOutside,
 };
 use crate::layout::table::{AnonymousTableContent, AnonymousTableContentElement, Table};
-use crate::layout_api::{LayoutNode, TextAreaSize};
+use crate::layout_api::LayoutNode;
 
 impl BlockFormattingContext {
     pub(crate) fn construct(
@@ -44,26 +46,23 @@ impl BlockFormattingContext {
         contents: NonReplacedContents,
         propagated_data: PropagatedBoxTreeData,
         is_list_item: bool,
-        is_table_cell: bool,
+        kind: BlockFormattingContextKind,
     ) -> Self {
         Self::from_block_container(
             BlockContainer::construct(context, info, contents, propagated_data, is_list_item),
-            is_table_cell,
-            info.node.textarea_size(),
+            kind,
         )
     }
 
     pub(crate) fn from_block_container(
         contents: BlockContainer,
-        is_table_cell: bool,
-        textarea_size: Option<TextAreaSize>,
+        kind: BlockFormattingContextKind,
     ) -> Self {
         let contains_floats = contents.contains_floats();
         Self {
             contents,
             contains_floats,
-            is_table_cell,
-            textarea_size,
+            kind,
         }
     }
 }
@@ -104,6 +103,7 @@ impl BlockLevelCreator {
         display_inside: DisplayInside,
         contents: Contents,
         propagated_data: PropagatedBoxTreeData,
+        parent_box_style: &ComputedValues,
     ) -> Self {
         match contents {
             Contents::NonReplaced(contents) => match display_inside {
@@ -113,7 +113,8 @@ impl BlockLevelCreator {
                     // already checked that the former is not the case.
                     // TODO(#39932): empty flags are wrong when propagating `overflow` to the viewport.
                     if !info.style.establishes_block_formatting_context(
-                        FragmentFlags::empty()
+                        FragmentFlags::empty(),
+                        parent_box_style,
                     ) =>
                 {
                     Self::SameFormattingContextBlock(
@@ -610,6 +611,7 @@ impl<'dom> BlockContainerBuilder<'dom, '_> {
             display_inside,
             contents,
             propagated_data,
+            &self.info.style,
         );
         let job = BlockLevelJob {
             info: info.clone(),
@@ -824,8 +826,7 @@ impl BlockLevelJob<'_> {
                 let block_formatting_context = BlockFormattingContext {
                     contents: block_container,
                     contains_floats: false,
-                    is_table_cell: false,
-                    textarea_size: None,
+                    kind: BlockFormattingContextKind::new(info),
                 };
                 ArcRefCell::new(BlockLevelBox::OutsideMarker(OutsideMarker {
                     context: IndependentFormattingContext::new(

@@ -9,9 +9,9 @@ use js::context::NoGC;
 use js::rust::HandleObject;
 use satellite_macros::dom_struct;
 use style::attr::AttrValue;
+use web_atoms::ns;
 
 use crate::script::dom::activation::Activatable;
-use crate::script::dom::bindings::codegen::Bindings::ElementBinding::ElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLElementBinding::HTMLElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::HTMLLabelElementBinding::HTMLLabelElementMethods;
 use crate::script::dom::bindings::codegen::Bindings::NodeBinding::{
@@ -21,6 +21,7 @@ use crate::script::dom::bindings::inheritance::Castable;
 use crate::script::dom::bindings::root::DomRoot;
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::document::Document;
+use crate::script::dom::document::documentfragment::DocumentFragment;
 use crate::script::dom::element::attributes::storage::AttrRef;
 use crate::script::dom::element::{AttributeMutation, Element};
 use crate::script::dom::event::Event;
@@ -30,6 +31,7 @@ use crate::script::dom::html::htmlformelement::{FormControlElementHelpers, HTMLF
 use crate::script::dom::iterators::ShadowIncluding;
 use crate::script::dom::node::Node;
 use crate::script::dom::node::virtualmethods::VirtualMethods;
+use crate::script::dom::shadowroot::ShadowRoot;
 
 #[dom_struct]
 pub(crate) struct HTMLLabelElement {
@@ -119,41 +121,54 @@ impl HTMLLabelElementMethods<crate::script::DomTypeHolder> for HTMLLabelElement 
     fn GetControl(&self, no_gc: &NoGC) -> Option<DomRoot<HTMLElement>> {
         let Some(for_value) = self
             .upcast::<Element>()
-            .get_attribute_string_value(&local_name!("for"))
+            .attribute_str_ref(&ns!(), &local_name!("for"))
         else {
             return self.first_labelable_descendant();
         };
+
+        let for_value = for_value.value();
+        let for_value = for_value.as_atom();
 
         // "If the attribute is specified and there is an element in the tree
         // whose ID is equal to the value of the for attribute, and the first
         // such element in tree order is a labelable element, then that
         // element is the label element's labeled control."
-        // Two subtle points here: we need to search the _tree_, which is
-        // not necessarily the document if we're detached from the document,
-        // and we only consider one element even if a later element with
-        // the same ID is labelable.
 
-        let maybe_found = self
+        let root_node = self
             .upcast::<Node>()
-            .GetRootNode(&GetRootNodeOptions::empty())
-            .traverse_preorder_unrooted(no_gc, ShadowIncluding::No)
-            .find_map(|e| {
-                if let Some(htmle) = e.downcast::<HTMLElement>() {
-                    if htmle.upcast::<Element>().Id() == for_value {
-                        Some(DomRoot::from_ref(htmle))
+            .GetRootNode(&GetRootNodeOptions::empty());
+        let for_element = if let Some(shadow_root) = root_node.downcast::<ShadowRoot>() {
+            shadow_root.upcast::<DocumentFragment>().id_map().get(
+                no_gc,
+                shadow_root.upcast::<Node>(),
+                for_value,
+            )
+        } else if let Some(document) = root_node.downcast::<Document>() {
+            document
+                .id_map()
+                .get(no_gc, document.upcast::<Node>(), for_value)
+        } else {
+            // If the node is detached from the tree, there's no id map to use, so just traverse the
+            // tree until we find an ID match.
+            root_node
+                .traverse_preorder_unrooted(no_gc, ShadowIncluding::No)
+                .find_map(|node| {
+                    if let Some(element) = node.downcast::<Element>() &&
+                        let Some(id) = element.get_id() &&
+                        &id == for_value
+                    {
+                        Some(DomRoot::from_ref(element))
                     } else {
                         None
                     }
-                } else {
-                    None
-                }
-            });
-        // We now have the element that we would return, but only return it
-        // if it's labelable.
-        if let Some(ref maybe_labelable) = maybe_found &&
-            maybe_labelable.is_labelable_element()
+                })
+        }?;
+
+        // Only return the element matching `for` if it's labelable.
+        if let Some(for_html_element) = DomRoot::downcast::<HTMLElement>(for_element) &&
+            (*for_html_element).is_labelable_element()
         {
-            return maybe_found;
+            return Some(for_html_element);
         }
         None
     }

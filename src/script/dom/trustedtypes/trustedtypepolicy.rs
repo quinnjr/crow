@@ -171,11 +171,8 @@ impl TrustedTypePolicy {
             Err(error) => Err(error),
             Ok(policy_value) => {
                 // Step 3: Let dataString be the result of stringifying policyValue.
-                let data_string = match policy_value {
-                    Some(value) => value,
-                    // Step 4: If policyValue is null or undefined, set dataString to the empty string.
-                    None => DOMString::new(),
-                };
+                // Step 4: If policyValue is null or undefined, set dataString to the empty string.
+                let data_string: DOMString = policy_value.unwrap_or_default();
                 // Step 5: Return a new instance of an interface with a type name trustedTypeName,
                 // with its associated data value set to dataString.
                 Ok(trusted_type_creation_callback(cx, data_string))

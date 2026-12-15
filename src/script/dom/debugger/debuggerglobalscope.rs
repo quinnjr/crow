@@ -646,7 +646,17 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
         let _ = sender.send(reply);
     }
 
-    fn RegisterObjectActor(&self, serialized_value: DOMString) -> Option<DOMString> {
+    fn RegisterObjectActor(
+        &self,
+        pipeline_id: &PipelineIdInit,
+        worker_id: Option<DOMString>,
+        serialized_value: DOMString,
+    ) -> Option<DOMString> {
+        let pipeline_id = PipelineId {
+            namespace_id: PipelineNamespaceId(pipeline_id.namespaceId),
+            index: Index::new(pipeline_id.index).expect("`pipelineId.index` must not be zero"),
+        };
+        let worker_id = worker_id.and_then(|id| id.str().parse().ok());
         let chan = self.upcast::<GlobalScope>().devtools_chan()?;
         let (tx, rx) = channel::<String>().unwrap();
 
@@ -660,7 +670,7 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
             },
         };
 
-        let msg = ScriptToDevtoolsControlMsg::CreateObjectActor(tx, value);
+        let msg = ScriptToDevtoolsControlMsg::CreateObjectActor(tx, pipeline_id, worker_id, value);
         let _ = chan.send(msg);
 
         rx.recv().ok().map(DOMString::from)
@@ -749,10 +759,17 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
 
     fn RegisterEnvironmentActor(
         &self,
+        pipeline_id: &PipelineIdInit,
+        worker_id: Option<DOMString>,
         environment: &EnvironmentInfo,
         parent: Option<DOMString>,
         actor: Option<DOMString>,
     ) -> Option<DOMString> {
+        let pipeline_id = PipelineId {
+            namespace_id: PipelineNamespaceId(pipeline_id.namespaceId),
+            index: Index::new(pipeline_id.index).expect("`pipelineId.index` must not be zero"),
+        };
+        let worker_id = worker_id.and_then(|id| id.str().parse().ok());
         let chan = self.upcast::<GlobalScope>().devtools_chan()?;
         let (tx, rx) = channel::<String>().unwrap();
 
@@ -788,6 +805,8 @@ impl DebuggerGlobalScopeMethods<crate::script::DomTypeHolder> for DebuggerGlobal
 
         let msg = ScriptToDevtoolsControlMsg::CreateEnvironmentActor(
             tx,
+            pipeline_id,
+            worker_id,
             environment,
             parent.map(String::from),
             actor.map(String::from),

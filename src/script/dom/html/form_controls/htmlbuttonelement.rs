@@ -36,6 +36,7 @@ use crate::script::dom::nodelist::NodeList;
 use crate::script::dom::validation::{Validatable, is_barred_by_datalist_ancestor};
 use crate::script::dom::validitystate::{ValidationFlags, ValidityState};
 use crate::script_bindings::codegen::GenericBindings::NodeBinding::NodeMethods;
+use crate::script_bindings::dom::UnrootedDom;
 
 #[derive(Clone, Copy, JSTraceable, MallocSizeOf, PartialEq)]
 pub(crate) enum ButtonType {
@@ -350,7 +351,7 @@ impl HTMLButtonElement {
         self.validity_state(cx)
             .perform_validation_and_update(cx, ValidationFlags::all());
 
-        if let Some(form) = self.form_owner() {
+        if let Some(form) = self.form_owner_unrooted(cx.no_gc()) {
             form.invalidate_default_button(cx.no_gc());
         }
     }
@@ -487,6 +488,10 @@ impl FormControl for HTMLButtonElement {
         self.form_owner.get()
     }
 
+    fn form_owner_unrooted<'a>(&self, no_gc: &'a NoGC) -> Option<UnrootedDom<'a, HTMLFormElement>> {
+        self.form_owner.get_unrooted(no_gc)
+    }
+
     fn set_form_owner(&self, _cx: &mut JSContext, form: Option<&HTMLFormElement>) {
         self.form_owner.set(form);
     }
@@ -550,7 +555,11 @@ impl Activatable for HTMLButtonElement {
         }
 
         // Step 2. If element's node document is not fully active, then return.
-        if !self.upcast::<Node>().owner_document().is_fully_active() {
+        if !self
+            .upcast::<Node>()
+            .owner_document_unrooted(cx.no_gc())
+            .is_fully_active()
+        {
             return;
         }
 

@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::sync::LazyLock;
+
 use app_units::Au;
 use satellite_macros::MallocSizeOf;
 use style::Zero;
@@ -35,6 +37,7 @@ use webrender_api as wr;
 use webrender_api::units::LayoutTransform;
 
 use crate::config::pref;
+use crate::fonts::TypographicMode;
 use crate::layout::containing_block::{ContainingBlock, IndefiniteContainingBlock};
 use crate::layout::dom_traversal::{Contents, NodeAndStyleInfo};
 use crate::layout::fragment_tree::FragmentFlags;
@@ -356,7 +359,11 @@ pub(crate) trait ComputedValuesExt {
     fn effective_z_index(&self, fragment_flags: FragmentFlags) -> i32;
     fn effective_overflow(&self, fragment_flags: FragmentFlags) -> AxesOverflow;
     fn used_transform_style(&self, fragment_flags: FragmentFlags) -> ComputedTransformStyle;
-    fn establishes_block_formatting_context(&self, fragment_flags: FragmentFlags) -> bool;
+    fn establishes_block_formatting_context(
+        &self,
+        fragment_flags: FragmentFlags,
+        parent_box_style: &Self,
+    ) -> bool;
     fn establishes_stacking_context(&self, fragment_flags: FragmentFlags) -> bool;
     fn establishes_scroll_container(&self, fragment_flags: FragmentFlags) -> bool;
     fn establishes_or_extends_3d_rendering_context(&self, fragment_flags: FragmentFlags) -> bool;
@@ -397,6 +404,8 @@ pub(crate) trait ComputedValuesExt {
     /// Whether or not this style causes conditional hanging in inline layout
     /// i.e. if it is `white-space-collapse: preserve` and `text-wrap-mode: wrap`.
     fn white_space_may_hang_conditionally(&self) -> bool;
+    /// Get the [`FontMetricsType`] for these [`ComputedValues`] based on the writing mode.
+    fn typographic_mode(&self) -> TypographicMode;
 }
 
 impl ComputedValuesExt for ComputedValues {
@@ -405,11 +414,18 @@ impl ComputedValuesExt for ComputedValues {
             match inset {
                 Inset::LengthPercentage(v) => LengthPercentageOrAuto::LengthPercentage(v),
                 Inset::Auto => LengthPercentageOrAuto::Auto,
-                Inset::AnchorFunction(_) => unreachable!("anchor() should be disabled"),
-                Inset::AnchorSizeFunction(_) => unreachable!("anchor-size() should be disabled"),
-                Inset::AnchorContainingCalcFunction(_) => {
-                    unreachable!("anchor() and anchor-size() should be disabled")
-                },
+                // TODO(#50272): Resolve anchors and use anchor position
+                Inset::AnchorFunction(function) => function
+                    .fallback
+                    .as_ref()
+                    .map_or(LengthPercentageOrAuto::Auto, convert),
+                // TODO(#50272): Resolve anchors and use anchor size
+                Inset::AnchorSizeFunction(function) => function
+                    .fallback
+                    .as_ref()
+                    .map_or(LengthPercentageOrAuto::Auto, convert),
+                // TODO(#50272): Resolve anchors and use anchor size in calculation
+                Inset::AnchorContainingCalcFunction(_) => LengthPercentageOrAuto::Auto,
             }
         }
         let position = self.get_position();
@@ -523,11 +539,18 @@ impl ComputedValuesExt for ComputedValues {
 
     fn physical_margin(&self) -> PhysicalSides<LengthPercentageOrAuto<'_>> {
         fn convert(inset: &Margin) -> LengthPercentageOrAuto<'_> {
+            static ZERO: LazyLock<LengthPercentage> = LazyLock::new(LengthPercentage::zero);
             match inset {
                 Margin::LengthPercentage(v) => LengthPercentageOrAuto::LengthPercentage(v),
                 Margin::Auto => LengthPercentageOrAuto::Auto,
-                Margin::AnchorSizeFunction(_) | Margin::AnchorContainingCalcFunction(_) => {
-                    unreachable!("anchor-size() should be disabled")
+                // TODO(#50272): Resolve anchors and use anchor size
+                Margin::AnchorSizeFunction(function) => function
+                    .fallback
+                    .as_ref()
+                    .map_or_else(|| LengthPercentageOrAuto::LengthPercentage(&ZERO), convert),
+                // TODO(#50272): Resolve anchors and use anchor size in calculation
+                Margin::AnchorContainingCalcFunction(_) => {
+                    LengthPercentageOrAuto::LengthPercentage(&ZERO)
                 },
             }
         }
@@ -746,7 +769,11 @@ impl ComputedValuesExt for ComputedValues {
     /// NOTE: This should be kept in sync with the checks in `impl
     /// TElement::compute_layout_damage` for `ServoLayoutElement` in
     /// `src/script/layout_dom/element.rs`.
-    fn establishes_block_formatting_context(&self, fragment_flags: FragmentFlags) -> bool {
+    fn establishes_block_formatting_context(
+        &self,
+        fragment_flags: FragmentFlags,
+        parent_box_style: &Self,
+    ) -> bool {
         if self.establishes_scroll_container(fragment_flags) {
             return true;
         }
@@ -765,6 +792,15 @@ impl ComputedValuesExt for ComputedValues {
         // for block containers, but we do not support subgrid containers yet which is the
         // only other case.
         if self.get_position().align_content.primary() != AlignFlags::NORMAL {
+            return true;
+        }
+
+        // Per <https://www.w3.org/TR/css-writing-modes-4/#block-flow>:
+        // > If a box has a different writing-mode value than its parent box (i.e. nearest
+        // > ancestor without display: contents): [...]
+        // > - If the box is a block container, then it establishes an independent block
+        // >   formatting context.
+        if self.get_writing_mode() != parent_box_style.get_writing_mode() {
             return true;
         }
 
@@ -1201,6 +1237,15 @@ impl ComputedValuesExt for ComputedValues {
     fn white_space_may_hang_conditionally(&self) -> bool {
         *self.get_white_space_collapse() == WhiteSpaceCollapse::Preserve &&
             *self.get_text_wrap_mode() == TextWrapMode::Wrap
+    }
+
+    /// <https://www.w3.org/TR/css-writing-modes-3/#typographic-mode>
+    fn typographic_mode(&self) -> TypographicMode {
+        if self.writing_mode.is_horizontal() || self.writing_mode.is_sideways() {
+            TypographicMode::Horizontal
+        } else {
+            TypographicMode::Vertical
+        }
     }
 }
 

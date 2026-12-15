@@ -44,8 +44,6 @@ Usage: page_errors [options] <url>
 Load <url> headless and report the errors the page raises.
 
 Options:
-      --engine ENGINE      The JavaScript engine: spacey (the default) or
-                           spidermonkey
       --cookies FILE       Load cookies from FILE before the page, in the
                            Netscape cookies.txt format that browser extensions
                            export. Use it to load a page signed in
@@ -90,7 +88,15 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         },
     };
-    match run(&options) {
+    // A panic in the engine is a failure of the harness, not of the page, so it
+    // ends with status 2 like any other harness failure. The panic hook has
+    // already printed its message.
+    let Ok(result) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&options)))
+    else {
+        eprintln!("page_errors: the engine panicked");
+        return ExitCode::from(2);
+    };
+    match result {
         Ok(report) => {
             if options.json {
                 println!("{}", report.to_json());
@@ -110,27 +116,10 @@ fn main() -> ExitCode {
     }
 }
 
-/// The JavaScript engine that runs the page's scripts.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Engine {
-    Spacey,
-    SpiderMonkey,
-}
-
-impl Engine {
-    fn name(self) -> &'static str {
-        match self {
-            Engine::Spacey => "spacey",
-            Engine::SpiderMonkey => "spidermonkey",
-        }
-    }
-}
-
 /// The command-line options.
 #[derive(Debug, PartialEq)]
 struct Options {
     url: Url,
-    engine: Engine,
     cookies: Option<PathBuf>,
     user_agent: Option<String>,
     wait: Duration,
@@ -144,7 +133,6 @@ impl Options {
     /// Parses the arguments. Returns `Ok(None)` when they ask for the help.
     fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Option<Self>, String> {
         let mut url = None;
-        let mut engine = Engine::Spacey;
         let mut cookies = None;
         let mut user_agent = None;
         let mut wait = Duration::from_secs(10);
@@ -170,17 +158,6 @@ impl Options {
             };
             match name.as_str() {
                 "-h" | "--help" => return Ok(None),
-                "--engine" => {
-                    engine = match value("--engine")?.as_str() {
-                        "spacey" => Engine::Spacey,
-                        "spidermonkey" => Engine::SpiderMonkey,
-                        other => {
-                            return Err(format!(
-                                "unknown engine {other:?}: use spacey or spidermonkey"
-                            ));
-                        },
-                    }
-                },
                 "--cookies" => cookies = Some(PathBuf::from(value("--cookies")?)),
                 "--user-agent" => user_agent = Some(value("--user-agent")?),
                 "--wait" => wait = parse_seconds("--wait", &value("--wait")?)?,
@@ -206,7 +183,6 @@ impl Options {
         };
         Ok(Some(Options {
             url,
-            engine,
             cookies,
             user_agent,
             wait,
@@ -307,32 +283,8 @@ impl Category {
     }
 
     fn of_exception(message: &str) -> Category {
-        // Spacey names the error type in the message. SpiderMonkey reports
-        // only the text of the error, so its syntax errors are recognized by
-        // how that text starts.
-        const SPIDERMONKEY_SYNTAX_ERRORS: [&str; 8] = [
-            "expected ",
-            "unexpected token",
-            "unexpected end of script",
-            "missing ",
-            "illegal character",
-            "unterminated ",
-            "invalid regular expression",
-            "redeclaration of ",
-        ];
+        // Spacey names the error type in the message.
         if message.contains("SyntaxError") {
-            return Category::SyntaxError;
-        }
-        // The text after `Error at <file>:<line>:<column> `.
-        let text = message
-            .strip_prefix("Error at ")
-            .and_then(|rest| rest.split_once(' '))
-            .map_or(message, |(_, text)| text);
-        if SPIDERMONKEY_SYNTAX_ERRORS
-            .iter()
-            .any(|pattern| text.starts_with(pattern)) ||
-            text.ends_with("is a reserved identifier")
-        {
             return Category::SyntaxError;
         }
         const MISSING_API: [&str; 6] = [
@@ -499,7 +451,7 @@ fn run(options: &Options) -> Result<Report, String> {
         .map_err(|error| format!("could not make the rendering context current: {error:?}"))?;
 
     let mut preferences = Preferences {
-        js_spacey_enabled: options.engine == Engine::Spacey,
+        js_spacey_enabled: true,
         ..Preferences::default()
     };
     if let Some(user_agent) = &options.user_agent {
@@ -573,7 +525,6 @@ fn run(options: &Options) -> Result<Report, String> {
             .clone()
             .or_else(|| webview.url()),
         title: recorder.title.borrow().clone(),
-        engine: options.engine,
         user_agent,
         loaded,
         load_status: recorder.load_status.get(),
@@ -682,7 +633,6 @@ struct Report {
     url: Url,
     final_url: Option<Url>,
     title: Option<String>,
-    engine: Engine,
     user_agent: String,
     loaded: bool,
     load_status: Option<LoadStatus>,
@@ -726,7 +676,6 @@ impl Report {
             "Title:      {}",
             self.title.as_deref().unwrap_or("(none)")
         );
-        let _ = writeln!(text, "Engine:     {}", self.engine.name());
         let _ = writeln!(text, "User agent: {}", self.user_agent);
         if self.loaded {
             let _ = writeln!(text, "Loaded in:  {:.1}s", self.load_time.as_secs_f64());
@@ -817,7 +766,6 @@ impl Report {
             "url": self.url.as_str(),
             "final_url": self.final_url.as_ref().map(Url::as_str),
             "title": self.title,
-            "engine": self.engine.name(),
             "user_agent": self.user_agent,
             "loaded": self.loaded,
             "load_status": self.load_status.map(|status| format!("{status:?}")),
@@ -856,7 +804,6 @@ mod tests {
     fn options_have_defaults() {
         let options = parse(&["https://example.com/"]).unwrap().unwrap();
         assert_eq!(options.url.as_str(), "https://example.com/");
-        assert_eq!(options.engine, Engine::Spacey);
         assert_eq!(options.wait, Duration::from_secs(10));
         assert_eq!(options.timeout, Duration::from_secs(120));
         assert!(!options.json);
@@ -865,8 +812,6 @@ mod tests {
     #[test]
     fn options_take_values_in_both_forms() {
         let options = parse(&[
-            "--engine",
-            "spidermonkey",
             "--wait=2.5",
             "--user-agent=Test/1",
             "--json",
@@ -874,7 +819,6 @@ mod tests {
         ])
         .unwrap()
         .unwrap();
-        assert_eq!(options.engine, Engine::SpiderMonkey);
         assert_eq!(options.wait, Duration::from_millis(2500));
         assert_eq!(options.user_agent.as_deref(), Some("Test/1"));
         assert!(options.json);
@@ -883,7 +827,6 @@ mod tests {
     #[test]
     fn options_reject_bad_input() {
         assert!(parse(&[]).is_err());
-        assert!(parse(&["--engine", "v8", "https://example.com/"]).is_err());
         assert!(parse(&["--wait", "-1", "https://example.com/"]).is_err());
         assert!(parse(&["--wait"]).is_err());
         assert!(parse(&["--nope", "https://example.com/"]).is_err());
@@ -902,18 +845,6 @@ mod tests {
             ),
             (
                 "Error at https://a/x.js:1:0 SyntaxError: expected expression",
-                Category::SyntaxError,
-            ),
-            (
-                "Error at https://a/x.js:5:9 expected expression, got ';'",
-                Category::SyntaxError,
-            ),
-            (
-                "Error at https://a/x.js:5:9 missing ) after argument list",
-                Category::SyntaxError,
-            ),
-            (
-                "Error at https://a/x.js:5:9 await is a reserved identifier",
                 Category::SyntaxError,
             ),
             (

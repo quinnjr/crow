@@ -214,10 +214,10 @@ input::color-swatch {
 
 /* Range inputs */
 input[type="range"] {
-  margin-inline: 8px;
   inline-size: 100px;
   min-block-size: 16px;
   padding: 0px;
+  margin: 2px;
   position: relative;
   background: initial;
   border: initial;
@@ -226,12 +226,15 @@ input[type="range"] {
 input[type="range"]::slider-track,
 input[type="range"]::slider-fill,
 input[type="range"]::slider-thumb {
-  /* All slider elements are centered vertically and use the default cursor. */
-  /* FIXME: This doesn't work in vertical writing modes. Use align-content? */
-  top: 50%;
-  transform: translateY(-50%);
   position: absolute;
   cursor: default;
+}
+
+input[type="range"]::slider-track,
+input[type="range"]::slider-thumb {
+  /* Center the track and thumb in the input's block axis */
+  inset-block: 0;
+  margin-block: auto;
 }
 
 input[type="range"]::slider-track,
@@ -242,8 +245,9 @@ input[type="range"]::slider-fill {
 }
 
 input[type="range"]::slider-track {
-  inline-size: 100%;
   block-size: 4px;
+  inset-inline: 0;
+  box-sizing: border-box;
   background-color: ButtonFace;
   border-color: ButtonBorder;
 }
@@ -258,20 +262,25 @@ input[type="range"]:active::slider-track {
 }
 
 input[type="range"]::slider-fill {
-  block-size: 4px;
+  /* Fill the track's block axis completely, extending 1px over the track's
+     border on each side so that the fill covers it. */
+  inset-block: -1px;
+  inset-inline-start: 0;
+  box-sizing: border-box;
   background-color: #007aff;
   border-color: #007aff;
 }
 
 input[type="range"]::slider-thumb {
-  width: 16px;
-  height: 16px;
+  inline-size: 16px;
+  block-size: 16px;
+  /* Center the thumb on the range value: the inline-start edge is placed at
+     `progress` fraction of the space left over after subtracting the thumb's
+     inline size */
+  inset-inline-start: calc(var(--progress) * (100% - 16px));
+  box-sizing: border-box;
   border-radius: 50%;
   background: #007aff;
-
-  /* The thumb is placed by setting `inset-inline-start` to the value's position within the
-     input's padding box. Adjust inline direction by width so thumb is centered on range value. */
-  margin-inline-start: -8px;
 }
 
 input[type="range"]:disabled::slider-fill,
@@ -508,22 +517,25 @@ meter {
   inline-size: 100px;
   block-size: 12px;
   border-radius: 6px;
+  /* TODO: This gradient (and the ones for `::-moz-meter-bar`) uses the `to bottom` default,
+   * but vertical writing modes would need `to block-end`, which doesn't exist yet.
+   * See the discussion in https://github.com/w3c/csswg-drafts/issues/1724
+   */
   background: linear-gradient(#e6e6e6, #e6e6e6, #eeeeee 20%, #cccccc 45%, #cccccc 55%);
   overflow: clip;
 }
 
-/* FIXME: These should use the ::-moz-meter-bar pseudo element */
-meter div {
+meter::-moz-meter-bar {
   block-size: 100%;
 }
 
-meter:-moz-meter-optimum div {
+meter:-moz-meter-optimum::-moz-meter-bar {
   background: linear-gradient(#ad7, #ad7, #cea 20%, #7a3 45%, #7a3 55%);
 }
-meter:-moz-meter-sub-optimum div {
+meter:-moz-meter-sub-optimum::-moz-meter-bar {
   background: linear-gradient(#fe7, #fe7, #ffc 20%, #db3 45%, #db3 55%);
 }
-meter:-moz-meter-sub-sub-optimum div {
+meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
   background: linear-gradient(#f77, #f77, #fcc 20%, #d44 45%, #d44 55%);
 }
 
@@ -561,20 +573,4 @@ slot {
 
 *::selection {
   background: rgba(176, 214, 255, 1.0);
-}
-
-/* Ensure the entire document uses the same writing mode, until we support orthogonal flows. */
-:not(:root, html:root > body:first-of-type),
-::before,
-::after,
-::backdrop,
-::file-selector-button,
-::marker,
-::details-content,
-::color-swatch,
-::slider-fill,
-::slider-thumb,
-::slider-track,
-::-moz-progress-bar {
-  writing-mode: inherit !important;
 }

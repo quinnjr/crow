@@ -15,15 +15,15 @@ use crate::pixels::Snapshot;
 use crate::script_bindings::DomTypes;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::WebGPUBinding::{
-    GPUDeviceMethods, GPUExternalTextureDescriptor, GPUExternalTextureMethods,
-    GPUExternalTextureWrap,
+    GPUExternalTextureDescriptor, GPUExternalTextureMethods, GPUExternalTextureWrap,
 };
-use crate::script_bindings::error::{Error, Fallible};
+use crate::script_bindings::error::Fallible;
 use crate::script_bindings::interfaces::PromiseHelpers;
 use crate::script_bindings::reflector::{
     DomGlobalGeneric, Reflector, reflect_dom_object_with_wrap,
 };
 use crate::script_webgpu::JSTraceable;
+use crate::script_webgpu::dom::bindings::error::Error;
 use crate::script_webgpu::dom::bindings::refcounted::Trusted;
 use crate::script_webgpu::dom::bindings::root::DomRoot;
 use crate::script_webgpu::dom::bindings::str::USVString;
@@ -32,8 +32,8 @@ use crate::script_webgpu::traits::{
     Equivalence, WebGPUGlobalTrait, WebGPUHTMLVideoTrait, WebGPUPromise,
 };
 use crate::webgpu_traits::{
-    Features, WebGPU, WebGPUDevice, WebGPUExternalTexture, WebGPUQueue, WebGPURequest,
-    WebGPUTexture, WebGPUTextureView,
+    WebGPU, WebGPUDevice, WebGPUExternalTexture, WebGPUQueue, WebGPURequest, WebGPUTexture,
+    WebGPUTextureView,
 };
 
 /// Backing of GPUExternalTexture
@@ -242,11 +242,7 @@ where
         device: &GPUDevice<D>,
         descriptor: &GPUExternalTextureDescriptor<D>,
     ) -> Fallible<DomRoot<GPUExternalTexture<D>>> {
-        let (size, planar_texture) = if device
-            .Features()
-            .wgpu_features()
-            .contains(Features::EXTERNAL_TEXTURE)
-        {
+        let (size, planar_texture) = if device.external_texture_supported() {
             // 2.1 - 2.4 inside the method
             descriptor.source.planar_video_for_webgpu(device)?
         } else {

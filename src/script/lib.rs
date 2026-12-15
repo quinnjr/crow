@@ -8,6 +8,7 @@
 #[macro_use]
 mod tasks;
 
+pub(crate) mod browsing_context;
 pub(crate) mod conversions;
 mod css;
 mod fetch;
@@ -25,6 +26,8 @@ mod realms;
 mod routed_promise;
 mod runtime;
 mod scripting;
+mod sharedworker_host;
+mod sharedworker_manager;
 pub mod test;
 mod unminify;
 mod url;

@@ -15,6 +15,7 @@ use hyper::{Request as HyperRequest, Response as HyperResponse};
 use satellite::config::opts;
 use satellite::net::test_util::{make_body, make_server};
 use satellite::{JSValue, WebViewBuilder};
+use tempfile::TempDir;
 
 #[expect(dead_code)]
 mod common;
@@ -23,10 +24,11 @@ use common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
 
 #[test]
 fn test_unminify_script() {
+    let temp_dir = TempDir::new().unwrap();
     let servo_test = ServoTest::new_with_builder(|builder| {
         let opts = opts::Opts {
             unminify_js: true,
-            temporary_storage: true,
+            unminification_output_directory: Some(temp_dir.path().to_owned()),
             ..opts::Opts::default()
         };
         builder.opts(opts)
