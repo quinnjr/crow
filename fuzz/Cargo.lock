@@ -2945,6 +2945,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lz4_flex"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
+
+[[package]]
 name = "mach2"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4139,6 +4145,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "redb"
+version = "5.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef6032b210f6fbd634cb44e40f960d25b7b48f93f7e6a7d4b4e30692f5c7717c"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4538,6 +4553,7 @@ dependencies = [
  "kurbo",
  "libc",
  "log",
+ "lz4_flex",
  "mach2",
  "markup5ever",
  "memmap2",
@@ -4574,6 +4590,7 @@ dependencies = [
  "rayon",
  "read-fonts 0.47.0",
  "realfft",
+ "redb",
  "regex",
  "rusqlite",
  "rustc-hash",

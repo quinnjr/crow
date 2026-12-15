@@ -2,75 +2,86 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::sync::Arc;
+
+use keyring_core::CredentialStore;
 use satellite::base::generic_channel as base_channel;
 use satellite::base::generic_channel::GenericSend;
 use satellite::base::id::TEST_WEBVIEW_ID;
 use satellite::profile::mem as profile_mem;
-use satellite::storage::DataDirectory;
+use satellite::storage::kv::OpenKeyring;
+use satellite::storage::{DataDirectory, new_storage_threads_with_keyring};
 use satellite::storage_traits::StorageThreads;
 use satellite::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
 use satellite::url::{ImmutableOrigin, ServoUrl};
+use tempfile::TempDir;
 
+use crate::kv::keyring;
+
+/// Start the storage threads with `storage_directory`, and return those for
+/// private browsing and the others.
+pub(crate) fn storage_threads(
+    storage_directory: &DataDirectory,
+    open_keyring: OpenKeyring,
+) -> (StorageThreads, StorageThreads) {
+    new_storage_threads_with_keyring(
+        profile_mem::Profiler::create(),
+        storage_directory,
+        &DataDirectory::temporary_with_fallback(None),
+        open_keyring,
+    )
+}
+
+/// Storage threads with a persistent directory, so that local storage is kept
+/// in the encrypted store.
 pub(crate) struct WebStorageTest {
-    data_directory: Option<DataDirectory>,
-    private_data_directory: Option<DataDirectory>,
+    tmp_dir: Option<TempDir>,
     threads: StorageThreads,
     private: bool,
 }
 
 impl WebStorageTest {
-    pub(crate) fn create_threads() -> (
-        DataDirectory,
-        DataDirectory,
-        (StorageThreads, StorageThreads),
-    ) {
-        let mem_profiler_chan = profile_mem::Profiler::create();
-        let data_directory = DataDirectory::temporary_with_fallback(None);
-        let private_data_directory = DataDirectory::temporary_with_fallback(None);
-        let threads = satellite::storage::new_storage_threads(
-            mem_profiler_chan,
-            &data_directory,
-            &private_data_directory,
-        );
-        (data_directory, private_data_directory, threads)
+    fn start(tmp_dir: TempDir, private: bool, open_keyring: OpenKeyring) -> Self {
+        let directory = DataDirectory::from_path(tmp_dir.path().to_path_buf());
+        let (private_threads, public_threads) = storage_threads(&directory, open_keyring);
+        Self {
+            tmp_dir: Some(tmp_dir),
+            threads: if private {
+                private_threads
+            } else {
+                public_threads
+            },
+            private,
+        }
     }
 
     pub(crate) fn new() -> Self {
-        let (data_directory, private_data_directory, threads) = Self::create_threads();
+        Self::start(tempfile::tempdir().unwrap(), false, keyring)
+    }
+
+    fn new_private() -> Self {
+        Self::start(tempfile::tempdir().unwrap(), true, keyring)
+    }
+
+    /// Use `threads`, whose directory is kept elsewhere.
+    pub(crate) fn with_threads(threads: StorageThreads) -> Self {
         Self {
-            data_directory: Some(data_directory),
-            private_data_directory: Some(private_data_directory),
-            threads: threads.1,
+            tmp_dir: None,
+            threads,
             private: false,
         }
     }
 
-    fn new_private() -> Self {
-        let (data_directory, private_data_directory, threads) = Self::create_threads();
-        Self {
-            data_directory: Some(data_directory),
-            private_data_directory: Some(private_data_directory),
-            threads: threads.0,
-            private: true,
-        }
+    pub(crate) fn restart(self) -> Self {
+        self.restart_with_keyring(keyring)
     }
 
-    pub(crate) fn restart(mut self) -> Self {
-        let data_directory = self.data_directory.take().unwrap();
-        let private_data_directory = self.private_data_directory.take().unwrap();
-        let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = satellite::storage::new_storage_threads(
-            mem_profiler_chan,
-            &data_directory,
-            &private_data_directory,
-        );
-
-        Self {
-            data_directory: Some(data_directory),
-            private_data_directory: Some(private_data_directory),
-            threads: if self.private { threads.0 } else { threads.1 },
-            private: self.private,
-        }
+    pub(crate) fn restart_with_keyring(mut self, open_keyring: OpenKeyring) -> Self {
+        let tmp_dir = self.tmp_dir.take().unwrap();
+        let private = self.private;
+        // Stop the threads first, so that the new ones can open the store.
+        drop(self);
+        Self::start(tmp_dir, private, open_keyring)
     }
 
     pub(crate) fn threads(&self) -> StorageThreads {
@@ -370,15 +381,7 @@ fn test_clear_data_for_sites(test: WebStorageTest, storage_type: WebStorageType)
 
     // There should now be no descriptors.
     let descriptors = threads.webstorage_origins(storage_type);
-    match storage_type {
-        WebStorageType::Session => assert_eq!(descriptors.len(), 0),
-        WebStorageType::Local =>
-        // TODO: Fix localStorage to not create origin descriptors for
-        // read only operations (the length check above).
-        {
-            assert_eq!(descriptors.len(), 1)
-        },
-    }
+    assert!(descriptors.is_empty());
 
     // Restart storage threads.
     let test = test.restart();
@@ -390,15 +393,7 @@ fn test_clear_data_for_sites(test: WebStorageTest, storage_type: WebStorageType)
 
     // There should still be no descriptors.
     let descriptors = threads.webstorage_origins(storage_type);
-    match storage_type {
-        WebStorageType::Session => assert_eq!(descriptors.len(), 0),
-        WebStorageType::Local =>
-        // TODO: Fix localStorage to not create origin descriptors for
-        // read only operations (the length check above).
-        {
-            assert_eq!(descriptors.len(), 1)
-        },
-    }
+    assert!(descriptors.is_empty());
 
     // Set a different value.
     let _ = test.set_item(storage_type, &url.origin(), "foo2", "bar2");
@@ -448,4 +443,317 @@ fn no_storage_type_conflict() {
     // Get session storage item.
     let result = test.get_item(WebStorageType::Session, &url.origin(), "key");
     assert_eq!(result, None);
+}
+
+#[test]
+fn changes_survive_restart() {
+    let mut test = WebStorageTest::new();
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    let other = ServoUrl::parse("https://other.example").unwrap().origin();
+    for origin in [&origin, &other] {
+        for (key, value) in [("kept", "1"), ("replaced", "old"), ("removed", "3")] {
+            test.set_item(WebStorageType::Local, origin, key, value)
+                .unwrap();
+        }
+    }
+    let result = test.set_item(WebStorageType::Local, &origin, "replaced", "new");
+    assert_eq!(result, Ok((true, Some("old".into()))));
+    test.remove_item(WebStorageType::Local, &origin, "removed");
+
+    test = test.restart();
+    assert_eq!(
+        test.keys(WebStorageType::Local, &origin),
+        ["kept", "replaced"]
+    );
+    let value = test.get_item(WebStorageType::Local, &origin, "replaced");
+    assert_eq!(value, Some("new".into()));
+    assert!(test.clear(WebStorageType::Local, &origin));
+
+    test = test.restart();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+    assert_eq!(test.length(WebStorageType::Local, &other), 3);
+}
+
+#[test]
+fn private_threads_leave_nothing_on_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    let directory = DataDirectory::from_path(dir.path().to_path_buf());
+    let (private, public) = storage_threads(&directory, keyring);
+    let test = WebStorageTest::with_threads(private);
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "foo", "bar")
+        .unwrap();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 1);
+    drop(test);
+    drop(WebStorageTest::with_threads(public));
+
+    // Nothing reached the profile's store.
+    let test = WebStorageTest::with_threads(storage_threads(&directory, keyring).1);
+    assert!(
+        test.threads()
+            .webstorage_origins(WebStorageType::Local)
+            .is_empty()
+    );
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+}
+
+#[test]
+fn reading_does_not_record_the_origin() {
+    let mut test = WebStorageTest::new();
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+    assert_eq!(test.get_item(WebStorageType::Local, &origin, "foo"), None);
+    assert!(
+        test.threads()
+            .webstorage_origins(WebStorageType::Local)
+            .is_empty()
+    );
+
+    test = test.restart();
+    assert!(
+        test.threads()
+            .webstorage_origins(WebStorageType::Local)
+            .is_empty()
+    );
+}
+
+#[test]
+fn temporary_storage_leaves_nothing_on_disk() {
+    let directory = DataDirectory::temporary_with_fallback(None);
+    let test = WebStorageTest::with_threads(storage_threads(&directory, keyring).1);
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "foo", "bar")
+        .unwrap();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 1);
+    drop(test);
+    // No store, so no key in the keyring either, which would outlive the
+    // directory.
+    assert!(!directory.path().join("kv").exists());
+}
+
+fn no_keyring() -> Option<Arc<CredentialStore>> {
+    None
+}
+
+#[test]
+fn clearing_sites_without_the_keyring_takes_effect_later() {
+    let mut test = WebStorageTest::new();
+    let cleared = ServoUrl::parse("https://cleared.example").unwrap().origin();
+    let kept = ServoUrl::parse("https://kept.example").unwrap().origin();
+    for origin in [&cleared, &kept] {
+        test.set_item(WebStorageType::Local, origin, "foo", "bar")
+            .unwrap();
+    }
+
+    // The keyring is not available in this session, so the store can't be read.
+    test = test.restart_with_keyring(no_keyring);
+    assert_eq!(test.length(WebStorageType::Local, &cleared), 0);
+    test.threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["cleared.example"]);
+
+    test = test.restart();
+    assert_eq!(test.length(WebStorageType::Local, &cleared), 0);
+    assert_eq!(test.length(WebStorageType::Local, &kept), 1);
+    let origins: Vec<_> = test
+        .threads()
+        .webstorage_origins(WebStorageType::Local)
+        .into_iter()
+        .map(|origin| origin.name)
+        .collect();
+    assert_eq!(origins, ["https://kept.example"]);
+
+    // The request is carried out once.
+    test.set_item(WebStorageType::Local, &cleared, "foo", "new")
+        .unwrap();
+    test = test.restart();
+    assert_eq!(test.length(WebStorageType::Local, &cleared), 1);
+}
+
+#[test]
+fn clearing_sites_removes_them_from_the_old_plaintext_files() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let namespace = uuid::Uuid::from_bytes([
+        0x37, 0x9e, 0x56, 0xb0, 0x1a, 0x76, 0x44, 0xc5, 0xa4, 0xdb, 0xe2, 0x18, 0xc5, 0xc8, 0xa3,
+        0x5d,
+    ]);
+    let directory = |origin: &str| {
+        config_dir
+            .join("webstorage")
+            .join(uuid::Uuid::new_v5(&namespace, origin.as_bytes()).to_string())
+    };
+    for origin in ["https://cleared.example", "https://kept.example"] {
+        std::fs::create_dir_all(directory(origin)).unwrap();
+        std::fs::write(directory(origin).join("webstorage.sqlite"), b"plaintext").unwrap();
+    }
+    std::fs::write(
+        config_dir.join("localstorage.json"),
+        r#"{"origin_descriptors": {
+            "https://cleared.example": {"name": "https://cleared.example"},
+            "https://kept.example": {"name": "https://kept.example"}
+        }}"#,
+    )
+    .unwrap();
+
+    test.threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["cleared.example"]);
+    assert!(!directory("https://cleared.example").exists());
+    assert!(directory("https://kept.example").exists());
+    let origins = std::fs::read_to_string(config_dir.join("localstorage.json")).unwrap();
+    assert!(!origins.contains("cleared.example"));
+    assert!(origins.contains("kept.example"));
+
+    test.threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["kept.example"]);
+    assert!(!config_dir.join("localstorage.json").exists());
+}
+
+#[test]
+fn clearing_sites_from_another_process_takes_effect_at_once() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let origin = ServoUrl::parse("https://cleared.example").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "old", "1")
+        .unwrap();
+
+    // What a process that can't open the store does when the site is cleared.
+    assert!(
+        satellite::storage::kv::queue_clear(&config_dir, &["cleared.example".to_owned()])
+            .unwrap()
+            .is_some()
+    );
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+
+    // Writes after the request are kept.
+    test.set_item(WebStorageType::Local, &origin, "new", "2")
+        .unwrap();
+    let test = test.restart();
+    assert_eq!(test.keys(WebStorageType::Local, &origin), ["new"]);
+}
+
+#[test]
+fn clearing_sites_ignores_damaged_old_origins() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    std::fs::write(
+        config_dir.join("localstorage.json"),
+        r#"{"origin_descriptors": {
+            "not a url": {"name": "not a url"},
+            "https://cleared.example": {"name": "https://cleared.example"}
+        }}"#,
+    )
+    .unwrap();
+    test.threads()
+        .clear_webstorage_for_sites(WebStorageType::Local, &["cleared.example"]);
+    let origins = std::fs::read_to_string(config_dir.join("localstorage.json")).unwrap();
+    assert!(!origins.contains("cleared.example"));
+    assert!(origins.contains("not a url"));
+    // The thread is still working.
+    let origin = ServoUrl::parse("https://other.example").unwrap().origin();
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+}
+
+#[test]
+fn clearing_sites_from_another_process_in_the_same_clock_step_takes_effect() {
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let pending = config_dir.join("kv/pending");
+    let first = ServoUrl::parse("https://first.example").unwrap().origin();
+    let second = ServoUrl::parse("https://second.example").unwrap().origin();
+    for origin in [&first, &second] {
+        test.set_item(WebStorageType::Local, origin, "foo", "bar")
+            .unwrap();
+    }
+
+    assert!(
+        satellite::storage::kv::queue_clear(&config_dir, &["first.example".to_owned()])
+            .unwrap()
+            .is_some()
+    );
+    assert_eq!(test.length(WebStorageType::Local, &first), 0);
+    let seen = std::fs::metadata(&pending).unwrap().modified().unwrap();
+
+    // The second request leaves the time the directory changed as it was.
+    assert!(
+        satellite::storage::kv::queue_clear(&config_dir, &["second.example".to_owned()])
+            .unwrap()
+            .is_some()
+    );
+    std::fs::File::open(&pending)
+        .unwrap()
+        .set_modified(seen)
+        .unwrap();
+    assert_eq!(test.length(WebStorageType::Local, &second), 0);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_clear_whose_request_can_not_be_removed_is_not_carried_out_again() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let origin = ServoUrl::parse("https://cleared.example").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "old", "1")
+        .unwrap();
+    let path = satellite::storage::kv::queue_clear(&config_dir, &["cleared.example".to_owned()])
+        .unwrap()
+        .unwrap();
+    let pending = path.parent().unwrap().to_path_buf();
+    std::fs::set_permissions(&pending, std::fs::Permissions::from_mode(0o500)).unwrap();
+
+    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
+    test.set_item(WebStorageType::Local, &origin, "new", "2")
+        .unwrap();
+    let test = test.restart();
+    let keys = test.keys(WebStorageType::Local, &origin);
+    std::fs::set_permissions(&pending, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(path.exists());
+    assert_eq!(keys, ["new"]);
+
+    // Once it can be, the request is removed.
+    let test = test.restart();
+    assert_eq!(test.keys(WebStorageType::Local, &origin), ["new"]);
+    assert!(!path.exists());
+}
+
+/// A keyring that takes longer to answer than local storage waits for, as
+/// while the user is asked to unlock it.
+fn slow_keyring() -> Option<Arc<CredentialStore>> {
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    keyring()
+}
+
+#[test]
+fn a_store_that_opens_too_late_is_not_used_in_the_session() {
+    let test = WebStorageTest::new();
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "before", "1")
+        .unwrap();
+
+    satellite::storage::set_open_wait(std::time::Duration::from_millis(50));
+    let test = test.restart_with_keyring(slow_keyring);
+    // The page does not see what is on disk, so writing must not overwrite it.
+    assert_eq!(
+        test.get_item(WebStorageType::Local, &origin, "before"),
+        None
+    );
+    test.set_item(WebStorageType::Local, &origin, "before", "default")
+        .unwrap();
+    test.set_item(WebStorageType::Local, &origin, "meanwhile", "2")
+        .unwrap();
+    // Even once the store has opened.
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    assert_eq!(
+        test.keys(WebStorageType::Local, &origin),
+        ["before", "meanwhile"]
+    );
+
+    satellite::storage::set_open_wait(std::time::Duration::from_secs(5));
+    let test = test.restart();
+    assert_eq!(test.keys(WebStorageType::Local, &origin), ["before"]);
+    assert_eq!(
+        test.get_item(WebStorageType::Local, &origin, "before"),
+        Some("1".to_owned())
+    );
 }

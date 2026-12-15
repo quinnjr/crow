@@ -335,6 +335,30 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   session. A jar that can't be read for a reason that may pass (keyring
   locked or absent) is kept and not overwritten; one that can never be read
   is moved to `cookie_jar.pq.unreadable-*`.
+- `localStorage` is now kept in one encrypted key-value store per profile, in
+  the `kv` directory of the config directory, in place of a plaintext SQLite
+  file per origin and `localstorage.json`. Entries are encrypted with
+  AES-256-GCM, and origins and key names are hidden. The data key is sealed
+  with ML-KEM-768, whose private key is in the system credential store.
+  Changes are committed in the background about once a second, so `setItem`
+  no longer waits for the disk, but a crash can lose the last second or so.
+  Without a credential store, or while another process has the profile open,
+  `localStorage` lasts only for the session. The store starts opening at
+  startup; if the credential store is locked and not unlocked within five
+  seconds, `localStorage` lasts only for that session. Data from before this change is
+  not imported, and the old files are left in place: delete `webstorage/` and
+  `localstorage.json` from the config directory to remove them. Clearing a
+  site's data also removes it from those files, unless `localstorage.json` is
+  damaged, and when the store can't be opened, from the store once it next can.
+- `localStorage` in private browsing is never written to the profile, and with
+  `temporary_storage` set, `localStorage` is no longer kept in it, though
+  clearing a site's data still removes what it has stored there.
+- Reading `localStorage` no longer lists the origin among those with local
+  storage; only writing does.
+- `cookie_jar_crypto::delete_key` also removes the key of the profile's
+  `localStorage`.
+- A damaged `localstorage.json` no longer crashes the storage thread when a
+  site's data is cleared.
 - Commit messages follow Conventional Commits (`type(scope): summary`) in
   place of Servo's `component: Summary` style, checked by commitlint on every
   pull request.
