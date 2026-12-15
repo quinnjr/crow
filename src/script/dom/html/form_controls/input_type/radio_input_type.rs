@@ -60,9 +60,7 @@ impl SpecificInputType for RadioInputType {
         }
         let mut is_required = input.Required();
         let mut is_checked = input.Checked();
-        let root = input
-            .upcast::<Node>()
-            .GetRootNode(&GetRootNodeOptions::empty());
+        let root = input.upcast::<Node>().root_node_unrooted(no_gc);
         let form = input.form_owner();
         for other in radio_group_iter_unrooted(
             no_gc,
@@ -88,9 +86,7 @@ impl SpecificInputType for RadioInputType {
         cx: &mut JSContext,
         input: &HTMLInputElement,
     ) -> Option<InputActivationState> {
-        let root = input
-            .upcast::<Node>()
-            .GetRootNode(&GetRootNodeOptions::empty());
+        let root = input.upcast::<Node>().root_node_unrooted(cx.no_gc());
         let form_owner = input.form_owner();
         let checked_member = radio_group_iter(
             input,
@@ -118,9 +114,7 @@ impl SpecificInputType for RadioInputType {
         cache: InputActivationState,
     ) {
         if let Some(ref o) = cache.checked_radio {
-            let tree_root = input
-                .upcast::<Node>()
-                .GetRootNode(&GetRootNodeOptions::empty());
+            let tree_root = input.upcast::<Node>().root_node_unrooted(cx.no_gc());
             // Avoiding iterating through the whole tree here, instead
             // we can check if the conditions for radio group siblings apply
             if in_same_group(
@@ -205,9 +199,7 @@ impl SpecificInputType for RadioInputType {
         } else if previously_checked {
             // Only one radio button in a group is checked and if that one gets unchecked, the group becomes indeterminate
             let form = input.form_owner();
-            let root = input
-                .upcast::<Node>()
-                .GetRootNode(&GetRootNodeOptions::empty());
+            let root = input.upcast::<Node>().root_node_unrooted(cx.no_gc());
             for radio in radio_group_iter(input, group.as_ref(), form.as_deref(), &root) {
                 radio
                     .upcast::<Element>()

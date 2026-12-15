@@ -46,11 +46,11 @@ fn local_storage_namespace(origin: &ImmutableOrigin) -> String {
 }
 
 pub trait WebStorageThreadFactory {
-    /// With `temporary_storage`, local storage only lasts for the session, but
-    /// clearing sites still removes their data from `config_dir`.
+    /// Local storage is kept in `storage_directory` if it is `persistent`;
+    /// otherwise it only lasts for the session.
     fn new(
-        config_dir: Option<PathBuf>,
-        temporary_storage: bool,
+        storage_directory: Option<PathBuf>,
+        persistent: bool,
         open_keyring: OpenKeyring,
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
@@ -58,10 +58,9 @@ pub trait WebStorageThreadFactory {
 }
 
 impl WebStorageThreadFactory for GenericSender<WebStorageThreadMsg> {
-    /// Create a storage thread
     fn new(
-        config_dir: Option<PathBuf>,
-        temporary_storage: bool,
+        storage_directory: Option<PathBuf>,
+        persistent: bool,
         open_keyring: OpenKeyring,
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
@@ -73,7 +72,7 @@ impl WebStorageThreadFactory for GenericSender<WebStorageThreadMsg> {
             .spawn(move || {
                 mem_profiler_chan.run_with_memory_reporting(
                     || {
-                        WebStorageManager::new(port, config_dir, temporary_storage, open_keyring)
+                        WebStorageManager::new(port, storage_directory, persistent, open_keyring)
                             .start()
                     },
                     reporter_name,
@@ -701,8 +700,8 @@ struct WebStorageManager {
 impl WebStorageManager {
     fn new(
         port: GenericReceiver<WebStorageThreadMsg>,
-        config_dir: Option<PathBuf>,
-        temporary_storage: bool,
+        storage_directory: Option<PathBuf>,
+        persistent: bool,
         open_keyring: OpenKeyring,
     ) -> WebStorageManager {
         WebStorageManager {
@@ -710,8 +709,8 @@ impl WebStorageManager {
             session_storage_origins: StorageOrigins::default(),
             session_data: FxHashMap::default(),
             local_storage: LocalStorage::open(
-                config_dir.as_deref().filter(|_| !temporary_storage),
-                config_dir.as_deref(),
+                storage_directory.as_deref().filter(|_| persistent),
+                storage_directory.as_deref(),
                 open_keyring,
             ),
         }

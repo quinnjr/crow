@@ -20,8 +20,10 @@
 //! The 64-byte ML-KEM seed is kept in the operating system's credential store
 //! (macOS/iOS Keychain, Windows Credential Manager, or the freedesktop Secret
 //! Service on Linux and the BSDs), under service [`KEYRING_SERVICE`] with the
-//! profile's config directory as the account. It never touches the disk in the
+//! profile's storage directory as the account. It never touches the disk in the
 //! profile directory. Without a credential store, cookies are not persisted.
+//! The jar is only saved to a persistent storage directory, so a session with a
+//! temporary one leaves no key behind in the credential store.
 //!
 //! A jar that exists but can't be read at startup is never overwritten: see
 //! [`read_jar`].

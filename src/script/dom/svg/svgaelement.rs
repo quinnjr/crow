@@ -30,6 +30,7 @@ use crate::script::dom::node::Node;
 use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script::dom::svg::svggraphicselement::SVGGraphicsElement;
 use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct SVGAElement {
@@ -274,5 +275,9 @@ impl HyperlinkElement for SVGAElement {
 
     fn relations(&self) -> LinkRelations {
         self.relations.get()
+    }
+
+    fn full_href_url_for_user_interface(&self) -> Option<ServoUrl> {
+        self.upcast::<Element>().full_href_url_for_user_interface()
     }
 }

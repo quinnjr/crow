@@ -9,5 +9,5 @@ use crate::webgpu_traits::{DeviceDescriptor, RequestDeviceError, WebGPUDevice, W
 pub type WebGPUDeviceResponse = (
     WebGPUDevice,
     WebGPUQueue,
-    Result<DeviceDescriptor<Option<String>>, RequestDeviceError>,
+    Result<DeviceDescriptor<'static>, RequestDeviceError>,
 );

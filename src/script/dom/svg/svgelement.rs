@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use html5ever::{LocalName, Prefix, local_name, ns};
-use js::context::JSContext;
+use js::context::{JSContext, NoGC};
 use js::rust::HandleObject;
 use satellite_macros::dom_struct;
 use style::attr::AttrValue;
@@ -180,6 +180,27 @@ impl SVGElementMethods<crate::script::DomTypeHolder> for SVGElement {
     /// <https://html.spec.whatwg.org/multipage/#dom-noncedelement-nonce>
     fn Nonce(&self) -> DOMString {
         self.as_element().nonce_value().into()
+    }
+
+    /// <https://svgwg.org/svg2-draft/types.html#__svg__SVGElement__ownerSVGElement>
+    fn GetOwnerSVGElement(&self, no_gc: &NoGC) -> Option<DomRoot<SVGSVGElement>> {
+        let mut ancestor = self
+            .upcast::<Node>()
+            .parent_in_flat_tree(no_gc)
+            .into_parent();
+        while let Some(node) = ancestor {
+            let element = node.downcast::<Element>()?;
+            if element.namespace() != &ns!(svg) ||
+                element.local_name() == &local_name!("foreignObject")
+            {
+                return None;
+            }
+            if let Some(svg) = node.downcast::<SVGSVGElement>() {
+                return Some(DomRoot::from_ref(svg));
+            }
+            ancestor = node.parent_in_flat_tree(no_gc).into_parent();
+        }
+        None
     }
 
     /// <https://html.spec.whatwg.org/multipage/#dom-noncedelement-nonce>

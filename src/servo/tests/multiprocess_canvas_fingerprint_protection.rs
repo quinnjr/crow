@@ -9,7 +9,8 @@
 #![allow(clippy::redundant_clone)]
 
 //! Canvas fingerprinting protection with multiprocess mode enabled: changing
-//! the mode at runtime must reach pages running in content processes.
+//! the mode at runtime must reach pages running in content processes, and shared
+//! workers, which run in a process of their own.
 //!
 //! Like `multiprocess.rs`, this runs as a custom test harness, because the
 //! same binary also has to run as the content process.
@@ -25,14 +26,12 @@ use hyper::body::{Bytes, Incoming};
 use hyper::{Request as HyperRequest, Response as HyperResponse};
 use satellite::config::opts;
 use satellite::net::test_util::{make_body, make_server, replace_host_table};
-use satellite::{JSValue, LoadStatus, PrefValue, WebViewBuilder, run_content_process};
+use satellite::{JSValue, LoadStatus, PrefValue, Preferences, WebViewBuilder, run_content_process};
 use url::Url;
 
 const IMAGE_HASH: &str = r##"
 (() => {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 32;
+  const canvas = new OffscreenCanvas(64, 32);
   const ctx = canvas.getContext("2d");
   // Hundreds of distinct colours, so that some get noise whatever the key.
   for (let i = 0; i < 512; i++) {
@@ -60,6 +59,9 @@ const PAGE: &str = r#"<!DOCTYPE html><title>fp</title>
   frame.referrerPolicy = "no-referrer";
   frame.src = `http://b.localhost:${location.port}/frame`;
   document.documentElement.appendChild(frame);
+  window.workerHash = null;
+  const worker = new SharedWorker("/worker.js");
+  worker.port.onmessage = event => { window.workerHash = event.data; };
 </script>"#;
 
 fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
@@ -68,7 +70,13 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
             multiprocess: true,
             ..Default::default()
         };
-        builder.opts(opts)
+        let preferences = Preferences {
+            network_http_proxy_uri: String::new(),
+            network_https_proxy_uri: String::new(),
+            dom_offscreen_canvas_enabled: true,
+            ..Default::default()
+        };
+        builder.opts(opts).preferences(preferences)
     });
 
     // An HTTP page, so the top-level site is known and noise mode adds noise:
@@ -84,11 +92,21 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
         "<!DOCTYPE html><script>addEventListener('message', () => \
          parent.postMessage({IMAGE_HASH}, '*'));</script>"
     );
+    let worker = format!(
+        "addEventListener('connect', event => {{ const port = event.ports[0]; \
+         port.onmessage = () => port.postMessage({IMAGE_HASH}); }});"
+    );
     let handler =
         move |request: HyperRequest<Incoming>,
               response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
             let body = if request.uri().path() == "/frame" {
                 frame.clone().into_bytes()
+            } else if request.uri().path() == "/worker.js" {
+                response.headers_mut().insert(
+                    http::header::CONTENT_TYPE,
+                    http::HeaderValue::from_static("text/javascript"),
+                );
+                worker.clone().into_bytes()
             } else {
                 PAGE.as_bytes().to_vec()
             };
@@ -122,9 +140,39 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
         panic!("The frame did not answer");
     };
 
+    // The same drawing's hash, read in the page's shared worker. Its process gets the
+    // new mode on another channel than the page does, so it may take a moment.
+    let worker_image_hash = || {
+        evaluate_javascript(
+            &servo_test,
+            webview.clone(),
+            "window.workerHash = null; worker.port.postMessage('hash');",
+        )
+        .unwrap();
+        for _ in 0..10_000 {
+            let hash = evaluate_javascript(&servo_test, webview.clone(), "window.workerHash");
+            if matches!(hash, Ok(JSValue::Number(_))) {
+                return hash;
+            }
+            servo_test.servo().spin_event_loop();
+        }
+        panic!("The shared worker did not answer");
+    };
+    let assert_worker_image_hash_becomes = |expected: &_| {
+        let mut hash = worker_image_hash();
+        for _ in 0..100 {
+            if hash == *expected {
+                return;
+            }
+            hash = worker_image_hash();
+        }
+        assert_eq!(hash, *expected);
+    };
+
     let clean = image_hash();
     assert!(matches!(clean, Ok(JSValue::Number(_))), "{clean:?}");
     assert_eq!(frame_image_hash(), clean);
+    assert_worker_image_hash_becomes(&clean);
 
     // No reload: the page already running in the content process must see the
     // new mode.
@@ -138,6 +186,7 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
     // Keyed by the page's site, as the page itself is, not blocked as for an
     // unknown site.
     assert_eq!(frame_image_hash(), noised);
+    assert_worker_image_hash_becomes(&noised);
 
     // Noise, not block: blocked pixels hash differently.
     servo_test.servo().set_preference(
@@ -147,6 +196,7 @@ fn test_multiprocess_canvas_fingerprint_protection_mode_change() {
     let blocked = image_hash();
     assert_ne!(blocked, noised);
     assert_ne!(blocked, clean);
+    assert_worker_image_hash_becomes(&blocked);
 
     servo_test.servo().set_preference(
         "privacy_canvas_fingerprint_protection",

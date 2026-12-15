@@ -83,6 +83,9 @@ struct Font {
     // `LocalFontIdentifier` uses `Atom` for string interning and requires a String or str, so we
     // already require a String here, instead of using a PathBuf.
     filepath: String,
+    /// The index of the face in its file, which is not 0 only in a font
+    /// collection (`.ttc`).
+    face_index: u16,
     weight: Option<i32>,
     style: Option<String>,
     width: FontWidth,
@@ -238,15 +241,24 @@ fn get_system_font_families(font_files: Vec<PathBuf>) -> Vec<FontFamily> {
 
         match file_ref {
             OHOS_Font(font) => {
-                if let Some(result) = get_family_name_and_generate_font_struct(&font, font_file) {
+                if let Some(result) = get_family_name_and_generate_font_struct(&font, font_file, 0)
+                {
                     all_families.push(result);
                 }
             },
             Collection(font_collection) => {
-                // Process all the font files within the collection one by one.
-                for f in font_collection.iter() {
+                // Process all the fonts within the collection one by one,
+                // skipping any that cannot be read.
+                for (face_index, font) in font_collection.iter().enumerate() {
+                    let Ok(font) = font else {
+                        warn!("Broken font at index {face_index} in {font_file:?}");
+                        continue;
+                    };
+                    let Ok(face_index) = u16::try_from(face_index) else {
+                        continue;
+                    };
                     if let Some(result) =
-                        get_family_name_and_generate_font_struct(&(f.unwrap()), font_file)
+                        get_family_name_and_generate_font_struct(&font, font_file, face_index)
                     {
                         all_families.push(result);
                     };
@@ -272,6 +284,7 @@ fn get_system_font_families(font_files: Vec<PathBuf>) -> Vec<FontFamily> {
 fn get_family_name_and_generate_font_struct(
     font_ref: &FontRef,
     file_path: &Path,
+    face_index: u16,
 ) -> Option<(String, Font)> {
     // Parse the file path to string. If this fails, then skip this font.
     let file_path_string_slice = file_path.to_str()?;
@@ -299,6 +312,7 @@ fn get_family_name_and_generate_font_struct(
 
     let font = Font {
         filepath: file_path_str,
+        face_index,
         weight,
         style,
         width,
@@ -457,7 +471,7 @@ where
     let mut produce_font = |font: &Font| {
         let local_font_identifier = LocalFontIdentifier {
             path: Atom::from(font.filepath.clone()),
-            face_index: 0,
+            face_index: font.face_index,
             named_instance_index: 0,
         };
         let width = font.width.into();
@@ -562,10 +576,16 @@ mod test {
     fn test_get_system_font_families() {
         use super::get_system_font_families;
         let fonts_dir = PathBuf::from(super::OHOS_FONTS_DIR);
-        let families = get_system_font_families(vec![fonts_dir.join("NotoSansCJK-Regular.ttc")]);
-        assert_eq!(families.len(), 1);
-        let family = families.first().unwrap();
-        assert_eq!(family.name, "Noto Sans CJK".to_string());
+        let mut families =
+            get_system_font_families(vec![fonts_dir.join("NotoSansCJK-Regular.ttc")]);
+        assert_eq!(families.len(), 10);
+        // Each face of the collection is a family of its own, so order them by face index.
+        families.sort_by_key(|family| family.fonts[0].face_index);
+        // This is not a great test, since there probably is nothing forcing this order.
+        // But it's useful enough for now to just check that we get the expected differing
+        // family names.
+        assert_eq!(families[0].name, "Noto Sans CJK JP".to_string());
+        assert_eq!(families[1].name, "Noto Sans CJK KR".to_string());
 
         let families_paths = [
             "NotoSerifGeorgian[wdth,wght].ttf",
@@ -581,6 +601,51 @@ mod test {
         .to_vec();
         let families = get_system_font_families(families_paths);
         assert_eq!(families.len(), 4);
+    }
+
+    /// Every face of a collection is listed by its own index, and `local()`
+    /// matching sees each by its own names.
+    #[test]
+    fn collection_faces_are_listed_by_their_own_index_and_names() {
+        use std::collections::{HashMap, HashSet};
+
+        use crate::fonts_traits::FontIdentifier;
+
+        let mut faces: HashMap<String, HashMap<u16, HashSet<String>>> = HashMap::new();
+        super::for_each_local_font_face(super::local_font_faces(), |names, template, _| {
+            let FontIdentifier::Local(identifier) = template.identifier() else {
+                return;
+            };
+            if identifier.path.ends_with(".ttc") {
+                faces
+                    .entry(identifier.path.to_string())
+                    .or_default()
+                    .entry(identifier.face_index)
+                    .or_default()
+                    .extend(names);
+            }
+        });
+        assert!(
+            !faces.is_empty(),
+            "no font collection in {}",
+            super::OHOS_FONTS_DIR
+        );
+        for (path, names_by_index) in faces {
+            assert!(names_by_index.len() > 1, "{path}: only one face was listed");
+            let distinct: HashSet<Vec<&String>> = names_by_index
+                .values()
+                .map(|names| {
+                    let mut names: Vec<&String> = names.iter().collect();
+                    names.sort();
+                    names
+                })
+                .collect();
+            assert_eq!(
+                distinct.len(),
+                names_by_index.len(),
+                "{path}: faces share names"
+            );
+        }
     }
 
     #[test]

@@ -16,6 +16,7 @@ mod cookie_http_state;
 mod cookie_jar_crypto;
 mod data_loader;
 mod decoder;
+mod disk_cache;
 mod extensions;
 mod fetch;
 #[cfg(all(
@@ -30,7 +31,7 @@ mod fetch;
 mod secret_service;
 
 fn fetch(request: Request, dc: Option<Sender<DevtoolsControlMsg>>) -> Response {
-    fetch_with_context(request, &mut new_fetch_context(dc, None))
+    fetch_with_context(request, &mut new_fetch_context(dc, None, None))
 }
 mod file_loader;
 mod filemanager_thread;
@@ -40,6 +41,7 @@ mod http_loader;
 mod image_cache;
 mod resource_thread;
 mod subresource_integrity;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use content_security_policy as csp;
@@ -54,7 +56,7 @@ use satellite::net::async_runtime::spawn_blocking_task;
 use satellite::net::connector::{CACertificates, create_http_client, create_tls_config};
 use satellite::net::embedder::NetToEmbedderMsg;
 use satellite::net::fetch::cors_cache::CorsCache;
-use satellite::net::fetch::methods::{self, FetchContext};
+use satellite::net::fetch::methods::{self, BackpressureListener, FetchContext};
 use satellite::net::filemanager_thread::FileManager;
 use satellite::net::protocols::ProtocolRegistry;
 use satellite::net::request_interceptor::RequestInterceptor;
@@ -126,19 +128,25 @@ fn receive_credential_prompt_msgs(
     })
 }
 
-fn create_http_state(fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>) -> HttpState {
+fn create_http_state(
+    fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>,
+    disk_cache_path: Option<PathBuf>,
+) -> HttpState {
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
     let override_manager = satellite::net::connector::CertificateErrorOverrideManager::new();
+    let assignment = if let Some(disk_cache_path) = disk_cache_path {
+        satellite::net::http_cache::HttpCacheAssignment::Public(disk_cache_path)
+    } else {
+        satellite::net::http_cache::HttpCacheAssignment::Private
+    };
     HttpState {
         hsts_list: RwLock::new(satellite::net::hsts::HstsList::default()),
         cookie_jar: RwLock::new(satellite::net::cookie_storage::CookieStorage::new(150)),
         auth_cache: RwLock::new(satellite::net::resource_thread::AuthCache::default()),
         cors_cache: RwLock::new(satellite::net::fetch::cors_cache::CorsCache::default()),
         history_states: RwLock::new(FxHashMap::default()),
-        http_cache: satellite::net::http_cache::HttpCache::new(
-            satellite::net::http_cache::HttpCacheAssignment::Public,
-        ),
+        http_cache: satellite::net::http_cache::HttpCache::new(assignment),
         client: create_http_client(create_tls_config(
             satellite::net::connector::CACertificates::Default,
             false, /* ignore_certificate_errors */
@@ -152,17 +160,28 @@ fn create_http_state(fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>) -> Http
 fn new_fetch_context(
     devtools_chan: Option<Sender<DevtoolsControlMsg>>,
     fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>,
+    backpressure_listener: Option<BackpressureListener>,
+) -> FetchContext {
+    new_fetch_context_with_cache(devtools_chan, fc, backpressure_listener, None)
+}
+
+fn new_fetch_context_with_cache(
+    devtools_chan: Option<Sender<DevtoolsControlMsg>>,
+    fc: Option<GenericEmbedderProxy<NetToEmbedderMsg>>,
+    backpressure_listener: Option<BackpressureListener>,
+    disk_cache_path: Option<PathBuf>,
 ) -> FetchContext {
     let sender = fc.unwrap_or_else(create_generic_embedder_proxy);
 
     FetchContext {
-        state: Arc::new(create_http_state(Some(sender.clone()))),
+        state: Arc::new(create_http_state(Some(sender.clone()), disk_cache_path)),
         user_agent: DEFAULT_USER_AGENT.into(),
         devtools_chan,
         filemanager: FileManager::new(sender.clone(), BlobTokenCommunicator::stub_for_testing()),
         file_token: FileTokenCheck::NotRequired,
         request_interceptor: Arc::new(TokioMutex::new(RequestInterceptor::new(sender))),
         cancellation_listener: Arc::new(Default::default()),
+        backpressure_listener,
         protocols: Arc::new(ProtocolRegistry::with_internal_protocols()),
         websocket_chan: None,
         ca_certificates: CACertificates::Default,
@@ -200,7 +219,7 @@ fn fetch_with_cors_cache(request: Request, cache: &mut CorsCache) -> Response {
     let mut target = FetchResponseCollector {
         sender: Some(sender),
     };
-    let fetch_context = new_fetch_context(None, None);
+    let fetch_context = new_fetch_context(None, None, None);
     // Pre-seed the shared CORS cache in the context, then read it back after.
     *fetch_context.state.cors_cache.write() = cache.clone();
     let (response, new_cors_cache) = spawn_blocking_task(async move {

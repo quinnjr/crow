@@ -6,7 +6,7 @@
 use std::borrow::{Cow, ToOwned};
 use std::cell::{Ref, RefCell, RefMut};
 use std::default::Default;
-use std::ops::{Deref, DerefMut};
+use std::ops::Deref;
 use std::ptr::{self, NonNull};
 use std::str::FromStr;
 use std::sync::LazyLock;
@@ -374,19 +374,27 @@ impl std::fmt::Debug for DOMStringType {
 #[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
 pub struct TracedDOMString(RefCell<DOMStringType>);
 
-// TODO: Removed RootedTraceableBox if TracedDOMString is not a js type.
-#[derive(Default, MallocSizeOf, JSTraceable)]
-pub struct DOMString(RootedTraceableBox<TracedDOMString>);
+/// The storage of a [`DOMString`]. Only a string that holds a JS string needs to be rooted, so the
+/// others aren't registered as traceables.
+#[derive(JSTraceable, MallocSizeOf)]
+#[cfg_attr(crown, crown::unrooted_must_root_lint::must_root)]
+enum DOMStringStorage {
+    /// A string that doesn't hold a JS string. It can never change to hold one since [`DOMString`] doesn't
+    /// implement `DerefMut`.
+    Unrooted(TracedDOMString),
+    /// A string that holds a JS string, which is rooted while the [`DOMString`] lives.
+    Rooted(RootedTraceableBox<TracedDOMString>),
+}
+
+/// Unlike a [`TracedDOMString`], a `DOMString` doesn't need to be rooted: it roots its string
+/// itself when that holds a JS string.
+#[derive(MallocSizeOf, JSTraceable)]
+#[cfg_attr(crown, crown::unrooted_must_root_lint::allow_unrooted_interior)]
+pub struct DOMString(DOMStringStorage);
 
 impl std::fmt::Debug for DOMString {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("DOMString").field(&*self.0).finish()
-    }
-}
-
-impl DerefMut for DOMString {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
+        f.debug_tuple("DOMString").field(&**self).finish()
     }
 }
 
@@ -394,13 +402,22 @@ impl Deref for DOMString {
     type Target = TracedDOMString;
 
     fn deref(&self) -> &Self::Target {
-        &self.0
+        match &self.0 {
+            DOMStringStorage::Unrooted(string) => string,
+            DOMStringStorage::Rooted(string) => string,
+        }
     }
 }
 
 impl Clone for DOMString {
     fn clone(&self) -> Self {
-        self.0.clone().root()
+        (**self).clone().root()
+    }
+}
+
+impl Default for DOMString {
+    fn default() -> Self {
+        DOMString::new()
     }
 }
 
@@ -466,12 +483,61 @@ impl DOMString {
         TracedDOMString(RefCell::new(DOMStringType::RustStatic(s))).root()
     }
 
+    #[cfg_attr(crown, expect(crown::unrooted_must_root))]
     pub fn traced(self) -> TracedDOMString {
-        *self.0.into_box()
+        match self.0 {
+            DOMStringStorage::Unrooted(string) => string,
+            DOMStringStorage::Rooted(string) => *string.into_box(),
+        }
     }
 
     pub fn str(&self) -> StringView<'_> {
-        self.0.str()
+        (**self).str()
+    }
+
+    /// The [`TracedDOMString`] of this string, for the methods below that change it.
+    fn inner_mut(&mut self) -> &mut TracedDOMString {
+        match &mut self.0 {
+            DOMStringStorage::Unrooted(string) => string,
+            DOMStringStorage::Rooted(string) => string,
+        }
+    }
+
+    /// See [`TracedDOMString::clear`].
+    pub fn clear(&mut self) {
+        self.inner_mut().clear();
+    }
+
+    /// See [`TracedDOMString::make_ascii_lowercase`].
+    pub fn make_ascii_lowercase(&mut self) {
+        self.inner_mut().make_ascii_lowercase();
+    }
+
+    /// See [`TracedDOMString::push_str`].
+    pub fn push_str(&mut self, string_to_push: &str) {
+        self.inner_mut().push_str(string_to_push);
+    }
+
+    /// See [`TracedDOMString::strip_leading_and_trailing_ascii_whitespace`].
+    pub fn strip_leading_and_trailing_ascii_whitespace(&mut self) {
+        self.inner_mut()
+            .strip_leading_and_trailing_ascii_whitespace();
+    }
+
+    /// See [`TracedDOMString::set_best_representation_of_the_floating_point_number`].
+    pub fn set_best_representation_of_the_floating_point_number(&mut self) {
+        self.inner_mut()
+            .set_best_representation_of_the_floating_point_number();
+    }
+
+    /// See [`TracedDOMString::strip_newlines`].
+    pub fn strip_newlines(&mut self) {
+        self.inner_mut().strip_newlines();
+    }
+
+    /// See [`TracedDOMString::normalize_newlines`].
+    pub fn normalize_newlines(&mut self) {
+        self.inner_mut().normalize_newlines();
     }
 }
 
@@ -489,7 +555,12 @@ impl From<String> for TracedDOMString {
 impl TracedDOMString {
     #[cfg_attr(crown, expect(crown::unrooted_must_root))]
     pub fn root(self) -> DOMString {
-        DOMString(RootedTraceableBox::from_box(Box::new(self)))
+        if matches!(*self.0.borrow(), DOMStringType::JSString(..)) {
+            return DOMString(DOMStringStorage::Rooted(RootedTraceableBox::from_box(
+                Box::new(self),
+            )));
+        }
+        DOMString(DOMStringStorage::Unrooted(self))
     }
 
     /// Transforms the internal storage of this [`DOMString`] into a Rust string if it is not
@@ -682,12 +753,12 @@ impl TracedDOMString {
     }
 
     pub fn parse<T: FromStr>(&self) -> Result<T, <T as FromStr>::Err> {
-        self.str().parse::<T>()
+        self.with_str_reference(|string| string.parse::<T>())
     }
 
     /// <https://html.spec.whatwg.org/multipage/#rules-for-parsing-floating-point-number-values>
     pub fn parse_floating_point_number(&self) -> Option<f64> {
-        parse_floating_point_number(&self.str())
+        self.with_str_reference(parse_floating_point_number)
     }
 
     /// <https://html.spec.whatwg.org/multipage/#best-representation-of-the-number-as-a-floating-point-number>
@@ -701,11 +772,11 @@ impl TracedDOMString {
     }
 
     pub fn to_lowercase(&self) -> String {
-        self.str().to_lowercase()
+        self.with_str_reference(str::to_lowercase)
     }
 
     pub fn to_uppercase(&self) -> String {
-        self.str().to_uppercase()
+        self.with_str_reference(|s| s.to_uppercase())
     }
 
     pub fn strip_newlines(&mut self) {
@@ -750,15 +821,15 @@ impl TracedDOMString {
     }
 
     pub fn starts_with_str(&self, needle: &str) -> bool {
-        self.str().starts_with(needle)
+        self.with_str_reference(|string| string.starts_with(needle))
     }
 
     pub fn ends_with_str(&self, needle: &str) -> bool {
-        self.str().ends_with(needle)
+        self.with_str_reference(|string| string.ends_with(needle))
     }
 
     pub fn contains(&self, needle: &str) -> bool {
-        self.str().contains(needle)
+        self.with_str_reference(|string| string.contains(needle))
     }
 
     /// Returns whether this [`DOMString`] is an ASCII case-insensitive match for `other`,
@@ -914,7 +985,7 @@ impl TracedDOMString {
 
     /// Call the callback with a `&str` reference of the string stored in this [`DOMString`]. Note
     /// that if the [`DOMString`] cannot be interpreted as a Rust string a conversion will be done.
-    fn with_str_reference<Result>(&self, callback: fn(&str) -> Result) -> Result {
+    fn with_str_reference<Result>(&self, callback: impl Fn(&str) -> Result) -> Result {
         // This is safe as the bytes do not leave this function and no GC can happen. The result always has a
         // different lifetime which is enforced by creating the no_gc in this scope.
         let no_gc = unsafe { NoGC::new() };
@@ -1016,13 +1087,19 @@ impl PartialOrd for TracedDOMString {
 
 impl PartialOrd for DOMString {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        self.0.partial_cmp(&other.0)
+        (**self).partial_cmp(&**other)
     }
 }
 
 impl Extend<char> for TracedDOMString {
     fn extend<T: IntoIterator<Item = char>>(&mut self, iter: T) {
         self.0.borrow_mut().ensure_rust_string().extend(iter)
+    }
+}
+
+impl Extend<char> for DOMString {
+    fn extend<T: IntoIterator<Item = char>>(&mut self, iter: T) {
+        self.inner_mut().extend(iter)
     }
 }
 
@@ -1053,7 +1130,7 @@ impl ToJSValConvertible for TracedDOMString {
 
 impl ToJSValConvertible for DOMString {
     fn to_jsval(&self, cx: &mut JSContext, rval: MutableHandleValue) {
-        self.0.to_jsval(cx, rval);
+        (**self).to_jsval(cx, rval);
     }
 }
 
@@ -1095,7 +1172,7 @@ impl std::cmp::PartialEq<str> for TracedDOMString {
 
 impl std::cmp::PartialEq<str> for DOMString {
     fn eq(&self, other: &str) -> bool {
-        self.0.eq(other)
+        (**self).eq(other)
     }
 }
 
@@ -1107,7 +1184,7 @@ impl std::cmp::PartialEq<&str> for TracedDOMString {
 
 impl std::cmp::PartialEq<&str> for DOMString {
     fn eq(&self, other: &&str) -> bool {
-        self.0.eq(*other)
+        (**self).eq(*other)
     }
 }
 
@@ -1119,7 +1196,7 @@ impl std::cmp::PartialEq<String> for TracedDOMString {
 
 impl std::cmp::PartialEq<String> for DOMString {
     fn eq(&self, other: &String) -> bool {
-        self.0.eq(other.as_str())
+        (**self).eq(other.as_str())
     }
 }
 
@@ -1131,7 +1208,7 @@ impl std::cmp::PartialEq<TracedDOMString> for String {
 
 impl std::cmp::PartialEq<DOMString> for String {
     fn eq(&self, other: &DOMString) -> bool {
-        other.0.eq(self)
+        (**other).eq(self)
     }
 }
 
@@ -1143,7 +1220,7 @@ impl std::cmp::PartialEq<TracedDOMString> for str {
 
 impl std::cmp::PartialEq<DOMString> for str {
     fn eq(&self, other: &DOMString) -> bool {
-        other.0.eq(self)
+        (**other).eq(self)
     }
 }
 
@@ -1180,7 +1257,7 @@ impl std::cmp::PartialEq for TracedDOMString {
 
 impl std::cmp::PartialEq for DOMString {
     fn eq(&self, other: &Self) -> bool {
-        *self.0 == *other.0
+        **self == **other
     }
 }
 
@@ -1203,13 +1280,21 @@ impl From<&str> for DOMString {
 
 impl From<DOMString> for LocalName {
     fn from(dom_string: DOMString) -> LocalName {
-        dom_string.with_str_reference(|string| LocalName::from(string))
+        if let DOMStringType::Atom(AtomTypes::LocalName(local_name)) = &*(*dom_string).0.borrow() {
+            local_name.clone()
+        } else {
+            dom_string.with_str_reference(|string| LocalName::from(string))
+        }
     }
 }
 
 impl From<&DOMString> for LocalName {
     fn from(dom_string: &DOMString) -> LocalName {
-        dom_string.with_str_reference(|string| LocalName::from(string))
+        if let DOMStringType::Atom(AtomTypes::LocalName(local_name)) = &*(**dom_string).0.borrow() {
+            local_name.clone()
+        } else {
+            dom_string.with_str_reference(|string| LocalName::from(string))
+        }
     }
 }
 
@@ -1307,7 +1392,7 @@ impl Zeroize for TracedDOMString {
 
 impl Zeroize for DOMString {
     fn zeroize(&mut self) {
-        self.0.zeroize()
+        self.inner_mut().zeroize()
     }
 }
 

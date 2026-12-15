@@ -13,7 +13,9 @@ use serde_json::{Map, Value};
 use crate::base::generic_channel::GenericSender;
 use crate::base::id::{TEST_PIPELINE_ID, WorkerId};
 use crate::devtools::StreamId;
-use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
+use crate::devtools::actor::{
+    Actor, ActorEncode, ActorError, ActorRegistry, ActorScope, MemoryCategory, new_actor_name,
+};
 use crate::devtools::protocol::{ClientRequest, JsonPacketStream};
 use crate::devtools::resource::ResourceAvailable;
 use crate::devtools_traits::DevtoolScriptControlMsg;
@@ -74,6 +76,14 @@ impl WorkerTargetActor {
 impl Actor for WorkerTargetActor {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn scope(&self) -> ActorScope {
+        ActorScope::Worker(self.worker_id)
+    }
+
+    fn memory_category(&self) -> MemoryCategory {
+        MemoryCategory::Target
     }
     fn handle_message(
         &self,

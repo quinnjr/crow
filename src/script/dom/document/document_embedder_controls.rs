@@ -23,9 +23,9 @@ use crate::net_traits::CoreResourceMsg;
 use crate::net_traits::filemanager_thread::FileManagerThreadMsg;
 use crate::script::dom::activation::Activatable;
 use crate::script::dom::bindings::trace::NoTrace;
+use crate::script::dom::html::links::htmlhyperlinkelementutils::HyperlinkElement;
 use crate::script::dom::inputevent::HitTestResult;
 use crate::script::dom::iterators::ShadowIncluding;
-use crate::script::dom::links::htmlhyperlinkelementutils::HyperlinkElementTraits;
 use crate::script::dom::node::{Node, NodeTraits};
 use crate::script::dom::types::{
     Element, HTMLAnchorElement, HTMLElement, HTMLImageElement, HTMLInputElement, HTMLSelectElement,

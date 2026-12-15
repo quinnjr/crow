@@ -73,11 +73,11 @@ use rustc_hash::{FxBuildHasher, FxHashMap};
 #[cfg(feature = "devtools")]
 use rustc_hash::FxHashSet;
 use crate::script_bindings::cell::{DomRefCell, Ref};
+use crate::script_bindings::codegen::GenericBindings::ElementBinding::ScrollLogicalPosition;
 use crate::script_bindings::dom::UnrootedDom;
 use crate::script_bindings::domstring::TracedDOMString;
 use crate::script_bindings::interfaces::{HasOrigin, WindowHelpers};
 use crate::script_bindings::js::{JS_DefineProperty, PropertyFlags};
-use crate::script_bindings::like::Setlike;
 use crate::script_bindings::principals::ServoJSPrincipals;
 use crate::script_bindings::reflector::DomObject;
 use crate::script_bindings::root::Root;
@@ -86,6 +86,7 @@ use selectors::Parser;
 use selectors::attr::CaseSensitivity;
 use selectors::parser::is_css2_pseudo_element;
 use servo_arc::Arc as ServoArc;
+use crate::base::Epoch;
 use crate::base::cross_process_instant::CrossProcessInstant;
 use crate::base::generic_channel::{self, GenericSender};
 #[cfg(feature = "devtools")]
@@ -163,7 +164,7 @@ use crate::script::dom::csp::GlobalCspReporting;
 use crate::script::dom::css::cssstyledeclaration::{CSSModificationAccess, CSSStyleOwner};
 use crate::script::dom::css::cssstyleproperties::CSSStyleProperties;
 use crate::script::dom::customelementregistry::CustomElementRegistry;
-use crate::script::dom::document::focus::FocusableArea;
+use crate::script::dom::document::focus::{FocusableArea, FocusableAreaKind};
 use crate::script::dom::document::{
     AbortReason, AnimationFrameCallback, Document, LocalDescendantNavigablesIterator,
 };
@@ -191,10 +192,12 @@ use crate::script::dom::performanceresourcetiming::InitiatorType;
 use crate::script::dom::promise::RootedPromise;
 use crate::script::dom::reporting::reportingendpoint::{ReportingEndpoint, SendReportsToEndpoints};
 use crate::script::dom::reporting::reportingobserver::ReportingObserver;
+use crate::script::dom::scrolling_box::ScrollAxisState;
 use crate::script::dom::selection::Selection;
 use crate::script::dom::selection_range::RootedSelectionBoundary;
 use crate::script::dom::serviceworker::cachestorage::CacheStorage;
 use crate::script::dom::shadowroot::shadowroot::ShadowRoot;
+use crate::script::dom::speech::speechsynthesis::SpeechSynthesis;
 use crate::script::dom::storage::Storage;
 #[cfg(feature = "bluetooth")]
 use crate::script::dom::testrunner::TestRunner;
@@ -222,7 +225,6 @@ use crate::script::runtime::job_queue::UserMicrotask;
 use crate::script::runtime::script_runtime::Runtime;
 use crate::script::tasks::task_manager::TaskManager;
 use crate::script::tasks::task_source::SendableTaskSource;
-use crate::script::unminify::unminified_path;
 use crate::script::window_named_properties;
 
 #[derive(PartialEq)]
@@ -339,6 +341,7 @@ pub(crate) struct Window {
     local_storage: MutNullableDom<Storage>,
     /// <https://cookiestore.spec.whatwg.org/#globals>
     cookie_store: MutNullableDom<CookieStore>,
+    speech_synthesis: MutNullableDom<SpeechSynthesis>,
     status: DomRefCell<TracedDOMString>,
     trusted_types: MutNullableDom<TrustedTypePolicyFactory>,
 
@@ -439,12 +442,12 @@ pub(crate) struct Window {
         HashMapTracedValues<PendingImageRasterizationKey, Vec<Dom<Node>>, FxBuildHasher>,
     >,
 
-    /// Directory to store unminified css for this window if unminify-css
-    /// opt is enabled.
-    unminified_css_dir: DomRefCell<Option<String>>,
+    /// Whether or not to write unminified CSS to disk.
+    unminify_css: bool,
 
-    /// Directory with stored unminified scripts
-    local_script_source: Option<String>,
+    /// A directory with local script source overrides. This allows the embedder to override the
+    /// contents of scripts with one from the local disk.
+    local_script_source_override: Option<String>,
 
     /// Worklets
     test_worklet: MutNullableDom<Worklet>,
@@ -1750,6 +1753,12 @@ impl WindowMethods<crate::script::DomTypeHolder> for Window {
             .or_init(|| CookieStore::new(cx, self.upcast::<GlobalScope>()))
     }
 
+    /// <https://webaudio.github.io/web-speech-api/#dom-window-speechsynthesis>
+    fn SpeechSynthesis(&self, cx: &mut JSContext) -> DomRoot<SpeechSynthesis> {
+        self.speech_synthesis
+            .or_init(|| SpeechSynthesis::new(cx, self))
+    }
+
     /// <https://dvcs.w3.org/hg/webcrypto-api/raw-file/tip/spec/Overview.html#dfn-GlobalCrypto>
     fn Crypto(&self, cx: &mut JSContext) -> DomRoot<crate::script::dom::crypto::Crypto> {
         self.crypto
@@ -2567,6 +2576,10 @@ impl WindowMethods<crate::script::DomTypeHolder> for Window {
 }
 
 impl Window {
+    pub(crate) fn unminify_css(&self) -> bool {
+        self.unminify_css
+    }
+
     pub(crate) fn scroll_offset(&self, cx: &mut JSContext) -> Vector2D<f32, LayoutPixel> {
         self.scroll_offset_query_with_external_scroll_id(cx, self.pipeline_id().root_scroll_id())
     }
@@ -3157,14 +3170,6 @@ impl Window {
         self.reflow(cx, ReflowGoal::LayoutQuery(query_msg));
     }
 
-    /// Trigger a reflow that is required by a certain queries.
-    #[expect(unsafe_code)]
-    pub(crate) fn layout_reflow_deprecated(&self, query_msg: QueryMsg) {
-        // TODO https://github.com/servo/servo/issues/44499
-        let mut cx = unsafe { crate::script_bindings::script_runtime::temp_cx() };
-        self.reflow(&mut cx, ReflowGoal::LayoutQuery(query_msg));
-    }
-
     /// Trigger a reflow in preparation for subsequent queries that don't perform a reflow.
     pub(crate) fn reflow_for_non_flushing_update_the_rendering_queries(&self, cx: &mut JSContext) {
         self.reflow(
@@ -3359,11 +3364,12 @@ impl Window {
 
     pub(crate) fn resolved_style_query(
         &self,
+        cx: &mut JSContext,
         element: TrustedNodeAddress,
         pseudo: Option<PseudoElement>,
         property: PropertyId,
     ) -> DOMString {
-        self.layout_reflow_deprecated(QueryMsg::ResolvedStyleQuery(property.clone()));
+        self.layout_reflow(cx, QueryMsg::ResolvedStyleQuery(property.clone()));
 
         let document = self.Document();
         let animations = document.animation_manager().sets();
@@ -3381,8 +3387,11 @@ impl Window {
         cx: &mut JSContext,
         element: TrustedNodeAddress,
     ) -> Option<accesskit::Node> {
+        debug_assert!(pref!(accessibility_enabled));
+        self.layout()
+            .set_accessibility_active(true, Epoch::default());
         self.layout_reflow(cx, QueryMsg::AccessKitNodeQuery);
-        self.layout.borrow().query_accesskit_node(element)
+        self.layout().query_accesskit_node(element)
     }
 
     /// If the given |browsing_context_id| refers to an `<iframe>` that is an element
@@ -3929,12 +3938,8 @@ impl Window {
         self.throttled.get()
     }
 
-    pub(crate) fn unminified_css_dir(&self) -> Option<String> {
-        self.unminified_css_dir.borrow().clone()
-    }
-
     pub(crate) fn local_script_source(&self) -> &Option<String> {
-        &self.local_script_source
+        &self.local_script_source_override
     }
 
     pub(crate) fn set_navigation_start(&self) {
@@ -3997,7 +4002,7 @@ impl Window {
         let document = self.Document();
         let fonts = document.Fonts(cx);
         if !changed_web_fonts.removed_font_faces.is_empty() {
-            fonts.notify_font_face_rules_removed(&changed_web_fonts.removed_font_faces);
+            fonts.notify_font_face_rules_removed(cx, &changed_web_fonts.removed_font_faces);
         }
 
         if !changed_web_fonts.removed_font_faces.is_empty() ||
@@ -4008,14 +4013,10 @@ impl Window {
             document.dirty_all_nodes(cx.no_gc());
         }
 
-        if !changed_web_fonts.added_font_faces.is_empty() {
-            fonts.switch_to_loading(cx);
-
-            for new_web_font in changed_web_fonts.added_font_faces {
-                if let Some(font_face) = FontFace::new_for_web_font(cx, self.upcast(), new_web_font)
-                {
-                    fonts.add(cx, font_face);
-                }
+        // Adding each `FontFace` switches the set to loading if needed.
+        for new_web_font in changed_web_fonts.added_font_faces {
+            if let Some(font_face) = FontFace::new_for_web_font(cx, self.upcast(), new_web_font) {
+                fonts.add_css_connected_font_face(cx, &font_face);
             }
         }
     }
@@ -4155,8 +4156,44 @@ impl Window {
         for action_request in actions {
             let target_opaque = action_request.target;
             let target = unsafe { from_untrusted_node_address(target_opaque.into()) };
-            if action_request.action == Action::Click {
-                target.fire_synthetic_pointer_event_not_trusted(cx, atom!("click"));
+            match action_request.action {
+                Action::Click => {
+                    target.fire_synthetic_pointer_event_not_trusted(cx, atom!("click"));
+                },
+                Action::Focus => {
+                    let Some(document) = self.document.get() else {
+                        continue;
+                    };
+                    let kind = target
+                        .downcast::<Element>()
+                        .map(|element| Element::focusable_area_kind(element, cx))
+                        .unwrap_or_default();
+                    if kind == FocusableAreaKind::empty() {
+                        // Don't attempt to focus an unfocusable node.
+                        continue;
+                    }
+                    rooted!(&in(cx) let focusable_area = FocusableArea::Node {
+                        node: target.as_traced(),
+                        kind,
+                    });
+                    document
+                        .focus_handler()
+                        .focus(cx, &focusable_area, FocusTrigger::Click)
+                },
+                Action::ScrollIntoView => {
+                    let Some(element) = target.downcast::<Element>() else {
+                        continue;
+                    };
+                    element.scroll_into_view_with_options(
+                        cx,
+                        ScrollBehavior::Auto,
+                        ScrollAxisState::new_always_scroll_position(ScrollLogicalPosition::Start),
+                        ScrollAxisState::new_always_scroll_position(ScrollLogicalPosition::Nearest),
+                        None,
+                        None,
+                    );
+                },
+                _ => {},
             }
         }
     }
@@ -4335,6 +4372,7 @@ impl Window {
             session_storage: Default::default(),
             local_storage: Default::default(),
             cookie_store: Default::default(),
+            speech_synthesis: Default::default(),
             status: DomRefCell::new(DOMString::new().traced()),
             parent_info,
             dom_static: GlobalStaticData::new(),
@@ -4363,12 +4401,8 @@ impl Window {
             pending_image_callbacks: Default::default(),
             pending_layout_images: Default::default(),
             pending_images_for_rasterization: Default::default(),
-            unminified_css_dir: DomRefCell::new(if unminify_css {
-                Some(unminified_path("unminified-css"))
-            } else {
-                None
-            }),
-            local_script_source,
+            unminify_css,
+            local_script_source_override: local_script_source,
             test_worklet: Default::default(),
             paint_worklet: Default::default(),
             exists_mut_observer: Cell::new(false),

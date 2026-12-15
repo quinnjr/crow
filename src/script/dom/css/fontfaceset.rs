@@ -20,7 +20,7 @@ use style::values::specified::font as specified_font;
 use style_traits::ParsingMode;
 use stylo_atoms::Atom;
 
-use crate::fonts::FontFaceRuleInfo;
+use crate::fonts::{FinishedWebFontLoad, FontFaceRuleInfo};
 use crate::layout_api::{QueryMsg, ReflowGoal};
 use crate::script::css::css::{parser_context_for_document, parser_context_for_worker};
 use crate::script::dom::bindings::codegen::Bindings::FontFaceSetBinding::{
@@ -130,17 +130,19 @@ impl FontFaceSet {
                         .push(Dom::from_ref(font_face));
                 }
 
-                let (family_name, template) = font_face
-                    .template()
-                    .expect("A loaded web font should have a template");
+                // Fonts loaded from script have a template that must be added to the font context.
+                // Fonts loaded from a `@font-face` rule have already been added by the font context
+                // itself, which also caused the document to be restyled.
                 let global = self.global();
-                global
-                    .font_context()
-                    .add_template_to_font_context(family_name, template);
-                match global.downcast::<Window>() {
-                    Some(window) => window.Document().dirty_all_nodes(cx.no_gc()),
-                    None => self.maybe_switch_worker_set_to_loaded(cx),
+                if let Some((family_name, template)) = font_face.template() {
+                    global
+                        .font_context()
+                        .add_template_to_font_context(family_name, template);
+                    if let Some(window) = global.downcast::<Window>() {
+                        window.Document().dirty_all_nodes(cx.no_gc());
+                    }
                 }
+                self.maybe_switch_worker_set_to_loaded(cx);
             },
             FontFaceLoadStatus::Error => {
                 // Add font face to the FontFaceSet’s [[FailedFonts]] list.
@@ -326,25 +328,73 @@ impl FontFaceSet {
     /// [css-connected]: https://drafts.csswg.org/css-font-loading/#css-connected
     pub(crate) fn notify_font_face_rules_removed(
         &self,
+        cx: &mut JSContext,
         removed_font_face_rules: &[ServoArc<FontFaceRuleInfo>],
     ) {
-        let entries = self.set_entries.borrow_mut();
-        for removed_font_face_rule in removed_font_face_rules {
-            let Some(matching_font_face_object) = entries
+        let matching_font_face_objects: Vec<DomRoot<FontFace>> = {
+            let entries = self.set_entries.borrow();
+            removed_font_face_rules
                 .iter()
-                .find(|entry| entry.is_connected_to_font_face_rule(removed_font_face_rule))
-            else {
-                if cfg!(debug_assertions) {
-                    unreachable!("Removed @font-face that was not previously present");
-                }
-                log::warn!("Removed @font-face that was not previously present");
-                continue;
-            };
+                .filter_map(|removed_font_face_rule| {
+                    let matching_font_face_object = entries
+                        .iter()
+                        .find(|entry| entry.is_connected_to_font_face_rule(removed_font_face_rule));
+                    if matching_font_face_object.is_none() {
+                        if cfg!(debug_assertions) {
+                            unreachable!("Removed @font-face that was not previously present");
+                        }
+                        log::warn!("Removed @font-face that was not previously present");
+                    }
+                    matching_font_face_object.map(|font_face| font_face.as_rooted())
+                })
+                .collect()
+        };
 
+        for matching_font_face_object in matching_font_face_objects {
             // https://drafts.csswg.org/css-font-loading/#font-face-css-connection:
             // > If a @font-face rule is removed from the document, its corresponding FontFace object is no longer CSS-connected.
             // > The connection is not restorable by any means.
             matching_font_face_object.disconnect_from_css();
+
+            // The load of a removed `@font-face` rule is cancelled, so it will never finish.
+            self.remove_from_loading_fonts(cx, &matching_font_face_object);
+        }
+    }
+
+    /// Adds the `FontFace` of a newly added `@font-face` rule to this set. The font of the rule
+    /// starts loading right away, so the `FontFace` is also added to the [[LoadingFonts]] list.
+    pub(crate) fn add_css_connected_font_face(&self, cx: &mut JSContext, font_face: &FontFace) {
+        self.set_entries
+            .safe_borrow_mut(cx.no_gc())
+            .push(Dom::from_ref(font_face));
+        self.handle_font_face_status_changed(cx, font_face);
+    }
+
+    /// Updates the `FontFace`s connected `@font-face` rules whose fonts finished loading.
+    pub(crate) fn handle_finished_web_font_loads(
+        &self,
+        cx: &mut JSContext,
+        finished_loads: Vec<FinishedWebFontLoad>,
+    ) {
+        // Find the matching `FontFace`s first, so that the set entries are not borrowed while
+        // their status changes.
+        let matching_font_faces: Vec<(DomRoot<FontFace>, bool)> = {
+            let entries = self.set_entries.borrow();
+            finished_loads
+                .iter()
+                .filter_map(|finished_load| {
+                    let font_face = entries.iter().find(|entry| {
+                        entry.is_connected_to_font_face_rule(&finished_load.font_face_rule)
+                    })?;
+                    Some((font_face.as_rooted(), finished_load.succeeded))
+                })
+                .collect()
+        };
+
+        for (font_face, succeeded) in matching_font_faces {
+            if font_face.handle_css_font_load_finished(cx, succeeded) {
+                self.handle_font_face_status_changed(cx, &font_face);
+            }
         }
     }
 
@@ -353,17 +403,30 @@ impl FontFaceSet {
     ///
     /// This is used to implement Step 6 of
     /// <https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces>.
-    fn query_fonts(&self, target_family: &FamilyName, sample_text: &str) -> Vec<DomRoot<FontFace>> {
+    fn query_fonts(
+        &self,
+        global: &GlobalScope,
+        target_family: &FamilyName,
+        sample_text: &str,
+    ) -> Vec<DomRoot<FontFace>> {
         let mut matching_fonts = Vec::default();
         for font in self.set_entries.borrow().iter() {
-            let font_face_rule = font.css_font_face_rule();
-            let Some(font_face_rule) = font_face_rule.as_ref() else {
-                // FIXME: Don't ignore font faces that are not css-connected here.
-                continue;
+            // CSS-connected font faces already have a parsed rule. For font faces created
+            // with the FontFace constructor, parse one from their family and descriptors.
+            let css_font_face_rule = font.css_font_face_rule();
+            let parsed_font_face_rule;
+            let descriptors = match css_font_face_rule.as_ref() {
+                Some(font_face_rule) => &font_face_rule.descriptors,
+                None => {
+                    let Ok(font_face_rule) = font.font_face_rule(global) else {
+                        continue;
+                    };
+                    parsed_font_face_rule = font_face_rule;
+                    &parsed_font_face_rule.descriptors
+                },
             };
 
-            if font_face_rule
-                .descriptors
+            if descriptors
                 .font_family
                 .as_ref()
                 .is_none_or(|family| family != target_family)
@@ -371,8 +434,7 @@ impl FontFaceSet {
                 continue;
             }
 
-            if font_face_rule
-                .descriptors
+            if descriptors
                 .unicode_range
                 .as_ref()
                 .is_some_and(|ranges| !any_character_in_any_unicode_range(sample_text, ranges))
@@ -422,7 +484,7 @@ impl FontFaceSet {
                 continue; // Skip generic font faces
             };
 
-            matched_faces.extend_from_slice(&self.query_fonts(target_family, sample_text));
+            matched_faces.extend_from_slice(&self.query_fonts(global, target_family, sample_text));
         }
 
         // Step 9. Return matched font faces and the found faces flag.
@@ -613,6 +675,30 @@ impl FontFaceSetMethods<crate::script::DomTypeHolder> for FontFaceSet {
 
         // Step 2. Return promise. Complete the rest of these steps asynchronously.
         load_promise
+    }
+
+    /// <https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-check>
+    fn Check(&self, font: DOMString, text: DOMString) -> Fallible<bool> {
+        // Step 1. Let font face set be the FontFaceSet object this method was called on.
+
+        // Step 2. Find the matching font faces from font face set using the font and text
+        // arguments passed to the function, and including system fonts, and let font face list
+        // be the returned list of font faces, and found faces be the returned found faces flag.
+        // If a syntax error was returned, throw a SyntaxError exception and terminate these steps.
+        let font = font.to_string();
+        let text = text.to_string();
+        let Ok(font_face_list) = self.find_the_matching_font_faces(&self.global(), &font, &text)
+        else {
+            return Err(Error::Syntax(Some("Failed to parse font query".into())));
+        };
+
+        // Step 3. If font face list is empty, or all fonts in the font face list either have a
+        // status attribute of "loaded" or are system fonts, return true. Otherwise, return false.
+        //
+        // Note: font face list never contains system fonts, because Servo's matching doesn't add them.
+        Ok(font_face_list
+            .iter()
+            .all(|font_face| font_face.Status() == FontFaceLoadStatus::Loaded))
     }
 
     /// <https://html.spec.whatwg.org/multipage/#customstateset>

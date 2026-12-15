@@ -24,7 +24,7 @@ cargo-fuzz = true
 members = ["."]
 
 [dependencies]
-satellite = { path = "../src/servo", default-features = false, features = ["harfrust", "js_jit"] }
+satellite = { path = "../src/servo", default-features = false, features = ["harfrust"] }
 libfuzzer-sys = "0.4.13"
 
 # Line tables give readable stack traces in crash reports without slowing the

@@ -60,9 +60,8 @@ use crate::script_webgpu::identityhub::IdentityHub;
 use crate::script_webgpu::wgsllanguagefeatures::WGSLLanguageFeatures;
 use crate::url::MutableOrigin;
 use crate::webgpu_traits::{
-    BufferAccessError, Mapping, ShaderCompilationInfo, WebGPUAdapterResponse,
-    WebGPUComputePipelineResponse, WebGPUDeviceResponse, WebGPUPoppedErrorScopeResponse,
-    WebGPURenderPipelineResponse,
+    BufferMapError, CompilationInfo, Mapping, WebGPUAdapterResponse, WebGPUComputePipelineResponse,
+    WebGPUDeviceResponse, WebGPUPoppedErrorScopeResponse, WebGPURenderPipelineResponse,
 };
 
 // This trait enforces the equivalence of all local types with the types in DomTypes.
@@ -127,12 +126,12 @@ pub trait Equivalence = DomTypes<
     pub trait WebGPUPromise<D: DomTypes> =
         WebGPUPromiseCallbackTrait<D, GPU<D>, WebGPUAdapterResponse>
         + WebGPUPromiseCallbackTrait<D, GPUAdapter<D>, WebGPUDeviceResponse>
-        + WebGPUPromiseCallbackTrait<D, GPUBuffer<D>, Result<Mapping, BufferAccessError>>
+        + WebGPUPromiseCallbackTrait<D, GPUBuffer<D>, Result<Mapping, BufferMapError>>
         + WebGPUPromiseCallbackTrait<D, GPUDevice<D>, WebGPUPoppedErrorScopeResponse>
         + WebGPUPromiseCallbackTrait<D, GPUDevice<D>, WebGPUComputePipelineResponse>
         + WebGPUPromiseCallbackTrait<D, GPUDevice<D>, WebGPURenderPipelineResponse>
         + WebGPUPromiseCallbackTrait<D, GPUQueue<D>, ()>
-        + WebGPUPromiseCallbackTrait<D, GPUShaderModule<D>, Option<ShaderCompilationInfo>>
+        + WebGPUPromiseCallbackTrait<D, GPUShaderModule<D>, CompilationInfo>
 ;
 }
 

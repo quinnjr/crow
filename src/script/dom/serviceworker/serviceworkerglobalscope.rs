@@ -19,7 +19,9 @@ use satellite_macros::dom_struct;
 use style::thread_state::{self, ThreadState};
 
 use crate::base::generic_channel::{GenericReceiver, GenericSend, GenericSender, RoutedReceiver};
-use crate::base::id::{PipelineId, ServiceWorkerId};
+use crate::base::id::{
+    PipelineId, ScriptEventLoopId, ServiceWorkerId, ServiceWorkerRegistrationId,
+};
 use crate::config::pref;
 use crate::constellation_traits::{
     ScopeThings, ServiceWorkerMsg, WorkerGlobalScopeInit, WorkerScriptLoadOrigin,
@@ -33,6 +35,7 @@ use crate::net_traits::pub_domains::Site;
 use crate::net_traits::request::{
     CredentialsMode, Destination, InsecureRequestsPolicy, ParserMetadata, Referrer, RequestBuilder,
 };
+use crate::script::dom::CookieStore;
 use crate::script::dom::abstractworker::WorkerScriptMsg;
 use crate::script::dom::abstractworkerglobalscope::{
     WorkerEventLoopMethods, run_worker_event_loop,
@@ -43,7 +46,7 @@ use crate::script::dom::bindings::codegen::Bindings::ServiceWorkerGlobalScopeBin
 use crate::script::dom::bindings::codegen::Bindings::WorkerBinding::WorkerType;
 use crate::script::dom::bindings::codegen::UnionTypes::ClientOrServiceWorkerOrMessagePort;
 use crate::script::dom::bindings::inheritance::Castable;
-use crate::script::dom::bindings::root::DomRoot;
+use crate::script::dom::bindings::root::{DomRoot, MutNullableDom};
 use crate::script::dom::bindings::str::DOMString;
 use crate::script::dom::bindings::structuredclone;
 use crate::script::dom::bindings::trace::CustomTraceable;
@@ -58,6 +61,7 @@ use crate::script::dom::eventtarget::EventTarget;
 use crate::script::dom::extendableevent::ExtendableEvent;
 use crate::script::dom::extendablemessageevent::ExtendableMessageEvent;
 use crate::script::dom::globalscope::GlobalScope;
+use crate::script::dom::serviceworker::serviceworkerregistration::ServiceWorkerRegistration;
 #[cfg(feature = "webgpu")]
 use crate::script::dom::webgpu::identityhub::IdentityHub;
 use crate::script::dom::worker::TrustedWorkerAddress;
@@ -187,6 +191,14 @@ pub(crate) struct ServiceWorkerGlobalScope {
 
     #[no_trace]
     worker_id: ServiceWorkerId,
+
+    /// Used to mimic the intent of
+    /// <https://w3c.github.io/ServiceWorker/#dfn-containing-service-worker-registration>
+    #[no_trace]
+    registration_id: ServiceWorkerRegistrationId,
+
+    /// <https://cookiestore.spec.whatwg.org/#globals>
+    cookie_store: MutNullableDom<CookieStore>,
 }
 
 impl WorkerEventLoopMethods for ServiceWorkerGlobalScope {
@@ -235,6 +247,7 @@ impl ServiceWorkerGlobalScope {
     #[allow(clippy::too_many_arguments)]
     fn new_inherited(
         init: WorkerGlobalScopeInit,
+        registration_id: ServiceWorkerRegistrationId,
         worker_url: ServoUrl,
         from_devtools_receiver: Option<RoutedReceiver<WorkerDevtoolsControlMsg>>,
         runtime: Runtime,
@@ -271,12 +284,15 @@ impl ServiceWorkerGlobalScope {
             scope_url,
             control_receiver,
             worker_id,
+            registration_id,
+            cookie_store: Default::default(),
         }
     }
 
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         init: WorkerGlobalScopeInit,
+        registration_id: ServiceWorkerRegistrationId,
         worker_url: ServoUrl,
         from_devtools_receiver: Option<RoutedReceiver<WorkerDevtoolsControlMsg>>,
         runtime: Runtime,
@@ -296,6 +312,7 @@ impl ServiceWorkerGlobalScope {
     ) -> DomRoot<ServiceWorkerGlobalScope> {
         let scope = Box::new(ServiceWorkerGlobalScope::new_inherited(
             init,
+            registration_id,
             worker_url,
             from_devtools_receiver,
             runtime,
@@ -326,6 +343,7 @@ impl ServiceWorkerGlobalScope {
     #[expect(unsafe_code)]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn run_serviceworker_scope(
+        registration_id: ServiceWorkerRegistrationId,
         scope_things: ScopeThings,
         own_sender: Sender<ServiceWorkerScriptMsg>,
         receiver: Receiver<ServiceWorkerScriptMsg>,
@@ -353,7 +371,13 @@ impl ServiceWorkerGlobalScope {
             .name(format!("SW:{}", script_url.debug_compact()))
             .spawn(move || {
                 thread_state::initialize(ThreadState::SCRIPT | ThreadState::IN_WORKER);
-                let runtime = Runtime::new(None);
+                // There is no parent event loop to inherit from:
+                // the service worker manager thread has none installed,
+                // so each service worker gets its own, like shared workers do.
+                ScriptEventLoopId::install(ScriptEventLoopId::new());
+                let script_event_loop_sender =
+                    ScriptEventLoopSender::ServiceWorker(own_sender.clone());
+                let runtime = Runtime::new(Some(script_event_loop_sender.clone()));
                 // SAFETY: We are in a new thread, so this first cx.
                 // It is OK to have it separated of runtime here,
                 // because it will never outlive it (runtime destruction happens at the end of this function
@@ -407,6 +431,7 @@ impl ServiceWorkerGlobalScope {
                 let own_site = Site::from_origin(&script_url.origin());
                 let service_worker_global_scope = ServiceWorkerGlobalScope::new(
                     init,
+                    registration_id,
                     script_url.clone(),
                     devtools_mpsc_port,
                     runtime,
@@ -517,7 +542,7 @@ impl ServiceWorkerGlobalScope {
                         }
                     },
                     reporter_name,
-                    service_worker_global_scope.event_loop_sender(),
+                    script_event_loop_sender,
                     CommonScriptMsg::CollectReports,
                 );
 
@@ -611,6 +636,10 @@ impl ServiceWorkerGlobalScope {
         let event = (*event).upcast::<Event>();
         event.dispatch(cx, self.upcast(), false);
     }
+
+    pub(crate) fn scope_url(&self) -> ServoUrl {
+        self.scope_url.clone()
+    }
 }
 
 #[expect(unsafe_code)]
@@ -634,6 +663,33 @@ impl ServiceWorkerGlobalScopeMethods<crate::script::DomTypeHolder> for ServiceWo
 
     // https://w3c.github.io/ServiceWorker/#dom-serviceworkerglobalscope-onmessageerror
     event_handler!(messageerror, GetOnmessageerror, SetOnmessageerror);
+
+    /// <https://w3c.github.io/ServiceWorker/#dom-serviceworkerglobalscope-registration>
+    fn Registration(&self, cx: &mut JSContext) -> DomRoot<ServiceWorkerRegistration> {
+        // > The registration getter steps are to return the result of
+        // > getting the service worker registration object representing
+        // > this’s service worker’s containing service worker registration
+        // > in this’s relevant settings object.
+        let scope_url = self.scope_url();
+        self.upcast::<GlobalScope>().get_serviceworker_registration(
+            cx,
+            &scope_url, // Pass in dummy value as `script_url` which is actually unused
+            &scope_url,
+            self.registration_id,
+            None,
+            None,
+            None,
+        )
+    }
+
+    /// <https://cookiestore.spec.whatwg.org/#ServiceWorkerGlobalScope>
+    fn CookieStore(&self, cx: &mut JSContext) -> DomRoot<CookieStore> {
+        self.cookie_store
+            .or_init(|| CookieStore::new(cx, self.upcast::<GlobalScope>()))
+    }
+
+    // https://cookiestore.spec.whatwg.org/#dom-serviceworkerglobalscope-oncookiechange
+    event_handler!(cookiechange, GetOncookiechange, SetOncookiechange);
 }
 
 impl HasOrigin for ServiceWorkerGlobalScope {

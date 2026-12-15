@@ -16,12 +16,11 @@ use crate::script_webgpu::JSTraceable;
 use crate::script_webgpu::dom::bindings::root::{Dom, DomRoot};
 use crate::script_webgpu::gpucompilationmessage::GPUCompilationMessage;
 use crate::script_webgpu::traits::Equivalence;
-use crate::webgpu_traits::ShaderCompilationInfo;
+use crate::webgpu_traits::CompilationInfo;
 
 #[dom_struct]
 pub struct GPUCompilationInfo<D: DomTypes> {
     reflector_: Reflector,
-    // currently we only get one message from wgpu
     msg: Vec<Dom<GPUCompilationMessage<D>>>,
 }
 
@@ -50,11 +49,13 @@ impl<D: Equivalence> GPUCompilationInfo<D> {
     pub fn from(
         cx: &mut JSContext,
         global: &D::GlobalScope,
-        error: Option<ShaderCompilationInfo>,
+        error: CompilationInfo,
     ) -> DomRoot<Self> {
         let msg = error
-            .map(|error| vec![GPUCompilationMessage::from(cx, global, error)])
-            .unwrap_or_default();
+            .messages
+            .into_iter()
+            .map(|error| GPUCompilationMessage::from(cx, global, error))
+            .collect();
         Self::new(cx, global, msg)
     }
 }

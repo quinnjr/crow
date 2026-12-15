@@ -27,8 +27,10 @@ use crate::script_bindings::reflector::reflect_dom_object_with_proto;
 #[dom_struct]
 pub(crate) struct CookieChangeEvent {
     event: Event,
+    /// <https://cookiestore.spec.whatwg.org/#dom-cookiechangeevent-changed>
     #[ignore_malloc_size_of = "mozjs"]
     changed: Heap<JSVal>,
+    /// <https://cookiestore.spec.whatwg.org/#dom-cookiechangeevent-deleted>
     #[ignore_malloc_size_of = "mozjs"]
     deleted: Heap<JSVal>,
 }

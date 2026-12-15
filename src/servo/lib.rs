@@ -424,6 +424,22 @@ pub mod pixels;
 pub mod media_webrtc;
 
 #[doc(hidden)]
+#[path = "../webrtc/lib.rs"]
+pub mod webrtc;
+
+#[doc(hidden)]
+#[path = "../shared/speech/lib.rs"]
+pub mod speech_traits;
+
+#[doc(hidden)]
+#[path = "../vedro/vedro/lib.rs"]
+pub mod vedro;
+
+#[doc(hidden)]
+#[path = "../vedro/types/lib.rs"]
+pub mod vedro_types;
+
+#[doc(hidden)]
 #[path = "../media/player/lib.rs"]
 pub mod media_player;
 

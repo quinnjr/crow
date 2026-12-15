@@ -10,7 +10,7 @@ use satellite::base::generic_channel::GenericSend;
 use satellite::base::id::TEST_WEBVIEW_ID;
 use satellite::profile::mem as profile_mem;
 use satellite::storage::kv::OpenKeyring;
-use satellite::storage::new_storage_threads_with_keyring;
+use satellite::storage::{DataDirectory, new_storage_threads_with_keyring};
 use satellite::storage_traits::StorageThreads;
 use satellite::storage_traits::webstorage_thread::{WebStorageThreadMsg, WebStorageType};
 use satellite::url::{ImmutableOrigin, ServoUrl};
@@ -18,32 +18,57 @@ use tempfile::TempDir;
 
 use crate::kv::keyring;
 
+/// Start the storage threads with `storage_directory`, and return those for
+/// private browsing and the others.
+pub(crate) fn storage_threads(
+    storage_directory: &DataDirectory,
+    open_keyring: OpenKeyring,
+) -> (StorageThreads, StorageThreads) {
+    new_storage_threads_with_keyring(
+        profile_mem::Profiler::create(),
+        storage_directory,
+        &DataDirectory::temporary_with_fallback(None),
+        open_keyring,
+    )
+}
+
+/// Storage threads with a persistent directory, so that local storage is kept
+/// in the encrypted store.
 pub(crate) struct WebStorageTest {
     tmp_dir: Option<TempDir>,
     threads: StorageThreads,
+    private: bool,
 }
 
 impl WebStorageTest {
-    pub(crate) fn new() -> Self {
-        let tmp_dir = tempfile::tempdir().unwrap();
-        let config_dir = tmp_dir.path().to_path_buf();
-        let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads =
-            new_storage_threads_with_keyring(mem_profiler_chan, Some(config_dir), false, keyring);
-
+    fn start(tmp_dir: TempDir, private: bool, open_keyring: OpenKeyring) -> Self {
+        let directory = DataDirectory::from_path(tmp_dir.path().to_path_buf());
+        let (private_threads, public_threads) = storage_threads(&directory, open_keyring);
         Self {
             tmp_dir: Some(tmp_dir),
-            threads: threads.1,
+            threads: if private {
+                private_threads
+            } else {
+                public_threads
+            },
+            private,
         }
     }
 
-    pub(crate) fn new_in_memory() -> Self {
-        let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads = new_storage_threads_with_keyring(mem_profiler_chan, None, false, keyring);
+    pub(crate) fn new() -> Self {
+        Self::start(tempfile::tempdir().unwrap(), false, keyring)
+    }
 
+    fn new_private() -> Self {
+        Self::start(tempfile::tempdir().unwrap(), true, keyring)
+    }
+
+    /// Use `threads`, whose directory is kept elsewhere.
+    pub(crate) fn with_threads(threads: StorageThreads) -> Self {
         Self {
             tmp_dir: None,
-            threads: threads.1,
+            threads,
+            private: false,
         }
     }
 
@@ -52,18 +77,11 @@ impl WebStorageTest {
     }
 
     pub(crate) fn restart_with_keyring(mut self, open_keyring: OpenKeyring) -> Self {
-        let tmp_dir = self.tmp_dir.take();
+        let tmp_dir = self.tmp_dir.take().unwrap();
+        let private = self.private;
         // Stop the threads first, so that the new ones can open the store.
         drop(self);
-        let config_dir = tmp_dir.as_ref().map(|d| d.path().to_path_buf());
-        let mem_profiler_chan = profile_mem::Profiler::create();
-        let threads =
-            new_storage_threads_with_keyring(mem_profiler_chan, config_dir, false, open_keyring);
-
-        Self {
-            tmp_dir,
-            threads: threads.1,
-        }
+        Self::start(tmp_dir, private, open_keyring)
     }
 
     pub(crate) fn threads(&self) -> StorageThreads {
@@ -223,8 +241,8 @@ fn set_and_get_item() {
 }
 
 #[test]
-fn set_and_get_item_in_memory() {
-    let test = WebStorageTest::new_in_memory();
+fn set_and_get_item_in_private() {
+    let test = WebStorageTest::new_private();
     let url = ServoUrl::parse("https://example.com").unwrap();
 
     // Set a value.
@@ -398,8 +416,8 @@ fn clear_data_for_sites_local() {
 }
 
 #[test]
-fn clear_data_for_sites_local_in_memory() {
-    let test = WebStorageTest::new_in_memory();
+fn clear_data_for_sites_local_private() {
+    let test = WebStorageTest::new_private();
     test_clear_data_for_sites(test, WebStorageType::Local);
 }
 
@@ -459,34 +477,18 @@ fn changes_survive_restart() {
 #[test]
 fn private_threads_leave_nothing_on_disk() {
     let dir = tempfile::tempdir().unwrap();
-    let (private, _public) = new_storage_threads_with_keyring(
-        profile_mem::Profiler::create(),
-        Some(dir.path().to_path_buf()),
-        false,
-        keyring,
-    );
-    let test = WebStorageTest {
-        tmp_dir: None,
-        threads: private,
-    };
+    let directory = DataDirectory::from_path(dir.path().to_path_buf());
+    let (private, public) = storage_threads(&directory, keyring);
+    let test = WebStorageTest::with_threads(private);
     let origin = ServoUrl::parse("https://example.com").unwrap().origin();
     test.set_item(WebStorageType::Local, &origin, "foo", "bar")
         .unwrap();
     assert_eq!(test.length(WebStorageType::Local, &origin), 1);
     drop(test);
-    drop(_public);
+    drop(WebStorageTest::with_threads(public));
 
     // Nothing reached the profile's store.
-    let (_, public) = new_storage_threads_with_keyring(
-        profile_mem::Profiler::create(),
-        Some(dir.path().to_path_buf()),
-        false,
-        keyring,
-    );
-    let test = WebStorageTest {
-        tmp_dir: None,
-        threads: public,
-    };
+    let test = WebStorageTest::with_threads(storage_threads(&directory, keyring).1);
     assert!(
         test.threads()
             .webstorage_origins(WebStorageType::Local)
@@ -517,23 +519,16 @@ fn reading_does_not_record_the_origin() {
 
 #[test]
 fn temporary_storage_leaves_nothing_on_disk() {
-    let dir = tempfile::tempdir().unwrap();
-    let (_private, public) = new_storage_threads_with_keyring(
-        profile_mem::Profiler::create(),
-        Some(dir.path().to_path_buf()),
-        true,
-        keyring,
-    );
-    let test = WebStorageTest {
-        tmp_dir: None,
-        threads: public,
-    };
+    let directory = DataDirectory::temporary_with_fallback(None);
+    let test = WebStorageTest::with_threads(storage_threads(&directory, keyring).1);
     let origin = ServoUrl::parse("https://example.com").unwrap().origin();
     test.set_item(WebStorageType::Local, &origin, "foo", "bar")
         .unwrap();
     assert_eq!(test.length(WebStorageType::Local, &origin), 1);
     drop(test);
-    assert!(!dir.path().join("kv").exists());
+    // No store, so no key in the keyring either, which would outlive the
+    // directory.
+    assert!(!directory.path().join("kv").exists());
 }
 
 fn no_keyring() -> Option<Arc<CredentialStore>> {
@@ -655,36 +650,6 @@ fn clearing_sites_ignores_damaged_old_origins() {
     assert!(origins.contains("not a url"));
     // The thread is still working.
     let origin = ServoUrl::parse("https://other.example").unwrap().origin();
-    assert_eq!(test.length(WebStorageType::Local, &origin), 0);
-}
-
-#[test]
-fn clearing_sites_in_a_temporary_session_clears_the_profile() {
-    let test = WebStorageTest::new();
-    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
-    let origin = ServoUrl::parse("https://cleared.example").unwrap().origin();
-    test.set_item(WebStorageType::Local, &origin, "foo", "bar")
-        .unwrap();
-    let mut test = test.restart();
-    let tmp_dir = test.tmp_dir.take();
-
-    let (_private, public) = new_storage_threads_with_keyring(
-        profile_mem::Profiler::create(),
-        Some(config_dir),
-        true,
-        keyring,
-    );
-    let temporary = WebStorageTest {
-        tmp_dir: None,
-        threads: public,
-    };
-    temporary
-        .threads()
-        .clear_webstorage_for_sites(WebStorageType::Local, &["cleared.example"]);
-    drop(temporary);
-
-    test.tmp_dir = tmp_dir;
-    let test = test.restart();
     assert_eq!(test.length(WebStorageType::Local, &origin), 0);
 }
 

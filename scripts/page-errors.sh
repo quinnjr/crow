@@ -20,12 +20,11 @@ report the errors the page raises: syntax errors, calls to APIs that don't
 exist, other uncaught exceptions, unhandled promise rejections, and
 console.error and console.warn messages. See docs/goals/gmail.md.
 
-The page runs on Spacey unless --engine says otherwise. Large sites are slow
-in a dev build; -r builds an optimized one.
+The page runs on Spacey. Until Spacey hosts the DOM, starting the engine
+panics, so no page loads yet (milestone 2 of docs/goals/gmail.md). Large
+sites are slow in a dev build; -r builds an optimized one.
 
 Options:
-      --engine ENGINE      The JavaScript engine: spacey (the default) or
-                           spidermonkey
       --cookies FILE       Load cookies from FILE, in the Netscape cookies.txt
                            format, to load a page signed in. Keep FILE out of
                            the repository
@@ -53,12 +52,12 @@ harness_args=()
 set -- ${SATELLITE_CARGO_ARGS[@]+"${SATELLITE_CARGO_ARGS[@]}"}
 while (($# > 0)); do
     case "$1" in
-        --engine | --cookies | --user-agent | --wait | --timeout | --screenshot)
+        --cookies | --user-agent | --wait | --timeout | --screenshot)
             (($# >= 2)) || satellite_die "$1 needs a value"
             harness_args+=("$1" "$2")
             shift
             ;;
-        --engine=* | --cookies=* | --user-agent=* | --wait=* | --timeout=* | --screenshot=* | \
+        --cookies=* | --user-agent=* | --wait=* | --timeout=* | --screenshot=* | \
             --json | --all-messages)
             harness_args+=("$1")
             ;;

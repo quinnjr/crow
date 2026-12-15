@@ -26,6 +26,7 @@ use crate::script::dom::globalscope::GlobalScope;
 use crate::script::dom::navigationpreloadmanager::NavigationPreloadManager;
 use crate::script::dom::promise::Promise;
 use crate::script::dom::serviceworker::ServiceWorker;
+use crate::script::dom::serviceworkercontainer::blocks_third_party_service_workers;
 use crate::script::dom::window::Window;
 use crate::script::dom::workerglobalscope::prepare_workerscope_init;
 use crate::script_bindings::cell::DomRefCell;
@@ -146,14 +147,14 @@ impl ServiceWorkerRegistration {
         };
 
         #[cfg(feature = "webgl")]
-        let webgl_chan = global
-            .downcast::<Window>()
-            .and_then(|window| window.webgl_chan());
+        let webgl_chan = global.webgl_chan();
         let worker_id = WorkerId(Uuid::new_v4());
         #[cfg(feature = "devtools")]
         let devtools_chan = global.devtools_chan().cloned();
         let init = prepare_workerscope_init(
             global,
+            global.is_secure_context(),
+            global.origin().immutable().clone(),
             #[cfg(feature = "devtools")]
             None,
             Some(worker_id),
@@ -220,12 +221,23 @@ impl ServiceWorkerRegistrationMethods<crate::script::DomTypeHolder> for ServiceW
         // Step 2: Let promise be a new promise.
         let promise = Promise::new(cx, &self.global());
 
+        // Satellite: A document that may not use service workers can't unregister one.
+        let global = self.global();
+        if blocks_third_party_service_workers(&global) {
+            promise.reject_error(
+                cx,
+                Error::Security(Some(
+                    "Cannot unregister a ServiceWorker from a third-party context".into(),
+                )),
+            );
+            return promise;
+        }
+
         let Some(worker) = self.get_newest_worker() else {
             promise.resolve_native(cx, &true);
             return promise;
         };
 
-        let global = self.global();
         let Some(window) = global.downcast::<Window>() else {
             // Worker navigator does not have a service woker container yet.
             promise.resolve_native(cx, &false);

@@ -33,6 +33,7 @@ use crate::script::dom::html::links::relations::LinkRelations;
 use crate::script::dom::node::Node;
 use crate::script::dom::node::virtualmethods::VirtualMethods;
 use crate::script_bindings::cell::DomRefCell;
+use crate::url::ServoUrl;
 
 #[dom_struct]
 pub(crate) struct HTMLAnchorElement {
@@ -83,6 +84,10 @@ impl HyperlinkElement for HTMLAnchorElement {
 
     fn relations(&self) -> LinkRelations {
         self.relations.get()
+    }
+
+    fn full_href_url_for_user_interface(&self) -> Option<ServoUrl> {
+        self.upcast::<Element>().full_href_url_for_user_interface()
     }
 }
 

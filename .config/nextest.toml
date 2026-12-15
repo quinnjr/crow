@@ -9,33 +9,6 @@ fail-fast = false
 [profile.ci.junit]
 path = "junit.xml"
 
-# The default is to use the amount of cores on the host,
-# which is not a good fit for mobile ohos devices.
-# `test-threads` can't be overridden per platform, so a test group limits concurrency instead.
-[test-groups]
-ohos-device = { max-threads = 4 }
-
-[[profile.default.overrides]]
-platform = 'cfg(target_env = "ohos")'
-test-group = 'ohos-device'
-# Exclude tests which fail due to relying on files being present at a specific path.
-# This should be shrunk over-time, by fixing the tests, e.g. by prefering include_bytes.
-default-filter = '''
-not (
-    (package(satellite) & (
-        binary(=fonts_font_context) |
-        binary(=fonts_font_template) |
-        binary(=net_traits_mime_classifier)
-    )) |
-    (package(satellite) & binary(=net_main) & (
-        test(=fetch::test_file) |
-        test(=file_loader::load_htm) |
-        test(=filemanager_thread::test_filemanager)
-    )) |
-    (package(satellite) & binary(=url_main) & test(=test_file_urls_are_potentially_trustworthy))
-)
-'''
-
 # SPIKE: a real LLM generation on the CPU takes longer than the default timeout.
 [[profile.default.overrides]]
 filter = 'package(satellite) & binary(=llm_process)'
