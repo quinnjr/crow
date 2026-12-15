@@ -1,0 +1,35 @@
+# Copyright (c) 2026 Joseph Quinn
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[package]
+name = "satellite-js"
+version = "0.1.0"
+# The bindings are written for edition 2021.
+edition = "2021"
+license = "MPL-2.0"
+publish = false
+description = "The JavaScript engine interface of Satellite's DOM"
+
+[lib]
+name = "js"
+path = "lib.rs"
+doctest = false
+test = false
+
+[features]
+crown = []
+
+[dependencies]
+encoding_rs = { workspace = true }
+libc = { workspace = true }
+log = { workspace = true }
+num-traits = { workspace = true }
+spacey-satellite = { path = "../../third_party/spacey/crates/spacey-satellite" }
+
+# The workspace lints do not fit code that mirrors a C++ API.
+[lints.rust]
+# crown passes `--cfg crown` when it compiles the crate.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(crown)'] }

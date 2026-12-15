@@ -162,11 +162,8 @@ skip = [
     # Duplicated by bindgen
     "shlex",
 
-    # duplicated by mozjs which brings in new versions
+    # Duplicated by proc macros that have not moved to the newest version yet
     "syn",
-    "toml",
-    "toml_datetime",
-    "winnow",
 
     # Duplicated by serde_with crate (proc macro helpers, so no binary size increase)
     "darling",
