@@ -270,8 +270,10 @@ fn load_or_create_key(
 /// profile is deleted. Call it before removing the profile's directory: the
 /// key of its local storage is found from a file in it.
 pub fn delete_key(store: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
-    delete_key_for(&COOKIE_JAR, store, &keyring_account(config_dir))?;
-    crate::storage::kv::delete_key(store, config_dir)
+    // Delete what can be, even after a failure.
+    let cookie_jar = delete_key_for(&COOKIE_JAR, store, &keyring_account(config_dir));
+    let kv_store = crate::storage::kv::delete_key(store, config_dir);
+    cookie_jar.and(kv_store)
 }
 
 /// Remove the key for `purpose` under `account` from the credential store.

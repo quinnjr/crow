@@ -30,6 +30,10 @@ use zeroize::Zeroizing;
 const COMMIT_DELAY: Duration = Duration::from_secs(1);
 /// How long to wait after a failed commit, such as on a full disk.
 const RETRY_DELAY: Duration = Duration::from_secs(30);
+/// How often to try to commit what is left when the store is closed.
+const CLOSE_ATTEMPTS: u32 = 3;
+/// How long to wait between those tries.
+const CLOSE_RETRY_DELAY: Duration = Duration::from_millis(200);
 /// The pages redb may keep in memory. Callers keep what they read, so a large
 /// cache (redb's default is 1 GiB) would only hold it twice.
 const CACHE_SIZE: usize = 4 * 1024 * 1024;
@@ -119,7 +123,7 @@ pub struct EncryptedStore {
     writer: Option<JoinHandle<()>>,
     /// Keeps other processes out of the store until this is dropped, after the
     /// writer is done.
-    _lock: std::fs::File,
+    _lock: super::StoreLock,
 }
 
 impl EncryptedStore {
@@ -138,7 +142,7 @@ impl EncryptedStore {
         database: Database,
         path: PathBuf,
         data_key: &[u8; DATA_KEY_LEN],
-        lock: std::fs::File,
+        lock: super::StoreLock,
     ) -> std::io::Result<Self> {
         let shared = Arc::new(Shared {
             database,
@@ -267,6 +271,7 @@ pub fn should_compact(file_len: u64, live: u64) -> bool {
 impl Shared {
     fn run_writer(&self) {
         let mut delay = COMMIT_DELAY;
+        let mut close_attempts = 0;
         loop {
             {
                 let mut state = self.state.lock();
@@ -291,8 +296,26 @@ impl Shared {
                 },
             };
             let state = self.state.lock();
-            if state.closing && (failed || state.pending.is_empty()) {
+            if state.closing && state.pending.is_empty() {
                 return;
+            }
+            if state.closing && failed {
+                close_attempts += 1;
+                if close_attempts >= CLOSE_ATTEMPTS {
+                    let entries: usize = state
+                        .pending
+                        .values()
+                        .map(|changes| changes.entries.len() + usize::from(changes.clear))
+                        .sum();
+                    error!(
+                        "Lost {entries} changes to storage in {} namespaces, which could not be saved",
+                        state.pending.len()
+                    );
+                    return;
+                }
+                drop(state);
+                thread::sleep(CLOSE_RETRY_DELAY);
+                continue;
             }
             // Don't wait for a change that is already pending.
             if !state.pending.is_empty() {

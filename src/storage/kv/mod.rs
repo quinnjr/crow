@@ -28,7 +28,9 @@
 //!
 //! The file still shows how many entries there are, their approximate sizes, and
 //! which belong to the same origin. Someone who can write to the profile can
-//! put back an older copy of the whole store. They can also replace
+//! put back an older copy of the whole store, and also of single entries, or
+//! remove entries: each entry is bound to its namespace and key, but not to the
+//! rest of the store. They can also replace
 //! `public.key` with a key of their own while another process has the store
 //! open, and so read which sites are cleared until the store is next opened,
 //! when `public.key` is written again from the credential store.
@@ -59,11 +61,21 @@ const KEY_FILE: &str = "key.pq";
 const KEY_ID_FILE: &str = "key.id";
 /// The id the store's key is moving to, while `key.pq` is sealed again.
 const NEXT_KEY_ID_FILE: &str = "key.id.next";
+/// The id the store's key had before [`claim_key`] gave it a new one, so that
+/// requests to clear sites sealed to the old key can still be read.
+const PREVIOUS_KEY_ID_FILE: &str = "key.id.previous";
 /// The profile that the store's key belongs to, to tell a copy of a profile,
 /// which needs a key of its own, from a profile that was moved.
 const OWNER_FILE: &str = "key.owner";
 /// Held while a process has the store open.
 const LOCK_FILE: &str = "lock";
+/// Made while a process has the store open, where the file system has no locks.
+const LOCK_DIRECTORY: &str = "lock.d";
+/// The file in [`LOCK_DIRECTORY`] that names the process that made it.
+const LOCK_OWNER_FILE: &str = "owner";
+/// How long a lock directory may be without its owner before it counts as
+/// left behind by a process that stopped while making it.
+const LOCK_OWNER_GRACE: std::time::Duration = std::time::Duration::from_secs(60);
 const STORE_FILE: &str = "store.redb";
 
 /// The public key that sealed requests to clear data use.
@@ -151,16 +163,7 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
     create_private_dir(&directory)?;
     // Only one process goes on to use the key. redb locks its file too, but
     // where the file system has no locks it goes on without one.
-    let lock = fs::File::options()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(directory.join(LOCK_FILE))?;
-    match lock.try_lock() {
-        Ok(()) => {},
-        Err(fs::TryLockError::WouldBlock) => return Err(redb::Error::DatabaseAlreadyOpen.into()),
-        Err(fs::TryLockError::Error(error)) => return Err(error.into()),
-    }
+    let lock = lock_store(&directory)?;
     let store_path = directory.join(STORE_FILE);
     let database = EncryptedStore::open_database(&store_path)?;
 
@@ -191,6 +194,140 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
         write_private(&public_key_path, &public_key)?;
     }
     Ok(EncryptedStore::new(database, store_path, key, lock)?)
+}
+
+/// Keeps other processes from opening the store while it is held.
+pub struct StoreLock {
+    /// The locked file, where the file system has locks.
+    _file: Option<fs::File>,
+    /// The lock directory, where the file system has no locks.
+    directory: Option<PathBuf>,
+}
+
+impl Drop for StoreLock {
+    fn drop(&mut self) {
+        if let Some(directory) = &self.directory &&
+            let Err(error) = fs::remove_dir_all(directory)
+        {
+            warn!("Could not unlock the store: {error}");
+        }
+    }
+}
+
+fn store_held() -> KvError {
+    redb::Error::DatabaseAlreadyOpen.into()
+}
+
+/// Lock the store in `directory`, with a file lock where the file system has
+/// them and [`lock_with_directory`] where it does not.
+fn lock_store(directory: &Path) -> Result<StoreLock, KvError> {
+    let file = fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(directory.join(LOCK_FILE))?;
+    match file.try_lock() {
+        Ok(()) => Ok(StoreLock {
+            _file: Some(file),
+            directory: None,
+        }),
+        Err(fs::TryLockError::WouldBlock) => Err(store_held()),
+        Err(fs::TryLockError::Error(error)) => {
+            warn!(
+                "The file system has no locks ({error}), so the store is locked with a directory"
+            );
+            lock_with_directory(directory)
+        },
+    }
+}
+
+/// Lock the store in `directory` by making a directory in it, which works where
+/// the file system has no locks. The directory names the process that made it,
+/// so that one left behind by a process on this computer that stopped can be
+/// taken over.
+#[doc(hidden)]
+pub fn lock_with_directory(directory: &Path) -> Result<StoreLock, KvError> {
+    let path = directory.join(LOCK_DIRECTORY);
+    let owner = format!("{} {}", host_name(), std::process::id());
+    for _ in 0..2 {
+        match fs::create_dir(&path) {
+            Ok(()) => {
+                let lock = StoreLock {
+                    _file: None,
+                    directory: Some(path.clone()),
+                };
+                write_private(&path.join(LOCK_OWNER_FILE), owner.as_bytes())?;
+                return Ok(lock);
+            },
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                if !lock_was_left_behind(&path) {
+                    return Err(store_held());
+                }
+                warn!("Taking over a lock on the store left behind by a process that stopped");
+                fs::remove_dir_all(&path)?;
+            },
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Err(store_held())
+}
+
+/// Whether the lock directory at `path` was made by a process on this computer
+/// that is no longer running.
+fn lock_was_left_behind(path: &Path) -> bool {
+    let Ok(owner) = fs::read_to_string(path.join(LOCK_OWNER_FILE)) else {
+        // Made by a process that stopped before it could name itself, or one
+        // that is naming itself now.
+        return fs::metadata(path)
+            .and_then(|metadata| metadata.modified())
+            .ok()
+            .and_then(|modified| modified.elapsed().ok())
+            .is_some_and(|age| age > LOCK_OWNER_GRACE);
+    };
+    let Some((host, pid)) = owner.rsplit_once(' ') else {
+        return true;
+    };
+    let Ok(pid) = pid.trim().parse::<u32>() else {
+        return true;
+    };
+    // A process on another computer can't be checked.
+    host == host_name() && !process_is_running(pid)
+}
+
+fn host_name() -> String {
+    #[cfg(unix)]
+    {
+        let mut name = [0u8; 256];
+        // SAFETY: the buffer is valid for its length.
+        if unsafe { libc::gethostname(name.as_mut_ptr().cast(), name.len()) } == 0 {
+            let end = name
+                .iter()
+                .position(|&byte| byte == 0)
+                .unwrap_or(name.len());
+            return String::from_utf8_lossy(&name[..end]).into_owned();
+        }
+    }
+    std::env::var("COMPUTERNAME").unwrap_or_default()
+}
+
+fn process_is_running(pid: u32) -> bool {
+    #[cfg(unix)]
+    {
+        let Ok(pid) = libc::pid_t::try_from(pid) else {
+            return false;
+        };
+        // SAFETY: signal 0 only checks whether the process exists.
+        if unsafe { libc::kill(pid, 0) } == 0 {
+            return true;
+        }
+        io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+    }
+    #[cfg(not(unix))]
+    {
+        // It can't be told, so the lock is taken to be held.
+        let _ = pid;
+        true
+    }
 }
 
 /// Open the sealed data key with the key its id names, or with the one it was
@@ -278,6 +415,10 @@ fn claim_key(
         // key can still be opened (see `open_data_key`).
         let next = uuid::Uuid::new_v4().to_string();
         write_private(&directory.join(NEXT_KEY_ID_FILE), next.as_bytes())?;
+        write_private(
+            &directory.join(PREVIOUS_KEY_ID_FILE),
+            key_account(&directory)?.as_bytes(),
+        )?;
         let sealed = seal_for(&KV_STORE, keyring, &next, key)?;
         let opened = open_for(&KV_STORE, keyring, &next, &sealed)?;
         if opened[..] != key[..] {
@@ -441,7 +582,17 @@ pub fn read_pending_clears(
         };
         let sites = fs::read(&path)
             .map_err(JarCryptoError::from)
-            .and_then(|sealed| open_for(&KV_STORE, keyring, account, &sealed))
+            .and_then(|sealed| {
+                open_for(&KV_STORE, keyring, account, &sealed).or_else(|error| {
+                    // It may have been sealed before the key was last changed.
+                    match read_key_id(&directory.join(PREVIOUS_KEY_ID_FILE)) {
+                        Ok(previous) if !error.is_transient() => {
+                            open_for(&KV_STORE, keyring, &previous, &sealed)
+                        },
+                        _ => Err(error),
+                    }
+                })
+            })
             .and_then(|request| Ok(serde_json::from_slice(&request)?));
         match sites {
             Ok(sites) => found.requests.push(PendingClear { path, sites }),
