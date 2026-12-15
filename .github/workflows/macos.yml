@@ -55,9 +55,6 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
-      - name: Fetch submodules
-        shell: bash
-        run: git submodule update --init --recursive --depth 1
 
       - name: Run sccache-cache
         uses: mozilla-actions/sccache-action@v0.0.10
@@ -126,9 +123,6 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
-      - name: Fetch submodules
-        shell: bash
-        run: git submodule update --init --recursive --depth 1
       - name: Determine MSRV
         id: msrv
         uses: ./.github/actions/parse_msrv
@@ -146,9 +140,6 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
-      - name: Fetch submodules
-        shell: bash
-        run: git submodule update --init --recursive --depth 1
       - name: Install cargo-c # required by satellite-capi-tests's build.rs
         uses: taiki-e/install-action@v2
         with:

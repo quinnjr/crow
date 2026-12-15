@@ -80,9 +80,6 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: servo/ci-runners/actions/checkout@b42c96524cdd72126255602c69c4ad649c750ebf
-      - name: Fetch submodules
-        shell: bash
-        run: git submodule update --init --recursive --depth 1
       # The media backends are modules of the satellite crate, so the examples build
       # the whole engine, which needs LLVM (llvm-objdump)
       # and more disk than the runner has free.

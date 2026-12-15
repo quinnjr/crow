@@ -220,7 +220,7 @@ dry "$S/fmt.sh"
 expect_contains "fmt: formats Rust with the unstable options" "$OUT" "cargo fmt -- $RUSTFMT_ARGS"
 expect_contains "fmt: formats TOML" "$OUT" "taplo fmt"
 expect_not_contains "fmt: writes changes" "$OUT" "--check"
-# `--all` would also format path dependencies, such as the Spacey submodule.
+# `--all` would also format path dependencies, such as Satellite's other packages.
 expect_not_contains "fmt: only formats workspace members" "$OUT" "--all"
 expect_contains "fmt: formats the engine crates' TOML" "$OUT" 'src/\*/\*.toml'
 expect_not_contains "fmt: no globs for the old components/ directory" "$OUT" "components/"
