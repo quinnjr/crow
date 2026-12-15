@@ -257,7 +257,7 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   `localstorage.json` from the config directory to remove them. Clearing a
   site's data also removes it from those files, unless `localstorage.json` is
   damaged, and when the store can't be opened, from the store once it next can.
-- Storage in private browsing is never written to the profile, and with
+- `localStorage` in private browsing is never written to the profile, and with
   `temporary_storage` set, `localStorage` is no longer kept in it, though
   clearing a site's data still removes what it has stored there.
 - Reading `localStorage` no longer lists the origin among those with local

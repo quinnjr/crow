@@ -330,13 +330,13 @@ fn queued_clear_without_a_store_is_nothing() {
 #[test]
 fn queued_clear_hides_the_sites() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
-    drop(open(&keyring, dir.path()));
+    let store = open(&keyring, dir.path());
     assert!(
         kv::queue_clear(dir.path(), &["secret-site.example".to_owned()])
             .unwrap()
             .is_some()
     );
-    let pending = kv::pending_clears(Some(&keyring), dir.path());
+    let pending = kv::pending_clears(&store, dir.path());
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].sites, ["secret-site.example"]);
     for entry in fs::read_dir(dir.path().join("kv/pending")).unwrap() {
@@ -344,13 +344,13 @@ fn queued_clear_hides_the_sites() {
         assert!(!contains(&bytes, "secret-site"));
     }
     pending.into_iter().for_each(kv::PendingClear::done);
-    assert!(kv::pending_clears(Some(&keyring), dir.path()).is_empty());
+    assert!(kv::pending_clears(&store, dir.path()).is_empty());
 }
 
 #[test]
-fn queued_clear_is_kept_while_the_keyring_is_locked() {
+fn queued_clear_is_read_while_the_keyring_is_locked() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
-    drop(open(&keyring, dir.path()));
+    let store = open(&keyring, dir.path());
     assert!(
         kv::queue_clear(dir.path(), &["example.com".to_owned()])
             .unwrap()
@@ -362,9 +362,7 @@ fn queued_clear_is_kept_while_the_keyring_is_locked() {
     let entry = Entry::new_in_store(&keyring, SERVICE, &account(dir.path())).unwrap();
     let credential: &mock::Cred = entry.as_any().downcast_ref().unwrap();
     credential.set_error(Error::NoStorageAccess("locked".into()));
-    assert!(kv::pending_clears(Some(&keyring), dir.path()).is_empty());
-
-    let pending = kv::pending_clears(Some(&keyring), dir.path());
+    let pending = kv::pending_clears(&store, dir.path());
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].sites, ["example.com"]);
     assert!(dir.path().join("kv/pending/.tmpAbCdEf").exists());
@@ -508,9 +506,29 @@ fn queued_clear_survives_the_copy_getting_its_own_key() {
 
     let copy = dir.path().join("copy");
     copy_dir(&original, &copy);
-    drop(open(&keyring, &copy));
+    let store = open(&keyring, &copy);
     assert_ne!(account(&copy), account(&original));
-    let pending = kv::pending_clears(Some(&keyring), &copy);
+    let pending = kv::pending_clears(&store, &copy);
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].sites, ["example.com"]);
+}
+
+#[test]
+fn copy_does_not_keep_a_key_its_original_set_aside() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let original = dir.path().join("original");
+    fs::create_dir(&original).unwrap();
+    open(&keyring, &original).set("a", "key", "value");
+    let copy = dir.path().join("copy");
+    copy_dir(&original, &copy);
+
+    // The original's store is set aside and a new one made.
+    fs::write(original.join("kv/store.redb"), b"not a database").unwrap();
+    drop(open(&keyring, &original));
+    assert_eq!(set_aside(&original).len(), 1);
+
+    assert_eq!(open(&keyring, &copy).load("a").unwrap()["key"], "value");
+    delete_key(&keyring, &original).unwrap();
+    assert_eq!(open(&keyring, &copy).load("a").unwrap()["key"], "value");
+    assert!(set_aside(&copy).is_empty());
 }

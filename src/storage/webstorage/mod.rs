@@ -389,7 +389,7 @@ impl LocalStorage {
                 return;
             },
         };
-        let found = kv::read_pending_clears(self.keyring.as_ref(), &config_dir, |path| {
+        let found = kv::read_pending_clears(store, &config_dir, |path| {
             let name = kv::pending_clear_name(path);
             handled.contains(&name) || self.kept_clears.contains(&name)
         });

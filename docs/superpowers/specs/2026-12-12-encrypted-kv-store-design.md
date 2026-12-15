@@ -98,7 +98,12 @@ OS credential store: ML-KEM-768 private key
 - A copy of a profile is only told apart while the profile it was copied from
   is where it was. If that one is moved before the copy is first opened, both
   keep the same key, and deleting either with `delete_key` takes it from the
-  other.
+  other. The same goes for deleting the original before the copy is first
+  opened.
+- The store's private keys are read from the credential store when it is
+  opened, and kept in memory while it is, as the data key is. Requests to clear
+  sites that another process queues are read with them, so the storage thread
+  never waits on the credential store, which may be locked by then.
 - AES-256-GCM was about three times as fast as XChaCha20-Poly1305 here. Its
   96-bit random nonces are safe for 2³² writes per key, and each origin has its
   own key, so a hostile origin can only wear out its own.

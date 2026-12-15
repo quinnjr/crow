@@ -404,12 +404,46 @@ pub fn open_for(
     account: &str,
     sealed: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, JarCryptoError> {
+    open_with(
+        purpose,
+        &OpeningKeys::load(purpose, store, account)?,
+        sealed,
+    )
+}
+
+/// The private keys for a purpose and account, read from the credential store
+/// once, to open many blobs without going back to it.
+pub struct OpeningKeys(Vec<DecapsulationKey<MlKem768>>);
+
+impl OpeningKeys {
+    /// Read the keys for `purpose` under `account` from the credential store.
+    pub fn load(
+        purpose: &SealPurpose,
+        store: &Arc<CredentialStore>,
+        account: &str,
+    ) -> Result<Self, JarCryptoError> {
+        Ok(Self(load_keys(purpose, store, account)?))
+    }
+
+    /// Also try `other`'s keys.
+    pub fn extend(&mut self, other: OpeningKeys) {
+        self.0.extend(other.0);
+    }
+}
+
+/// Open a blob that [`seal_for`] made for the same purpose, with keys that
+/// were read before.
+pub fn open_with(
+    purpose: &SealPurpose,
+    keys: &OpeningKeys,
+    sealed: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, JarCryptoError> {
     let header_len = MAGIC_LEN + KEM_CIPHERTEXT_LEN;
     if sealed.len() < header_len || &sealed[..MAGIC_LEN] != purpose.magic {
         return Err(JarCryptoError::Format);
     }
     let (header, body) = sealed.split_at(header_len);
-    for key in load_keys(purpose, store, account)? {
+    for key in &keys.0 {
         let shared = Zeroizing::new(
             key.decapsulate_slice(&header[MAGIC_LEN..])
                 .map_err(|_| JarCryptoError::Format)?,

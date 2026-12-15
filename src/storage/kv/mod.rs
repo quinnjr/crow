@@ -50,8 +50,8 @@ use zeroize::Zeroizing;
 use self::store::DATA_KEY_LEN;
 pub use self::store::{EncryptedStore, should_compact};
 use crate::net::cookie_jar_crypto::{
-    JarCryptoError, KV_STORE, PUBLIC_KEY_LEN, delete_key_for, open_for, public_key_for, seal_for,
-    seal_to_public_key, set_aside, write_private,
+    JarCryptoError, KV_STORE, OpeningKeys, PUBLIC_KEY_LEN, delete_key_for, open_for, open_with,
+    public_key_for, seal_for, seal_to_public_key, set_aside, write_private,
 };
 
 const DIRECTORY: &str = "kv";
@@ -192,7 +192,23 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
     if fs::read(&public_key_path).ok().as_ref() != Some(&public_key) {
         write_private(&public_key_path, &public_key)?;
     }
-    Ok(EncryptedStore::new(database, store_path, key, lock)?)
+    // Requests to clear sites are read while the store is open, perhaps after
+    // the credential store was locked, so their keys are read now.
+    let account = key_account(&directory)?;
+    let mut request_keys = OpeningKeys::load(&KV_STORE, keyring, &account)?;
+    if let Ok(previous) = read_key_id(&directory.join(PREVIOUS_KEY_ID_FILE)) &&
+        previous != account &&
+        let Ok(keys) = OpeningKeys::load(&KV_STORE, keyring, &previous)
+    {
+        request_keys.extend(keys);
+    }
+    Ok(EncryptedStore::new(
+        database,
+        store_path,
+        key,
+        lock,
+        request_keys,
+    )?)
 }
 
 /// Keeps other processes from opening the store while it is held.
@@ -277,11 +293,21 @@ fn key_belongs_to_another_profile(directory: &Path, config_dir: &Path) -> bool {
     if here.as_deref() == Some(owner.as_path()) {
         return false;
     }
-    let (Ok(theirs), Ok(ours)) = (key_account(&owner.join(DIRECTORY)), key_account(directory))
-    else {
+    let Ok(ours) = key_account(directory) else {
         return false;
     };
-    theirs == ours
+    // The owner's store, and those it set aside, which keep their keys until
+    // the owner is deleted.
+    let set_aside_prefix = format!("{DIRECTORY}.unreadable-");
+    let Ok(entries) = fs::read_dir(&owner) else {
+        return false;
+    };
+    entries.filter_map(Result::ok).any(|entry| {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        (name == DIRECTORY || name.starts_with(&set_aside_prefix)) &&
+            key_account(&entry.path()).is_ok_and(|theirs| theirs == ours)
+    })
 }
 
 /// Make the store's key this profile's. A copy of another profile, which still
@@ -416,11 +442,8 @@ pub fn pending_clears_changed_at(config_dir: &Path) -> Option<std::time::SystemT
 
 /// The requests from [`queue_clear`], oldest first. Requests that can never
 /// be read are dropped, and those that can't be read now are kept for later.
-pub fn pending_clears(
-    keyring: Option<&Arc<CredentialStore>>,
-    config_dir: &Path,
-) -> Vec<PendingClear> {
-    read_pending_clears(keyring, config_dir, |_| false).requests
+pub fn pending_clears(store: &EncryptedStore, config_dir: &Path) -> Vec<PendingClear> {
+    read_pending_clears(store, config_dir, |_| false).requests
 }
 
 /// What [`read_pending_clears`] found.
@@ -434,19 +457,15 @@ pub struct PendingClears {
 
 /// Like [`pending_clears`], without the requests whose file `skip` names.
 pub fn read_pending_clears(
-    keyring: Option<&Arc<CredentialStore>>,
+    store: &EncryptedStore,
     config_dir: &Path,
     skip: impl Fn(&Path) -> bool,
 ) -> PendingClears {
     let mut found = PendingClears::default();
-    let Some(keyring) = keyring else {
-        return found;
-    };
     let directory = config_dir.join(DIRECTORY);
     let Ok(entries) = fs::read_dir(directory.join(PENDING_DIRECTORY)) else {
         return found;
     };
-    let mut account = None;
     let mut requests: Vec<_> = entries
         .filter_map(|entry| {
             let entry = entry.ok()?;
@@ -463,30 +482,9 @@ pub fn read_pending_clears(
         .collect();
     requests.sort();
     for (_, path) in requests {
-        let account = match &account {
-            Some(account) => account,
-            None => match key_account(&directory) {
-                Ok(id) => account.insert(id),
-                Err(error) => {
-                    warn!("Can't read requests to clear storage: {error:?}");
-                    found.kept.push(pending_clear_name(&path));
-                    continue;
-                },
-            },
-        };
         let sites = fs::read(&path)
             .map_err(JarCryptoError::from)
-            .and_then(|sealed| {
-                open_for(&KV_STORE, keyring, account, &sealed).or_else(|error| {
-                    // It may have been sealed before the key was last changed.
-                    match read_key_id(&directory.join(PREVIOUS_KEY_ID_FILE)) {
-                        Ok(previous) if !error.is_transient() => {
-                            open_for(&KV_STORE, keyring, &previous, &sealed)
-                        },
-                        _ => Err(error),
-                    }
-                })
-            })
+            .and_then(|sealed| open_with(&KV_STORE, store.request_keys(), &sealed))
             .and_then(|request| Ok(serde_json::from_slice(&request)?));
         match sites {
             Ok(sites) => found.requests.push(PendingClear { path, sites }),

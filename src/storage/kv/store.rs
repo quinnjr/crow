@@ -25,6 +25,8 @@ use rustc_hash::FxHashMap;
 use sha2::Sha256;
 use zeroize::Zeroizing;
 
+use crate::net::cookie_jar_crypto::OpeningKeys;
+
 /// How long a change may wait, so that a burst of changes is one commit. This
 /// is also how much a crash can lose.
 const COMMIT_DELAY: Duration = Duration::from_secs(1);
@@ -127,6 +129,8 @@ pub struct EncryptedStore {
     /// Keeps other processes out of the store until this is dropped, after the
     /// writer is done.
     _lock: super::StoreLock,
+    /// The keys that open the requests to clear sites sealed to the store.
+    request_keys: OpeningKeys,
 }
 
 impl EncryptedStore {
@@ -146,6 +150,7 @@ impl EncryptedStore {
         path: PathBuf,
         data_key: &[u8; DATA_KEY_LEN],
         lock: super::StoreLock,
+        request_keys: OpeningKeys,
     ) -> std::io::Result<Self> {
         let shared = Arc::new(Shared {
             database: RwLock::new(Some(database)),
@@ -166,7 +171,14 @@ impl EncryptedStore {
             shared,
             writer: Some(writer),
             _lock: lock,
+            request_keys,
         })
+    }
+
+    /// The keys that open the requests to clear sites sealed to the store, held
+    /// so that reading them needs no credential store.
+    pub fn request_keys(&self) -> &OpeningKeys {
+        &self.request_keys
     }
 
     /// Every entry of `namespace`, including changes that are not committed yet.
