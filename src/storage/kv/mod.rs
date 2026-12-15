@@ -146,10 +146,32 @@ pub fn open(
     match try_open(keyring, config_dir) {
         Err(error) if error.is_permanent() => {
             warn!("The storage of this profile can't be read ({error:?}); moving it aside");
+            forget_key_if_clears_are_pending(keyring, config_dir);
             set_aside(&config_dir.join(DIRECTORY));
             try_open(keyring, config_dir)
         },
         result => result,
+    }
+}
+
+/// Requests to clear sites can't be carried out in a store that is set aside,
+/// so delete its key instead, which makes all of it unreadable.
+fn forget_key_if_clears_are_pending(keyring: &Arc<CredentialStore>, config_dir: &Path) {
+    let directory = config_dir.join(DIRECTORY);
+    let pending = fs::read_dir(directory.join(PENDING_DIRECTORY)).is_ok_and(|mut entries| {
+        entries.any(|entry| {
+            entry.is_ok_and(|entry| entry.path().extension().is_some_and(|ext| ext == "pq"))
+        })
+    });
+    if !pending || key_belongs_to_another_profile(&directory, config_dir) {
+        return;
+    }
+    let Ok(account) = key_account(&directory) else {
+        return;
+    };
+    warn!("Deleting the key of the storage set aside, as some of its sites were to be cleared");
+    if let Err(error) = delete_key_for(&KV_STORE, keyring, &account) {
+        warn!("Could not delete the key of the storage set aside: {error:?}");
     }
 }
 
@@ -197,10 +219,14 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
     let account = key_account(&directory)?;
     let mut request_keys = OpeningKeys::load(&KV_STORE, keyring, &account)?;
     if let Ok(previous) = read_key_id(&directory.join(PREVIOUS_KEY_ID_FILE)) &&
-        previous != account &&
-        let Ok(keys) = OpeningKeys::load(&KV_STORE, keyring, &previous)
+        previous != account
     {
-        request_keys.extend(keys);
+        match OpeningKeys::load(&KV_STORE, keyring, &previous) {
+            Ok(keys) => request_keys.extend(keys),
+            Err(error) if error.is_transient() => request_keys.mark_incomplete(),
+            // The profile it was copied from was deleted, with its key.
+            Err(_) => {},
+        }
     }
     Ok(EncryptedStore::new(
         database,
@@ -359,6 +385,8 @@ fn claim_key(
 pub struct PendingClear {
     path: PathBuf,
     pub sites: Vec<String>,
+    /// When the request was made.
+    pub made: Option<std::time::SystemTime>,
 }
 
 impl PendingClear {
@@ -410,6 +438,25 @@ pub fn remove_pending_clear(config_dir: &Path, name: &str) -> bool {
 /// Returns the request's file, or `None` if there is no store, so nothing to
 /// clear.
 pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<Option<PathBuf>, KvError> {
+    queue_clear_made_at(config_dir, sites, std::time::SystemTime::now())
+}
+
+/// What a request to clear sites holds.
+#[derive(serde::Deserialize, serde::Serialize)]
+struct ClearRequest {
+    sites: Vec<String>,
+    /// When it was made, in milliseconds since the Unix epoch, by the clock
+    /// that the times values were set at are taken from.
+    made: u64,
+}
+
+/// Like [`queue_clear`], for a request made at `made`.
+#[doc(hidden)]
+pub fn queue_clear_made_at(
+    config_dir: &Path,
+    sites: &[String],
+    made: std::time::SystemTime,
+) -> Result<Option<PathBuf>, KvError> {
     let directory = config_dir.join(DIRECTORY);
     let public_key = match fs::read(directory.join(PUBLIC_KEY_FILE)) {
         Ok(public_key) if public_key.len() == PUBLIC_KEY_LEN => public_key,
@@ -422,7 +469,16 @@ pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<Option<PathBuf
         },
         Err(error) => return Err(error.into()),
     };
-    let request = serde_json::to_vec(sites).map_err(JarCryptoError::Json)?;
+    let made = made
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+        });
+    let request = ClearRequest {
+        sites: sites.to_vec(),
+        made,
+    };
+    let request = serde_json::to_vec(&request).map_err(JarCryptoError::Json)?;
     let sealed = seal_to_public_key(&KV_STORE, &public_key, &request)?;
     let pending = directory.join(PENDING_DIRECTORY);
     create_private_dir(&pending)?;
@@ -482,13 +538,21 @@ pub fn read_pending_clears(
         .collect();
     requests.sort();
     for (_, path) in requests {
-        let sites = fs::read(&path)
+        let request = fs::read(&path)
             .map_err(JarCryptoError::from)
             .and_then(|sealed| open_with(&KV_STORE, store.request_keys(), &sealed))
-            .and_then(|request| Ok(serde_json::from_slice(&request)?));
-        match sites {
-            Ok(sites) => found.requests.push(PendingClear { path, sites }),
-            Err(error) if error.is_transient() => {
+            .and_then(|request| Ok(serde_json::from_slice::<ClearRequest>(&request)?));
+        match request {
+            Ok(request) => found.requests.push(PendingClear {
+                path,
+                sites: request.sites,
+                made: Some(std::time::UNIX_EPOCH + std::time::Duration::from_millis(request.made)),
+            }),
+            Err(error)
+                if error.is_transient() ||
+                    (matches!(error, JarCryptoError::Decrypt) &&
+                        !store.request_keys().is_complete()) =>
+            {
                 warn!("Keeping a request to clear storage that can't be read now: {error:?}");
                 found.kept.push(pending_clear_name(&path));
             },

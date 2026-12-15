@@ -129,7 +129,10 @@ it in `kv/pending/`, which needs no keyring. The next session that opens the
 store carries the requests out and removes them once that is on the disk.
 When it is another process that holds the store, that process sees the new
 request before it handles its next storage message, so nothing written after
-the request is cleared by it.
+the request is cleared by it. A request that is carried out late, as after a
+retry or in a later session, keeps the keys set after it was made: each value
+in `localStorage` is stored after the time it was set, in milliseconds as 16
+hex digits.
 
 If an origin's entries can't be read, the origin counts as unread, not as
 empty: it is read again on next use, and `setItem` fails as if over quota

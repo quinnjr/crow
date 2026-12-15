@@ -346,32 +346,39 @@ impl Shared {
     }
 
     fn begin_read(&self) -> Result<redb::ReadTransaction, redb::Error> {
-        Ok(self
-            .database
-            .read()
-            .as_ref()
-            .ok_or(redb::Error::PreviousIo)?
-            .begin_read()?)
+        self.with_database(|database| Ok(database.begin_read()?))
     }
 
     fn begin_write(&self) -> Result<redb::WriteTransaction, redb::Error> {
-        Ok(self
-            .database
-            .read()
-            .as_ref()
-            .ok_or(redb::Error::PreviousIo)?
-            .begin_write()?)
+        self.with_database(|database| Ok(database.begin_write()?))
+    }
+
+    /// Call `f` with the database, opening it again first if that failed
+    /// before, as when a transaction kept the file open.
+    fn with_database<T>(
+        &self,
+        f: impl FnOnce(&Database) -> Result<T, redb::Error>,
+    ) -> Result<T, redb::Error> {
+        if let Some(database) = self.database.read().as_ref() {
+            return f(database);
+        }
+        let mut database = self.database.write();
+        if database.is_none() {
+            *database = Some(EncryptedStore::open_database(&self.path)?);
+        }
+        f(database.as_ref().ok_or(redb::Error::PreviousIo)?)
     }
 
     /// After a write fails, redb refuses everything until the database is
-    /// opened again.
+    /// opened again. If it can't be opened now, it is tried again when next
+    /// used.
     fn reopen(&self) {
         let mut database = self.database.write();
         // Close it first, as it holds the file's lock.
         *database = None;
         match EncryptedStore::open_database(&self.path) {
             Ok(reopened) => *database = Some(reopened),
-            Err(error) => error!("Could not open storage again: {error}"),
+            Err(error) => warn!("Could not open storage again yet: {error}"),
         }
     }
 

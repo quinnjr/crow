@@ -247,6 +247,10 @@ struct LocalStorage {
     /// because it could not read which origins the store has.
     #[ignore_malloc_size_of = "Paths and origins"]
     own_clears: Vec<OwnClear>,
+    /// When each key was last set in this session, so that a request to clear
+    /// sites that is carried out late keeps what was written after it was made.
+    #[ignore_malloc_size_of = "Bounded by the data"]
+    written_at: FxHashMap<ImmutableOrigin, FxHashMap<String, SystemTime>>,
 }
 
 /// A request to clear sites that this process queued for its own store.
@@ -256,6 +260,36 @@ struct OwnClear {
     /// The origins of those sites already cleared, since when data written to
     /// them must not be cleared by the request.
     cleared: FxHashSet<ImmutableOrigin>,
+}
+
+/// The number of hex digits of the time a stored value begins with.
+const STAMP_LEN: usize = 16;
+
+/// What is stored for `value` set at `at`: the time, in milliseconds since the
+/// Unix epoch as hex, then the value. Requests to clear sites that are carried
+/// out late keep what was set after they were made, even in a later session.
+fn stamp(value: &str, at: SystemTime) -> String {
+    let millis = at
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |since| {
+            u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+        });
+    format!("{millis:0width$x}{value}", width = STAMP_LEN)
+}
+
+/// The time and value of what [`stamp`] stored.
+fn unstamp(stored: String) -> (SystemTime, String) {
+    let millis = stored
+        .get(..STAMP_LEN)
+        .and_then(|digits| u64::from_str_radix(digits, 16).ok());
+    match millis {
+        Some(millis) => (
+            SystemTime::UNIX_EPOCH + Duration::from_millis(millis),
+            stored[STAMP_LEN..].to_owned(),
+        ),
+        // Not stamped, so from before any request.
+        None => (SystemTime::UNIX_EPOCH, stored),
+    }
 }
 
 /// The site of an origin, as clearing sites names it.
@@ -294,6 +328,7 @@ impl LocalStorage {
             kept_clears: FxHashSet::default(),
             pending_clears_failed: false,
             own_clears: Vec::new(),
+            written_at: FxHashMap::default(),
         };
         let Some(config_dir) = config_dir else {
             return local_storage;
@@ -403,7 +438,7 @@ impl LocalStorage {
                 .position(|own| own.path == request.path())
                 .map(|index| self.own_clears.remove(index).cleared)
                 .unwrap_or_default();
-            self.clear_sites(&request.sites, &cleared);
+            self.clear_sites(&request.sites, &cleared, request.made);
             let name = kv::pending_clear_name(request.path());
             if let Some(store) = &self.store {
                 store.set(HANDLED_CLEARS_NAMESPACE, &name, "");
@@ -450,9 +485,9 @@ impl LocalStorage {
     fn entry(&mut self, origin: &ImmutableOrigin) -> Option<&mut OriginEntry> {
         if !self.data.contains_key(origin) {
             self.carry_out_own_clears(origin);
-            let entries = match &self.store {
+            let stored = match &self.store {
                 Some(store) => match store.load(&local_storage_namespace(origin)) {
-                    Ok(entries) => entries,
+                    Ok(stored) => stored,
                     Err(error) => {
                         warn!("Could not read local storage: {error}");
                         return None;
@@ -460,6 +495,15 @@ impl LocalStorage {
                 },
                 None => BTreeMap::new(),
             };
+            let written_at = self.written_at.entry(origin.clone()).or_default();
+            let entries: BTreeMap<String, String> = stored
+                .into_iter()
+                .map(|(key, stored)| {
+                    let (at, value) = unstamp(stored);
+                    written_at.insert(key.clone(), at);
+                    (key, value)
+                })
+                .collect();
             self.data.insert(origin.clone(), entries.into());
         }
         self.data.get_mut(origin)
@@ -473,9 +517,16 @@ impl LocalStorage {
         {
             store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
         }
+        // To the millisecond, as stored, so that a key set in the same
+        // millisecond as a request to clear its site is cleared by it.
+        let now = unstamp(stamp("", SystemTime::now())).0;
         if let Some(store) = &self.store {
-            store.set(&local_storage_namespace(origin), &key, &value);
+            store.set(&local_storage_namespace(origin), &key, &stamp(&value, now));
         }
+        self.written_at
+            .entry(origin.clone())
+            .or_default()
+            .insert(key.clone(), now);
         self.data
             .entry(origin.clone())
             .or_default()
@@ -507,46 +558,108 @@ impl LocalStorage {
     }
 
     fn clear_data_for_sites(&mut self, sites: &[String]) {
-        self.clear_sites(sites, &FxHashSet::default());
+        let (origins_read, cleared) = self.clear_sites(sites, &FxHashSet::default(), None);
+        let Some(clear_dir) = self.clear_dir.clone() else {
+            return;
+        };
+        legacy::clear_data_for_sites(&clear_dir, sites);
+        // The clear is reported done, so it must be on disk, or be done later.
+        let flushed = match &self.store {
+            Some(store) if origins_read => store
+                .flush()
+                .inspect_err(|error| warn!("Could not clear storage for sites yet: {error}"))
+                .is_ok(),
+            _ => false,
+        };
+        // Without the list of origins on disk, it can't be known which to clear.
+        if flushed || (origins_read && self.store.is_none()) {
+            return;
+        }
+        match kv::queue_clear(&clear_dir, sites) {
+            Ok(Some(path)) if self.store.is_some() => self.own_clears.push(OwnClear {
+                path,
+                sites: sites.to_vec(),
+                cleared,
+            }),
+            Ok(_) => {},
+            Err(error) => {
+                error!("Could not record that the storage of {sites:?} is to be cleared: {error:?}")
+            },
+        }
     }
 
-    /// Clear the data of `sites`, except that of the origins in `keep`.
-    fn clear_sites(&mut self, sites: &[String], keep: &FxHashSet<ImmutableOrigin>) {
+    /// Clear the data of `sites`, except that of the origins in `keep`, and the
+    /// keys set after `since`. Returns whether the list of origins on disk
+    /// was read, so that all of them could be found, and the origins cleared.
+    fn clear_sites(
+        &mut self,
+        sites: &[String],
+        keep: &FxHashSet<ImmutableOrigin>,
+        since: Option<SystemTime>,
+    ) -> (bool, FxHashSet<ImmutableOrigin>) {
         let origins_read = self.read_origins();
         let mut cleared = FxHashSet::default();
+        let mut partly_kept = FxHashSet::default();
         for origin in self.origins.take_origins_for_sites(sites) {
             if keep.contains(&origin) {
                 self.origins.ensure_origin_descriptor(&origin);
+                continue;
+            }
+            if since.is_some() {
+                // Read when each key was set.
+                self.entry(&origin);
+            }
+            let newer: FxHashSet<String> = since
+                .zip(self.written_at.get(&origin))
+                .map(|(since, written_at)| {
+                    written_at
+                        .iter()
+                        .filter(|(_, at)| **at > since)
+                        .map(|(key, _)| key.clone())
+                        .collect()
+                })
+                .unwrap_or_default();
+            if !newer.is_empty() {
+                // Clear only what was there before the request was made.
+                self.origins.ensure_origin_descriptor(&origin);
+                let namespace = local_storage_namespace(&origin);
+                let older: Vec<String> = self
+                    .entry(&origin)
+                    .map(|entry| {
+                        let older: Vec<String> = entry
+                            .inner()
+                            .keys()
+                            .filter(|key| !newer.contains(*key))
+                            .cloned()
+                            .collect();
+                        for key in &older {
+                            entry.remove(key);
+                        }
+                        older
+                    })
+                    .unwrap_or_default();
+                if let Some(store) = &self.store {
+                    for key in &older {
+                        store.remove(&namespace, key);
+                    }
+                }
+                partly_kept.insert(origin);
                 continue;
             }
             if let Some(store) = &self.store {
                 store.clear(&local_storage_namespace(&origin));
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
             }
+            self.written_at.remove(&origin);
             cleared.insert(origin);
         }
         // Also forget origins that were only read.
         self.data.retain(|origin, _| {
-            keep.contains(origin) || !site_of(origin).is_some_and(|site| sites.contains(&site))
+            keep.contains(origin) ||
+                partly_kept.contains(origin) ||
+                !site_of(origin).is_some_and(|site| sites.contains(&site))
         });
-        let Some(clear_dir) = &self.clear_dir else {
-            return;
-        };
-        // Without the list of origins on disk, it can't be known which to clear.
-        if !origins_read {
-            match kv::queue_clear(clear_dir, sites) {
-                Ok(Some(path)) if self.store.is_some() => self.own_clears.push(OwnClear {
-                    path,
-                    sites: sites.to_vec(),
-                    cleared,
-                }),
-                Ok(_) => {},
-                Err(error) => error!(
-                    "Could not record that the storage of {sites:?} is to be cleared: {error:?}"
-                ),
-            }
-        }
-        legacy::clear_data_for_sites(clear_dir, sites);
+        (origins_read, cleared)
     }
 }
 
