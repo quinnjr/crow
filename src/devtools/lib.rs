@@ -30,6 +30,7 @@ use uuid::Uuid;
 use crate::base::generic_channel::{self, GenericSender};
 use crate::base::id::{BrowsingContextId, PipelineId, WebViewId};
 use crate::config::pref;
+use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry, new_actor_name};
 use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::console::{
@@ -118,8 +119,12 @@ pub(crate) struct ActorMsg {
 }
 
 /// Spin up a devtools server that listens for connections on the specified port.
+///
+/// Satellite: `constellation` takes the navigations and reloads that the user asks for in the
+/// developer tools, so that the constellation knows that the user asked for them.
 pub fn start_server(
     embedder: EmbedderProxy,
+    constellation: Sender<EmbedderToConstellationMessage>,
     mem_profiler_chan: ProfilerChan,
 ) -> Sender<DevtoolsControlMsg> {
     let (sender, receiver) = unbounded();
@@ -131,7 +136,8 @@ pub fn start_server(
             .spawn(move || {
                 mem_profiler_chan.run_with_memory_reporting(
                     || {
-                        if let Some(instance) = DevtoolsInstance::create(sender, receiver, embedder)
+                        if let Some(instance) =
+                            DevtoolsInstance::create(sender, receiver, embedder, constellation)
                         {
                             instance.run()
                         }
@@ -180,6 +186,7 @@ impl DevtoolsInstance {
         sender: Sender<DevtoolsControlMsg>,
         receiver: Receiver<DevtoolsControlMsg>,
         embedder: EmbedderProxy,
+        constellation: Sender<EmbedderToConstellationMessage>,
     ) -> Option<Self> {
         let address = if pref!(devtools_server_listen_address).is_empty() {
             SocketAddr::new(Ipv4Addr::new(127, 0, 0, 1).into(), 7000)
@@ -217,7 +224,7 @@ impl DevtoolsInstance {
 
         // Create basic actors
         let mut registry = ActorRegistry::default();
-        RootActor::register(&mut registry);
+        RootActor::register(&mut registry, constellation);
 
         let instance = Self {
             registry: Arc::new(registry),

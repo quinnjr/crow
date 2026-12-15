@@ -6,19 +6,15 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::{io, mem, str};
 
-use base64::Engine as _;
-use base64::engine::general_purpose;
 use bytes::Bytes;
 use content_security_policy as csp;
 use headers::{AccessControlExposeHeaders, ContentType, HeaderMapExt};
 use http::header::{self, HeaderMap, HeaderName, RANGE};
 use http::{HeaderValue, Method, StatusCode};
-use ipc_channel::ipc;
 use log::{debug, trace, warn};
 use mime::{self, Mime};
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
-use rustls_pki_types::CertificateDer;
 use satellite_macros::MallocSizeOf;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as TokioMutex;
@@ -26,6 +22,7 @@ use tokio::sync::mpsc::{UnboundedReceiver as TokioReceiver, UnboundedSender as T
 
 use crate::base::generic_channel::CallbackSetter;
 use crate::base::id::PipelineId;
+use crate::config::pref;
 use crate::embedder_traits::resources::{self, Resource};
 use crate::net::connector::CACertificates;
 #[cfg(feature = "devtools")]
@@ -48,10 +45,10 @@ use crate::net_traits::filemanager_thread::{FileTokenCheck, RelativePos};
 use crate::net_traits::http_status::HttpStatus;
 use crate::net_traits::policy_container::PolicyContainer;
 use crate::net_traits::request::{
-    BodyChunkRequest, BodyChunkResponse, CredentialsMode, Destination, Initiator,
-    InsecureRequestsPolicy, InternalRequest, Origin, ParserMetadata, RedirectMode, Referrer,
-    Request, RequestBody, RequestId, RequestMode, ResponseTainting, UpgradeInsecureNavigations,
-    is_cors_safelisted_method, is_cors_safelisted_request_header,
+    CredentialsMode, Destination, Initiator, InsecureRequestsPolicy, InternalRequest, Origin,
+    ParserMetadata, RedirectMode, Referrer, Request, RequestBody, RequestId, RequestMode,
+    ResponseTainting, UpgradeInsecureNavigations, is_cors_safelisted_method,
+    is_cors_safelisted_request_header,
 };
 use crate::net_traits::response::{Response, ResponseBody, ResponseType, TerminationReason};
 use crate::net_traits::{
@@ -523,7 +520,11 @@ pub async fn main_fetch(
     if should_request_be_blocked_due_to_a_bad_port(&request.current_url()) {
         response = Some(Response::network_error(NetworkError::InvalidPort));
     }
-    if should_request_be_blocked_as_mixed_content(request, &context.protocols) {
+    // The page for an invalid certificate has an `https:` URL, so its own request to the
+    // engine would count as mixed content.
+    if allowcert_request_host(request, context).is_none() &&
+        should_request_be_blocked_as_mixed_content(request, &context.protocols)
+    {
         response = Some(Response::network_error(NetworkError::MixedContent));
     }
 
@@ -606,6 +607,7 @@ pub async fn main_fetch(
                 // Note: Although it is not part of the specification, we make an exception here
                 // for custom protocols that are explicitly marked as active for fetch.
                 context.protocols.is_fetchable(current_scheme) ||
+                allowcert_request_host(request, context).is_some() ||
                 // request's mode is "navigate" or "websocket"
                 matches!(
                     request.mode,
@@ -1049,65 +1051,97 @@ fn create_about_memory(url: ServoUrl, timing_type: ResourceTimingType) -> Respon
     response
 }
 
-/// Handle a request from the user interface to ignore validation errors for a certificate.
-fn handle_allowcert_request(request: &mut Request, context: &FetchContext) -> io::Result<()> {
-    let error = |string| Err(io::Error::other(string));
+/// Whether `request` is one that the page for an invalid certificate makes to accept it.
+fn is_allowcert_request(request: &Request) -> bool {
+    let url = request.current_url();
+    url.scheme() == "chrome" && url.path() == "allowcert"
+}
 
-    let body = match request.body.as_mut() {
-        Some(body) => body,
-        None => return error("No body found"),
-    };
-
-    let stream = body.clone_stream();
-    let mut stream = stream.lock();
-    let (body_chan, body_port) = ipc::channel().unwrap();
-    let Some(chunk_requester) = stream.as_mut() else {
-        log::error!(
-            "Could not connect to the request body stream because it has already been closed."
-        );
-        return Err(std::io::Error::other("Could not send BodyChunkRequest"));
-    };
-    chunk_requester
-        .send(BodyChunkRequest::Connect(body_chan))
-        .map_err(|error| {
-            log::error!(
-                "Could not connect to the request body stream because it has already been closed: {error}"
-            );
-            std::io::Error::other("Could not connect to request body stream")
-        })?;
-    chunk_requester
-        .send(BodyChunkRequest::Chunk)
-        .map_err(|error| {
-            log::error!(
-                "Could not request the first request body chunk because the body stream has already been closed: {error}"
-            );
-            std::io::Error::other("Could not request request body chunk")
-        })?;
-    let body_bytes = match body_port.recv().ok() {
-        Some(BodyChunkResponse::Chunk(bytes)) => bytes,
-        _ => return error("Certificate not sent in a single chunk"),
-    };
-
-    let split_idx = match body_bytes.iter().position(|b| *b == b'&') {
-        Some(split_idx) => split_idx,
-        None => return error("Could not find ampersand in data"),
-    };
-    let (secret, cert_base64) = body_bytes.split_at(split_idx);
-
-    let secret = str::from_utf8(secret).ok().and_then(|s| s.parse().ok());
-    if secret != Some(*crate::net_traits::PRIVILEGED_SECRET) {
-        return error("Invalid secret sent. Ignoring request");
+/// The token in the query of a `chrome:allowcert` request: 32 hexadecimal digits.
+fn allowcert_token(request: &Request) -> Option<u128> {
+    let url = request.current_url();
+    let query = url.query()?;
+    if query.len() != 32 || !query.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
     }
+    u128::from_str_radix(query, 16).ok()
+}
 
-    let cert_bytes = match general_purpose::STANDARD_NO_PAD.decode(&cert_base64[1..]) {
-        Ok(bytes) => bytes,
-        Err(_) => return error("Could not decode certificate base64"),
+/// If `request` is a `chrome:allowcert` request that may accept a certificate, the host
+/// that it may accept one for and the token that names the certificate. Everything is
+/// checked from the request's URL and client, and the body is never read, so another
+/// page's request to `chrome:allowcert` is refused like any other request for an unknown
+/// scheme, and costs no more.
+///
+/// When a certificate fails verification for a top-level navigation, the network side makes
+/// a random token for it and sends it with the error, unless the host may not override
+/// certificate errors: the preferences forbid it, or the host is on the HSTS list. Any other
+/// request's error, such as a page's `fetch()` or an image's, has no token. The engine puts
+/// the token only in the page for that error, and only when that page is a top-level page
+/// whose `https:` host may override certificate errors. The page sends it as the query of
+/// its request to
+/// `chrome:allowcert`, which accepts the certificate that the host presented, never one of
+/// the page's choosing, for that host only, and once. The token comes from the network
+/// side, so this works whichever process the page runs in.
+///
+/// Only a top-level page of the host can accept a certificate for that host. The page for
+/// an invalid certificate is created from the `https:` URL of the request that failed,
+/// and starts with that URL's origin. Before it is parsed, `load_inline_unknown_content`
+/// gives it a new opaque origin, so its script sends this request with an opaque origin.
+/// That is why the host comes from the URL that the window was created from. An `http:`
+/// page is not the host's: anyone on the network can write one.
+///
+/// Once the page is parsed, no other page is of its origin. But when it replaces the
+/// initial `about:blank` page of a window that a page of the same origin opened, it keeps
+/// that window, with everything that the opener changed in it, so the opener can read the
+/// token. That page is of the same host, which can only accept the certificate that the
+/// host itself presented, for itself.
+///
+/// The client's fields, `window_creation_url` and `is_nested_browsing_context`, come from
+/// the content process, which is trusted for them, as it is for a request's origin
+/// throughout the engine. A compromised content process could claim any host. That is
+/// bounded by the token: it reaches only the page for a top-level navigation's error, never
+/// a page's own requests such as `fetch()` or an image's, and it accepts only the
+/// certificate that its host presented, for that host, once, and never for a host on the
+/// HSTS list. A page's script therefore can't get one. A compromised content process,
+/// which also builds the navigation requests, could still make one for any host whose
+/// certificate the user may accept, like the user can; the network side has no record of
+/// which navigations the constellation started to check that against.
+fn allowcert_request_host(request: &Request, context: &FetchContext) -> Option<(Host, u128)> {
+    if !is_allowcert_request(request) {
+        return None;
+    }
+    // Which hosts the certificate is good for is up to the verifier.
+    if !pref!(network_certificate_error_override_enabled) &&
+        !pref!(network_certificate_error_override_local_enabled)
+    {
+        return None;
+    }
+    let creation_url = match &request.client {
+        Some(client) if !client.is_nested_browsing_context => client.window_creation_url.as_ref(),
+        _ => None,
+    }?;
+    let host = match creation_url.origin() {
+        ImmutableOrigin::Tuple(scheme, host, _) if scheme == "https" => host,
+        _ => return None,
     };
+    let token = allowcert_token(request)?;
+    if !context.state.override_manager.has_offer(&host, token) {
+        return None;
+    }
+    Some((host, token))
+}
 
-    context
-        .state
-        .override_manager
-        .add_override(&CertificateDer::from_slice(&cert_bytes).into_owned());
+/// Handle a request from the user interface to ignore validation errors for a certificate.
+fn handle_allowcert_request(request: &Request, context: &FetchContext) -> io::Result<()> {
+    let Some((host, token)) = allowcert_request_host(request, context) else {
+        return Err(io::Error::other(
+            "Only the page for the host's certificate error can accept its certificate",
+        ));
+    };
+    if !context.state.override_manager.accept_offer(&host, token) {
+        return Err(io::Error::other("The certificate was already accepted"));
+    }
     Ok(())
 }
 
@@ -1134,10 +1168,13 @@ async fn scheme_fetch(
         },
 
         "chrome" if url_and_blob_lock.path() == "allowcert" => {
-            if let Err(error) = handle_allowcert_request(request, context) {
-                warn!("Could not handle allowcert request: {error}");
+            match handle_allowcert_request(request, context) {
+                Ok(()) => create_blank_reply(url_and_blob_lock.url(), request.timing_type()),
+                Err(error) => {
+                    warn!("Could not handle allowcert request: {error}");
+                    Response::network_error(NetworkError::UnsupportedScheme)
+                },
             }
-            create_blank_reply(url_and_blob_lock.url(), request.timing_type())
         },
 
         "http" | "https" => {

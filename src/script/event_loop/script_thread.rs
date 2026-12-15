@@ -2273,16 +2273,12 @@ impl ScriptThread {
             DevtoolScriptControlMsg::RequestAnimationFrame(id, name) => {
                 devtools::handle_request_animation_frame(&documents, id, name)
             },
-            DevtoolScriptControlMsg::NavigateTo(pipeline_id, url) => {
-                self.handle_navigate_to(pipeline_id, url)
-            },
             DevtoolScriptControlMsg::GoBack(pipeline_id) => {
                 self.handle_traverse_history(pipeline_id, TraversalDirection::Back(1))
             },
             DevtoolScriptControlMsg::GoForward(pipeline_id) => {
                 self.handle_traverse_history(pipeline_id, TraversalDirection::Forward(1))
             },
-            DevtoolScriptControlMsg::Reload(id) => self.handle_reload(cx, id),
             DevtoolScriptControlMsg::GetFavicon(id, reply) => {
                 devtools::handle_get_favicon(&documents, id, reply)
             },
@@ -3737,6 +3733,14 @@ impl ScriptThread {
         //   info's start time.
         document.set_navigation_start(incomplete.navigation_start);
         document.set_navigable_network_partition_key(incomplete.network_partition_key.clone());
+        // Satellite: a reload by the user may open a `file:` URL only for such a document.
+        document.set_loaded_by_embedder_or_file_page(
+            incomplete.load_data.started_by_user_or_file_page ||
+                matches!(
+                    &incomplete.load_data.load_origin,
+                    LoadOrigin::Script(origin) if origin.immutable().is_file_origin()
+                ),
+        );
 
         let referrer_policy = metadata
             .headers
@@ -4482,26 +4486,6 @@ impl ScriptThread {
             };
             let message = ScriptToDevtoolsControlMsg::ReportCSSError(pipeline_id, css_error);
             sender.send(message).unwrap();
-        }
-    }
-
-    #[cfg(feature = "devtools")]
-    fn handle_navigate_to(&self, pipeline_id: PipelineId, url: ServoUrl) {
-        // The constellation only needs to know the WebView ID for navigation,
-        // but actors don't keep track of it. Infer WebView ID from pipeline ID instead.
-        if let Some(document) = self.documents.borrow().find_document(pipeline_id) {
-            self.senders
-                .pipeline_to_constellation_sender
-                .send((
-                    document.webview_id(),
-                    pipeline_id,
-                    ScriptToConstellationMessage::LoadUrl(
-                        LoadData::new_for_new_unrelated_webview(url),
-                        NavigationHistoryBehavior::Push,
-                        TargetSnapshotParams::default(),
-                    ),
-                ))
-                .unwrap();
         }
     }
 

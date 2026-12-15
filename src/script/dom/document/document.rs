@@ -844,6 +844,10 @@ pub(crate) struct Document {
     #[no_trace]
     navigable_network_partition_key: RefCell<Option<Site>>,
 
+    /// Satellite: whether the embedder asked for the load that made this document, or a
+    /// `file:` page started it. Only then may a reload by the user open a `file:` URL.
+    loaded_by_embedder_or_file_page: Cell<bool>,
+
     /// The top-level origin, unmasked by referrer policy, as the parent
     /// document gave it when the internal ancestor origin objects list was
     /// created, for a document in another event loop from its top-level one.
@@ -1712,18 +1716,18 @@ impl Document {
         if self.browsing_context().is_some() {
             self.send_title_to_embedder();
             let title = String::from(self.Title());
-            self.window
-                .send_to_constellation(ScriptToConstellationMessage::TitleChanged(
-                    self.window.pipeline_id(),
-                    title.clone(),
-                ));
             #[cfg(feature = "devtools")]
             if let Some(chan) = self.window.as_global_scope().devtools_chan() {
                 let _ = chan.send(ScriptToDevtoolsControlMsg::TitleChanged(
                     self.window.pipeline_id(),
-                    title,
+                    title.clone(),
                 ));
             }
+            self.window
+                .send_to_constellation(ScriptToConstellationMessage::TitleChanged(
+                    self.window.pipeline_id(),
+                    title,
+                ));
         }
     }
 
@@ -4540,6 +4544,7 @@ impl Document {
             internal_ancestor_origin_objects_list: Default::default(),
             parent_top_level_origin: Default::default(),
             navigable_network_partition_key: Default::default(),
+            loaded_by_embedder_or_file_page: Cell::new(false),
             appropriate_template_contents_owner_document: Default::default(),
             pending_restyles: DomRefCell::new(FxHashMap::default()),
             needs_restyle: Cell::new(RestyleReason::DOMChanged),
@@ -5701,6 +5706,18 @@ impl Document {
 
     pub(crate) fn set_navigable_network_partition_key(&self, key: Option<Site>) {
         *self.navigable_network_partition_key.borrow_mut() = key;
+    }
+
+    /// Satellite: record whether the embedder asked for the load that made this document,
+    /// or a `file:` page started it.
+    pub(crate) fn set_loaded_by_embedder_or_file_page(&self, value: bool) {
+        self.loaded_by_embedder_or_file_page.set(value);
+    }
+
+    /// Satellite: whether the embedder asked for the load that made this document, or a
+    /// `file:` page started it.
+    pub(crate) fn loaded_by_embedder_or_file_page(&self) -> bool {
+        self.loaded_by_embedder_or_file_page.get()
     }
 
     /// The site of a top-level document in another script thread, as the constellation

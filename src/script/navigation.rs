@@ -249,6 +249,7 @@ impl InProgressLoad {
                 .clone(),
             has_trustworthy_ancestor_origin: self.load_data.has_trustworthy_ancestor_origin,
             network_partition_key: self.network_partition_key.clone(),
+            window_creation_url: None,
         };
 
         let mut request_builder = RequestBuilder::new(
@@ -268,6 +269,9 @@ impl InProgressLoad {
         .body(self.load_data.data.clone())
         .redirect_mode(RedirectMode::Manual)
         .crash(self.load_data.crash.clone())
+        .embedder_navigation(
+            self.parent_info.is_none() && self.load_data.started_by_user_or_file_page,
+        )
         .client(request_client)
         .user_activation(self.load_data.has_transient_activation)
         .url_list(self.url_list.clone());

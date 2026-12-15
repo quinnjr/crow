@@ -85,6 +85,11 @@ mod webview_delegate;
 // The DOM proc macros (`#[dom_struct]`, `#[derive(JSTraceable)]`) emit these
 // names as `crate::…` paths, so they must resolve at the crate root.
 pub(crate) use ::js::gc::Traceable as JSTraceable;
+/// Whether this build of the engine contains a server through which another program
+/// can inspect or drive pages: the `devtools` or the `webdriver` feature. Embedders
+/// that must not ship one can assert on this at compile time.
+pub const REMOTE_CONTROL_BUILT_IN: bool = cfg!(any(feature = "devtools", feature = "webdriver"));
+
 pub use accesskit;
 pub use extension_manager::{
     CrxError, ExtensionId, ExtensionInstallError, ExtensionManager, ExtensionSummary,

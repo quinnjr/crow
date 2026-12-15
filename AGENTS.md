@@ -40,7 +40,7 @@ window for Windows, macOS and Linux. Most documentation lives in the
 | `src/servo/` | The `satellite` crate: its `lib.rs` mounts every engine module, and holds the embedding API (upstream `libservo`) |
 | `src/macros/` | `satellite-macros`: the procedural macros (`#[dom_struct]`, `#[derive(JSTraceable)]`, `#[derive(MallocSizeOf)]`, the tracing attributes, ...) |
 | `third_party/spacey/` | Git submodule: the [Spacey](https://github.com/quinnjr/spacey) JavaScript engine. Satellite's `js` dependency is its `spacey-satellite-js` crate. Make changes in the Spacey repository, not here. |
-| `chrome/` | `satellite-chrome`, an experimental egui browser window around the `satellite` crate. Build it with `scripts/build.sh -p satellite-chrome` |
+| `chrome/` | `satellite-chrome`, an experimental egui browser window around the `satellite` crate. Build it with `scripts/build.sh -p satellite-chrome`. `--features dev-tools` builds the Developer Edition instead; keep developer tools behind that feature, and the differences between the editions in `chrome/edition.rs` |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
 | `support/` | Platform packaging, `crown` (custom lint plugin), `git-hooks` (installs `.cargo-husky/hooks` with cargo-husky) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |

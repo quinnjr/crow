@@ -189,7 +189,7 @@ impl Location {
 
         // Initiate navigation
         // TODO: rethrow exceptions, set exceptions enabled flag.
-        let load_data = LoadData::new(
+        let mut load_data = LoadData::new(
             LoadOrigin::Script(load_origin),
             url,
             source_document.about_base_url(),
@@ -205,6 +205,15 @@ impl Location {
             source_document.has_trustworthy_ancestor_origin(),
             source_document.creation_sandboxing_flag_set_considering_parent_iframe(),
         );
+        // Satellite: only the user reloads this way, from the embedder or the context menu,
+        // never script. That reload loads the page the user opened even when it showed an
+        // error page, whose origin is opaque, but only when the embedder or a `file:` page
+        // started the load of the document being reloaded. Otherwise a web page could
+        // navigate to a blocked `file:` URL and have the user's reload open it. A nested
+        // frame's request doesn't count it.
+        load_data.started_by_user_or_file_page = navigation_type ==
+            NavigationType::ReloadByConstellation &&
+            window.Document().loaded_by_embedder_or_file_page();
         navigate(cx, window, history_handling, reload_triggered, load_data);
     }
 

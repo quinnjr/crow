@@ -163,12 +163,13 @@ use crate::embedder_traits::resources::ResourceBytes;
 use crate::embedder_traits::resources::{self, Resource};
 use crate::embedder_traits::user_contents::{UserContentManagerId, UserContents};
 use crate::embedder_traits::{
-    AnimationState, EmbedderControlId, EmbedderControlResponse, EmbedderProxy, FocusSequenceNumber,
-    GenericEmbedderProxy, InputEvent, InputEventAndId, InputEventOutcome, JSValue,
-    JavaScriptEvaluationError, JavaScriptEvaluationId, KeyboardEvent, MediaSessionActionType,
-    MediaSessionEvent, MediaSessionPlaybackState, MouseButtonAction, MouseButtonEvent,
-    NewWebViewDetails, PaintHitTestResult, Theme, ViewportDetails, WakeLockDelegate, WakeLockType,
-    WebDriverCommandMsg, WebDriverLoadStatus, WebDriverLoadStatusMessage, WebDriverScriptCommand,
+    AnimationState, ContextMenuAction, EmbedderControlId, EmbedderControlResponse, EmbedderProxy,
+    FocusSequenceNumber, GenericEmbedderProxy, InputEvent, InputEventAndId, InputEventOutcome,
+    JSValue, JavaScriptEvaluationError, JavaScriptEvaluationId, KeyboardEvent,
+    MediaSessionActionType, MediaSessionEvent, MediaSessionPlaybackState, MouseButtonAction,
+    MouseButtonEvent, NewWebViewDetails, PaintHitTestResult, Theme, ViewportDetails,
+    WakeLockDelegate, WakeLockType, WebDriverCommandMsg, WebDriverLoadStatus,
+    WebDriverLoadStatusMessage, WebDriverScriptCommand,
 };
 use crate::fonts::SystemFontServiceProxy;
 use crate::layout_api::{LayoutFactory, ScriptThreadFactory};
@@ -503,6 +504,11 @@ pub struct Constellation<STF, SWF> {
     /// Navigation requests from script awaiting approval from the embedder.
     pending_approval_navigations: PendingApprovalNavigations,
 
+    /// Satellite: the pipelines that the user asked to reload, through the embedder or the
+    /// context menu, until the reload's navigation comes back from script. See
+    /// [`Self::schedule_navigation`].
+    pending_user_reloads: FxHashSet<PipelineId>,
+
     /// Bitmask which indicates which combination of mouse buttons are
     /// currently being pressed.
     pressed_mouse_buttons: MouseButtons,
@@ -760,6 +766,7 @@ where
                     webxr_registry: state.webxr_registry,
                     canvas: OnceCell::new(),
                     pending_approval_navigations: Default::default(),
+                    pending_user_reloads: Default::default(),
                     pressed_mouse_buttons: MouseButtons::empty(),
                     active_keyboard_modifiers: Modifiers::empty(),
                     hard_fail,
@@ -1390,6 +1397,7 @@ where
             // However, if the id is not encompassed by another change, it will be.
             EmbedderToConstellationMessage::LoadUrl(webview_id, url_request) => {
                 let mut load_data = LoadData::new_for_new_unrelated_webview(url_request.url);
+                load_data.started_by_user_or_file_page = true;
 
                 if !url_request.headers.is_empty() {
                     load_data.headers.extend(url_request.headers);
@@ -1456,6 +1464,9 @@ where
             },
             EmbedderToConstellationMessage::Reload(webview_id) => {
                 self.handle_reload_msg(webview_id);
+            },
+            EmbedderToConstellationMessage::NavigateFromDevtools(pipeline_id, url) => {
+                self.handle_navigate_from_devtools(pipeline_id, url);
             },
             EmbedderToConstellationMessage::LogEntry(event_loop_id, thread_name, entry) => {
                 self.handle_log_entry(event_loop_id, thread_name, entry);
@@ -1848,6 +1859,7 @@ where
                     load_data,
                     history_handling,
                     target_snapshot_params,
+                    false,
                 );
             },
             ScriptToConstellationMessage::AbortLoadUrl => {
@@ -3141,6 +3153,7 @@ where
         debug!("{}: Exited", pipeline_id);
         self.remove_worker_animation_frame_providers_for_pipeline(pipeline_id);
 
+        self.pending_user_reloads.remove(&pipeline_id);
         let Some(pipeline) = self.pipelines.remove(&pipeline_id) else {
             return;
         };
@@ -3524,7 +3537,8 @@ where
     ) {
         let pipeline_id = PipelineId::new();
         let browsing_context_id = BrowsingContextId::from(webview_id);
-        let load_data = LoadData::new_for_new_unrelated_webview(url);
+        let mut load_data = LoadData::new_for_new_unrelated_webview(url);
+        load_data.started_by_user_or_file_page = true;
         let is_private = false;
 
         // Register this new top-level browsing context id as a webview and set
@@ -3864,11 +3878,23 @@ where
     #[satellite_macros::instrument(skip_all)]
     fn handle_script_new_auxiliary(&mut self, load_info: AuxiliaryWebViewCreationRequest) {
         let AuxiliaryWebViewCreationRequest {
-            load_data,
+            mut load_data,
             opener_webview_id,
             opener_pipeline_id,
             response_sender,
         } = load_info;
+
+        // Satellite: a new auxiliary webview starts with `about:blank`, which no user asked
+        // for. `is_navigation_from_file_page` relies on both.
+        if load_data.url.as_str() != "about:blank" {
+            warn!(
+                "New auxiliary WebView must start with about:blank, not {}",
+                load_data.url
+            );
+            let _ = response_sender.send(None);
+            return;
+        }
+        load_data.started_by_user_or_file_page = false;
 
         let Some(browsing_context_group) =
             self.browsing_context_group_for_webview_id(&opener_webview_id)
@@ -4275,15 +4301,40 @@ where
     /// Schedule a navigation(via load_url).
     /// 1: Ask the embedder for permission.
     /// 2: Store the details of the navigation, pending approval from the embedder.
+    ///
+    /// Satellite: `user_initiated` says that the user asked for this navigation through the
+    /// constellation, as from the developer tools. Whether the user or a `file:` page started
+    /// a navigation decides whether it may open a `file:` URL, so the constellation works it
+    /// out from what it knows itself, never from what the content process says, and stores
+    /// the answer in `load_data.started_by_user_or_file_page` for the new page.
     #[satellite_macros::instrument(skip_all)]
     fn schedule_navigation(
         &mut self,
         webview_id: WebViewId,
         source_id: PipelineId,
-        load_data: LoadData,
+        mut load_data: LoadData,
         history_handling: NavigationHistoryBehavior,
         target_snapshot_params: TargetSnapshotParams,
+        user_initiated: bool,
     ) {
+        let is_main_frame = self.pipelines.get(&source_id).is_some_and(|pipeline| {
+            pipeline.browsing_context_id == BrowsingContextId::from(webview_id)
+        });
+        // The next navigation from a pipeline that the user asked to reload is that reload,
+        // if it loads the document's own URL again and script says that it is the user's.
+        let is_users_reload = self.pending_user_reloads.remove(&source_id) &&
+            load_data.started_by_user_or_file_page &&
+            history_handling == NavigationHistoryBehavior::Replace &&
+            self.pipelines.get(&source_id).is_some_and(|pipeline| {
+                // Only a reload of a page that the user or a `file:` page opened counts, or
+                // a website could navigate to a `file:` URL, which shows an error page, and
+                // have the user's reload open it.
+                pipeline.load_data.started_by_user_or_file_page && pipeline.url == load_data.url
+            });
+        let is_users_navigation = is_main_frame && (user_initiated || is_users_reload);
+        let is_from_file_page = self.is_navigation_from_file_page(source_id, &load_data);
+        load_data.started_by_user_or_file_page = is_users_navigation || is_from_file_page;
+
         match self.pending_approval_navigations.entry(source_id) {
             Entry::Occupied(_) => {
                 return warn!(
@@ -4306,15 +4357,69 @@ where
             // cares about a navigation that follows it.
             self.handle_allow_navigation_response(source_id, true);
         } else {
-            // Allow the embedder to handle the url itself
+            // Allow the embedder to handle the url itself. A top-level load that the user
+            // asked for, such as one from the developer tools or a reload, may open a file
+            // as the embedder's own loads may, so it counts as from a `file:` page.
             self.constellation_to_embedder_proxy.send(
                 ConstellationToEmbedderMsg::AllowNavigationRequest(
                     webview_id,
                     source_id,
                     load_data.url,
+                    is_main_frame,
+                    load_data.started_by_user_or_file_page,
                 ),
             );
         }
+    }
+
+    /// Satellite: whether a `file:` page started the navigation `load_data` of the pipeline
+    /// `source_id`, by what the constellation knows itself. The navigation's origin comes
+    /// from the content process, so it only counts when the document that started the
+    /// navigation is a file too: the pipeline's own, or, while the pipeline still has the
+    /// first `about:blank` page of a frame or of a webview that a page opened, its parent's
+    /// or opener's. That page starts the frame's first navigation, as a link with the
+    /// frame's name as its target does, or the new webview's.
+    fn is_navigation_from_file_page(&self, source_id: PipelineId, load_data: &LoadData) -> bool {
+        if !matches!(
+            &load_data.load_origin,
+            LoadOrigin::Script(origin) if origin.immutable().is_file_origin()
+        ) {
+            return false;
+        }
+        // The URL that the constellation loaded the pipeline with, and the one it has now.
+        let is_file_page = |pipeline: &Pipeline| {
+            pipeline.load_data.url.scheme() == "file" && pipeline.url.scheme() == "file"
+        };
+        let Some(pipeline) = self.pipelines.get(&source_id) else {
+            return false;
+        };
+        if is_file_page(pipeline) {
+            return true;
+        }
+        let is_blank_page = pipeline.load_data.url.as_str() == "about:blank" &&
+            pipeline.url.as_str() == "about:blank";
+        if !is_blank_page {
+            return false;
+        }
+        // A frame or webview starts with its first `about:blank` page in the event loop of
+        // the page that made it. A later `about:blank` page, which a web page in the frame
+        // may navigate it to, can be in that web page's event loop, which could claim any
+        // origin. So the blank page counts only in the file page's own event loop.
+        let made_by_file_page = |maker: Option<&Pipeline>| {
+            maker.is_some_and(|maker| {
+                is_file_page(maker) && Rc::ptr_eq(&maker.event_loop, &pipeline.event_loop)
+            })
+        };
+        let parent = self
+            .browsing_contexts
+            .get(&pipeline.browsing_context_id)
+            .and_then(|browsing_context| browsing_context.parent_pipeline_id)
+            .and_then(|parent| self.pipelines.get(&parent));
+        let opener = pipeline
+            .opener
+            .and_then(|opener| self.browsing_contexts.get(&opener))
+            .and_then(|opener| self.pipelines.get(&opener.pipeline_id));
+        made_by_file_page(parent) || made_by_file_page(opener)
     }
 
     /// Perform a navigation previously requested by script, if approved by the embedder.
@@ -5184,12 +5289,50 @@ where
         };
 
         self.send_webdriver_load_status(webview_id, WebDriverLoadStatus::NavigationStart);
+        // Satellite: the navigation that script sends for this reload is the user's.
+        self.pending_user_reloads.insert(pipeline_id);
         if !self.send_message_to_pipeline(
             pipeline_id,
             ScriptThreadMessage::Reload(pipeline_id),
             "Got reload event after closure",
         ) {
+            self.pending_user_reloads.remove(&pipeline_id);
             self.send_webdriver_load_status(webview_id, WebDriverLoadStatus::NavigationStop);
+        }
+    }
+
+    /// Satellite: the user asked the developer tools to reload the page in `pipeline_id`, or
+    /// to navigate it to `url`. Like the embedder's own loads, these come to the
+    /// constellation, and not through the page's content process, so that the
+    /// constellation knows that the user asked for them.
+    fn handle_navigate_from_devtools(&mut self, pipeline_id: PipelineId, url: Option<ServoUrl>) {
+        let Some(pipeline) = self.pipelines.get(&pipeline_id) else {
+            return warn!("{pipeline_id}: Navigation from the developer tools after closure");
+        };
+        let webview_id = pipeline.webview_id;
+        match url {
+            Some(url) => {
+                let mut load_data = LoadData::new_for_new_unrelated_webview(url);
+                load_data.started_by_user_or_file_page = true;
+                self.schedule_navigation(
+                    webview_id,
+                    pipeline_id,
+                    load_data,
+                    NavigationHistoryBehavior::Push,
+                    TargetSnapshotParams::default(),
+                    true,
+                );
+            },
+            None => {
+                self.pending_user_reloads.insert(pipeline_id);
+                if !self.send_message_to_pipeline(
+                    pipeline_id,
+                    ScriptThreadMessage::Reload(pipeline_id),
+                    "Reload from the developer tools after closure",
+                ) {
+                    self.pending_user_reloads.remove(&pipeline_id);
+                }
+            },
         }
     }
 
@@ -6576,7 +6719,7 @@ where
     }
 
     fn handle_embedder_control_response(
-        &self,
+        &mut self,
         id: EmbedderControlId,
         response: EmbedderControlResponse,
     ) {
@@ -6585,6 +6728,14 @@ where
             warn!("Not sending embedder control response for unknown pipeline {pipeline_id:?}");
             return;
         };
+        // Satellite: the user chose to reload the page from its context menu, so the
+        // navigation that script sends for it is the user's.
+        if matches!(
+            response,
+            EmbedderControlResponse::ContextMenu(Some(ContextMenuAction::Reload))
+        ) {
+            self.pending_user_reloads.insert(pipeline_id);
+        }
 
         if let Err(error) = pipeline
             .event_loop

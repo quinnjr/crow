@@ -192,6 +192,22 @@ impl ElementAttribute {
     }
 }
 
+/// Escape `text` for the content of an HTML element.
+fn escape_html(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&#39;"),
+            character => escaped.push(character),
+        }
+    }
+    escaped
+}
+
 impl ServoParser {
     /// <https://html.spec.whatwg.org/multipage/#parse-html-from-a-string>
     pub(crate) fn parse_html_document(
@@ -1396,7 +1412,19 @@ impl ParserContext {
                         return;
                     },
                     _ => {
-                        let mut meta = Metadata::default(self.url.clone());
+                        // Satellite: the page for an invalid certificate takes the URL of the
+                        // request that failed, not the URL where the navigation started. That
+                        // URL names the host whose certificate failed, which is the only host
+                        // that the page can accept it for. The window's creation URL is this
+                        // URL, and so is the origin used to create the document, though the
+                        // document's origin is made opaque before the page is parsed.
+                        let url = match &error {
+                            NetworkError::SslValidation(_, _, url, _) => {
+                                ServoUrl::parse(url).unwrap_or_else(|_| self.url.clone())
+                            },
+                            _ => self.url.clone(),
+                        };
+                        let mut meta = Metadata::default(url);
                         let mime: Option<Mime> = "text/html".parse().ok();
                         meta.set_content_type(mime.as_ref());
                         Some(meta)
@@ -1554,17 +1582,41 @@ impl ParserContext {
         // and navigationParams's user involvement.
         if let Some(error) = error {
             let page = match error {
-                NetworkError::SslValidation(reason, bytes) => {
+                NetworkError::SslValidation(reason, bytes, _, token) => {
                     let bytes_resource = resources::read_bytes(Resource::BadCertHTML);
                     let page = str::from_utf8(bytes_resource.as_ref())
                         .expect("BadCertHTML Resource not valid utf8");
-                    let page = page.replace("${reason}", &reason);
-                    let encoded_bytes = general_purpose::STANDARD_NO_PAD.encode(bytes);
-                    let page = page.replace("${bytes}", encoded_bytes.as_str());
-                    page.replace(
-                        "${secret}",
-                        &crate::net_traits::PRIVILEGED_SECRET.to_string(),
-                    )
+                    // The page hides its button to accept the certificate when there are no
+                    // bytes. It has no use for the token then either. The network side makes a
+                    // token only for a top-level navigation's error, and only for a host whose
+                    // certificate the user may accept: not one on the HSTS list (RFC 6797,
+                    // section 12.1). Without a token there is no button. Only the top-level
+                    // page of an `https:` host can use them: see `allowcert_request_host`.
+                    // The token accepts this certificate for this host, once.
+                    // `origin` is the one that `determine_the_origin` gave the URL of the
+                    // request that failed. `load_inline_unknown_content` replaces the
+                    // document's origin with an opaque one before the page is parsed.
+                    let can_accept = self.parent_info.is_none() &&
+                        match origin.immutable() {
+                            ImmutableOrigin::Tuple(scheme, host, _) => {
+                                scheme == "https" &&
+                                    crate::net_traits::can_override_certificate_errors(host)
+                            },
+                            ImmutableOrigin::Opaque(_) => false,
+                        };
+                    let (encoded_bytes, token) = match token {
+                        Some(token) if can_accept => (
+                            general_purpose::STANDARD_NO_PAD.encode(bytes),
+                            format!("{token:032x}"),
+                        ),
+                        _ => Default::default(),
+                    };
+                    let page = page.replace("${bytes}", &encoded_bytes);
+                    let page = page.replace("${token}", &token);
+                    // The reason can name what the server's certificate says. It is in a `<p>`,
+                    // so it is escaped, and it goes in last so that no placeholder in it is
+                    // filled.
+                    page.replace("${reason}", &escape_html(&reason))
                 },
                 NetworkError::BlobURLStoreError(reason) |
                 NetworkError::WebsocketConnectionFailure(reason) |
@@ -1574,12 +1626,15 @@ impl ParserContext {
                     let resource_bytes = resources::read_bytes(Resource::NetErrorHTML);
                     let page = str::from_utf8(resource_bytes.as_ref())
                         .expect("NetErrorHTML Resource not valid utf8");
-                    page.replace("${reason}", &reason)
+                    page.replace("${reason}", &escape_html(&reason))
                 },
                 NetworkError::Crash(details) => {
                     let resource_bytes = resources::read_bytes(Resource::CrashHTML);
                     let page = str::from_utf8(resource_bytes.as_ref())
                         .expect("CrashHTML Resource not valid utf8");
+                    // The details follow a `<plaintext>` tag, which has no end tag: the parser
+                    // reads everything after it as text and decodes no character references,
+                    // so the details are inserted as they are.
                     page.replace("${details}", &details)
                 },
                 NetworkError::UnsupportedScheme |
@@ -1607,7 +1662,7 @@ impl ParserContext {
                 NetworkError::ProtocolHandlerSubstitutionError |
                 NetworkError::DecompressionError => {
                     let page = resources::read_string(Resource::NetErrorHTML);
-                    page.replace("${reason}", &format!("{:?}", error))
+                    page.replace("${reason}", &escape_html(&format!("{error:?}")))
                 },
                 NetworkError::LoadCancelled => {
                     // The next load will show a page

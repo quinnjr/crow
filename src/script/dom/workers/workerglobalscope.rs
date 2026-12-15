@@ -175,6 +175,7 @@ pub(crate) fn prepare_workerscope_init(
         // unknown here never learns it.
         top_level_site: top_level_site(global),
         inherited_secure_context: Some(global.is_secure_context()),
+        is_nested_browsing_context: global.is_nested_browsing_context(),
         inherited_upgrade_insecure_navigations_set: global
             .upgrade_insecure_navigations_set()
             .clone(),
@@ -339,6 +340,8 @@ pub(crate) struct WorkerGlobalScope {
     /// See `WorkerGlobalScopeInit::top_level_site`.
     #[no_trace]
     top_level_site: Option<Site>,
+    /// See `WorkerGlobalScopeInit::is_nested_browsing_context`.
+    is_nested_browsing_context: bool,
     #[no_trace]
     worker_url: DomRefCell<ServoUrl>,
     /// The site of the top-level document of the document that created this worker.
@@ -474,6 +477,7 @@ impl WorkerGlobalScope {
             caches: Default::default(),
             worker_id: init.worker_id,
             top_level_site: init.top_level_site,
+            is_nested_browsing_context: init.is_nested_browsing_context,
             worker_name: worker_name.traced(),
             worker_type,
             worker_url: DomRefCell::new(worker_url),
@@ -511,6 +515,11 @@ impl WorkerGlobalScope {
             module_map: Default::default(),
             online: init.online.into(),
         }
+    }
+
+    /// Whether the global that created this worker is in a nested browsing context.
+    pub(crate) fn is_nested_browsing_context(&self) -> bool {
+        self.is_nested_browsing_context
     }
 
     pub(crate) fn online(&self) -> bool {

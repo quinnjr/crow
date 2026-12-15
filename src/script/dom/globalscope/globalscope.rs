@@ -2368,8 +2368,12 @@ impl GlobalScope {
         }
     }
 
-    /// <https://html.spec.whatwg.org/multipage/#nested-browsing-context>
+    /// <https://html.spec.whatwg.org/multipage/#nested-browsing-context>. Satellite: a worker
+    /// is in one if the global that created it was.
     pub(crate) fn is_nested_browsing_context(&self) -> bool {
+        if let Some(worker) = self.downcast::<WorkerGlobalScope>() {
+            return worker.is_nested_browsing_context();
+        }
         self.downcast::<Window>()
             .is_some_and(|window| !window.is_top_level())
     }
@@ -2403,11 +2407,12 @@ impl GlobalScope {
             preloaded_resources: Default::default(),
             policy_container: self.policy_container(),
             origin: RequestOrigin::Origin(self.origin().immutable().clone()),
-            is_nested_browsing_context: false,
+            is_nested_browsing_context: self.is_nested_browsing_context(),
             insecure_requests_policy: self.insecure_requests_policy(),
             upgrade_insecure_navigations_set: self.upgrade_insecure_navigations_set().clone(),
             has_trustworthy_ancestor_origin: false,
             network_partition_key: self.network_partition_key(),
+            window_creation_url: None,
         }
     }
 

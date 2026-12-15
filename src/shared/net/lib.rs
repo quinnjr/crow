@@ -6,7 +6,7 @@
 
 use std::collections::hash_map::Entry;
 use std::fmt::{self, Debug, Display};
-use std::sync::{LazyLock, OnceLock};
+use std::sync::OnceLock;
 use std::thread::{self, JoinHandle};
 
 use bytes::Bytes;
@@ -18,7 +18,6 @@ use http::{HeaderMap, HeaderValue, StatusCode, header};
 use hyper_util::client::legacy::Error as HyperError;
 use mime::Mime;
 use parking_lot::RwLock;
-use rand::{Rng, rng};
 use request::RequestId;
 use rustc_hash::FxHashMap;
 use rustls::{CipherSuite, NamedGroup, ProtocolVersion};
@@ -33,13 +32,16 @@ use crate::base::generic_channel::{
     SendResult,
 };
 use crate::base::id::{CookieStoreId, HistoryStateId, PipelineId};
+use crate::config::pref;
 use crate::hyper_serde::Serde;
 use crate::malloc_size_of::malloc_size_of_is_0;
 use crate::net_traits::response::RedirectTaint;
 use crate::pixels::CorsStatus;
 use crate::profile_traits::generic_callback::GenericCallback as ProfileGenericCallback;
 use crate::profile_traits::mem::ReportsChan;
-use crate::url::{ImmutableOrigin, ServoUrl};
+use crate::url::{
+    Host, ImmutableOrigin, ServoUrl, is_local_network_address_or_reserved_name, is_loopback_host,
+};
 
 /// Identifies a pending asynchronous cookie operation initiated by the embedder.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
@@ -1289,8 +1291,12 @@ pub struct CookieAsyncResponse {
 #[derive(Clone, Deserialize, Eq, MallocSizeOf, PartialEq, Serialize)]
 pub enum NetworkError {
     LoadCancelled,
-    /// SSL validation error, to be converted to Resource::BadCertHTML in the HTML parser.
-    SslValidation(String, Vec<u8>),
+    /// SSL validation error, to be converted to Resource::BadCertHTML in the HTML parser:
+    /// the reason, the certificate, the URL of the request whose server presented it, and
+    /// the token that the page sends to `chrome:allowcert` to accept the certificate. Only
+    /// the error of a top-level navigation, for a host whose certificate the user may
+    /// accept, has a token, and without one the page has no button to accept it.
+    SslValidation(String, Vec<u8>, String, Option<u128>),
     /// Crash error, to be converted to Resource::Crash in the HTML parser.
     Crash(String),
     UnsupportedScheme,
@@ -1355,7 +1361,7 @@ impl fmt::Debug for NetworkError {
             NetworkError::InvalidPort => write!(f, "Request attempted on bad port"),
             NetworkError::LocalDirectoryError => write!(f, "Local directory access failed"),
             NetworkError::LoadCancelled => write!(f, "Load cancelled"),
-            NetworkError::SslValidation(s, _) => write!(f, "SSL validation error: {}", s),
+            NetworkError::SslValidation(s, ..) => write!(f, "SSL validation error: {}", s),
             NetworkError::Crash(s) => write!(f, "Crash: {}", s),
             NetworkError::PartialResponseToNonRangeRequestError => write!(
                 f,
@@ -1395,10 +1401,19 @@ impl NetworkError {
         )
     }
 
-    pub fn from_hyper_error(error: &HyperError, certificate: Option<CertificateDer>) -> Self {
+    pub fn from_hyper_error(
+        error: &HyperError,
+        certificate: Option<(CertificateDer, Option<u128>)>,
+        url: &str,
+    ) -> Self {
         let error_string = error.to_string();
         match certificate {
-            Some(certificate) => NetworkError::SslValidation(error_string, certificate.to_vec()),
+            Some((certificate, token)) => NetworkError::SslValidation(
+                error_string,
+                certificate.to_vec(),
+                url.to_owned(),
+                token,
+            ),
             _ => NetworkError::HttpError(error_string),
         }
     }
@@ -1462,4 +1477,12 @@ pub fn set_default_accept_language(headers: &mut HeaderMap) {
     headers.insert(header::ACCEPT_LANGUAGE, get_current_locale().1.clone());
 }
 
-pub static PRIVILEGED_SECRET: LazyLock<u32> = LazyLock::new(|| rng().next_u32());
+/// Whether the user may accept an invalid certificate from `host`. With only
+/// `network_certificate_error_override_local_enabled`, that is a loopback host, or a local
+/// network address or reserved name, never a name without a dot such as `router`, which
+/// the resolver may make a public host.
+pub fn can_override_certificate_errors<S: AsRef<str>>(host: &Host<S>) -> bool {
+    pref!(network_certificate_error_override_enabled) ||
+        (pref!(network_certificate_error_override_local_enabled) &&
+            (is_loopback_host(host) || is_local_network_address_or_reserved_name(host)))
+}

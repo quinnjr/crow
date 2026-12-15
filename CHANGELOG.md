@@ -125,6 +125,52 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   system's browser, with the page's address, the Satellite version and the platform
   filled in. Nothing is filed until you submit the form. The address leaves out
   any credentials, query and fragment, because issues are public.
+- Two editions of `satellite-chrome`. The default build, Satellite, is for people who don't need
+  developer tools: it has no console and no devtools server, refuses `javascript:` and
+  `data:` addresses, lets an invalid certificate be accepted only on this computer and
+  the local network, and blocks third-party cookies. `--features dev-tools`
+  builds Satellite Developer Edition, which has a JavaScript console (F12), and the devtools
+  server when `SATELLITE_DEVTOOLS_PORT` is set. Both upgrade `http:` to `https:` except on this
+  computer, the local network and a port other than 80, and mark `http:` pages
+  "Not secure". In both, websites can't open `file:` addresses or fill the window with a
+  `data:` one, or a `blob:` one that has no site. A `file:` page can open other files,
+  in a new window too. The location bar refuses typed text with a scheme and no host,
+  such as `mailto:me@example.com` or `paypal.com:signin@evil.com`, unless it is a host
+  and port such as `localhost:8000`, and any address with a user name or password. The
+  console refuses pasted text, and more than 32 characters at once from an IME, until
+  the user types `allow pasting`.
+- Preferences for invalid certificates. Without `network_certificate_error_override_enabled`,
+  which is on by default, the page for one can't be used to accept it.
+  `network_certificate_error_override_local_enabled`, off by default, then still allows it
+  for this computer, private and link-local IP addresses, and `.local`, `.home.arpa` and
+  `.internal` names, and only there. A name without a dot, such as `router`, doesn't
+  count: the system's resolver may add the network's search domain to it and reach a
+  public host. Neither allows it for a host on the HSTS list, from the preload list or a
+  `Strict-Transport-Security` header: see Security.
+- The `network_file_urls_from_web_enabled` preference, on by default. Without it, websites
+  can't load `file:` URLs, and nothing can load one that names another computer. The
+  embedder's reload of a `file:` page still loads it after it showed an error page,
+  when the embedder or a `file:` page opened it, but not when a website navigated to it.
+- The `network_enforce_tls_local_network` preference, on by default. Without it,
+  `network_enforce_tls_enabled` leaves out private and link-local IP addresses, names
+  without a dot that are not top-level domains, and `.local`, `.home.arpa` and `.internal` names.
+- The `network_enforce_tls_other_ports` preference, on by default. Without it,
+  `network_enforce_tls_enabled` leaves alone an address with a port other than 80, such
+  as `http://example.org:8080/`, since the server rarely serves TLS on that port. The
+  HSTS list still upgrades it. Both editions of `satellite-chrome` turn it off.
+- `EmbedderToConstellationMessage::NavigateFromDevtools`, which the developer tools now
+  send to the constellation, rather than to the page's content process, to navigate or
+  reload a page. `satellite::devtools::start_server` takes the constellation's sender.
+- `NavigationRequest::is_for_main_frame`, `NavigationRequest::is_from_file_page`, which
+  says whether a `file:` page started the navigation, even one that opens a new webview,
+  or the user did, through a reload or the developer tools, for the main frame. The
+  constellation decides this from what it knows itself: the URL of the document that
+  started the navigation, or of the parent of a frame or the opener of a new webview
+  while it still has its first `about:blank` page, and the reloads and
+  developer-tools navigations that the user asked it for. What the page's content process
+  says doesn't count,
+  and `satellite::REMOTE_CONTROL_BUILT_IN`, which says
+  whether the engine was built with the `devtools` or `webdriver` feature.
 - The `network_cookies_block_third_party` preference, off by default. When it
   is set, cookies are not sent with or stored from requests to a site other
   than the one in the address bar, including requests from workers and
@@ -343,6 +389,41 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 
 ### Fixed
 
+- An invalid certificate from an IPv6 address shows the page for an invalid certificate,
+  with its button, instead of a plain network error.
+- "Allow certificate temporarily", on the page for an invalid certificate, works again. It
+  accepts the certificate for that host only (on any of its ports, as Chrome does), not
+  for every host that presents it, and only from the top-level page for that host, and
+  only a certificate that the host presented and that failed verification, not one that
+  the page sends of its own choosing. The page now has the address that failed, with its
+  fragment, not the one where the navigation started, so after a redirect it accepts the
+  certificate for the host that presented it, and the reload after accepting returns to
+  the same place (such as `https://192.168.1.1/#/settings`). It works in multiprocess
+  mode too, where it never did. The network side makes a random token for each
+  certificate that it offers with the error of a top-level navigation, which only the
+  page for that error gets, and the page sends
+  it as the query of its request to `chrome:allowcert`; each token works once. Embedders
+  with their own `BadCertHTML` resource must use the new `${token}` placeholder, in place
+  of `${secret}`, and send `chrome:allowcert?${token}` with no body. The engine never reads
+  the body of a `chrome:allowcert` request, and any request without a valid token fails
+  like one for an unknown scheme, so no page can hold up the network by sending a body that
+  never ends.
+- A certificate that failed verification is no longer kept for its host until a request's
+  error takes it: the error of the connection that it failed on carries it. Another request
+  to the host that failed at the same time, such as a `fetch()` or a WebSocket that a page
+  keeps reopening, took it first, and the top-level navigation to the host showed a network
+  error in place of the page for an invalid certificate. A WebSocket's failure also left
+  its certificate for a later error of the host to offer, and a page that connected to many
+  hosts grew the list.
+- "Open link in new webview" and middle-clicking a link on a `file:` page open the link,
+  even a `file:` one, as following the link in place does; a web page's link still can't
+  open a file. A navigation from the developer tools may open a `file:` address, as one
+  typed in the location bar may.
+- The pages for a network error or an invalid certificate escape the reason that they
+  show, which can quote what a server sent. The crash page shows its details as plain
+  text, as before.
+- `0.0.0.0`, `::` and `localhost.` count as this computer, like `localhost`, so enforced
+  TLS leaves them out unless `network_enforce_tls_localhost` is set.
 - WebGL 2 `readPixels` into an array could make the WebGL thread write past
   its buffer when an earlier `readPixels` into a pixel pack buffer had set
   `PACK_ROW_LENGTH`, `PACK_SKIP_ROWS`, or `PACK_SKIP_PIXELS`. Web content could
@@ -460,6 +541,32 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   that no longer apply. Behaviour is unchanged.
 
 ### Security
+
+- The token that accepts an invalid certificate went with the error of every request that
+  the certificate failed for, including a page's own `fetch()`, XHR and images. A
+  compromised content process could have fetched a host, read the token and accepted the
+  certificate without the user seeing anything. Only the error of a top-level navigation
+  now has a token; any other request's error has none.
+- A host on the HSTS list, from the preload list or a `Strict-Transport-Security` header,
+  showed "Allow certificate temporarily" on a certificate error. It now fails hard, with
+  no way past the page (RFC 6797, section 12.1), and a certificate accepted before the host
+  joined the list no longer works for it. `network_enforce_tls_enabled` is the user's
+  setting, not the site's, so the page for an address that it upgraded keeps the button.
+  A `Strict-Transport-Security` header that comes over a connection that only the user's
+  acceptance of the certificate for that host let through is ignored (RFC 6797, section
+  8.1), so accepting one doesn't lock the host out. Another host that presents the same
+  certificate without an error still sets HSTS.
+- The HSTS preload list's entries for a whole top-level domain, such as `app` and `dev`,
+  with their subdomains, were never applied: `http://www.example.app/` was not upgraded.
+  Every suffix of a host is now checked, down to its top-level domain.
+- A host written with a trailing dot, such as `servo.org.`, names the same host, but the
+  HSTS list didn't match it: `http://servo.org./` was not upgraded, and a
+  `Strict-Transport-Security` header from `example.org.` was stored under a name that
+  nothing looked up. The HSTS list now ignores one trailing dot when it looks a host up,
+  and stores a host without it. rustls already drops the dot from the name that it
+  verifies, so the certificate checks now compare the hosts of URLs without it too: the
+  page for an invalid certificate of `https://example.org./` can accept it, and a
+  connection through that acceptance still ignores the host's HSTS header.
 
 - serde_json is raised to 1.0.157, which fixes RUSTSEC-2026-0649 (a
   `RawValue` deserialized from a map skips JSON validation) and

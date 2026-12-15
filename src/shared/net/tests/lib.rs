@@ -5,11 +5,13 @@
 use std::str::FromStr;
 
 use satellite::base::cross_process_instant::CrossProcessInstant;
+use satellite::config::prefs::Preferences;
 use satellite::net_traits::blob_url_store::parse_blob_url;
 use satellite::net_traits::{
     ResourceAttribute, ResourceFetchTiming, ResourceTimeValue, ResourceTimingType,
+    can_override_certificate_errors,
 };
-use satellite::url::ServoUrl;
+use satellite::url::{Host, ServoUrl};
 use uuid::Uuid;
 
 #[test]
@@ -247,4 +249,53 @@ fn parse_blob_url_with_opaque_origin() {
     let uuid = parse_blob_url(&input).unwrap();
 
     assert_eq!(uuid, expected_uuid);
+}
+
+/// With only `network_certificate_error_override_local_enabled`, certificates can be accepted
+/// for this computer, local network addresses and reserved names, but not for a name
+/// without a dot: the resolver may add the network's search domain to it.
+#[test]
+fn test_local_certificate_overrides_leave_out_names_without_a_dot() {
+    // The only test here that changes the global preferences. It restores them at the end,
+    // even when it fails, so that the other tests in this process see the defaults.
+    struct Restore(Preferences);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            satellite::config::prefs::set(self.0.clone());
+        }
+    }
+    let _restore = Restore(satellite::config::prefs::get().clone());
+    satellite::config::prefs::set(Preferences {
+        network_certificate_error_override_enabled: false,
+        network_certificate_error_override_local_enabled: true,
+        ..Preferences::default()
+    });
+    let can_override = |host| can_override_certificate_errors(&Host::parse(host).unwrap());
+    for host in [
+        "localhost",
+        "127.0.0.1",
+        "[::1]",
+        "192.168.1.1",
+        "10.0.0.2",
+        "169.254.1.1",
+        "[fd00::1]",
+        "[fe80::1]",
+        "printer.local",
+        "printer.local.",
+        "nas.home.arpa",
+        "wiki.internal",
+    ] {
+        assert!(can_override(host), "{host}");
+    }
+    for host in [
+        "router",
+        "router.",
+        "ai",
+        "example.com",
+        "printer.local.example.com",
+        "8.8.8.8",
+        "[2606:4700::1111]",
+    ] {
+        assert!(!can_override(host), "{host}");
+    }
 }

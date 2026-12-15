@@ -481,6 +481,7 @@ impl DedicatedWorkerGlobalScope {
                     upgrade_insecure_navigations_set,
                     has_trustworthy_ancestor_origin: current_global_ancestor_trustworthy,
                     network_partition_key: network_partition_key.clone(),
+                    window_creation_url: None,
                 };
 
                 let event_loop_sender = ScriptEventLoopSender::DedicatedWorker {

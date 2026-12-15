@@ -12,10 +12,12 @@
 use std::collections::HashMap;
 
 use atomic_refcell::AtomicRefCell;
+use crossbeam_channel::Sender;
 use satellite_macros::MallocSizeOf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
+use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::devtools::actor::{Actor, ActorEncode, ActorError, ActorRegistry};
 use crate::devtools::actors::browsing_context::BrowsingContextActor;
 use crate::devtools::actors::device::DeviceActor;
@@ -169,6 +171,10 @@ pub(crate) struct RootActor {
     pub tabs: AtomicRefCell<Vec<String>>,
     pub workers: AtomicRefCell<Vec<String>>,
     pub service_workers: AtomicRefCell<Vec<String>>,
+    /// Satellite: takes the navigations and reloads that the user asks for, so that the
+    /// constellation knows that the user asked for them.
+    #[ignore_malloc_size_of = "Channel"]
+    pub constellation: Sender<EmbedderToConstellationMessage>,
 }
 
 impl Actor for RootActor {
@@ -363,7 +369,10 @@ impl Actor for RootActor {
 
 impl RootActor {
     /// Registers the root actor and its global actors (those not associated with a specific target).
-    pub fn register(registry: &mut ActorRegistry) {
+    pub fn register(
+        registry: &mut ActorRegistry,
+        constellation: Sender<EmbedderToConstellationMessage>,
+    ) {
         // Global actors
         let device_actor = DeviceActor::register(registry);
         let performance_actor = PerformanceActor::register(registry);
@@ -386,6 +395,7 @@ impl RootActor {
             tabs: AtomicRefCell::new(vec![]),
             workers: AtomicRefCell::new(vec![]),
             service_workers: AtomicRefCell::new(vec![]),
+            constellation,
         };
 
         registry.register(root_actor);

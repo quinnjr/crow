@@ -71,6 +71,9 @@ pub enum EmbedderToConstellationMessage {
     WebDriverCommand(WebDriverCommandMsg),
     /// Reload a top-level browsing context.
     Reload(WebViewId),
+    /// Satellite: the user asked the developer tools to navigate the page in a pipeline to a
+    /// URL, or with `None`, to reload it.
+    NavigateFromDevtools(PipelineId, Option<ServoUrl>),
     /// A log entry, with the top-level browsing context id and thread name
     LogEntry(Option<ScriptEventLoopId>, Option<String>, LogEntry),
     /// Create a new top level browsing context.

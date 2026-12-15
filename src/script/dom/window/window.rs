@@ -1126,6 +1126,7 @@ impl Window {
                 .clone(),
             has_trustworthy_ancestor_origin,
             network_partition_key,
+            window_creation_url: Some(self.as_global_scope().creation_url()),
         }
     }
 

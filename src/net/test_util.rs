@@ -31,6 +31,9 @@ use crate::net_traits::blob_url_store::UrlWithBlobClaim;
 use crate::url::ServoUrl;
 
 static CRT_FILE: &[u8] = include_bytes!("tests/self_signed_certificate_for_testing.crt");
+/// Another certificate for the same key, for a server that is not the first one.
+static OTHER_CRT_FILE: &[u8] =
+    include_bytes!("tests/other_self_signed_certificate_for_testing.crt");
 static PEM_FILE: &[u8] = include_bytes!("tests/privatekey_for_testing.key");
 
 static ASYNC_RUNTIME: LazyLock<Arc<Mutex<Box<dyn AsyncRuntime>>>> =
@@ -150,9 +153,10 @@ where
 
 /// Given a path to a file containing PEM certificates, load and parse them into
 /// a vector of RusTLS [Certificate]s.
-fn load_certificates_from_pem() -> Result<Vec<CertificateDer<'static>>, Box<dyn std::error::Error>>
-{
-    let mut cursor = Cursor::new(CRT_FILE);
+fn load_certificates_from_pem(
+    pem: &'static [u8],
+) -> Result<Vec<CertificateDer<'static>>, Box<dyn std::error::Error>> {
+    let mut cursor = Cursor::new(pem);
     Ok(CertificateDer::pem_reader_iter(&mut cursor).collect::<Result<Vec<_>, _>>()?)
 }
 
@@ -177,6 +181,30 @@ where
         + Sync
         + 'static,
 {
+    make_ssl_server_with_certificate(handler, CRT_FILE)
+}
+
+/// Like [`make_ssl_server`], with a different self-signed certificate.
+pub fn make_ssl_server_with_other_certificate<H>(handler: H) -> (Server, UrlWithBlobClaim)
+where
+    H: Fn(HyperRequest<Incoming>, &mut HyperResponse<BoxBody<Bytes, hyper::Error>>)
+        + Send
+        + Sync
+        + 'static,
+{
+    make_ssl_server_with_certificate(handler, OTHER_CRT_FILE)
+}
+
+fn make_ssl_server_with_certificate<H>(
+    handler: H,
+    certificate_pem: &'static [u8],
+) -> (Server, UrlWithBlobClaim)
+where
+    H: Fn(HyperRequest<Incoming>, &mut HyperResponse<BoxBody<Bytes, hyper::Error>>)
+        + Send
+        + Sync
+        + 'static,
+{
     if !async_runtime_initialized() {
         let _ = &*ASYNC_RUNTIME;
     }
@@ -188,7 +216,7 @@ where
     let url_string = format!("http://localhost:{}", listener.local_addr().unwrap().port());
     let url = UrlWithBlobClaim::new(ServoUrl::parse(&url_string).unwrap(), None);
 
-    let certificates = load_certificates_from_pem().expect("Invalid certificate");
+    let certificates = load_certificates_from_pem(certificate_pem).expect("Invalid certificate");
     let key = load_private_key_from_file().expect("Invalid key");
 
     let config = rustls::ServerConfig::builder()
@@ -215,25 +243,30 @@ where
             let handler = handler.clone();
             let acceptor = acceptor.clone();
 
-            let stream = match acceptor.accept(stream).await {
-                Ok(stream) => stream,
-                Err(_) => {
-                    eprintln!("Error handling TLS stream.");
-                    continue;
-                },
-            };
+            // Serve each connection on its own, so that one the client keeps alive does not
+            // hold up the next.
+            spawn_task(async move {
+                let stream = match acceptor.accept(stream).await {
+                    Ok(stream) => stream,
+                    Err(_) => {
+                        eprintln!("Error handling TLS stream.");
+                        return;
+                    },
+                };
 
-            let _ = http1::Builder::new()
-                .serve_connection(
-                    TokioIo::new(stream),
-                    service_fn(move |req: HyperRequest<Incoming>| {
-                        let mut response =
-                            HyperResponse::new(Empty::new().map_err(|_| unreachable!()).boxed());
-                        handler(req, &mut response);
-                        ready(Ok::<_, Infallible>(response))
-                    }),
-                )
-                .await;
+                let _ = http1::Builder::new()
+                    .serve_connection(
+                        TokioIo::new(stream),
+                        service_fn(move |req: HyperRequest<Incoming>| {
+                            let mut response = HyperResponse::new(
+                                Empty::new().map_err(|_| unreachable!()).boxed(),
+                            );
+                            handler(req, &mut response);
+                            ready(Ok::<_, Infallible>(response))
+                        }),
+                    )
+                    .await;
+            });
         }
     };
 
