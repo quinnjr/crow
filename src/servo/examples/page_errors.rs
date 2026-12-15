@@ -88,7 +88,15 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         },
     };
-    match run(&options) {
+    // A panic in the engine is a failure of the harness, not of the page, so it
+    // ends with status 2 like any other harness failure. The panic hook has
+    // already printed its message.
+    let Ok(result) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&options)))
+    else {
+        eprintln!("page_errors: the engine panicked");
+        return ExitCode::from(2);
+    };
+    match result {
         Ok(report) => {
             if options.json {
                 println!("{}", report.to_json());
