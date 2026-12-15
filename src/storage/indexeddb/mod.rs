@@ -39,6 +39,7 @@ pub trait IndexedDBThreadFactory {
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
         open_keyring: OpenKeyring,
+        temporary: bool,
     ) -> Self;
 }
 
@@ -47,6 +48,7 @@ impl IndexedDBThreadFactory for GenericSender<IndexedDBThreadMsg> {
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
         open_keyring: OpenKeyring,
+        temporary: bool,
     ) -> GenericSender<IndexedDBThreadMsg> {
         let (chan, port) = generic_channel::channel().unwrap();
         let chan2 = chan.clone();
@@ -57,7 +59,7 @@ impl IndexedDBThreadFactory for GenericSender<IndexedDBThreadMsg> {
             .name("IndexedDBManager".to_owned())
             .spawn(move || {
                 mem_profiler_chan.run_with_memory_reporting(
-                    || IndexedDBManager::new(port, manager_sender, open_keyring).start(),
+                    || IndexedDBManager::new(port, manager_sender, open_keyring, temporary).start(),
                     reporter_name,
                     chan2,
                     IndexedDBThreadMsg::CollectMemoryReport,
@@ -1089,6 +1091,10 @@ struct IndexedDBManager {
 
     /// Opens the credential store that holds the databases' key.
     open_keyring: OpenKeyring,
+
+    /// Whether the databases are in client storage that is removed when the
+    /// browser exits, and so need no key in the credential store.
+    temporary: bool,
 }
 
 impl IndexedDBManager {
@@ -1096,6 +1102,7 @@ impl IndexedDBManager {
         port: GenericReceiver<IndexedDBThreadMsg>,
         manager_sender: GenericSender<IndexedDBThreadMsg>,
         open_keyring: OpenKeyring,
+        temporary: bool,
     ) -> IndexedDBManager {
         debug!("New indexedDBManager");
 
@@ -1103,6 +1110,7 @@ impl IndexedDBManager {
             port,
             manager_sender,
             open_keyring,
+            temporary,
             databases: HashMap::new(),
             thread_pool: ThreadPool::global(),
             serial_number_counter: 0,
@@ -1317,6 +1325,23 @@ impl IndexedDBManager {
                 return;
             }
 
+            // What the upgrade wrote is not kept unless it is made durable.
+            let finished = match self.databases.get(&key) {
+                Some(db) => db.engine.finish_upgrade(true).map_err(BackendError::from),
+                None => Err(BackendError::DbNotFound),
+            };
+            if let Err(error) = finished {
+                error!("Failed to commit an IndexedDB upgrade: {error:?}");
+                self.fail_open_request(&key, error);
+                if self.maybe_remove_front_from_queue(&key) {
+                    self.advance_connection_queue(key);
+                }
+                return;
+            }
+
+            let Some(queue) = self.connection_queues.get_mut(&key) else {
+                return;
+            };
             let Some(open_request) = queue.pop_front() else {
                 return;
             };
@@ -1335,11 +1360,6 @@ impl IndexedDBManager {
                 return;
             };
             let VersionUpgrade { new, .. } = pending_upgrade;
-            if let Some(db) = self.databases.get(&key) &&
-                let Err(error) = db.engine.finish_upgrade(true)
-            {
-                error!("Failed to commit an IndexedDB upgrade: {error:?}");
-            }
             let object_store_names = self
                 .databases
                 .get(&key)
@@ -1668,10 +1688,103 @@ impl IndexedDBManager {
         self.databases.get_mut(&idb_description)
     }
 
+    /// Steps 3 to 8 of <https://w3c.github.io/IndexedDB/#upgrade-a-database>,
+    /// which change `db`: start upgrade transaction `transaction` to
+    /// `new_version`. Returns its scope, the old version and the object stores,
+    /// to go back to if it aborts.
+    fn start_upgrade(
+        db: &mut IndexedDBEnvironment<RedbEngine>,
+        transaction: u64,
+        new_version: u64,
+    ) -> Result<(Vec<String>, u64, Vec<IndexedDBObjectStore>), BackendError> {
+        // Step 3: Set transaction’s scope to connection’s object store set.
+        let scope = db.object_store_names().map_err(BackendError::DbErr)?;
+
+        // Step 7: Let old version be db’s version.
+        let old_version = db.version()?;
+        let object_stores = db.object_stores().map_err(BackendError::DbErr)?;
+
+        // Everything the upgrade changes, from here on, is undone if it aborts.
+        db.engine.begin_upgrade()?;
+
+        // Step 8: Set db’s version to version. This change is considered part of the
+        // transaction, and so if the transaction is aborted, this change is reverted.
+        if let Err(error) = db.set_version(new_version) {
+            if let Err(error) = db.engine.finish_upgrade(false) {
+                error!("Failed to undo an IndexedDB upgrade: {error:?}");
+            }
+            return Err(BackendError::DbErr(error));
+        }
+
+        // Step 4: Set db’s upgrade transaction to transaction.
+        // Backend tracks the active upgrade transaction in `pending_upgrade`.
+        //
+        // Step 5: Set transaction’s state to inactive.
+        // Step 6: Start transaction.
+        // Backend transactions are started by the scheduler when requests are queued;
+        // newly created upgrade transactions are therefore initially inactive.
+        db.register_transaction(transaction, IndexedDBTxnMode::Versionchange, scope.clone());
+        Ok((scope, old_version, object_stores))
+    }
+
+    /// Fail the open request at the front of the queue of `key`, whose
+    /// connection was made, with `error`.
+    ///
+    /// The database is closed, so the next request opens it again: after an
+    /// error, its storage may refuse every write until then.
+    fn fail_open_request(&mut self, key: &IndexedDBDescription, error: BackendError) {
+        self.databases.remove(key);
+        let Some(OpenRequest::Open {
+            sender,
+            db_name,
+            processed,
+            pending_upgrade,
+            id,
+            ..
+        }) = self
+            .connection_queues
+            .get_mut(key)
+            .and_then(|queue| queue.front_mut())
+        else {
+            return debug_assert!(false, "An open request should be in the queue.");
+        };
+        *processed = true;
+        *pending_upgrade = None;
+        let id = *id;
+        if sender
+            .send(ConnectionMsg::DatabaseError {
+                id,
+                name: db_name.clone(),
+                error,
+            })
+            .is_err()
+        {
+            debug!("Script exit during indexeddb database open");
+        }
+        self.remove_connection(key, &id);
+    }
+
     /// <https://w3c.github.io/IndexedDB/#upgrade-a-database>
     /// To upgrade a database with connection (a connection),
     /// a new version, and a request, run these steps:
     fn upgrade_database(&mut self, key: IndexedDBDescription, new_version: u64) {
+        // Step 2: Let transaction be a new upgrade transaction with connection used as connection.
+        let transaction = self.serial_number_counter;
+        self.serial_number_counter += 1;
+
+        // Step 1: Let db be connection’s database.
+        let started = match self.databases.get_mut(&key) {
+            Some(db) => Self::start_upgrade(db, transaction, new_version),
+            None => Err(BackendError::DbNotFound),
+        };
+        let (scope, old_version, object_stores) = match started {
+            Ok(started) => started,
+            Err(error) => {
+                error!("Failed to begin an IndexedDB upgrade: {error:?}");
+                return self.fail_open_request(&key, error);
+            },
+        };
+
         let Some(queue) = self.connection_queues.get_mut(&key) else {
             return debug_assert!(false, "A connection queue should exist.");
         };
@@ -1692,46 +1805,6 @@ impl IndexedDBManager {
         else {
             return;
         };
-
-        // Step 1: Let db be connection’s database.
-        let db = self
-            .databases
-            .get_mut(&key)
-            .expect("Db should have been opened.");
-
-        // Step 2: Let transaction be a new upgrade transaction with connection used as connection.
-        let transaction = self.serial_number_counter;
-        self.serial_number_counter += 1;
-
-        // Step 3: Set transaction’s scope to connection’s object store set.
-        let scope = db
-            .object_store_names()
-            .expect("Fetching object store names should not fail.");
-
-        // Step 4: Set db’s upgrade transaction to transaction.
-        // Backend tracks the active upgrade transaction in `pending_upgrade` below.
-        db.register_transaction(transaction, IndexedDBTxnMode::Versionchange, scope.clone());
-
-        // Step 5: Set transaction’s state to inactive.
-        // Step 6: Start transaction.
-        // Backend transactions are started by the scheduler when requests are queued;
-        // newly created upgrade transactions are therefore initially inactive.
-
-        // Step 7: Let old version be db’s version.
-        let old_version = db.version().expect("DB should have a version.");
-        let object_stores = db
-            .object_stores()
-            .expect("Fetching object stores should not fail.");
-
-        // Everything the upgrade changes, from here on, is undone if it aborts.
-        if let Err(error) = db.engine.begin_upgrade() {
-            error!("Failed to begin an IndexedDB upgrade: {error:?}");
-        }
-
-        // Step 8: Set db’s version to version. This change is considered part of the
-        // transaction, and so if the transaction is aborted, this change is reverted.
-        db.set_version(new_version)
-            .expect("Setting the version should not fail");
 
         // Step 9: Set request’s processed flag to true.
         *processed = true;
@@ -1921,6 +1994,7 @@ impl IndexedDBManager {
                     (self.open_keyring)(),
                     path,
                     created,
+                    self.temporary,
                     self.thread_pool.clone(),
                 ) {
                     Ok(engine) => engine,
@@ -2601,6 +2675,7 @@ mod tests {
             Some(keyring_core::mock::Store::new().unwrap()),
             base_dir.path().to_path_buf(),
             true,
+            false,
             thread_pool,
         )
         .unwrap();
@@ -2633,6 +2708,7 @@ mod tests {
             Some(keyring_core::mock::Store::new().unwrap()),
             base_dir.path().to_path_buf(),
             true,
+            false,
             thread_pool,
         )
         .unwrap();

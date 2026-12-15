@@ -18,8 +18,9 @@ use crate::profile_traits::generic_callback::GenericCallback;
 use crate::storage::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction};
 use crate::storage_traits::indexeddb::{
     AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
-    BackendError, BackendResult, CreateObjectResult, IndexKeys, IndexedDBKeyRange,
-    IndexedDBKeyType, IndexedDBRecord, IndexedDBTxnMode, KeyPath, PutItemResult,
+    BackendError, BackendResult, CreateObjectResult, IndexBackfill, IndexKeys, IndexedDBKeyRange,
+    IndexedDBKeyType, IndexedDBRecord, IndexedDBTxnMode, KeyPath, PopulateIndexResult,
+    PutItemResult, RecordIndexKeys,
 };
 
 const STORE: &str = "store";
@@ -44,6 +45,7 @@ fn open(setup: &Setup) -> RedbEngine {
     RedbEngine::new(
         Some(setup.keyring.clone()),
         setup.path.clone(),
+        false,
         false,
         ThreadPool::global(),
     )
@@ -100,11 +102,29 @@ fn put_with_indexes(
     value: &[u8],
     index_keys: Vec<IndexKeys>,
 ) -> BackendResult<PutItemResult> {
+    put_in(
+        engine,
+        serial,
+        IndexedDBTxnMode::Readwrite,
+        key,
+        value,
+        index_keys,
+    )
+}
+
+fn put_in(
+    engine: &RedbEngine,
+    serial: u64,
+    mode: IndexedDBTxnMode,
+    key: IndexedDBKeyType,
+    value: &[u8],
+    index_keys: Vec<IndexKeys>,
+) -> BackendResult<PutItemResult> {
     let (callback, result) = channel();
     run(
         engine,
         serial,
-        IndexedDBTxnMode::Readwrite,
+        mode,
         vec![AsyncOperation::ReadWrite(
             AsyncReadWriteOperation::PutItem {
                 callback,
@@ -374,6 +394,7 @@ fn generated_keys_advance_the_key_generator() {
         second_result.recv().unwrap().unwrap(),
         PutItemResult::Key(number(2.0))
     );
+    engine.commit_transaction(1).unwrap();
     assert_eq!(engine.key_generator_current_number(STORE), Some(3));
     engine.set_key_generator_current_number(STORE, 1).unwrap();
     assert_eq!(engine.key_generator_current_number(STORE), Some(1));
@@ -798,6 +819,15 @@ fn assert_started_over(engine: &RedbEngine) {
     assert!(engine.object_store_names().unwrap().is_empty());
 }
 
+/// The files in `directory` that were set aside as unreadable.
+fn set_aside(directory: &std::path::Path) -> Vec<String> {
+    std::fs::read_dir(directory)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(&format!("{STORE_FILE}.unreadable-")))
+        .collect()
+}
+
 #[test]
 fn a_corrupt_database_starts_over() {
     let setup = setup();
@@ -809,6 +839,8 @@ fn a_corrupt_database_starts_over() {
     }
     std::fs::write(&file, raw).unwrap();
     assert_started_over(&open(&setup));
+    // What was there is kept aside, not deleted.
+    assert_eq!(set_aside(&setup.path).len(), 1);
 }
 
 #[test]
@@ -819,12 +851,22 @@ fn a_database_whose_key_is_gone_starts_over() {
     std::fs::remove_file(key_directory.join("key.pq")).unwrap();
     super::key::forget_opened_keys();
     assert_started_over(&open(&setup));
+    assert_eq!(set_aside(&setup.path).len(), 1);
+}
+
+#[test]
+fn temporary_storage_needs_no_keyring() {
+    let setup = setup();
+    let engine =
+        RedbEngine::new(None, setup.path.clone(), true, true, ThreadPool::global()).unwrap();
+    engine.create_store(STORE, None, false).unwrap();
+    assert_eq!(engine.object_store_names().unwrap(), vec![STORE.to_owned()]);
 }
 
 #[test]
 fn there_is_no_database_without_a_keyring() {
     let setup = setup();
-    let error = RedbEngine::new(None, setup.path.clone(), true, ThreadPool::global())
+    let error = RedbEngine::new(None, setup.path.clone(), true, false, ThreadPool::global())
         .err()
         .unwrap();
     assert!(matches!(error, super::RedbEngineError::Key(_)));
@@ -838,6 +880,7 @@ fn an_open_database_is_not_opened_twice() {
     let error = RedbEngine::new(
         Some(setup.keyring.clone()),
         setup.path.clone(),
+        false,
         false,
         ThreadPool::global(),
     )
@@ -906,8 +949,257 @@ fn a_database_moved_to_another_directory_starts_over() {
         Some(setup.keyring.clone()),
         moved,
         false,
+        false,
         ThreadPool::global(),
     )
     .unwrap();
     assert_started_over(&engine);
+}
+
+#[test]
+fn the_key_generator_advances_only_when_its_transaction_commits() {
+    let setup = setup();
+    let engine = open(&setup);
+    engine.create_store(STORE, None, true).unwrap();
+    let generated = |serial| {
+        let (callback, result) = channel();
+        run(
+            &engine,
+            serial,
+            IndexedDBTxnMode::Readwrite,
+            vec![AsyncOperation::ReadWrite(
+                AsyncReadWriteOperation::PutItem {
+                    callback,
+                    key: None,
+                    value: b"value".to_vec(),
+                    should_overwrite: false,
+                    key_generator_current_number: None,
+                    index_keys: Vec::new(),
+                },
+            )],
+        );
+        result.recv().unwrap().unwrap()
+    };
+    assert_eq!(generated(1), PutItemResult::Key(number(1.0)));
+    // The transaction sees its own key generator, and nothing else does yet.
+    assert_eq!(generated(1), PutItemResult::Key(number(2.0)));
+    assert_eq!(engine.key_generator_current_number(STORE), Some(1));
+    engine.abort_transaction(1);
+    assert_eq!(engine.key_generator_current_number(STORE), Some(1));
+
+    assert_eq!(generated(2), PutItemResult::Key(number(1.0)));
+    engine.commit_transaction(2).unwrap();
+    assert_eq!(engine.key_generator_current_number(STORE), Some(2));
+}
+
+const UPGRADE: u64 = 9;
+
+fn create_index_in_upgrade(engine: &RedbEngine, name: &str, unique: bool) {
+    let (callback, _errors) = channel::<BackendError>();
+    run(
+        engine,
+        UPGRADE,
+        IndexedDBTxnMode::Versionchange,
+        vec![AsyncOperation::Schema(AsyncSchemaOperation::CreateIndex {
+            callback,
+            index_name: name.to_owned(),
+            key_path: KeyPath::String("name".to_owned()),
+            unique,
+            multi_entry: false,
+        })],
+    );
+}
+
+fn backfill(engine: &RedbEngine, name: &str) -> IndexBackfill {
+    let (callback, result) = channel();
+    run(
+        engine,
+        UPGRADE,
+        IndexedDBTxnMode::Versionchange,
+        vec![AsyncOperation::Schema(
+            AsyncSchemaOperation::IndexBackfill {
+                callback,
+                index_name: name.to_owned(),
+            },
+        )],
+    );
+    result.recv().unwrap().unwrap()
+}
+
+fn populate(
+    engine: &RedbEngine,
+    index: u64,
+    records: Vec<(f64, &str)>,
+) -> BackendResult<PopulateIndexResult> {
+    let (callback, result) = channel();
+    run(
+        engine,
+        UPGRADE,
+        IndexedDBTxnMode::Versionchange,
+        vec![AsyncOperation::Schema(
+            AsyncSchemaOperation::PopulateIndex {
+                callback,
+                index,
+                records: records
+                    .into_iter()
+                    .map(|(primary_key, key)| RecordIndexKeys {
+                        primary_key: number(primary_key),
+                        keys: vec![string(key)],
+                    })
+                    .collect(),
+            },
+        )],
+    );
+    result.recv().unwrap()
+}
+
+fn store_with_records(setup: &Setup, count: u8) -> RedbEngine {
+    let engine = with_store(setup);
+    for key in 1..=count {
+        put(&engine, 1, number(key as f64), &[key]);
+    }
+    engine.commit_transaction(1).unwrap();
+    engine
+}
+
+#[test]
+fn a_new_index_is_filled_in_for_the_records_already_stored() {
+    let setup = setup();
+    let engine = store_with_records(&setup, 3);
+    engine.begin_upgrade().unwrap();
+    create_index_in_upgrade(&engine, "by_name", false);
+    let backfill = backfill(&engine, "by_name");
+    assert_eq!(
+        backfill.records,
+        vec![
+            (number(1.0), vec![1]),
+            (number(2.0), vec![2]),
+            (number(3.0), vec![3]),
+        ]
+    );
+
+    // Records written after the index was made already have their keys in it.
+    put_in(
+        &engine,
+        UPGRADE,
+        IndexedDBTxnMode::Versionchange,
+        number(2.0),
+        b"new",
+        index_keys("by_name", vec![string("z")]),
+    )
+    .unwrap();
+    let (callback, removed) = channel();
+    run(
+        &engine,
+        UPGRADE,
+        IndexedDBTxnMode::Versionchange,
+        vec![AsyncOperation::ReadWrite(
+            AsyncReadWriteOperation::RemoveItem {
+                callback,
+                key_range: IndexedDBKeyRange::only(number(3.0)),
+            },
+        )],
+    );
+    removed.recv().unwrap().unwrap();
+
+    assert_eq!(
+        populate(
+            &engine,
+            backfill.index,
+            vec![(1.0, "b"), (2.0, "stale"), (3.0, "a")]
+        )
+        .unwrap(),
+        PopulateIndexResult::Populated
+    );
+    engine.finish_upgrade(true).unwrap();
+
+    let records = iterate(
+        &engine,
+        10,
+        IndexedDBTxnMode::Readonly,
+        IndexedDBKeyRange::default(),
+        Some("by_name"),
+    );
+    assert_eq!(keys(&records), vec![string("b"), string("z")]);
+    let primary_keys: Vec<_> = records
+        .iter()
+        .map(|record| record.primary_key.clone())
+        .collect();
+    assert_eq!(primary_keys, vec![number(1.0), number(2.0)]);
+
+    // Removing a filled in record removes its index entry.
+    let (callback, removed) = channel();
+    run(
+        &engine,
+        11,
+        IndexedDBTxnMode::Readwrite,
+        vec![AsyncOperation::ReadWrite(
+            AsyncReadWriteOperation::RemoveItem {
+                callback,
+                key_range: IndexedDBKeyRange::only(number(1.0)),
+            },
+        )],
+    );
+    removed.recv().unwrap().unwrap();
+    engine.commit_transaction(11).unwrap();
+    let records = iterate(
+        &engine,
+        12,
+        IndexedDBTxnMode::Readonly,
+        IndexedDBKeyRange::default(),
+        Some("by_name"),
+    );
+    assert_eq!(keys(&records), vec![string("z")]);
+}
+
+#[test]
+fn a_unique_index_that_the_stored_records_break_is_not_filled_in() {
+    let setup = setup();
+    let engine = store_with_records(&setup, 2);
+    engine.begin_upgrade().unwrap();
+    create_index_in_upgrade(&engine, "by_name", true);
+    let backfill = backfill(&engine, "by_name");
+    assert_eq!(
+        populate(&engine, backfill.index, vec![(1.0, "same"), (2.0, "same")]).unwrap(),
+        PopulateIndexResult::ConstraintViolated
+    );
+    let records = iterate(
+        &engine,
+        UPGRADE,
+        IndexedDBTxnMode::Versionchange,
+        IndexedDBKeyRange::default(),
+        Some("by_name"),
+    );
+    assert!(records.is_empty());
+}
+
+#[test]
+fn a_unique_index_is_checked_against_records_written_since_it_was_made() {
+    let setup = setup();
+    let engine = store_with_records(&setup, 1);
+    engine.begin_upgrade().unwrap();
+    create_index_in_upgrade(&engine, "by_name", true);
+    let backfill = backfill(&engine, "by_name");
+    put_in(
+        &engine,
+        UPGRADE,
+        IndexedDBTxnMode::Versionchange,
+        number(5.0),
+        b"new",
+        index_keys("by_name", vec![string("taken")]),
+    )
+    .unwrap();
+    assert_eq!(
+        populate(&engine, backfill.index, vec![(1.0, "taken")]).unwrap(),
+        PopulateIndexResult::ConstraintViolated
+    );
+}
+
+#[test]
+fn an_index_on_an_empty_store_has_nothing_to_fill_in() {
+    let setup = setup();
+    let engine = with_store(&setup);
+    engine.begin_upgrade().unwrap();
+    create_index_in_upgrade(&engine, "by_name", false);
+    assert!(backfill(&engine, "by_name").records.is_empty());
 }

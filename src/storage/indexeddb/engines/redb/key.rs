@@ -21,6 +21,10 @@
 //!
 //! Temporary client storage, which is removed when the browser exits, gets a
 //! random data key that is never written down.
+//!
+//! A data key that the credential store does not open is set aside as
+//! `key.pq.unreadable-*` and `key.id.unreadable-*`, and replaced, but never
+//! deleted: a credential store that is locked may answer as if it had no key.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -34,7 +38,7 @@ use sha2::Sha256;
 use zeroize::Zeroizing;
 
 use crate::net::cookie_jar_crypto::{
-    INDEXEDDB, JarCryptoError, delete_key_for, open_for, seal_for, write_private,
+    INDEXEDDB, JarCryptoError, delete_key_for, open_for, seal_for, set_aside, write_private,
 };
 
 pub(crate) const KEY_LEN: usize = 32;
@@ -51,36 +55,32 @@ fn opened_keys() -> &'static Mutex<HashMap<PathBuf, Arc<DataKey>>> {
     KEYS.get_or_init(Default::default)
 }
 
-/// The client storage directory that holds the database in `database_dir`, and
-/// whether it is temporary.
+/// The client storage directory that holds the database in `database_dir`.
 ///
-/// Databases live in `<storage>/bottles/<cluster>/<id>`, where `<storage>` is
-/// `default_v1`, or a directory under `temporary` for temporary storage. A
-/// directory elsewhere is its own storage directory.
-fn storage_dir(database_dir: &Path) -> (PathBuf, bool) {
-    let storage = database_dir
+/// Databases live in `<storage>/bottles/<cluster>/<id>`. A directory elsewhere
+/// is its own storage directory.
+fn storage_dir(database_dir: &Path) -> PathBuf {
+    database_dir
         .parent()
         .and_then(Path::parent)
         .filter(|bottles| bottles.file_name().is_some_and(|name| name == "bottles"))
         .and_then(Path::parent)
-        .unwrap_or(database_dir);
-    let temporary = storage
-        .parent()
-        .and_then(Path::file_name)
-        .is_some_and(|name| name == "temporary");
-    (storage.to_path_buf(), temporary)
+        .unwrap_or(database_dir)
+        .to_path_buf()
 }
 
-/// The key of the database in `database_dir`.
+/// The key of the database in `database_dir`, in client storage that is
+/// `temporary`, or kept in the profile.
 ///
 /// Fails with [`JarCryptoError::NoKeyring`] without a credential store, unless
-/// the database is in temporary storage. A data key that can no longer be
-/// opened is replaced, so the databases encrypted with it will start over.
+/// the storage is temporary. A data key that can no longer be opened is set
+/// aside and replaced, so the databases encrypted with it will start over.
 pub(crate) fn database_key(
     keyring: Option<&Arc<CredentialStore>>,
     database_dir: &Path,
+    temporary: bool,
 ) -> Result<DataKey, JarCryptoError> {
-    let (storage, temporary) = storage_dir(database_dir);
+    let storage = storage_dir(database_dir);
     let data_key = {
         let mut keys = opened_keys().lock().unwrap_or_else(PoisonError::into_inner);
         match keys.get(&storage) {
@@ -144,8 +144,20 @@ fn load_or_create(
             .map(Zeroizing::new)
             .map_err(|_| JarCryptoError::Format),
         Err(error) if !error.is_transient() => {
-            warn!("Replacing the IndexedDB data key, which can't be opened: {error:?}");
-            discard(keyring, directory);
+            // A credential store may say it has no such key while it is locked,
+            // so the key is kept, to be brought back by hand, and not deleted.
+            warn!("Setting aside the IndexedDB data key, which can't be opened: {error:?}");
+            for file in [KEY_FILE, KEY_ID_FILE] {
+                let path = directory.join(file);
+                if path.exists() {
+                    set_aside(&path);
+                }
+            }
+            // A new key under the old id would replace the old key in the
+            // credential store.
+            if directory.join(KEY_ID_FILE).exists() || directory.join(KEY_FILE).exists() {
+                return Err(error);
+            }
             create(keyring, directory)
         },
         Err(error) => Err(error),
@@ -171,21 +183,6 @@ fn create(keyring: &Arc<CredentialStore>, directory: &Path) -> Result<DataKey, J
         .try_into()
         .map(Zeroizing::new)
         .map_err(|_| JarCryptoError::Format)
-}
-
-/// Forget the data key in `directory`: remove it from the credential store, and
-/// remove its files.
-fn discard(keyring: &Arc<CredentialStore>, directory: &Path) {
-    if let Err(error) = delete(keyring, directory) {
-        warn!("Could not remove the IndexedDB key from the credential store: {error:?}");
-    }
-    for file in [KEY_FILE, KEY_ID_FILE] {
-        if let Err(error) = fs::remove_file(directory.join(file)) &&
-            error.kind() != io::ErrorKind::NotFound
-        {
-            warn!("Could not remove the IndexedDB {file}: {error}");
-        }
-    }
 }
 
 fn delete(keyring: &Arc<CredentialStore>, directory: &Path) -> Result<(), JarCryptoError> {
@@ -246,21 +243,22 @@ mod tests {
     fn databases_of_one_storage_get_different_lasting_keys() {
         let root = tempfile::tempdir().unwrap();
         let keyring: Arc<CredentialStore> = mock::Store::new().unwrap();
-        let first = database_key(Some(&keyring), &database_dir(root.path(), "one")).unwrap();
-        let second = database_key(Some(&keyring), &database_dir(root.path(), "two")).unwrap();
+        let first = database_key(Some(&keyring), &database_dir(root.path(), "one"), false).unwrap();
+        let second =
+            database_key(Some(&keyring), &database_dir(root.path(), "two"), false).unwrap();
         assert_ne!(first, second);
         assert!(root.path().join("default_v1/indexeddb-key/key.pq").exists());
 
         // Opening the data key again, as a new process would, gives the same keys.
         forget_opened_keys();
-        let again = database_key(Some(&keyring), &database_dir(root.path(), "one")).unwrap();
+        let again = database_key(Some(&keyring), &database_dir(root.path(), "one"), false).unwrap();
         assert_eq!(first, again);
     }
 
     #[test]
     fn there_is_no_key_without_a_keyring() {
         let root = tempfile::tempdir().unwrap();
-        let error = database_key(None, &database_dir(root.path(), "one")).unwrap_err();
+        let error = database_key(None, &database_dir(root.path(), "one"), false).unwrap_err();
         assert!(matches!(error, JarCryptoError::NoKeyring));
         assert!(!root.path().join("default_v1/indexeddb-key").exists());
     }
@@ -268,10 +266,11 @@ mod tests {
     #[test]
     fn temporary_storage_needs_no_keyring_and_writes_no_key() {
         let root = tempfile::tempdir().unwrap();
-        let directory = root.path().join("temporary/session/bottles/a/one");
-        let key = database_key(None, &directory).unwrap();
-        assert_eq!(key, database_key(None, &directory).unwrap());
-        assert!(!root.path().join("temporary/session/indexeddb-key").exists());
+        // Temporary storage need not be in a directory named so.
+        let directory = database_dir(root.path(), "one");
+        let key = database_key(None, &directory, true).unwrap();
+        assert_eq!(key, database_key(None, &directory, true).unwrap());
+        assert!(!root.path().join("default_v1/indexeddb-key").exists());
     }
 
     #[test]
@@ -279,11 +278,48 @@ mod tests {
         let config = tempfile::tempdir().unwrap();
         let keyring: Arc<CredentialStore> = mock::Store::new().unwrap();
         let directory = config.path().join("clientstorage/default_v1/bottles/a/one");
-        let first = database_key(Some(&keyring), &directory).unwrap();
+        let first = database_key(Some(&keyring), &directory, false).unwrap();
         crate::net::cookie_jar_crypto::delete_key(&keyring, config.path()).unwrap();
         forget_opened_keys();
-        let second = database_key(Some(&keyring), &directory).unwrap();
+        let second = database_key(Some(&keyring), &directory, false).unwrap();
         assert_ne!(first, second);
+    }
+
+    fn set_aside(directory: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(directory)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|name| name.contains(".unreadable-"))
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_key_the_keyring_does_not_open_is_set_aside_not_deleted() {
+        let root = tempfile::tempdir().unwrap();
+        let directory = database_dir(root.path(), "one");
+        let key_directory = root.path().join("default_v1").join(KEY_DIRECTORY);
+        let keyring: Arc<CredentialStore> = mock::Store::new().unwrap();
+        let first = database_key(Some(&keyring), &directory, false).unwrap();
+
+        // A keyring that says it has no such key, as one that is not unlocked
+        // yet may, gets a new key, and the old one is kept.
+        let other: Arc<CredentialStore> = mock::Store::new().unwrap();
+        forget_opened_keys();
+        let second = database_key(Some(&other), &directory, false).unwrap();
+        assert_ne!(first, second);
+        let aside = set_aside(&key_directory);
+        assert_eq!(aside.len(), 2, "{aside:?}");
+
+        // The old key can still be brought back.
+        for name in aside {
+            let original = name.split(".unreadable-").next().unwrap().to_owned();
+            fs::rename(key_directory.join(&name), key_directory.join(original)).unwrap();
+        }
+        forget_opened_keys();
+        let again = database_key(Some(&keyring), &directory, false).unwrap();
+        assert_eq!(first, again);
     }
 
     #[test]
@@ -291,14 +327,14 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let keyring: Arc<CredentialStore> = mock::Store::new().unwrap();
         let directory = database_dir(root.path(), "one");
-        let first = database_key(Some(&keyring), &directory).unwrap();
+        let first = database_key(Some(&keyring), &directory, false).unwrap();
         delete(
             &keyring,
             &root.path().join("default_v1").join(KEY_DIRECTORY),
         )
         .unwrap();
         forget_opened_keys();
-        let second = database_key(Some(&keyring), &directory).unwrap();
+        let second = database_key(Some(&keyring), &directory, false).unwrap();
         assert_ne!(first, second);
     }
 }

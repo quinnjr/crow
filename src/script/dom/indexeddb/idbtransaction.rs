@@ -467,6 +467,14 @@ impl IDBTransaction {
             .set(self.pending_request_count.get() + 1);
     }
 
+    /// Count work the transaction must wait for before it commits that is not
+    /// a request: filling in an index it made for the records the store has
+    /// already. [`Self::request_finished`] ends it.
+    pub(crate) fn add_pending_work(&self) {
+        self.pending_request_count
+            .set(self.pending_request_count.get() + 1);
+    }
+
     pub fn request_finished(&self) {
         // https://w3c.github.io/IndexedDB/#transaction-lifecycle
         // finished

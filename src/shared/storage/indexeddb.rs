@@ -374,6 +374,32 @@ impl AsyncReadWriteOperation {
     }
 }
 
+/// The records of an object store that an index created by an upgrade
+/// transaction has to be filled in for, and the index's id, which
+/// [`AsyncSchemaOperation::PopulateIndex`] takes.
+///
+/// <https://w3c.github.io/IndexedDB/#dom-idbobjectstore-createindex>
+#[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
+pub struct IndexBackfill {
+    pub index: u64,
+    /// The primary key and the value of each record.
+    pub records: Vec<(IndexedDBKeyType, Vec<u8>)>,
+}
+
+/// The keys that script found for a record in a new index.
+#[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
+pub struct RecordIndexKeys {
+    pub primary_key: IndexedDBKeyType,
+    pub keys: Vec<IndexedDBKeyType>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
+pub enum PopulateIndexResult {
+    Populated,
+    /// A unique index would hold one key for two records.
+    ConstraintViolated,
+}
+
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]
 pub enum AsyncSchemaOperation {
     /// Creates a new index for the database
@@ -410,6 +436,22 @@ pub enum AsyncSchemaOperation {
     DeleteObjectStore {
         callback: GenericCallback<BackendError>,
     },
+    /// The records that the index named `index_name`, just created, has to be
+    /// filled in for. Script finds their keys in the index, because that takes
+    /// the key path to the values, and gives them to
+    /// [`AsyncSchemaOperation::PopulateIndex`].
+    IndexBackfill {
+        callback: GenericCallback<BackendResult<IndexBackfill>>,
+        index_name: String,
+    },
+    /// Add the keys of records to a new index. Records written since
+    /// [`AsyncSchemaOperation::IndexBackfill`] already have their keys, and
+    /// are left as they are.
+    PopulateIndex {
+        callback: GenericCallback<BackendResult<PopulateIndexResult>>,
+        index: u64,
+        records: Vec<RecordIndexKeys>,
+    },
 }
 
 impl AsyncSchemaOperation {
@@ -422,6 +464,12 @@ impl AsyncSchemaOperation {
             AsyncSchemaOperation::RenameObjectStore { callback, .. } |
             AsyncSchemaOperation::DeleteObjectStore { callback, .. } => {
                 let _ = callback.send(error);
+            },
+            AsyncSchemaOperation::IndexBackfill { callback, .. } => {
+                let _ = callback.send(Err(error));
+            },
+            AsyncSchemaOperation::PopulateIndex { callback, .. } => {
+                let _ = callback.send(Err(error));
             },
         };
     }
