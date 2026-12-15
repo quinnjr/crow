@@ -26,12 +26,18 @@ fn new_storage_thread_group(
     label: &str,
     private: bool,
 ) -> StorageThreads {
+    // Client storage, which holds IndexedDB, in private browsing must not be
+    // left in the profile either.
     let client_storage: ClientStorageThreadHandle =
-        ClientStorageThreadFactory::new(config_dir.clone(), temporary_storage);
+        ClientStorageThreadFactory::new(config_dir.clone(), temporary_storage || private);
+    // Client storage is removed when the browser exits if it is temporary, or
+    // without a configuration directory to keep it in.
+    let temporary_client_storage = temporary_storage || private || config_dir.is_none();
     let idb: GenericSender<IndexedDBThreadMsg> = IndexedDBThreadFactory::new(
         mem_profiler_chan.clone(),
         format!("indexedDB-reporter-{label}"),
         open_keyring,
+        temporary_client_storage,
     );
     // Local storage in private browsing must not be left in the profile.
     let web_storage_dir = if private { None } else { config_dir.clone() };

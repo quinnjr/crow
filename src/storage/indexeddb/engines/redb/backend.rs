@@ -17,10 +17,13 @@
 //!
 //! - The first page, which holds redb's header, is cut into units of
 //!   [`SMALL_UNIT`] bytes, and the logical length is one more such unit. Each
-//!   of these units is kept twice, and a write goes to the older copy with a
-//!   higher sequence number. A write that is torn by a crash leaves the other
-//!   copy, so the unit reads as it was before, just as redb expects of the
-//!   header when the write did not happen.
+//!   of these units is kept twice, the two copies in different 4 KiB blocks,
+//!   each copy with a sequence number. The first write after the file was
+//!   synced goes to the copy that does not hold the value last synced, with a
+//!   higher sequence number, and later writes go to that copy again until the
+//!   next sync. Writes that are torn by a crash leave the copy that was synced,
+//!   so the unit reads as it was then, just as redb expects of the header when
+//!   the writes did not happen.
 //! - Every other page is one unit of [`PAGE`] bytes. redb never writes over a
 //!   page that a committed transaction refers to, so a torn page only loses
 //!   what was not committed. A unit that was never written is all zeros on
@@ -55,8 +58,14 @@ const TAG_LEN: usize = 16;
 const SEQUENCE_LEN: usize = 8;
 /// One copy of a small unit: its sequence number, nonce, ciphertext and tag.
 const SMALL_COPY: usize = SEQUENCE_LEN + NONCE_LEN + SMALL_UNIT + TAG_LEN;
+/// The size of the region that holds one copy of every small unit, in whole
+/// pages, so that the two copies of a unit are never in the same block.
+const COPY_REGION: u64 = ((SMALL_UNITS * SMALL_COPY).div_ceil(PAGE) * PAGE) as u64;
+/// Where the first copies of the small units start, after the file header's
+/// block.
+const COPIES_START: u64 = PAGE as u64;
 /// Where the units after the first page start.
-const PAGES_START: u64 = FILE_HEADER + (SMALL_UNITS * 2 * SMALL_COPY) as u64;
+const PAGES_START: u64 = COPIES_START + 2 * COPY_REGION;
 /// One unit after the first page: its nonce, ciphertext and tag.
 const PAGE_UNIT: usize = NONCE_LEN + PAGE + TAG_LEN;
 
@@ -68,6 +77,8 @@ struct SmallUnit {
     sequence: u64,
     /// Which of the two copies holds this value.
     copy: usize,
+    /// Whether this value was synced to the disk.
+    synced: bool,
     plain: [u8; SMALL_UNIT],
 }
 
@@ -130,6 +141,7 @@ impl EncryptedBackend {
                 let unit = SmallUnit {
                     sequence: 1,
                     copy: 0,
+                    synced: true,
                     plain: [0; SMALL_UNIT],
                 };
                 write_small(&cipher, &state.file, index, &unit)?;
@@ -226,7 +238,7 @@ fn associated_data(kind: u8, index: u64, sequence: u64) -> [u8; 25] {
 }
 
 fn small_copy_offset(index: usize, copy: usize) -> u64 {
-    FILE_HEADER + ((index * 2 + copy) * SMALL_COPY) as u64
+    COPIES_START + copy as u64 * COPY_REGION + (index * SMALL_COPY) as u64
 }
 
 fn seal(cipher: &Aes256Gcm, aad: &[u8], plain: &[u8]) -> Vec<u8> {
@@ -276,6 +288,7 @@ fn read_small(cipher: &Aes256Gcm, file: &File, index: usize) -> io::Result<Small
             best = Some(SmallUnit {
                 sequence,
                 copy,
+                synced: true,
                 plain,
             });
         }
@@ -289,6 +302,9 @@ fn page_unit_offset(page: u64) -> u64 {
 
 impl State {
     /// Store `plain` as small unit `index`, unless it holds that already.
+    ///
+    /// The copy that holds the value last synced is not written until the
+    /// next sync.
     fn set_small(
         &mut self,
         cipher: &Aes256Gcm,
@@ -299,9 +315,15 @@ impl State {
         if current.plain == plain {
             return Ok(());
         }
+        let copy = if current.synced {
+            1 - current.copy
+        } else {
+            current.copy
+        };
         let unit = SmallUnit {
             sequence: current.sequence + 1,
-            copy: 1 - current.copy,
+            copy,
+            synced: false,
             plain,
         };
         write_small(cipher, &self.file, index, &unit)?;
@@ -458,7 +480,12 @@ impl StorageBackend for EncryptedBackend {
     }
 
     fn sync_data(&self) -> Result<(), BackendError> {
-        self.lock().file.sync_data().map_err(BackendError::Io)
+        let mut state = self.lock();
+        state.file.sync_data().map_err(BackendError::Io)?;
+        for unit in &mut state.small {
+            unit.synced = true;
+        }
+        Ok(())
     }
 
     fn write(&self, offset: u64, data: &[u8]) -> Result<(), BackendError> {
@@ -600,6 +627,7 @@ mod tests {
             let backend = backend(&path);
             backend.set_len(PAGE as u64).unwrap();
             backend.write(64, &[1; 64]).unwrap();
+            backend.sync_data().unwrap();
             backend.write(64, &[2; 64]).unwrap();
             backend.close().unwrap();
         }
@@ -614,6 +642,51 @@ mod tests {
         raw[offset + SMALL_COPY - 1] ^= 0xff;
         std::fs::write(&path, &raw).unwrap();
         let backend = backend(&path);
+        let mut out = [0; 64];
+        backend.read(64, &mut out).unwrap();
+        assert_eq!(out, [1; 64]);
+    }
+
+    #[test]
+    fn the_copies_of_a_header_unit_are_in_different_blocks() {
+        for index in 0..SMALL_UNITS {
+            let block = |copy| small_copy_offset(index, copy) / PAGE as u64;
+            let end_block =
+                |copy| (small_copy_offset(index, copy) + SMALL_COPY as u64 - 1) / PAGE as u64;
+            for first in [block(0), end_block(0)] {
+                for second in [block(1), end_block(1)] {
+                    assert_ne!(first, second, "unit {index}");
+                }
+            }
+        }
+        assert!(small_copy_offset(SMALL_UNITS - 1, 1) + (SMALL_COPY as u64) <= PAGES_START);
+    }
+
+    #[test]
+    fn writes_between_syncs_leave_the_synced_copy_alone() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("db");
+        let backend = backend(&path);
+        backend.set_len(PAGE as u64).unwrap();
+        backend.write(64, &[1; 64]).unwrap();
+        backend.sync_data().unwrap();
+        let synced = std::fs::read(&path).unwrap();
+
+        // Two writes before the next sync, as when the file grows twice.
+        backend.write(64, &[2; 64]).unwrap();
+        backend.write(64, &[3; 64]).unwrap();
+        backend.close().unwrap();
+        drop(backend);
+
+        // A crash may tear everything written since the sync.
+        let mut raw = std::fs::read(&path).unwrap();
+        for (byte, old) in raw.iter_mut().zip(&synced) {
+            if byte != old {
+                *byte = !*old;
+            }
+        }
+        std::fs::write(&path, &raw).unwrap();
+        let backend = self::backend(&path);
         let mut out = [0; 64];
         backend.read(64, &mut out).unwrap();
         assert_eq!(out, [1; 64]);

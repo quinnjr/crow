@@ -18,16 +18,21 @@
 //! Keys are encoded so that their bytes sort as IndexedDB orders them
 //! ([`encoding`]), so ranges and cursors are ranges of the tables.
 //!
-//! The changes of a read/write transaction are kept aside until it commits, and
-//! then written in one redb transaction, so an aborted transaction leaves
-//! nothing behind. An upgrade transaction is exclusive, and may change the
-//! schema: it writes as it goes, and an abort goes back to a savepoint taken
-//! when it began.
+//! The changes of a read/write transaction, its key generators included, are
+//! kept aside until it commits, and then written in one redb transaction, so an
+//! aborted transaction leaves nothing behind. An upgrade transaction is
+//! exclusive, and may change the schema: it writes as it goes, and an abort
+//! goes back to a savepoint taken when it began.
+//!
+//! An index made by an upgrade transaction is filled in for the records the
+//! store has already: script finds their keys in it
+//! ([`AsyncSchemaOperation::IndexBackfill`]), because that needs the values,
+//! and the engine adds them ([`AsyncSchemaOperation::PopulateIndex`]).
 
 mod backend;
 mod key;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -37,8 +42,8 @@ use std::{fmt, io};
 use keyring_core::CredentialStore;
 use log::warn;
 use redb::{
-    Database, Durability, ReadTransaction, ReadableDatabase, ReadableTable, Savepoint,
-    TableDefinition, WriteTransaction,
+    Database, Durability, ReadTransaction, ReadableDatabase, ReadableTable, Savepoint, Table,
+    TableDefinition, TableHandle, WriteTransaction,
 };
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
@@ -48,12 +53,13 @@ pub use self::key::delete_key;
 use super::encoding;
 use crate::base::threadpool::ThreadPool;
 use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
-use crate::net::cookie_jar_crypto::JarCryptoError;
+use crate::net::cookie_jar_crypto::{JarCryptoError, set_aside};
 use crate::storage::indexeddb::engines::{KvsEngine, KvsTransaction};
 use crate::storage_traits::indexeddb::{
     AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
-    BackendError, CreateObjectResult, IndexKeys, IndexedDBIndex, IndexedDBKeyRange,
-    IndexedDBKeyType, IndexedDBRecord, IndexedDBTxnMode, KeyPath, PutItemResult,
+    BackendError, CreateObjectResult, IndexBackfill, IndexKeys, IndexedDBIndex, IndexedDBKeyRange,
+    IndexedDBKeyType, IndexedDBRecord, IndexedDBTxnMode, KeyPath, PopulateIndexResult,
+    PutItemResult, RecordIndexKeys,
 };
 
 /// The name of a database's file in its directory.
@@ -291,19 +297,32 @@ impl EncodedRange {
 /// The writes of a read/write transaction that did not commit yet: for each
 /// key of [`RECORDS`] and [`INDEX_ENTRIES`], its new value, or `None` if it is
 /// removed.
+///
+/// It also holds the current number of the key generator of each store whose
+/// generator the transaction moved.
 #[derive(Default)]
 struct Pending {
     records: BTreeMap<Vec<u8>, Option<Vec<u8>>>,
     index_entries: BTreeMap<Vec<u8>, Option<Vec<u8>>>,
+    key_generators: BTreeMap<String, i64>,
 }
 
 impl Pending {
     fn size(&self) -> usize {
-        [&self.records, &self.index_entries]
+        let writes: usize = [&self.records, &self.index_entries]
             .iter()
             .flat_map(|map| map.iter())
             .map(|(key, value)| key.len() + value.as_ref().map_or(0, Vec::len))
-            .sum()
+            .sum();
+        writes +
+            self.key_generators
+                .keys()
+                .map(|name| name.len() + 8)
+                .sum::<usize>()
+    }
+
+    fn is_empty(&self) -> bool {
+        self.records.is_empty() && self.index_entries.is_empty() && self.key_generators.is_empty()
     }
 }
 
@@ -496,6 +515,13 @@ impl View<'_> {
     }
 }
 
+/// The records of a store that an index made by the upgrade under way has not
+/// been filled in for yet, by their primary keys.
+struct Backfill {
+    store: u64,
+    records: BTreeSet<Vec<u8>>,
+}
+
 struct Shared {
     database: Database,
     /// The writes of read/write transactions that did not commit yet.
@@ -503,6 +529,9 @@ struct Shared {
     /// Where an upgrade transaction that is under way began.
     upgrade: Mutex<Option<Savepoint>>,
     upgrading: AtomicBool,
+    /// The indexes the upgrade under way made, by id, and the records they
+    /// still have to be filled in for.
+    backfills: Mutex<FxHashMap<u64, Backfill>>,
 }
 
 impl Shared {
@@ -527,10 +556,25 @@ impl Shared {
     }
 
     fn apply(&self, pending: Pending) -> Result<()> {
-        if pending.records.is_empty() && pending.index_entries.is_empty() {
+        if pending.is_empty() {
             return Ok(());
         }
         let transaction = self.begin_write()?;
+        {
+            let mut stores = transaction.open_table(STORES)?;
+            for (name, current_number) in pending.key_generators {
+                let meta: Option<StoreMeta> = stores
+                    .get(name.as_str())?
+                    .map(|meta| decode(meta.value()))
+                    .transpose()?;
+                if let Some(mut meta) = meta &&
+                    meta.key_generator.is_some()
+                {
+                    meta.key_generator = Some(current_number);
+                    stores.insert(name.as_str(), encode(&meta).as_slice())?;
+                }
+            }
+        }
         for (definition, writes) in [
             (RECORDS, pending.records),
             (INDEX_ENTRIES, pending.index_entries),
@@ -622,6 +666,10 @@ impl Shared {
             let mut records = transaction.open_table(RECORDS)?;
             let (start, end) = (meta.id.to_be_bytes(), (meta.id + 1).to_be_bytes());
             records.retain_in(&start[..]..&end[..], |_, _| false)?;
+            self.backfills
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .retain(|_, backfill| backfill.store != meta.id);
         }
         transaction.commit()?;
         Ok(())
@@ -636,7 +684,7 @@ impl Shared {
         multi_entry: bool,
     ) -> Result<CreateObjectResult> {
         let transaction = self.begin_write()?;
-        {
+        let (store, index) = {
             let store = store_meta(&transaction, store)?;
             let mut indexes = transaction.open_table(INDEXES)?;
             if indexes.get((store.id, name))?.is_some() {
@@ -649,9 +697,148 @@ impl Shared {
                 multi_entry,
             };
             indexes.insert((store.id, name), encode(&meta).as_slice())?;
-        }
+            (store.id, meta.id)
+        };
         transaction.commit()?;
+
+        // The records the store has already are to be filled in by script.
+        if self.upgrading.load(Ordering::SeqCst) {
+            let mut records = BTreeSet::new();
+            self.view(None)?
+                .records(store, &IndexedDBKeyRange::default(), |key, _| {
+                    records.insert(key.to_vec());
+                    ControlFlow::Continue(())
+                })?;
+            if !records.is_empty() {
+                self.backfills
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .insert(index, Backfill { store, records });
+            }
+        }
         Ok(CreateObjectResult::Created)
+    }
+
+    /// The record under `primary_key` in store `store` was written or removed,
+    /// so the indexes being filled in need not fill it in.
+    fn forget_backfill(&self, store: u64, primary_key: &[u8]) {
+        let mut backfills = self
+            .backfills
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        for backfill in backfills.values_mut() {
+            if backfill.store == store {
+                backfill.records.remove(primary_key);
+            }
+        }
+    }
+
+    /// The records that index `index_name` of store `store_name` has to be
+    /// filled in for.
+    fn index_backfill(&self, store_name: &str, index_name: &str) -> Result<IndexBackfill> {
+        let view = self.view(None)?;
+        let store = view.store(store_name)?;
+        let index = view
+            .index(store.id, index_name)?
+            .ok_or(RedbEngineError::IndexNotFound)?;
+        let primary_keys = self
+            .backfills
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&index.id)
+            .map(|backfill| backfill.records.clone())
+            .unwrap_or_default();
+        let mut records = Vec::with_capacity(primary_keys.len());
+        for primary_key in primary_keys {
+            if let Some(record) = view.record(store.id, &primary_key)? {
+                let key = encoding::deserialize(&primary_key).ok_or(RedbEngineError::Corrupt)?;
+                records.push((key, record.value));
+            }
+        }
+        Ok(IndexBackfill {
+            index: index.id,
+            records,
+        })
+    }
+
+    /// <https://w3c.github.io/IndexedDB/#dom-idbobjectstore-createindex>
+    ///
+    /// Add the keys script found for records to index `index`, which is being
+    /// filled in. Records written since are left as they are. A unique index
+    /// that would hold a key for two records is not changed.
+    fn populate_index(
+        &self,
+        index: u64,
+        records: Vec<RecordIndexKeys>,
+    ) -> Result<PopulateIndexResult> {
+        let mut backfills = self
+            .backfills
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let Some(backfill) = backfills.remove(&index) else {
+            return Ok(PopulateIndexResult::Populated);
+        };
+        let transaction = self.begin_write()?;
+        let populated = Self::add_index_keys(&transaction, index, &backfill, records)?;
+        match populated {
+            PopulateIndexResult::Populated => transaction.commit()?,
+            PopulateIndexResult::ConstraintViolated => transaction.abort()?,
+        }
+        Ok(populated)
+    }
+
+    fn add_index_keys(
+        transaction: &WriteTransaction,
+        index: u64,
+        backfill: &Backfill,
+        records: Vec<RecordIndexKeys>,
+    ) -> Result<PopulateIndexResult> {
+        let unique = {
+            let indexes = transaction.open_table(INDEXES)?;
+            let mut unique = None;
+            for entry in indexes.range((backfill.store, "")..(backfill.store + 1, ""))? {
+                let (_, meta) = entry?;
+                let meta: IndexMeta = decode(meta.value())?;
+                if meta.id == index {
+                    unique = Some(meta.unique);
+                    break;
+                }
+            }
+            match unique {
+                Some(unique) => unique,
+                // The index was deleted since.
+                None => return Ok(PopulateIndexResult::Populated),
+            }
+        };
+        let mut stored_records = transaction.open_table(RECORDS)?;
+        let mut entries = transaction.open_table(INDEX_ENTRIES)?;
+        for record in records {
+            let primary_key = encoding::serialize(&record.primary_key);
+            if !backfill.records.contains(&primary_key) {
+                continue;
+            }
+            let key = record_key(backfill.store, &primary_key);
+            let mut stored: StoredRecord = match stored_records.get(key.as_slice())? {
+                Some(stored) => decode(stored.value())?,
+                None => continue,
+            };
+            let mut seen = Vec::new();
+            for index_key in &record.keys {
+                let index_key = encoding::serialize(index_key);
+                if seen.contains(&index_key) {
+                    continue;
+                }
+                if unique && index_holder(&entries, index, &index_key, &primary_key)? {
+                    return Ok(PopulateIndexResult::ConstraintViolated);
+                }
+                let entry = index_entry_key(index, &index_key, &primary_key);
+                entries.insert(entry.as_slice(), primary_key.as_slice())?;
+                stored.index_entries.push(entry);
+                seen.push(index_key);
+            }
+            stored_records.insert(key.as_slice(), encode(&stored).as_slice())?;
+        }
+        Ok(PopulateIndexResult::Populated)
     }
 
     fn delete_index(&self, store: &str, name: &str) -> Result<()> {
@@ -668,6 +855,10 @@ impl Shared {
             let mut entries = transaction.open_table(INDEX_ENTRIES)?;
             let (start, end) = (meta.id.to_be_bytes(), (meta.id + 1).to_be_bytes());
             entries.retain_in(&start[..]..&end[..], |_, _| false)?;
+            self.backfills
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .remove(&meta.id);
         }
         transaction.commit()?;
         Ok(())
@@ -704,6 +895,50 @@ fn store_meta(transaction: &WriteTransaction, name: &str) -> Result<StoreMeta> {
     decode(meta.value())
 }
 
+/// Whether index `index` has `index_key` for a record other than the one under
+/// `primary_key`, in `entries` as a write transaction sees them.
+fn index_holder(
+    entries: &Table<&[u8], &[u8]>,
+    index: u64,
+    index_key: &[u8],
+    primary_key: &[u8],
+) -> Result<bool> {
+    let prefix = index_entry_key(index, index_key, &[]);
+    for entry in entries.range(prefix.as_slice()..)? {
+        let (entry, _) = entry?;
+        let Some(holder) = entry.value().strip_prefix(prefix.as_slice()) else {
+            return Ok(false);
+        };
+        if holder != primary_key {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether the database has its tables and its version.
+fn is_set_up(database: &Database) -> Result<bool> {
+    let read = database.begin_read()?;
+    let tables: Vec<String> = read
+        .list_tables()?
+        .map(|table| table.name().to_owned())
+        .collect();
+    let names = [
+        META.name(),
+        STORES.name(),
+        INDEXES.name(),
+        RECORDS.name(),
+        INDEX_ENTRIES.name(),
+    ];
+    if !names
+        .iter()
+        .all(|name| tables.iter().any(|table| table == name))
+    {
+        return Ok(false);
+    }
+    Ok(read.open_table(META)?.get(VERSION)?.is_some())
+}
+
 fn open_store(path: &Path, key: &[u8; 32]) -> Result<(Database, bool)> {
     let (backend, created) = EncryptedBackend::open(path, key).map_err(|error| {
         if error.kind() == io::ErrorKind::WouldBlock {
@@ -715,7 +950,13 @@ fn open_store(path: &Path, key: &[u8; 32]) -> Result<(Database, bool)> {
     let database = Database::builder()
         .set_cache_size(CACHE_SIZE)
         .create_with_backend(backend)?;
-    let transaction = database.begin_write()?;
+    // A database that is set up is not written to merely by being opened.
+    if is_set_up(&database)? {
+        return Ok((database, created));
+    }
+    let mut transaction = database.begin_write()?;
+    transaction.set_two_phase_commit(true);
+    transaction.set_quick_repair(true);
     {
         let mut meta = transaction.open_table(META)?;
         if meta.get(VERSION)?.is_none() {
@@ -743,23 +984,33 @@ impl RedbEngine {
     /// Open the database in `path`, or create it, with its key under
     /// `keyring`.
     ///
-    /// `created` says whether the directory was just made for it. A database
-    /// that can't be read, because it is damaged or its key is gone, starts
-    /// over empty. Without a credential store there is no database, except in
-    /// temporary storage.
+    /// `created` says whether the directory was just made for it, and
+    /// `temporary` whether it is in client storage that is removed when the
+    /// browser exits. A database that can't be read, because it is damaged or
+    /// its key is gone, is set aside, and starts over empty. Without a
+    /// credential store there is no database, except in temporary storage.
     pub fn new(
         keyring: Option<Arc<CredentialStore>>,
         path: PathBuf,
         created: bool,
+        temporary: bool,
         pool: Arc<ThreadPool>,
     ) -> Result<Self> {
         std::fs::create_dir_all(&path).map_err(RedbEngineError::Io)?;
-        let key = key::database_key(keyring.as_ref(), &path).map_err(RedbEngineError::Key)?;
+        let key =
+            key::database_key(keyring.as_ref(), &path, temporary).map_err(RedbEngineError::Key)?;
         let file = path.join(STORE_FILE);
+        // The key opened, so a file that can't be read with it is damaged, or
+        // was encrypted with a key that was set aside. It is set aside in turn.
         let (database, created_file) = match open_store(&file, &key) {
             Err(error) if error.is_permanent() => {
-                warn!("Starting the IndexedDB database in {path:?} over: {error}");
-                std::fs::remove_file(&file).map_err(RedbEngineError::Io)?;
+                warn!(
+                    "Setting aside the IndexedDB database in {path:?}, and starting over: {error}"
+                );
+                set_aside(&file);
+                if file.exists() {
+                    return Err(error);
+                }
                 open_store(&file, &key)?
             },
             result => result?,
@@ -770,6 +1021,7 @@ impl RedbEngine {
                 pending: Default::default(),
                 upgrade: Mutex::new(None),
                 upgrading: AtomicBool::new(false),
+                backfills: Default::default(),
             }),
             read_pool: pool.clone(),
             write_pool: pool,
@@ -1003,12 +1255,20 @@ fn put(
     request: PutRequest,
     pending: &mut Pending,
 ) -> Result<PutItemResult> {
+    // The key generator as this transaction left it.
+    let key_generator = store.key_generator.map(|committed| {
+        pending
+            .key_generators
+            .get(store_name)
+            .copied()
+            .unwrap_or(committed)
+    });
     let (key, key_generator_current_number) = match request.key {
         Some(key) => (key, request.key_generator_current_number),
         None => {
             // Step 1. If store uses a key generator, then: let key be the
             // result of generating a key for store.
-            let Some(current) = store.key_generator else {
+            let Some(current) = key_generator else {
                 return Err(RedbEngineError::Io(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "missing key for a store without a key generator",
@@ -1060,13 +1320,14 @@ fn put(
     }
     drop(view);
 
-    if let Some(current_number) = key_generator_current_number {
-        shared.update_store(store_name, |meta| {
-            if meta.key_generator.is_some() {
-                meta.key_generator = Some(current_number);
-            }
-        })?;
+    if let Some(current_number) = key_generator_current_number &&
+        store.key_generator.is_some()
+    {
+        pending
+            .key_generators
+            .insert(store_name.to_owned(), current_number);
     }
+    shared.forget_backfill(store.id, &primary_key);
 
     // Step 4. If a record already exists in store with key, then remove the
     // record from store using delete records from an object store.
@@ -1115,6 +1376,7 @@ fn remove(
         // Step 1. Remove all records, if any, from store's list of records
         // with key in range.
         pending.records.insert(record_key(store.id, &key), None);
+        shared.forget_backfill(store.id, &key);
     }
     Ok(())
 }
@@ -1158,6 +1420,23 @@ fn run_schema_request(shared: &Shared, store_name: &str, operation: AsyncSchemaO
             callback,
             shared.rename_index(store_name, &index_name, &new_name),
         ),
+        AsyncSchemaOperation::IndexBackfill {
+            callback,
+            index_name,
+        } => {
+            let result = shared.index_backfill(store_name, &index_name);
+            let _ = callback.send(result.map_err(Into::into));
+            return;
+        },
+        AsyncSchemaOperation::PopulateIndex {
+            callback,
+            index,
+            records,
+        } => {
+            let result = shared.populate_index(index, records);
+            let _ = callback.send(result.map_err(Into::into));
+            return;
+        },
     };
     if let Err(error) = result {
         let _ = callback.send(error.into());
@@ -1270,7 +1549,12 @@ impl KvsEngine for RedbEngine {
     }
 
     fn begin_upgrade(&self) -> Result<()> {
-        let transaction = self.shared.database.begin_write()?;
+        self.shared
+            .backfills
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+        let transaction = self.shared.begin_write()?;
         let savepoint = transaction.ephemeral_savepoint()?;
         transaction.commit()?;
         *self
@@ -1290,6 +1574,11 @@ impl KvsEngine for RedbEngine {
             .unwrap_or_else(PoisonError::into_inner)
             .take();
         self.shared.upgrading.store(false, Ordering::SeqCst);
+        self.shared
+            .backfills
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
         let Some(savepoint) = savepoint else {
             return Ok(());
         };

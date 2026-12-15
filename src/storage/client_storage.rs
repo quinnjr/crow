@@ -704,8 +704,10 @@ impl ClientStorageThreadFactory for ClientStorageThreadHandle {
         thread::Builder::new()
             .name("ClientStorageThread".to_owned())
             .spawn(move || {
-                // Keep temp_dir alive while the thread runs.
-                let _ = temp_dir;
+                // Keep temp_dir alive while the thread runs. A binding to `_`
+                // would not move it into this closure, so it would be removed
+                // as soon as the thread starts.
+                let _temp_dir = temp_dir;
                 let engine = SqliteEngine::new(storage_dir.clone()).unwrap_or_else(|error| {
                     warn!("Failed to initialize ClientStorage engine into storage dir: {error:?}");
                     SqliteEngine::memory(storage_dir).unwrap()
@@ -802,6 +804,8 @@ mod tests {
     use std::fs;
 
     use super::{ClientStorageThreadFactory, ClientStorageThreadHandle};
+    use crate::base::generic_channel;
+    use crate::storage_traits::client_storage::ClientStorageThreadMessage;
 
     /// <https://github.com/servo/servo/issues/49656>
     #[test]
@@ -813,10 +817,25 @@ mod tests {
             Some(config_dir.to_path_buf()),
             true,
         );
+        let temporary = config_dir.join("clientstorage").join("temporary");
+        let sessions = || fs::read_dir(&temporary).unwrap().count();
+        // The directory lasts while the thread runs.
+        assert_eq!(sessions(), 1);
+
+        let (sender, receiver) = generic_channel::channel().unwrap();
+        handle
+            .send(ClientStorageThreadMessage::Exit(sender))
+            .unwrap();
+        receiver.recv().unwrap();
         drop(handle);
 
-        // Check if temp dir is cleared.
-        let mut entries = fs::read_dir(config_dir.join("clientstorage").join("temporary")).unwrap();
-        assert!(entries.next().is_none());
+        // Check if temp dir is cleared, once the thread has ended.
+        for _ in 0..100 {
+            if sessions() == 0 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert_eq!(sessions(), 0);
     }
 }
