@@ -756,3 +756,43 @@ fn a_late_clear_keeps_what_was_set_after_it_was_made() {
         Some("2".to_owned())
     );
 }
+
+static KEYRING_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn keyring_when_ready() -> Option<Arc<CredentialStore>> {
+    if KEYRING_READY.load(std::sync::atomic::Ordering::SeqCst) {
+        keyring()
+    } else {
+        None
+    }
+}
+
+#[test]
+fn local_storage_is_kept_once_the_keyring_is_ready() {
+    satellite::storage::set_reopen_delay(std::time::Duration::from_millis(10));
+    let test = WebStorageTest::new();
+    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
+    let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+    test.set_item(WebStorageType::Local, &origin, "before", "1")
+        .unwrap();
+    let test = test.restart_with_keyring(keyring_when_ready);
+    test.set_item(WebStorageType::Local, &origin, "meanwhile", "2")
+        .unwrap();
+    assert_eq!(test.keys(WebStorageType::Local, &origin), ["meanwhile"]);
+
+    KEYRING_READY.store(true, std::sync::atomic::Ordering::SeqCst);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while test.length(WebStorageType::Local, &origin) != 2 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the store was not opened"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let test = test.restart();
+    assert_eq!(
+        test.keys(WebStorageType::Local, &origin),
+        ["before", "meanwhile"]
+    );
+    assert!(config_dir.join("kv").exists());
+}

@@ -15,3 +15,5 @@ pub use client_storage::ClientStorageThreadFactory;
 pub(crate) use indexeddb::IndexedDBThreadFactory;
 pub use storage_thread::{new_storage_threads, new_storage_threads_with_keyring};
 pub(crate) use webstorage::WebStorageThreadFactory;
+#[doc(hidden)]
+pub use webstorage::set_reopen_delay;

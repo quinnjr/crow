@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -251,6 +253,42 @@ struct LocalStorage {
     /// sites that is carried out late keeps what was written after it was made.
     #[ignore_malloc_size_of = "Bounded by the data"]
     written_at: FxHashMap<ImmutableOrigin, FxHashMap<String, SystemTime>>,
+    /// The changes made while the store could not be opened, to save in it
+    /// if it can be later: for each origin, whether it was cleared, and the
+    /// keys set (to `Some`) or removed (`None`) since.
+    #[ignore_malloc_size_of = "Bounded by the data"]
+    unsaved: FxHashMap<ImmutableOrigin, (bool, FxHashMap<String, Option<String>>)>,
+    #[ignore_malloc_size_of = "A function"]
+    open_keyring: OpenKeyring,
+    /// The store being opened again on another thread, so that a keyring
+    /// that asks the user to unlock it does not hold up storage.
+    #[ignore_malloc_size_of = "A channel"]
+    reopening: Option<Receiver<Reopened>>,
+    /// When to try to open the store again, if it could not be.
+    #[ignore_malloc_size_of = "Plain data"]
+    reopen_at: Option<Instant>,
+}
+
+/// What opening the store on another thread came to.
+type Reopened = (
+    Option<Arc<CredentialStore>>,
+    Result<EncryptedStore, kv::KvError>,
+);
+
+/// How long to wait before trying again to open a store that could not be, in
+/// milliseconds.
+static REOPEN_DELAY_MILLIS: AtomicU64 = AtomicU64::new(30_000);
+
+fn reopen_delay() -> Duration {
+    Duration::from_millis(REOPEN_DELAY_MILLIS.load(Ordering::Relaxed))
+}
+
+/// Change how long to wait before trying again to open local storage, so that
+/// tests need not wait for it.
+#[doc(hidden)]
+pub fn set_reopen_delay(delay: Duration) {
+    let millis = u64::try_from(delay.as_millis()).unwrap_or(u64::MAX);
+    REOPEN_DELAY_MILLIS.store(millis, Ordering::Relaxed);
 }
 
 /// A request to clear sites that this process queued for its own store.
@@ -329,6 +367,10 @@ impl LocalStorage {
             pending_clears_failed: false,
             own_clears: Vec::new(),
             written_at: FxHashMap::default(),
+            unsaved: FxHashMap::default(),
+            open_keyring,
+            reopening: None,
+            reopen_at: None,
         };
         let Some(config_dir) = config_dir else {
             return local_storage;
@@ -339,9 +381,113 @@ impl LocalStorage {
                 local_storage.store = Some(store);
                 local_storage.read_origins();
             },
-            Err(error) => warn!("Local storage will only last for this session: {error:?}"),
+            Err(error) => {
+                warn!("Local storage can't be kept for now, so it is tried again later: {error:?}");
+                local_storage.reopen_at = Some(Instant::now() + reopen_delay());
+            },
         }
         local_storage
+    }
+
+    /// If the store could not be opened, try again now and then, on another
+    /// thread, and once it opens, save in it what changed meanwhile.
+    fn try_to_reopen(&mut self) {
+        if self.store.is_some() {
+            return;
+        }
+        let Some(config_dir) = self.config_dir.clone() else {
+            return;
+        };
+        if let Some(reopening) = &self.reopening {
+            let reopened = match reopening.try_recv() {
+                Err(TryRecvError::Empty) => return,
+                reopened => reopened,
+            };
+            self.reopening = None;
+            match reopened {
+                Ok((keyring, Ok(store))) => {
+                    self.keyring = keyring;
+                    self.adopt(store);
+                },
+                Ok((_, Err(error))) => {
+                    warn!("Local storage still can't be kept: {error:?}");
+                    self.reopen_at = Some(Instant::now() + reopen_delay());
+                },
+                // The thread stopped without an answer.
+                Err(_) => self.reopen_at = Some(Instant::now() + reopen_delay()),
+            }
+            return;
+        }
+        if self.reopen_at.is_none_or(|at| Instant::now() < at) {
+            return;
+        }
+        self.reopen_at = None;
+        let (sender, receiver) = mpsc::channel();
+        let open_keyring = self.open_keyring;
+        let spawned = thread::Builder::new()
+            .name("LocalStorageOpener".to_owned())
+            .spawn(move || {
+                let keyring = open_keyring();
+                let result = kv::open(keyring.as_ref(), &config_dir);
+                let _ = sender.send((keyring, result));
+            });
+        match spawned {
+            Ok(_) => self.reopening = Some(receiver),
+            Err(error) => {
+                warn!("Could not try to open local storage again: {error}");
+                self.reopen_at = Some(Instant::now() + reopen_delay());
+            },
+        }
+    }
+
+    /// Use `store`, which opened late, saving in it what changed before.
+    fn adopt(&mut self, store: EncryptedStore) {
+        for (origin, (cleared, entries)) in self.unsaved.drain() {
+            let namespace = local_storage_namespace(&origin);
+            if cleared {
+                store.clear(&namespace);
+            }
+            if entries.values().any(Option::is_some) {
+                store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
+            }
+            for (key, value) in entries {
+                match value {
+                    Some(value) => {
+                        let at = self
+                            .written_at
+                            .get(&origin)
+                            .and_then(|written_at| written_at.get(&key))
+                            .copied()
+                            .unwrap_or_else(SystemTime::now);
+                        store.set(&namespace, &key, &stamp(&value, at));
+                    },
+                    None => store.remove(&namespace, &key),
+                }
+            }
+        }
+        self.store = Some(store);
+        // Read everything again, as it is on disk with the changes.
+        self.data.clear();
+        self.written_at.clear();
+        self.origins_read = false;
+        self.read_origins();
+    }
+
+    /// Record a change made while the store is not open, to save later.
+    fn unsaved_change(&mut self, origin: &ImmutableOrigin, key: Option<&str>, value: Option<&str>) {
+        if self.store.is_some() || self.config_dir.is_none() {
+            return;
+        }
+        let (cleared, entries) = self.unsaved.entry(origin.clone()).or_default();
+        match key {
+            Some(key) => {
+                entries.insert(key.to_owned(), value.map(str::to_owned));
+            },
+            None => {
+                *cleared = true;
+                entries.clear();
+            },
+        }
     }
 
     /// Read the list of origins from the store, if it has not been read yet,
@@ -432,14 +578,24 @@ impl LocalStorage {
         for request in found.requests {
             // The origins this process cleared itself since it queued the
             // request may have new data.
-            let cleared = self
+            let own = self
                 .own_clears
                 .iter()
                 .position(|own| own.path == request.path())
-                .map(|index| self.own_clears.remove(index).cleared)
+                .map(|index| self.own_clears.remove(index));
+            let cleared = own
+                .as_ref()
+                .map(|own| own.cleared.clone())
                 .unwrap_or_default();
-            self.clear_sites(&request.sites, &cleared, request.made);
+            let (_, _, complete) = self.clear_sites(&request.sites, &cleared, request.made);
             let name = kv::pending_clear_name(request.path());
+            if !complete {
+                // Some of it could not be read, so try it again later.
+                self.own_clears.extend(own);
+                self.kept_clears.insert(name);
+                self.pending_clears_failed = true;
+                continue;
+            }
             if let Some(store) = &self.store {
                 store.set(HANDLED_CLEARS_NAMESPACE, &name, "");
             }
@@ -527,6 +683,7 @@ impl LocalStorage {
             .entry(origin.clone())
             .or_default()
             .insert(key.clone(), now);
+        self.unsaved_change(origin, Some(&key), Some(&value));
         self.data
             .entry(origin.clone())
             .or_default()
@@ -539,6 +696,7 @@ impl LocalStorage {
         if let Some(store) = &self.store {
             store.remove(&local_storage_namespace(origin), key);
         }
+        self.unsaved_change(origin, Some(key), None);
         old_value
     }
 
@@ -553,12 +711,13 @@ impl LocalStorage {
         if let Some(store) = &self.store {
             store.clear(&local_storage_namespace(origin));
         }
+        self.unsaved_change(origin, None, None);
         self.data.entry(origin.clone()).or_default();
         had_data
     }
 
     fn clear_data_for_sites(&mut self, sites: &[String]) {
-        let (origins_read, cleared) = self.clear_sites(sites, &FxHashSet::default(), None);
+        let (origins_read, cleared, _) = self.clear_sites(sites, &FxHashSet::default(), None);
         let Some(clear_dir) = self.clear_dir.clone() else {
             return;
         };
@@ -596,10 +755,15 @@ impl LocalStorage {
         sites: &[String],
         keep: &FxHashSet<ImmutableOrigin>,
         since: Option<SystemTime>,
-    ) -> (bool, FxHashSet<ImmutableOrigin>) {
+    ) -> (bool, FxHashSet<ImmutableOrigin>, bool) {
         let origins_read = self.read_origins();
         let mut cleared = FxHashSet::default();
         let mut partly_kept = FxHashSet::default();
+        // Whether all that was to be cleared could be.
+        let mut complete = true;
+        // A key set "later" than now was set while the clock was ahead, and
+        // can't be told to be newer than the request.
+        let now = SystemTime::now();
         for origin in self.origins.take_origins_for_sites(sites) {
             if keep.contains(&origin) {
                 self.origins.ensure_origin_descriptor(&origin);
@@ -614,7 +778,7 @@ impl LocalStorage {
                 .map(|(since, written_at)| {
                     written_at
                         .iter()
-                        .filter(|(_, at)| **at > since)
+                        .filter(|(_, at)| **at > since && **at <= now)
                         .map(|(key, _)| key.clone())
                         .collect()
                 })
@@ -623,8 +787,12 @@ impl LocalStorage {
                 // Clear only what was there before the request was made.
                 self.origins.ensure_origin_descriptor(&origin);
                 let namespace = local_storage_namespace(&origin);
-                let older: Vec<String> = self
-                    .entry(&origin)
+                let Some(entry) = self.entry(&origin) else {
+                    complete = false;
+                    partly_kept.insert(origin);
+                    continue;
+                };
+                let older: Vec<String> = Some(entry)
                     .map(|entry| {
                         let older: Vec<String> = entry
                             .inner()
@@ -651,6 +819,8 @@ impl LocalStorage {
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
             }
             self.written_at.remove(&origin);
+            // What was cleared is not to be saved later.
+            self.unsaved.remove(&origin);
             cleared.insert(origin);
         }
         // Also forget origins that were only read.
@@ -659,7 +829,7 @@ impl LocalStorage {
                 partly_kept.contains(origin) ||
                 !site_of(origin).is_some_and(|site| sites.contains(&site))
         });
-        (origins_read, cleared)
+        (origins_read, cleared, complete)
     }
 }
 
@@ -768,6 +938,7 @@ impl WebStorageManager {
         loop {
             let message = self.port.recv().unwrap();
             if let Some(local_storage) = &mut self.local_storage {
+                local_storage.try_to_reopen();
                 local_storage.check_pending_clears();
             }
             match message {

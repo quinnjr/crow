@@ -282,14 +282,8 @@ fn open_data_key(
         account => account?,
     };
     match open_for(&KV_STORE, keyring, &account, sealed) {
-        Ok(key) => {
-            match fs::remove_file(&next_path) {
-                Ok(()) => {},
-                Err(error) if error.kind() == io::ErrorKind::NotFound => {},
-                Err(error) => warn!("Could not remove {}: {error}", next_path.display()),
-            }
-            Ok(key)
-        },
+        // A `key.id.next` left is reused or removed by `claim_key`.
+        Ok(key) => Ok(key),
         Err(error) if !error.is_transient() => {
             let Ok(next) = read_key_id(&next_path) else {
                 return Err(error.into());
@@ -359,8 +353,16 @@ fn claim_key(
     if key_belongs_to_another_profile(&directory, config_dir) {
         // Choose the new id first, so that if this stops part way, the sealed
         // key can still be opened (see `open_data_key`).
-        let next = uuid::Uuid::new_v4().to_string();
-        write_private(&directory.join(NEXT_KEY_ID_FILE), next.as_bytes())?;
+        // An id chosen by an earlier try that stopped is used again, so that
+        // the key made for it is not left behind in the credential store.
+        let next = match read_key_id(&directory.join(NEXT_KEY_ID_FILE)) {
+            Ok(next) => next,
+            Err(_) => {
+                let next = uuid::Uuid::new_v4().to_string();
+                write_private(&directory.join(NEXT_KEY_ID_FILE), next.as_bytes())?;
+                next
+            },
+        };
         write_private(
             &directory.join(PREVIOUS_KEY_ID_FILE),
             key_account(&directory)?.as_bytes(),
@@ -375,9 +377,30 @@ fn claim_key(
             directory.join(NEXT_KEY_ID_FILE),
             directory.join(KEY_ID_FILE),
         )?;
+    } else {
+        forget_next_key(keyring, &directory);
     }
     write_private(&directory.join(OWNER_FILE), here.as_bytes())?;
     Ok(())
+}
+
+/// Remove the id, and the key, that an earlier try to give the store a key of
+/// its own chose, now that it needs none.
+fn forget_next_key(keyring: &Arc<CredentialStore>, directory: &Path) {
+    let next_path = directory.join(NEXT_KEY_ID_FILE);
+    let Ok(next) = read_key_id(&next_path) else {
+        return;
+    };
+    if key_account(directory).is_ok_and(|account| account == next) {
+        return;
+    }
+    if let Err(error) = delete_key_for(&KV_STORE, keyring, &next) {
+        warn!("Could not delete a key that is not used: {error:?}");
+        return;
+    }
+    if let Err(error) = fs::remove_file(&next_path) {
+        warn!("Could not remove {}: {error}", next_path.display());
+    }
 }
 
 /// A request to clear the data of some sites, made while the store could not
@@ -606,7 +629,16 @@ pub fn delete_key(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<(
     let set_aside_prefix = format!("{DIRECTORY}.unreadable-");
     let mut result = Ok(());
     for entry in entries {
-        let name = entry?.file_name();
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) => {
+                if result.is_ok() {
+                    result = Err(error.into());
+                }
+                continue;
+            },
+        };
+        let name = entry.file_name();
         let name = name.to_string_lossy();
         if name != DIRECTORY && !name.starts_with(&set_aside_prefix) {
             continue;
