@@ -211,7 +211,15 @@ impl OriginEntry {
 /// keeps it on disk.
 ///
 /// The store is only opened when local storage is first used, because that may
-/// ask the user to unlock their keyring. Without one, nothing is kept.
+/// ask the user to unlock their keyring. Until it opens, local storage is kept
+/// in memory, and saved once it does.
+///
+/// Another process may ask for sites to be cleared while this one has the store
+/// open ([`kv::queue_clear`]). This one carries the request out as soon as it
+/// sees it, before the next storage message, and never again after that: what
+/// it wrote to those sites in between is cleared too. A request made while no
+/// process has the store open is carried out when it is next opened, before
+/// the changes made meanwhile by the process that opens it are saved.
 #[derive(MallocSizeOf)]
 struct LocalStorage {
     origins: StorageOrigins,
@@ -236,23 +244,13 @@ struct LocalStorage {
     /// When that change was first seen, by this process's clock.
     #[ignore_malloc_size_of = "Plain data"]
     pending_clears_seen_at: Option<Instant>,
-    /// When the requests to clear sites were last all read.
+    /// When to read again requests that could not be read, if there are any.
     #[ignore_malloc_size_of = "Plain data"]
-    pending_clears_read: Option<Instant>,
-    /// The names of the requests that could not be read, which are only tried
-    /// again every [`PENDING_CLEARS_RETRY`].
+    pending_clears_retry_at: Option<Instant>,
+    /// The requests carried out, whose files are to be removed once the store
+    /// has the clears on disk.
     #[ignore_malloc_size_of = "Names"]
-    kept_clears: FxHashSet<String>,
-    /// Whether carrying out the requests failed, and is to be tried again.
-    pending_clears_failed: bool,
-    /// Requests to clear sites that this process queued for its own store,
-    /// because it could not read which origins the store has.
-    #[ignore_malloc_size_of = "Paths and origins"]
-    own_clears: Vec<OwnClear>,
-    /// When each key was last set in this session, so that a request to clear
-    /// sites that is carried out late keeps what was written after it was made.
-    #[ignore_malloc_size_of = "Bounded by the data"]
-    written_at: FxHashMap<ImmutableOrigin, FxHashMap<String, SystemTime>>,
+    handled_clears: FxHashSet<String>,
     /// The changes made while the store could not be opened, to save in it
     /// if it can be later: for each origin, whether it was cleared, and the
     /// keys set (to `Some`) or removed (`None`) since.
@@ -295,45 +293,6 @@ pub fn set_reopen_delay(delay: Duration) {
     REOPEN_DELAY_MILLIS.store(millis, Ordering::Relaxed);
 }
 
-/// A request to clear sites that this process queued for its own store.
-struct OwnClear {
-    path: PathBuf,
-    sites: Vec<String>,
-    /// The origins of those sites already cleared, since when data written to
-    /// them must not be cleared by the request.
-    cleared: FxHashSet<ImmutableOrigin>,
-}
-
-/// The number of hex digits of the time a stored value begins with.
-const STAMP_LEN: usize = 16;
-
-/// What is stored for `value` set at `at`: the time, in milliseconds since the
-/// Unix epoch as hex, then the value. Requests to clear sites that are carried
-/// out late keep what was set after they were made, even in a later session.
-fn stamp(value: &str, at: SystemTime) -> String {
-    let millis = at
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |since| {
-            u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
-        });
-    format!("{millis:0width$x}{value}", width = STAMP_LEN)
-}
-
-/// The time and value of what [`stamp`] stored.
-fn unstamp(stored: String) -> (SystemTime, String) {
-    let millis = stored
-        .get(..STAMP_LEN)
-        .and_then(|digits| u64::from_str_radix(digits, 16).ok());
-    match millis {
-        Some(millis) => (
-            SystemTime::UNIX_EPOCH + Duration::from_millis(millis),
-            stored[STAMP_LEN..].to_owned(),
-        ),
-        // Not stamped, so from before any request.
-        None => (SystemTime::UNIX_EPOCH, stored),
-    }
-}
-
 /// The site of an origin, as clearing sites names it.
 fn site_of(origin: &ImmutableOrigin) -> Option<String> {
     let url = ServoUrl::parse(&origin.ascii_serialization()).ok()?;
@@ -345,8 +304,9 @@ fn site_of(origin: &ImmutableOrigin) -> Option<String> {
 /// seconds; this allows a little more.
 const PENDING_CLEARS_TICK: Duration = Duration::from_secs(3);
 
-/// How often to try again requests that could not be carried out.
-const PENDING_CLEARS_RETRY: Duration = Duration::from_secs(30);
+/// How soon to read again a request to clear sites that could not be read, or
+/// to try again to remove one carried out.
+const PENDING_CLEARS_RETRY: Duration = Duration::from_secs(1);
 
 impl LocalStorage {
     /// `config_dir` is where to keep local storage, if anywhere, and
@@ -366,11 +326,8 @@ impl LocalStorage {
             keyring: None,
             pending_clears_seen: None,
             pending_clears_seen_at: None,
-            pending_clears_read: None,
-            kept_clears: FxHashSet::default(),
-            pending_clears_failed: false,
-            own_clears: Vec::new(),
-            written_at: FxHashMap::default(),
+            pending_clears_retry_at: None,
+            handled_clears: FxHashSet::default(),
             unsaved: FxHashMap::default(),
             open_keyring,
             opening: None,
@@ -462,38 +419,36 @@ impl LocalStorage {
         }
     }
 
-    /// Use `store`, which opened late, saving in it what changed before.
+    /// Use `store`, which has just opened. The requests to clear sites made
+    /// while no process had it open are carried out first, and then what
+    /// changed in this session meanwhile is saved in it.
     fn adopt(&mut self, store: EncryptedStore) {
-        for (origin, (cleared, entries)) in self.unsaved.drain() {
+        let used: Vec<String> = self.origins.origin_descriptors.keys().cloned().collect();
+        // Made after the requests, so not cleared by them.
+        let unsaved = std::mem::take(&mut self.unsaved);
+        self.store = Some(store);
+        self.read_origins();
+        let Some(store) = &self.store else {
+            return;
+        };
+        for (origin, (cleared, entries)) in unsaved {
             let namespace = local_storage_namespace(&origin);
             if cleared {
                 store.clear(&namespace);
             }
             for (key, value) in entries {
                 match value {
-                    Some(value) => {
-                        let at = self
-                            .written_at
-                            .get(&origin)
-                            .and_then(|written_at| written_at.get(&key))
-                            .copied()
-                            .unwrap_or_else(SystemTime::now);
-                        store.set(&namespace, &key, &stamp(&value, at));
-                    },
+                    Some(value) => store.set(&namespace, &key, &value),
                     None => store.remove(&namespace, &key),
                 }
             }
         }
         // Every origin used meanwhile, so that clearing its site finds it.
-        for name in self.origins.origin_descriptors.keys() {
-            store.set(ORIGINS_NAMESPACE, name, "");
+        for name in used {
+            store.set(ORIGINS_NAMESPACE, &name, "");
         }
-        self.store = Some(store);
         // Read everything again, as it is on disk with the changes.
         self.data.clear();
-        self.written_at.clear();
-        self.origins_read = false;
-        self.read_origins();
     }
 
     /// Record a change made while the store is not open, to save later.
@@ -537,14 +492,13 @@ impl LocalStorage {
                 .or_insert_with(|| OriginDescriptor::new(name));
         }
         self.origins_read = true;
-        self.carry_out_pending_clears(true);
+        self.carry_out_pending_clears();
         true
     }
 
     /// Carry out the requests to clear sites that another process, which could
     /// not open the store, made since this last looked. This runs before each
-    /// message is handled, so that nothing written after a request is cleared
-    /// by it.
+    /// message is handled.
     fn check_pending_clears(&mut self) {
         if !self.read_origins() {
             return;
@@ -566,96 +520,67 @@ impl LocalStorage {
         let recent = self
             .pending_clears_seen_at
             .is_some_and(|seen_at| now.duration_since(seen_at) < PENDING_CLEARS_TICK);
-        let retry = (self.pending_clears_failed || !self.kept_clears.is_empty()) &&
-            self.pending_clears_read
-                .is_none_or(|read| now.duration_since(read) >= PENDING_CLEARS_RETRY);
+        let retry = self.pending_clears_retry_at.is_some_and(|at| now >= at);
         if changed || recent || retry {
-            self.carry_out_pending_clears(retry);
+            self.carry_out_pending_clears();
         }
     }
 
-    /// Clear the sites that were to be cleared while the store was unavailable.
-    /// Requests that could not be read before are read again only if `retry`.
-    fn carry_out_pending_clears(&mut self, retry: bool) {
+    /// Carry out the requests to clear sites that are waiting, and remove those
+    /// whose clears are on disk.
+    fn carry_out_pending_clears(&mut self) {
         let (Some(config_dir), Some(store)) = (self.config_dir.clone(), &self.store) else {
             return;
         };
-        if retry || self.pending_clears_read.is_none() {
-            self.pending_clears_read = Some(Instant::now());
-            self.pending_clears_failed = false;
-            self.kept_clears.clear();
-        }
-        let mut handled: Vec<String> = match store.load(HANDLED_CLEARS_NAMESPACE) {
-            Ok(handled) => handled.into_keys().collect(),
+        // Those carried out in an earlier session, whose files are left.
+        match store.load(HANDLED_CLEARS_NAMESPACE) {
+            Ok(handled) => self.handled_clears.extend(handled.into_keys()),
             Err(error) => {
                 warn!("Could not read which requests to clear sites were carried out: {error}");
-                self.pending_clears_failed = true;
+                self.pending_clears_retry_at = Some(Instant::now() + PENDING_CLEARS_RETRY);
                 return;
             },
-        };
+        }
         let found = kv::read_pending_clears(store, &config_dir, |path| {
-            let name = kv::pending_clear_name(path);
-            handled.contains(&name) || self.kept_clears.contains(&name)
+            self.handled_clears.contains(&kv::pending_clear_name(path))
         });
-        self.kept_clears.extend(found.kept);
+        self.pending_clears_retry_at =
+            (!found.kept.is_empty()).then(|| Instant::now() + PENDING_CLEARS_RETRY);
         for request in found.requests {
-            // The origins this process cleared itself since it queued the
-            // request may have new data.
-            let own = self
-                .own_clears
-                .iter()
-                .position(|own| own.path == request.path())
-                .map(|index| self.own_clears.remove(index));
-            let cleared = own
-                .as_ref()
-                .map(|own| own.cleared.clone())
-                .unwrap_or_default();
-            let (_, _, complete) = self.clear_sites(&request.sites, &cleared, request.made);
+            self.clear_sites(&request.sites);
             let name = kv::pending_clear_name(request.path());
-            if !complete {
-                // Some of it could not be read, so try it again later.
-                self.own_clears.extend(own);
-                self.kept_clears.insert(name);
-                self.pending_clears_failed = true;
-                continue;
-            }
+            // Recorded with the clear, so that it is never carried out again,
+            // even in a later session if its file can't be removed.
             if let Some(store) = &self.store {
                 store.set(HANDLED_CLEARS_NAMESPACE, &name, "");
             }
-            handled.push(name);
+            self.handled_clears.insert(name);
+        }
+        self.remove_handled_clears(&config_dir);
+    }
+
+    /// Remove the files of the requests carried out, once their clears are on
+    /// disk.
+    fn remove_handled_clears(&mut self, config_dir: &Path) {
+        if self.handled_clears.is_empty() {
+            return;
         }
         let Some(store) = &self.store else {
             return;
         };
-        if handled.is_empty() {
-            return;
-        }
         if let Err(error) = store.flush() {
-            warn!("Could not clear storage for sites: {error}");
-            self.pending_clears_failed = true;
-            return;
+            warn!("Could not save the clearing of sites yet: {error}");
+        } else {
+            self.handled_clears.retain(|name| {
+                if !kv::remove_pending_clear(config_dir, name) {
+                    return true;
+                }
+                store.remove(HANDLED_CLEARS_NAMESPACE, name);
+                false
+            });
         }
-        // Now that the clears are on disk, their requests can go.
-        for name in handled {
-            if kv::remove_pending_clear(&config_dir, &name) {
-                store.remove(HANDLED_CLEARS_NAMESPACE, &name);
-            }
-        }
-    }
-
-    /// Clear `origin` for the requests this process queued for its own store,
-    /// before it is first used after them.
-    fn carry_out_own_clears(&mut self, origin: &ImmutableOrigin) {
-        if self.own_clears.is_empty() {
-            return;
-        }
-        let (Some(store), Some(site)) = (&self.store, site_of(origin)) else {
-            return;
-        };
-        for request in &mut self.own_clears {
-            if request.sites.contains(&site) && request.cleared.insert(origin.clone()) {
-                store.clear(&local_storage_namespace(origin));
-            }
+        if !self.handled_clears.is_empty() {
+            self.pending_clears_retry_at = Some(Instant::now() + PENDING_CLEARS_RETRY);
         }
     }
 
@@ -663,10 +588,9 @@ impl LocalStorage {
     /// they can't be read now. They are read again when next used.
     fn entry(&mut self, origin: &ImmutableOrigin) -> Option<&mut OriginEntry> {
         if !self.data.contains_key(origin) {
-            self.carry_out_own_clears(origin);
-            let stored = match &self.store {
+            let entries = match &self.store {
                 Some(store) => match store.load(&local_storage_namespace(origin)) {
-                    Ok(stored) => stored,
+                    Ok(entries) => entries,
                     Err(error) => {
                         warn!("Could not read local storage: {error}");
                         return None;
@@ -674,15 +598,6 @@ impl LocalStorage {
                 },
                 None => BTreeMap::new(),
             };
-            let written_at = self.written_at.entry(origin.clone()).or_default();
-            let entries: BTreeMap<String, String> = stored
-                .into_iter()
-                .map(|(key, stored)| {
-                    let (at, value) = unstamp(stored);
-                    written_at.insert(key.clone(), at);
-                    (key, value)
-                })
-                .collect();
             self.data.insert(origin.clone(), entries.into());
         }
         self.data.get_mut(origin)
@@ -696,16 +611,9 @@ impl LocalStorage {
         {
             store.set(ORIGINS_NAMESPACE, &origin.ascii_serialization(), "");
         }
-        // To the millisecond, as stored, so that a key set in the same
-        // millisecond as a request to clear its site is cleared by it.
-        let now = unstamp(stamp("", SystemTime::now())).0;
         if let Some(store) = &self.store {
-            store.set(&local_storage_namespace(origin), &key, &stamp(&value, now));
+            store.set(&local_storage_namespace(origin), &key, &value);
         }
-        self.written_at
-            .entry(origin.clone())
-            .or_default()
-            .insert(key.clone(), now);
         self.unsaved_change(origin, Some(&key), Some(&value));
         self.data
             .entry(origin.clone())
@@ -739,120 +647,60 @@ impl LocalStorage {
         had_data
     }
 
+    /// Clear the data of `sites`, as the user asked.
     fn clear_data_for_sites(&mut self, sites: &[String]) {
-        let (origins_read, cleared, _) = self.clear_sites(sites, &FxHashSet::default(), None);
+        let origins_read = self.read_origins();
+        self.clear_sites(sites);
         let Some(clear_dir) = self.clear_dir.clone() else {
             return;
         };
         legacy::clear_data_for_sites(&clear_dir, sites);
         // The clear is reported done, so it must be on disk, or be done later.
-        let flushed = match &self.store {
-            Some(store) if origins_read => store
-                .flush()
-                .inspect_err(|error| warn!("Could not clear storage for sites yet: {error}"))
-                .is_ok(),
+        let flush_failed = match &self.store {
+            Some(store) if origins_read => match store.flush() {
+                Ok(()) => return,
+                Err(error) => {
+                    warn!("Could not save the clearing of sites yet: {error}");
+                    true
+                },
+            },
             _ => false,
         };
-        // Without the list of origins on disk, it can't be known which to clear.
-        if flushed || (origins_read && self.store.is_none()) {
-            return;
-        }
-        match kv::queue_clear(&clear_dir, sites) {
-            Ok(Some(path)) if self.store.is_some() => self.own_clears.push(OwnClear {
-                path,
-                sites: sites.to_vec(),
-                cleared,
-            }),
-            Ok(_) => {},
+        let path = match kv::queue_clear(&clear_dir, sites) {
+            Ok(Some(path)) => path,
+            Ok(None) => return,
             Err(error) => {
-                error!("Could not record that the storage of {sites:?} is to be cleared: {error:?}")
+                error!(
+                    "Could not record that the storage of {sites:?} is to be cleared: {error:?}"
+                );
+                return;
             },
+        };
+        // With the store open, and the origins read, the clear has been made:
+        // the request is only for if this stops before it is on disk, and goes
+        // once it is. Otherwise, it is carried out when the origins can be
+        // read, by this process or by the next to open the store.
+        if flush_failed && let Some(store) = &self.store {
+            let name = kv::pending_clear_name(&path);
+            store.set(HANDLED_CLEARS_NAMESPACE, &name, "");
+            self.handled_clears.insert(name);
+            self.pending_clears_retry_at = Some(Instant::now() + PENDING_CLEARS_RETRY);
         }
     }
 
-    /// Clear the data of `sites`, except that of the origins in `keep`, and the
-    /// keys set after `since`. Returns whether the list of origins on disk
-    /// was read, so that all of them could be found, and the origins cleared.
-    fn clear_sites(
-        &mut self,
-        sites: &[String],
-        keep: &FxHashSet<ImmutableOrigin>,
-        since: Option<SystemTime>,
-    ) -> (bool, FxHashSet<ImmutableOrigin>, bool) {
-        let origins_read = self.read_origins();
-        let mut cleared = FxHashSet::default();
-        let mut partly_kept = FxHashSet::default();
-        // Whether all that was to be cleared could be.
-        let mut complete = true;
-        // A key set "later" than now was set while the clock was ahead, and
-        // can't be told to be newer than the request.
-        let now = SystemTime::now();
+    /// Clear the data of `sites` in memory and in the store.
+    fn clear_sites(&mut self, sites: &[String]) {
         for origin in self.origins.take_origins_for_sites(sites) {
-            if keep.contains(&origin) {
-                self.origins.ensure_origin_descriptor(&origin);
-                continue;
-            }
-            if since.is_some() {
-                // Read when each key was set.
-                self.entry(&origin);
-            }
-            let newer: FxHashSet<String> = since
-                .zip(self.written_at.get(&origin))
-                .map(|(since, written_at)| {
-                    written_at
-                        .iter()
-                        .filter(|(_, at)| **at > since && **at <= now)
-                        .map(|(key, _)| key.clone())
-                        .collect()
-                })
-                .unwrap_or_default();
-            if !newer.is_empty() {
-                // Clear only what was there before the request was made.
-                self.origins.ensure_origin_descriptor(&origin);
-                let namespace = local_storage_namespace(&origin);
-                let Some(entry) = self.entry(&origin) else {
-                    complete = false;
-                    partly_kept.insert(origin);
-                    continue;
-                };
-                let older: Vec<String> = Some(entry)
-                    .map(|entry| {
-                        let older: Vec<String> = entry
-                            .inner()
-                            .keys()
-                            .filter(|key| !newer.contains(*key))
-                            .cloned()
-                            .collect();
-                        for key in &older {
-                            entry.remove(key);
-                        }
-                        older
-                    })
-                    .unwrap_or_default();
-                if let Some(store) = &self.store {
-                    for key in &older {
-                        store.remove(&namespace, key);
-                    }
-                }
-                partly_kept.insert(origin);
-                continue;
-            }
             if let Some(store) = &self.store {
                 store.clear(&local_storage_namespace(&origin));
                 store.remove(ORIGINS_NAMESPACE, &origin.ascii_serialization());
             }
-            self.written_at.remove(&origin);
-            // What was cleared is not to be saved later.
-            self.unsaved.remove(&origin);
-            cleared.insert(origin);
         }
-        // Also forget origins that were only read.
-        self.data.retain(|origin, _| {
-            keep.contains(origin) ||
-                partly_kept.contains(origin) ||
-                !site_of(origin).is_some_and(|site| sites.contains(&site))
-        });
-        (origins_read, cleared, complete)
+        // Also origins that were only read, and changes not yet saved.
+        let of_sites =
+            |origin: &ImmutableOrigin| site_of(origin).is_some_and(|site| sites.contains(&site));
+        self.data.retain(|origin, _| !of_sites(origin));
+        self.unsaved.retain(|origin, _| !of_sites(origin));
     }
 }
 

@@ -413,11 +413,7 @@ pub fn open_for(
 
 /// The private keys for a purpose and account, read from the credential store
 /// once, to open many blobs without going back to it.
-pub struct OpeningKeys {
-    keys: Vec<DecapsulationKey<MlKem768>>,
-    /// Whether some keys that may have been needed could not be read.
-    incomplete: bool,
-}
+pub struct OpeningKeys(Vec<DecapsulationKey<MlKem768>>);
 
 impl OpeningKeys {
     /// Read the keys for `purpose` under `account` from the credential store.
@@ -426,27 +422,12 @@ impl OpeningKeys {
         store: &Arc<CredentialStore>,
         account: &str,
     ) -> Result<Self, JarCryptoError> {
-        Ok(Self {
-            keys: load_keys(purpose, store, account)?,
-            incomplete: false,
-        })
+        Ok(Self(load_keys(purpose, store, account)?))
     }
 
     /// Also try `other`'s keys.
     pub fn extend(&mut self, other: OpeningKeys) {
-        self.keys.extend(other.keys);
-        self.incomplete |= other.incomplete;
-    }
-
-    /// Record that some keys that may be needed could not be read now, so that
-    /// what they fail to open may open later.
-    pub fn mark_incomplete(&mut self) {
-        self.incomplete = true;
-    }
-
-    /// Whether all the keys that may be needed were read.
-    pub fn is_complete(&self) -> bool {
-        !self.incomplete
+        self.0.extend(other.0);
     }
 }
 
@@ -462,7 +443,7 @@ pub fn open_with(
         return Err(JarCryptoError::Format);
     }
     let (header, body) = sealed.split_at(header_len);
-    for key in &keys.keys {
+    for key in &keys.0 {
         let shared = Zeroizing::new(
             key.decapsulate_slice(&header[MAGIC_LEN..])
                 .map_err(|_| JarCryptoError::Format)?,

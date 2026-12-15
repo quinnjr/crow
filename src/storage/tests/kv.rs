@@ -534,7 +534,7 @@ fn copy_does_not_keep_a_key_its_original_set_aside() {
 }
 
 #[test]
-fn requests_that_the_previous_key_may_open_are_kept_while_it_is_locked() {
+fn a_copy_is_not_opened_while_the_previous_key_is_locked() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     let original = dir.path().join("original");
     fs::create_dir(&original).unwrap();
@@ -551,7 +551,7 @@ fn requests_that_the_previous_key_may_open_are_kept_while_it_is_locked() {
     let entry = Entry::new_in_store(&keyring, SERVICE, &account(&original)).unwrap();
     let credential: &mock::Cred = entry.as_any().downcast_ref().unwrap();
     credential.set_error(Error::NoStorageAccess("locked".into()));
-    let store = open(&keyring, &copy);
-    assert!(kv::pending_clears(&store, &copy).is_empty());
+    // Requests sealed to the previous key would be lost.
+    assert!(kv::open(Some(&keyring), &copy).is_err());
     assert_eq!(fs::read_dir(copy.join("kv/pending")).unwrap().count(), 1);
 }

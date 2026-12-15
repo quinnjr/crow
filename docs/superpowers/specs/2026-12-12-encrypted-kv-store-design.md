@@ -126,13 +126,21 @@ that can never be read again (no key for it, corrupt) is moved aside to
 Clearing a site's data still has to work then. The store keeps the public half
 of its ML-KEM key in `kv/public.key`, and a request to clear sites is sealed to
 it in `kv/pending/`, which needs no keyring. The next session that opens the
-store carries the requests out and removes them once that is on the disk.
-When it is another process that holds the store, that process sees the new
-request before it handles its next storage message, so nothing written after
-the request is cleared by it. A request that is carried out late, as after a
-retry or in a later session, keeps the keys set after it was made: each value
-in `localStorage` is stored after the time it was set, in milliseconds as 16
-hex digits.
+store carries the requests out before it saves anything, and removes them once
+that is on the disk. A request is recorded as carried out in the same commit as
+its clear, so it is never carried out twice.
+
+When it is another process that holds the store, that process carries out the
+new request before it handles its next storage message. What it wrote to those
+sites before it saw the request is cleared too. The request is carried out as
+soon as it is seen, and only once, so values are not stamped with the time
+they were set: an earlier version did that, to keep what was written after a
+request that was carried out late, and the bookkeeping it needed was the source
+of most of the bugs found in review.
+
+A store whose previous key (that of the profile it was copied from) is locked
+is not opened until it can be read, since requests sealed to that key would
+otherwise be lost.
 
 If an origin's entries can't be read, the origin counts as unread, not as
 empty: it is read again on next use, and `setItem` fails as if over quota

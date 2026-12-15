@@ -732,31 +732,6 @@ fn a_clear_whose_request_can_not_be_removed_is_not_carried_out_again() {
     assert!(!path.exists());
 }
 
-#[test]
-fn a_late_clear_keeps_what_was_set_after_it_was_made() {
-    let test = WebStorageTest::new();
-    let config_dir = test.tmp_dir.as_ref().unwrap().path().to_path_buf();
-    let origin = ServoUrl::parse("https://cleared.example").unwrap().origin();
-    test.set_item(WebStorageType::Local, &origin, "old", "1")
-        .unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(50));
-    let made = std::time::SystemTime::now();
-    std::thread::sleep(std::time::Duration::from_millis(50));
-    test.set_item(WebStorageType::Local, &origin, "new", "2")
-        .unwrap();
-    let test = test.restart();
-
-    // A request made between the two, carried out only now.
-    satellite::storage::kv::queue_clear_made_at(&config_dir, &["cleared.example".to_owned()], made)
-        .unwrap()
-        .unwrap();
-    assert_eq!(test.keys(WebStorageType::Local, &origin), ["new"]);
-    assert_eq!(
-        test.get_item(WebStorageType::Local, &origin, "new"),
-        Some("2".to_owned())
-    );
-}
-
 static KEYRING_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn keyring_when_ready() -> Option<Arc<CredentialStore>> {

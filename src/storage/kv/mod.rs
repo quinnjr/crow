@@ -240,7 +240,9 @@ fn open_locked(
     {
         match OpeningKeys::load(&KV_STORE, keyring, &previous) {
             Ok(keys) => request_keys.extend(keys),
-            Err(error) if error.is_transient() => request_keys.mark_incomplete(),
+            // Requests sealed to it could not be read, and would be lost, so
+            // the store is not opened until it can be read.
+            Err(error) if error.is_transient() => return Err(error.into()),
             // The profile it was copied from was deleted, with its key.
             Err(_) => {},
         }
@@ -425,8 +427,6 @@ fn forget_next_key(keyring: &Arc<CredentialStore>, directory: &Path) {
 pub struct PendingClear {
     path: PathBuf,
     pub sites: Vec<String>,
-    /// When the request was made.
-    pub made: Option<std::time::SystemTime>,
 }
 
 impl PendingClear {
@@ -478,25 +478,6 @@ pub fn remove_pending_clear(config_dir: &Path, name: &str) -> bool {
 /// Returns the request's file, or `None` if there is no store, so nothing to
 /// clear.
 pub fn queue_clear(config_dir: &Path, sites: &[String]) -> Result<Option<PathBuf>, KvError> {
-    queue_clear_made_at(config_dir, sites, std::time::SystemTime::now())
-}
-
-/// What a request to clear sites holds.
-#[derive(serde::Deserialize, serde::Serialize)]
-struct ClearRequest {
-    sites: Vec<String>,
-    /// When it was made, in milliseconds since the Unix epoch, by the clock
-    /// that the times values were set at are taken from.
-    made: u64,
-}
-
-/// Like [`queue_clear`], for a request made at `made`.
-#[doc(hidden)]
-pub fn queue_clear_made_at(
-    config_dir: &Path,
-    sites: &[String],
-    made: std::time::SystemTime,
-) -> Result<Option<PathBuf>, KvError> {
     let directory = config_dir.join(DIRECTORY);
     let public_key = match fs::read(directory.join(PUBLIC_KEY_FILE)) {
         Ok(public_key) if public_key.len() == PUBLIC_KEY_LEN => public_key,
@@ -509,16 +490,7 @@ pub fn queue_clear_made_at(
         },
         Err(error) => return Err(error.into()),
     };
-    let made = made
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |since| {
-            u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
-        });
-    let request = ClearRequest {
-        sites: sites.to_vec(),
-        made,
-    };
-    let request = serde_json::to_vec(&request).map_err(JarCryptoError::Json)?;
+    let request = serde_json::to_vec(sites).map_err(JarCryptoError::Json)?;
     let sealed = seal_to_public_key(&KV_STORE, &public_key, &request)?;
     let pending = directory.join(PENDING_DIRECTORY);
     create_private_dir(&pending)?;
@@ -581,18 +553,10 @@ pub fn read_pending_clears(
         let request = fs::read(&path)
             .map_err(JarCryptoError::from)
             .and_then(|sealed| open_with(&KV_STORE, store.request_keys(), &sealed))
-            .and_then(|request| Ok(serde_json::from_slice::<ClearRequest>(&request)?));
+            .and_then(|request| Ok(serde_json::from_slice::<Vec<String>>(&request)?));
         match request {
-            Ok(request) => found.requests.push(PendingClear {
-                path,
-                sites: request.sites,
-                made: Some(std::time::UNIX_EPOCH + std::time::Duration::from_millis(request.made)),
-            }),
-            Err(error)
-                if error.is_transient() ||
-                    (matches!(error, JarCryptoError::Decrypt) &&
-                        !store.request_keys().is_complete()) =>
-            {
+            Ok(sites) => found.requests.push(PendingClear { path, sites }),
+            Err(error) if error.is_transient() => {
                 warn!("Keeping a request to clear storage that can't be read now: {error:?}");
                 found.kept.push(pending_clear_name(&path));
             },
