@@ -13,6 +13,10 @@
 //!   neither the origins a user visited nor the names of the keys.
 //! - `key.id` names the key in the credential store. It is random, not the
 //!   profile's path, so a profile that is moved keeps its key.
+//! - `key.owner` is the path of the profile the key belongs to. A copy of a
+//!   profile gets a key of its own when it is first opened, so that deleting
+//!   either does not take the other's key.
+//! - `lock` is locked while a process has the store open.
 //! - `key.pq` holds the random 256-bit data key that the entry keys are derived
 //!   from, sealed with ML-KEM-768 and AES-256-GCM as in
 //!   [`crate::net::cookie_jar_crypto`]. The ML-KEM private key is in the
@@ -53,6 +57,13 @@ const KEY_FILE: &str = "key.pq";
 /// The account of the store's key in the credential store: a random id, so the
 /// profile keeps its key when it is moved.
 const KEY_ID_FILE: &str = "key.id";
+/// The id the store's key is moving to, while `key.pq` is sealed again.
+const NEXT_KEY_ID_FILE: &str = "key.id.next";
+/// The profile that the store's key belongs to, to tell a copy of a profile,
+/// which needs a key of its own, from a profile that was moved.
+const OWNER_FILE: &str = "key.owner";
+/// Held while a process has the store open.
+const LOCK_FILE: &str = "lock";
 const STORE_FILE: &str = "store.redb";
 
 /// The public key that sealed requests to clear data use.
@@ -138,24 +149,24 @@ pub fn open(
 fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<EncryptedStore, KvError> {
     let directory = config_dir.join(DIRECTORY);
     create_private_dir(&directory)?;
-    // The database locks its file, so only one process goes on to use the key.
+    // Only one process goes on to use the key. redb locks its file too, but
+    // where the file system has no locks it goes on without one.
+    let lock = fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(directory.join(LOCK_FILE))?;
+    match lock.try_lock() {
+        Ok(()) => {},
+        Err(fs::TryLockError::WouldBlock) => return Err(redb::Error::DatabaseAlreadyOpen.into()),
+        Err(fs::TryLockError::Error(error)) => return Err(error.into()),
+    }
     let store_path = directory.join(STORE_FILE);
     let database = EncryptedStore::open_database(&store_path)?;
 
     let key_path = directory.join(KEY_FILE);
     let key = match fs::read(&key_path) {
-        Ok(sealed) => {
-            let account = match key_account(&directory) {
-                // The key can't be found without its id.
-                Err(KvError::Key(JarCryptoError::Io(error)))
-                    if error.kind() == io::ErrorKind::NotFound =>
-                {
-                    return Err(JarCryptoError::MissingKey.into());
-                },
-                account => account?,
-            };
-            open_for(&KV_STORE, keyring, &account, &sealed)?
-        },
+        Ok(sealed) => open_data_key(keyring, &directory, &sealed)?,
         Err(error)
             if error.kind() == io::ErrorKind::NotFound && EncryptedStore::is_unused(&database)? =>
         {
@@ -172,13 +183,114 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
         Err(error) => return Err(error.into()),
     };
     let key: &[u8; DATA_KEY_LEN] = key[..].try_into().map_err(|_| JarCryptoError::Format)?;
+    claim_key(keyring, config_dir, key)?;
 
     let public_key_path = directory.join(PUBLIC_KEY_FILE);
     let public_key = public_key_for(&KV_STORE, keyring, &key_account(&directory)?)?;
     if fs::read(&public_key_path).ok().as_ref() != Some(&public_key) {
         write_private(&public_key_path, &public_key)?;
     }
-    Ok(EncryptedStore::new(database, store_path, key)?)
+    Ok(EncryptedStore::new(database, store_path, key, lock)?)
+}
+
+/// Open the sealed data key with the key its id names, or with the one it was
+/// moving to if [`claim_key`] stopped before it was done.
+fn open_data_key(
+    keyring: &Arc<CredentialStore>,
+    directory: &Path,
+    sealed: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, KvError> {
+    let next_path = directory.join(NEXT_KEY_ID_FILE);
+    let account = match key_account(directory) {
+        // The key can't be found without its id.
+        Err(KvError::Key(JarCryptoError::Io(error))) if error.kind() == io::ErrorKind::NotFound => {
+            return Err(JarCryptoError::MissingKey.into());
+        },
+        account => account?,
+    };
+    match open_for(&KV_STORE, keyring, &account, sealed) {
+        Ok(key) => {
+            match fs::remove_file(&next_path) {
+                Ok(()) => {},
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {},
+                Err(error) => warn!("Could not remove {}: {error}", next_path.display()),
+            }
+            Ok(key)
+        },
+        Err(error) if !error.is_transient() => {
+            let Ok(next) = read_key_id(&next_path) else {
+                return Err(error.into());
+            };
+            let key = open_for(&KV_STORE, keyring, &next, sealed)?;
+            fs::rename(&next_path, directory.join(KEY_ID_FILE))?;
+            Ok(key)
+        },
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// The profile that the store's key was last claimed for, if it is known.
+fn key_owner(directory: &Path) -> Option<PathBuf> {
+    fs::read_to_string(directory.join(OWNER_FILE))
+        .ok()
+        .map(PathBuf::from)
+}
+
+/// Whether the store in `directory` shares its key with that of the profile
+/// it names as the key's owner, other than `config_dir`.
+fn key_belongs_to_another_profile(directory: &Path, config_dir: &Path) -> bool {
+    let Some(owner) = key_owner(directory) else {
+        return false;
+    };
+    let here = config_dir.canonicalize().ok();
+    if here.as_deref() == Some(owner.as_path()) {
+        return false;
+    }
+    let (Ok(theirs), Ok(ours)) = (key_account(&owner.join(DIRECTORY)), key_account(directory))
+    else {
+        return false;
+    };
+    theirs == ours
+}
+
+/// Make the store's key this profile's. A copy of another profile, which still
+/// has that profile's key, gets a key of its own, under a new id, with the same
+/// data key sealed to it.
+fn claim_key(
+    keyring: &Arc<CredentialStore>,
+    config_dir: &Path,
+    key: &[u8; DATA_KEY_LEN],
+) -> Result<(), KvError> {
+    let directory = config_dir.join(DIRECTORY);
+    // A path that is not Unicode can't be recorded, so copies of it keep sharing a key.
+    let Some(here) = config_dir
+        .canonicalize()
+        .ok()
+        .and_then(|here| here.to_str().map(str::to_owned))
+    else {
+        return Ok(());
+    };
+    if key_owner(&directory).is_some_and(|owner| owner.as_os_str() == here.as_str()) {
+        return Ok(());
+    }
+    if key_belongs_to_another_profile(&directory, config_dir) {
+        // Choose the new id first, so that if this stops part way, the sealed
+        // key can still be opened (see `open_data_key`).
+        let next = uuid::Uuid::new_v4().to_string();
+        write_private(&directory.join(NEXT_KEY_ID_FILE), next.as_bytes())?;
+        let sealed = seal_for(&KV_STORE, keyring, &next, key)?;
+        let opened = open_for(&KV_STORE, keyring, &next, &sealed)?;
+        if opened[..] != key[..] {
+            return Err(JarCryptoError::Format.into());
+        }
+        write_private(&directory.join(KEY_FILE), &sealed)?;
+        fs::rename(
+            directory.join(NEXT_KEY_ID_FILE),
+            directory.join(KEY_ID_FILE),
+        )?;
+    }
+    write_private(&directory.join(OWNER_FILE), here.as_bytes())?;
+    Ok(())
 }
 
 /// A request to clear the data of some sites, made while the store could not
@@ -348,7 +460,11 @@ pub fn read_pending_clears(
 
 /// The account of the store's key in the credential store.
 fn key_account(directory: &Path) -> Result<String, KvError> {
-    let id = fs::read(directory.join(KEY_ID_FILE))?;
+    read_key_id(&directory.join(KEY_ID_FILE))
+}
+
+fn read_key_id(path: &Path) -> Result<String, KvError> {
+    let id = fs::read(path)?;
     // A damaged id can never name the key.
     let id = std::str::from_utf8(&id)
         .ok()
@@ -365,11 +481,19 @@ fn create_key_account(directory: &Path) -> Result<String, KvError> {
 
 /// Remove the keys of the profile's store from the credential store, for when
 /// the profile is deleted: that of the store, and those of the stores that were
-/// set aside because they could not be read.
+/// set aside because they could not be read. It reads which keys they are from
+/// the profile, so it must be called before the profile is removed. A key that
+/// another profile, of which this is a copy, still has is left to it.
 pub fn delete_key(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
     let entries = match fs::read_dir(config_dir) {
         Ok(entries) => entries,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            warn!(
+                "{} is gone, so the key of its local storage can't be found to delete",
+                config_dir.display()
+            );
+            return Ok(());
+        },
         Err(error) => return Err(error.into()),
     };
     let set_aside_prefix = format!("{DIRECTORY}.unreadable-");
@@ -380,7 +504,11 @@ pub fn delete_key(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<(
         if name != DIRECTORY && !name.starts_with(&set_aside_prefix) {
             continue;
         }
-        let deleted = match key_account(&config_dir.join(&*name)) {
+        let directory = config_dir.join(&*name);
+        if key_belongs_to_another_profile(&directory, config_dir) {
+            continue;
+        }
+        let deleted = match key_account(&directory) {
             Ok(account) => delete_key_for(&KV_STORE, keyring, &account),
             // A store without a key, so no key to delete.
             Err(KvError::Key(JarCryptoError::Io(error)))

@@ -117,6 +117,9 @@ pub struct EncryptedStore {
     path: PathBuf,
     shared: Arc<Shared>,
     writer: Option<JoinHandle<()>>,
+    /// Keeps other processes out of the store until this is dropped, after the
+    /// writer is done.
+    _lock: std::fs::File,
 }
 
 impl EncryptedStore {
@@ -135,6 +138,7 @@ impl EncryptedStore {
         database: Database,
         path: PathBuf,
         data_key: &[u8; DATA_KEY_LEN],
+        lock: std::fs::File,
     ) -> std::io::Result<Self> {
         let shared = Arc::new(Shared {
             database,
@@ -153,6 +157,7 @@ impl EncryptedStore {
             path,
             shared,
             writer: Some(writer),
+            _lock: lock,
         })
     }
 

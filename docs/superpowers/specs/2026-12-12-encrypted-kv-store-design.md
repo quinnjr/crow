@@ -82,7 +82,14 @@ OS credential store: ML-KEM-768 private key
 - It seals the key with the same code as the cookie jar
   (`cookie_jar_crypto::seal_for`), under a keyring entry of its own. That
   entry is named by a random id in `kv/key.id`, not by the profile's path as
-  the cookie jar's is, so a profile that is moved keeps its storage.
+  the cookie jar's is, so a profile that is moved keeps its storage. A
+  copy of a profile is told from a moved one by `kv/key.owner`, the path the
+  key was claimed for: when that profile still exists with the same id, the
+  copy gets an id and key of its own when it is first opened, so deleting one
+  profile never takes the other's key.
+- Only one process opens the store: it holds a lock on `kv/lock` for as long
+  as it has it open. Where the file system has no locks, `localStorage` lasts
+  only for the session, since redb would otherwise go on without one.
 - AES-256-GCM was about three times as fast as XChaCha20-Poly1305 here. Its
   96-bit random nonces are safe for 2³² writes per key, and each origin has its
   own key, so a hostile origin can only wear out its own.

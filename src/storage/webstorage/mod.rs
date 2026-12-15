@@ -233,6 +233,9 @@ struct LocalStorage {
     /// When the requests to clear sites were last read.
     #[ignore_malloc_size_of = "Plain data"]
     pending_clears_read: Option<Instant>,
+    /// The same, by the clock the file system's times are compared with.
+    #[ignore_malloc_size_of = "Plain data"]
+    pending_clears_read_at: Option<SystemTime>,
     /// Whether some requests could not be carried out, and are to be tried
     /// again.
     pending_clears_kept: bool,
@@ -283,6 +286,7 @@ impl LocalStorage {
             keyring: None,
             pending_clears_seen: None,
             pending_clears_read: None,
+            pending_clears_read_at: None,
             pending_clears_kept: false,
             own_clears: Vec::new(),
         };
@@ -341,11 +345,11 @@ impl LocalStorage {
         };
         let changed_at = kv::pending_clears_changed_at(config_dir);
         // A request added in the same step of the clock as the last change
-        // that was seen leaves the time as it was, so look until it is past.
+        // that was seen leaves the time as it was, so look again until a look
+        // was taken after that step.
         let recent = changed_at.is_some_and(|changed_at| {
-            SystemTime::now()
-                .duration_since(changed_at)
-                .is_ok_and(|age| age < PENDING_CLEARS_TICK)
+            self.pending_clears_read_at
+                .is_none_or(|read_at| read_at < changed_at + PENDING_CLEARS_TICK)
         });
         let retry = self.pending_clears_kept &&
             self.pending_clears_read
@@ -362,6 +366,7 @@ impl LocalStorage {
             return;
         };
         self.pending_clears_read = Some(Instant::now());
+        self.pending_clears_read_at = Some(SystemTime::now());
         let mut handled: Vec<String> = match store.load(HANDLED_CLEARS_NAMESPACE) {
             Ok(handled) => handled.into_keys().collect(),
             Err(error) => {

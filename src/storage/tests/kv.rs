@@ -440,3 +440,56 @@ fn store_with_a_damaged_key_id_is_set_aside() {
     drop(store);
     assert_eq!(set_aside(dir.path()).len(), 1);
 }
+
+fn copy_dir(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_dir(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+#[test]
+fn copied_profile_gets_a_key_of_its_own() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let original = dir.path().join("original");
+    fs::create_dir(&original).unwrap();
+    open(&keyring, &original).set("a", "key", "value");
+
+    // A copy that is deleted before it is ever opened leaves the original's key.
+    let unopened = dir.path().join("unopened");
+    copy_dir(&original, &unopened);
+    delete_key(&keyring, &unopened).unwrap();
+    assert_eq!(open(&keyring, &original).load("a").unwrap()["key"], "value");
+
+    let copy = dir.path().join("copy");
+    copy_dir(&original, &copy);
+    assert_eq!(open(&keyring, &copy).load("a").unwrap()["key"], "value");
+    assert_ne!(account(&copy), account(&original));
+    delete_key(&keyring, &copy).unwrap();
+    assert_eq!(open(&keyring, &original).load("a").unwrap()["key"], "value");
+    assert!(set_aside(&original).is_empty());
+}
+
+#[test]
+fn store_locked_by_another_process_is_refused() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    open(&keyring, dir.path()).set("a", "key", "value");
+    let lock = fs::File::options()
+        .write(true)
+        .open(dir.path().join("kv/lock"))
+        .unwrap();
+    lock.lock().unwrap();
+    assert!(kv::open(Some(&keyring), dir.path()).is_err());
+    drop(lock);
+    assert_eq!(
+        open(&keyring, dir.path()).load("a").unwrap()["key"],
+        "value"
+    );
+    assert!(set_aside(dir.path()).is_empty());
+}

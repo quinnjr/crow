@@ -267,7 +267,8 @@ fn load_or_create_key(
 }
 
 /// Remove all of the profile's keys from the credential store, for when the
-/// profile is deleted.
+/// profile is deleted. Call it before removing the profile's directory: the
+/// key of its local storage is found from a file in it.
 pub fn delete_key(store: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
     delete_key_for(&COOKIE_JAR, store, &keyring_account(config_dir))?;
     crate::storage::kv::delete_key(store, config_dir)
