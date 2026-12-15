@@ -11,7 +11,6 @@ use std::sync::Arc;
 use std::thread;
 
 use log::{debug, error, trace, warn};
-use rusqlite::Error as RusqliteError;
 use rustc_hash::{FxHashMap, FxHashSet};
 use satellite_macros::MallocSizeOf;
 use uuid::Uuid;
@@ -24,8 +23,9 @@ use crate::profile_traits::mem::{
     ProcessReports, ProfilerChan as MemProfilerChan, Report, ReportKind, perform_memory_report,
 };
 use crate::profile_traits::path;
-use crate::storage::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction, SqliteEngine};
-use crate::storage::shared::is_sqlite_disk_full_error;
+pub use crate::storage::indexeddb::engines::delete_key;
+use crate::storage::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction, RedbEngine};
+use crate::storage::kv::OpenKeyring;
 use crate::storage_traits::client_storage::StorageProxyMap;
 use crate::storage_traits::indexeddb::{
     AsyncOperation, BackendError, BackendResult, ConnectionMsg, CreateObjectResult, DatabaseInfo,
@@ -35,13 +35,18 @@ use crate::storage_traits::indexeddb::{
 use crate::url::origin::ImmutableOrigin;
 
 pub trait IndexedDBThreadFactory {
-    fn new(mem_profiler_chan: MemProfilerChan, reporter_name: String) -> Self;
+    fn new(
+        mem_profiler_chan: MemProfilerChan,
+        reporter_name: String,
+        open_keyring: OpenKeyring,
+    ) -> Self;
 }
 
 impl IndexedDBThreadFactory for GenericSender<IndexedDBThreadMsg> {
     fn new(
         mem_profiler_chan: MemProfilerChan,
         reporter_name: String,
+        open_keyring: OpenKeyring,
     ) -> GenericSender<IndexedDBThreadMsg> {
         let (chan, port) = generic_channel::channel().unwrap();
         let chan2 = chan.clone();
@@ -52,7 +57,7 @@ impl IndexedDBThreadFactory for GenericSender<IndexedDBThreadMsg> {
             .name("IndexedDBManager".to_owned())
             .spawn(move || {
                 mem_profiler_chan.run_with_memory_reporting(
-                    || IndexedDBManager::new(port, manager_sender).start(),
+                    || IndexedDBManager::new(port, manager_sender, open_keyring).start(),
                     reporter_name,
                     chan2,
                     IndexedDBThreadMsg::CollectMemoryReport,
@@ -403,6 +408,7 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
 
         let manager_sender = self.manager_sender.clone();
         self.engine.process_transaction(
+            txn,
             KvsTransaction { mode, requests },
             Box::new(move || {
                 // Notify the manager thread when the engine finishes so it can:
@@ -506,6 +512,8 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
     }
 
     fn finish_transaction(&mut self, txn: u64) {
+        // A transaction that finished without committing changes nothing.
+        self.engine.abort_transaction(txn);
         if let Some(info) = self.txn_info.get_mut(&txn) {
             info.live = false;
         }
@@ -547,6 +555,11 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         let res = self.restore_key_generators_after_abort(&key_generator_snapshots);
         debug_assert!(res.is_ok(), "Restoring key generators should not fail.");
 
+        // https://w3c.github.io/IndexedDB/#abort-a-transaction
+        // Step 1. All the changes made to the database by the transaction are
+        // reverted.
+        self.engine.abort_transaction(txn);
+
         // Keep scheduling metadata until script reports TransactionFinished.
         // https://w3c.github.io/IndexedDB/#transaction-lifetime
         self.transactions.remove(&txn);
@@ -561,6 +574,16 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         self.handled_next_unhandled_request_id.remove(&txn);
         self.handled_pending.remove(&txn);
         self.pending_commit_callbacks.remove(&txn);
+    }
+
+    /// <https://w3c.github.io/IndexedDB/#commit-a-transaction>
+    ///
+    /// Write the transaction's changes to the database, all at once.
+    fn commit(&self, txn: u64) -> BackendResult<()> {
+        self.engine.commit_transaction(txn).map_err(|error| {
+            error!("Failed to commit IndexedDB transaction {txn}: {error:?}");
+            error.into()
+        })
     }
 
     fn key_generator_current_number(&self, store_name: &str) -> Option<i64> {
@@ -814,7 +837,6 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
     /// This only aborts the transaction if one was previously queued by adding an abort
     /// callback to [`Self::pending_abort_callbacks`].
     ///
-    /// TODO: implement the abort algorithm and rollback for the engine.
     fn abort(&mut self, origin: &ImmutableOrigin, database_name: &str, transaction: u64) -> bool {
         let message = || TxnCompleteMsg {
             origin: origin.clone(),
@@ -846,14 +868,6 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         self.abort_transaction(transaction);
         self.schedule_transactions(origin.clone(), database_name);
         true
-    }
-}
-
-fn backend_error_from_sqlite_error(err: RusqliteError) -> BackendError {
-    if is_sqlite_disk_full_error(&err) {
-        BackendError::QuotaExceeded
-    } else {
-        BackendError::DbErr(format!("{err:?}"))
     }
 }
 
@@ -1058,7 +1072,7 @@ struct Connection {
 struct IndexedDBManager {
     port: GenericReceiver<IndexedDBThreadMsg>,
     manager_sender: GenericSender<IndexedDBThreadMsg>,
-    databases: HashMap<IndexedDBDescription, IndexedDBEnvironment<SqliteEngine>>,
+    databases: HashMap<IndexedDBDescription, IndexedDBEnvironment<RedbEngine>>,
     thread_pool: Arc<ThreadPool>,
 
     /// A global counter to produce unique transaction ids.
@@ -1072,18 +1086,23 @@ struct IndexedDBManager {
 
     /// <https://w3c.github.io/IndexedDB/#connection>
     connections: HashMap<IndexedDBDescription, HashMap<Uuid, Connection>>,
+
+    /// Opens the credential store that holds the databases' key.
+    open_keyring: OpenKeyring,
 }
 
 impl IndexedDBManager {
     fn new(
         port: GenericReceiver<IndexedDBThreadMsg>,
         manager_sender: GenericSender<IndexedDBThreadMsg>,
+        open_keyring: OpenKeyring,
     ) -> IndexedDBManager {
         debug!("New indexedDBManager");
 
         IndexedDBManager {
             port,
             manager_sender,
+            open_keyring,
             databases: HashMap::new(),
             thread_pool: ThreadPool::global(),
             serial_number_counter: 0,
@@ -1228,14 +1247,20 @@ impl IndexedDBManager {
             origin: origin.clone(),
             name: db_name.clone(),
         };
-        let callbacks = {
+        let (callbacks, result) = {
             let Some(db) = self.databases.get_mut(&key) else {
                 return;
             };
             if !db.can_commit_now(txn) {
                 return;
             }
-            db.take_pending_commit_callbacks(txn)
+            let callbacks = db.take_pending_commit_callbacks(txn);
+            if callbacks.is_empty() {
+                (callbacks, Ok(()))
+            } else {
+                let result = db.commit(txn);
+                (callbacks, result)
+            }
         };
 
         if callbacks.is_empty() {
@@ -1249,7 +1274,7 @@ impl IndexedDBManager {
                     origin: origin.clone(),
                     db_name: db_name.clone(),
                     txn,
-                    result: Ok(()),
+                    result: result.clone(),
                 })
                 .is_err()
             {
@@ -1310,6 +1335,11 @@ impl IndexedDBManager {
                 return;
             };
             let VersionUpgrade { new, .. } = pending_upgrade;
+            if let Some(db) = self.databases.get(&key) &&
+                let Err(error) = db.engine.finish_upgrade(true)
+            {
+                error!("Failed to commit an IndexedDB upgrade: {error:?}");
+            }
             let object_store_names = self
                 .databases
                 .get(&key)
@@ -1466,6 +1496,11 @@ impl IndexedDBManager {
             return debug_assert!(false, "Db should have been created");
         };
         db.finish_transaction(upgrade.transaction);
+        // Go back to where the upgrade began. Restoring the version and the object
+        // stores below then changes nothing, unless that failed.
+        if let Err(error) = db.engine.finish_upgrade(false) {
+            error!("Failed to undo an IndexedDB upgrade: {error:?}");
+        }
         let res = db.set_version(upgrade.old);
         debug_assert!(res.is_ok(), "Setting a db version should not fail.");
 
@@ -1611,7 +1646,7 @@ impl IndexedDBManager {
         &self,
         origin: ImmutableOrigin,
         db_name: String,
-    ) -> Option<&IndexedDBEnvironment<SqliteEngine>> {
+    ) -> Option<&IndexedDBEnvironment<RedbEngine>> {
         let idb_description = IndexedDBDescription {
             origin,
             name: db_name,
@@ -1624,7 +1659,7 @@ impl IndexedDBManager {
         &mut self,
         origin: ImmutableOrigin,
         db_name: String,
-    ) -> Option<&mut IndexedDBEnvironment<SqliteEngine>> {
+    ) -> Option<&mut IndexedDBEnvironment<RedbEngine>> {
         let idb_description = IndexedDBDescription {
             origin,
             name: db_name,
@@ -1687,6 +1722,11 @@ impl IndexedDBManager {
         let object_stores = db
             .object_stores()
             .expect("Fetching object stores should not fail.");
+
+        // Everything the upgrade changes, from here on, is undone if it aborts.
+        if let Err(error) = db.engine.begin_upgrade() {
+            error!("Failed to begin an IndexedDB upgrade: {error:?}");
+        }
 
         // Step 8: Set db’s version to version. This change is considered part of the
         // transaction, and so if the transaction is aborted, this change is reverted.
@@ -1877,11 +1917,15 @@ impl IndexedDBManager {
                         return;
                     },
                 };
-                let engine = match SqliteEngine::new(path, created, &key, self.thread_pool.clone())
-                {
+                let engine = match RedbEngine::new(
+                    (self.open_keyring)(),
+                    path,
+                    created,
+                    self.thread_pool.clone(),
+                ) {
                     Ok(engine) => engine,
                     Err(err) => {
-                        let error = backend_error_from_sqlite_error(err);
+                        let error = BackendError::from(err);
                         if let Err(e) = sender.send(ConnectionMsg::DatabaseError {
                             id: *id,
                             name: db_name.clone(),
@@ -1898,7 +1942,7 @@ impl IndexedDBManager {
                 let db_version = match db.version() {
                     Ok(version) => version,
                     Err(err) => {
-                        let error = backend_error_from_sqlite_error(err);
+                        let error = BackendError::from(err);
                         if let Err(e) = sender.send(ConnectionMsg::DatabaseError {
                             id: *id,
                             name: db_name.clone(),
@@ -1924,7 +1968,7 @@ impl IndexedDBManager {
                 let db_version = match db.get().version() {
                     Ok(version) => version,
                     Err(err) => {
-                        let error = backend_error_from_sqlite_error(err);
+                        let error = BackendError::from(err);
                         if let Err(e) = sender.send(ConnectionMsg::DatabaseError {
                             id: *id,
                             name: db_name.clone(),
@@ -2326,16 +2370,17 @@ impl IndexedDBManager {
             },
             SyncOperation::Commit(callback, origin, db_name, txn) => {
                 // https://w3c.github.io/IndexedDB/#commit-a-transaction
-                // TODO: implement the commit algorithm and only reply after the backend has
-                // transitioned the transaction to committed/aborted (should be atomic).
+                // The reply is sent once the backend has written the transaction's changes, all
+                // at once.
                 if let Some(db) = self.get_database_mut(origin.clone(), db_name.clone()) {
                     if db.can_commit_now(txn) {
+                        let result = db.commit(txn);
                         if callback
                             .send(TxnCompleteMsg {
                                 origin: origin.clone(),
                                 db_name: db_name.clone(),
                                 txn,
-                                result: Ok(()),
+                                result,
                             })
                             .is_err()
                         {
@@ -2454,14 +2499,14 @@ impl IndexedDBManager {
                         let _ = db.set_version(version);
                     }
                     // erroring out if the version is not upgraded can be and non-replicable
-                    let _ = sender.send(db.version().map_err(backend_error_from_sqlite_error));
+                    let _ = sender.send(db.version().map_err(BackendError::from));
                 } else {
                     let _ = sender.send(Err(BackendError::DbNotFound));
                 }
             },
             SyncOperation::Version(sender, origin, db_name) => {
                 if let Some(db) = self.get_database(origin, db_name) {
-                    let _ = sender.send(db.version().map_err(backend_error_from_sqlite_error));
+                    let _ = sender.send(db.version().map_err(BackendError::from));
                 } else {
                     let _ = sender.send(Err(BackendError::DbNotFound));
                 }
@@ -2542,35 +2587,20 @@ impl IndexedDBManager {
 
 #[cfg(test)]
 mod tests {
-    use url::Host;
-
-    use super::{IndexedDBDescription, IndexedDBEnvironment};
+    use super::IndexedDBEnvironment;
     use crate::base::generic_channel;
     use crate::base::threadpool::ThreadPool;
-    use crate::storage::indexeddb::engines::SqliteEngine;
+    use crate::storage::indexeddb::engines::RedbEngine;
     use crate::storage_traits::indexeddb::{IndexedDBTxnMode, KeyPath};
-    use crate::url::ImmutableOrigin;
-
-    fn test_origin() -> ImmutableOrigin {
-        ImmutableOrigin::Tuple(
-            "test_origin".to_string(),
-            Host::Domain("localhost".to_string()),
-            80,
-        )
-    }
 
     #[test]
     fn test_restore_object_stores_removes_created_store_and_indexes() {
         let base_dir = tempfile::tempdir().expect("Failed to create temp dir");
         let thread_pool = ThreadPool::global();
-        let description = IndexedDBDescription {
-            name: "test_db".to_string(),
-            origin: test_origin(),
-        };
-        let engine = SqliteEngine::new(
+        let engine = RedbEngine::new(
+            Some(keyring_core::mock::Store::new().unwrap()),
             base_dir.path().to_path_buf(),
             true,
-            &description,
             thread_pool,
         )
         .unwrap();
@@ -2599,14 +2629,10 @@ mod tests {
     fn test_abort_transaction_restores_readwrite_key_generator_current_number() {
         let base_dir = tempfile::tempdir().expect("Failed to create temp dir");
         let thread_pool = ThreadPool::global();
-        let description = IndexedDBDescription {
-            name: "test_db".to_string(),
-            origin: test_origin(),
-        };
-        let engine = SqliteEngine::new(
+        let engine = RedbEngine::new(
+            Some(keyring_core::mock::Store::new().unwrap()),
             base_dir.path().to_path_buf(),
             true,
-            &description,
             thread_pool,
         )
         .unwrap();

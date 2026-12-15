@@ -472,6 +472,9 @@ impl IDBObjectStore {
             },
             None => structuredclone::write(cx, cloned_js_value.handle(), None)?,
         };
+        // https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store
+        // Step 5.1. The keys of the record in each index, from the clone that is stored.
+        let index_keys = self.index_keys(cx, cloned_js_value.handle())?;
         let Ok(serialized_value) = postcard::to_stdvec(&cloned_value) else {
             return Err(Error::InvalidState(None));
         };
@@ -487,6 +490,7 @@ impl IDBObjectStore {
                     value: serialized_value,
                     should_overwrite: !no_overwrite,
                     key_generator_current_number: key_generator_current_number_for_put,
+                    index_keys,
                 })
             },
             None,
@@ -575,12 +579,51 @@ impl IDBObjectStore {
                 AsyncOperation::ReadOnly(AsyncReadOnlyOperation::Iterate {
                     callback,
                     key_range: range,
+                    index_name: None,
                 })
             },
             None,
             Some(iteration_param),
         )
         .inspect(|request| cursor.set_request(request))
+    }
+
+    /// The keys `value` has in each index of the store.
+    ///
+    /// <https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store>
+    pub(crate) fn index_keys(
+        &self,
+        cx: &mut JSContext,
+        value: HandleValue,
+    ) -> Fallible<Vec<indexeddb::IndexKeys>> {
+        let indexes: Vec<DomRoot<IDBIndex>> = self
+            .index_set
+            .borrow()
+            .values()
+            .map(|index| index.as_rooted())
+            .collect();
+        let mut index_keys = Vec::with_capacity(indexes.len());
+        // Step 5.1. For each index which references store:
+        for index in indexes {
+            // Step 5.1.1. Let index key be the result of extracting a key from a value
+            // using a key path with value, index's key path, and index's multiEntry
+            // flag.
+            let keys = match extract_key(cx, value, index.key_path(), Some(index.multi_entry()))? {
+                // Step 5.1.2. If index key is invalid or failure, take no further
+                // actions for index.
+                ExtractionResult::Invalid | ExtractionResult::Failure => continue,
+                // Step 5.1.5. If index's multiEntry flag is true and index key is an
+                // array key, store a record in index for each subkey of index key.
+                ExtractionResult::Key(IndexedDBKeyType::Array(keys)) if index.multi_entry() => keys,
+                // Step 5.1.4. Otherwise, store a record in index containing index key.
+                ExtractionResult::Key(key) => vec![key],
+            };
+            index_keys.push(indexeddb::IndexKeys {
+                index_name: index.name_string(),
+                keys,
+            });
+        }
+        Ok(index_keys)
     }
 
     pub(crate) fn add_index(

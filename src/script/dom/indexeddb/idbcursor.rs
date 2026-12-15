@@ -179,6 +179,14 @@ impl IDBCursor {
     }
 
     /// <https://www.w3.org/TR/IndexedDB-3/#cursor-effective-object-store>
+    /// The name of the cursor's source, if it is an index.
+    fn source_index_name(&self) -> Option<String> {
+        match &self.source {
+            ObjectStoreOrIndex::ObjectStore(_) => None,
+            ObjectStoreOrIndex::Index(index) => Some(index.name_string()),
+        }
+    }
+
     pub(crate) fn effective_object_store(&self) -> DomRoot<IDBObjectStore> {
         match &self.source {
             ObjectStoreOrIndex::ObjectStore(store) => store.as_rooted(),
@@ -329,6 +337,7 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
         };
 
         let range = self.range.clone();
+        let index_name = self.source_index_name();
         // NOTE: According to the spec, execute_async should take the cursor's source
         // (which may be an index). Using effective_object_store here is a temporary
         // workaround until execute_async supports ObjectStoreOrIndex as source.
@@ -339,6 +348,7 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
                 AsyncOperation::ReadOnly(AsyncReadOnlyOperation::Iterate {
                     callback,
                     key_range: range,
+                    index_name,
                 })
             },
             Some(request),
@@ -423,6 +433,7 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
         };
 
         let range = self.range.clone();
+        let index_name = self.source_index_name();
         // NOTE: According to the spec, execute_async should take the cursor's source
         // (which may be an index). Using effective_object_store here is a temporary
         // workaround until execute_async supports ObjectStoreOrIndex as source.
@@ -433,6 +444,7 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
                 AsyncOperation::ReadOnly(AsyncReadOnlyOperation::Iterate {
                     callback,
                     key_range: range,
+                    index_name,
                 })
             },
             Some(request),
@@ -569,6 +581,7 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
         };
 
         let range = self.range.clone();
+        let index_name = self.source_index_name();
         // NOTE: According to the spec, execute_async should take the cursor's source
         // (which may be an index). Using effective_object_store here is a temporary
         // workaround until execute_async supports ObjectStoreOrIndex as source.
@@ -579,6 +592,7 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
                 AsyncOperation::ReadOnly(AsyncReadOnlyOperation::Iterate {
                     callback,
                     key_range: range,
+                    index_name,
                 })
             },
             Some(request),
@@ -659,6 +673,7 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
             }
         }
 
+        let index_keys = effective_object_store.index_keys(cx, cloned_js_value.handle())?;
         let cloned_value = structuredclone::write(cx, cloned_js_value.handle(), None)?;
         let Ok(serialized_value) = postcard::to_stdvec(&cloned_value) else {
             return Err(Error::InvalidState(Some(
@@ -680,6 +695,7 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
                     value: serialized_value,
                     should_overwrite: true,
                     key_generator_current_number: None,
+                    index_keys,
                 })
             },
             None,
