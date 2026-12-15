@@ -27,7 +27,8 @@ encoding_rs = { workspace = true }
 libc = { workspace = true }
 log = { workspace = true }
 num-traits = { workspace = true }
-spacey-satellite = { path = "../../third_party/spacey/crates/spacey-satellite" }
+# Cargo.lock pins the Spacey commit. Move it with `cargo update -p spacey-satellite`.
+spacey-satellite = { git = "https://github.com/quinnjr/spacey", branch = "develop" }
 
 # The workspace lints do not fit code that mirrors a C++ API.
 [lints.rust]
