@@ -16,7 +16,9 @@
 //! - `key.owner` is the path of the profile the key belongs to. A copy of a
 //!   profile gets a key of its own when it is first opened, so that deleting
 //!   either does not take the other's key.
-//! - `lock` is locked while a process has the store open.
+//! - `lock` is locked while a process has the store open. Where the file system
+//!   has no locks, the store is not opened, and local storage lasts only for
+//!   the session.
 //! - `key.pq` holds the random 256-bit data key that the entry keys are derived
 //!   from, sealed with ML-KEM-768 and AES-256-GCM as in
 //!   [`crate::net::cookie_jar_crypto`]. The ML-KEM private key is in the
@@ -69,13 +71,6 @@ const PREVIOUS_KEY_ID_FILE: &str = "key.id.previous";
 const OWNER_FILE: &str = "key.owner";
 /// Held while a process has the store open.
 const LOCK_FILE: &str = "lock";
-/// Made while a process has the store open, where the file system has no locks.
-const LOCK_DIRECTORY: &str = "lock.d";
-/// The file in [`LOCK_DIRECTORY`] that names the process that made it.
-const LOCK_OWNER_FILE: &str = "owner";
-/// How long a lock directory may be without its owner before it counts as
-/// left behind by a process that stopped while making it.
-const LOCK_OWNER_GRACE: std::time::Duration = std::time::Duration::from_secs(60);
 const STORE_FILE: &str = "store.redb";
 
 /// The public key that sealed requests to clear data use.
@@ -186,7 +181,11 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
         Err(error) => return Err(error.into()),
     };
     let key: &[u8; DATA_KEY_LEN] = key[..].try_into().map_err(|_| JarCryptoError::Format)?;
-    claim_key(keyring, config_dir, key)?;
+    // The store can be read with the key it has, so a failure to give it its
+    // own is no reason to set it aside. It is tried again next time.
+    if let Err(error) = claim_key(keyring, config_dir, key) {
+        warn!("Could not give the store a key of its own: {error:?}");
+    }
 
     let public_key_path = directory.join(PUBLIC_KEY_FILE);
     let public_key = public_key_for(&KV_STORE, keyring, &key_account(&directory)?)?;
@@ -198,28 +197,14 @@ fn try_open(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<Encrypt
 
 /// Keeps other processes from opening the store while it is held.
 pub struct StoreLock {
-    /// The locked file, where the file system has locks.
-    _file: Option<fs::File>,
-    /// The lock directory, where the file system has no locks.
-    directory: Option<PathBuf>,
+    _file: fs::File,
 }
 
-impl Drop for StoreLock {
-    fn drop(&mut self) {
-        if let Some(directory) = &self.directory &&
-            let Err(error) = fs::remove_dir_all(directory)
-        {
-            warn!("Could not unlock the store: {error}");
-        }
-    }
-}
-
-fn store_held() -> KvError {
-    redb::Error::DatabaseAlreadyOpen.into()
-}
-
-/// Lock the store in `directory`, with a file lock where the file system has
-/// them and [`lock_with_directory`] where it does not.
+/// Lock the store in `directory`.
+///
+/// Where the file system has no locks, this fails, and local storage lasts only
+/// for the session: two processes writing the store at once could ruin it,
+/// and that is worse than not keeping it.
 fn lock_store(directory: &Path) -> Result<StoreLock, KvError> {
     let file = fs::File::options()
         .create(true)
@@ -227,106 +212,15 @@ fn lock_store(directory: &Path) -> Result<StoreLock, KvError> {
         .write(true)
         .open(directory.join(LOCK_FILE))?;
     match file.try_lock() {
-        Ok(()) => Ok(StoreLock {
-            _file: Some(file),
-            directory: None,
-        }),
-        Err(fs::TryLockError::WouldBlock) => Err(store_held()),
+        Ok(()) => Ok(StoreLock { _file: file }),
+        Err(fs::TryLockError::WouldBlock) => Err(redb::Error::DatabaseAlreadyOpen.into()),
         Err(fs::TryLockError::Error(error)) => {
             warn!(
-                "The file system has no locks ({error}), so the store is locked with a directory"
+                "The store can't be locked ({error}), so another process could open it too. \
+                 Local storage will only last for this session."
             );
-            lock_with_directory(directory)
+            Err(error.into())
         },
-    }
-}
-
-/// Lock the store in `directory` by making a directory in it, which works where
-/// the file system has no locks. The directory names the process that made it,
-/// so that one left behind by a process on this computer that stopped can be
-/// taken over.
-#[doc(hidden)]
-pub fn lock_with_directory(directory: &Path) -> Result<StoreLock, KvError> {
-    let path = directory.join(LOCK_DIRECTORY);
-    let owner = format!("{} {}", host_name(), std::process::id());
-    for _ in 0..2 {
-        match fs::create_dir(&path) {
-            Ok(()) => {
-                let lock = StoreLock {
-                    _file: None,
-                    directory: Some(path.clone()),
-                };
-                write_private(&path.join(LOCK_OWNER_FILE), owner.as_bytes())?;
-                return Ok(lock);
-            },
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                if !lock_was_left_behind(&path) {
-                    return Err(store_held());
-                }
-                warn!("Taking over a lock on the store left behind by a process that stopped");
-                fs::remove_dir_all(&path)?;
-            },
-            Err(error) => return Err(error.into()),
-        }
-    }
-    Err(store_held())
-}
-
-/// Whether the lock directory at `path` was made by a process on this computer
-/// that is no longer running.
-fn lock_was_left_behind(path: &Path) -> bool {
-    let Ok(owner) = fs::read_to_string(path.join(LOCK_OWNER_FILE)) else {
-        // Made by a process that stopped before it could name itself, or one
-        // that is naming itself now.
-        return fs::metadata(path)
-            .and_then(|metadata| metadata.modified())
-            .ok()
-            .and_then(|modified| modified.elapsed().ok())
-            .is_some_and(|age| age > LOCK_OWNER_GRACE);
-    };
-    let Some((host, pid)) = owner.rsplit_once(' ') else {
-        return true;
-    };
-    let Ok(pid) = pid.trim().parse::<u32>() else {
-        return true;
-    };
-    // A process on another computer can't be checked.
-    host == host_name() && !process_is_running(pid)
-}
-
-fn host_name() -> String {
-    #[cfg(unix)]
-    {
-        let mut name = [0u8; 256];
-        // SAFETY: the buffer is valid for its length.
-        if unsafe { libc::gethostname(name.as_mut_ptr().cast(), name.len()) } == 0 {
-            let end = name
-                .iter()
-                .position(|&byte| byte == 0)
-                .unwrap_or(name.len());
-            return String::from_utf8_lossy(&name[..end]).into_owned();
-        }
-    }
-    std::env::var("COMPUTERNAME").unwrap_or_default()
-}
-
-fn process_is_running(pid: u32) -> bool {
-    #[cfg(unix)]
-    {
-        let Ok(pid) = libc::pid_t::try_from(pid) else {
-            return false;
-        };
-        // SAFETY: signal 0 only checks whether the process exists.
-        if unsafe { libc::kill(pid, 0) } == 0 {
-            return true;
-        }
-        io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
-    }
-    #[cfg(not(unix))]
-    {
-        // It can't be told, so the lock is taken to be held.
-        let _ = pid;
-        true
     }
 }
 
@@ -534,8 +428,8 @@ pub fn pending_clears(
 pub struct PendingClears {
     /// The requests that were read, oldest first.
     pub requests: Vec<PendingClear>,
-    /// Whether there are requests that could not be read now, but may be later.
-    pub kept: bool,
+    /// The names of the requests that could not be read now, but may be later.
+    pub kept: Vec<String>,
 }
 
 /// Like [`pending_clears`], without the requests whose file `skip` names.
@@ -575,8 +469,8 @@ pub fn read_pending_clears(
                 Ok(id) => account.insert(id),
                 Err(error) => {
                     warn!("Can't read requests to clear storage: {error:?}");
-                    found.kept = true;
-                    return found;
+                    found.kept.push(pending_clear_name(&path));
+                    continue;
                 },
             },
         };
@@ -598,7 +492,7 @@ pub fn read_pending_clears(
             Ok(sites) => found.requests.push(PendingClear { path, sites }),
             Err(error) if error.is_transient() => {
                 warn!("Keeping a request to clear storage that can't be read now: {error:?}");
-                found.kept = true;
+                found.kept.push(pending_clear_name(&path));
             },
             Err(error) => {
                 warn!("Dropping a request to clear storage that can't be read: {error:?}");

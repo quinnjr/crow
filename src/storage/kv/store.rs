@@ -16,7 +16,7 @@ use aes_gcm::aead::{Aead, Payload};
 use aes_gcm::{Aes256Gcm, KeyInit as _};
 use hkdf::Hkdf;
 use log::{error, warn};
-use parking_lot::{Condvar, Mutex};
+use parking_lot::{Condvar, Mutex, RwLock};
 use redb::{
     CompactionMode, Database, ReadTransaction, ReadableDatabase, ReadableTable, TableDefinition,
     TableError,
@@ -104,7 +104,10 @@ struct State {
 }
 
 struct Shared {
-    database: Database,
+    /// `None` while it is being opened again after a failure to write it.
+    database: RwLock<Option<Database>>,
+    /// The database file.
+    path: PathBuf,
     /// The pseudorandom key that every other key is expanded from.
     keys: Hkdf<Sha256>,
     state: Mutex<State>,
@@ -145,7 +148,8 @@ impl EncryptedStore {
         lock: super::StoreLock,
     ) -> std::io::Result<Self> {
         let shared = Arc::new(Shared {
-            database,
+            database: RwLock::new(Some(database)),
+            path: path.clone(),
             keys: Hkdf::new(Some(b"satellite kv store v1"), data_key),
             state: Mutex::default(),
             wake_writer: Condvar::new(),
@@ -170,7 +174,7 @@ impl EncryptedStore {
         let (transaction, committing, pending) = {
             let state = self.shared.state.lock();
             (
-                self.shared.database.begin_read()?,
+                self.shared.begin_read()?,
                 state.committing.clone(),
                 state.pending.get(namespace).cloned(),
             )
@@ -237,7 +241,8 @@ impl Drop for EncryptedStore {
         // The writer is gone, so this is the last reference.
         if let Some(shared) = Arc::get_mut(&mut self.shared) &&
             shared.state.get_mut().changed &&
-            let Err(error) = compact_if_sparse(&mut shared.database, &self.path)
+            let Some(database) = shared.database.get_mut() &&
+            let Err(error) = compact_if_sparse(database, &self.path)
         {
             warn!("Could not compact storage: {error}");
         }
@@ -291,6 +296,9 @@ impl Shared {
                 },
                 Err(error) => {
                     error!("Could not save storage: {error}");
+                    if matches!(error, redb::Error::PreviousIo) {
+                        self.reopen();
+                    }
                     delay = RETRY_DELAY;
                     true
                 },
@@ -322,6 +330,36 @@ impl Shared {
                 self.wake_writer.notify_one();
             }
             drop(state);
+        }
+    }
+
+    fn begin_read(&self) -> Result<redb::ReadTransaction, redb::Error> {
+        Ok(self
+            .database
+            .read()
+            .as_ref()
+            .ok_or(redb::Error::PreviousIo)?
+            .begin_read()?)
+    }
+
+    fn begin_write(&self) -> Result<redb::WriteTransaction, redb::Error> {
+        Ok(self
+            .database
+            .read()
+            .as_ref()
+            .ok_or(redb::Error::PreviousIo)?
+            .begin_write()?)
+    }
+
+    /// After a write fails, redb refuses everything until the database is
+    /// opened again.
+    fn reopen(&self) {
+        let mut database = self.database.write();
+        // Close it first, as it holds the file's lock.
+        *database = None;
+        match EncryptedStore::open_database(&self.path) {
+            Ok(reopened) => *database = Some(reopened),
+            Err(error) => error!("Could not open storage again: {error}"),
         }
     }
 
@@ -360,7 +398,7 @@ impl Shared {
 
     /// Write `batch` in one transaction, and wait until it is on the disk.
     fn commit(&self, batch: &Batch) -> Result<(), redb::Error> {
-        let transaction = self.database.begin_write()?;
+        let transaction = self.begin_write()?;
         {
             let mut table = transaction.open_table(ENTRIES)?;
             for (namespace, changes) in batch {

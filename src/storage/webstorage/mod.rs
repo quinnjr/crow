@@ -227,18 +227,22 @@ struct LocalStorage {
     clear_dir: Option<PathBuf>,
     #[ignore_malloc_size_of = "Shared with the rest of the process"]
     keyring: Option<Arc<CredentialStore>>,
-    /// When the requests to clear sites were last seen to change.
+    /// When the requests to clear sites were last seen to change, by the file
+    /// system's clock.
     #[ignore_malloc_size_of = "Plain data"]
     pending_clears_seen: Option<SystemTime>,
-    /// When the requests to clear sites were last read.
+    /// When that change was first seen, by this process's clock.
+    #[ignore_malloc_size_of = "Plain data"]
+    pending_clears_seen_at: Option<Instant>,
+    /// When the requests to clear sites were last all read.
     #[ignore_malloc_size_of = "Plain data"]
     pending_clears_read: Option<Instant>,
-    /// The same, by the clock the file system's times are compared with.
-    #[ignore_malloc_size_of = "Plain data"]
-    pending_clears_read_at: Option<SystemTime>,
-    /// Whether some requests could not be carried out, and are to be tried
-    /// again.
-    pending_clears_kept: bool,
+    /// The names of the requests that could not be read, which are only tried
+    /// again every [`PENDING_CLEARS_RETRY`].
+    #[ignore_malloc_size_of = "Names"]
+    kept_clears: FxHashSet<String>,
+    /// Whether carrying out the requests failed, and is to be tried again.
+    pending_clears_failed: bool,
     /// Requests to clear sites that this process queued for its own store,
     /// because it could not read which origins the store has.
     #[ignore_malloc_size_of = "Paths and origins"]
@@ -261,9 +265,9 @@ fn site_of(origin: &ImmutableOrigin) -> Option<String> {
 }
 
 /// How long a change to the requests to clear sites may leave the time the
-/// directory was changed as it was. Some file systems keep it in steps of up
-/// to two seconds.
-const PENDING_CLEARS_TICK: Duration = Duration::from_secs(2);
+/// directory was changed as it was. Some file systems keep it in steps of two
+/// seconds; this allows a little more.
+const PENDING_CLEARS_TICK: Duration = Duration::from_secs(3);
 
 /// How often to try again requests that could not be carried out.
 const PENDING_CLEARS_RETRY: Duration = Duration::from_secs(30);
@@ -285,9 +289,10 @@ impl LocalStorage {
             clear_dir: clear_dir.map(Path::to_path_buf),
             keyring: None,
             pending_clears_seen: None,
+            pending_clears_seen_at: None,
             pending_clears_read: None,
-            pending_clears_read_at: None,
-            pending_clears_kept: false,
+            kept_clears: FxHashSet::default(),
+            pending_clears_failed: false,
             own_clears: Vec::new(),
         };
         let Some(config_dir) = config_dir else {
@@ -328,7 +333,7 @@ impl LocalStorage {
                 .or_insert_with(|| OriginDescriptor::new(name));
         }
         self.origins_read = true;
-        self.carry_out_pending_clears();
+        self.carry_out_pending_clears(true);
         true
     }
 
@@ -344,41 +349,51 @@ impl LocalStorage {
             return;
         };
         let changed_at = kv::pending_clears_changed_at(config_dir);
-        // A request added in the same step of the clock as the last change
-        // that was seen leaves the time as it was, so look again until a look
-        // was taken after that step.
-        let recent = changed_at.is_some_and(|changed_at| {
-            self.pending_clears_read_at
-                .is_none_or(|read_at| read_at < changed_at + PENDING_CLEARS_TICK)
-        });
-        let retry = self.pending_clears_kept &&
-            self.pending_clears_read
-                .is_none_or(|read| read.elapsed() >= PENDING_CLEARS_RETRY);
-        if changed_at != self.pending_clears_seen || recent || retry {
+        let now = Instant::now();
+        let changed = changed_at != self.pending_clears_seen;
+        if changed {
             self.pending_clears_seen = changed_at;
-            self.carry_out_pending_clears();
+            self.pending_clears_seen_at = Some(now);
+        }
+        // A request added in the same step of the file system's clock as the
+        // last change seen leaves the time as it was, so look again for a while
+        // after a change is first seen. This is timed by this process's clock,
+        // so a time in the future does not keep it looking.
+        let recent = self
+            .pending_clears_seen_at
+            .is_some_and(|seen_at| now.duration_since(seen_at) < PENDING_CLEARS_TICK);
+        let retry = (self.pending_clears_failed || !self.kept_clears.is_empty()) &&
+            self.pending_clears_read
+                .is_none_or(|read| now.duration_since(read) >= PENDING_CLEARS_RETRY);
+        if changed || recent || retry {
+            self.carry_out_pending_clears(retry);
         }
     }
 
     /// Clear the sites that were to be cleared while the store was unavailable.
-    fn carry_out_pending_clears(&mut self) {
+    /// Requests that could not be read before are read again only if `retry`.
+    fn carry_out_pending_clears(&mut self, retry: bool) {
         let (Some(config_dir), Some(store)) = (self.config_dir.clone(), &self.store) else {
             return;
         };
-        self.pending_clears_read = Some(Instant::now());
-        self.pending_clears_read_at = Some(SystemTime::now());
+        if retry || self.pending_clears_read.is_none() {
+            self.pending_clears_read = Some(Instant::now());
+            self.pending_clears_failed = false;
+            self.kept_clears.clear();
+        }
         let mut handled: Vec<String> = match store.load(HANDLED_CLEARS_NAMESPACE) {
             Ok(handled) => handled.into_keys().collect(),
             Err(error) => {
                 warn!("Could not read which requests to clear sites were carried out: {error}");
-                self.pending_clears_kept = true;
+                self.pending_clears_failed = true;
                 return;
             },
         };
         let found = kv::read_pending_clears(self.keyring.as_ref(), &config_dir, |path| {
-            handled.contains(&kv::pending_clear_name(path))
+            let name = kv::pending_clear_name(path);
+            handled.contains(&name) || self.kept_clears.contains(&name)
         });
-        self.pending_clears_kept = found.kept;
+        self.kept_clears.extend(found.kept);
         for request in found.requests {
             // The origins this process cleared itself since it queued the
             // request may have new data.
@@ -403,7 +418,7 @@ impl LocalStorage {
         }
         if let Err(error) = store.flush() {
             warn!("Could not clear storage for sites: {error}");
-            self.pending_clears_kept = true;
+            self.pending_clears_failed = true;
             return;
         }
         // Now that the clears are on disk, their requests can go.

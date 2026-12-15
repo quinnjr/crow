@@ -88,9 +88,17 @@ OS credential store: ML-KEM-768 private key
   copy gets an id and key of its own when it is first opened, so deleting one
   profile never takes the other's key.
 - Only one process opens the store: it holds a lock on `kv/lock` for as long
-  as it has it open. Where the file system has no locks, it makes the
-  directory `kv/lock.d` instead, naming its host and process in it; a lock
-  directory left by a process on the same host that stopped is taken over.
+  as it has it open. Where the file system has no locks, the store is not
+  opened and `localStorage` lasts only for the session. redb would go on
+  without a lock there, and two processes writing the store at once could ruin
+  it, which is worse than not keeping it. A lock of our own without the file
+  system's help (a directory naming its owner) was tried, but taking over one
+  left by a process that stopped can't be made safe without more machinery
+  than such file systems are worth.
+- A copy of a profile is only told apart while the profile it was copied from
+  is where it was. If that one is moved before the copy is first opened, both
+  keep the same key, and deleting either with `delete_key` takes it from the
+  other.
 - AES-256-GCM was about three times as fast as XChaCha20-Poly1305 here. Its
   96-bit random nonces are safe for 2³² writes per key, and each origin has its
   own key, so a hostile origin can only wear out its own.

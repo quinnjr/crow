@@ -514,33 +514,3 @@ fn queued_clear_survives_the_copy_getting_its_own_key() {
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].sites, ["example.com"]);
 }
-
-#[test]
-fn lock_directory_keeps_others_out_until_it_is_dropped() {
-    let dir = tempfile::tempdir().unwrap();
-    let lock = kv::lock_with_directory(dir.path()).unwrap();
-    assert!(kv::lock_with_directory(dir.path()).is_err());
-    drop(lock);
-    assert!(!dir.path().join("lock.d").exists());
-    drop(kv::lock_with_directory(dir.path()).unwrap());
-}
-
-#[cfg(unix)]
-#[test]
-fn lock_directory_left_by_a_stopped_process_is_taken_over() {
-    let dir = tempfile::tempdir().unwrap();
-    let lock = kv::lock_with_directory(dir.path()).unwrap();
-    let owner = dir.path().join("lock.d/owner");
-    let contents = fs::read_to_string(&owner).unwrap();
-    let (host, _) = contents.rsplit_once(' ').unwrap();
-    // A process id above the largest Linux allows, so never running.
-    fs::write(&owner, format!("{host} 4194305")).unwrap();
-    std::mem::forget(lock);
-    drop(kv::lock_with_directory(dir.path()).unwrap());
-
-    // One on another computer is not.
-    let lock = kv::lock_with_directory(dir.path()).unwrap();
-    fs::write(&owner, "another-computer 4194305").unwrap();
-    std::mem::forget(lock);
-    assert!(kv::lock_with_directory(dir.path()).is_err());
-}
