@@ -336,7 +336,7 @@ impl CacheStore {
     }
 
     /// Where the entry for `key` is stored.
-    fn disk_key(&self, key: &str) -> DiskKey {
+    pub(super) fn disk_key(&self, key: &str) -> DiskKey {
         let mut disk_key = [0; DISK_KEY_LEN];
         expand(&self.key_tags, key.as_bytes(), &mut disk_key);
         disk_key
@@ -400,6 +400,11 @@ impl CacheStore {
 
 impl Drop for CacheStore {
     fn drop(&mut self) {
+        // After a panic the file is damaged, and redb may panic again, which would end
+        // the process.
+        if std::thread::panicking() {
+            return;
+        }
         if let Err(error) = self.sync() {
             warn!("Could not sync the disk cache: {error}");
         }

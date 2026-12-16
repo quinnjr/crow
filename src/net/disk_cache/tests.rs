@@ -4,11 +4,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+use std::any::Any;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
-use std::sync::mpsc;
+use std::sync::{Mutex, mpsc};
 
 use http::{HeaderValue, header};
-use keyring_core::{Entry, mock};
+use keyring_core::api::{CredentialApi, CredentialStoreApi};
+use keyring_core::{Credential, Entry, mock};
 use redb::backends::InMemoryBackend;
 use redb::{BackendError, Database, StorageBackend};
 use tempfile::TempDir;
@@ -314,6 +317,11 @@ fn clear_creates_nothing_without_a_cache() {
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
 }
 
+/// Wait until `cache` is no longer being opened.
+async fn opened(cache: &Arc<DiskCache>) {
+    drop(cache.opening.lock().await);
+}
+
 /// A cache whose keyring doesn't answer until something is sent to the channel,
 /// and that is being opened when this returns.
 fn cache_waiting_for_its_keyring(
@@ -327,7 +335,7 @@ fn cache_waiting_for_its_keyring(
 ) {
     let (entered_sender, entered) = mpsc::channel();
     let (unlock, unlocked) = mpsc::channel();
-    let (keyring, unlocked) = (keyring.clone(), std::sync::Mutex::new(unlocked));
+    let (keyring, unlocked) = (keyring.clone(), Mutex::new(unlocked));
     let cache = cache_with(
         directory,
         move || {
@@ -348,11 +356,14 @@ fn clear_does_not_wait_for_a_keyring_prompt() {
     let runtime = runtime();
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     runtime.block_on(store_one(&cache(dir.path(), &keyring)));
-    let (cache, unlock, has_one) = cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring);
+    let (cache, unlock, has_one_task) =
+        cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring);
     cache.clear();
     assert!(!store_file(dir.path()).exists());
     unlock.send(()).unwrap();
-    assert!(!runtime.block_on(has_one).unwrap());
+    runtime.block_on(has_one_task).unwrap();
+    runtime.block_on(opened(&cache));
+    assert!(!runtime.block_on(has_one(&cache)));
 }
 
 #[test]
@@ -410,7 +421,291 @@ fn close_does_not_wait_for_a_keyring_prompt() {
     closed.close();
     unlock.send(()).unwrap();
     assert!(!runtime.block_on(has_one_task).unwrap());
+    runtime.block_on(opened(&closed));
     assert!(runtime.block_on(has_one(&cache(dir.path(), &keyring))));
+}
+
+/// A keyring that holds secrets back, like one that asks the user to unlock it,
+/// until something is sent to `unlocked`.
+#[derive(Debug)]
+struct PromptingKeyring {
+    keyring: Arc<CredentialStore>,
+    prompt: Arc<(Mutex<mpsc::Sender<()>>, Mutex<mpsc::Receiver<()>>)>,
+}
+
+#[derive(Debug)]
+struct PromptingCredential {
+    entry: Entry,
+    prompt: Arc<(Mutex<mpsc::Sender<()>>, Mutex<mpsc::Receiver<()>>)>,
+}
+
+impl CredentialStoreApi for PromptingKeyring {
+    fn vendor(&self) -> String {
+        "test".into()
+    }
+
+    fn id(&self) -> String {
+        "prompting".into()
+    }
+
+    fn build(
+        &self,
+        service: &str,
+        user: &str,
+        modifiers: Option<&HashMap<&str, &str>>,
+    ) -> keyring_core::Result<Entry> {
+        Ok(Entry::new_with_credential(Arc::new(PromptingCredential {
+            entry: self.keyring.build(service, user, modifiers)?,
+            prompt: self.prompt.clone(),
+        })))
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl CredentialApi for PromptingCredential {
+    fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
+        self.entry.set_secret(secret)
+    }
+
+    fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
+        self.prompt.0.lock().unwrap().send(()).unwrap();
+        self.prompt.1.lock().unwrap().recv().unwrap();
+        self.entry.get_secret()
+    }
+
+    fn delete_credential(&self) -> keyring_core::Result<()> {
+        self.entry.delete_credential()
+    }
+
+    fn get_credential(&self) -> keyring_core::Result<Option<Arc<Credential>>> {
+        Ok(None)
+    }
+
+    fn get_specifiers(&self) -> Option<(String, String)> {
+        self.entry.get_specifiers()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+/// A cache that has been used before, and is now being opened and waiting for its
+/// key until something is sent to the channel.
+fn cache_waiting_for_its_key(
+    runtime: &Runtime,
+    directory: &Path,
+) -> (
+    Arc<DiskCache>,
+    mpsc::Sender<()>,
+    tokio::task::JoinHandle<bool>,
+) {
+    let keyring = mock_keyring();
+    runtime.block_on(store_one(&cache(directory, &keyring)));
+    let (prompting, prompted) = mpsc::channel();
+    let (unlock, unlocked) = mpsc::channel();
+    let keyring: Arc<CredentialStore> = Arc::new(PromptingKeyring {
+        keyring,
+        prompt: Arc::new((Mutex::new(prompting), Mutex::new(unlocked))),
+    });
+    let cache = cache(directory, &keyring);
+    let waiting = cache.clone();
+    let has_one = runtime.spawn(async move { has_one(&waiting).await });
+    prompted.recv().unwrap();
+    (cache, unlock, has_one)
+}
+
+#[test]
+fn a_panic_while_opening_the_cache_leaves_it_unavailable() {
+    let runtime = runtime();
+    let dir = tempfile::tempdir().unwrap();
+    let (cache, unlock, has_one) = cache_waiting_for_its_key(&runtime, dir.path());
+    // The keyring panics without an answer.
+    drop(unlock);
+    assert!(!runtime.block_on(has_one).unwrap());
+    runtime.block_on(opened(&cache));
+    assert!(matches!(
+        cache.state.blocking_lock().status,
+        Status::Unavailable
+    ));
+    assert!(lock(&cache.directory).is_ok());
+}
+
+#[test]
+fn closing_a_cache_that_is_waiting_for_its_key_keeps_it_closed() {
+    let runtime = runtime();
+    let dir = tempfile::tempdir().unwrap();
+    let (closed, unlock, task) = cache_waiting_for_its_key(&runtime, dir.path());
+    assert!(matches!(
+        closed.state.blocking_lock().status,
+        Status::Opening
+    ));
+
+    closed.close();
+    // Whoever is opening it may still write the key, so another process must wait.
+    assert!(lock(&closed.directory).is_err());
+    unlock.send(()).unwrap();
+    assert!(!runtime.block_on(task).unwrap());
+    runtime.block_on(opened(&closed));
+    assert!(matches!(
+        closed.state.blocking_lock().status,
+        Status::Unavailable
+    ));
+    assert!(lock(&closed.directory).is_ok());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn first_uses_at_once_open_the_cache_once() {
+    let opened = Arc::new(AtomicUsize::new(0));
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let count = opened.clone();
+    let cache = cache_with(
+        dir.path(),
+        move || {
+            count.fetch_add(1, Ordering::SeqCst);
+            // Long enough for the other use to start meanwhile.
+            std::thread::sleep(Duration::from_millis(100));
+            Some(keyring.clone())
+        },
+        NEVER,
+    );
+    let other = "https://example.com/other";
+    tokio::join!(store_one(&cache), store_at(&cache, other));
+    assert!(has_one(&cache).await);
+    assert!(cache.get(key(other)).await.is_some());
+    assert_eq!(opened.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn a_fetch_does_not_wait_for_a_keyring_prompt() {
+    let runtime = runtime();
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    runtime.block_on(store_one(&cache(dir.path(), &keyring)));
+    let (cache, unlock, first) = cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring);
+    let first = runtime.block_on(async { tokio::time::timeout(OPEN_WAIT * 20, first).await });
+    // The next one doesn't wait at all.
+    let second =
+        runtime.block_on(async { tokio::time::timeout(Duration::ZERO, has_one(&cache)).await });
+    let stored = cache.clone();
+    let store = runtime.spawn(async move { store_at(&stored, "https://example.com/stored").await });
+    unlock.send(()).unwrap();
+    assert!(!first.expect("the first fetch waited").unwrap());
+    assert!(!second.expect("the second fetch waited"));
+
+    // It went on opening, and what was stored meanwhile is kept.
+    runtime.block_on(store).unwrap();
+    assert!(runtime.block_on(has_one(&cache)));
+    assert!(
+        runtime
+            .block_on(cache.get(key("https://example.com/stored")))
+            .is_some()
+    );
+}
+
+/// Overwrite the pages of `table` that hold the response stored under `disk_key`,
+/// in the cache that was closed. Pages that only lead to it are left alone.
+fn damage(directory: &Path, disk_key: &[u8], table: &str) {
+    const PAGE: usize = 4096;
+    /// How redb marks a page that holds entries.
+    const LEAF: u8 = 1;
+    let path = store_file(directory);
+    let mut file = fs::read(&path).unwrap();
+    // The empty response: a nonce, its format, its length and a tag.
+    let mut age = disk_key.to_vec();
+    age.extend_from_slice(&30_u64.to_le_bytes());
+    let holds = |page: &[u8], needle: &[u8]| page.windows(needle.len()).any(|w| w == needle);
+    let mut damaged = 0;
+    for page in file.chunks_mut(PAGE).skip(1) {
+        if page[0] != LEAF {
+            continue;
+        }
+        let page_table = if holds(page, &age) {
+            "ages"
+        } else if holds(page, disk_key) {
+            "entries"
+        } else {
+            continue;
+        };
+        if page_table == table {
+            // In debug builds, redb checks the type of every page when it opens the
+            // file, which would hide what happens when the page is used.
+            page[1..].fill(0xff);
+            damaged += 1;
+        }
+    }
+    assert_ne!(damaged, 0, "found no page of {table}");
+    fs::write(path, file).unwrap();
+}
+
+/// Fill several pages of the cache in `directory`, and damage one of `table`.
+/// Returns the URL of a response on a damaged page, and of one on another page.
+async fn store_and_damage(
+    directory: &Path,
+    keyring: &Arc<CredentialStore>,
+    table: &str,
+) -> (String, String) {
+    let cache = cache(directory, keyring);
+    let mut urls: Vec<_> = (0..200)
+        .map(|index| format!("https://example.com/{index}"))
+        .collect();
+    for url in &urls {
+        store_at(&cache, url).await;
+    }
+    let damaged_key = match &cache.state.lock().await.status {
+        Status::Open(store) => {
+            // The first and the last in the order of the table are far apart.
+            urls.sort_by_key(|url| store.disk_key(url));
+            store.disk_key(&urls[199])
+        },
+        _ => unreachable!("the cache was just used"),
+    };
+    drop(cache);
+    damage(directory, &damaged_key, table);
+    (urls.swap_remove(199), urls.swap_remove(0))
+}
+
+#[tokio::test]
+async fn a_cache_with_a_damaged_index_page_starts_over() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let (_, intact) = store_and_damage(dir.path(), &keyring, "ages").await;
+    let cache = cache(dir.path(), &keyring);
+    assert!(cache.get(key(&intact)).await.is_none());
+    store_one(&cache).await;
+    assert!(has_one(&cache).await);
+}
+
+#[tokio::test]
+async fn reading_a_damaged_page_starts_the_cache_over() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let (damaged, intact) = store_and_damage(dir.path(), &keyring, "entries").await;
+    let cache = cache(dir.path(), &keyring);
+    // This leaves a change that is not synced when redb panics.
+    assert!(cache.get(key(&intact)).await.is_some());
+    // In a task, so that a panic doesn't end the test.
+    let reading = cache.clone();
+    let read = tokio::spawn(async move { reading.get(key(&damaged)).await }).await;
+    assert!(read.expect("reading the response panicked").is_none());
+    assert!(!store_file(dir.path()).exists());
+    assert!(lock(&cache.directory).is_ok());
+    store_one(&cache).await;
+    assert!(has_one(&cache).await);
+}
+
+#[tokio::test]
+async fn storing_to_a_damaged_page_starts_the_cache_over() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let (damaged, _) = store_and_damage(dir.path(), &keyring, "entries").await;
+    let cache = cache(dir.path(), &keyring);
+    let storing = cache.clone();
+    tokio::spawn(async move { store_at(&storing, &damaged).await })
+        .await
+        .expect("storing the response panicked");
+    assert!(!store_file(dir.path()).exists());
+    store_one(&cache).await;
+    assert!(has_one(&cache).await);
 }
 
 #[derive(Debug)]

@@ -310,11 +310,14 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   under keyed hashes of their URLs. The data key is sealed with ML-KEM-768,
   whose private key has its own entry in the system credential store, or is only
   kept in memory when the cache directory is temporary. The cache is opened when
-  it is first used, so a locked credential store doesn't hold up startup, and
-  without a credential store there is no disk cache in a persistent directory.
-  Changes are synced to the disk after about ten seconds, at exit, and before
-  `NetworkManager` reports that the cache was stored, so a crash can lose the
-  last few seconds. A cache that can't be read starts over empty. The old file
+  it is first used, not at startup. If that takes more than a quarter of a
+  second, as when a locked credential store waits for the user, page loads go on
+  without the disk cache until it is open.
+  Without a credential store there is no disk cache in a persistent directory.
+  Changes are synced to the disk within about ten seconds, at exit, and before
+  `NetworkManager` reports that the cache was stored, so a crash can lose up to
+  about ten seconds of them. A cache whose key is gone starts over empty, and so
+  does one whose file redb finds damaged, when it opens or uses it. The old file
   is not imported or removed: delete `cache.sqlite3` to remove it. Embedders
   that delete a cache directory can first remove its key with
   `net::disk_cache::delete_key`.
