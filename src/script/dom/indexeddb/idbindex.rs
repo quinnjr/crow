@@ -82,6 +82,21 @@ impl IDBIndex {
         )
     }
 
+    /// The index's name, as the backend knows it.
+    pub(crate) fn name_string(&self) -> String {
+        self.name.borrow().to_string()
+    }
+
+    /// <https://w3c.github.io/IndexedDB/#index-key-path>
+    pub(crate) fn key_path(&self) -> &KeyPath {
+        &self.key_path
+    }
+
+    /// <https://w3c.github.io/IndexedDB/#index-multientry-flag>
+    pub(crate) fn multi_entry(&self) -> bool {
+        self.multi_entry
+    }
+
     pub(crate) fn object_store(&self) -> DomRoot<IDBObjectStore> {
         DomRoot::from_ref(&self.object_store)
     }
@@ -166,6 +181,7 @@ impl IDBIndex {
                 AsyncOperation::ReadOnly(AsyncReadOnlyOperation::Iterate {
                     callback,
                     key_range: range,
+                    index_name: Some(self.name_string()),
                 })
             },
             None,

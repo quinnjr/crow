@@ -350,6 +350,45 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   `localstorage.json` from the config directory to remove them. Clearing a
   site's data also removes it from those files, unless `localstorage.json` is
   damaged, and when the store can't be opened, from the store once it next can.
+- IndexedDB databases are now kept in encrypted redb files
+  (`indexeddb.redb`) in place of SQLite. The whole file is encrypted below
+  redb, page by page, with AES-256-GCM, so keys stay in order for ranges and
+  cursors while nothing is readable on disk. Each database's key is derived
+  from one data key per profile, kept in `client-storage-v1/indexeddb-key`
+  and sealed with ML-KEM-768 under the `org.satellite.indexeddb` entry of the
+  system credential store; temporary storage, which includes private
+  browsing, gets a key that is never written down. Without a credential store,
+  IndexedDB can't open a database, except in such storage. A key that the
+  credential store can't open is moved aside to `key.pq.unreadable-*` and
+  `key.id.unreadable-*` and replaced, never deleted, since a locked credential
+  store may answer as if it had no key. A database that can't be read with its
+  key, because it is damaged or its key was replaced, is moved aside to
+  `indexeddb.redb.unreadable-*` and starts over empty. Existing SQLite
+  databases are neither imported nor removed.
+  `cookie_jar_crypto::delete_key` also removes the IndexedDB key, which
+  `storage::delete_indexeddb_key` removes on its own.
+- An IndexedDB read/write transaction's changes, the key generators it moved
+  included, are now written all at once when it commits, and dropped when it
+  aborts. An aborted upgrade transaction undoes everything it changed, records
+  included, also when its page goes away while its requests run, or when the
+  browser exits or crashes before it ends, and no longer holds up later
+  transactions. When an upgrade can't be started or made durable, the open
+  request fails, and the database is opened again by the next one.
+- IndexedDB transactions that overlap no longer generate the same key for two
+  records of an object store with an in-line key generator, which made one
+  replace the other. A key generator never goes back below what another
+  transaction committed when a transaction aborts or commits after it.
+- IndexedDB indexes now hold their records: a put stores the record's index
+  keys, including each key of a `multiEntry` index, a `unique` index rejects a
+  second record with the same key with a `ConstraintError`, and cursors opened
+  on an index walk it in index key order. An index created on a store that
+  already has records is filled in for them, and if it is `unique` and two of
+  them have the same key in it, the upgrade transaction aborts with a
+  `ConstraintError`.
+- Temporary data directories, which hold what private browsing stores in
+  IndexedDB and what a session without a `storage_directory` stores, are named
+  `satellite-data-*`. One that a crash left behind is removed the next time the
+  browser starts, unless another process is using it.
 - `localStorage` in private browsing is never written to the profile, and with
   `temporary_storage` set, `localStorage` is no longer kept in it, though
   clearing a site's data still removes what it has stored there.

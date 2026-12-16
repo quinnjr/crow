@@ -280,6 +280,16 @@ pub struct IndexedDBObjectStore {
 pub enum PutItemResult {
     Key(IndexedDBKeyType),
     CannotOverwrite,
+    /// The key script generated is not the one the store's key generator gives
+    /// now, because another transaction moved it since. Nothing was stored.
+    /// Script puts `current_number` in `value`, and sends it again as a
+    /// [`AsyncReadWriteOperation::PutItem`] with `retry`. The requests made
+    /// after this one wait for that.
+    KeyGeneratorMoved {
+        current_number: i64,
+        value: Vec<u8>,
+        should_overwrite: bool,
+    },
 }
 
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]
@@ -309,9 +319,11 @@ pub enum AsyncReadOnlyOperation {
         callback: GenericCallback<BackendResult<u64>>,
         key_range: IndexedDBKeyRange,
     },
+    /// The records in `key_range`, of the store, or of the index `index_name`.
     Iterate {
         callback: GenericCallback<BackendResult<Vec<IndexedDBRecord>>>,
         key_range: IndexedDBKeyRange,
+        index_name: Option<String>,
     },
 }
 
@@ -328,6 +340,17 @@ impl AsyncReadOnlyOperation {
     }
 }
 
+/// The keys a record has in an index: one, or for a multi-entry index whose key
+/// path gives an array, each valid key in it. A record that has no key in an
+/// index is left out of it.
+///
+/// <https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store>
+#[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
+pub struct IndexKeys {
+    pub index_name: String,
+    pub keys: Vec<IndexedDBKeyType>,
+}
+
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]
 pub enum AsyncReadWriteOperation {
     /// Sets the value of the given key in the associated idb data
@@ -336,8 +359,14 @@ pub enum AsyncReadWriteOperation {
         key: Option<IndexedDBKeyType>,
         value: Vec<u8>,
         should_overwrite: bool,
-        /// New object store key generator current number to persist if the put succeeds.
-        key_generator_current_number: Option<i64>,
+        /// Whether script generated `key` and put it in `value`. The engine,
+        /// which keeps the key generator, checks that it is the one to use.
+        key_is_generated: bool,
+        /// Whether this repeats a put that was answered with
+        /// [`PutItemResult::KeyGeneratorMoved`].
+        retry: bool,
+        /// The keys of the record in each index of the store.
+        index_keys: Vec<IndexKeys>,
     },
 
     /// Removes the key/value pair for the given key in the associated idb data
@@ -357,6 +386,32 @@ impl AsyncReadWriteOperation {
             Self::Clear(callback) => callback.send(Err(error)),
         };
     }
+}
+
+/// The records of an object store that an index created by an upgrade
+/// transaction has to be filled in for, and the index's id, which
+/// [`AsyncSchemaOperation::PopulateIndex`] takes.
+///
+/// <https://w3c.github.io/IndexedDB/#dom-idbobjectstore-createindex>
+#[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
+pub struct IndexBackfill {
+    pub index: u64,
+    /// The primary key and the value of each record.
+    pub records: Vec<(IndexedDBKeyType, Vec<u8>)>,
+}
+
+/// The keys that script found for a record in a new index.
+#[derive(Clone, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
+pub struct RecordIndexKeys {
+    pub primary_key: IndexedDBKeyType,
+    pub keys: Vec<IndexedDBKeyType>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize)]
+pub enum PopulateIndexResult {
+    Populated,
+    /// A unique index would hold one key for two records.
+    ConstraintViolated,
 }
 
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]
@@ -395,6 +450,22 @@ pub enum AsyncSchemaOperation {
     DeleteObjectStore {
         callback: GenericCallback<BackendError>,
     },
+    /// The records that the index named `index_name`, just created, has to be
+    /// filled in for. Script finds their keys in the index, because that takes
+    /// the key path to the values, and gives them to
+    /// [`AsyncSchemaOperation::PopulateIndex`].
+    IndexBackfill {
+        callback: GenericCallback<BackendResult<IndexBackfill>>,
+        index_name: String,
+    },
+    /// Add the keys of records to a new index. Records written since
+    /// [`AsyncSchemaOperation::IndexBackfill`] already have their keys, and
+    /// are left as they are.
+    PopulateIndex {
+        callback: GenericCallback<BackendResult<PopulateIndexResult>>,
+        index: u64,
+        records: Vec<RecordIndexKeys>,
+    },
 }
 
 impl AsyncSchemaOperation {
@@ -407,6 +478,12 @@ impl AsyncSchemaOperation {
             AsyncSchemaOperation::RenameObjectStore { callback, .. } |
             AsyncSchemaOperation::DeleteObjectStore { callback, .. } => {
                 let _ = callback.send(error);
+            },
+            AsyncSchemaOperation::IndexBackfill { callback, .. } => {
+                let _ = callback.send(Err(error));
+            },
+            AsyncSchemaOperation::PopulateIndex { callback, .. } => {
+                let _ = callback.send(Err(error));
             },
         };
     }
@@ -662,6 +739,10 @@ pub enum IndexedDBThreadMsg {
         origin: ImmutableOrigin,
         db_name: String,
         txn: u64,
+        /// The store names and operations that were not run, if the batch
+        /// stopped at a put that script has to repeat
+        /// ([`PutItemResult::KeyGeneratorMoved`]).
+        stopped: Option<Vec<(String, AsyncOperation)>>,
     },
 
     /// Measure memory used by this thread and send the report over the provided channel.

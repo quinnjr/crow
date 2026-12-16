@@ -44,6 +44,8 @@ fn new_storage_thread_group(
     let idb: GenericSender<IndexedDBThreadMsg> = IndexedDBThreadFactory::new(
         mem_profiler_chan.clone(),
         format!("indexedDB-reporter-{label}"),
+        open_keyring,
+        !storage_directory.is_persistent(),
     );
 
     // Local storage in private browsing must not be left on disk.

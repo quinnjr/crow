@@ -8,11 +8,12 @@ use js::context::JSContext;
 use js::conversions::ToJSValConvertible;
 use js::gc::MutableHandleValue;
 use js::jsapi::Heap;
-use js::jsval::{JSVal, NullValue};
+use js::jsval::{JSVal, NullValue, UndefinedValue};
 use js::rust::HandleValue;
 use satellite_macros::dom_struct;
 
-use crate::base::generic_channel::{GenericSend, GenericSender};
+use crate::base::generic_channel::{GenericSend, GenericSender, SendError};
+use crate::profile_traits::generic_callback::GenericCallback;
 use crate::script::dom::bindings::codegen::Bindings::IDBCursorBinding::IDBCursorDirection;
 use crate::script::dom::bindings::codegen::Bindings::IDBDatabaseBinding::IDBObjectStoreParameters;
 use crate::script::dom::bindings::codegen::Bindings::IDBObjectStoreBinding::IDBObjectStoreMethods;
@@ -36,8 +37,9 @@ use crate::script::dom::indexeddb::idbrequest::IDBRequest;
 use crate::script::dom::indexeddb::idbtransaction::IDBTransaction;
 use crate::script::dom::indexeddb::key::{
     ExtractionResult, can_inject_key_into_value, convert_value_to_key, convert_value_to_key_range,
-    extract_key, inject_key_into_value, is_valid_key_path,
+    extract_key, inject_key_into_value, is_valid_key_path, map_backend_error_to_dom_error,
 };
+use crate::script::realms::enter_auto_realm;
 use crate::script_bindings::cell::DomRefCell;
 use crate::script_bindings::codegen::GenericBindings::IDBObjectStoreBinding::IDBIndexParameters;
 use crate::script_bindings::codegen::GenericUnionTypes::StringOrStringSequence;
@@ -46,13 +48,40 @@ use crate::script_bindings::error::ErrorResult;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::storage_traits::indexeddb::{
     self, AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
-    IndexedDBKeyType, IndexedDBThreadMsg,
+    BackendResult, IndexBackfill, IndexedDBKeyType, IndexedDBThreadMsg, IndexedDBTxnMode,
+    PopulateIndexResult, PutItemResult, RecordIndexKeys,
 };
 
 #[derive(Clone, JSTraceable, MallocSizeOf)]
 pub enum KeyPath {
     String(DOMString),
     StringSequence(Vec<DOMString>),
+}
+
+/// The keys of `value` in an index with `key_path` and `multi_entry`: one, or
+/// for a multi-entry index whose key path gives an array, each subkey. `None` if
+/// the value has no key in the index.
+///
+/// <https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store>
+fn keys_in_index(
+    cx: &mut JSContext,
+    value: HandleValue,
+    key_path: &KeyPath,
+    multi_entry: bool,
+) -> Fallible<Option<Vec<IndexedDBKeyType>>> {
+    // Step 5.1.1. Let index key be the result of extracting a key from a value
+    // using a key path with value, index's key path, and index's multiEntry
+    // flag.
+    Ok(match extract_key(cx, value, key_path, Some(multi_entry))? {
+        // Step 5.1.2. If index key is invalid or failure, take no further
+        // actions for index.
+        ExtractionResult::Invalid | ExtractionResult::Failure => None,
+        // Step 5.1.5. If index's multiEntry flag is true and index key is an
+        // array key, store a record in index for each subkey of index key.
+        ExtractionResult::Key(IndexedDBKeyType::Array(keys)) if multi_entry => Some(keys),
+        // Step 5.1.4. Otherwise, store a record in index containing index key.
+        ExtractionResult::Key(key) => Some(vec![key]),
+    })
 }
 
 impl From<StringOrStringSequence> for KeyPath {
@@ -402,6 +431,7 @@ impl IDBObjectStore {
         // Step 8. If key was given, then:
         let mut serialized_key = None;
         let mut key_generator_current_number_for_put = None;
+        let mut key_is_generated = false;
 
         if !key.is_undefined() {
             // Step 8.1. Let r be the result of converting a value to a key with key.
@@ -464,6 +494,7 @@ impl IDBObjectStore {
                             return Err(Error::Data(None));
                         }
                         serialized_key = Some(generated_key);
+                        key_is_generated = true;
                         key_generator_current_number_for_put = Some(next_current_number);
                     },
                 }
@@ -472,6 +503,9 @@ impl IDBObjectStore {
             },
             None => structuredclone::write(cx, cloned_js_value.handle(), None)?,
         };
+        // https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store
+        // Step 5.1. The keys of the record in each index, from the clone that is stored.
+        let index_keys = self.index_keys(cx, cloned_js_value.handle())?;
         let Ok(serialized_value) = postcard::to_stdvec(&cloned_value) else {
             return Err(Error::InvalidState(None));
         };
@@ -486,13 +520,16 @@ impl IDBObjectStore {
                     key: serialized_key,
                     value: serialized_value,
                     should_overwrite: !no_overwrite,
-                    key_generator_current_number: key_generator_current_number_for_put,
+                    key_is_generated,
+                    retry: false,
+                    index_keys,
                 })
             },
             None,
             None,
         )?;
-        // Keep the in-memory key generator in sync with the queued put request.
+        // Keep the in-memory key generator in sync with the queued put request. The
+        // backend has the last word on it: see `repeat_put`.
         if let Some(next_key_generator_current_number) = key_generator_current_number_for_put {
             self.key_generator_current_number
                 .set(Some(next_key_generator_current_number));
@@ -500,6 +537,75 @@ impl IDBObjectStore {
         // Step 13. Return the result (an IDBRequest) of running asynchronously execute a request
         // with handle and operation.
         Ok(request)
+    }
+
+    /// Repeat the put of request `request_id`, whose generated key is not the one
+    /// the store's key generator gives now, because another transaction moved it
+    /// since. `value` is what was to be stored, and gets `current_number` as its
+    /// key instead.
+    ///
+    /// <https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store>
+    pub(crate) fn repeat_put(
+        &self,
+        cx: &mut JSContext,
+        callback: GenericCallback<BackendResult<PutItemResult>>,
+        request_id: u64,
+        current_number: i64,
+        value: &[u8],
+        should_overwrite: bool,
+    ) -> ErrorResult {
+        let Some(KeyPath::String(key_path)) = self.key_path.as_ref() else {
+            return Err(Error::Data(None));
+        };
+        let global = self.global();
+        let mut realm = enter_auto_realm(cx, self);
+        let cx: &mut JSContext = &mut realm;
+
+        rooted!(&in(cx) let mut clone = UndefinedValue());
+        let data = postcard::from_bytes(value).map_err(|_| Error::Data(None))?;
+        structuredclone::read(cx, &global, data, clone.handle_mut())?;
+        let key = IndexedDBKeyType::Number(current_number as f64);
+        if !inject_key_into_value(cx, clone.handle(), &key, key_path)? {
+            return Err(Error::Data(None));
+        }
+        // An index may hold the key too.
+        let index_keys = self.index_keys(cx, clone.handle())?;
+        let value = postcard::to_stdvec(&structuredclone::write(cx, clone.handle(), None)?)
+            .map_err(|_| Error::InvalidState(None))?;
+
+        // The keys of later puts follow this one.
+        let next_number = current_number.saturating_add(1);
+        if self
+            .key_generator_current_number
+            .get()
+            .is_none_or(|number| number < next_number)
+        {
+            self.key_generator_current_number.set(Some(next_number));
+        }
+
+        let mode = match self.transaction.get_mode() {
+            IDBTransactionMode::Versionchange => IndexedDBTxnMode::Versionchange,
+            _ => IndexedDBTxnMode::Readwrite,
+        };
+        self.get_idb_thread()
+            .send(IndexedDBThreadMsg::Async(
+                global.origin().immutable().clone(),
+                String::from(self.transaction.get_db_name()),
+                String::from(self.get_name()),
+                self.transaction.get_serial_number(),
+                request_id,
+                mode,
+                AsyncOperation::ReadWrite(AsyncReadWriteOperation::PutItem {
+                    callback,
+                    key: Some(key),
+                    value,
+                    should_overwrite,
+                    key_is_generated: true,
+                    retry: true,
+                    index_keys,
+                }),
+            ))
+            .map_err(|_| Error::Operation(None))
     }
 
     /// <https://www.w3.org/TR/IndexedDB-3/#dom-idbobjectstore-opencursor>
@@ -575,12 +681,182 @@ impl IDBObjectStore {
                 AsyncOperation::ReadOnly(AsyncReadOnlyOperation::Iterate {
                     callback,
                     key_range: range,
+                    index_name: None,
                 })
             },
             None,
             Some(iteration_param),
         )
         .inspect(|request| cursor.set_request(request))
+    }
+
+    /// The keys `value` has in each index of the store.
+    ///
+    /// <https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store>
+    pub(crate) fn index_keys(
+        &self,
+        cx: &mut JSContext,
+        value: HandleValue,
+    ) -> Fallible<Vec<indexeddb::IndexKeys>> {
+        let indexes: Vec<DomRoot<IDBIndex>> = self
+            .index_set
+            .borrow()
+            .values()
+            .map(|index| index.as_rooted())
+            .collect();
+        let mut index_keys = Vec::with_capacity(indexes.len());
+        // Step 5.1. For each index which references store:
+        for index in indexes {
+            let Some(keys) = keys_in_index(cx, value, index.key_path(), index.multi_entry())?
+            else {
+                continue;
+            };
+            index_keys.push(indexeddb::IndexKeys {
+                index_name: index.name_string(),
+                keys,
+            });
+        }
+        Ok(index_keys)
+    }
+
+    /// Fill in the index named `index_name`, just made by this upgrade
+    /// transaction, for the records the store has already. The engine gives
+    /// the records, and their keys in the index are found here, because that
+    /// takes their values. The transaction does not commit until this is done.
+    ///
+    /// <https://w3c.github.io/IndexedDB/#dom-idbobjectstore-createindex>
+    fn fill_in_index(
+        &self,
+        index_name: String,
+        key_path: KeyPath,
+        multi_entry: bool,
+    ) -> ErrorResult {
+        let trusted_store = Trusted::new(self);
+        let task_source = self
+            .global()
+            .task_manager()
+            .database_access_task_source()
+            .to_sendable();
+        let key_path: indexeddb::KeyPath = key_path.into();
+        let callback = GenericCallback::new(
+            move |message: Result<BackendResult<IndexBackfill>, SendError>| {
+                let trusted_store = trusted_store.clone();
+                let key_path = key_path.clone();
+                task_source.queue(task!(fill_in_index: move |cx| {
+                    trusted_store
+                        .root()
+                        .populate_index(cx, message, key_path.into(), multi_entry);
+                }));
+            },
+        )
+        .map_err(|_| Error::Operation(None))?;
+        self.send_schema_operation(AsyncSchemaOperation::IndexBackfill {
+            callback,
+            index_name,
+        })?;
+        self.transaction.add_pending_work();
+        Ok(())
+    }
+
+    /// Find the keys in a new index of the records `message` gives, and add
+    /// them to it.
+    fn populate_index(
+        &self,
+        cx: &mut JSContext,
+        message: Result<BackendResult<IndexBackfill>, SendError>,
+        key_path: KeyPath,
+        multi_entry: bool,
+    ) {
+        let backfill = match message {
+            Ok(Ok(backfill)) => backfill,
+            Ok(Err(error)) => {
+                return self.fail_index_population(cx, map_backend_error_to_dom_error(error));
+            },
+            Err(_) => return self.fail_index_population(cx, Error::Operation(None)),
+        };
+        if !self.transaction.is_usable() {
+            return self.transaction.request_finished();
+        }
+        let global = self.global();
+        let mut realm = enter_auto_realm(cx, self);
+        let cx: &mut JSContext = &mut realm;
+        let mut records = Vec::with_capacity(backfill.records.len());
+        for (primary_key, value) in backfill.records {
+            rooted!(&in(cx) let mut js_value = UndefinedValue());
+            let keys = postcard::from_bytes(&value)
+                .map_err(|_| Error::Data(None))
+                .and_then(|data| structuredclone::read(cx, &global, data, js_value.handle_mut()))
+                .and_then(|_| keys_in_index(cx, js_value.handle(), &key_path, multi_entry));
+            match keys {
+                Ok(Some(keys)) => records.push(RecordIndexKeys { primary_key, keys }),
+                Ok(None) => {},
+                Err(error) => return self.fail_index_population(cx, error),
+            }
+        }
+        if records.is_empty() {
+            return self.index_population_done(cx);
+        }
+
+        let trusted_store = Trusted::new(self);
+        let task_source = global
+            .task_manager()
+            .database_access_task_source()
+            .to_sendable();
+        let callback = GenericCallback::new(
+            move |message: Result<BackendResult<PopulateIndexResult>, SendError>| {
+                let trusted_store = trusted_store.clone();
+                task_source.queue(task!(index_populated: move |cx| {
+                    let store = trusted_store.root();
+                    match message {
+                        Ok(Ok(PopulateIndexResult::Populated)) => store.index_population_done(cx),
+                        // If the index is unique and two records would have one key in it,
+                        // the upgrade transaction aborts with a "ConstraintError".
+                        Ok(Ok(PopulateIndexResult::ConstraintViolated)) => {
+                            store.fail_index_population(cx, Error::Constraint(None))
+                        },
+                        Ok(Err(error)) => {
+                            store.fail_index_population(cx, map_backend_error_to_dom_error(error))
+                        },
+                        Err(_) => store.fail_index_population(cx, Error::Operation(None)),
+                    }
+                }));
+            },
+        );
+        let sent = callback
+            .map_err(|_| Error::Operation(None))
+            .and_then(|callback| {
+                self.send_schema_operation(AsyncSchemaOperation::PopulateIndex {
+                    callback,
+                    index: backfill.index,
+                    records,
+                })
+            });
+        if let Err(error) = sent {
+            self.fail_index_population(cx, error);
+        }
+    }
+
+    fn index_population_done(&self, cx: &mut JSContext) {
+        self.transaction.request_finished();
+        self.transaction.maybe_commit(cx);
+    }
+
+    fn fail_index_population(&self, cx: &mut JSContext, error: Error) {
+        self.transaction.initiate_abort(cx, error);
+        self.transaction.request_backend_abort();
+        self.transaction.request_finished();
+    }
+
+    fn send_schema_operation(&self, operation: AsyncSchemaOperation) -> ErrorResult {
+        self.get_idb_thread()
+            .send(IndexedDBThreadMsg::AsyncSchemaOperation {
+                origin: self.global().origin().immutable().clone(),
+                database_name: self.db_name.to_string(),
+                store_name: self.name.borrow().clone().into(),
+                operation,
+                transaction_serial_number: self.transaction.get_serial_number(),
+            })
+            .map_err(|_| Error::Operation(None))
     }
 
     pub(crate) fn add_index(
@@ -1074,6 +1350,9 @@ impl IDBObjectStoreMethods<crate::script::DomTypeHolder> for IDBObjectStore {
         {
             return Err(Error::Operation(None));
         }
+
+        // The records the store has already are added to the index.
+        self.fill_in_index(name.to_string(), key_path.clone(), options.multiEntry)?;
 
         // Step 12. Add index to this object store handle's index set.
         let index = self.add_index(cx, name, options, key_path);

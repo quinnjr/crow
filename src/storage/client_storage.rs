@@ -14,6 +14,9 @@ use crate::storage_traits::client_storage::{
 use crate::url::ImmutableOrigin;
 use crate::vedro::{ClientStorageError, RegistryEngine, Shed, SqliteEngine};
 
+/// The directory of client storage in a storage directory.
+pub(crate) const CLIENT_STORAGE_DIRECTORY: &str = "client-storage-v1";
+
 pub trait ClientStorageThreadFactory {
     fn new(storage_directory: &DataDirectory) -> Self;
 }
@@ -21,7 +24,7 @@ pub trait ClientStorageThreadFactory {
 impl ClientStorageThreadFactory for ClientStorageThreadHandle {
     fn new(storage_directory: &DataDirectory) -> ClientStorageThreadHandle {
         let (generic_sender, generic_receiver) = generic_channel::channel().unwrap();
-        let storage_directory = storage_directory.subdirectory("client-storage-v1");
+        let storage_directory = storage_directory.subdirectory(CLIENT_STORAGE_DIRECTORY);
         std::fs::create_dir_all(&storage_directory)
             .expect("Failed to create ClientStorage storage directory");
         let sender_clone = generic_sender.clone();
