@@ -366,9 +366,12 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   Changes are synced to the disk within about ten seconds, at exit, and before
   `NetworkManager` reports that the cache was stored, so a crash can lose up to
   about ten seconds of them. A cache whose key is gone starts over empty, and so
-  does one whose file redb finds damaged, when it opens or uses it. The old file
-  is not imported or removed: delete `cache.sqlite3` to remove it. Embedders
-  that delete a cache directory can first remove its key with
+  does one whose file redb finds damaged, or fails to use. A response that a page
+  load went on without is not used later, when it may be out of date: it is
+  removed once the cache is open, and if the cache can't be opened all session,
+  as when the credential store stays locked, the whole cache is removed at exit.
+  The old file is not imported or removed: delete `cache.sqlite3` to remove it.
+  Embedders that delete a cache directory can first remove its key with
   `net::disk_cache::delete_key`.
 - `localStorage` in private browsing is never written to the profile, and with
   `temporary_storage` set, `localStorage` is no longer kept in it, though
@@ -491,6 +494,9 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - The HTTP disk cache evicts its oldest responses first, where it evicted the
   newest, and a response evicted from memory just before the cache is cleared
   is no longer written back to the disk after it.
+- A response whose URL is in the `Location` or `Content-Location` header of an
+  answer to a request such as a POST is also invalidated when it is in the HTTP
+  disk cache, not only in memory.
 - An invalid certificate from an IPv6 address shows the page for an invalid certificate,
   with its button, instead of a plain network error.
 - "Allow certificate temporarily", on the page for an invalid certificate, works again. It

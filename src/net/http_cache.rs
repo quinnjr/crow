@@ -382,10 +382,12 @@ impl HttpCache {
                 return;
             }
             log::info!("Storing http cache to disk");
-            let generation = disk_cache.generation();
-            let entries: Vec<_> = self.entries.drain().collect();
-            for (key, entry) in entries {
-                disk_cache.store_if_open(key, entry, generation).await;
+            let keys: Vec<CacheKey> = self.entries.iter().map(|(key, _)| key).collect();
+            for key in keys {
+                let eviction = disk_cache.evict(key.clone());
+                if let Some((_, entry)) = self.entries.remove(&key) {
+                    disk_cache.store_if_open(eviction, entry).await;
+                }
             }
             // Whoever asked for this may end the process next.
             disk_cache.sync().await;
@@ -438,8 +440,9 @@ impl Lifecycle<CacheKey, CacheEntry> for MemoryCacheLifecycle {
         info!("Evicting {key:?} from memory cache");
         if let Some(disk_cache_data) = &self.disk_cache {
             let disk_cache_data = disk_cache_data.clone();
-            let generation = disk_cache_data.generation();
-            tokio::spawn(async move { disk_cache_data.store(key, value, generation).await });
+            // The memory cache is locked, so no lookup can miss the entry before this.
+            let eviction = disk_cache_data.evict(key);
+            tokio::spawn(async move { disk_cache_data.store(eviction, value).await });
         }
     }
 }
@@ -1196,9 +1199,19 @@ impl HttpCache {
     }
 
     async fn invalidate_entry(&self, key: &CacheKey) {
+        // Both before and after, because the entry may move either way meanwhile. This
+        // doesn't look it up on the disk, which would wait for other fetches of the key.
+        self.invalidate_on_disk(key);
         if let Some(entry) = self.entries.get(key) {
             let mut guarded_resources = entry.write().await;
             invalidate_cached_resources(guarded_resources.as_mut_slice());
+        }
+        self.invalidate_on_disk(key);
+    }
+
+    fn invalidate_on_disk(&self, key: &CacheKey) {
+        if let Some(disk_cache) = &self.disk_cache {
+            disk_cache.invalidate(key.clone());
         }
     }
 

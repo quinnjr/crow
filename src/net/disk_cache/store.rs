@@ -258,16 +258,34 @@ impl CacheStore {
         Ok(())
     }
 
+    /// Remove the entries for `keys`.
+    pub(crate) fn remove<'a>(
+        &mut self,
+        keys: impl Iterator<Item = &'a str>,
+    ) -> Result<(), redb::Error> {
+        let victims: Vec<_> = keys
+            .filter_map(|key| {
+                let disk_key = self.disk_key(key);
+                Some((disk_key, self.entries.get(&disk_key)?.age))
+            })
+            .collect();
+        self.remove_victims(&victims)
+    }
+
     /// Evict the oldest entries until the cache is within its maximum size.
     fn evict(&mut self) -> Result<(), redb::Error> {
         let victims = self.victims(None, 0);
+        self.remove_victims(&victims)
+    }
+
+    fn remove_victims(&mut self, victims: &[(DiskKey, u64)]) -> Result<(), redb::Error> {
         if victims.is_empty() {
             return Ok(());
         }
         let transaction = self.begin_write()?;
-        remove_entries(&transaction, &victims)?;
+        remove_entries(&transaction, victims)?;
         self.commit(transaction)?;
-        for (victim, _) in &victims {
+        for (victim, _) in victims {
             self.forget(victim);
         }
         Ok(())

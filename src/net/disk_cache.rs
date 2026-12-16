@@ -23,11 +23,12 @@ use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use keyring_core::CredentialStore;
 use log::{debug, error, warn};
+use parking_lot::Mutex;
+use rustc_hash::{FxHashMap, FxHashSet};
 use satellite_macros::MallocSizeOf;
 use tokio::sync::{
     Mutex as TokioMutex, MutexGuard as TokioMutexGuard, Notify, RwLock as TokioRwLock, Semaphore,
@@ -57,6 +58,10 @@ const FETCH_WAIT: Duration = Duration::from_millis(250);
 /// How many bytes of evicted responses may wait to be stored. Without a limit, they
 /// would pile up in memory for as long as the credential store waits for the user.
 const MAX_WAITING: u32 = 16 * 1024 * 1024;
+
+/// How many bytes of keys are remembered of responses that are out of date on the disk.
+/// With more, everything there counts as out of date.
+const MAX_STALE: usize = 1024 * 1024;
 
 /// Opens the credential store, if there is one.
 type OpenKeyring = Box<dyn Fn() -> Option<Arc<CredentialStore>> + Send + Sync>;
@@ -97,6 +102,11 @@ enum Status {
 /// - `lock` is the opener's, from when it first needs the directory until it is done,
 ///   even if the cache is closed meanwhile, and then belongs to `Open`. Without it,
 ///   the directory may be another process's, and nothing in it may be changed.
+/// - Whoever uses an open store first removes what [`Records`] says is out of date. A
+///   store that fails is removed: what failed may have undone changes that were not
+///   synced, such as the removal of responses that were used since.
+/// - The mutex of the [`Records`] may be taken while this one is held, but not the other
+///   way round, and is never held for long.
 struct State {
     status: Status,
     /// It must be released after the store is closed, so it comes after `status`,
@@ -104,6 +114,94 @@ struct State {
     lock: Option<File>,
     /// Whether a task is waiting to sync the store.
     sync_scheduled: bool,
+}
+
+/// What has to happen to the file once it can be used, so that it never answers with a
+/// response older than one that was fetched, or invalidated, since. It is apart from
+/// [`State`] because fetches and evictions can't wait for that.
+#[derive(Default)]
+struct Records {
+    /// The number of the latest eviction of each key that is yet to be stored. A lookup
+    /// removes it, because what the fetch finds elsewhere is newer.
+    evicted: FxHashMap<CacheKey, u64>,
+    evictions: u64,
+    /// The keys of responses that are out of date if they are on the disk: those that
+    /// lookups went without, for whatever reason, or that were invalidated.
+    stale: FxHashSet<CacheKey>,
+    /// The bytes of `stale`, at most [`MAX_STALE`].
+    stale_size: usize,
+    /// Whether everything on the disk is out of date.
+    all_stale: bool,
+    /// Whether the session is over, so that what is on the disk stays as it is.
+    closed: bool,
+}
+
+impl Records {
+    fn mark_stale(&mut self, key: CacheKey) {
+        if self.closed || self.all_stale || self.stale.contains(&key) {
+            return;
+        }
+        self.stale_size += size_of::<CacheKey>() + key.as_ref().len();
+        if self.stale_size > MAX_STALE {
+            self.mark_all_stale();
+        } else {
+            self.stale.insert(key);
+        }
+    }
+
+    fn mark_all_stale(&mut self) {
+        self.take_stale();
+        self.all_stale = true;
+    }
+
+    /// Forget what is out of date, because it is being removed. Returns the keys, and
+    /// whether everything is.
+    fn take_stale(&mut self) -> (FxHashSet<CacheKey>, bool) {
+        self.stale_size = 0;
+        (
+            std::mem::take(&mut self.stale),
+            std::mem::take(&mut self.all_stale),
+        )
+    }
+}
+
+/// A lookup. Unless the disk cache `answered` it, a response for `key` there is out of
+/// date from when this is dropped, even if that is because the fetch was cancelled.
+struct Lookup {
+    records: Arc<Mutex<Records>>,
+    key: CacheKey,
+    answered: bool,
+}
+
+impl Drop for Lookup {
+    fn drop(&mut self) {
+        if !self.answered {
+            self.records.lock().mark_stale(self.key.clone());
+        }
+    }
+}
+
+/// An eviction from the memory cache that is yet to be stored. It is no longer current
+/// once its key is looked up or evicted again, or the cache is cleared.
+pub(crate) struct Eviction {
+    records: Arc<Mutex<Records>>,
+    key: CacheKey,
+    number: u64,
+}
+
+impl Eviction {
+    fn is_current(&self) -> bool {
+        self.records.lock().evicted.get(&self.key) == Some(&self.number)
+    }
+}
+
+impl Drop for Eviction {
+    fn drop(&mut self) {
+        let mut records = self.records.lock();
+        if records.evicted.get(&self.key) == Some(&self.number) {
+            records.evicted.remove(&self.key);
+        }
+    }
 }
 
 /// The disk cache. There is none for private browsing, which writes nothing to
@@ -122,9 +220,8 @@ pub struct DiskCache {
     /// How many more bytes may wait to be stored. See [`MAX_WAITING`].
     #[ignore_malloc_size_of = "Holds nothing"]
     waiting: Semaphore,
-    /// How many times the cache was cleared. See [`DiskCache::generation`].
-    #[ignore_malloc_size_of = "Holds nothing"]
-    generation: AtomicU64,
+    #[ignore_malloc_size_of = "Holds at most MAX_STALE, and what is evicted"]
+    records: Arc<Mutex<Records>>,
     #[ignore_malloc_size_of = "Holds nothing"]
     sync_interval: Duration,
     #[ignore_malloc_size_of = "Holds nothing"]
@@ -167,17 +264,32 @@ impl DiskCache {
             }),
             status_changed: Arc::default(),
             waiting: Semaphore::new(MAX_WAITING as usize),
-            generation: AtomicU64::new(0),
+            records: Arc::default(),
             sync_interval,
             fetch_wait,
         })
     }
 
-    /// Identifies the cache's contents since it was last cleared. A response that
-    /// is stored later must be stored with the generation it was evicted in, so
-    /// that it doesn't come back after the cache is cleared.
-    pub(crate) fn generation(&self) -> u64 {
-        self.generation.load(Ordering::Acquire)
+    /// Announce that the response for `key` leaves the memory cache, to store it with
+    /// [`DiskCache::store`]. Call this before a lookup can miss it there.
+    pub(crate) fn evict(&self, key: CacheKey) -> Eviction {
+        let mut records = self.records.lock();
+        records.evictions += 1;
+        let number = records.evictions;
+        records.evicted.insert(key.clone(), number);
+        Eviction {
+            records: self.records.clone(),
+            key,
+            number,
+        }
+    }
+
+    /// Never answer with the response for `key` that is on the disk, or about to be
+    /// stored there, because it was invalidated.
+    pub(crate) fn invalidate(&self, key: CacheKey) {
+        let mut records = self.records.lock();
+        records.evicted.remove(&key);
+        records.mark_stale(key);
     }
 
     /// Lock the state once the cache is open or unavailable, and open it if it is
@@ -297,10 +409,33 @@ impl DiskCache {
     /// Remove the cache's file. It must not be open, and the lock must be held.
     fn remove_store(&self) {
         let store = self.directory.join(STORE_FILE);
-        if let Err(error) = fs::remove_file(&store) &&
-            error.kind() != io::ErrorKind::NotFound
-        {
-            error!("Could not remove {}: {error}", store.display());
+        match fs::remove_file(&store) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                error!("Could not remove {}: {error}", store.display());
+                self.records.lock().mark_all_stale();
+            },
+            _ => {
+                self.records.lock().take_stale();
+            },
+        }
+    }
+
+    /// Remove the file of a cache that isn't open, without its key, unless another
+    /// process has it open.
+    fn remove_closed_store(&self, state: &State) {
+        // The opener may hold the lock.
+        if state.lock.is_some() {
+            self.remove_store();
+            return;
+        }
+        match lock(&self.directory) {
+            Ok(_lock) => self.remove_store(),
+            // There is no cache yet.
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {},
+            Err(error) => {
+                error!("Could not remove what is in the disk cache: {error}");
+                self.records.lock().mark_all_stale();
+            },
         }
     }
 
@@ -322,10 +457,10 @@ impl DiskCache {
         Some(result)
     }
 
-    /// Run `action` on the cache. Returns `None` if it isn't open, or if the action
-    /// fails. Once redb has had an I/O error it refuses everything until it is
-    /// reopened, so a failure closes the cache, and the next use opens it again. If
-    /// the file is damaged, it is removed.
+    /// Remove what is out of date from the cache, and then run `action` on it. Returns
+    /// `None` if the cache isn't open, or if this fails. Once redb has had an I/O error
+    /// it refuses everything until it is reopened, so a failure closes the cache and
+    /// removes it (see [`State`]), and the next use starts a new one.
     fn run<R>(
         &self,
         state: &mut State,
@@ -340,6 +475,12 @@ impl DiskCache {
         };
         let result = catch_damage(move || {
             let mut store = store;
+            let (stale, all_stale) = self.records.lock().take_stale();
+            if all_stale {
+                store.clear()?;
+            } else {
+                store.remove(stale.iter().map(CacheKey::as_ref))?;
+            }
             let result = action(&mut store)?;
             Ok((store, result))
         });
@@ -349,10 +490,8 @@ impl DiskCache {
                 Some(result)
             },
             Err(error) => {
-                error!("Closing the disk cache, because it failed: {error}");
-                if is_permanent(&error) {
-                    self.remove_store();
-                }
+                error!("Starting the disk cache over, because it failed: {error}");
+                self.remove_store();
                 state.lock = None;
                 None
             },
@@ -361,9 +500,11 @@ impl DiskCache {
 
     /// Sync and close the cache, for the rest of the session.
     fn shut(&self, state: &mut State) {
+        // Fetches that go without the cache from now on are not part of the session.
+        self.records.lock().closed = true;
+        self.run(state, CacheStore::sync);
         // If the cache is being opened, the lock is left to the opener.
         if let Status::Open(store) = std::mem::replace(&mut state.status, Status::Unavailable) {
-            // Dropping the store syncs it.
             if let Err(error) = catch_damage(move || {
                 drop(store);
                 Ok(())
@@ -372,6 +513,14 @@ impl DiskCache {
                 self.remove_store();
             }
             state.lock = None;
+        }
+        // The cache was never opened, or not since it failed.
+        let is_stale = {
+            let records = self.records.lock();
+            records.all_stale || !records.stale.is_empty()
+        };
+        if is_stale {
+            self.remove_closed_store(state);
         }
     }
 
@@ -407,6 +556,14 @@ impl DiskCache {
         self: &Arc<Self>,
         key: CacheKey,
     ) -> Option<Arc<TokioRwLock<Vec<CachedResource>>>> {
+        // A response that is yet to be stored is not looked for, so it must not turn up
+        // later.
+        self.records.lock().evicted.remove(&key);
+        let mut lookup = Lookup {
+            records: self.records.clone(),
+            key,
+            answered: false,
+        };
         // Another fetch has waited already.
         if let Ok(state) = self.state.try_lock() &&
             let Status::Opening { since } = state.status &&
@@ -418,8 +575,10 @@ impl DiskCache {
         let mut state = timeout(self.fetch_wait, self.opened()).await.ok()?;
         let bytes = self.with_store(&mut state, |store| {
             let _span = crate::profile_traits::trace_span!("query disk cache").entered();
-            store.take(key.as_ref())
-        })??;
+            store.take(lookup.key.as_ref())
+        })?;
+        lookup.answered = true;
+        let bytes = bytes?;
         drop(state);
         let _span = crate::profile_traits::trace_span!("deserialize cache request").entered();
         let Ok(value) = postcard::from_bytes(&bytes) else {
@@ -429,11 +588,11 @@ impl DiskCache {
         Some(Arc::new(TokioRwLock::new(value)))
     }
 
-    /// Store the complete responses of an evicted `entry` in the disk cache, unless it
-    /// was cleared since `generation` (see [`DiskCache::generation`]). They are
-    /// discarded if too many others are waiting to be stored.
-    #[satellite_macros::instrument(skip(self))]
-    pub(crate) async fn store(self: &Arc<Self>, key: CacheKey, entry: CacheEntry, generation: u64) {
+    /// Store the complete responses of an evicted `entry` in the disk cache, if the
+    /// `eviction` is still current by then. They are discarded if too many others are
+    /// waiting to be stored.
+    #[satellite_macros::instrument(skip(self, eviction, entry))]
+    pub(crate) async fn store(self: &Arc<Self>, eviction: Eviction, entry: CacheEntry) {
         let Some(data) = serialize(&entry).await else {
             return;
         };
@@ -446,28 +605,23 @@ impl DiskCache {
             return;
         };
         let mut state = self.opened().await;
-        self.put(&mut state, &key, &data, generation);
+        self.put(&mut state, &eviction, &data);
     }
 
     /// Like [`DiskCache::store`], but discard the responses if the cache is not open,
     /// rather than wait for it to be opened.
-    pub(crate) async fn store_if_open(
-        self: &Arc<Self>,
-        key: CacheKey,
-        entry: CacheEntry,
-        generation: u64,
-    ) {
+    pub(crate) async fn store_if_open(self: &Arc<Self>, eviction: Eviction, entry: CacheEntry) {
         if let Some(data) = serialize(&entry).await {
-            self.put(&mut *self.state.lock().await, &key, &data, generation);
+            self.put(&mut *self.state.lock().await, &eviction, &data);
         }
     }
 
-    fn put(self: &Arc<Self>, state: &mut State, key: &CacheKey, data: &[u8], generation: u64) {
+    fn put(self: &Arc<Self>, state: &mut State, eviction: &Eviction, data: &[u8]) {
         self.with_store(state, |store| {
-            if self.generation() != generation {
+            if !eviction.is_current() {
                 return Ok(());
             }
-            store.put(key.as_ref(), data)
+            store.put(eviction.key.as_ref(), data)
         });
     }
 
@@ -485,20 +639,9 @@ impl DiskCache {
     #[satellite_macros::instrument(skip(self))]
     pub(crate) fn clear(&self) {
         let mut state = self.state.blocking_lock();
-        self.generation.fetch_add(1, Ordering::AcqRel);
-        if self.run(&mut state, CacheStore::clear).is_some() {
-            return;
-        }
-        // The file is not open, so it can be removed, under the cache's lock.
-        if state.lock.is_some() {
-            self.remove_store();
-            return;
-        }
-        match lock(&self.directory) {
-            Ok(_lock) => self.remove_store(),
-            // There is no cache yet.
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {},
-            Err(error) => error!("Could not clear the disk cache: {error}"),
+        self.records.lock().evicted.clear();
+        if self.run(&mut state, CacheStore::clear).is_none() {
+            self.remove_closed_store(&state);
         }
     }
 
