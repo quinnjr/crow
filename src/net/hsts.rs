@@ -21,7 +21,38 @@ use crate::embedder_traits::resources::{self, Resource, ResourceBytes};
 use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net_traits::IncludeSubdomains;
 use crate::net_traits::pub_domains::reg_suffix;
-use crate::url::{Host, ServoUrl};
+use crate::url::{Host, ServoUrl, is_local_network_host, is_loopback_host};
+
+/// Whether `network_enforce_tls_enabled` leaves `url` alone: its host is one that the
+/// preferences leave out, or, without `network_enforce_tls_other_ports`, it names a port
+/// other than the default one, 80. A server on another port rarely serves TLS on that same
+/// port, so the upgrade would only break it. The HSTS list still upgrades such a URL.
+fn is_exempt_from_tls(url: &ServoUrl) -> bool {
+    // `port` is `None` for the scheme's default port, even when the URL names it.
+    if !pref!(network_enforce_tls_other_ports) && url.port().is_some_and(|port| port != 80) {
+        return true;
+    }
+    let Some(host) = url.host() else {
+        return false;
+    };
+    let is_loopback = is_loopback_host(&host);
+    let is_onion = matches!(&host, Host::Domain(domain) if domain.ends_with(".onion"));
+    (is_loopback && !pref!(network_enforce_tls_localhost)) ||
+        (is_onion && !pref!(network_enforce_tls_onion)) ||
+        (!is_loopback &&
+            !pref!(network_enforce_tls_local_network) &&
+            is_local_network_host(&host))
+}
+
+/// `host` without the one trailing dot that makes a domain fully qualified. `servo.org.`
+/// names the same host as `servo.org`, so the HSTS list must treat them the same, or a URL
+/// with the dot would escape the upgrade and the hard fail on certificate errors.
+fn without_trailing_dot(host: &str) -> &str {
+    match host.strip_suffix('.') {
+        Some(stripped) if !stripped.is_empty() => stripped,
+        _ => host,
+    }
+}
 
 #[derive(Clone, Debug, Deserialize, MallocSizeOf, Serialize)]
 pub struct HstsEntry {
@@ -53,7 +84,7 @@ impl HstsEntry {
             None
         } else {
             Some(HstsEntry {
-                host,
+                host: without_trailing_dot(&host).to_owned(),
                 include_subdomains: (subdomains == IncludeSubdomains::Included),
                 expires_at,
             })
@@ -138,24 +169,21 @@ impl HstsPreloadList {
         })
     }
 
+    /// Whether the preload list covers `host`: it names the host, or a domain that the host
+    /// is under with `include_subdomains`. Every suffix of the host is checked, down to its
+    /// top-level domain, since the list names whole top-level domains too, such as `app`.
     pub fn is_host_secure(&self, host: &str) -> bool {
-        let base_domain = reg_suffix(host);
-        let parts = host[..host.len() - base_domain.len()].rsplit_terminator('.');
-        let mut domain_to_test = base_domain.to_owned();
-
-        if self.get(&domain_to_test).is_some_and(|id| {
-            // The FST map ids were constructed such that the parity represents the includeSubdomain flag
-            id % 2 == 1 || domain_to_test == host
-        }) {
-            return true;
-        }
-
-        // Check all further subdomains up to the passed host
-        for part in parts {
-            domain_to_test = format!("{}.{}", part, domain_to_test);
-            if self.get(&domain_to_test).is_some_and(|id| {
+        let host = without_trailing_dot(host);
+        let suffix_starts = std::iter::once(0).chain(
+            host.match_indices('.')
+                .map(|(index, _)| index + 1)
+                .filter(|start| *start < host.len()),
+        );
+        for start in suffix_starts {
+            let domain_to_test = &host[start..];
+            if self.get(domain_to_test).is_some_and(|id| {
                 // The FST map ids were constructed such that the parity represents the includeSubdomain flag
-                id % 2 == 1 || domain_to_test == host
+                id % 2 == 1 || start == 0
             }) {
                 return true;
             }
@@ -165,7 +193,10 @@ impl HstsPreloadList {
 }
 
 impl HstsList {
+    /// Whether `host` is on the list, from the preload list or a header. A trailing dot
+    /// doesn't matter.
     pub fn is_host_secure(&self, host: &str) -> bool {
+        let host = without_trailing_dot(host);
         if PRELOAD_LIST_ENTRIES.is_host_secure(host) {
             info!("{host} is in the preload list");
             return true;
@@ -197,7 +228,9 @@ impl HstsList {
         })
     }
 
-    pub fn push(&mut self, entry: HstsEntry) {
+    pub fn push(&mut self, mut entry: HstsEntry) {
+        // An entry made without `HstsEntry::new` may still have the dot.
+        entry.host = without_trailing_dot(&entry.host).to_owned();
         let base_domain = reg_suffix(&entry.host);
         let have_domain = self.has_domain(&entry.host, base_domain);
         let have_subdomain = self.has_subdomain(&entry.host, base_domain);
@@ -222,29 +255,9 @@ impl HstsList {
             return;
         }
 
-        let upgrade_scheme = if pref!(network_enforce_tls_enabled) {
-            if (!pref!(network_enforce_tls_localhost) &&
-                match url.host() {
-                    Some(Host::Domain(domain)) => {
-                        domain.ends_with(".localhost") || domain == "localhost"
-                    },
-                    Some(Host::Ipv4(ipv4)) => ipv4.is_loopback(),
-                    Some(Host::Ipv6(ipv6)) => ipv6.is_loopback(),
-                    _ => false,
-                }) ||
-                (!pref!(network_enforce_tls_onion) &&
-                    url.domain()
-                        .is_some_and(|domain| domain.ends_with(".onion")))
-            {
-                url.domain()
-                    .is_some_and(|domain| self.is_host_secure(domain))
-            } else {
-                true
-            }
-        } else {
+        let upgrade_scheme = (pref!(network_enforce_tls_enabled) && !is_exempt_from_tls(url)) ||
             url.domain()
-                .is_some_and(|domain| self.is_host_secure(domain))
-        };
+                .is_some_and(|domain| self.is_host_secure(domain));
 
         if upgrade_scheme {
             let upgraded_scheme = match url.scheme() {

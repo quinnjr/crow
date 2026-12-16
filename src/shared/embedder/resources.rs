@@ -116,7 +116,8 @@ pub enum Resource {
     /// A HTML page to display when `satellite::net_traits::NetworkError::SslValidation` network error is
     /// reported.
     /// The page contains placeholder `${reason}` for the error code and `${bytes}` for the certificate bytes,
-    /// and also `${secret}` for the privileged secret.
+    /// and also `${token}`, which the page sends as the query of a request to `chrome:allowcert`
+    /// to accept the certificate. `${bytes}` and `${token}` are empty when it can't be accepted.
     /// It can be empty but then nothing will be displayed when a certificate error occurs.
     BadCertHTML,
     /// A HTML page to display when any network error occurs that is not related to SSL validation.

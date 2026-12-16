@@ -21,7 +21,7 @@ use webrender_api::ExternalScrollId;
 
 use crate::config::pref;
 use crate::constellation_traits::{
-    KeyboardScroll, LoadData, NavigationHistoryBehavior, ScriptToConstellationMessage,
+    KeyboardScroll, LoadData, LoadOrigin, NavigationHistoryBehavior, ScriptToConstellationMessage,
 };
 use crate::embedder_traits::{
     Cursor, EditingAction, EmbedderMsg, ImeEvent, InputEvent, InputEventId, InputEventOutcome,
@@ -3267,7 +3267,10 @@ impl DocumentEventHandler {
 
         let target_window = target_document.window();
         let target = Trusted::new(target_window);
-        let load_data = LoadData::new_for_new_unrelated_webview(url);
+        let mut load_data = LoadData::new_for_new_unrelated_webview(url);
+        // Satellite: the load starts from this page, as when the link is followed in place. A
+        // `file:` page's link can then open a file in the new webview, and a web page's can't.
+        load_data.load_origin = LoadOrigin::Script(self.window.Document().origin().snapshot());
         let task = task!(open_link_in_new_webview: move |cx| {
             navigate(cx, &target.root(), NavigationHistoryBehavior::Replace, false, load_data);
         });

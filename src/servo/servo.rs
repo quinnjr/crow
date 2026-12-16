@@ -881,10 +881,14 @@ impl ServoInner {
                 webview_id,
                 pipeline_id,
                 servo_url,
+                is_main_frame,
+                is_from_file_page,
             ) => {
                 if let Some(webview) = self.get_webview_handle(webview_id) {
                     let request = NavigationRequest {
                         url: servo_url.into_url(),
+                        is_main_frame,
+                        is_from_file_page,
                         pipeline_id,
                         constellation_proxy: self.constellation_proxy.clone(),
                         response_sent: false,
@@ -1057,6 +1061,7 @@ impl Servo {
         if pref!(devtools_server_enabled) {
             devtools_sender = Some(crate::devtools::start_server(
                 embedder_proxy.clone(),
+                constellation_proxy.sender(),
                 mem_profiler_chan.clone(),
             ))
         }
@@ -1100,6 +1105,7 @@ impl Servo {
         let private_storage_directory =
             DataDirectory::temporary_with_fallback(opts.cache_directory.as_deref());
 
+        #[cfg_attr(not(feature = "devtools"), expect(clippy::redundant_clone))]
         let (public_resource_threads, private_resource_threads, async_runtime) =
             new_resource_threads(
                 devtools_sender.clone(),

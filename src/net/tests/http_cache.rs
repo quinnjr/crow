@@ -16,6 +16,8 @@ use satellite::net_traits::{ResourceFetchTiming, ResourceTimingType};
 use satellite::url::ServoUrl;
 use tokio::sync::mpsc::unbounded_channel as unbounded;
 
+use crate::set_preferences;
+
 #[tokio::test]
 async fn test_refreshing_resource_sets_done_chan_the_appropriate_value() {
     let response_bodies = vec![
@@ -231,7 +233,7 @@ async fn test_stale_while_revalidate_not_used_when_request_demands_revalidation(
 
 #[tokio::test]
 async fn http_cache_get_items() {
-    satellite::config::prefs::set(Preferences {
+    let _preferences = set_preferences(Preferences {
         network_http_cache_size: 4,
         ..Default::default()
     });
@@ -265,7 +267,7 @@ async fn http_cache_get_items() {
 
 #[tokio::test]
 async fn http_cache_size() {
-    satellite::config::prefs::set(Preferences {
+    let _preferences = set_preferences(Preferences {
         network_http_cache_size: 4,
         ..Default::default()
     });
@@ -297,7 +299,7 @@ async fn http_cache_size() {
 
 #[tokio::test]
 async fn http_cache_do_not_evict_unfinished_requests() {
-    satellite::config::prefs::set(Preferences {
+    let _preferences = set_preferences(Preferences {
         network_http_cache_size: 4,
         ..Default::default()
     });

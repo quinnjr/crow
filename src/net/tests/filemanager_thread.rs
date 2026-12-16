@@ -22,7 +22,7 @@ use satellite::net_traits::filemanager_thread::{
 use satellite::profile_traits::generic_callback::GenericCallback;
 use satellite::url::ServoUrl;
 
-use crate::create_generic_embedder_proxy_and_receiver;
+use crate::{create_generic_embedder_proxy_and_receiver, set_preferences};
 
 /// net's tests run in the `satellite` package directory.
 const TEST_JPEG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../net/tests/test.jpeg");
@@ -34,7 +34,7 @@ fn test_filemanager() {
         dom_testing_html_input_element_select_files_enabled: true,
         ..Preferences::default()
     };
-    satellite::config::prefs::set(preferences);
+    let _preferences = set_preferences(preferences);
 
     let (embedder_proxy, embedder_receiver) = create_generic_embedder_proxy_and_receiver();
     let filemanager = FileManager::new(embedder_proxy, BlobTokenCommunicator::stub_for_testing());

@@ -267,6 +267,9 @@ pub struct RequestClient {
     pub has_trustworthy_ancestor_origin: bool,
     /// <https://fetch.spec.whatwg.org/#determining-the-network-partition-key>
     pub network_partition_key: NetworkPartitionKey,
+    /// <https://html.spec.whatwg.org/multipage/#concept-environment-creation-url>. Satellite:
+    /// set only for a window, whose creation URL is the URL of its document's response.
+    pub window_creation_url: Option<ServoUrl>,
 }
 
 /// <https://html.spec.whatwg.org/multipage/#system-visibility-state>
@@ -569,6 +572,11 @@ pub struct RequestBuilder {
     pub response_tainting: ResponseTainting,
     /// Servo internal: if crash details are present, trigger a crash error page with these details.
     pub crash: Option<String>,
+    /// Satellite: whether this navigates a top-level page that the user, the embedder or a
+    /// `file:` page opened, as the constellation decided, rather than one that a web page
+    /// started. The content process builds the request, so the network side trusts it for
+    /// this, as it trusts the request's origin.
+    pub embedder_navigation: bool,
     /// Servo internal: whether this request originates from Servo internal implementation
     pub is_internal_request: InternalRequest,
 
@@ -619,6 +627,7 @@ impl RequestBuilder {
             response_tainting: ResponseTainting::Basic,
             is_internal_request: Default::default(),
             crash: None,
+            embedder_navigation: false,
             backpressure_mode: BackpressureMode::Disabled,
         }
     }
@@ -766,6 +775,13 @@ impl RequestBuilder {
         self
     }
 
+    /// Satellite: mark this as the navigation of a top-level page that the user, the embedder
+    /// or a `file:` page opened.
+    pub fn embedder_navigation(mut self, embedder_navigation: bool) -> RequestBuilder {
+        self.embedder_navigation = embedder_navigation;
+        self
+    }
+
     /// <https://fetch.spec.whatwg.org/#concept-request-policy-container>
     pub fn policy_container(mut self, policy_container: Arc<PolicyContainer>) -> RequestBuilder {
         self.policy_container = RequestPolicyContainer::PolicyContainer(policy_container);
@@ -843,6 +859,7 @@ impl RequestBuilder {
         request.parser_metadata = self.parser_metadata;
         request.response_tainting = self.response_tainting;
         request.crash = self.crash;
+        request.embedder_navigation = self.embedder_navigation;
         request.client = self.client;
         request.user_activation = self.user_activation;
         request.policy_container = self.policy_container;
@@ -938,6 +955,11 @@ pub struct Request {
     pub user_activation: bool,
     /// Servo internal: if crash details are present, trigger a crash error page with these details.
     pub crash: Option<String>,
+    /// Satellite: whether this navigates a top-level page that the user, the embedder or a
+    /// `file:` page opened, as the constellation decided, rather than one that a web page
+    /// started. The content process builds the request, so the network side trusts it for
+    /// this, as it trusts the request's origin.
+    pub embedder_navigation: bool,
     /// Servo internal: whether this request originates from Servo internal implementation
     pub is_internal_request: InternalRequest,
     /// Servo internal: Whether the response body is potentially throttled
@@ -992,6 +1014,7 @@ impl Request {
             policy_container: RequestPolicyContainer::Client,
             is_internal_request: Default::default(),
             crash: None,
+            embedder_navigation: false,
             backpressure_mode: BackpressureMode::Disabled,
         }
     }

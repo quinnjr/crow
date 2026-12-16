@@ -129,6 +129,13 @@ pub enum ServiceWorkerState {
 pub struct LoadData {
     /// The origin where the load started.
     pub load_origin: LoadOrigin,
+    /// Satellite: whether the user or the embedder asked for this top-level load, such as a
+    /// URL typed in the location bar, a reload or a navigation from the developer tools, or
+    /// a `file:` page started it. Only then may it open a `file:` URL. Loads that a web page
+    /// caused, such as a link opened in a new webview, are not. The constellation sets it
+    /// from what it knows itself, and replaces whatever a content process sends: for a
+    /// navigation from script it only says that the script asks for a user's reload.
+    pub started_by_user_or_file_page: bool,
     /// The URL.
     pub url: ServoUrl,
     /// <https://html.spec.whatwg.org/multipage/#concept-document-about-base-url>
@@ -216,6 +223,7 @@ impl LoadData {
     ) -> Self {
         Self {
             load_origin,
+            started_by_user_or_file_page: false,
             url,
             about_base_url,
             creator_pipeline_id,
@@ -604,6 +612,9 @@ pub struct WorkerGlobalScopeInit {
     pub top_level_site: Option<Site>,
     /// True if secure context
     pub inherited_secure_context: Option<bool>,
+    /// Satellite: whether the global that created the worker is in a nested browsing context.
+    /// The worker's requests say so too, so that it can't pass for a top-level page.
+    pub is_nested_browsing_context: bool,
     /// <https://w3c.github.io/webappsec-upgrade-insecure-requests/#upgrade-insecure-navigations-set>
     pub inherited_upgrade_insecure_navigations_set: HashSet<UpgradeInsecureNavigations>,
     /// Unminify Javascript.

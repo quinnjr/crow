@@ -31,12 +31,29 @@ use crate::{RegisterOrUnregister, Servo, WebView, WebViewBuilder};
 /// asynchronously. If not handled, the request will automatically be allowed.
 pub struct NavigationRequest {
     pub url: Url,
+    pub(crate) is_main_frame: bool,
+    pub(crate) is_from_file_page: bool,
     pub(crate) pipeline_id: PipelineId,
     pub(crate) constellation_proxy: ConstellationProxy,
     pub(crate) response_sent: bool,
 }
 
 impl NavigationRequest {
+    /// Whether this navigates the main frame of the [`WebView`], which replaces the
+    /// page the user is on, rather than a nested `<iframe>`.
+    pub fn is_for_main_frame(&self) -> bool {
+        self.is_main_frame
+    }
+
+    /// Whether a page loaded from a `file:` URL started this navigation. That page is not
+    /// the one being navigated when it opens a link in a new [`WebView`]. This is also true
+    /// for a navigation of the main frame that the user asked for through the engine rather
+    /// than a page, such as a reload or the developer tools' navigation, which may open a
+    /// file as [`WebView::load`] may.
+    pub fn is_from_file_page(&self) -> bool {
+        self.is_from_file_page
+    }
+
     /// Allow this navigation request to proceed.
     pub fn allow(mut self) {
         self.constellation_proxy

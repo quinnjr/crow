@@ -41,7 +41,7 @@ window for Windows, macOS and Linux. Most documentation lives in the
 | `src/macros/` | `satellite-macros`: the procedural macros (`#[dom_struct]`, `#[derive(JSTraceable)]`, `#[derive(MallocSizeOf)]`, the tracing attributes, ...) |
 | `src/js/` | `satellite-js`: the JSAPI-shaped interface the DOM is written against, linked as `js`. There is no engine behind it. Every engine entry point in `sys/` is a `todo!()`, so any page load panics |
 | Spacey | The [Spacey](https://github.com/quinnjr/spacey) JavaScript engine is a git dependency of `src/js` (its `spacey-satellite` crate), pinned to a commit in `Cargo.lock`. Make changes in the Spacey repository, not here. To build against a local Spacey checkout, see CONTRIBUTING.md. |
-| `chrome/` | `satellite-chrome`, an experimental egui browser window around the `satellite` crate. Build it with `scripts/build.sh -p satellite-chrome` |
+| `chrome/` | `satellite-chrome`, an experimental egui browser window around the `satellite` crate. Build it with `scripts/build.sh -p satellite-chrome`. `--features dev-tools` builds the Developer Edition instead; keep developer tools behind that feature, and the differences between the editions in `chrome/edition.rs` |
 | `scripts/` | Build, lint, and test scripts. `lib/env.sh` holds the shared cargo setup |
 | `support/` | Platform packaging, `crown` (custom lint plugin), `git-hooks` (installs `.cargo-husky/hooks` with cargo-husky) |
 | `tests/wpt/` | Web Platform Tests: upstream `tests/`, expectations in `meta/`, Servo-specific tests in `mozilla/` |

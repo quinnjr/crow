@@ -24,6 +24,9 @@ use winit::event::WindowEvent;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::Window;
 
+#[cfg(feature = "dev-tools")]
+use crate::devtools::{self, DevTools};
+use crate::edition::Edition;
 use crate::tabs::{self, Placement, TabInfo};
 use crate::{PageState, report};
 
@@ -45,6 +48,8 @@ pub(crate) enum ChromeCommand {
     NewTab,
     CloseTab(usize),
     SelectTab(usize),
+    #[cfg(feature = "dev-tools")]
+    DevTools(devtools::Action),
 }
 
 pub(crate) struct Chrome {
@@ -56,8 +61,12 @@ pub(crate) struct Chrome {
     location_dirty: bool,
     /// Where the tabs sit.
     tab_placement: Placement,
-    /// The top-left corner of the webview in logical pixels, as of the last update.
-    content_origin: egui::Pos2,
+    /// Why the last address was refused, until it is dismissed or the user tries again.
+    refusal: Option<&'static str>,
+    /// The webview's place in the window in logical pixels, as of the last update.
+    content_rect: egui::Rect,
+    #[cfg(feature = "dev-tools")]
+    devtools: DevTools,
     /// When egui next asked to be redrawn, for animations and the text cursor blink.
     repaint_deadline: RepaintDeadline,
 }
@@ -68,6 +77,7 @@ impl Chrome {
         window: &Window,
         window_context: Rc<WindowRenderingContext>,
         initial_url: Url,
+        #[cfg(feature = "dev-tools")] devtools: DevTools,
     ) -> Self {
         if let Err(error) = window_context.make_current() {
             log::warn!("Could not make the window's GL context current: {error:?}");
@@ -100,7 +110,13 @@ impl Chrome {
             location: initial_url.to_string(),
             location_dirty: false,
             tab_placement: Placement::initial(),
-            content_origin: egui::Pos2::ZERO,
+            refusal: None,
+            content_rect: egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::Vec2::splat(f32::INFINITY),
+            ),
+            #[cfg(feature = "dev-tools")]
+            devtools,
             repaint_deadline,
         }
     }
@@ -113,11 +129,20 @@ impl Chrome {
         self.egui.on_window_event(window, event)
     }
 
-    /// Whether the location bar has keyboard focus. Keys go to the page otherwise.
-    pub(crate) fn location_has_focus(&self) -> bool {
-        self.egui
-            .egui_ctx
-            .memory(|memory| memory.has_focus(egui::Id::unique(LOCATION_ID)))
+    /// Whether a text field of the chrome has keyboard focus. Keys go to the page
+    /// otherwise.
+    pub(crate) fn has_keyboard_focus(&self) -> bool {
+        self.egui.egui_ctx.memory(|memory| {
+            let focused = memory.has_focus(egui::Id::unique(LOCATION_ID));
+            #[cfg(feature = "dev-tools")]
+            let focused = focused || memory.has_focus(devtools::input_id());
+            focused
+        })
+    }
+
+    #[cfg(feature = "dev-tools")]
+    pub(crate) fn toggle_console(&mut self) {
+        self.devtools.toggle_console(&self.egui.egui_ctx);
     }
 
     /// Move keyboard focus to the location bar and select its text.
@@ -151,10 +176,9 @@ impl Chrome {
         }
     }
 
-    /// Where the webview starts in the window, in device pixels.
-    pub(crate) fn content_origin_in_device_pixels(&self) -> (f32, f32) {
-        let scale = self.egui.egui_ctx.pixels_per_point();
-        (self.content_origin.x * scale, self.content_origin.y * scale)
+    /// The webview's place in the window, in device pixels.
+    pub(crate) fn content_rect_in_device_pixels(&self) -> egui::Rect {
+        self.content_rect * self.egui.egui_ctx.pixels_per_point()
     }
 
     /// Lay out the chrome, size and paint the active webview, and queue it to be
@@ -188,7 +212,10 @@ impl Chrome {
             location,
             location_dirty,
             tab_placement,
-            content_origin,
+            refusal,
+            content_rect,
+            #[cfg(feature = "dev-tools")]
+            devtools,
             ..
         } = self;
 
@@ -221,6 +248,7 @@ impl Chrome {
                 };
                 if changes_tab {
                     *location_dirty = false;
+                    *refusal = None;
                     location.clear();
                 }
                 match action {
@@ -285,6 +313,22 @@ impl Chrome {
                         commands.push(ChromeCommand::ReportPage(url.clone()));
                     }
 
+                    match page.url.as_ref().map(Url::scheme) {
+                        Some("http") => {
+                            ui.label("Not secure").on_hover_text(
+                                "Others on this network could read or change what you do on \
+                                 this page.",
+                            );
+                        },
+                        Some("file") => {
+                            ui.label("File, not a website").on_hover_text(
+                                "This page is a file on this computer. Don't type passwords \
+                                 into it: pages that arrive by email are often fake.",
+                            );
+                        },
+                        _ => {},
+                    }
+
                     let location_id = egui::Id::unique(LOCATION_ID);
                     let location_field = ui.add_sized(
                         ui.available_size(),
@@ -294,6 +338,7 @@ impl Chrome {
                     );
                     if location_field.changed() {
                         *location_dirty = true;
+                        *refusal = None;
                     }
                     if location_field.clicked() && location_field.gained_focus() {
                         select_all(ui.ctx(), location_id, location);
@@ -301,21 +346,38 @@ impl Chrome {
                     if location_field.lost_focus() &&
                         ui.input(|input| input.key_pressed(Key::Enter))
                     {
-                        match parse_location(location) {
-                            Some(url) => {
+                        match Edition::CURRENT.parse_location(location) {
+                            Ok(url) => {
                                 *location_dirty = false;
+                                *refusal = None;
                                 commands.push(ChromeCommand::Load(url));
                                 commands.push(ChromeCommand::FocusWebView);
                             },
-                            None => log::warn!("Not a URL: {location}"),
+                            Err(error) => *refusal = Some(error.message()),
                         }
                     }
                 });
             });
 
-            // Everything below the toolbar and beside the tabs is the webview.
+            if let Some(message) = *refusal {
+                Panel::top("refusal").frame(frame).show(ctx, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(message);
+                        if ui.button("OK").clicked() {
+                            *refusal = None;
+                        }
+                    });
+                });
+            }
+
+            #[cfg(feature = "dev-tools")]
+            if let Some(action) = devtools.show(ctx, frame, &page.console) {
+                commands.push(ChromeCommand::DevTools(action));
+            }
+
+            // Everything that is left is the webview.
             let webview_rect = ctx.available_rect_before_wrap();
-            *content_origin = webview_rect.min;
+            *content_rect = webview_rect;
             let pixels_per_point = ctx.pixels_per_point();
             let size = PhysicalSize::new(
                 (webview_rect.width() * pixels_per_point).round().max(1.0) as u32,
@@ -391,56 +453,4 @@ fn toolbar_button(text: &str) -> egui::Button<'_> {
     egui::Button::new(text)
         .frame(false)
         .min_size(egui::vec2(24.0, 24.0))
-}
-
-/// Turn what the user typed in the location bar into a URL. Text without a scheme
-/// that looks like a host gets `https://`.
-pub(crate) fn parse_location(input: &str) -> Option<Url> {
-    let input = input.trim();
-    if input.is_empty() {
-        return None;
-    }
-    if let Ok(url) = Url::parse(input) &&
-        (url.has_host() || matches!(url.scheme(), "about" | "data" | "file"))
-    {
-        return Some(url);
-    }
-    if input.contains(char::is_whitespace) {
-        return None;
-    }
-    Url::parse(&format!("https://{input}")).ok()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::parse_location;
-
-    #[test]
-    fn keeps_full_urls() {
-        let url = parse_location("http://example.com/a?b").unwrap();
-        assert_eq!(url.as_str(), "http://example.com/a?b");
-        assert_eq!(
-            parse_location("about:blank").unwrap().as_str(),
-            "about:blank"
-        );
-    }
-
-    #[test]
-    fn adds_https_to_bare_hosts() {
-        assert_eq!(
-            parse_location("  servo.org ").unwrap().as_str(),
-            "https://servo.org/"
-        );
-        // `localhost:8000` parses as a URL with the scheme `localhost`, which has no host.
-        assert_eq!(
-            parse_location("localhost:8000").unwrap().as_str(),
-            "https://localhost:8000/"
-        );
-    }
-
-    #[test]
-    fn rejects_text_that_is_not_a_url() {
-        assert!(parse_location("").is_none());
-        assert!(parse_location("hello world").is_none());
-    }
 }

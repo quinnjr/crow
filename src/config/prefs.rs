@@ -452,6 +452,16 @@ pub struct Preferences {
     pub media_glvideo_enabled: bool,
     /// Enable a non-standard event handler for verifying behavior of media elements during tests.
     pub media_testing_enabled: bool,
+    /// Whether the page shown for an invalid certificate lets the user accept the
+    /// certificate anyway. If this is false, there is no way past that page, unless
+    /// `network_certificate_error_override_local_enabled` provides one.
+    pub network_certificate_error_override_enabled: bool,
+    /// Whether certificates can be accepted anyway for loopback hosts and
+    /// [local network addresses and reserved names](crate::url::is_local_network_address_or_reserved_name)
+    /// (not names without a dot, such as `router`), even if
+    /// `network_certificate_error_override_enabled` is false. A certificate accepted
+    /// this way is still refused from any other host.
+    pub network_certificate_error_override_local_enabled: bool,
     /// The default timeout set for establishing a network connection in seconds. This amount
     /// if for the entire process of connecting to an address. For instance, if a particular host is
     /// associated with multiple IP addresses, this timeout will be divided equally among
@@ -464,9 +474,28 @@ pub struct Preferences {
     /// cookies only: the HTTP cache, `localStorage`, IndexedDB, HTTP authentication and
     /// service workers are not partitioned.
     pub network_cookies_block_third_party: bool,
+    /// Upgrade every `http:` and `ws:` request to `https:` and `wss:`, apart from the
+    /// hosts that the other `network_enforce_tls_*` preferences leave out.
     pub network_enforce_tls_enabled: bool,
+    /// Whether `network_enforce_tls_enabled` covers hosts on the local network, as
+    /// [`is_local_network_host`](crate::url::is_local_network_host) tells them. Few
+    /// routers and printers have a certificate that a browser accepts.
+    pub network_enforce_tls_local_network: bool,
+    /// Whether `network_enforce_tls_enabled` covers an address with a port other than 80,
+    /// such as `http://example.org:8080/`. Upgrading only the scheme asks for TLS on that
+    /// same port, which such servers rarely serve. A host on the HSTS list is upgraded on
+    /// any port either way.
+    pub network_enforce_tls_other_ports: bool,
     pub network_enforce_tls_localhost: bool,
     pub network_enforce_tls_onion: bool,
+    /// Whether web content can load `file:` URLs, such as an image in a page. If this is
+    /// false, only the embedder and `file:` pages can, and not from another computer, as in
+    /// `file://host/share`: Windows would send that computer the user's credentials.
+    ///
+    /// A navigation that script in a page with an opaque origin makes to replace that page
+    /// looks like one from the embedder. The embedder has to refuse it in
+    /// `WebViewDelegate::request_navigation`.
+    pub network_file_urls_from_web_enabled: bool,
     /// Whether or not the HTTP cache is enabled.
     pub network_http_cache_enabled: bool,
     /// Whether or not the HTTP disk cache is enabled.
@@ -757,11 +786,16 @@ impl Preferences {
             mathml_core_enabled: false,
             media_glvideo_enabled: false,
             media_testing_enabled: false,
+            network_certificate_error_override_enabled: true,
+            network_certificate_error_override_local_enabled: false,
             network_connection_timeout: 15,
             network_cookies_block_third_party: false,
             network_enforce_tls_enabled: false,
+            network_enforce_tls_local_network: true,
+            network_enforce_tls_other_ports: true,
             network_enforce_tls_localhost: false,
             network_enforce_tls_onion: false,
+            network_file_urls_from_web_enabled: true,
             network_http_cache_enabled: true,
             network_http_disk_cache_enabled: false,
             network_http_disk_cache_size: 1024 * 1024 * 100, // Roughly 100MB

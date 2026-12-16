@@ -52,3 +52,8 @@ jobs:
           lints: true
       - name: Lint
         run: scripts/lint.sh --locked --all-targets
+      # The everyday edition does not compile if it contains developer tools.
+      - name: Lint both editions of satellite-chrome
+        run: |
+          scripts/clippy.sh --locked -p satellite-chrome
+          scripts/clippy.sh --locked -p satellite-chrome --features dev-tools

@@ -61,7 +61,7 @@ use url::Url;
 use crate::{
     create_generic_embedder_proxy_and_receiver, fetch, fetch_with_context, make_body, make_server,
     make_ssl_server, mock_origin, new_fetch_context, receive_credential_prompt_msgs,
-    replace_host_table, spawn_blocking_task,
+    replace_host_table, set_preferences, spawn_blocking_task,
 };
 
 fn assert_cookie_for_domain(
@@ -2235,6 +2235,7 @@ fn request_with_client(
         upgrade_insecure_navigations_set: Default::default(),
         has_trustworthy_ancestor_origin: false,
         network_partition_key: top_level.map(|url| Site::from_origin(&url.origin())),
+        window_creation_url: None,
     };
     RequestBuilder::new(
         None,
@@ -2318,7 +2319,7 @@ fn test_third_party_cookie_request_for_navigations() {
 /// third-party cookie blocking on. Returns whether the request carried a `Cookie` header,
 /// and the cookies stored for `url` afterwards.
 fn fetch_with_third_party_cookies_blocked(top_level: &str) -> (bool, Option<String>) {
-    satellite::config::prefs::set(satellite::config::prefs::Preferences {
+    let _preferences = set_preferences(satellite::config::prefs::Preferences {
         network_cookies_block_third_party: true,
         ..Default::default()
     });
@@ -2398,6 +2399,273 @@ fn test_first_party_cookies_are_unaffected_by_third_party_blocking() {
     assert!(sent_cookie, "a first-party request must carry cookies");
     let cookies = cookies.unwrap();
     assert!(cookies.contains("mozillaIs=theBest") && cookies.contains("tracker=1"));
+}
+
+/// The token of the error for an invalid certificate, after fetching `url` with `mode` and
+/// `destination` from a client that is nested or not.
+fn certificate_error_token(
+    context: &mut methods::FetchContext,
+    url: &ServoUrl,
+    mode: RequestMode,
+    destination: Destination,
+    is_nested_browsing_context: bool,
+) -> Option<u128> {
+    let mut request = request_with_client(url, url, is_nested_browsing_context, None);
+    request.mode = mode;
+    request.destination = destination;
+    request.pipeline_id = Some(TEST_PIPELINE_ID);
+    let response = fetch_with_context(request, context);
+    match response.get_network_error() {
+        Some(NetworkError::SslValidation(_, certificate, _, token)) => {
+            assert!(!certificate.is_empty());
+            *token
+        },
+        other => panic!("expected a certificate error, got {other:?}"),
+    }
+}
+
+/// Only the error of a top-level navigation carries the token that accepts an invalid
+/// certificate, since the error goes to whoever made the request. A page's own requests,
+/// such as `fetch()` or an image, and a nested page's navigation get the error without one.
+#[test]
+fn test_only_a_top_level_navigation_gets_a_certificate_token() {
+    let handler =
+        move |_: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            *response.body_mut() = make_body(b"site".to_vec());
+        };
+    let (server, url) = make_ssl_server(handler);
+    let mut url = url.url();
+    url.as_mut_url().set_scheme("https").unwrap();
+    let mut context = new_fetch_context(None, None, None);
+
+    for (mode, destination, nested) in [
+        (RequestMode::CorsMode, Destination::None, false),
+        (RequestMode::NoCors, Destination::Image, false),
+        (RequestMode::SameOrigin, Destination::Document, false),
+        (RequestMode::Navigate, Destination::IFrame, true),
+        (RequestMode::Navigate, Destination::Document, true),
+    ] {
+        assert_eq!(
+            certificate_error_token(&mut context, &url, mode.clone(), destination, nested),
+            None,
+            "{mode:?} {destination:?} nested: {nested}"
+        );
+    }
+    assert!(
+        certificate_error_token(
+            &mut context,
+            &url,
+            RequestMode::Navigate,
+            Destination::Document,
+            false
+        )
+        .is_some()
+    );
+    server.close();
+}
+
+/// The certificate of a top-level navigation's error, with its token.
+fn navigation_certificate_error(
+    context: &mut methods::FetchContext,
+    url: &ServoUrl,
+) -> Result<(Vec<u8>, Option<u128>), String> {
+    let mut request = request_with_client(url, url, false, None);
+    request.mode = RequestMode::Navigate;
+    request.destination = Destination::Document;
+    request.pipeline_id = Some(TEST_PIPELINE_ID);
+    match fetch_with_context(request, context).get_network_error() {
+        Some(NetworkError::SslValidation(_, certificate, _, token)) => {
+            Ok((certificate.clone(), *token))
+        },
+        other => Err(format!("{other:?}")),
+    }
+}
+
+/// A page's own request that fails on the host's certificate doesn't take the certificate
+/// from a later navigation's error: each error carries the certificate of its connection.
+#[test]
+fn test_a_failed_fetch_leaves_a_navigation_its_certificate() {
+    let handler =
+        move |_: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            *response.body_mut() = make_body(b"site".to_vec());
+        };
+    let (server, url) = make_ssl_server(handler);
+    let mut url = url.url();
+    url.as_mut_url().set_scheme("https").unwrap();
+    let mut context = new_fetch_context(None, None, None);
+    let server_certificate = server.certificates.as_ref().unwrap()[0].to_vec();
+
+    assert_eq!(
+        certificate_error_token(
+            &mut context,
+            &url,
+            RequestMode::CorsMode,
+            Destination::None,
+            false
+        ),
+        None
+    );
+    let (certificate, token) = navigation_certificate_error(&mut context, &url).unwrap();
+    assert_eq!(certificate, server_certificate);
+    assert!(token.is_some());
+    server.close();
+}
+
+/// Requests that fail on the host's certificate while a top-level navigation to it is
+/// failing too, such as a page that keeps fetching from the host, don't take the
+/// navigation's certificate: the navigation always gets it with a token.
+#[test]
+fn test_concurrent_failing_requests_leave_a_navigation_its_certificate() {
+    let handler =
+        move |_: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            *response.body_mut() = make_body(b"site".to_vec());
+        };
+    let (server, url) = make_ssl_server(handler);
+    let mut url = url.url();
+    url.as_mut_url().set_scheme("https").unwrap();
+    let mut context = new_fetch_context(None, None, None);
+    let done = Arc::new(AtomicBool::new(false));
+
+    let fetches = {
+        let mut context = context.clone();
+        let url = url.clone();
+        let done = done.clone();
+        std::thread::spawn(move || {
+            while !done.load(Ordering::SeqCst) {
+                let mut request = request_with_client(&url, &url, false, None);
+                request.mode = RequestMode::CorsMode;
+                request.destination = Destination::None;
+                request.pipeline_id = Some(TEST_PIPELINE_ID);
+                let response = fetch_with_context(request, &mut context);
+                assert!(response.get_network_error().is_some());
+            }
+        })
+    };
+    let failures: Vec<String> = (0..100)
+        .filter_map(|_| match navigation_certificate_error(&mut context, &url) {
+            Ok((certificate, Some(_))) if !certificate.is_empty() => None,
+            Ok(_) => Some("no certificate or token".to_owned()),
+            Err(error) => Some(error),
+        })
+        .collect();
+    done.store(true, Ordering::SeqCst);
+    fetches.join().unwrap();
+    server.close();
+    assert!(failures.is_empty(), "navigations failed: {failures:?}");
+}
+
+/// A host on the HSTS list fails hard on a certificate error (RFC 6797, section 12.1): even
+/// a top-level navigation's error has no token to accept the certificate.
+#[test]
+fn test_a_host_on_the_hsts_list_gets_no_certificate_token() {
+    let handler =
+        move |_: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            *response.body_mut() = make_body(b"site".to_vec());
+        };
+    let (server, url) = make_ssl_server(handler);
+    let mut url = url.url();
+    url.as_mut_url().set_scheme("https").unwrap();
+    // The same host with a trailing dot, which names the same host.
+    let mut dotted = url.clone();
+    dotted.as_mut_url().set_host(Some("localhost.")).unwrap();
+    let navigation_token = |context: &mut methods::FetchContext, url: &ServoUrl| {
+        certificate_error_token(
+            context,
+            url,
+            RequestMode::Navigate,
+            Destination::Document,
+            false,
+        )
+    };
+
+    // Off the list, the host with the dot gets a token like any other.
+    let mut context = new_fetch_context(None, None, None);
+    assert!(navigation_token(&mut context, &dotted).is_some());
+
+    let mut context = new_fetch_context(None, None, None);
+    // As a `Strict-Transport-Security` header from the host would add it.
+    context.state.hsts_list.write().push(
+        satellite::net::hsts::HstsEntry::new(
+            url.host_str().unwrap().to_owned(),
+            satellite::net_traits::IncludeSubdomains::NotIncluded,
+            None,
+        )
+        .unwrap(),
+    );
+    assert_eq!(navigation_token(&mut context, &url), None);
+    // A trailing dot doesn't take the host off the list.
+    assert_eq!(navigation_token(&mut context, &dotted), None);
+    server.close();
+}
+
+/// A certificate that the user accepted for one host has an error only there. Another host
+/// that presents it without an error still teaches its `Strict-Transport-Security` header
+/// (RFC 6797, section 8.1 ignores the header only on a connection with an error).
+#[test]
+fn test_a_certificate_accepted_for_another_host_still_teaches_hsts() {
+    let handler =
+        move |_: HyperRequest<Incoming>,
+              response: &mut HyperResponse<BoxBody<Bytes, hyper::Error>>| {
+            response
+                .headers_mut()
+                .typed_insert(StrictTransportSecurity::excluding_subdomains(
+                    Duration::from_secs(31536000),
+                ));
+            *response.body_mut() = make_body(b"site".to_vec());
+        };
+    let (server, url) = make_ssl_server(handler);
+    let mut accepted = url.url();
+    accepted.as_mut_url().set_scheme("https").unwrap();
+    accepted.as_mut_url().set_host(Some("[::1]")).unwrap();
+    let mut other = url.url();
+    other.as_mut_url().set_scheme("https").unwrap();
+    let mut context = new_fetch_context(None, None, None);
+
+    // The user accepts the certificate for `[::1]`, from the page for its error.
+    let token = certificate_error_token(
+        &mut context,
+        &accepted,
+        RequestMode::Navigate,
+        Destination::Document,
+        false,
+    )
+    .expect("the error of a top-level navigation has a token");
+    let allowcert = ServoUrl::parse(&format!("chrome:allowcert?{token:032x}")).unwrap();
+    // The page for the error has an opaque origin, and the URL that its window was created
+    // from.
+    let mut request = request_with_client(&allowcert, &allowcert, false, None);
+    if let Some(client) = request.client.as_mut() {
+        client.window_creation_url = Some(accepted.clone());
+    }
+    let response = fetch_with_context(request, &mut context);
+    assert!(response.get_network_error().is_none(), "{response:?}");
+
+    // The embedder trusts the certificate for every host, so `localhost` presents it
+    // without an error. The certificates for testing have no names, so no host can
+    // verify them with a root.
+    for certificate in server.certificates.as_ref().unwrap().iter() {
+        context.state.override_manager.add_override(certificate);
+    }
+    let request = RequestBuilder::new(
+        Some(TEST_WEBVIEW_ID),
+        UrlWithBlobClaim::from_url_without_having_claimed_blob(other.clone()),
+        Referrer::NoReferrer,
+    )
+    .method(Method::GET)
+    .destination(Destination::Document)
+    .origin(other.clone().origin())
+    .pipeline_id(Some(TEST_PIPELINE_ID))
+    .policy_container(Default::default())
+    .build();
+    let response = fetch_with_context(request, &mut context);
+    server.close();
+
+    assert!(response.status.code().is_success(), "{response:?}");
+    assert!(context.state.hsts_list.read().is_host_secure("localhost"));
 }
 
 #[test]

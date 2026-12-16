@@ -21,6 +21,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod chrome;
+#[cfg(feature = "dev-tools")]
+mod devtools;
+mod edition;
 mod keyutils;
 mod report;
 mod tabs;
@@ -36,8 +39,8 @@ use log::warn;
 use satellite::{
     Cursor, DevicePoint, EventLoopWaker, InputEvent, KeyState, KeyboardEvent, LoadStatus,
     MouseButton, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent,
-    OffscreenRenderingContext, RenderingContext, Servo, ServoBuilder, WebView, WebViewBuilder,
-    WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
+    NavigationRequest, OffscreenRenderingContext, RenderingContext, Servo, ServoBuilder, WebView,
+    WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
 use url::Url;
 use winit::application::ApplicationHandler;
@@ -49,6 +52,7 @@ use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use winit::window::{CursorIcon, Window, WindowId};
 
 use crate::chrome::{Chrome, ChromeCommand};
+use crate::edition::Edition;
 use crate::keyutils::{keyboard_event_from_winit, keyboard_modifiers_from_winit_modifiers};
 
 const DEFAULT_URL: &str = "https://servo.org";
@@ -62,7 +66,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         .map_err(|_| "Failed to install the rustls crypto provider")?;
 
     let initial_url = match std::env::args().nth(1) {
-        Some(input) => chrome::parse_location(&input).ok_or("Could not parse the URL argument")?,
+        Some(input) => Edition::CURRENT
+            .parse_location(&input)
+            .map_err(|refusal| refusal.message())?,
         None => Url::parse(DEFAULT_URL)?,
     };
 
@@ -84,6 +90,8 @@ pub(crate) struct PageState {
     pub can_go_back: bool,
     pub can_go_forward: bool,
     pub status_text: Option<String>,
+    #[cfg(feature = "dev-tools")]
+    pub console: devtools::ConsoleLog,
 }
 
 struct Delegate {
@@ -127,6 +135,30 @@ impl WebViewDelegate for Delegate {
         page.can_go_back = current > 0;
         page.can_go_forward = current + 1 < entries.len();
         drop(page);
+        self.window.request_redraw();
+    }
+
+    fn request_navigation(&self, webview: WebView, request: NavigationRequest) {
+        let allowed = Edition::CURRENT.allows_page_to_navigate(
+            webview.url().as_ref(),
+            &request.url,
+            request.is_for_main_frame(),
+            request.is_from_file_page(),
+        );
+        if allowed {
+            request.allow();
+        } else {
+            warn!(
+                "Stopped a page from opening a {} address",
+                request.url.scheme()
+            );
+            request.deny();
+        }
+    }
+
+    #[cfg(feature = "dev-tools")]
+    fn show_console_message(&self, _: WebView, level: satellite::ConsoleLogLevel, message: String) {
+        self.page.borrow_mut().console.push_message(level, message);
         self.window.request_redraw();
     }
 
@@ -244,7 +276,7 @@ impl Running {
         let window = Rc::new(
             event_loop.create_window(
                 Window::default_attributes()
-                    .with_title("Satellite")
+                    .with_title(Edition::CURRENT.name())
                     .with_inner_size(LogicalSize::new(1024.0, 768.0)),
             )?,
         );
@@ -261,9 +293,12 @@ impl Running {
         })?;
 
         let servo = ServoBuilder::default()
+            .preferences(Edition::CURRENT.preferences())
             .event_loop_waker(Box::new(waker))
             .build();
         servo.setup_logging();
+        #[cfg(feature = "dev-tools")]
+        let devtools = devtools::DevTools::new(&servo, window.clone());
 
         // The webview starts the size of the whole window. The chrome shrinks it to the
         // area below the toolbar on its first frame.
@@ -278,7 +313,14 @@ impl Running {
         );
         activate(&tab);
 
-        let chrome = Chrome::new(event_loop, &window, window_context.clone(), initial_url);
+        let chrome = Chrome::new(
+            event_loop,
+            &window,
+            window_context.clone(),
+            initial_url,
+            #[cfg(feature = "dev-tools")]
+            devtools,
+        );
 
         Ok(Self {
             window,
@@ -458,7 +500,14 @@ impl Running {
             return;
         }
 
-        if self.chrome.location_has_focus() || !pressed {
+        #[cfg(feature = "dev-tools")]
+        if pressed && devtools::is_console_shortcut(event) {
+            self.chrome.toggle_console();
+            self.window.request_redraw();
+            return;
+        }
+
+        if self.chrome.has_keyboard_focus() || !pressed {
             let response = self.chrome.on_window_event(&self.window, window_event);
             if response.repaint {
                 self.window.request_redraw();
@@ -482,14 +531,15 @@ impl Running {
     /// cursor is over the chrome.
     fn relative_point(&self) -> DevicePoint {
         let cursor = self.cursor.get();
-        let (left, top) = self.chrome.content_origin_in_device_pixels();
-        DevicePoint::new(cursor.x as f32 - left, cursor.y as f32 - top)
+        let origin = self.chrome.content_rect_in_device_pixels().min;
+        DevicePoint::new(cursor.x as f32 - origin.x, cursor.y as f32 - origin.y)
     }
 
     /// The cursor position relative to the webview, or `None` if it is over the chrome.
     fn webview_point(&self) -> Option<DevicePoint> {
         let point = self.relative_point();
-        (point.x >= 0.0 && point.y >= 0.0).then_some(point)
+        let size = self.chrome.content_rect_in_device_pixels().size();
+        (point.x >= 0.0 && point.y >= 0.0 && point.x < size.x && point.y < size.y).then_some(point)
     }
 
     /// Whether the cursor is over the page: inside the window, and not over the chrome.
@@ -562,6 +612,11 @@ impl Running {
                 },
                 ChromeCommand::CloseTab(index) => self.close_tab(index),
                 ChromeCommand::SelectTab(index) => self.select_tab(index),
+                #[cfg(feature = "dev-tools")]
+                ChromeCommand::DevTools(action) => {
+                    let tab = &self.tabs[self.active];
+                    devtools::perform(action, &tab.webview, &tab.page, &self.window);
+                },
             }
         }
         self.sync_window_title();
@@ -570,8 +625,8 @@ impl Running {
     fn sync_window_title(&self) {
         let page = self.tabs[self.active].page.borrow();
         let title = match page.title.as_deref() {
-            Some(title) => format!("{title} - Satellite"),
-            None => "Satellite".to_owned(),
+            Some(title) => format!("{title} - {}", Edition::CURRENT.name()),
+            None => Edition::CURRENT.name().to_owned(),
         };
         drop(page);
         self.window.set_title(&title);
