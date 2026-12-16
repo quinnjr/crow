@@ -141,6 +141,7 @@ jobs:
         run: |
           scripts/test-unit.sh --profile ${{ inputs.profile }} --nextest-profile ci
           scripts/test-unit.sh --profile ${{ inputs.profile }} --doc
+          scripts/test-unit.sh --profile ${{ inputs.profile }} --nextest-profile ci -p satellite-chrome --features dev-tools
       # We upload the test-results to Codecov to help us identify flaky unit-tests.
       - name: Upload test results to Codecov
         # Upload test results to Codecov, also for failed unit-tests, but only

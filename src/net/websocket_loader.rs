@@ -15,6 +15,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_tungstenite::WebSocketStream;
+use async_tungstenite::stream::Stream as StreamSwitcher;
 use async_tungstenite::tokio::{ConnectStream, client_async_tls_with_connector_and_config};
 use futures::stream::StreamExt;
 use headers::{
@@ -130,6 +131,7 @@ fn process_ws_response(
     resource_url: &ServoUrl,
     protocols: &[String],
     block_cookies: bool,
+    certificate_was_accepted_despite_errors: bool,
 ) -> Result<Option<String>, Error> {
     trace!("processing websocket http response for {}", resource_url);
     let mut protocol_in_use = None;
@@ -161,10 +163,12 @@ fn process_ws_response(
         }
     }
 
-    http_state
-        .hsts_list
-        .write()
-        .update_hsts_list_from_response(resource_url, response.headers());
+    if !certificate_was_accepted_despite_errors {
+        http_state
+            .hsts_list
+            .write()
+            .update_hsts_list_from_response(resource_url, response.headers());
+    }
 
     Ok(protocol_in_use)
 }
@@ -376,9 +380,32 @@ pub(crate) async fn start_websocket(
         result = connection => result?,
     };
 
+    // A connection whose certificate the user accepted has an error, so its
+    // `Strict-Transport-Security` header is ignored (RFC 6797, section 8.1).
+    let certificate_was_accepted_despite_errors = match stream.get_ref() {
+        StreamSwitcher::Tls(tls) => tls
+            .get_ref()
+            .get_ref()
+            .1
+            .peer_certificates()
+            .and_then(|certificates| certificates.first())
+            .zip(url.host())
+            .is_some_and(|(certificate, host)| {
+                http_state
+                    .override_manager
+                    .is_accepted_despite_errors(&host.to_owned(), certificate)
+            }),
+        StreamSwitcher::Plain(_) => false,
+    };
     let block_cookies = should_block_third_party_cookies(client.client.as_ref(), &url);
-    let protocol_in_use =
-        process_ws_response(&http_state, &response, &url, protocols, block_cookies)?;
+    let protocol_in_use = process_ws_response(
+        &http_state,
+        &response,
+        &url,
+        protocols,
+        block_cookies,
+        certificate_was_accepted_despite_errors,
+    )?;
 
     if !initiated_close.load(Ordering::SeqCst) {
         if resource_event_sender

@@ -153,6 +153,14 @@ pub fn is_pub_domain(domain: &str) -> bool {
     PUB_DOMAINS.is_public_suffix(domain)
 }
 
+/// Whether the list names `domain` as a public suffix, or as the parent of public suffixes
+/// (`*.ck`). Unlike [`is_pub_domain`], this doesn't count every name without a dot, which
+/// the list's implicit `*` rule makes public.
+pub fn is_listed_pub_domain(domain: &str) -> bool {
+    let domain = domain.strip_suffix('.').unwrap_or(domain);
+    PUB_DOMAINS.rules.contains(domain) || PUB_DOMAINS.wildcards.contains(domain)
+}
+
 pub fn is_reg_domain(domain: &str) -> bool {
     PUB_DOMAINS.is_registrable_suffix(domain)
 }

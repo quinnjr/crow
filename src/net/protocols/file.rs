@@ -11,15 +11,31 @@ use headers::{ContentLength, ContentRange, ContentType, HeaderMapExt, Range};
 use http::Method;
 use tokio::sync::mpsc::unbounded_channel;
 
+use crate::config::pref;
 use crate::net::fetch::methods::{DoneChannel, FetchContext};
 use crate::net::filemanager_thread::FILE_CHUNK_SIZE;
 use crate::net::local_directory_listing;
 use crate::net::protocols::{
     ProtocolHandler, get_range_request_bounds, partial_content, range_not_satisfiable_error,
 };
-use crate::net_traits::request::Request;
+use crate::net_traits::request::{Origin, Request};
 use crate::net_traits::response::{Response, ResponseBody};
 use crate::net_traits::{NetworkError, ResourceFetchTiming};
+
+/// Whether `request` was made by a `file:` page, or is for a page that the embedder opened.
+///
+/// Both come from the content process that made the request, which the network side trusts
+/// for them, as it trusts `request.origin` throughout the engine. The decision that matters
+/// is the constellation's: it tells the embedder whether a navigation came from a `file:`
+/// page or the user, from what it knows itself, and only a navigation that it found to be
+/// one gets `embedder_navigation`. This check is a second layer behind it, for content
+/// processes that are not compromised.
+fn is_from_file_or_embedder(request: &Request) -> bool {
+    // A page can make its own origin opaque, with a sandbox, so only the flag tells the
+    // embedder's loads apart.
+    request.embedder_navigation ||
+        matches!(&request.origin, Origin::Origin(origin) if origin.is_file_origin())
+}
 
 #[derive(Default)]
 pub struct FileProtocolHander {}
@@ -33,6 +49,13 @@ impl ProtocolHandler for FileProtocolHander {
     ) -> Pin<Box<dyn Future<Output = Response> + Send + 'a>> {
         let url = request.current_url();
 
+        if !pref!(network_file_urls_from_web_enabled) &&
+            (url.host().is_some() || !is_from_file_or_embedder(request))
+        {
+            return Box::pin(ready(Response::network_error(
+                NetworkError::UnsupportedScheme,
+            )));
+        }
         if request.method != Method::GET {
             return Box::pin(ready(Response::network_error(NetworkError::InvalidMethod)));
         }

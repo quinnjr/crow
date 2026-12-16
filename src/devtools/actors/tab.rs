@@ -16,6 +16,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::base::generic_channel;
+use crate::constellation_traits::EmbedderToConstellationMessage;
 use crate::devtools::actor::{
     Actor, ActorEncode, ActorError, ActorRegistry, ActorScope, MemoryCategory, new_actor_name,
 };
@@ -156,9 +157,14 @@ impl Actor for TabDescriptorActor {
                     .ok_or(ActorError::Internal)?
                     .map_err(|_| ActorError::Internal)?;
 
-                browsing_context_actor
-                    .script_chan()
-                    .send(DevtoolScriptControlMsg::NavigateTo(pipeline, url))
+                // Satellite: through the constellation, so that it knows the user asked.
+                registry
+                    .find::<RootActor>("root")
+                    .constellation
+                    .send(EmbedderToConstellationMessage::NavigateFromDevtools(
+                        pipeline,
+                        Some(url),
+                    ))
                     .map_err(|_| ActorError::Internal)?;
 
                 request.reply_final(&EmptyReplyMsg {
@@ -167,9 +173,13 @@ impl Actor for TabDescriptorActor {
             },
             "reloadDescriptor" => {
                 // There is an extra bypassCache parameter that we don't currently use.
-                browsing_context_actor
-                    .script_chan()
-                    .send(DevtoolScriptControlMsg::Reload(pipeline))
+                // Satellite: through the constellation, so that it knows the user asked.
+                registry
+                    .find::<RootActor>("root")
+                    .constellation
+                    .send(EmbedderToConstellationMessage::NavigateFromDevtools(
+                        pipeline, None,
+                    ))
                     .map_err(|_| ActorError::Internal)?;
 
                 request.reply_final(&EmptyReplyMsg {

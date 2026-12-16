@@ -239,9 +239,10 @@ fn create_http_states(
         .flatten()
         .unwrap_or_else(|| CookieStorage::new(150));
 
-    let override_manager = CertificateErrorOverrideManager::new();
+    let hsts_list = Arc::new(RwLock::new(hsts_list));
+    let override_manager = CertificateErrorOverrideManager::with_hsts_list(hsts_list.clone());
     let http_state = HttpState {
-        hsts_list: RwLock::new(hsts_list),
+        hsts_list,
         cookie_jar: RwLock::new(cookie_jar),
         auth_cache: RwLock::new(auth_cache),
         cors_cache: RwLock::new(CorsCache::default()),
@@ -256,9 +257,11 @@ fn create_http_states(
         embedder_proxy: embedder_proxy.clone(),
     };
 
-    let override_manager = CertificateErrorOverrideManager::new();
+    let private_hsts_list = Arc::new(RwLock::new(HstsList::default()));
+    let override_manager =
+        CertificateErrorOverrideManager::with_hsts_list(private_hsts_list.clone());
     let private_http_state = HttpState {
-        hsts_list: RwLock::new(HstsList::default()),
+        hsts_list: private_hsts_list,
         cookie_jar: RwLock::new(CookieStorage::new(150)),
         auth_cache: RwLock::new(AuthCache::default()),
         cors_cache: RwLock::new(CorsCache::default()),

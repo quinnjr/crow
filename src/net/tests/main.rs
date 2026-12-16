@@ -74,6 +74,36 @@ use tokio::sync::Mutex as TokioMutex;
 
 const DEFAULT_USER_AGENT: &str = "Such Browser. Very Layout. Wow.";
 
+/// Preferences that a test set, restored when this is dropped. The preferences are global,
+/// and `cargo test` runs the tests on threads of one process, so the tests that change
+/// them take turns through one lock, held until the preferences are restored. (nextest
+/// runs each test in a process of its own.) Tests that only read the preferences don't take
+/// the lock, so they can still see another test's preferences while it runs.
+struct PreferencesGuard {
+    previous: satellite::config::prefs::Preferences,
+    _lock: std::sync::MutexGuard<'static, ()>,
+}
+
+impl Drop for PreferencesGuard {
+    fn drop(&mut self) {
+        satellite::config::prefs::set(self.previous.clone());
+    }
+}
+
+/// Set the global preferences until the returned guard is dropped. Every test that changes
+/// preferences must go through this.
+fn set_preferences(preferences: satellite::config::prefs::Preferences) -> PreferencesGuard {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    // A test that panicked while holding the lock has still restored the preferences.
+    let lock = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+    let previous = satellite::config::prefs::get().clone();
+    satellite::config::prefs::set(preferences);
+    PreferencesGuard {
+        previous,
+        _lock: lock,
+    }
+}
+
 struct FetchResponseCollector {
     sender: Option<tokio::sync::oneshot::Sender<Response>>,
 }
@@ -134,14 +164,18 @@ fn create_http_state(
 ) -> HttpState {
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
-    let override_manager = satellite::net::connector::CertificateErrorOverrideManager::new();
+    let hsts_list = Arc::new(RwLock::new(satellite::net::hsts::HstsList::default()));
+    let override_manager =
+        satellite::net::connector::CertificateErrorOverrideManager::with_hsts_list(
+            hsts_list.clone(),
+        );
     let assignment = if let Some(disk_cache_path) = disk_cache_path {
         satellite::net::http_cache::HttpCacheAssignment::Public(disk_cache_path)
     } else {
         satellite::net::http_cache::HttpCacheAssignment::Private
     };
     HttpState {
-        hsts_list: RwLock::new(satellite::net::hsts::HstsList::default()),
+        hsts_list,
         cookie_jar: RwLock::new(satellite::net::cookie_storage::CookieStorage::new(150)),
         auth_cache: RwLock::new(satellite::net::resource_thread::AuthCache::default()),
         cors_cache: RwLock::new(satellite::net::fetch::cors_cache::CorsCache::default()),

@@ -10,7 +10,7 @@ pub mod origin;
 use std::collections::hash_map::DefaultHasher;
 use std::fmt;
 use std::hash::Hasher;
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr};
 use std::ops::{Index, Range, RangeFrom, RangeFull, RangeTo};
 use std::path::Path;
 use std::str::FromStr;
@@ -24,6 +24,74 @@ use url::{Position, Url};
 pub use crate::url::origin::{ImmutableOrigin, MutableOrigin, OpaqueOrigin, OriginSnapshot};
 
 const DATA_URL_DISPLAY_LENGTH: usize = 40;
+
+/// Whether `host` is this computer. That includes the unspecified addresses, `0.0.0.0`
+/// and `::`, which development servers print and connections to which reach this computer.
+pub fn is_loopback_host<S: AsRef<str>>(host: &Host<S>) -> bool {
+    match host {
+        Host::Domain(domain) => {
+            let domain = domain.as_ref();
+            let domain = domain.strip_suffix('.').unwrap_or(domain);
+            domain.ends_with(".localhost") || domain == "localhost"
+        },
+        Host::Ipv4(ip) => ip.is_loopback() || ip.is_unspecified(),
+        Host::Ipv6(ip) => match ip.to_ipv4_mapped() {
+            Some(ip) => ip.is_loopback() || ip.is_unspecified(),
+            None => ip.is_loopback() || ip.is_unspecified(),
+        },
+    }
+}
+
+/// Whether `host` can only be on the local network: a private or link-local IP address, or
+/// a name that is reserved for local networks (`.local`, `.home.arpa`, `.internal`).
+/// Loopback is not the network, so it doesn't count. Unlike [`is_local_network_host`],
+/// this leaves out names without a dot: the resolver may add the network's search domain
+/// to one, and so reach a public host.
+///
+/// This goes by the host as written, not by the address it resolves to, so a public site
+/// can't pass for a local one by pointing its name at a private address.
+pub fn is_local_network_address_or_reserved_name<S: AsRef<str>>(host: &Host<S>) -> bool {
+    let is_local_ipv4 = |ip: &Ipv4Addr| ip.is_private() || ip.is_link_local();
+    match host {
+        Host::Ipv4(ip) => is_local_ipv4(ip),
+        Host::Ipv6(ip) => match ip.to_ipv4_mapped() {
+            Some(ip) => is_local_ipv4(&ip),
+            None => ip.is_unique_local() || ip.is_unicast_link_local(),
+        },
+        Host::Domain(domain) => {
+            let domain = domain.as_ref();
+            let domain = domain.strip_suffix('.').unwrap_or(domain);
+            // Multicast DNS, home networks (RFC 8375), and ICANN's private-use domain.
+            [".local", ".home.arpa", ".internal"]
+                .iter()
+                .any(|suffix| domain.ends_with(suffix))
+        },
+    }
+}
+
+/// Whether `host` is probably on the local network: what
+/// [`is_local_network_address_or_reserved_name`] counts, and also a name without a dot,
+/// such as `router`, that is not a top-level domain. Such a name usually is a device on
+/// the network, but the resolver may add the network's search domain to it and reach a
+/// public host, so this is only for conveniences, such as not upgrading it to `https:`,
+/// never for trusting it.
+pub fn is_local_network_host<S: AsRef<str>>(host: &Host<S>) -> bool {
+    if is_local_network_address_or_reserved_name(host) {
+        return true;
+    }
+    match host {
+        Host::Domain(domain) => {
+            let domain = domain.as_ref();
+            let domain = domain.strip_suffix('.').unwrap_or(domain);
+            // A name that is a top-level domain may be a website: a few have one.
+            !domain.is_empty() &&
+                !domain.contains('.') &&
+                domain != "localhost" &&
+                !crate::net_traits::pub_domains::is_listed_pub_domain(domain)
+        },
+        Host::Ipv4(_) | Host::Ipv6(_) => false,
+    }
+}
 
 #[derive(Debug)]
 pub enum UrlError {

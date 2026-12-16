@@ -134,7 +134,7 @@ pub enum HttpCacheEntryState {
 }
 
 pub struct HttpState {
-    pub hsts_list: RwLock<HstsList>,
+    pub hsts_list: StdArc<RwLock<HstsList>>,
     pub cookie_jar: RwLock<CookieStorage>,
     pub http_cache: HttpCache,
     pub auth_cache: RwLock<AuthCache>,
@@ -564,6 +564,20 @@ fn log_fetch_terminated_send_failure(terminated_with_error: bool, context: &str)
 
 const FRAGMENT: &AsciiSet = &CONTROLS.add(b'|').add(b'{').add(b'}');
 
+/// Whether `request` navigates a top-level page: the only request whose error may offer an
+/// invalid certificate for the user to accept, on the page for that error. A nested
+/// browsing context's navigation has the destination `iframe` or `frame`, and a page's own
+/// requests can't have the mode `navigate`. The content process fills in these fields, so
+/// a compromised one can still claim one, as it can claim any request's origin.
+fn is_top_level_navigation(request: &Request) -> bool {
+    request.mode == RequestMode::Navigate &&
+        request.destination == Destination::Document &&
+        request
+            .client
+            .as_ref()
+            .is_some_and(|client| !client.is_nested_browsing_context)
+}
+
 #[satellite_macros::instrument(skip_all, fields(url=url.as_str()))]
 /// This sets up the callback infrastructure to send body frames to `body_sender` and fires the client request.
 async fn obtain_response(
@@ -592,6 +606,7 @@ async fn obtain_response(
         .body
         .as_ref()
         .is_some_and(|body| body.source_is_null());
+    let offers_certificate = is_top_level_navigation(&fetch_params.request);
     let headers = &mut fetch_params.request.headers;
 
     #[cfg(feature = "devtools")]
@@ -693,7 +708,8 @@ async fn obtain_response(
         .timing_info
         .set_attribute(ResourceAttribute::ConnectEnd(connect_end));
 
-    let host = request.uri().host().unwrap_or("").to_owned();
+    // The request's URL with its fragment, for the page about an invalid certificate.
+    let error_url = url.as_str().to_owned();
     let override_manager = context.state.override_manager.clone();
     #[cfg(feature = "devtools")]
     let (request_id, pipeline_id, closure_url, method, send_start, headers) = (
@@ -768,9 +784,14 @@ async fn obtain_response(
         })
         .map_err(move |error| {
             warn!("network error: {error:?}");
+            // The error carries the certificate that failed on this request's connection.
+            // Only a top-level navigation's error offers it with a token, since the error
+            // goes to whoever made the request, and a page's own requests, such as
+            // `fetch()`, must not get it.
             NetworkError::from_hyper_error(
                 &error,
-                override_manager.remove_certificate_failing_verification(host.as_str()),
+                override_manager.certificate_failing_verification(&error, offers_certificate),
+                &error_url,
             )
         });
 
@@ -2359,12 +2380,28 @@ async fn http_network_fetch(
     let timing = fetch_params.timing_info.inner().clone();
     let mut response = Response::new(url.clone(), timing);
 
+    // A connection whose certificate the user accepted has an error, so its
+    // `Strict-Transport-Security` header is ignored (RFC 6797, section 8.1). Otherwise the
+    // host would join the HSTS list, and the certificate would stop working.
+    let certificate_was_accepted_despite_errors = response_stream
+        .extensions()
+        .get::<TlsHandshakeInfo>()
+        .and_then(|handshake_info| handshake_info.certificate_chain_der.first())
+        .zip(url.host())
+        .is_some_and(|(certificate, host)| {
+            context
+                .state
+                .override_manager
+                .is_accepted_despite_errors(&host.to_owned(), certificate)
+        });
+
     if let Some(handshake_info) = response_stream.extensions().get::<TlsHandshakeInfo>() {
         let mut hsts_enabled = url
             .host_str()
             .is_some_and(|host| context.state.hsts_list.read().is_host_secure(host));
 
         if url.scheme() == "https" &&
+            !certificate_was_accepted_despite_errors &&
             let Some(strict_transport_security) = response_stream
                 .headers()
                 .typed_get::<StrictTransportSecurity>()
@@ -2506,11 +2543,13 @@ async fn http_network_fetch(
     if credentials_flag && !block_third_party_cookies {
         set_cookies_from_headers(&url, &response.headers, &context.state.cookie_jar);
     }
-    context
-        .state
-        .hsts_list
-        .write()
-        .update_hsts_list_from_response(&url, &response.headers);
+    if !certificate_was_accepted_despite_errors {
+        context
+            .state
+            .hsts_list
+            .write()
+            .update_hsts_list_from_response(&url, &response.headers);
+    }
 
     // TODO these steps
     // Step 16

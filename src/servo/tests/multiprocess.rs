@@ -18,7 +18,9 @@ mod common;
 use std::rc::Rc;
 
 use common::{ServoTest, WebViewDelegateImpl, evaluate_javascript};
+use http::HeaderValue;
 use satellite::config::{opts, prefs};
+use satellite::net::test_util::{make_body, make_ssl_server};
 use satellite::{JSValue, WebViewBuilder, run_content_process};
 
 fn test_multiprocess_preference_observer() {
@@ -48,6 +50,42 @@ fn test_multiprocess_preference_observer() {
 
     let result = evaluate_javascript(&servo_test, webview.clone(), "window.ServoTestUtils");
     assert!(matches!(result, Ok(JSValue::Object(..))));
+}
+
+/// The page for an invalid certificate runs in a content process, and the network in the
+/// main one. Its button still accepts the certificate.
+fn test_multiprocess_certificate_can_be_accepted() {
+    let servo_test = ServoTest::new_with_builder(|builder| {
+        let opts = opts::Opts {
+            multiprocess: true,
+            ..opts::Opts::default()
+        };
+        builder.opts(opts)
+    });
+    let (server, url) = make_ssl_server(|_, response| {
+        response
+            .headers_mut()
+            .insert("Content-Type", HeaderValue::from_static("text/html"));
+        *response.body_mut() = make_body(b"<title>site</title>".to_vec());
+    });
+    let mut url = url.as_url().clone();
+    url.set_scheme("https").unwrap();
+    url.set_host(Some("localhost")).unwrap();
+
+    let delegate = Rc::new(WebViewDelegateImpl::default());
+    let webview = WebViewBuilder::new(servo_test.servo(), servo_test.rendering_context.clone())
+        .delegate(delegate.clone())
+        .url(url)
+        .build();
+    let waiting = webview.clone();
+    servo_test.spin(move || waiting.page_title().as_deref() != Some("Certificate error"));
+
+    let click = "document.getElementById('allow').click(); 0";
+    let result = evaluate_javascript(&servo_test, webview.clone(), click);
+    assert_eq!(result, Ok(JSValue::Number(0.0)));
+    let waiting = webview.clone();
+    servo_test.spin(move || waiting.page_title().as_deref() != Some("site"));
+    server.close();
 }
 
 fn main() {
@@ -82,10 +120,37 @@ fn main() {
     // my-test-1: test
     // my-test-2: test
     // ```
+    let tests: [(&str, fn()); 2] = [
+        (
+            "test_multiprocess_preference_observer",
+            test_multiprocess_preference_observer,
+        ),
+        (
+            "test_multiprocess_certificate_can_be_accepted",
+            test_multiprocess_certificate_can_be_accepted,
+        ),
+    ];
     if args.contains(&String::from("--list")) {
-        println!("test_multiprocess_preference_observer: test");
+        for (name, _) in tests {
+            println!("{name}: test");
+        }
         return;
     }
 
-    test_multiprocess_preference_observer();
+    // Servo starts only once per process, so nextest runs each test in a process of its
+    // own, and names it. Without a name, run each one in a process of its own.
+    if let Some((_, test)) = tests
+        .iter()
+        .find(|(name, _)| args.iter().skip(1).any(|arg| arg == name))
+    {
+        return test();
+    }
+    let program = std::env::current_exe().expect("no path to the test program");
+    for (name, _) in tests {
+        let status = std::process::Command::new(&program)
+            .arg(name)
+            .status()
+            .expect("could not run a test");
+        assert!(status.success(), "{name} failed");
+    }
 }
