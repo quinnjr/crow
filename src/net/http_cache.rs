@@ -39,6 +39,10 @@ use crate::net_traits::response::{Response, ResponseBody};
 use crate::net_traits::{CacheEntryDescriptor, Metadata, ResourceFetchTiming};
 use crate::url::ServoUrl;
 
+/// How long storing the memory cache to disk may wait for the disk cache to be opened:
+/// the embedder waits for it meanwhile.
+const DRAIN_WAIT: Duration = Duration::from_secs(2);
+
 /// A duration in seconds.
 ///
 /// This is the same as std::time::Duration except that we do not care about nanosecond precision.
@@ -368,13 +372,20 @@ impl HttpCache {
     }
 
     /// Saves removes all elements from the memory cache and stores them in the disk cache.
+    /// If the disk cache can't be opened soon, they stay in the memory cache.
     pub async fn drain_to_disk(&self) {
         if let Some(disk_cache) = &self.disk_cache {
+            if !disk_cache.open_within(DRAIN_WAIT).await {
+                log::warn!(
+                    "Not storing the http cache to disk, because the disk cache is not open"
+                );
+                return;
+            }
             log::info!("Storing http cache to disk");
             let generation = disk_cache.generation();
             let entries: Vec<_> = self.entries.drain().collect();
             for (key, entry) in entries {
-                disk_cache.store(key, entry, generation).await;
+                disk_cache.store_if_open(key, entry, generation).await;
             }
             // Whoever asked for this may end the process next.
             disk_cache.sync().await;

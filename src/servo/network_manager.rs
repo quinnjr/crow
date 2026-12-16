@@ -94,7 +94,9 @@ impl NetworkManager {
             ));
     }
 
-    /// Stores the http cache to disk.
+    /// Stores the http cache to disk, and waits until it is stored. If the disk cache can't
+    /// be opened within two seconds, as when the credential store is waiting for the user,
+    /// nothing is stored.
     pub fn store_http_cache_to_disk(&self) {
         let (sender, receiver) = generic_channel::channel().unwrap();
         self.constellation_proxy

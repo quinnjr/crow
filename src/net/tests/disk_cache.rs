@@ -21,7 +21,7 @@ use satellite::net::test_util::{make_body, make_server};
 use satellite::net_traits::request::{CacheMode, Referrer, RequestBuilder};
 use satellite::net_traits::response::ResponseBody;
 
-use crate::{fetch_with_context, new_fetch_context_with_cache};
+use crate::{fetch_with_context, new_fetch_context_with_cache, set_preferences};
 
 #[test]
 fn simple_disk_restore() {
@@ -29,7 +29,7 @@ fn simple_disk_restore() {
     let disk_cache_folder = tempfile::tempdir().unwrap();
     let disk_cache_path = disk_cache_folder.path().to_owned();
 
-    satellite::config::prefs::set(Preferences {
+    let _preferences = set_preferences(Preferences {
         network_http_cache_size: 1,
         network_http_disk_cache_enabled: true,
         ..Default::default()

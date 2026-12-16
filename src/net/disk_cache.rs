@@ -23,13 +23,16 @@ use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::Duration;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 use keyring_core::CredentialStore;
-use log::{error, warn};
+use log::{debug, error, warn};
 use satellite_macros::MallocSizeOf;
-use tokio::sync::{Mutex as TokioMutex, RwLock as TokioRwLock};
+use tokio::sync::{
+    Mutex as TokioMutex, MutexGuard as TokioMutexGuard, Notify, RwLock as TokioRwLock, Semaphore,
+};
+use tokio::time::timeout;
 
 use self::key::DataKey;
 use self::store::CacheStore;
@@ -46,9 +49,14 @@ const LOCK_FILE: &str = "lock";
 /// disk flush for every response.
 const SYNC_INTERVAL: Duration = Duration::from_secs(10);
 
-/// How long a fetch may wait for the cache to be opened. That takes longer only
-/// when the credential store is waiting for the user, or is slow to answer.
-const OPEN_WAIT: Duration = Duration::from_millis(250);
+/// How long a fetch may wait for the disk cache before it goes on without it. It
+/// has to wait that long only when the credential store is waiting for the user,
+/// or when something is slow to answer.
+const FETCH_WAIT: Duration = Duration::from_millis(250);
+
+/// How many bytes of evicted responses may wait to be stored. Without a limit, they
+/// would pile up in memory for as long as the credential store waits for the user.
+const MAX_WAITING: u32 = 16 * 1024 * 1024;
 
 /// Opens the credential store, if there is one.
 type OpenKeyring = Box<dyn Fn() -> Option<Arc<CredentialStore>> + Send + Sync>;
@@ -64,9 +72,9 @@ enum KeySource {
 enum Status {
     /// Not open. It is opened when it is next used.
     Closed,
-    /// Being opened, which may be waiting for the user to unlock the credential
-    /// store. The file is not open yet.
-    Opening,
+    /// A blocking task, the opener, is loading the data key, which may be waiting for
+    /// the user to unlock the credential store. The file is not open yet.
+    Opening { since: Instant },
     /// Boxed, because the store is large and the other states are small.
     Open(Box<CacheStore>),
     /// It could not be opened, or the engine is shutting down. It stays closed for
@@ -74,20 +82,28 @@ enum Status {
     Unavailable,
 }
 
+/// The state of the cache, behind a mutex, which is what keeps these true:
+///
+/// - The mutex is held for everything that uses the file, such as opening, changing,
+///   syncing or removing it, so it may be held for as long as the disk takes. It is
+///   never held while waiting for the credential store, so clearing and closing the
+///   cache don't wait for the user. A fetch waits for the mutex, as for the cache to
+///   be opened, no longer than [`FETCH_WAIT`].
+/// - `Closed` becomes `Opening`, and only the opener ends that, with `Open` or
+///   `Unavailable`, unless the cache is closed meanwhile. The opener checks for that
+///   whenever it takes the mutex. `Open` becomes `Closed` when the store fails.
+///   Nothing leaves `Unavailable`.
+/// - Whoever ends `Opening` then wakes those who wait on `status_changed`.
+/// - `lock` is the opener's, from when it first needs the directory until it is done,
+///   even if the cache is closed meanwhile, and then belongs to `Open`. Without it,
+///   the directory may be another process's, and nothing in it may be changed.
 struct State {
     status: Status,
-    /// Held while the cache is open or being opened. It must be released after the
-    /// store is closed, so it comes after `status`, which is dropped first.
+    /// It must be released after the store is closed, so it comes after `status`,
+    /// which is dropped first.
     lock: Option<File>,
     /// Whether a task is waiting to sync the store.
     sync_scheduled: bool,
-}
-
-impl State {
-    /// Whether the cache has yet to be opened, or is being opened.
-    fn is_closed(&self) -> bool {
-        matches!(self.status, Status::Closed | Status::Opening)
-    }
 }
 
 /// The disk cache. There is none for private browsing, which writes nothing to
@@ -100,20 +116,19 @@ pub struct DiskCache {
     key: KeySource,
     #[ignore_malloc_size_of = "Holds an index of hashes, and redb's own cache"]
     state: TokioMutex<State>,
-    /// Held by whoever is opening the cache, so that others wait for it. `state`
-    /// is not held meanwhile, so that clearing and closing the cache don't wait
-    /// for the credential store.
+    /// Notified when the cache is no longer being opened.
     #[ignore_malloc_size_of = "Holds nothing"]
-    opening: Arc<TokioMutex<()>>,
-    /// Whether a fetch gave up waiting for the cache to be opened, so that others
-    /// don't wait for it at all.
+    status_changed: Arc<Notify>,
+    /// How many more bytes may wait to be stored. See [`MAX_WAITING`].
     #[ignore_malloc_size_of = "Holds nothing"]
-    slow_to_open: AtomicBool,
+    waiting: Semaphore,
     /// How many times the cache was cleared. See [`DiskCache::generation`].
     #[ignore_malloc_size_of = "Holds nothing"]
     generation: AtomicU64,
     #[ignore_malloc_size_of = "Holds nothing"]
     sync_interval: Duration,
+    #[ignore_malloc_size_of = "Holds nothing"]
+    fetch_wait: Duration,
 }
 
 impl DiskCache {
@@ -130,6 +145,7 @@ impl DiskCache {
             pref!(network_http_disk_cache_size),
             key,
             SYNC_INTERVAL,
+            FETCH_WAIT,
         )
     }
 
@@ -138,6 +154,7 @@ impl DiskCache {
         max_size: u64,
         key: KeySource,
         sync_interval: Duration,
+        fetch_wait: Duration,
     ) -> Arc<DiskCache> {
         Arc::new(Self {
             directory: cache_directory.join(DIRECTORY),
@@ -148,10 +165,11 @@ impl DiskCache {
                 lock: None,
                 sync_scheduled: false,
             }),
-            opening: Default::default(),
-            slow_to_open: AtomicBool::new(false),
+            status_changed: Arc::default(),
+            waiting: Semaphore::new(MAX_WAITING as usize),
             generation: AtomicU64::new(0),
             sync_interval,
+            fetch_wait,
         })
     }
 
@@ -162,53 +180,48 @@ impl DiskCache {
         self.generation.load(Ordering::Acquire)
     }
 
-    /// Open the cache, creating it if there is none. This blocks, possibly until
-    /// the user unlocks the credential store, and leaves the cache open or
-    /// unavailable.
-    fn open(&self) {
-        let keyring = match &self.key {
-            KeySource::Keyring(open) => match open() {
-                Some(keyring) => Some(keyring),
-                None => {
-                    warn!("There is no disk cache this session, because there is no keyring");
-                    self.state.blocking_lock().status = Status::Unavailable;
-                    return;
+    /// Lock the state once the cache is open or unavailable, and open it if it is
+    /// closed. This may wait for the user. Opening goes on if this is cancelled.
+    async fn opened(self: &Arc<Self>) -> TokioMutexGuard<'_, State> {
+        loop {
+            let mut state = self.state.lock().await;
+            // This is notified of changes from now on, and there can be none until the
+            // state is unlocked.
+            let changed = self.status_changed.notified();
+            match state.status {
+                Status::Open(_) | Status::Unavailable => return state,
+                Status::Opening { .. } => {},
+                Status::Closed => {
+                    state.status = Status::Opening {
+                        since: Instant::now(),
+                    };
+                    let cache = self.clone();
+                    tokio::task::spawn_blocking(move || {
+                        let status_changed = cache.status_changed.clone();
+                        cache.open();
+                        // So that whoever waited can drop the cache to close it.
+                        drop(cache);
+                        status_changed.notify_waiters();
+                    });
                 },
-            },
-            KeySource::Session(_) => None,
-        };
-        {
-            let mut state = self.state.blocking_lock();
-            if !matches!(state.status, Status::Closed) {
-                return;
             }
-            match key::create_private_dir(&self.directory).and_then(|_| lock(&self.directory)) {
-                Ok(lock) => {
-                    state.lock = Some(lock);
-                    state.status = Status::Opening;
-                },
+            drop(state);
+            changed.await;
+        }
+    }
+
+    /// The opener (see [`State`]). It leaves the cache open or unavailable.
+    fn open(&self) {
+        let key = catch_unwind(AssertUnwindSafe(|| self.lock_and_load_key()))
+            .unwrap_or_else(|_| Err("loading its key panicked".into()));
+        let mut state = self.state.blocking_lock();
+        if matches!(state.status, Status::Opening { .. }) {
+            let store =
+                key.and_then(|key| self.open_store(&key).map_err(|error| error.to_string()));
+            state.status = match store {
+                Ok(store) => Status::Open(Box::new(store)),
                 Err(error) => {
                     warn!("There is no disk cache this session: {error}");
-                    state.status = Status::Unavailable;
-                    return;
-                },
-            }
-        }
-
-        let key = self.data_key(keyring.as_ref());
-
-        let mut state = self.state.blocking_lock();
-        if matches!(state.status, Status::Opening) {
-            state.status = match key {
-                Ok(key) => match self.open_store(&key) {
-                    Ok(store) => Status::Open(Box::new(store)),
-                    Err(error) => {
-                        warn!("There is no disk cache this session: {error}");
-                        Status::Unavailable
-                    },
-                },
-                Err(error) => {
-                    warn!("There is no disk cache this session, without its key: {error:?}");
                     Status::Unavailable
                 },
             };
@@ -216,6 +229,27 @@ impl DiskCache {
         if !matches!(state.status, Status::Open(_)) {
             state.lock = None;
         }
+    }
+
+    /// Take the lock of the cache, and load its data key. This blocks, possibly until
+    /// the user unlocks the credential store.
+    fn lock_and_load_key(&self) -> Result<DataKey, String> {
+        let keyring = match &self.key {
+            KeySource::Keyring(open) => Some(open().ok_or("there is no keyring")?),
+            KeySource::Session(_) => None,
+        };
+        {
+            let mut state = self.state.blocking_lock();
+            if !matches!(state.status, Status::Opening { .. }) {
+                return Err("it was closed".into());
+            }
+            let lock = key::create_private_dir(&self.directory)
+                .and_then(|_| lock(&self.directory))
+                .map_err(|error| error.to_string())?;
+            state.lock = Some(lock);
+        }
+        self.data_key(keyring.as_ref())
+            .map_err(|error| format!("its key can't be loaded: {error:?}"))
     }
 
     /// The data key of the cache, creating one if there is none, or if the one
@@ -236,7 +270,10 @@ impl DiskCache {
             },
         }
         // What is stored was encrypted under another key, so it can't be read.
-        self.remove_store();
+        {
+            let _state = self.state.blocking_lock();
+            self.remove_store();
+        }
         key::create(keyring, &self.directory)
     }
 
@@ -267,41 +304,14 @@ impl DiskCache {
         }
     }
 
-    /// Open the cache if it is closed, or wait until whoever is opening it is done.
-    /// Opening goes on if this is cancelled.
-    async fn ensure_open(self: &Arc<Self>) {
-        if !self.state.lock().await.is_closed() {
-            return;
-        }
-        // The blocking task holds this until the cache is open.
-        let opening = self.opening.clone().lock_owned().await;
-        if !self.state.lock().await.is_closed() {
-            return;
-        }
-        let cache = self.clone();
-        let opened = tokio::task::spawn_blocking(move || {
-            let _opening = opening;
-            if catch_unwind(AssertUnwindSafe(|| cache.open())).is_err() {
-                error!("There is no disk cache this session, because opening it panicked");
-                let mut state = cache.state.blocking_lock();
-                state.status = Status::Unavailable;
-                state.lock = None;
-            }
-            cache.slow_to_open.store(false, Ordering::Release);
-        });
-        if let Err(error) = opened.await {
-            error!("Opening the disk cache failed: {error}");
-        }
-    }
-
     /// Run `action` on the cache if it is open, and have what it changed synced
     /// later. Returns `None` if it isn't open, or if the action fails.
-    async fn with_store<R>(
+    fn with_store<R>(
         self: &Arc<Self>,
+        state: &mut State,
         action: impl FnOnce(&mut CacheStore) -> Result<R, redb::Error>,
     ) -> Option<R> {
-        let mut state = self.state.lock().await;
-        let result = self.run(&mut state, action)?;
+        let result = self.run(state, action)?;
         if let Status::Open(store) = &state.status &&
             store.is_unsynced() &&
             !state.sync_scheduled
@@ -351,22 +361,18 @@ impl DiskCache {
 
     /// Sync and close the cache, for the rest of the session.
     fn shut(&self, state: &mut State) {
-        match std::mem::replace(&mut state.status, Status::Unavailable) {
+        // If the cache is being opened, the lock is left to the opener.
+        if let Status::Open(store) = std::mem::replace(&mut state.status, Status::Unavailable) {
             // Dropping the store syncs it.
-            Status::Open(store) => {
-                if let Err(error) = catch_damage(move || {
-                    drop(store);
-                    Ok(())
-                }) {
-                    error!("Removing the disk cache, because it could not be closed: {error}");
-                    self.remove_store();
-                }
-            },
-            // Whoever is opening the cache still needs the lock, and releases it.
-            Status::Opening => return,
-            Status::Closed | Status::Unavailable => {},
+            if let Err(error) = catch_damage(move || {
+                drop(store);
+                Ok(())
+            }) {
+                error!("Removing the disk cache, because it could not be closed: {error}");
+                self.remove_store();
+            }
+            state.lock = None;
         }
-        state.lock = None;
     }
 
     /// Sync the cache after a while, unless it is dropped first.
@@ -393,35 +399,28 @@ impl DiskCache {
         }
     }
 
-    /// Take the response for `key` out of the disk cache, if it is there. A cache
-    /// that takes long to open, as when the credential store is waiting for the
-    /// user, has no response until then: a fetch must not wait for the user.
+    /// Take the response for `key` out of the disk cache, if it is there. If the cache
+    /// takes long to answer, as when the credential store is waiting for the user, the
+    /// fetch goes on without it.
     #[satellite_macros::instrument(skip(self))]
     pub(crate) async fn get(
         self: &Arc<Self>,
         key: CacheKey,
     ) -> Option<Arc<TokioRwLock<Vec<CachedResource>>>> {
-        if self.slow_to_open.load(Ordering::Acquire) && self.opening.try_lock().is_err() {
-            return None;
-        }
-        if tokio::time::timeout(OPEN_WAIT, self.ensure_open())
-            .await
-            .is_err()
+        // Another fetch has waited already.
+        if let Ok(state) = self.state.try_lock() &&
+            let Status::Opening { since } = state.status &&
+            since.elapsed() >= self.fetch_wait
         {
-            // Unless it was opened just now. Whoever opens it changes the state first,
-            // and then resets this.
-            let state = self.state.lock().await;
-            if state.is_closed() {
-                self.slow_to_open.store(true, Ordering::Release);
-            }
             return None;
         }
-        let bytes = self
-            .with_store(|store| {
-                let _span = crate::profile_traits::trace_span!("query disk cache").entered();
-                store.take(key.as_ref())
-            })
-            .await??;
+        // Only the waiting can time out: what is taken out of the cache is not lost.
+        let mut state = timeout(self.fetch_wait, self.opened()).await.ok()?;
+        let bytes = self.with_store(&mut state, |store| {
+            let _span = crate::profile_traits::trace_span!("query disk cache").entered();
+            store.take(key.as_ref())
+        })??;
+        drop(state);
         let _span = crate::profile_traits::trace_span!("deserialize cache request").entered();
         let Ok(value) = postcard::from_bytes(&bytes) else {
             error!("Could not deserialize cached resource");
@@ -430,32 +429,54 @@ impl DiskCache {
         Some(Arc::new(TokioRwLock::new(value)))
     }
 
-    /// Store the complete responses of `entry` in the disk cache, unless it was
-    /// cleared since `generation` (see [`DiskCache::generation`]).
+    /// Store the complete responses of an evicted `entry` in the disk cache, unless it
+    /// was cleared since `generation` (see [`DiskCache::generation`]). They are
+    /// discarded if too many others are waiting to be stored.
     #[satellite_macros::instrument(skip(self))]
     pub(crate) async fn store(self: &Arc<Self>, key: CacheKey, entry: CacheEntry, generation: u64) {
-        let data = {
-            let entry = entry.read().await;
-            let complete: Vec<&CachedResource> = entry
-                .iter()
-                .filter(|cached_resource| cached_resource.is_done())
-                .collect();
-            match postcard::to_stdvec(&*complete) {
-                Ok(data) => data,
-                Err(_) => {
-                    error!("Could not serialize cached resource");
-                    return;
-                },
-            }
+        let Some(data) = serialize(&entry).await else {
+            return;
         };
-        self.ensure_open().await;
-        self.with_store(|store| {
+        // This may wait for the user, so don't keep the response in memory twice.
+        drop(entry);
+        // One that is larger than the limit can still wait alone.
+        let size = u32::try_from(data.len()).map_or(MAX_WAITING, |size| size.min(MAX_WAITING));
+        let Ok(_waiting) = self.waiting.try_acquire_many(size) else {
+            debug!("Discarding an evicted response, because too many wait for the disk cache");
+            return;
+        };
+        let mut state = self.opened().await;
+        self.put(&mut state, &key, &data, generation);
+    }
+
+    /// Like [`DiskCache::store`], but discard the responses if the cache is not open,
+    /// rather than wait for it to be opened.
+    pub(crate) async fn store_if_open(
+        self: &Arc<Self>,
+        key: CacheKey,
+        entry: CacheEntry,
+        generation: u64,
+    ) {
+        if let Some(data) = serialize(&entry).await {
+            self.put(&mut *self.state.lock().await, &key, &data, generation);
+        }
+    }
+
+    fn put(self: &Arc<Self>, state: &mut State, key: &CacheKey, data: &[u8], generation: u64) {
+        self.with_store(state, |store| {
             if self.generation() != generation {
                 return Ok(());
             }
-            store.put(key.as_ref(), &data)
-        })
-        .await;
+            store.put(key.as_ref(), data)
+        });
+    }
+
+    /// Open the cache if it is closed, and wait for that, but no longer than `wait`.
+    /// Returns whether it is open.
+    pub(crate) async fn open_within(self: &Arc<Self>, wait: Duration) -> bool {
+        timeout(wait, self.opened())
+            .await
+            .is_ok_and(|state| matches!(state.status, Status::Open(_)))
     }
 
     /// Remove everything from the disk cache. This never waits for the credential
@@ -468,17 +489,16 @@ impl DiskCache {
         if self.run(&mut state, CacheStore::clear).is_some() {
             return;
         }
-        match state.status {
-            // The cache's lock is held, and its file is not open yet.
-            Status::Opening => self.remove_store(),
-            // It isn't open, or it was closed because clearing it failed.
-            Status::Closed | Status::Unavailable => match lock(&self.directory) {
-                Ok(_lock) => self.remove_store(),
-                // There is no cache yet.
-                Err(error) if error.kind() == io::ErrorKind::NotFound => {},
-                Err(error) => error!("Could not clear the disk cache: {error}"),
-            },
-            Status::Open(_) => {},
+        // The file is not open, so it can be removed, under the cache's lock.
+        if state.lock.is_some() {
+            self.remove_store();
+            return;
+        }
+        match lock(&self.directory) {
+            Ok(_lock) => self.remove_store(),
+            // There is no cache yet.
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {},
+            Err(error) => error!("Could not clear the disk cache: {error}"),
         }
     }
 
@@ -486,6 +506,7 @@ impl DiskCache {
     /// [`DiskCache::clear`], it must not be called from an asynchronous task.
     pub(crate) fn close(&self) {
         self.shut(&mut self.state.blocking_lock());
+        self.status_changed.notify_waiters();
     }
 
     /// Whether there is a response for `key` in the disk cache. It blocks.
@@ -512,6 +533,20 @@ impl Drop for DiskCache {
     }
 }
 
+/// The complete responses of `entry`, as they are stored.
+async fn serialize(entry: &CacheEntry) -> Option<Vec<u8>> {
+    let entry = entry.read().await;
+    let complete: Vec<&CachedResource> = entry
+        .iter()
+        .filter(|cached_resource| cached_resource.is_done())
+        .collect();
+    let data = postcard::to_stdvec(&*complete);
+    if data.is_err() {
+        error!("Could not serialize cached resource");
+    }
+    data.ok()
+}
+
 /// Run `action`, which must own the store it uses, and report a panic as damage.
 /// redb doesn't check the pages it reads, and panics on one it can't interpret
 /// (`Database::check_integrity` finds those, but reads the whole file). A store
@@ -531,7 +566,12 @@ fn is_permanent(error: &redb::Error) -> bool {
     match error {
         redb::Error::RepairAborted |
         redb::Error::UpgradeRequired(_) |
-        redb::Error::Corrupted(_) => true,
+        redb::Error::Corrupted(_) |
+        // A table is not what this version of the cache, or of redb, stores.
+        redb::Error::TableTypeMismatch(_) |
+        redb::Error::TypeDefinitionChanged(_) |
+        redb::Error::TableIsMultimap(_) |
+        redb::Error::TableIsNotMultimap(_) => true,
         // How redb reports a file that is not a database, or is cut short.
         redb::Error::Io(error) => matches!(
             error.kind(),

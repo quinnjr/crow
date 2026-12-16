@@ -22,13 +22,13 @@ use crate::base::id::TEST_PIPELINE_ID;
 use crate::net::cookie_jar_crypto::HTTP_CACHE;
 use crate::net::http_cache::HttpCache;
 use crate::net_traits::blob_url_store::UrlWithBlobClaim;
-use crate::net_traits::request::{Referrer, RequestBuilder};
+use crate::net_traits::request::{Referrer, Request, RequestBuilder};
 use crate::net_traits::response::{Response, ResponseBody};
 use crate::net_traits::{ResourceFetchTiming, ResourceTimingType};
 use crate::url::ServoUrl;
 
 const MAX_SIZE: u64 = 10_000;
-/// So long that no test sees a timed sync.
+/// So long that no test sees a timed sync, or a fetch that gives up on the cache.
 const NEVER: Duration = Duration::from_secs(3600);
 const URL: &str = "https://example.com/";
 
@@ -44,23 +44,33 @@ fn runtime() -> Runtime {
         .unwrap()
 }
 
+/// The result of `future`, which must not wait for anything that this thread has yet to
+/// do. The limit is far above what it takes on a busy machine.
+fn in_time<F: Future>(runtime: &Runtime, future: F) -> F::Output {
+    runtime
+        .block_on(async { timeout(Duration::from_secs(10), future).await })
+        .expect("it waited")
+}
+
 fn cache_with(
     directory: &Path,
     open: impl Fn() -> Option<Arc<CredentialStore>> + Send + Sync + 'static,
     sync_interval: Duration,
+    fetch_wait: Duration,
 ) -> Arc<DiskCache> {
     DiskCache::with_key(
         directory,
         MAX_SIZE,
         KeySource::Keyring(Box::new(open)),
         sync_interval,
+        fetch_wait,
     )
 }
 
 /// The cache in `directory`, under `keyring`.
 fn cache(directory: &Path, keyring: &Arc<CredentialStore>) -> Arc<DiskCache> {
     let keyring = keyring.clone();
-    cache_with(directory, move || Some(keyring.clone()), NEVER)
+    cache_with(directory, move || Some(keyring.clone()), NEVER, NEVER)
 }
 
 fn key(url: &str) -> CacheKey {
@@ -108,9 +118,8 @@ async fn the_cache_lasts_across_sessions() {
     assert!(!has_one(&cache).await);
 }
 
-#[tokio::test]
-async fn draining_the_memory_cache_keeps_its_responses_after_a_crash() {
-    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+/// A request for `URL`, and a response to it that can be cached.
+fn request_and_response() -> (Request, Response) {
     let url = ServoUrl::parse(URL).unwrap();
     let request = RequestBuilder::new(
         None,
@@ -127,7 +136,13 @@ async fn draining_the_memory_cache_keeps_its_responses_after_a_crash() {
         HeaderValue::from_static("max-age=36000"),
     );
     *response.body.lock() = ResponseBody::Done(b"the body".to_vec());
+    (request, response)
+}
 
+#[tokio::test]
+async fn draining_the_memory_cache_keeps_its_responses_after_a_crash() {
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let (request, response) = request_and_response();
     let memory_cache = HttpCache::with_disk_cache(Some(cache(dir.path(), &keyring)));
     memory_cache.store(&request, &response).await;
     memory_cache.drain_to_disk().await;
@@ -154,6 +169,7 @@ async fn changes_are_synced_when_the_cache_is_idle() {
         dir.path(),
         move || Some(cache_keyring.clone()),
         Duration::from_millis(20),
+        NEVER,
     );
     store_one(&idle).await;
     let synced = async {
@@ -196,6 +212,7 @@ async fn the_cache_is_opened_when_first_used() {
             Some(keyring.clone())
         },
         NEVER,
+        NEVER,
     );
     assert_eq!(opened.load(Ordering::SeqCst), 0);
     store_one(&cache).await;
@@ -206,7 +223,7 @@ async fn the_cache_is_opened_when_first_used() {
 #[tokio::test]
 async fn there_is_no_cache_without_a_keyring() {
     let dir = tempfile::tempdir().unwrap();
-    let cache = cache_with(dir.path(), || None, NEVER);
+    let cache = cache_with(dir.path(), || None, NEVER, NEVER);
     store_one(&cache).await;
     assert!(!has_one(&cache).await);
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
@@ -215,7 +232,8 @@ async fn there_is_no_cache_without_a_keyring() {
 #[tokio::test]
 async fn a_cache_in_a_temporary_directory_saves_no_key() {
     let dir = tempfile::tempdir().unwrap();
-    let cache = DiskCache::new(dir.path(), false);
+    let mut cache = DiskCache::new(dir.path(), false);
+    Arc::get_mut(&mut cache).unwrap().fetch_wait = NEVER;
     store_one(&cache).await;
     assert!(has_one(&cache).await);
     assert!(store_file(dir.path()).exists());
@@ -260,6 +278,31 @@ async fn a_corrupt_cache_starts_over() {
     assert!(has_one(&cache).await);
 }
 
+#[tokio::test]
+async fn a_cache_whose_tables_have_other_types_starts_over() {
+    use redb::{MultimapTableDefinition, TableDefinition};
+    const TABLE: TableDefinition<u64, u64> = TableDefinition::new("ages");
+    const MULTIMAP: MultimapTableDefinition<u64, &[u8]> = MultimapTableDefinition::new("ages");
+    for is_multimap in [false, true] {
+        let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+        store_one(&cache(dir.path(), &keyring)).await;
+        fs::remove_file(store_file(dir.path())).unwrap();
+        let database = Database::create(store_file(dir.path())).unwrap();
+        let transaction = database.begin_write().unwrap();
+        if is_multimap {
+            transaction.open_multimap_table(MULTIMAP).unwrap();
+        } else {
+            transaction.open_table(TABLE).unwrap();
+        }
+        transaction.commit().unwrap();
+        drop(database);
+
+        let cache = cache(dir.path(), &keyring);
+        store_one(&cache).await;
+        assert!(has_one(&cache).await, "multimap: {is_multimap}");
+    }
+}
+
 #[test]
 fn a_cache_open_elsewhere_is_left_alone() {
     let runtime = runtime();
@@ -290,7 +333,13 @@ fn clear_does_not_open_the_keyring() {
     let runtime = runtime();
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     runtime.block_on(store_one(&cache(dir.path(), &keyring)));
-    cache_with(dir.path(), || panic!("the keyring was opened"), NEVER).clear();
+    let closed = cache_with(
+        dir.path(),
+        || panic!("the keyring was opened"),
+        NEVER,
+        NEVER,
+    );
+    closed.clear();
     assert!(!store_file(dir.path()).exists());
     // The key is still good for what is stored next.
     let cache = cache(dir.path(), &keyring);
@@ -304,7 +353,7 @@ fn clear_removes_a_cache_whose_keyring_is_unavailable() {
     let runtime = runtime();
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     runtime.block_on(store_one(&cache(dir.path(), &keyring)));
-    let cache = cache_with(dir.path(), || None, NEVER);
+    let cache = cache_with(dir.path(), || None, NEVER, NEVER);
     assert!(!runtime.block_on(has_one(&cache)));
     cache.clear();
     assert!(!store_file(dir.path()).exists());
@@ -317,17 +366,28 @@ fn clear_creates_nothing_without_a_cache() {
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
 }
 
-/// Wait until `cache` is no longer being opened.
+/// Wait until nothing is opening `cache` any more, even if it was closed meanwhile.
 async fn opened(cache: &Arc<DiskCache>) {
-    drop(cache.opening.lock().await);
+    loop {
+        {
+            let state = cache.state.lock().await;
+            match state.status {
+                Status::Open(_) => return,
+                Status::Unavailable if state.lock.is_none() => return,
+                _ => {},
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
 }
 
 /// A cache whose keyring doesn't answer until something is sent to the channel,
-/// and that is being opened when this returns.
+/// and that is being opened when this returns, for a fetch that waits `fetch_wait`.
 fn cache_waiting_for_its_keyring(
     runtime: &Runtime,
     directory: &Path,
     keyring: &Arc<CredentialStore>,
+    fetch_wait: Duration,
 ) -> (
     Arc<DiskCache>,
     mpsc::Sender<()>,
@@ -344,6 +404,7 @@ fn cache_waiting_for_its_keyring(
             Some(keyring.clone())
         },
         NEVER,
+        fetch_wait,
     );
     let waiting = cache.clone();
     let has_one = runtime.spawn(async move { has_one(&waiting).await });
@@ -357,7 +418,7 @@ fn clear_does_not_wait_for_a_keyring_prompt() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     runtime.block_on(store_one(&cache(dir.path(), &keyring)));
     let (cache, unlock, has_one_task) =
-        cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring);
+        cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring, NEVER);
     cache.clear();
     assert!(!store_file(dir.path()).exists());
     unlock.send(()).unwrap();
@@ -375,7 +436,9 @@ fn clear_empties_a_cache_that_is_waiting_for_its_key() {
     {
         let mut state = cache.state.blocking_lock();
         state.lock = Some(lock(&cache.directory).unwrap());
-        state.status = Status::Opening;
+        state.status = Status::Opening {
+            since: Instant::now(),
+        };
     }
     cache.clear();
     assert!(!store_file(dir.path()).exists());
@@ -417,10 +480,11 @@ fn close_does_not_wait_for_a_keyring_prompt() {
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     runtime.block_on(store_one(&cache(dir.path(), &keyring)));
     let (closed, unlock, has_one_task) =
-        cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring);
+        cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring, NEVER);
     closed.close();
+    // Whoever waits for the cache goes on at once.
+    assert!(!in_time(&runtime, has_one_task).unwrap());
     unlock.send(()).unwrap();
-    assert!(!runtime.block_on(has_one_task).unwrap());
     runtime.block_on(opened(&closed));
     assert!(runtime.block_on(has_one(&cache(dir.path(), &keyring))));
 }
@@ -541,7 +605,7 @@ fn closing_a_cache_that_is_waiting_for_its_key_keeps_it_closed() {
     let (closed, unlock, task) = cache_waiting_for_its_key(&runtime, dir.path());
     assert!(matches!(
         closed.state.blocking_lock().status,
-        Status::Opening
+        Status::Opening { .. }
     ));
 
     closed.close();
@@ -571,6 +635,7 @@ async fn first_uses_at_once_open_the_cache_once() {
             Some(keyring.clone())
         },
         NEVER,
+        NEVER,
     );
     let other = "https://example.com/other";
     tokio::join!(store_one(&cache), store_at(&cache, other));
@@ -584,25 +649,105 @@ fn a_fetch_does_not_wait_for_a_keyring_prompt() {
     let runtime = runtime();
     let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
     runtime.block_on(store_one(&cache(dir.path(), &keyring)));
-    let (cache, unlock, first) = cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring);
-    let first = runtime.block_on(async { tokio::time::timeout(OPEN_WAIT * 20, first).await });
+    let wait = Duration::from_millis(20);
+    let (cache, unlock, first) =
+        cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring, wait);
+    assert!(!in_time(&runtime, first).unwrap());
     // The next one doesn't wait at all.
-    let second =
-        runtime.block_on(async { tokio::time::timeout(Duration::ZERO, has_one(&cache)).await });
+    let second = runtime.block_on(async { timeout(Duration::ZERO, has_one(&cache)).await });
+    assert!(!second.expect("the second fetch waited"));
+
     let stored = cache.clone();
     let store = runtime.spawn(async move { store_at(&stored, "https://example.com/stored").await });
     unlock.send(()).unwrap();
-    assert!(!first.expect("the first fetch waited").unwrap());
-    assert!(!second.expect("the second fetch waited"));
-
     // It went on opening, and what was stored meanwhile is kept.
-    runtime.block_on(store).unwrap();
-    assert!(runtime.block_on(has_one(&cache)));
-    assert!(
-        runtime
-            .block_on(cache.get(key("https://example.com/stored")))
-            .is_some()
+    in_time(&runtime, store).unwrap();
+    assert!(store_has(&cache, URL));
+    assert!(store_has(&cache, "https://example.com/stored"));
+}
+
+/// Whether the open `cache` holds a response for `url`.
+fn store_has(cache: &DiskCache, url: &str) -> bool {
+    match &cache.state.blocking_lock().status {
+        Status::Open(store) => store.contains(key(url).as_ref()),
+        _ => false,
+    }
+}
+
+#[test]
+fn a_fetch_does_not_wait_for_a_slow_disk() {
+    let runtime = runtime();
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let cache = cache_with(
+        dir.path(),
+        move || Some(keyring.clone()),
+        NEVER,
+        Duration::ZERO,
     );
+    runtime.block_on(store_one(&cache));
+    {
+        // As while the cache's file is read or synced.
+        let _state = cache.state.blocking_lock();
+        assert!(!in_time(&runtime, has_one(&cache)));
+    }
+    // The response is still there, and a cache that is ready is asked without a wait.
+    assert!(runtime.block_on(has_one(&cache)));
+}
+
+#[test]
+fn responses_waiting_to_be_stored_take_limited_memory() {
+    let runtime = runtime();
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let (cache, unlock, fetch) =
+        cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring, NEVER);
+    // Room for one empty response, which is a byte long.
+    let others = runtime
+        .block_on(cache.waiting.acquire_many(MAX_WAITING - 1))
+        .unwrap();
+    let entry = Arc::new(TokioRwLock::new(vec![]));
+    let memory = Arc::downgrade(&entry);
+    let storing = cache.clone();
+    let first =
+        runtime.spawn(async move { storing.store(key(URL), entry, storing.generation()).await });
+    in_time(&runtime, async {
+        while cache.waiting.available_permits() != 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    });
+    // Only what is to be stored is kept, not the response itself.
+    assert!(memory.upgrade().is_none());
+    // There is no room for this one, so it is discarded at once.
+    let second = "https://example.com/second";
+    in_time(&runtime, store_at(&cache, second));
+
+    unlock.send(()).unwrap();
+    in_time(&runtime, first).unwrap();
+    runtime.block_on(fetch).unwrap();
+    assert!(!store_has(&cache, second));
+    drop(others);
+    assert_eq!(cache.waiting.available_permits(), MAX_WAITING as usize);
+    runtime.block_on(store_at(&cache, second));
+    assert!(store_has(&cache, second));
+}
+
+#[test]
+fn draining_the_memory_cache_does_not_wait_for_a_keyring_prompt() {
+    let runtime = runtime();
+    let (keyring, dir) = (mock_keyring(), tempfile::tempdir().unwrap());
+    let (cache, unlock, fetch) =
+        cache_waiting_for_its_keyring(&runtime, dir.path(), &keyring, Duration::ZERO);
+    let memory_cache = HttpCache::with_disk_cache(Some(cache.clone()));
+    let (request, response) = request_and_response();
+    runtime.block_on(memory_cache.store(&request, &response));
+    in_time(&runtime, memory_cache.drain_to_disk());
+    // It stays in memory, since it was not stored.
+    assert_eq!(memory_cache.len(), 1);
+
+    unlock.send(()).unwrap();
+    runtime.block_on(fetch).unwrap();
+    runtime.block_on(opened(&cache));
+    runtime.block_on(memory_cache.drain_to_disk());
+    assert_eq!(memory_cache.len(), 0);
 }
 
 /// Overwrite the pages of `table` that hold the response stored under `disk_key`,

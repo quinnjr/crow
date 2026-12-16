@@ -26,7 +26,7 @@ use satellite::profile_traits::mem::ProfilerChan as MemProfilerChan;
 use satellite::profile_traits::time::ProfilerChan;
 use tempfile::TempDir;
 
-use crate::create_generic_embedder_proxy;
+use crate::{create_generic_embedder_proxy, set_preferences};
 
 fn ip(s: &str) -> IpAddr {
     s.parse().unwrap()
@@ -76,7 +76,7 @@ fn exit_closes_the_disk_cache() {
         );
         *response.body_mut() = make_body(b"a response".to_vec());
     });
-    satellite::config::prefs::set(Preferences {
+    let _preferences = set_preferences(Preferences {
         network_http_disk_cache_enabled: true,
         ..Default::default()
     });

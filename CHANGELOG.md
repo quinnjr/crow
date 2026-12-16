@@ -356,9 +356,12 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   under keyed hashes of their URLs. The data key is sealed with ML-KEM-768,
   whose private key has its own entry in the system credential store, or is only
   kept in memory when the cache directory is temporary. The cache is opened when
-  it is first used, not at startup. If that takes more than a quarter of a
-  second, as when a locked credential store waits for the user, page loads go on
-  without the disk cache until it is open.
+  it is first used, not at startup. A page load waits at most a quarter of a
+  second for it, as when a locked credential store waits for the user, and then
+  goes on without it. Meanwhile at most 16 MiB of evicted responses wait in
+  memory to be stored, and others are discarded.
+  `NetworkManager::store_http_cache_to_disk` waits at most two seconds for the
+  cache to be opened, and otherwise stores nothing.
   Without a credential store there is no disk cache in a persistent directory.
   Changes are synced to the disk within about ten seconds, at exit, and before
   `NetworkManager` reports that the cache was stored, so a crash can lose up to
