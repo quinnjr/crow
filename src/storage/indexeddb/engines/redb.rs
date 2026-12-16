@@ -22,7 +22,13 @@
 //! kept aside until it commits, and then written in one redb transaction, so an
 //! aborted transaction leaves nothing behind. An upgrade transaction is
 //! exclusive, and may change the schema: it writes as it goes, and an abort
-//! goes back to a savepoint taken when it began.
+//! goes back to a savepoint taken when it began. A database that is closed
+//! before the upgrade ends is left as a crash would leave it, so it opens again
+//! as it was before the upgrade.
+//!
+//! The engine keeps the key generators. Script generates the keys that go in
+//! the values, from the number it last saw, so a put checks that its key is the
+//! one the generator gives, and otherwise has script repeat it.
 //!
 //! An index made by an upgrade transaction is filled in for the records the
 //! store has already: script finds their keys in it
@@ -32,7 +38,7 @@
 mod backend;
 mod key;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -54,12 +60,13 @@ use super::encoding;
 use crate::base::threadpool::ThreadPool;
 use crate::malloc_size_of::{MallocSizeOf, MallocSizeOfOps};
 use crate::net::cookie_jar_crypto::{JarCryptoError, set_aside};
-use crate::storage::indexeddb::engines::{KvsEngine, KvsTransaction};
+use crate::profile_traits::generic_callback::GenericCallback;
+use crate::storage::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction};
 use crate::storage_traits::indexeddb::{
     AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
-    BackendError, CreateObjectResult, IndexBackfill, IndexKeys, IndexedDBIndex, IndexedDBKeyRange,
-    IndexedDBKeyType, IndexedDBRecord, IndexedDBTxnMode, KeyPath, PopulateIndexResult,
-    PutItemResult, RecordIndexKeys,
+    BackendError, BackendResult, CreateObjectResult, IndexBackfill, IndexKeys, IndexedDBIndex,
+    IndexedDBKeyRange, IndexedDBKeyType, IndexedDBRecord, IndexedDBTxnMode, KeyPath,
+    PopulateIndexResult, PutItemResult, RecordIndexKeys,
 };
 
 /// The name of a database's file in its directory.
@@ -75,12 +82,17 @@ const INDEX_ENTRIES: TableDefinition<&[u8], &[u8]> = TableDefinition::new("index
 const VERSION: &str = "version";
 const NEXT_ID: &str = "next_id";
 
+/// The last key a key generator gives, 2^53.
+/// <https://w3c.github.io/IndexedDB/#key-generator-construct>
+const LAST_GENERATED_KEY: i64 = 1 << 53;
+
 #[derive(Debug)]
 pub enum RedbEngineError {
     Database(redb::Error),
     Key(JarCryptoError),
     Io(io::Error),
     StoreNotFound,
+    StoreExists,
     IndexNotFound,
     /// A stored value that can't be decoded.
     Corrupt,
@@ -93,6 +105,7 @@ impl fmt::Display for RedbEngineError {
             Self::Key(error) => write!(formatter, "key error: {error:?}"),
             Self::Io(error) => write!(formatter, "i/o error: {error}"),
             Self::StoreNotFound => formatter.write_str("object store not found"),
+            Self::StoreExists => formatter.write_str("object store already exists"),
             Self::IndexNotFound => formatter.write_str("index not found"),
             Self::Corrupt => formatter.write_str("corrupt record"),
         }
@@ -532,6 +545,20 @@ struct Shared {
     /// The indexes the upgrade under way made, by id, and the records they
     /// still have to be filled in for.
     backfills: Mutex<FxHashMap<u64, Backfill>>,
+    /// Makes the storage below `database` refuse every write from now on.
+    refuse_writes: Arc<AtomicBool>,
+}
+
+impl Drop for Shared {
+    /// redb makes what was committed without durability durable when it closes
+    /// a database, which would keep a part of an upgrade that never committed.
+    /// With its writes refused it leaves the file as a crash would, and the
+    /// next open goes back to before the upgrade.
+    fn drop(&mut self) {
+        if self.upgrading.load(Ordering::SeqCst) {
+            self.refuse_writes.store(true, Ordering::SeqCst);
+        }
+    }
 }
 
 impl Shared {
@@ -567,8 +594,10 @@ impl Shared {
                     .get(name.as_str())?
                     .map(|meta| decode(meta.value()))
                     .transpose()?;
+                // Another transaction may have moved it further since.
                 if let Some(mut meta) = meta &&
-                    meta.key_generator.is_some()
+                    meta.key_generator
+                        .is_some_and(|current| current < current_number)
                 {
                     meta.key_generator = Some(current_number);
                     stores.insert(name.as_str(), encode(&meta).as_slice())?;
@@ -671,6 +700,47 @@ impl Shared {
                 .unwrap_or_else(PoisonError::into_inner)
                 .retain(|_, backfill| backfill.store != meta.id);
         }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    fn rename_store(&self, name: &str, new_name: &str) -> Result<()> {
+        let transaction = self.begin_write()?;
+        {
+            let mut stores = transaction.open_table(STORES)?;
+            let meta = {
+                let Some(meta) = stores.remove(name)? else {
+                    return Err(RedbEngineError::StoreNotFound);
+                };
+                meta.value().to_vec()
+            };
+            if stores.insert(new_name, meta.as_slice())?.is_some() {
+                return Err(RedbEngineError::StoreExists);
+            }
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    fn finish_upgrade(&self, committed: bool) -> Result<()> {
+        let savepoint = self
+            .upgrade
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        self.upgrading.store(false, Ordering::SeqCst);
+        self.backfills
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+        let Some(savepoint) = savepoint else {
+            return Ok(());
+        };
+        let mut transaction = self.begin_write()?;
+        if !committed {
+            transaction.restore_savepoint(&savepoint)?;
+        }
+        // Make what the upgrade wrote, or the restored state, durable.
         transaction.commit()?;
         Ok(())
     }
@@ -939,7 +1009,9 @@ fn is_set_up(database: &Database) -> Result<bool> {
     Ok(read.open_table(META)?.get(VERSION)?.is_some())
 }
 
-fn open_store(path: &Path, key: &[u8; 32]) -> Result<(Database, bool)> {
+/// Open the database file at `path`. Returns also whether it was created, and
+/// what makes its storage refuse every write.
+fn open_store(path: &Path, key: &[u8; 32]) -> Result<(Database, bool, Arc<AtomicBool>)> {
     let (backend, created) = EncryptedBackend::open(path, key).map_err(|error| {
         if error.kind() == io::ErrorKind::WouldBlock {
             RedbEngineError::Database(redb::Error::DatabaseAlreadyOpen)
@@ -947,12 +1019,13 @@ fn open_store(path: &Path, key: &[u8; 32]) -> Result<(Database, bool)> {
             RedbEngineError::Io(error)
         }
     })?;
+    let refuse_writes = backend.refuse_writes();
     let database = Database::builder()
         .set_cache_size(CACHE_SIZE)
         .create_with_backend(backend)?;
     // A database that is set up is not written to merely by being opened.
     if is_set_up(&database)? {
-        return Ok((database, created));
+        return Ok((database, created, refuse_writes));
     }
     let mut transaction = database.begin_write()?;
     transaction.set_two_phase_commit(true);
@@ -970,7 +1043,7 @@ fn open_store(path: &Path, key: &[u8; 32]) -> Result<(Database, bool)> {
         transaction.open_table(INDEX_ENTRIES)?;
     }
     transaction.commit()?;
-    Ok((database, created))
+    Ok((database, created, refuse_writes))
 }
 
 pub struct RedbEngine {
@@ -1002,7 +1075,7 @@ impl RedbEngine {
         let file = path.join(STORE_FILE);
         // The key opened, so a file that can't be read with it is damaged, or
         // was encrypted with a key that was set aside. It is set aside in turn.
-        let (database, created_file) = match open_store(&file, &key) {
+        let (database, created_file, refuse_writes) = match open_store(&file, &key) {
             Err(error) if error.is_permanent() => {
                 warn!(
                     "Setting aside the IndexedDB database in {path:?}, and starting over: {error}"
@@ -1022,6 +1095,7 @@ impl RedbEngine {
                 upgrade: Mutex::new(None),
                 upgrading: AtomicBool::new(false),
                 backfills: Default::default(),
+                refuse_writes,
             }),
             read_pool: pool.clone(),
             write_pool: pool,
@@ -1035,21 +1109,42 @@ impl RedbEngine {
     }
 }
 
+/// The answer to a put that script has to repeat
+/// ([`PutItemResult::KeyGeneratorMoved`]), and where it goes.
+type RepeatPut = (GenericCallback<BackendResult<PutItemResult>>, PutItemResult);
+
+/// Run `requests` in order. If one is a put that script has to repeat, the ones
+/// after it are not run, and are returned with the answer to it.
+fn run_requests(
+    mut requests: VecDeque<KvsOperation>,
+    mut run: impl FnMut(KvsOperation) -> Option<RepeatPut>,
+) -> Option<(VecDeque<KvsOperation>, RepeatPut)> {
+    while let Some(request) = requests.pop_front() {
+        if let Some(repeat) = run(request) {
+            return Some((requests, repeat));
+        }
+    }
+    None
+}
+
 /// Run one request of a transaction. Reads see `pending`, and writes go to it.
 fn run_request(
     shared: &Shared,
     store_name: &str,
     operation: AsyncOperation,
     pending: &mut Pending,
-) {
+) -> Option<RepeatPut> {
     match operation {
         AsyncOperation::Schema(operation) => run_schema_request(shared, store_name, operation),
         AsyncOperation::ReadOnly(operation) => match shared.view(Some(pending)) {
             Ok(view) => run_read(&view, store_name, operation),
             Err(error) => AsyncOperation::ReadOnly(operation).notify_error(error.into()),
         },
-        AsyncOperation::ReadWrite(operation) => run_write(shared, store_name, operation, pending),
+        AsyncOperation::ReadWrite(operation) => {
+            return run_write(shared, store_name, operation, pending);
+        },
     }
+    None
 }
 
 fn run_read(view: &View, store_name: &str, operation: AsyncReadOnlyOperation) {
@@ -1196,10 +1291,13 @@ fn run_write(
     store_name: &str,
     operation: AsyncReadWriteOperation,
     pending: &mut Pending,
-) {
+) -> Option<RepeatPut> {
     let store = match shared.view(None).and_then(|view| view.store(store_name)) {
         Ok(store) => store,
-        Err(error) => return AsyncOperation::ReadWrite(operation).notify_error(error.into()),
+        Err(error) => {
+            AsyncOperation::ReadWrite(operation).notify_error(error.into());
+            return None;
+        },
     };
     match operation {
         AsyncReadWriteOperation::PutItem {
@@ -1207,7 +1305,8 @@ fn run_write(
             key,
             value,
             should_overwrite,
-            key_generator_current_number,
+            key_is_generated,
+            retry: _,
             index_keys,
         } => {
             let result = put(
@@ -1218,11 +1317,14 @@ fn run_write(
                     key,
                     value,
                     should_overwrite,
-                    key_generator_current_number,
+                    key_is_generated,
                     index_keys,
                 },
                 pending,
             );
+            if let Ok(moved @ PutItemResult::KeyGeneratorMoved { .. }) = result {
+                return Some((callback, moved));
+            }
             let _ = callback.send(result.map_err(Into::into));
         },
         AsyncReadWriteOperation::RemoveItem {
@@ -1237,14 +1339,32 @@ fn run_write(
             let _ = callback.send(result.map_err(Into::into));
         },
     }
+    None
 }
 
 struct PutRequest {
     key: Option<IndexedDBKeyType>,
     value: Vec<u8>,
     should_overwrite: bool,
-    key_generator_current_number: Option<i64>,
+    key_is_generated: bool,
     index_keys: Vec<IndexKeys>,
+}
+
+/// <https://w3c.github.io/IndexedDB/#possibly-update-the-key-generator>
+///
+/// The current number that a generator at `current` gets when a record is stored
+/// under `key`, if it moves.
+fn possibly_update_key_generator(current: i64, key: &IndexedDBKeyType) -> Option<i64> {
+    // Step 1. If the type of key is not number, abort these steps.
+    let IndexedDBKeyType::Number(value) = key else {
+        return None;
+    };
+    // Step 3. Set value to the minimum of value and 2^53.
+    // Step 4. Set value to the largest integer not greater than value.
+    let value = value.min(LAST_GENERATED_KEY as f64).floor();
+    // Step 6. If value is greater than or equal to generator's current number,
+    // then set generator's current number to value + 1.
+    (value >= current as f64).then(|| value as i64 + 1)
 }
 
 /// <https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store>
@@ -1263,24 +1383,38 @@ fn put(
             .copied()
             .unwrap_or(committed)
     });
-    let (key, key_generator_current_number) = match request.key {
-        Some(key) => (key, request.key_generator_current_number),
-        None => {
-            // Step 1. If store uses a key generator, then: let key be the
-            // result of generating a key for store.
+    let (key, next_number) = match request.key {
+        Some(key) if !request.key_is_generated => {
+            // Step 2. Otherwise, if store uses a key generator, then possibly
+            // update the key generator for store with key.
+            let next =
+                key_generator.and_then(|current| possibly_update_key_generator(current, &key));
+            (key, next)
+        },
+        generated => {
+            // Step 1. If store uses a key generator and key is undefined, then:
+            // let key be the result of generating a key for store.
             let Some(current) = key_generator else {
                 return Err(RedbEngineError::Io(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "missing key for a store without a key generator",
                 )));
             };
-            let next = current.checked_add(1).ok_or_else(|| {
-                RedbEngineError::Io(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "key generator overflow",
-                ))
-            })?;
-            (IndexedDBKeyType::Number(current as f64), Some(next))
+            // If key is failure, then this operation failed with a
+            // "ConstraintError" DOMException.
+            if current > LAST_GENERATED_KEY {
+                return Ok(PutItemResult::CannotOverwrite);
+            }
+            let key = IndexedDBKeyType::Number(current as f64);
+            // Script generated the key for the value from the number it knew.
+            if generated.is_some_and(|generated| generated != key) {
+                return Ok(PutItemResult::KeyGeneratorMoved {
+                    current_number: current,
+                    value: request.value,
+                    should_overwrite: request.should_overwrite,
+                });
+            }
+            (key, Some(current + 1))
         },
     };
     let primary_key = encoding::serialize(&key);
@@ -1320,12 +1454,10 @@ fn put(
     }
     drop(view);
 
-    if let Some(current_number) = key_generator_current_number &&
-        store.key_generator.is_some()
-    {
+    if let Some(next_number) = next_number {
         pending
             .key_generators
-            .insert(store_name.to_owned(), current_number);
+            .insert(store_name.to_owned(), next_number);
     }
     shared.forget_backfill(store.id, &primary_key);
 
@@ -1393,6 +1525,9 @@ fn run_schema_request(shared: &Shared, store_name: &str, operation: AsyncSchemaO
                 .create_store(store_name, key_path, auto_increment)
                 .map(|_| ()),
         ),
+        AsyncSchemaOperation::RenameObjectStore { callback, new_name } => {
+            (callback, shared.rename_store(store_name, &new_name))
+        },
         AsyncSchemaOperation::DeleteObjectStore { callback } => {
             (callback, shared.delete_store(store_name))
         },
@@ -1460,6 +1595,10 @@ impl KvsEngine for RedbEngine {
         self.shared.delete_store(store_name)
     }
 
+    fn rename_store(&self, store_name: &str, new_name: &str) -> Result<()> {
+        self.shared.rename_store(store_name, new_name)
+    }
+
     fn close_store(&self, _store_name: &str) -> Result<()> {
         Ok(())
     }
@@ -1468,7 +1607,7 @@ impl KvsEngine for RedbEngine {
         &self,
         serial_number: u64,
         transaction: KvsTransaction,
-        on_complete: Box<dyn FnOnce() + Send + 'static>,
+        on_complete: Box<dyn FnOnce(Option<VecDeque<KvsOperation>>) + Send + 'static>,
     ) {
         let pool = if transaction.mode == IndexedDBTxnMode::Readonly {
             &self.read_pool
@@ -1477,17 +1616,17 @@ impl KvsEngine for RedbEngine {
         };
         let shared = self.shared.clone();
         pool.spawn(move || {
-            match transaction.mode {
+            let stopped = match transaction.mode {
                 IndexedDBTxnMode::Readonly => {
                     let mut nothing = Pending::default();
-                    for request in transaction.requests {
+                    run_requests(transaction.requests, |request| {
                         run_request(
                             &shared,
                             &request.store_name,
                             request.operation,
                             &mut nothing,
-                        );
-                    }
+                        )
+                    })
                 },
                 IndexedDBTxnMode::Readwrite => {
                     // Keep this transaction's writes aside until it commits.
@@ -1497,33 +1636,47 @@ impl KvsEngine for RedbEngine {
                         .unwrap_or_else(PoisonError::into_inner)
                         .remove(&serial_number)
                         .unwrap_or_default();
-                    for request in transaction.requests {
+                    let stopped = run_requests(transaction.requests, |request| {
                         run_request(
                             &shared,
                             &request.store_name,
                             request.operation,
                             &mut pending,
-                        );
-                    }
+                        )
+                    });
                     shared
                         .pending
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner)
                         .insert(serial_number, pending);
+                    stopped
                 },
                 IndexedDBTxnMode::Versionchange => {
                     // The upgrade's savepoint undoes these writes if it aborts.
-                    for request in transaction.requests {
+                    run_requests(transaction.requests, |request| {
                         let mut pending = Pending::default();
-                        let operation = request.operation;
-                        run_request(&shared, &request.store_name, operation, &mut pending);
+                        let repeat = run_request(
+                            &shared,
+                            &request.store_name,
+                            request.operation,
+                            &mut pending,
+                        );
                         if let Err(error) = shared.apply(pending) {
                             warn!("Could not write an IndexedDB upgrade's change: {error}");
                         }
-                    }
+                        repeat
+                    })
                 },
+            };
+            // Nothing may use the database any more once the batch is done.
+            drop(shared);
+            match stopped {
+                Some((requests, (callback, moved))) => {
+                    on_complete(Some(requests));
+                    let _ = callback.send(Ok(moved));
+                },
+                None => on_complete(None),
             }
-            on_complete();
         });
     }
 
@@ -1567,28 +1720,12 @@ impl KvsEngine for RedbEngine {
     }
 
     fn finish_upgrade(&self, committed: bool) -> Result<()> {
-        let savepoint = self
-            .shared
-            .upgrade
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take();
-        self.shared.upgrading.store(false, Ordering::SeqCst);
-        self.shared
-            .backfills
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clear();
-        let Some(savepoint) = savepoint else {
-            return Ok(());
-        };
-        let mut transaction = self.shared.begin_write()?;
-        if !committed {
-            transaction.restore_savepoint(&savepoint)?;
+        let result = self.shared.finish_upgrade(committed);
+        if result.is_err() {
+            // What the upgrade wrote must not be kept when this is closed.
+            self.shared.refuse_writes.store(true, Ordering::SeqCst);
         }
-        // Make what the upgrade wrote, or the restored state, durable.
-        transaction.commit()?;
-        Ok(())
+        result
     }
 
     fn key_generator_current_number(&self, store_name: &str) -> Option<i64> {
@@ -1625,6 +1762,19 @@ impl KvsEngine for RedbEngine {
         stores
             .iter()?
             .map(|entry| Ok(entry?.0.value().to_owned()))
+            .collect()
+    }
+
+    fn object_store_ids(&self) -> Result<Vec<(i64, String)>> {
+        let read = self.shared.database.begin_read()?;
+        let stores = read.open_table(STORES)?;
+        stores
+            .iter()?
+            .map(|entry| {
+                let (name, meta) = entry?;
+                let meta: StoreMeta = decode(meta.value())?;
+                Ok((meta.id as i64, name.value().to_owned()))
+            })
             .collect()
     }
 

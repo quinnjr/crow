@@ -48,8 +48,8 @@ use crate::script_bindings::error::ErrorResult;
 use crate::script_bindings::reflector::{Reflector, reflect_dom_object};
 use crate::storage_traits::indexeddb::{
     self, AsyncOperation, AsyncReadOnlyOperation, AsyncReadWriteOperation, AsyncSchemaOperation,
-    BackendResult, IndexBackfill, IndexedDBKeyType, IndexedDBThreadMsg, PopulateIndexResult,
-    RecordIndexKeys,
+    BackendResult, IndexBackfill, IndexedDBKeyType, IndexedDBThreadMsg, IndexedDBTxnMode,
+    PopulateIndexResult, PutItemResult, RecordIndexKeys,
 };
 
 #[derive(Clone, JSTraceable, MallocSizeOf)]
@@ -431,6 +431,7 @@ impl IDBObjectStore {
         // Step 8. If key was given, then:
         let mut serialized_key = None;
         let mut key_generator_current_number_for_put = None;
+        let mut key_is_generated = false;
 
         if !key.is_undefined() {
             // Step 8.1. Let r be the result of converting a value to a key with key.
@@ -493,6 +494,7 @@ impl IDBObjectStore {
                             return Err(Error::Data(None));
                         }
                         serialized_key = Some(generated_key);
+                        key_is_generated = true;
                         key_generator_current_number_for_put = Some(next_current_number);
                     },
                 }
@@ -518,14 +520,16 @@ impl IDBObjectStore {
                     key: serialized_key,
                     value: serialized_value,
                     should_overwrite: !no_overwrite,
-                    key_generator_current_number: key_generator_current_number_for_put,
+                    key_is_generated,
+                    retry: false,
                     index_keys,
                 })
             },
             None,
             None,
         )?;
-        // Keep the in-memory key generator in sync with the queued put request.
+        // Keep the in-memory key generator in sync with the queued put request. The
+        // backend has the last word on it: see `repeat_put`.
         if let Some(next_key_generator_current_number) = key_generator_current_number_for_put {
             self.key_generator_current_number
                 .set(Some(next_key_generator_current_number));
@@ -533,6 +537,75 @@ impl IDBObjectStore {
         // Step 13. Return the result (an IDBRequest) of running asynchronously execute a request
         // with handle and operation.
         Ok(request)
+    }
+
+    /// Repeat the put of request `request_id`, whose generated key is not the one
+    /// the store's key generator gives now, because another transaction moved it
+    /// since. `value` is what was to be stored, and gets `current_number` as its
+    /// key instead.
+    ///
+    /// <https://w3c.github.io/IndexedDB/#store-a-record-into-an-object-store>
+    pub(crate) fn repeat_put(
+        &self,
+        cx: &mut JSContext,
+        callback: GenericCallback<BackendResult<PutItemResult>>,
+        request_id: u64,
+        current_number: i64,
+        value: &[u8],
+        should_overwrite: bool,
+    ) -> ErrorResult {
+        let Some(KeyPath::String(key_path)) = self.key_path.as_ref() else {
+            return Err(Error::Data(None));
+        };
+        let global = self.global();
+        let mut realm = enter_auto_realm(cx, self);
+        let cx: &mut JSContext = &mut realm;
+
+        rooted!(&in(cx) let mut clone = UndefinedValue());
+        let data = postcard::from_bytes(value).map_err(|_| Error::Data(None))?;
+        structuredclone::read(cx, &global, data, clone.handle_mut())?;
+        let key = IndexedDBKeyType::Number(current_number as f64);
+        if !inject_key_into_value(cx, clone.handle(), &key, key_path)? {
+            return Err(Error::Data(None));
+        }
+        // An index may hold the key too.
+        let index_keys = self.index_keys(cx, clone.handle())?;
+        let value = postcard::to_stdvec(&structuredclone::write(cx, clone.handle(), None)?)
+            .map_err(|_| Error::InvalidState(None))?;
+
+        // The keys of later puts follow this one.
+        let next_number = current_number.saturating_add(1);
+        if self
+            .key_generator_current_number
+            .get()
+            .is_none_or(|number| number < next_number)
+        {
+            self.key_generator_current_number.set(Some(next_number));
+        }
+
+        let mode = match self.transaction.get_mode() {
+            IDBTransactionMode::Versionchange => IndexedDBTxnMode::Versionchange,
+            _ => IndexedDBTxnMode::Readwrite,
+        };
+        self.get_idb_thread()
+            .send(IndexedDBThreadMsg::Async(
+                global.origin().immutable().clone(),
+                String::from(self.transaction.get_db_name()),
+                String::from(self.get_name()),
+                self.transaction.get_serial_number(),
+                request_id,
+                mode,
+                AsyncOperation::ReadWrite(AsyncReadWriteOperation::PutItem {
+                    callback,
+                    key: Some(key),
+                    value,
+                    should_overwrite,
+                    key_is_generated: true,
+                    retry: true,
+                    index_keys,
+                }),
+            ))
+            .map_err(|_| Error::Operation(None))
     }
 
     /// <https://www.w3.org/TR/IndexedDB-3/#dom-idbobjectstore-opencursor>

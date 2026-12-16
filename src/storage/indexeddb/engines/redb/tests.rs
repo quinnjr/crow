@@ -33,7 +33,7 @@ struct Setup {
 
 fn setup() -> Setup {
     let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("default_v1/bottles/a/database");
+    let path = root.path().join("client-storage-v1/bottles/a/database");
     Setup {
         _root: root,
         path,
@@ -65,8 +65,14 @@ where
 }
 
 /// Run `operations` against `STORE` as transaction `serial` in `mode`, and wait
-/// until they are done.
-fn run(engine: &RedbEngine, serial: u64, mode: IndexedDBTxnMode, operations: Vec<AsyncOperation>) {
+/// until they are done. Returns the operations left if it stopped at a put to
+/// repeat.
+fn run(
+    engine: &RedbEngine,
+    serial: u64,
+    mode: IndexedDBTxnMode,
+    operations: Vec<AsyncOperation>,
+) -> Option<VecDeque<KvsOperation>> {
     let (done_sender, done) = std::sync::mpsc::channel();
     engine.process_transaction(
         serial,
@@ -80,11 +86,11 @@ fn run(engine: &RedbEngine, serial: u64, mode: IndexedDBTxnMode, operations: Vec
                 })
                 .collect::<VecDeque<_>>(),
         },
-        Box::new(move || {
-            let _ = done_sender.send(());
+        Box::new(move |stopped| {
+            let _ = done_sender.send(stopped);
         }),
     );
-    done.recv().unwrap();
+    done.recv().unwrap()
 }
 
 fn number(value: f64) -> IndexedDBKeyType {
@@ -131,7 +137,8 @@ fn put_in(
                 key: Some(key),
                 value: value.to_vec(),
                 should_overwrite: true,
-                key_generator_current_number: None,
+                key_is_generated: false,
+                retry: false,
                 index_keys,
             },
         )],
@@ -349,7 +356,8 @@ fn putting_without_overwrite_keeps_the_existing_record() {
                 key: Some(number(1.0)),
                 value: b"second".to_vec(),
                 should_overwrite: false,
-                key_generator_current_number: None,
+                key_is_generated: false,
+                retry: false,
                 index_keys: Vec::new(),
             },
         )],
@@ -376,7 +384,8 @@ fn generated_keys_advance_the_key_generator() {
             key: None,
             value: b"value".to_vec(),
             should_overwrite: false,
-            key_generator_current_number: None,
+            key_is_generated: false,
+            retry: false,
             index_keys: Vec::new(),
         })
     };
@@ -973,7 +982,8 @@ fn the_key_generator_advances_only_when_its_transaction_commits() {
                     key: None,
                     value: b"value".to_vec(),
                     should_overwrite: false,
-                    key_generator_current_number: None,
+                    key_is_generated: false,
+                    retry: false,
                     index_keys: Vec::new(),
                 },
             )],
@@ -1202,4 +1212,208 @@ fn an_index_on_an_empty_store_has_nothing_to_fill_in() {
     engine.begin_upgrade().unwrap();
     create_index_in_upgrade(&engine, "by_name", false);
     assert!(backfill(&engine, "by_name").records.is_empty());
+}
+
+/// A put whose key, `number`, script generated and put in the value.
+fn generated_put(
+    key: f64,
+    value: &[u8],
+) -> (
+    AsyncOperation,
+    GenericReceiver<BackendResult<PutItemResult>>,
+) {
+    let (callback, result) = channel();
+    let operation = AsyncOperation::ReadWrite(AsyncReadWriteOperation::PutItem {
+        callback,
+        key: Some(number(key)),
+        value: value.to_vec(),
+        should_overwrite: true,
+        key_is_generated: true,
+        retry: false,
+        index_keys: Vec::new(),
+    });
+    (operation, result)
+}
+
+#[test]
+fn overlapping_transactions_do_not_reuse_a_generated_key() {
+    let setup = setup();
+    let engine = open(&setup);
+    engine
+        .create_store(STORE, Some(KeyPath::String("id".to_owned())), true)
+        .unwrap();
+    // Both transactions generated their keys before either ran.
+    let (first, first_result) = generated_put(1.0, b"first");
+    assert!(run(&engine, 1, IndexedDBTxnMode::Readwrite, vec![first]).is_none());
+    assert_eq!(
+        first_result.recv().unwrap().unwrap(),
+        PutItemResult::Key(number(1.0))
+    );
+    engine.commit_transaction(1).unwrap();
+
+    let (second, second_result) = generated_put(1.0, b"second");
+    let (third, _third_result) = generated_put(2.0, b"third");
+    let left = run(&engine, 2, IndexedDBTxnMode::Readwrite, vec![second, third]);
+    // What follows the put waits until it is repeated.
+    assert_eq!(left.map(|left| left.len()), Some(1));
+    assert_eq!(
+        second_result.recv().unwrap().unwrap(),
+        PutItemResult::KeyGeneratorMoved {
+            current_number: 2,
+            value: b"second".to_vec(),
+            should_overwrite: true,
+        }
+    );
+    let (again, again_result) = generated_put(2.0, b"second");
+    assert!(run(&engine, 2, IndexedDBTxnMode::Readwrite, vec![again]).is_none());
+    assert_eq!(
+        again_result.recv().unwrap().unwrap(),
+        PutItemResult::Key(number(2.0))
+    );
+    engine.commit_transaction(2).unwrap();
+
+    let records = all(&engine);
+    assert_eq!(keys(&records), vec![number(1.0), number(2.0)]);
+    assert_eq!(records[0].value, b"first");
+    assert_eq!(engine.key_generator_current_number(STORE), Some(3));
+}
+
+#[test]
+fn a_commit_never_lowers_the_key_generator() {
+    let setup = setup();
+    let engine = open(&setup);
+    engine.create_store(STORE, None, true).unwrap();
+    // Two transactions that ran before either committed.
+    put(&engine, 1, number(3.0), b"behind");
+    put(&engine, 2, number(9.0), b"ahead");
+    engine.commit_transaction(2).unwrap();
+    assert_eq!(engine.key_generator_current_number(STORE), Some(10));
+    engine.commit_transaction(1).unwrap();
+    assert_eq!(engine.key_generator_current_number(STORE), Some(10));
+}
+
+#[test]
+fn explicit_keys_move_the_key_generator_up_to_its_end() {
+    let setup = setup();
+    let engine = open(&setup);
+    engine.create_store(STORE, None, true).unwrap();
+    for (key, current) in [
+        (number(5.5), 6),
+        (number(2.0), 6),
+        (string("a"), 6),
+        (number(f64::INFINITY), (1 << 53) + 1),
+    ] {
+        put(&engine, 1, key, b"value");
+        engine.commit_transaction(1).unwrap();
+        assert_eq!(engine.key_generator_current_number(STORE), Some(current));
+    }
+    // It has no more keys to give.
+    let (callback, result) = channel();
+    run(
+        &engine,
+        2,
+        IndexedDBTxnMode::Readwrite,
+        vec![AsyncOperation::ReadWrite(
+            AsyncReadWriteOperation::PutItem {
+                callback,
+                key: None,
+                value: b"value".to_vec(),
+                should_overwrite: false,
+                key_is_generated: true,
+                retry: false,
+                index_keys: Vec::new(),
+            },
+        )],
+    );
+    assert_eq!(
+        result.recv().unwrap().unwrap(),
+        PutItemResult::CannotOverwrite
+    );
+}
+
+/// A database at version 1 with one record in `STORE`.
+fn store_at_version_one(setup: &Setup) -> RedbEngine {
+    let engine = with_store(setup);
+    engine.set_version(1).unwrap();
+    put(&engine, 1, number(1.0), b"before");
+    engine.commit_transaction(1).unwrap();
+    engine
+}
+
+fn upgrade_partly(engine: &RedbEngine) {
+    engine.set_version(2).unwrap();
+    engine.create_store("x", None, false).unwrap();
+    put_in(
+        engine,
+        2,
+        IndexedDBTxnMode::Versionchange,
+        number(2.0),
+        b"during",
+        Vec::new(),
+    )
+    .unwrap();
+}
+
+fn assert_not_upgraded(setup: &Setup) {
+    let engine = open(setup);
+    assert_eq!(engine.version().unwrap(), 1);
+    assert_eq!(engine.object_store_names().unwrap(), vec![STORE.to_owned()]);
+    let records = all(&engine);
+    assert_eq!(keys(&records), vec![number(1.0)]);
+    assert_eq!(records[0].value, b"before");
+    assert!(set_aside(&setup.path).is_empty());
+    // It still takes writes.
+    put(&engine, 3, number(3.0), b"after");
+    engine.commit_transaction(3).unwrap();
+}
+
+#[test]
+fn closing_a_database_during_an_upgrade_discards_the_upgrade() {
+    let setup = setup();
+    let engine = store_at_version_one(&setup);
+    engine.begin_upgrade().unwrap();
+    upgrade_partly(&engine);
+    drop(engine);
+    assert_not_upgraded(&setup);
+}
+
+#[test]
+fn closing_a_database_whose_upgrade_can_not_be_undone_discards_the_upgrade() {
+    let setup = setup();
+    let engine = store_at_version_one(&setup);
+    let earlier = {
+        let transaction = engine.shared.begin_write().unwrap();
+        let savepoint = transaction.ephemeral_savepoint().unwrap();
+        transaction.commit().unwrap();
+        savepoint
+    };
+    engine.begin_upgrade().unwrap();
+    // Going back to an earlier savepoint invalidates the upgrade's.
+    let mut transaction = engine.shared.begin_write().unwrap();
+    transaction.restore_savepoint(&earlier).unwrap();
+    transaction.commit().unwrap();
+    drop(earlier);
+    upgrade_partly(&engine);
+    assert!(engine.finish_upgrade(false).is_err());
+    drop(engine);
+    assert_not_upgraded(&setup);
+}
+
+#[test]
+fn a_renamed_store_keeps_its_records() {
+    let setup = setup();
+    let engine = store_at_version_one(&setup);
+    let ids = engine.object_store_ids().unwrap();
+    engine.create_store("taken", None, false).unwrap();
+    assert!(engine.rename_store(STORE, "taken").is_err());
+    assert!(engine.rename_store("missing", "new").is_err());
+    engine.rename_store(STORE, "new").unwrap();
+    assert!(
+        engine
+            .object_store_ids()
+            .unwrap()
+            .contains(&(ids[0].0, "new".to_owned()))
+    );
+    engine.rename_store("new", STORE).unwrap();
+    assert_eq!(keys(&all(&engine)), vec![number(1.0)]);
 }

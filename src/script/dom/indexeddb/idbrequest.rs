@@ -57,6 +57,12 @@ pub enum IdbResult {
     Values(Vec<Vec<u8>>),
     Count(u64),
     Iterate(Vec<IndexedDBRecord>),
+    /// A put has to be repeated ([`PutItemResult::KeyGeneratorMoved`]).
+    RepeatPut {
+        current_number: i64,
+        value: Vec<u8>,
+        should_overwrite: bool,
+    },
     Error(Error),
     None,
 }
@@ -90,6 +96,15 @@ impl From<PutItemResult> for IdbResult {
         match value {
             PutItemResult::Key(key) => Self::Key(key),
             PutItemResult::CannotOverwrite => Self::Error(Error::Constraint(None)),
+            PutItemResult::KeyGeneratorMoved {
+                current_number,
+                value,
+                should_overwrite,
+            } => Self::RepeatPut {
+                current_number,
+                value,
+                should_overwrite,
+            },
         }
     }
 }
@@ -149,9 +164,81 @@ impl RequestListener {
         transaction.maybe_commit(cx);
     }
 
+    /// A callback for the backend that queues a task to handle the result of the
+    /// request.
+    fn callback<T>(self, global: &GlobalScope) -> GenericCallback<BackendResult<T>>
+    where
+        T: Into<IdbResult> + for<'a> Deserialize<'a> + Serialize + Send + Sync + 'static,
+    {
+        let task_source = global
+            .task_manager()
+            .database_access_task_source()
+            .to_sendable();
+        let closure = move |message: Result<BackendResult<T>, SendError>| {
+            let response_listener = self.clone();
+            task_source.queue(task!(request_callback: move |cx| {
+                response_listener.handle_async_request_finished(
+                    cx,
+                    message.expect("Could not unwrap message").inspect_err(|e| {
+                        if let BackendError::DbErr(e) = e {
+                            error!("Error in IndexedDB operation: {}", e);
+                        }
+                    }).map(|t| t.into()),
+                );
+            }));
+        };
+        GenericCallback::new(closure).expect("Could not create callback")
+    }
+
+    /// Repeat the put of this request, whose generated key was no longer the one
+    /// to use. The request stays pending.
+    fn repeat_put(
+        &self,
+        cx: &mut JSContext,
+        current_number: i64,
+        value: &[u8],
+        should_overwrite: bool,
+    ) {
+        let request = self.request.root();
+        let global = request.global();
+        let transaction = request
+            .transaction
+            .get()
+            .expect("Request unexpectedly has no transaction");
+        let repeated = match request.source.get() {
+            Some(store) if transaction.is_usable() => store.repeat_put(
+                cx,
+                self.clone().callback(&global),
+                self.request_id,
+                current_number,
+                value,
+                should_overwrite,
+            ),
+            _ => Err(Error::Abort(None)),
+        };
+        if let Err(error) = repeated {
+            // The backend runs nothing more of the transaction without this put,
+            // so the transaction can only abort. It may have been already.
+            transaction.initiate_abort(cx, error.clone());
+            transaction.request_backend_abort();
+            request.set_ready_state_done();
+            let mut realm = enter_auto_realm(cx, &*request);
+            let cx: &mut JSContext = &mut realm;
+            Self::handle_async_request_error(&global, cx, request.clone(), error, self.request_id);
+        }
+    }
+
     // https://www.w3.org/TR/IndexedDB-3/#async-execute-request
     // Implements Step 5.4
     fn handle_async_request_finished(&self, cx: &mut JSContext, result: BackendResult<IdbResult>) {
+        let result = match result {
+            Ok(IdbResult::RepeatPut {
+                current_number,
+                value,
+                should_overwrite,
+            }) => return self.repeat_put(cx, current_number, &value, should_overwrite),
+            result => result,
+        };
         let request = self.request.root();
         let global = request.global();
 
@@ -248,7 +335,7 @@ impl RequestListener {
                         answer.handle_mut().set(NullValue());
                     }
                 },
-                IdbResult::None => {
+                IdbResult::None | IdbResult::RepeatPut { .. } => {
                     // no-op
                 },
                 IdbResult::Error(error) => {
@@ -511,25 +598,7 @@ impl IDBRequest {
             request_id,
         };
 
-        let task_source = global
-            .task_manager()
-            .database_access_task_source()
-            .to_sendable();
-
-        let closure = move |message: Result<BackendResult<T>, SendError>| {
-            let response_listener = response_listener.clone();
-            task_source.queue(task!(request_callback: move |cx| {
-                response_listener.handle_async_request_finished(
-                    cx,
-                    message.expect("Could not unwrap message").inspect_err(|e| {
-                        if let BackendError::DbErr(e) = e {
-                            error!("Error in IndexedDB operation: {}", e);
-                        }
-                    }).map(|t| t.into()),
-                );
-            }));
-        };
-        let callback = GenericCallback::new(closure).expect("Could not create callback");
+        let callback = response_listener.callback(&global);
         let operation = operation_fn(callback);
 
         if matches!(

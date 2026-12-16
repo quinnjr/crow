@@ -37,7 +37,8 @@ use std::fs::{File, OpenOptions};
 use std::io;
 use std::ops::Bound;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use aes_gcm::aead::{Aead, Payload};
 use aes_gcm::{Aes256Gcm, KeyInit as _};
@@ -92,6 +93,7 @@ struct State {
 pub(crate) struct EncryptedBackend {
     cipher: Aes256Gcm,
     state: Mutex<State>,
+    refuse_writes: Arc<AtomicBool>,
 }
 
 impl std::fmt::Debug for EncryptedBackend {
@@ -149,6 +151,10 @@ impl EncryptedBackend {
             }
             state.file.sync_all()?;
         } else {
+            // A browser that crashed may have left writes that never reached the
+            // disk. The newer copies of the header units are taken for synced
+            // below, and the older ones are written over, so sync them first.
+            state.file.sync_all()?;
             let mut header = [0; FILE_HEADER as usize];
             read_at(&state.file, 0, &mut header)
                 .map_err(|_| invalid_data("not an encrypted IndexedDB database"))?;
@@ -166,9 +172,24 @@ impl EncryptedBackend {
             Self {
                 cipher: backend_cipher,
                 state: Mutex::new(state),
+                refuse_writes: Default::default(),
             },
             created,
         ))
+    }
+
+    /// Once this is set, every write fails, so the file stays as it is.
+    pub(crate) fn refuse_writes(&self) -> Arc<AtomicBool> {
+        self.refuse_writes.clone()
+    }
+
+    fn check_writable(&self) -> Result<(), BackendError> {
+        if self.refuse_writes.load(Ordering::SeqCst) {
+            return Err(BackendError::Io(io::Error::other(
+                "the IndexedDB database is being discarded",
+            )));
+        }
+        Ok(())
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
@@ -474,12 +495,14 @@ impl StorageBackend for EncryptedBackend {
     }
 
     fn set_len(&self, len: u64) -> Result<(), BackendError> {
+        self.check_writable()?;
         self.lock()
             .set_len(&self.cipher, len)
             .map_err(BackendError::Io)
     }
 
     fn sync_data(&self) -> Result<(), BackendError> {
+        self.check_writable()?;
         let mut state = self.lock();
         state.file.sync_data().map_err(BackendError::Io)?;
         for unit in &mut state.small {
@@ -489,6 +512,7 @@ impl StorageBackend for EncryptedBackend {
     }
 
     fn write(&self, offset: u64, data: &[u8]) -> Result<(), BackendError> {
+        self.check_writable()?;
         self.lock()
             .write(&self.cipher, offset, data)
             .map_err(BackendError::Io)

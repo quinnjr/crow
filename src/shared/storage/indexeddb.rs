@@ -280,6 +280,16 @@ pub struct IndexedDBObjectStore {
 pub enum PutItemResult {
     Key(IndexedDBKeyType),
     CannotOverwrite,
+    /// The key script generated is not the one the store's key generator gives
+    /// now, because another transaction moved it since. Nothing was stored.
+    /// Script puts `current_number` in `value`, and sends it again as a
+    /// [`AsyncReadWriteOperation::PutItem`] with `retry`. The requests made
+    /// after this one wait for that.
+    KeyGeneratorMoved {
+        current_number: i64,
+        value: Vec<u8>,
+        should_overwrite: bool,
+    },
 }
 
 #[derive(Debug, Deserialize, MallocSizeOf, Serialize)]
@@ -349,8 +359,12 @@ pub enum AsyncReadWriteOperation {
         key: Option<IndexedDBKeyType>,
         value: Vec<u8>,
         should_overwrite: bool,
-        /// New object store key generator current number to persist if the put succeeds.
-        key_generator_current_number: Option<i64>,
+        /// Whether script generated `key` and put it in `value`. The engine,
+        /// which keeps the key generator, checks that it is the one to use.
+        key_is_generated: bool,
+        /// Whether this repeats a put that was answered with
+        /// [`PutItemResult::KeyGeneratorMoved`].
+        retry: bool,
         /// The keys of the record in each index of the store.
         index_keys: Vec<IndexKeys>,
     },
@@ -725,6 +739,10 @@ pub enum IndexedDBThreadMsg {
         origin: ImmutableOrigin,
         db_name: String,
         txn: u64,
+        /// The store names and operations that were not run, if the batch
+        /// stopped at a put that script has to repeat
+        /// ([`PutItemResult::KeyGeneratorMoved`]).
+        stopped: Option<Vec<(String, AsyncOperation)>>,
     },
 
     /// Measure memory used by this thread and send the report over the provided channel.

@@ -49,11 +49,18 @@ pub trait KvsEngine: MallocSizeOf {
     /// Run a batch of the requests of transaction `serial_number`. The writes
     /// of a read/write transaction are only seen by that transaction until
     /// [`Self::commit_transaction`].
+    ///
+    /// `on_complete` is given the requests that were not run, if the batch
+    /// stopped at a put that script has to repeat
+    /// ([`PutItemResult::KeyGeneratorMoved`]). Script is told to only after
+    /// `on_complete` returns.
+    ///
+    /// [`PutItemResult::KeyGeneratorMoved`]: crate::storage_traits::indexeddb::PutItemResult::KeyGeneratorMoved
     fn process_transaction(
         &self,
         serial_number: u64,
         transaction: KvsTransaction,
-        on_complete: Box<dyn FnOnce() + Send + 'static>,
+        on_complete: Box<dyn FnOnce(Option<VecDeque<KvsOperation>>) + Send + 'static>,
     );
 
     /// Write what transaction `serial_number` changed, all at once.
@@ -67,6 +74,8 @@ pub trait KvsEngine: MallocSizeOf {
     fn begin_upgrade(&self) -> Result<(), Self::Error>;
 
     /// Finish the upgrade transaction, keeping its changes if it `committed`.
+    /// After an error the engine must be dropped, which discards them, as does
+    /// dropping it while an upgrade is under way.
     fn finish_upgrade(&self, committed: bool) -> Result<(), Self::Error>;
 
     fn key_generator_current_number(&self, store_name: &str) -> Option<i64>;

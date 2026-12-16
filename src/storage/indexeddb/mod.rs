@@ -7,6 +7,7 @@ mod engines;
 use std::borrow::ToOwned;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::thread;
 
@@ -28,9 +29,9 @@ use crate::storage::indexeddb::engines::{KvsEngine, KvsOperation, KvsTransaction
 use crate::storage::kv::OpenKeyring;
 use crate::storage_traits::client_storage::StorageProxyMap;
 use crate::storage_traits::indexeddb::{
-    AsyncOperation, BackendError, BackendResult, ConnectionMsg, CreateObjectResult, DatabaseInfo,
-    DbResult, IndexedDBIndex, IndexedDBObjectStore, IndexedDBThreadMsg, IndexedDBTxnMode, KeyPath,
-    SyncOperation, TxnCompleteMsg,
+    AsyncOperation, AsyncReadWriteOperation, BackendError, BackendResult, ConnectionMsg,
+    CreateObjectResult, DatabaseInfo, DbResult, IndexedDBIndex, IndexedDBObjectStore,
+    IndexedDBThreadMsg, IndexedDBTxnMode, KeyPath, SyncOperation, TxnCompleteMsg,
 };
 use crate::url::origin::ImmutableOrigin;
 
@@ -78,26 +79,15 @@ pub struct IndexedDBDescription {
     pub name: String,
 }
 
-#[derive(MallocSizeOf)]
-struct KeyGeneratorSnapshot {
-    // Mirrors IndexedDB's "key generator current number" for rollback on abort.
-    // https://w3c.github.io/IndexedDB/#key-generator-current-number
-    // Backed by i64 so we can represent the IndexedDB-mandated range.
-    store_name: String,
-    current_number: i64,
-}
-
-#[derive(MallocSizeOf)]
-struct TxnScopeStore {
-    name: String,
-    key_generator_snapshot: Option<KeyGeneratorSnapshot>,
-}
+/// What an upgrade goes back to when it aborts: the names of the object stores,
+/// the version, and the object stores with their ids.
+type BeforeUpgrade = (Vec<String>, u64, Vec<(i64, IndexedDBObjectStore)>);
 
 #[derive(MallocSizeOf)]
 struct TxnInfo {
     created_seq: u64,
     mode: IndexedDBTxnMode,
-    scope: Vec<TxnScopeStore>,
+    scope: HashSet<String>,
     live: bool,
 }
 
@@ -119,6 +109,12 @@ struct IndexedDBEnvironment<E: KvsEngine> {
     handled_pending: FxHashMap<u64, HashSet<u64>>,
     pending_commit_callbacks: FxHashMap<u64, Vec<GenericCallback<TxnCompleteMsg>>>,
     pending_abort_callbacks: FxHashMap<u64, Vec<GenericCallback<TxnCompleteMsg>>>,
+    /// The transactions that run nothing until script repeats a put whose key
+    /// the store's key generator no longer gives
+    /// ([`PutItemResult::KeyGeneratorMoved`]).
+    ///
+    /// [`PutItemResult::KeyGeneratorMoved`]: crate::storage_traits::indexeddb::PutItemResult::KeyGeneratorMoved
+    awaiting_put: FxHashSet<u64>,
 }
 
 impl<E: KvsEngine> IndexedDBEnvironment<E> {
@@ -142,6 +138,7 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
             handled_pending: FxHashMap::default(),
             pending_commit_callbacks: FxHashMap::default(),
             pending_abort_callbacks: FxHashMap::default(),
+            awaiting_put: FxHashSet::default(),
         }
     }
 
@@ -149,25 +146,6 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         if self.txn_info.contains_key(&txn) {
             return;
         }
-        let scope: HashSet<String> = scope.into_iter().collect();
-        let scope: Vec<TxnScopeStore> = scope
-            .into_iter()
-            .map(|store_name| {
-                let key_generator_snapshot = if mode == IndexedDBTxnMode::Readwrite {
-                    self.key_generator_current_number(&store_name)
-                        .map(|current_number| KeyGeneratorSnapshot {
-                            store_name: store_name.clone(),
-                            current_number,
-                        })
-                } else {
-                    None
-                };
-                TxnScopeStore {
-                    name: store_name,
-                    key_generator_snapshot,
-                }
-            })
-            .collect();
         let created_seq = self.next_created_seq;
         self.next_created_seq += 1;
         self.txn_info.insert(
@@ -175,7 +153,7 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
             TxnInfo {
                 created_seq,
                 mode: mode.clone(),
-                scope,
+                scope: scope.into_iter().collect(),
                 live: true,
             },
         );
@@ -199,9 +177,7 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
             return true;
         }
 
-        a.scope
-            .iter()
-            .any(|store| b.scope.iter().any(|other| other.name == store.name))
+        !a.scope.is_disjoint(&b.scope)
     }
 
     fn earlier_overlapping_live_exists<F>(&self, transaction: u64, predicate: F) -> bool
@@ -228,6 +204,9 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         let Some(info) = self.txn_info.get(&txn) else {
             return false;
         };
+        if self.awaiting_put.contains(&txn) {
+            return false;
+        }
         match info.mode {
             IndexedDBTxnMode::Readonly => !self.earlier_overlapping_live_exists(txn, |other| {
                 other.mode != IndexedDBTxnMode::Readonly
@@ -260,6 +239,24 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         mode: IndexedDBTxnMode,
         operation: AsyncOperation,
     ) {
+        // A repeated put takes the place of the one the transaction stopped at,
+        // before the requests made after it.
+        if matches!(
+            operation,
+            AsyncOperation::ReadWrite(AsyncReadWriteOperation::PutItem { retry: true, .. })
+        ) {
+            // The transaction may have been aborted since.
+            if self.awaiting_put.remove(&serial_number) &&
+                let Some(transaction) = self.transactions.get_mut(&serial_number)
+            {
+                transaction.requests.push_front(KvsOperation {
+                    operation,
+                    store_name: String::from(store_name),
+                });
+                self.enqueue_txn(serial_number, &mode);
+            }
+            return;
+        }
         let mut enqueue_mode = None;
         match self.transactions.entry(serial_number) {
             Entry::Occupied(mut entry) => {
@@ -294,6 +291,22 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         if let Some(mode) = enqueue_mode {
             self.enqueue_txn(serial_number, &mode);
         }
+    }
+
+    /// The batch of `txn` stopped at a put that script has to repeat: keep
+    /// `requests`, which were not run, until it does.
+    fn await_put(&mut self, txn: u64, requests: Vec<(String, AsyncOperation)>) {
+        let Some(transaction) = self.transactions.get_mut(&txn) else {
+            // It was aborted.
+            return;
+        };
+        for (store_name, operation) in requests.into_iter().rev() {
+            transaction.requests.push_front(KvsOperation {
+                store_name,
+                operation,
+            });
+        }
+        self.awaiting_put.insert(txn);
     }
 
     /// <https://w3c.github.io/IndexedDB/#transaction-scheduling>
@@ -412,7 +425,7 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         self.engine.process_transaction(
             txn,
             KvsTransaction { mode, requests },
-            Box::new(move || {
+            Box::new(move |stopped| {
                 // Notify the manager thread when the engine finishes so it can:
                 // - clear running_readonly / running_readwrite
                 // - re-run scheduling (maybe start next queued txn or next batch)
@@ -420,6 +433,12 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
                     origin,
                     db_name,
                     txn,
+                    stopped: stopped.map(|requests| {
+                        requests
+                            .into_iter()
+                            .map(|request| (request.store_name, request.operation))
+                            .collect()
+                    }),
                 }) {
                     error!(
                         "Failed to send IndexedDBThreadMsg::EngineTxnBatchComplete: {:?}",
@@ -463,8 +482,12 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         }
     }
 
+    fn is_running(&self, txn: u64) -> bool {
+        self.running_readwrite == Some(txn) || self.running_readonly.contains(&txn)
+    }
+
     fn can_notify_txn_maybe_commit(&self, txn: u64) -> bool {
-        if self.running_readwrite == Some(txn) || self.running_readonly.contains(&txn) {
+        if self.is_running(txn) || self.awaiting_put.contains(&txn) {
             return false;
         }
         // Avoid if the txn is still queued or has queued operations.
@@ -532,34 +555,28 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         self.handled_next_unhandled_request_id.remove(&txn);
         self.handled_pending.remove(&txn);
         self.pending_commit_callbacks.remove(&txn);
+        self.awaiting_put.remove(&txn);
+    }
+
+    /// Drop the requests of `txn` that did not start, without answering them:
+    /// its page is gone, or was told that it was aborted.
+    fn drop_queued_requests(&mut self, txn: u64) {
+        if let Some(transaction) = self.transactions.get_mut(&txn) {
+            transaction.requests.clear();
+        }
+        self.awaiting_put.remove(&txn);
     }
 
     fn abort_transaction(&mut self, txn: u64) {
-        let key_generator_snapshots = self
-            .txn_info
-            .get(&txn)
-            .filter(|info| info.mode == IndexedDBTxnMode::Readwrite)
-            .map(|info| {
-                info.scope
-                    .iter()
-                    .filter_map(|store| store.key_generator_snapshot.as_ref())
-                    .map(|snapshot| KeyGeneratorSnapshot {
-                        store_name: snapshot.store_name.clone(),
-                        current_number: snapshot.current_number,
-                    })
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
-        // https://w3c.github.io/IndexedDB/#key-generator-construct
-        // Likewise, if a transaction is aborted, the current number of the
-        // key generator for each object store in the transaction’s scope is
-        // reverted to the value it had before the transaction was started.
-        let res = self.restore_key_generators_after_abort(&key_generator_snapshots);
-        debug_assert!(res.is_ok(), "Restoring key generators should not fail.");
-
         // https://w3c.github.io/IndexedDB/#abort-a-transaction
         // Step 1. All the changes made to the database by the transaction are
         // reverted.
+        //
+        // https://w3c.github.io/IndexedDB/#key-generator-construct
+        // Likewise, if a transaction is aborted, the current number of the key
+        // generator for each object store in the transaction's scope is reverted.
+        //
+        // The engine keeps both aside until the transaction commits.
         self.engine.abort_transaction(txn);
 
         // Keep scheduling metadata until script reports TransactionFinished.
@@ -576,6 +593,7 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         self.handled_next_unhandled_request_id.remove(&txn);
         self.handled_pending.remove(&txn);
         self.pending_commit_callbacks.remove(&txn);
+        self.awaiting_put.remove(&txn);
     }
 
     /// <https://w3c.github.io/IndexedDB/#commit-a-transaction>
@@ -600,20 +618,6 @@ impl<E: KvsEngine> IndexedDBEnvironment<E> {
         self.engine
             .set_key_generator_current_number(store_name, current_number)
             .map_err(|err| format!("{err:?}"))
-    }
-
-    /// <https://w3c.github.io/IndexedDB/#key-generator-construct>
-    fn restore_key_generators_after_abort(
-        &self,
-        key_generator_snapshots: &[KeyGeneratorSnapshot],
-    ) -> DbResult<()> {
-        // Likewise, if a transaction is aborted, the current number of the key
-        // generator for each object store in the transaction’s scope is
-        // reverted to the value it had before the transaction was started.
-        for snapshot in key_generator_snapshots {
-            self.set_key_generator_current_number(&snapshot.store_name, snapshot.current_number)?;
-        }
-        Ok(())
     }
 
     /// <https://w3c.github.io/IndexedDB/#key-generator-construct>
@@ -1089,6 +1093,11 @@ struct IndexedDBManager {
     /// <https://w3c.github.io/IndexedDB/#connection>
     connections: HashMap<IndexedDBDescription, HashMap<Uuid, Connection>>,
 
+    /// The aborted upgrades that are undone once the batch of their transaction
+    /// that is running ends. Until then, the connection queues of their
+    /// databases wait.
+    upgrades_to_revert: HashMap<IndexedDBDescription, (VersionUpgrade, StorageProxyMap)>,
+
     /// Opens the credential store that holds the databases' key.
     open_keyring: OpenKeyring,
 
@@ -1116,6 +1125,7 @@ impl IndexedDBManager {
             serial_number_counter: 0,
             connection_queues: Default::default(),
             connections: Default::default(),
+            upgrades_to_revert: Default::default(),
         }
     }
 }
@@ -1136,99 +1146,130 @@ impl IndexedDBManager {
                 },
             };
             trace!("got message: {:?}", message);
-            match message {
-                IndexedDBThreadMsg::Sync(SyncOperation::Exit(sender)) => {
-                    let _ = sender.send(());
-                    break;
-                },
-                IndexedDBThreadMsg::Sync(operation) => {
-                    self.handle_sync_operation(operation);
-                },
-                IndexedDBThreadMsg::Async(
-                    origin,
-                    db_name,
-                    store_name,
-                    txn,
-                    _request_id,
-                    mode,
-                    operation,
-                ) => {
-                    if let Some(db) = self.get_database_mut(origin.clone(), db_name.clone()) {
-                        // Queues an operation for a transaction without starting it
-                        db.queue_operation(&store_name, txn, mode, operation);
-                        db.schedule_transactions(origin, &db_name);
-                    }
-                },
-                IndexedDBThreadMsg::EngineTxnBatchComplete {
-                    origin,
-                    db_name,
-                    txn,
-                } => {
-                    let should_notify = self
-                        .get_database_mut(origin.clone(), db_name.clone())
-                        .is_some_and(|db| {
-                            // Decide which running flag to clear based on txn mode.
-                            let mode = db.transactions.get(&txn).map(|t| t.mode.clone());
-
-                            match mode {
-                                Some(IndexedDBTxnMode::Readonly) => {
-                                    db.running_readonly.remove(&txn);
-                                },
-                                Some(_) if db.running_readwrite == Some(txn) => {
-                                    db.running_readwrite = None;
-                                },
-                                Some(_) => {},
-                                None => {
-                                    // txn might have been aborted/removed; nothing to clear
-                                },
-                            }
-
-                            if db.abort(&origin, &db_name, txn) {
-                                return false;
-                            }
-
-                            // If more requests were queued while this batch was running,
-                            // schedule again now.
-                            db.schedule_transactions(origin.clone(), &db_name);
-                            db.can_notify_txn_maybe_commit(txn)
-                        });
-
-                    if should_notify {
-                        self.handle_sync_operation(SyncOperation::TxnMaybeCommit {
-                            origin,
-                            db_name,
-                            txn,
-                        });
-                    }
-                },
-                IndexedDBThreadMsg::CollectMemoryReport(sender) => {
-                    let reports = self.collect_memory_reports();
-                    sender.send(ProcessReports::new(reports));
-                },
-                IndexedDBThreadMsg::AsyncSchemaOperation {
-                    origin,
-                    database_name,
-                    store_name,
-                    operation,
-                    transaction_serial_number,
-                } => {
-                    if let Some(database) =
-                        self.get_database_mut(origin.clone(), database_name.clone())
-                    {
-                        // Queues an operation for a transaction without starting it
-                        database.queue_operation(
-                            &store_name,
-                            transaction_serial_number,
-                            IndexedDBTxnMode::Versionchange,
-                            AsyncOperation::Schema(operation),
-                        );
-                        database.schedule_transactions(origin, &database_name);
-                    } else {
-                        operation.notify_error(BackendError::DbNotFound);
-                    }
-                },
+            if self.handle_message(message).is_break() {
+                break;
             }
         }
+    }
+
+    /// Handle `message`, and break if it ends this thread.
+    fn handle_message(&mut self, message: IndexedDBThreadMsg) -> ControlFlow<()> {
+        match message {
+            IndexedDBThreadMsg::Sync(SyncOperation::Exit(sender)) => {
+                let _ = sender.send(());
+                return ControlFlow::Break(());
+            },
+            IndexedDBThreadMsg::Sync(operation) => {
+                self.handle_sync_operation(operation);
+            },
+            IndexedDBThreadMsg::Async(
+                origin,
+                db_name,
+                store_name,
+                txn,
+                _request_id,
+                mode,
+                operation,
+            ) => {
+                if let Some(db) = self.get_database_mut(origin.clone(), db_name.clone()) {
+                    // Queues an operation for a transaction without starting it
+                    db.queue_operation(&store_name, txn, mode, operation);
+                    db.schedule_transactions(origin, &db_name);
+                }
+            },
+            IndexedDBThreadMsg::EngineTxnBatchComplete {
+                origin,
+                db_name,
+                txn,
+                stopped,
+            } => {
+                let key = IndexedDBDescription {
+                    origin: origin.clone(),
+                    name: db_name.clone(),
+                };
+                if self
+                    .upgrades_to_revert
+                    .get(&key)
+                    .is_some_and(|(upgrade, _)| upgrade.transaction == txn) &&
+                    let Some((upgrade, proxy_map)) = self.upgrades_to_revert.remove(&key)
+                {
+                    if let Some(db) = self.databases.get_mut(&key) {
+                        // Answer an abort that waited for the batch too.
+                        db.abort(&origin, &db_name, txn);
+                    }
+                    self.revert_aborted_upgrade(&key, &upgrade, &proxy_map);
+                    self.advance_connection_queue(key);
+                    return ControlFlow::Continue(());
+                }
+
+                let should_notify = self
+                    .get_database_mut(origin.clone(), db_name.clone())
+                    .is_some_and(|db| {
+                        // Decide which running flag to clear based on txn mode.
+                        let mode = db.transactions.get(&txn).map(|t| t.mode.clone());
+
+                        match mode {
+                            Some(IndexedDBTxnMode::Readonly) => {
+                                db.running_readonly.remove(&txn);
+                            },
+                            Some(_) if db.running_readwrite == Some(txn) => {
+                                db.running_readwrite = None;
+                            },
+                            Some(_) => {},
+                            None => {
+                                // txn might have been aborted/removed; nothing to clear
+                            },
+                        }
+
+                        if let Some(requests) = stopped {
+                            db.await_put(txn, requests);
+                        }
+
+                        if db.abort(&origin, &db_name, txn) {
+                            return false;
+                        }
+
+                        // If more requests were queued while this batch was running,
+                        // schedule again now.
+                        db.schedule_transactions(origin.clone(), &db_name);
+                        db.can_notify_txn_maybe_commit(txn)
+                    });
+
+                if should_notify {
+                    self.handle_sync_operation(SyncOperation::TxnMaybeCommit {
+                        origin,
+                        db_name,
+                        txn,
+                    });
+                }
+            },
+            IndexedDBThreadMsg::CollectMemoryReport(sender) => {
+                let reports = self.collect_memory_reports();
+                sender.send(ProcessReports::new(reports));
+            },
+            IndexedDBThreadMsg::AsyncSchemaOperation {
+                origin,
+                database_name,
+                store_name,
+                operation,
+                transaction_serial_number,
+            } => {
+                if let Some(database) = self.get_database_mut(origin.clone(), database_name.clone())
+                {
+                    // Queues an operation for a transaction without starting it
+                    database.queue_operation(
+                        &store_name,
+                        transaction_serial_number,
+                        IndexedDBTxnMode::Versionchange,
+                        AsyncOperation::Schema(operation),
+                    );
+                    database.schedule_transactions(origin, &database_name);
+                } else {
+                    operation.notify_error(BackendError::DbNotFound);
+                }
+            },
+        }
+        ControlFlow::Continue(())
     }
 
     fn dispatch_txn_maybe_commit(&self, origin: ImmutableOrigin, db_name: String, txn: u64) {
@@ -1409,6 +1450,10 @@ impl IndexedDBManager {
 
     /// Run the next open request in the queue.
     fn advance_connection_queue(&mut self, key: IndexedDBDescription) {
+        if self.upgrades_to_revert.contains_key(&key) {
+            // The queue advances once the upgrade is undone.
+            return;
+        }
         loop {
             let is_open = {
                 let Some(queue) = self.connection_queues.get_mut(&key) else {
@@ -1475,6 +1520,27 @@ impl IndexedDBManager {
         }
     }
 
+    /// Undo `upgrade`, which was aborted, once the batch of its transaction that
+    /// is running, if any, ends: what that writes must be undone too. The
+    /// connection queue of `key` does not advance until then.
+    fn start_reverting_upgrade(
+        &mut self,
+        key: &IndexedDBDescription,
+        upgrade: VersionUpgrade,
+        proxy_map: &StorageProxyMap,
+    ) {
+        if let Some(db) = self.databases.get_mut(key) &&
+            db.is_running(upgrade.transaction)
+        {
+            // Nothing the transaction still has queued may run.
+            db.drop_queued_requests(upgrade.transaction);
+            self.upgrades_to_revert
+                .insert(key.clone(), (upgrade, proxy_map.clone()));
+            return;
+        }
+        self.revert_aborted_upgrade(key, &upgrade, proxy_map);
+    }
+
     /// Revert the backing database state after aborting an upgrade transaction.
     ///
     /// <https://w3c.github.io/IndexedDB/#abort-an-upgrade-transaction>
@@ -1519,10 +1585,9 @@ impl IndexedDBManager {
         // Go back to where the upgrade began. Restoring the version and the object
         // stores below then changes nothing, unless that failed.
         if let Err(error) = db.engine.finish_upgrade(false) {
-            // The upgrade wrote nothing durable, so the database is closed, as
-            // when an open request fails, and the next request opens it again
-            // as it was before the upgrade. After an error, its storage may
-            // refuse every write until then.
+            // The database is closed, as when an open request fails. The engine
+            // then discards what the upgrade wrote, so the next request opens
+            // the database again as it was before the upgrade.
             error!("Failed to undo an IndexedDB upgrade, closing the database: {error:?}");
             self.databases.remove(key);
             return;
@@ -1566,7 +1631,7 @@ impl IndexedDBManager {
             open_request.abort()
         };
         if let Some(upgrade) = upgrade {
-            self.revert_aborted_upgrade(&key, &upgrade, proxy_map);
+            self.start_reverting_upgrade(&key, upgrade, proxy_map);
         }
 
         self.remove_connection(&key, &id);
@@ -1619,7 +1684,7 @@ impl IndexedDBManager {
                 (front_removed, !is_empty)
             };
             if let Some(upgrade) = upgrade_to_revert {
-                self.revert_aborted_upgrade(&key, &upgrade, &proxy_map);
+                self.start_reverting_upgrade(&key, upgrade, &proxy_map);
             }
             if front_removed && queue_has_remaining {
                 self.advance_connection_queue(key);
@@ -1658,7 +1723,7 @@ impl IndexedDBManager {
 
             // Step 2: Add request to queue.
             queue.push_back(open_request);
-            queue.len() == 1
+            queue.len() == 1 && !self.upgrades_to_revert.contains_key(&key)
         };
 
         // Step 3: Wait until all previous requests in queue have been processed.
@@ -1702,7 +1767,7 @@ impl IndexedDBManager {
         db: &mut IndexedDBEnvironment<RedbEngine>,
         transaction: u64,
         new_version: u64,
-    ) -> Result<(Vec<String>, u64, Vec<IndexedDBObjectStore>), BackendError> {
+    ) -> Result<BeforeUpgrade, BackendError> {
         // Step 3: Set transaction’s scope to connection’s object store set.
         let scope = db.object_store_names().map_err(BackendError::DbErr)?;
 
@@ -2180,7 +2245,7 @@ impl IndexedDBManager {
 
             // Step 2: Add request to queue.
             queue.push_back(open_request);
-            queue.len() == 1
+            queue.len() == 1 && !self.upgrades_to_revert.contains_key(&key)
         };
 
         // Step 3: Wait until all previous requests in queue have been processed.
@@ -2309,6 +2374,10 @@ impl IndexedDBManager {
         let (can_upgrade, version) = {
             self.remove_connection(&key, &id);
 
+            if self.upgrades_to_revert.contains_key(&key) {
+                // The queue advances once the upgrade is undone.
+                return;
+            }
             let Some(queue) = self.connection_queues.get_mut(&key) else {
                 return;
             };
@@ -2667,11 +2736,19 @@ impl IndexedDBManager {
 
 #[cfg(test)]
 mod tests {
-    use super::IndexedDBEnvironment;
-    use crate::base::generic_channel;
-    use crate::base::threadpool::ThreadPool;
-    use crate::storage::indexeddb::engines::RedbEngine;
-    use crate::storage_traits::indexeddb::{IndexedDBTxnMode, KeyPath};
+    use std::sync::mpsc;
+
+    use serde::{Deserialize, Serialize};
+
+    use super::*;
+    use crate::storage::{ClientStorageThreadFactory, DataDirectory};
+    use crate::storage_traits::client_storage::{
+        ClientStorageThreadHandle, StorageIdentifier, StorageType,
+    };
+    use crate::storage_traits::indexeddb::{
+        AsyncReadWriteOperation, AsyncSchemaOperation, IndexedDBKeyType, PutItemResult,
+    };
+    use crate::url::ServoUrl;
 
     #[test]
     fn test_restore_object_stores_removes_created_store_and_indexes() {
@@ -2706,30 +2783,343 @@ mod tests {
         assert_eq!(env.object_store_names().unwrap(), Vec::<String>::new());
     }
 
-    #[test]
-    fn test_abort_transaction_restores_readwrite_key_generator_current_number() {
-        let base_dir = tempfile::tempdir().expect("Failed to create temp dir");
-        let thread_pool = ThreadPool::global();
-        let engine = RedbEngine::new(
-            Some(keyring_core::mock::Store::new().unwrap()),
-            base_dir.path().to_path_buf(),
-            true,
-            false,
-            thread_pool,
-        )
+    /// The messages the callbacks of a test got.
+    fn callback<T>() -> (GenericCallback<T>, mpsc::Receiver<T>)
+    where
+        T: for<'de> Deserialize<'de> + Serialize + Send + Sync + 'static,
+    {
+        let (sender, receiver) = mpsc::channel();
+        let callback = GenericCallback::new(move |message: Result<T, _>| {
+            let _ = sender.send(message.unwrap());
+        })
         .unwrap();
-        let (sender, _receiver) = generic_channel::channel().unwrap();
-        let mut env = IndexedDBEnvironment::new(engine, sender);
+        (callback, receiver)
+    }
 
-        env.create_object_store("books", None, true).unwrap();
-        assert_eq!(env.key_generator_current_number("books"), Some(1));
+    /// A manager whose messages the test handles one by one.
+    struct Setup {
+        manager: IndexedDBManager,
+        proxy_map: StorageProxyMap,
+        origin: ImmutableOrigin,
+        _storage_directory: DataDirectory,
+    }
 
-        env.register_transaction(1, IndexedDBTxnMode::Readwrite, vec!["books".to_string()]);
-        env.set_key_generator_current_number("books", 345680)
-            .unwrap();
+    const DATABASE: &str = "database";
+    const STORE: &str = "books";
 
-        env.abort_transaction(1);
+    impl Setup {
+        fn new() -> Self {
+            let storage_directory = DataDirectory::temporary_with_fallback(None);
+            let handle: ClientStorageThreadHandle =
+                ClientStorageThreadFactory::new(&storage_directory);
+            let origin = ServoUrl::parse("https://example.com").unwrap().origin();
+            let proxy_map = handle
+                .obtain_a_storage_bottle_map(
+                    StorageType::Local,
+                    None,
+                    StorageIdentifier::IndexedDB,
+                    origin.clone(),
+                )
+                .recv()
+                .unwrap()
+                .unwrap();
+            let (sender, port) = generic_channel::channel().unwrap();
+            Self {
+                manager: IndexedDBManager::new(port, sender, || None, true),
+                proxy_map,
+                origin,
+                _storage_directory: storage_directory,
+            }
+        }
 
-        assert_eq!(env.key_generator_current_number("books"), Some(1));
+        fn key(&self) -> IndexedDBDescription {
+            IndexedDBDescription {
+                origin: self.origin.clone(),
+                name: DATABASE.to_owned(),
+            }
+        }
+
+        fn database(&mut self) -> &mut IndexedDBEnvironment<RedbEngine> {
+            let key = self.key();
+            self.manager.databases.get_mut(&key).unwrap()
+        }
+
+        fn sync(&mut self, operation: SyncOperation) {
+            let _ = self
+                .manager
+                .handle_message(IndexedDBThreadMsg::Sync(operation));
+        }
+
+        /// Handle messages until the batches that run are done.
+        fn settle(&mut self) {
+            while self
+                .manager
+                .databases
+                .values()
+                .any(|db| db.running_readwrite.is_some() || !db.running_readonly.is_empty())
+            {
+                let message = self.manager.port.recv().unwrap();
+                let _ = self.manager.handle_message(message);
+            }
+        }
+
+        fn open(&mut self, version: Option<u64>) -> (Uuid, mpsc::Receiver<ConnectionMsg>) {
+            let id = Uuid::new_v4();
+            let (sender, receiver) = callback();
+            self.sync(SyncOperation::OpenDatabase(
+                sender,
+                self.origin.clone(),
+                DATABASE.to_owned(),
+                version,
+                id,
+                self.proxy_map.clone(),
+            ));
+            (id, receiver)
+        }
+
+        fn schema(&mut self, txn: u64, store: &str) {
+            let (callback, _) = callback();
+            let _ = self
+                .manager
+                .handle_message(IndexedDBThreadMsg::AsyncSchemaOperation {
+                    origin: self.origin.clone(),
+                    database_name: DATABASE.to_owned(),
+                    store_name: store.to_owned(),
+                    operation: AsyncSchemaOperation::CreateObjectStore {
+                        callback,
+                        key_path: Some(KeyPath::String("id".to_owned())),
+                        auto_increment: true,
+                    },
+                    transaction_serial_number: txn,
+                });
+        }
+
+        /// Send a put of a value with the key `key`, which script generated.
+        fn put(
+            &mut self,
+            txn: u64,
+            mode: IndexedDBTxnMode,
+            key: i64,
+            retry: bool,
+        ) -> mpsc::Receiver<BackendResult<PutItemResult>> {
+            let (callback, receiver) = callback();
+            let _ = self.manager.handle_message(IndexedDBThreadMsg::Async(
+                self.origin.clone(),
+                DATABASE.to_owned(),
+                STORE.to_owned(),
+                txn,
+                0,
+                mode,
+                AsyncOperation::ReadWrite(AsyncReadWriteOperation::PutItem {
+                    callback,
+                    key: Some(IndexedDBKeyType::Number(key as f64)),
+                    value: vec![key as u8],
+                    should_overwrite: true,
+                    key_is_generated: true,
+                    retry,
+                    index_keys: Vec::new(),
+                }),
+            ));
+            receiver
+        }
+
+        fn transaction(&mut self) -> u64 {
+            let (sender, receiver) = generic_channel::channel().unwrap();
+            self.sync(SyncOperation::CreateTransaction {
+                sender,
+                origin: self.origin.clone(),
+                db_name: DATABASE.to_owned(),
+                mode: IndexedDBTxnMode::Readwrite,
+                scope: vec![STORE.to_owned()],
+            });
+            receiver.recv().unwrap().unwrap()
+        }
+
+        fn commit(&mut self, txn: u64) -> mpsc::Receiver<TxnCompleteMsg> {
+            let (callback, receiver) = callback();
+            self.sync(SyncOperation::Commit(
+                callback,
+                self.origin.clone(),
+                DATABASE.to_owned(),
+                txn,
+            ));
+            receiver
+        }
+
+        fn finish(&mut self, txn: u64) {
+            self.sync(SyncOperation::TransactionFinished {
+                origin: self.origin.clone(),
+                db_name: DATABASE.to_owned(),
+                txn,
+            });
+        }
+
+        /// Make the database, at version 1, with the store `STORE`.
+        fn create(&mut self) {
+            let (_, messages) = self.open(Some(1));
+            let txn = upgrade_transaction(&messages);
+            self.schema(txn, STORE);
+            self.settle();
+            assert!(self.commit(txn).recv().unwrap().result.is_ok());
+            self.sync(SyncOperation::UpgradeTransactionFinished {
+                origin: self.origin.clone(),
+                db_name: DATABASE.to_owned(),
+                txn,
+                committed: true,
+            });
+            self.finish(txn);
+            assert!(matches!(
+                next_message(&messages),
+                ConnectionMsg::Connection { version: 1, .. }
+            ));
+            // Only the connections of a test are open.
+            self.manager.connections.clear();
+        }
+    }
+
+    /// The next message about the connection itself.
+    fn next_message(messages: &mpsc::Receiver<ConnectionMsg>) -> ConnectionMsg {
+        loop {
+            match messages.recv().unwrap() {
+                ConnectionMsg::TxnMaybeCommit { .. } => {},
+                message => return message,
+            }
+        }
+    }
+
+    fn upgrade_transaction(messages: &mpsc::Receiver<ConnectionMsg>) -> u64 {
+        match next_message(messages) {
+            ConnectionMsg::Upgrade { transaction, .. } => transaction,
+            message => panic!("Expected an upgrade, got {message:?}"),
+        }
+    }
+
+    #[test]
+    fn closing_a_page_during_an_upgrade_undoes_the_batch_that_is_running() {
+        let mut setup = Setup::new();
+        setup.create();
+
+        let (id, messages) = setup.open(Some(2));
+        let txn = upgrade_transaction(&messages);
+        // The first request runs, until its completion is handled, and the rest
+        // are queued.
+        setup.schema(txn, "x");
+        for key in 1..20 {
+            setup.put(txn, IndexedDBTxnMode::Versionchange, key, false);
+        }
+        assert!(setup.database().is_running(txn));
+        setup.sync(SyncOperation::AbortPendingUpgrades {
+            pending_upgrades: HashMap::from([(DATABASE.to_owned(), HashSet::from([id]))]),
+            origin: setup.origin.clone(),
+            proxy_map: setup.proxy_map.clone(),
+        });
+        // A page that opens the database meanwhile waits.
+        let (_, reopened) = setup.open(None);
+        assert!(reopened.try_recv().is_err());
+        setup.settle();
+
+        match next_message(&reopened) {
+            ConnectionMsg::Connection {
+                version,
+                object_store_names,
+                ..
+            } => {
+                assert_eq!(version, 1);
+                assert_eq!(object_store_names, vec![STORE.to_owned()]);
+            },
+            message => panic!("Expected a connection, got {message:?}"),
+        }
+        assert_eq!(
+            setup.database().key_generator_current_number(STORE),
+            Some(1)
+        );
+
+        // The upgrade does not hold up later transactions.
+        let txn = setup.transaction();
+        let result = setup.put(txn, IndexedDBTxnMode::Readwrite, 1, false);
+        setup.settle();
+        assert!(matches!(result.recv().unwrap(), Ok(PutItemResult::Key(_))));
+        assert!(setup.commit(txn).recv().unwrap().result.is_ok());
+    }
+
+    #[test]
+    fn a_put_with_a_key_that_was_taken_since_is_repeated_before_the_next_ones() {
+        let mut setup = Setup::new();
+        setup.create();
+
+        // Both transactions saw the key generator at 1.
+        let first = setup.transaction();
+        let second = setup.transaction();
+        setup.put(first, IndexedDBTxnMode::Readwrite, 1, false);
+        let stale = setup.put(second, IndexedDBTxnMode::Readwrite, 1, false);
+        let next = setup.put(second, IndexedDBTxnMode::Readwrite, 2, false);
+        setup.settle();
+        assert!(setup.commit(first).recv().unwrap().result.is_ok());
+        setup.finish(first);
+        setup.settle();
+
+        let Ok(PutItemResult::KeyGeneratorMoved { current_number, .. }) = stale.recv().unwrap()
+        else {
+            panic!("The key should have been taken.");
+        };
+        assert_eq!(current_number, 2);
+        // The transaction can't go on, or commit, before the put is repeated.
+        assert!(next.try_recv().is_err());
+        assert!(!setup.database().can_commit_now(second));
+
+        let repeated = setup.put(second, IndexedDBTxnMode::Readwrite, 2, true);
+        setup.settle();
+        assert_eq!(
+            repeated.recv().unwrap().unwrap(),
+            PutItemResult::Key(IndexedDBKeyType::Number(2.0))
+        );
+        let Ok(PutItemResult::KeyGeneratorMoved { current_number, .. }) = next.recv().unwrap()
+        else {
+            panic!("The key should have been taken.");
+        };
+        assert_eq!(current_number, 3);
+        let repeated = setup.put(second, IndexedDBTxnMode::Readwrite, 3, true);
+        setup.settle();
+        assert!(matches!(
+            repeated.recv().unwrap(),
+            Ok(PutItemResult::Key(_))
+        ));
+        assert!(setup.commit(second).recv().unwrap().result.is_ok());
+        assert_eq!(
+            setup.database().key_generator_current_number(STORE),
+            Some(4)
+        );
+    }
+
+    #[test]
+    fn aborting_a_transaction_does_not_lower_the_key_generator() {
+        let mut setup = Setup::new();
+        setup.create();
+
+        // The second transaction is made while the generator is at 1.
+        let first = setup.transaction();
+        let second = setup.transaction();
+        for key in 1..=3 {
+            setup.put(first, IndexedDBTxnMode::Readwrite, key, false);
+        }
+        setup.settle();
+        assert!(setup.commit(first).recv().unwrap().result.is_ok());
+        setup.finish(first);
+
+        setup.put(second, IndexedDBTxnMode::Readwrite, 4, false);
+        setup.settle();
+        let (callback, aborted) = callback();
+        setup.sync(SyncOperation::Abort(
+            callback,
+            setup.origin.clone(),
+            DATABASE.to_owned(),
+            second,
+        ));
+        aborted.recv().unwrap();
+        setup.finish(second);
+        assert_eq!(
+            setup.database().key_generator_current_number(STORE),
+            Some(4)
+        );
     }
 }

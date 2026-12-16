@@ -40,6 +40,7 @@ use zeroize::Zeroizing;
 use crate::net::cookie_jar_crypto::{
     INDEXEDDB, JarCryptoError, delete_key_for, open_for, seal_for, set_aside, write_private,
 };
+use crate::storage::client_storage::CLIENT_STORAGE_DIRECTORY;
 
 pub(crate) const KEY_LEN: usize = 32;
 const KEY_DIRECTORY: &str = "indexeddb-key";
@@ -199,7 +200,7 @@ fn delete(keyring: &Arc<CredentialStore>, directory: &Path) -> Result<(), JarCry
 /// `config_dir` from the credential store. Once it is gone, the databases start
 /// over empty. A profile without a key has none to remove.
 pub fn delete_key(keyring: &Arc<CredentialStore>, config_dir: &Path) -> Result<(), JarCryptoError> {
-    let storage = config_dir.join("clientstorage").join("default_v1");
+    let storage = config_dir.join(CLIENT_STORAGE_DIRECTORY);
     opened_keys()
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -236,7 +237,10 @@ mod tests {
     use super::*;
 
     fn database_dir(root: &Path, id: &str) -> PathBuf {
-        root.join("default_v1").join("bottles").join("a").join(id)
+        root.join("client-storage-v1")
+            .join("bottles")
+            .join("a")
+            .join(id)
     }
 
     #[test]
@@ -247,7 +251,11 @@ mod tests {
         let second =
             database_key(Some(&keyring), &database_dir(root.path(), "two"), false).unwrap();
         assert_ne!(first, second);
-        assert!(root.path().join("default_v1/indexeddb-key/key.pq").exists());
+        assert!(
+            root.path()
+                .join("client-storage-v1/indexeddb-key/key.pq")
+                .exists()
+        );
 
         // Opening the data key again, as a new process would, gives the same keys.
         forget_opened_keys();
@@ -260,7 +268,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let error = database_key(None, &database_dir(root.path(), "one"), false).unwrap_err();
         assert!(matches!(error, JarCryptoError::NoKeyring));
-        assert!(!root.path().join("default_v1/indexeddb-key").exists());
+        assert!(!root.path().join("client-storage-v1/indexeddb-key").exists());
     }
 
     #[test]
@@ -270,14 +278,14 @@ mod tests {
         let directory = database_dir(root.path(), "one");
         let key = database_key(None, &directory, true).unwrap();
         assert_eq!(key, database_key(None, &directory, true).unwrap());
-        assert!(!root.path().join("default_v1/indexeddb-key").exists());
+        assert!(!root.path().join("client-storage-v1/indexeddb-key").exists());
     }
 
     #[test]
     fn deleting_the_profile_keys_removes_the_indexeddb_key() {
         let config = tempfile::tempdir().unwrap();
         let keyring: Arc<CredentialStore> = mock::Store::new().unwrap();
-        let directory = config.path().join("clientstorage/default_v1/bottles/a/one");
+        let directory = config.path().join("client-storage-v1/bottles/a/one");
         let first = database_key(Some(&keyring), &directory, false).unwrap();
         crate::net::cookie_jar_crypto::delete_key(&keyring, config.path()).unwrap();
         forget_opened_keys();
@@ -299,7 +307,7 @@ mod tests {
     fn a_key_the_keyring_does_not_open_is_set_aside_not_deleted() {
         let root = tempfile::tempdir().unwrap();
         let directory = database_dir(root.path(), "one");
-        let key_directory = root.path().join("default_v1").join(KEY_DIRECTORY);
+        let key_directory = root.path().join("client-storage-v1").join(KEY_DIRECTORY);
         let keyring: Arc<CredentialStore> = mock::Store::new().unwrap();
         let first = database_key(Some(&keyring), &directory, false).unwrap();
 
@@ -330,7 +338,7 @@ mod tests {
         let first = database_key(Some(&keyring), &directory, false).unwrap();
         delete(
             &keyring,
-            &root.path().join("default_v1").join(KEY_DIRECTORY),
+            &root.path().join("client-storage-v1").join(KEY_DIRECTORY),
         )
         .unwrap();
         forget_opened_keys();

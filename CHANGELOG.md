@@ -354,10 +354,10 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   (`indexeddb.redb`) in place of SQLite. The whole file is encrypted below
   redb, page by page, with AES-256-GCM, so keys stay in order for ranges and
   cursors while nothing is readable on disk. Each database's key is derived
-  from one data key per profile, kept in `clientstorage/default_v1/indexeddb-key`
+  from one data key per profile, kept in `client-storage-v1/indexeddb-key`
   and sealed with ML-KEM-768 under the `org.satellite.indexeddb` entry of the
-  system credential store; temporary storage, and storage without a config
-  directory, get a key that is never written down. Without a credential store,
+  system credential store; temporary storage, which includes private
+  browsing, gets a key that is never written down. Without a credential store,
   IndexedDB can't open a database, except in such storage. A key that the
   credential store can't open is moved aside to `key.pq.unreadable-*` and
   `key.id.unreadable-*` and replaced, never deleted, since a locked credential
@@ -370,8 +370,14 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 - An IndexedDB read/write transaction's changes, the key generators it moved
   included, are now written all at once when it commits, and dropped when it
   aborts. An aborted upgrade transaction undoes everything it changed, records
-  included. When an upgrade can't be started or made durable, the open request
-  fails, and the database is opened again by the next one.
+  included, also when its page goes away while its requests run, or when the
+  browser exits or crashes before it ends, and no longer holds up later
+  transactions. When an upgrade can't be started or made durable, the open
+  request fails, and the database is opened again by the next one.
+- IndexedDB transactions that overlap no longer generate the same key for two
+  records of an object store with an in-line key generator, which made one
+  replace the other. A key generator never goes back below what another
+  transaction committed when a transaction aborts or commits after it.
 - IndexedDB indexes now hold their records: a put stores the record's index
   keys, including each key of a `multiEntry` index, a `unique` index rejects a
   second record with the same key with a `ConstraintError`, and cursors opened
@@ -379,10 +385,10 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   already has records is filled in for them, and if it is `unique` and two of
   them have the same key in it, the upgrade transaction aborts with a
   `ConstraintError`.
-- IndexedDB in private browsing is kept in temporary client storage, which is
-  removed when the browser exits, and no longer in the profile. A site open in
-  a private and a normal window no longer shares one database file between
-  them.
+- Temporary data directories, which hold what private browsing stores in
+  IndexedDB and what a session without a `storage_directory` stores, are named
+  `satellite-data-*`. One that a crash left behind is removed the next time the
+  browser starts, unless another process is using it.
 - `localStorage` in private browsing is never written to the profile, and with
   `temporary_storage` set, `localStorage` is no longer kept in it, though
   clearing a site's data still removes what it has stored there.

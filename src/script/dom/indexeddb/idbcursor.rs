@@ -694,7 +694,8 @@ impl IDBCursorMethods<crate::script::DomTypeHolder> for IDBCursor {
                     key: self.effective_key(),
                     value: serialized_value,
                     should_overwrite: true,
-                    key_generator_current_number: None,
+                    key_is_generated: false,
+                    retry: false,
                     index_keys,
                 })
             },
