@@ -12,12 +12,13 @@ use content_security_policy::Destination;
 use http::Method;
 use satellite::base::generic_channel::{self, GenericCallback};
 use satellite::base::id::TEST_PIPELINE_ID;
+use satellite::config::prefs::Preferences;
 use satellite::net::async_runtime::spawn_task;
 use satellite::net::connector::CACertificates;
 use satellite::net::protocols::ProtocolRegistry;
 use satellite::net::resource_thread::new_core_resource_thread;
 use satellite::net::test::parse_hostsfile;
-use satellite::net::test_util::{make_frame_body, make_server};
+use satellite::net::test_util::{make_body, make_frame_body, make_server};
 use satellite::net_traits::CoreResourceMsg::{self, Fetch};
 use satellite::net_traits::request::{BackpressureMode, Referrer, RequestBuilder};
 use satellite::net_traits::{FetchChannels, FetchResponseMsg};
@@ -25,7 +26,7 @@ use satellite::profile_traits::mem::ProfilerChan as MemProfilerChan;
 use satellite::profile_traits::time::ProfilerChan;
 use tempfile::TempDir;
 
-use crate::create_generic_embedder_proxy;
+use crate::{create_generic_embedder_proxy, set_preferences};
 
 fn ip(s: &str) -> IpAddr {
     s.parse().unwrap()
@@ -45,6 +46,7 @@ fn test_exit() {
         temporary_directory.path().to_owned(),
         false, /* storage_is_persistent */
         temporary_directory.path().to_owned(),
+        false, /* cache_is_persistent */
         CACertificates::Default,
         false, /* ignore_certificate_errors */
         std::sync::Arc::new(ProtocolRegistry::default()),
@@ -63,6 +65,68 @@ fn test_exit() {
     // Workaround for https://github.com/servo/servo/issues/32912
     #[cfg(windows)]
     std::thread::sleep(std::time::Duration::from_millis(100));
+}
+
+#[test]
+fn exit_closes_the_disk_cache() {
+    let (_server, url) = make_server(|_, response| {
+        response.headers_mut().insert(
+            http::header::CACHE_CONTROL,
+            http::HeaderValue::from_static("max-age=36000"),
+        );
+        *response.body_mut() = make_body(b"a response".to_vec());
+    });
+    let _preferences = set_preferences(Preferences {
+        network_http_disk_cache_enabled: true,
+        ..Default::default()
+    });
+    let (tx, _rx) = generic_channel::channel().unwrap();
+    let (mtx, _mrx) = generic_channel::channel().unwrap();
+    let temporary_directory = TempDir::new().unwrap();
+    let (resource_thread, _private_resource_thread) = new_core_resource_thread(
+        None,
+        ProfilerChan(Some(tx)),
+        MemProfilerChan(mtx),
+        create_generic_embedder_proxy(),
+        temporary_directory.path().to_owned(),
+        false, /* storage_is_persistent */
+        temporary_directory.path().to_owned(),
+        false, /* cache_is_persistent */
+        CACertificates::Default,
+        false, /* ignore_certificate_errors */
+        std::sync::Arc::new(ProtocolRegistry::default()),
+        Default::default(),
+    );
+
+    let request = RequestBuilder::new(None, url.clone(), Referrer::NoReferrer)
+        .method(Method::GET)
+        .origin(url.origin())
+        .pipeline_id(Some(TEST_PIPELINE_ID))
+        .policy_container(Default::default());
+    let (callback, responses) = GenericCallback::new_blocking().unwrap();
+    resource_thread
+        .send(Fetch(request, FetchChannels::ResponseMsg(callback)))
+        .unwrap();
+    while !matches!(
+        responses.recv().unwrap(),
+        FetchResponseMsg::ProcessResponseEOF(..)
+    ) {}
+    let (sender, stored) = generic_channel::channel().unwrap();
+    resource_thread
+        .send(CoreResourceMsg::StoreCacheToDisk(sender))
+        .unwrap();
+    stored.recv().unwrap();
+
+    // The cache holds its lock for as long as it is open.
+    let lock = std::fs::File::options()
+        .write(true)
+        .open(temporary_directory.path().join("http-cache").join("lock"))
+        .unwrap();
+    assert!(lock.try_lock().is_err());
+    let (sender, exited) = generic_channel::oneshot().unwrap();
+    resource_thread.send(CoreResourceMsg::Exit(sender)).unwrap();
+    exited.recv().unwrap();
+    assert!(lock.try_lock().is_ok());
 }
 
 #[test]
@@ -220,6 +284,7 @@ fn test_backpressure_end_to_end() {
         temporary_directory_path.clone(),
         false, /* storage_is_persistent */
         temporary_directory_path,
+        false, /* cache_is_persistent */
         CACertificates::Default,
         false, /* ignore_certificate_errors */
         std::sync::Arc::new(ProtocolRegistry::default()),

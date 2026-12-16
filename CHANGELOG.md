@@ -350,6 +350,29 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
   `localstorage.json` from the config directory to remove them. Clearing a
   site's data also removes it from those files, unless `localstorage.json` is
   damaged, and when the store can't be opened, from the store once it next can.
+- The HTTP disk cache is now an encrypted redb store in the `http-cache`
+  directory of `Opts::cache_directory`, in place of the plaintext SQLite
+  database `cache.sqlite3`. Responses are encrypted with AES-256-GCM and stored
+  under keyed hashes of their URLs. The data key is sealed with ML-KEM-768,
+  whose private key has its own entry in the system credential store, or is only
+  kept in memory when the cache directory is temporary. The cache is opened when
+  it is first used, not at startup. A page load waits at most a quarter of a
+  second for it, as when a locked credential store waits for the user, and then
+  goes on without it. Meanwhile at most 16 MiB of evicted responses wait in
+  memory to be stored, and others are discarded.
+  `NetworkManager::store_http_cache_to_disk` waits at most two seconds for the
+  cache to be opened, and otherwise stores nothing.
+  Without a credential store there is no disk cache in a persistent directory.
+  Changes are synced to the disk within about ten seconds, at exit, and before
+  `NetworkManager` reports that the cache was stored, so a crash can lose up to
+  about ten seconds of them. A cache whose key is gone starts over empty, and so
+  does one whose file redb finds damaged, or fails to use. A response that a page
+  load went on without is not used later, when it may be out of date: it is
+  removed once the cache is open, and if the cache can't be opened all session,
+  as when the credential store stays locked, the whole cache is removed at exit.
+  The old file is not imported or removed: delete `cache.sqlite3` to remove it.
+  Embedders that delete a cache directory can first remove its key with
+  `net::disk_cache::delete_key`.
 - `localStorage` in private browsing is never written to the profile, and with
   `temporary_storage` set, `localStorage` is no longer kept in it, though
   clearing a site's data still removes what it has stored there.
@@ -468,6 +491,12 @@ Satellite forked from Servo 0.9.0, at upstream commit `1a23561f3fd` (dated 2026-
 
 ### Fixed
 
+- The HTTP disk cache evicts its oldest responses first, where it evicted the
+  newest, and a response evicted from memory just before the cache is cleared
+  is no longer written back to the disk after it.
+- A response whose URL is in the `Location` or `Content-Location` header of an
+  answer to a request such as a POST is also invalidated when it is in the HTTP
+  disk cache, not only in memory.
 - An invalid certificate from an IPv6 address shows the page for an invalid certificate,
   with its button, instead of a plain network error.
 - "Allow certificate temporarily", on the page for an invalid certificate, works again. It

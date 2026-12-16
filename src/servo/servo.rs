@@ -1115,6 +1115,7 @@ impl Servo {
                 storage_directory.path(),
                 storage_directory.is_persistent(),
                 cache_directory.path(),
+                cache_directory.is_persistent(),
                 opts.certificate_path.clone(),
                 opts.ignore_certificate_errors,
                 protocols.clone(),

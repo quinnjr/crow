@@ -39,6 +39,10 @@ use crate::net_traits::response::{Response, ResponseBody};
 use crate::net_traits::{CacheEntryDescriptor, Metadata, ResourceFetchTiming};
 use crate::url::ServoUrl;
 
+/// How long storing the memory cache to disk may wait for the disk cache to be opened:
+/// the embedder waits for it meanwhile.
+const DRAIN_WAIT: Duration = Duration::from_secs(2);
+
 /// A duration in seconds.
 ///
 /// This is the same as std::time::Duration except that we do not care about nanosecond precision.
@@ -284,8 +288,14 @@ type QuickCachePlaceholderGuard<'a> = PlaceholderGuard<
 /// Is this state assigned to the private or public side.
 #[derive(Debug)]
 pub enum HttpCacheAssignment {
-    /// Public Cache State, possibly stored to disk at the given path.
-    Public(PathBuf),
+    /// Public Cache State, possibly stored to disk.
+    Public {
+        /// The directory for cached data.
+        cache_directory: PathBuf,
+        /// Whether `cache_directory` outlives this session. The disk cache is
+        /// encrypted, and its key is only saved if it does.
+        is_persistent: bool,
+    },
     /// Private Cache State, not stored to disk.
     Private,
 }
@@ -323,17 +333,23 @@ impl MallocSizeOf for HttpCache {
 impl HttpCache {
     /// Create a new HttpCache with [`HttpCacheAssignment`]
     pub fn new(assignment: HttpCacheAssignment) -> Self {
-        let size = pref!(network_http_cache_size)
-            .try_into()
-            .expect("http_cache_size needs to fit into u64");
-
         let disk_cache = if pref!(network_http_disk_cache_enabled) &&
-            let HttpCacheAssignment::Public(cache_directory) = assignment
+            let HttpCacheAssignment::Public {
+                cache_directory,
+                is_persistent,
+            } = assignment
         {
-            DiskCache::new(cache_directory)
+            Some(DiskCache::new(&cache_directory, is_persistent))
         } else {
             None
         };
+        Self::with_disk_cache(disk_cache)
+    }
+
+    pub(crate) fn with_disk_cache(disk_cache: Option<StdArc<DiskCache>>) -> Self {
+        let size = pref!(network_http_cache_size)
+            .try_into()
+            .expect("http_cache_size needs to fit into u64");
 
         let memory_cache = Cache::with(
             size,
@@ -356,13 +372,33 @@ impl HttpCache {
     }
 
     /// Saves removes all elements from the memory cache and stores them in the disk cache.
+    /// If the disk cache can't be opened soon, they stay in the memory cache.
     pub async fn drain_to_disk(&self) {
         if let Some(disk_cache) = &self.disk_cache {
-            log::info!("Storing http cache to disk");
-            let entries: Vec<_> = self.entries.drain().collect();
-            for (key, entry) in entries {
-                disk_cache.store(key, entry).await;
+            if !disk_cache.open_within(DRAIN_WAIT).await {
+                log::warn!(
+                    "Not storing the http cache to disk, because the disk cache is not open"
+                );
+                return;
             }
+            log::info!("Storing http cache to disk");
+            let keys: Vec<CacheKey> = self.entries.iter().map(|(key, _)| key).collect();
+            for key in keys {
+                let eviction = disk_cache.evict(key.clone());
+                if let Some((_, entry)) = self.entries.remove(&key) {
+                    disk_cache.store_if_open(eviction, entry).await;
+                }
+            }
+            // Whoever asked for this may end the process next.
+            disk_cache.sync().await;
+        }
+    }
+
+    /// Close the disk cache for the rest of the session, so that nothing it holds is
+    /// lost when the process ends. It must not be called from an asynchronous task.
+    pub(crate) fn close(&self) {
+        if let Some(disk_cache) = &self.disk_cache {
+            disk_cache.close();
         }
     }
 
@@ -404,7 +440,9 @@ impl Lifecycle<CacheKey, CacheEntry> for MemoryCacheLifecycle {
         info!("Evicting {key:?} from memory cache");
         if let Some(disk_cache_data) = &self.disk_cache {
             let disk_cache_data = disk_cache_data.clone();
-            tokio::spawn(async move { disk_cache_data.store(key, value).await });
+            // The memory cache is locked, so no lookup can miss the entry before this.
+            let eviction = disk_cache_data.evict(key);
+            tokio::spawn(async move { disk_cache_data.store(eviction, value).await });
         }
     }
 }
@@ -1161,9 +1199,19 @@ impl HttpCache {
     }
 
     async fn invalidate_entry(&self, key: &CacheKey) {
+        // Both before and after, because the entry may move either way meanwhile. This
+        // doesn't look it up on the disk, which would wait for other fetches of the key.
+        self.invalidate_on_disk(key);
         if let Some(entry) = self.entries.get(key) {
             let mut guarded_resources = entry.write().await;
             invalidate_cached_resources(guarded_resources.as_mut_slice());
+        }
+        self.invalidate_on_disk(key);
+    }
+
+    fn invalidate_on_disk(&self, key: &CacheKey) {
+        if let Some(disk_cache) = &self.disk_cache {
+            disk_cache.invalidate(key.clone());
         }
     }
 

@@ -500,7 +500,7 @@ pub struct Preferences {
     pub network_http_cache_enabled: bool,
     /// Whether or not the HTTP disk cache is enabled.
     pub network_http_disk_cache_enabled: bool,
-    /// Maximum size of the disk cache file in bytes.
+    /// The most bytes of responses that the HTTP disk cache holds.
     pub network_http_disk_cache_size: u64,
     /// A url for a http proxy. We treat an empty string as no proxy.
     pub network_http_proxy_uri: String,
